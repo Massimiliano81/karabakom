@@ -1,6 +1,17 @@
 {
   "sources": [
     {
+      "id": "karabakom-root",
+      "name": "Karabakom Root Ontology",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/karabakom.ttl",
+      "catalogPath": "catalog/catalog-v001.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-root",
+      "enabled": true
+    },
+    {
       "id": "fibo",
       "name": "Financial Industry Business Ontology",
       "version": "2026Q3",
@@ -10,7 +21,8 @@
       "entryPoint": "AboutFIBOProd.ttl",
       "catalog": "catalog-v001.xml",
       "repository": "https://github.com/edmcouncil/fibo",
-      "enabled": true
+      "enabled": true,
+      "graphIri": "urn:karabakom:graph:ontology:fibo"
     },
     {
       "id": "omg-commons",
@@ -416,7 +428,8 @@
           "name": "Commons Text Datatype Ontology"
         }
       ],
-      "enabled": true
+      "enabled": true,
+      "graphIri": "urn:karabakom:graph:ontology:omg-commons"
     },
     {
       "id": "omg-mvf",
@@ -464,7 +477,8 @@
           "name": "Multiple Vocabulary Facility (MVF) Ontology"
         }
       ],
-      "enabled": true
+      "enabled": true,
+      "graphIri": "urn:karabakom:graph:ontology:omg-mvf"
     },
     {
       "id": "omg-lcc",
@@ -612,7 +626,8 @@
           "name": "Language Representation Ontology"
         }
       ],
-      "enabled": true
+      "enabled": true,
+      "graphIri": "urn:karabakom:graph:ontology:omg-lcc"
     }
   ]
 }

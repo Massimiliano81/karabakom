@@ -44,8 +44,9 @@ import org.slf4j.LoggerFactory;
  * <p>Each temporary model is merged with document-scoped fresh blank nodes and
  * closed immediately. Only the aggregate, metadata and traversal state survive
  * between iterations. On failure the partial aggregate is closed; on success its
- * ownership transfers to {@link OntologyLoadResult}. No reasoning, remote fallback,
- * named graphs or global Jena configuration is used. Class loaders supplied to the
+ * ownership transfers to {@link OntologyLoadResult}. Progressive loading instead
+ * merges directly into caller-selected models without an intermediate aggregate.
+ * No reasoning, remote fallback or global Jena configuration is used. Class loaders supplied to the
  * underlying services must obey their local-only trust contract.
  *
  * <p>Instances hold immutable configuration and can serve concurrent independent
@@ -108,7 +109,43 @@ public final class OntologyLoader {
      */
     public OntologyLoadResult load(String rootIri) {
         long started = System.nanoTime();
-        LOG.info("Loading ontology closure rooted at {}", rootIri);
+        var root = resolveRoot(rootIri);
+        Model aggregate = createAggregate.get();
+        boolean success = false;
+        try {
+            var summary = traverse(root, ignored -> aggregate, started);
+            var result = new OntologyLoadResult(rootIri, aggregate, summary.documents(), summary.duration());
+            success = true;
+            return result;
+        } finally {
+            if (!success) { aggregate.close(); }
+        }
+    }
+
+    /**
+     * Loads each document directly into a caller-selected destination model.
+     *
+     * <p>The destination callback receives immutable metadata before aggregation
+     * loses document boundaries. The loader standardizes blank nodes apart and
+     * merges into the returned model, then closes its temporary document. No
+     * aggregate model is allocated. Destinations remain caller-owned and are
+     * never closed here. The caller must establish any required transaction and
+     * roll it back if resolution, parsing, the callback or merging fails.
+     *
+     * @param rootIri absolute root identifier
+     * @param destination selects a writable destination for each document
+     * @return immutable metadata and timing, without owning any models
+     * @throws IllegalArgumentException if the root is invalid
+     * @throws OntologyLoadException on any mandatory document or destination failure
+     */
+    public OntologyLoadSummary loadInto(String rootIri, Function<LoadedOntology, Model> destination) {
+        Objects.requireNonNull(destination, "Destination callback must not be null");
+        long started = System.nanoTime();
+        return traverse(resolveRoot(rootIri), destination, started);
+    }
+
+    /** Validates before resource allocation and preserves root-resolution diagnostics. */
+    private ResolvedOntologyResource resolveRoot(String rootIri) {
         // Resolve once before allocation; input validation remains the resolver's responsibility.
         ResolvedOntologyResource root;
         try {
@@ -118,52 +155,52 @@ public final class OntologyLoader {
         } catch (RuntimeException e) {
             throw new OntologyLoadException(List.of(rootIri), e);
         }
-        Model aggregate = createAggregate.get();
-        boolean success = false;
+        return root;
+    }
+
+    /** Shared breadth-first traversal for aggregate and progressive loading. */
+    private OntologyLoadSummary traverse(ResolvedOntologyResource root,
+            Function<LoadedOntology, Model> destination, long started) {
+        String rootIri = root.requestedIri();
+        LOG.info("Loading ontology closure rooted at {}", rootIri);
         var parents = new LinkedHashMap<String, String>();
         parents.put(rootIri, null);
         var pending = new ArrayDeque<String>();
         pending.add(rootIri);
         var documents = new ArrayList<LoadedOntology>();
-        try {
-            while (!pending.isEmpty()) {
-                String iri = pending.removeFirst();
-                try {
-                    if (documents.size() >= maxDocuments) {
-                        throw new IllegalStateException("Document limit exceeded: " + maxDocuments);
-                    }
-                    var resource = iri.equals(rootIri) ? root : resolver.resolve(iri);
-                    LOG.debug("Loading ontology document {} from {} with base {}", iri,
-                            resource.resourcePath(), resource.baseIri());
-                    Model document = readDocument.apply(resource);
-                    try {
-                        var metadata = describe(resource, document);
-                        merge(document, aggregate);
-                        documents.add(metadata);
-                        for (String target : metadata.directImports()) {
-                            if (parents.containsKey(target)) {
-                                LOG.debug("Already scheduled ontology dependency {} imported by {}", target, iri);
-                            } else {
-                                parents.put(target, iri);
-                                pending.addLast(target);
-                            }
-                        }
-                    } finally {
-                        document.close();
-                    }
-                } catch (RuntimeException e) {
-                    throw new OntologyLoadException(path(iri, parents), e);
+        while (!pending.isEmpty()) {
+            String iri = pending.removeFirst();
+            try {
+                if (documents.size() >= maxDocuments) {
+                    throw new IllegalStateException("Document limit exceeded: " + maxDocuments);
                 }
+                var resource = iri.equals(rootIri) ? root : resolver.resolve(iri);
+                LOG.debug("Loading ontology document {} from {} with base {}", iri,
+                        resource.resourcePath(), resource.baseIri());
+                Model document = readDocument.apply(resource);
+                try {
+                    var metadata = describe(resource, document);
+                    merge(document, Objects.requireNonNull(destination.apply(metadata), "Destination model must not be null"));
+                    documents.add(metadata);
+                    for (String target : metadata.directImports()) {
+                        if (parents.containsKey(target)) {
+                            LOG.debug("Already scheduled ontology dependency {} imported by {}", target, iri);
+                        } else {
+                            parents.put(target, iri);
+                            pending.addLast(target);
+                        }
+                    }
+                } finally {
+                    document.close();
+                }
+            } catch (RuntimeException e) {
+                throw new OntologyLoadException(path(iri, parents), e);
             }
-            var result = new OntologyLoadResult(rootIri, aggregate, documents,
-                    Duration.ofNanos(System.nanoTime() - started));
-            LOG.info("Loaded ontology closure {}: {} documents, {} triples in {} ms", rootIri,
-                    result.documentCount(), result.tripleCount(), result.duration().toMillis());
-            success = true;
-            return result;
-        } finally {
-            if (!success) { aggregate.close(); }
         }
+        var summary = new OntologyLoadSummary(rootIri, documents, Duration.ofNanos(System.nanoTime() - started));
+        LOG.info("Loaded ontology closure {}: {} documents in {} ms", rootIri,
+                summary.documents().size(), summary.duration().toMillis());
+        return summary;
     }
 
     /** Extracts sorted metadata while rejecting import values that cannot identify documents. */

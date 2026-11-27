@@ -341,6 +341,43 @@ class OntologyLoaderTest {
         } finally { server.stop(0); }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"success", "callbackFailure", "nullDestination"})
+    void progressiveLoadingAvoidsAggregateAndClosesOnlyTemporaryModels(String outcome) throws Exception {
+        document(ROOT, "root.ttl", "<> owl:imports <urn:test:child> .");
+        document("urn:test:child", "child.ttl", "<urn:test:child> a owl:Ontology .");
+        try (var resources = resources()) {
+            var temporaryModels = new ArrayList<Model>();
+            var resourceLoader = new OntologyResourceLoader(resources);
+            var loader = new OntologyLoader(resolver(resources), resource -> {
+                var model = resourceLoader.load(resource.resourcePath(), resource.language().orElseThrow(), resource.baseIri());
+                temporaryModels.add(model);
+                return model;
+            }, () -> { throw new AssertionError("Progressive loading must not allocate an aggregate"); }, 10);
+            var destination = ModelFactory.createDefaultModel();
+            try {
+                if (outcome.equals("success")) {
+                    var summary = loader.loadInto(ROOT, document -> destination);
+                    assertEquals(2, summary.documents().size());
+                    assertEquals(ROOT, summary.rootIri());
+                    assertEquals(2, destination.size());
+                    assertThrows(UnsupportedOperationException.class, () -> summary.documents().clear());
+                } else {
+                    var failure = new IllegalStateException("Destination failure");
+                    var error = assertThrows(OntologyLoadException.class, () -> loader.loadInto(ROOT, document -> {
+                        if (outcome.equals("nullDestination")) { return null; }
+                        throw failure;
+                    }));
+                    assertEquals(List.of(ROOT), error.importPath());
+                    if (outcome.equals("callbackFailure")) { assertSame(failure, error.getCause()); }
+                }
+                assertFalse(destination.isClosed(), "Destinations remain caller-owned");
+                assertFalse(temporaryModels.isEmpty());
+                assertTrue(temporaryModels.stream().allMatch(Model::isClosed));
+            } finally { destination.close(); }
+        }
+    }
+
     private OntologyResolver resolver(ClassLoader resources) {
         return new OntologyResolver(new OntologyCatalogLoader(resources).load("catalog.xml"));
     }
