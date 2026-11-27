@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.engine.ontology;
+
+import java.net.URI;
+import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeSet;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import org.apache.jena.graph.Node;
+import org.apache.jena.graph.NodeFactory;
+import org.apache.jena.graph.Triple;
+import org.apache.jena.rdf.model.Model;
+import org.apache.jena.rdf.model.ModelFactory;
+import org.apache.jena.vocabulary.OWL;
+import org.apache.jena.vocabulary.OWL2;
+import org.apache.jena.vocabulary.RDF;
+import org.karabakom.engine.exception.OntologyLoadException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Loads a complete local owl:imports closure using the existing resolver and parser.
+ *
+ * <p>An iterative breadth-first traversal sorts each document's import IRIs and
+ * schedules each exact identifier once. Parent pointers retain a shortest discovery
+ * path for diagnostics without copying paths at every level. Cycles, self-imports
+ * and shared dependencies are ordinary graph edges, not errors. All owl:imports
+ * statements in each document are followed, regardless of their subject.
+ *
+ * <p>Deduplication is deliberately by requested IRI, not physical path or declared
+ * ontology identity. The resolver assigns the requested IRI as initial parsing
+ * base, so distinct aliases can change relative RDF terms even for the same file.
+ * Each alias therefore counts as a separate document parsing operation. Exact
+ * repeated identifiers reuse the same document, including its blank nodes.
+ *
+ * <p>Each temporary model is merged with document-scoped fresh blank nodes and
+ * closed immediately. Only the aggregate, metadata and traversal state survive
+ * between iterations. On failure the partial aggregate is closed; on success its
+ * ownership transfers to {@link OntologyLoadResult}. No reasoning, remote fallback,
+ * named graphs or global Jena configuration is used. Class loaders supplied to the
+ * underlying services must obey their local-only trust contract.
+ *
+ * <p>Instances hold immutable configuration and can serve concurrent independent
+ * loads if the underlying resource loader supports it. Returned models are mutable
+ * and are not thread safe. The default document limit is effectively unbounded;
+ * callers may configure a positive bound for their workload.
+ */
+public final class OntologyLoader {
+    private static final Logger LOG = LoggerFactory.getLogger(OntologyLoader.class);
+    private final OntologyResolver resolver;
+    private final Function<ResolvedOntologyResource, Model> readDocument;
+    private final Supplier<Model> createAggregate;
+    private final int maxDocuments;
+
+    /**
+     * Creates a loader without a practical document-count restriction.
+     * @param resolver local catalog resolver
+     * @param resourceLoader local RDF parser and resource access service
+     */
+    public OntologyLoader(OntologyResolver resolver, OntologyResourceLoader resourceLoader) {
+        this(resolver, resourceLoader, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Creates a loader with a caller-selected document limit.
+     * @param resolver local catalog resolver
+     * @param resourceLoader local RDF parser and resource access service
+     * @param maxDocuments positive maximum number of distinct requested IRIs
+     * @throws IllegalArgumentException if the limit is not positive
+     * @throws NullPointerException if either service is null
+     */
+    public OntologyLoader(OntologyResolver resolver, OntologyResourceLoader resourceLoader, int maxDocuments) {
+        this(resolver, reader(resourceLoader), ModelFactory::createDefaultModel, maxDocuments);
+    }
+
+    /** Internal ownership seam for verifying cleanup without replacing public services. */
+    OntologyLoader(OntologyResolver resolver, Function<ResolvedOntologyResource, Model> readDocument,
+            Supplier<Model> createAggregate, int maxDocuments) {
+        this.resolver = Objects.requireNonNull(resolver);
+        this.readDocument = Objects.requireNonNull(readDocument);
+        this.createAggregate = Objects.requireNonNull(createAggregate);
+        if (maxDocuments <= 0) { throw new IllegalArgumentException("Document limit must be positive"); }
+        this.maxDocuments = maxDocuments;
+    }
+
+    /** Delegates both syntax selection and all resource access to the existing loader. */
+    private static Function<ResolvedOntologyResource, Model> reader(OntologyResourceLoader loader) {
+        Objects.requireNonNull(loader);
+        return resource -> resource.language().isPresent()
+                ? loader.load(resource.resourcePath(), resource.language().orElseThrow(), resource.baseIri())
+                : loader.load(resource.resourcePath(), resource.baseIri());
+    }
+
+    /**
+     * Loads the root and every reachable mandatory import, or fails atomically.
+     * @param rootIri absolute ontology or version identifier
+     * @return caller-owned result to close after use
+     * @throws IllegalArgumentException if the root identifier is null, relative or malformed
+     * @throws OntologyLoadException if resolution, parsing, import interpretation or the limit fails
+     */
+    public OntologyLoadResult load(String rootIri) {
+        long started = System.nanoTime();
+        LOG.info("Loading ontology closure rooted at {}", rootIri);
+        // Resolve once before allocation; input validation remains the resolver's responsibility.
+        ResolvedOntologyResource root;
+        try {
+            root = resolver.resolve(rootIri);
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new OntologyLoadException(List.of(rootIri), e);
+        }
+        Model aggregate = createAggregate.get();
+        boolean success = false;
+        var parents = new LinkedHashMap<String, String>();
+        parents.put(rootIri, null);
+        var pending = new ArrayDeque<String>();
+        pending.add(rootIri);
+        var documents = new ArrayList<LoadedOntology>();
+        try {
+            while (!pending.isEmpty()) {
+                String iri = pending.removeFirst();
+                try {
+                    if (documents.size() >= maxDocuments) {
+                        throw new IllegalStateException("Document limit exceeded: " + maxDocuments);
+                    }
+                    var resource = iri.equals(rootIri) ? root : resolver.resolve(iri);
+                    LOG.debug("Loading ontology document {} from {} with base {}", iri,
+                            resource.resourcePath(), resource.baseIri());
+                    Model document = readDocument.apply(resource);
+                    try {
+                        var metadata = describe(resource, document);
+                        merge(document, aggregate);
+                        documents.add(metadata);
+                        for (String target : metadata.directImports()) {
+                            if (parents.containsKey(target)) {
+                                LOG.debug("Already scheduled ontology dependency {} imported by {}", target, iri);
+                            } else {
+                                parents.put(target, iri);
+                                pending.addLast(target);
+                            }
+                        }
+                    } finally {
+                        document.close();
+                    }
+                } catch (RuntimeException e) {
+                    throw new OntologyLoadException(path(iri, parents), e);
+                }
+            }
+            var result = new OntologyLoadResult(rootIri, aggregate, documents,
+                    Duration.ofNanos(System.nanoTime() - started));
+            LOG.info("Loaded ontology closure {}: {} documents, {} triples in {} ms", rootIri,
+                    result.documentCount(), result.tripleCount(), result.duration().toMillis());
+            success = true;
+            return result;
+        } finally {
+            if (!success) { aggregate.close(); }
+        }
+    }
+
+    /** Extracts sorted metadata while rejecting import values that cannot identify documents. */
+    private static LoadedOntology describe(ResolvedOntologyResource resource, Model model) {
+        var imports = new TreeSet<String>();
+        var iterator = model.listObjectsOfProperty(OWL.imports);
+        try {
+            while (iterator.hasNext()) {
+                var value = iterator.next();
+                if (!value.isURIResource() || !URI.create(value.asResource().getURI()).isAbsolute()) {
+                    throw new IllegalArgumentException("owl:imports must have an absolute IRI value: " + value);
+                }
+                imports.add(value.asResource().getURI());
+            }
+        } finally { iterator.close(); }
+        var identities = new TreeSet<String>();
+        var versions = new TreeSet<String>();
+        var headers = model.listResourcesWithProperty(RDF.type, OWL.Ontology);
+        try {
+            while (headers.hasNext()) {
+                var header = headers.next();
+                if (header.isURIResource()) { identities.add(header.getURI()); }
+                var values = model.listObjectsOfProperty(header, OWL2.versionIRI);
+                try {
+                    while (values.hasNext()) {
+                        var value = values.next();
+                        if (value.isURIResource()) { versions.add(value.asResource().getURI()); }
+                    }
+                } finally { values.close(); }
+            }
+        } finally { headers.close(); }
+        return new LoadedOntology(resource, List.copyOf(identities), List.copyOf(versions),
+                List.copyOf(imports), model.size());
+    }
+
+    /** Standardizes blank nodes apart per document, retaining repeated nodes within it. */
+    private static void merge(Model source, Model target) {
+        var blanks = new HashMap<Node, Node>();
+        var triples = source.getGraph().find();
+        try {
+            while (triples.hasNext()) {
+                var triple = triples.next();
+                target.getGraph().add(Triple.create(rename(triple.getSubject(), blanks),
+                        triple.getPredicate(), rename(triple.getObject(), blanks)));
+            }
+        } finally { triples.close(); }
+    }
+
+    /** Allocates a fresh aggregate blank node only on its first use in this document. */
+    private static Node rename(Node node, Map<Node, Node> blanks) {
+        return node.isBlank() ? blanks.computeIfAbsent(node, ignored -> NodeFactory.createBlankNode()) : node;
+    }
+
+    /** Reconstructs a diagnostic path iteratively, including failures in deep closures. */
+    private static List<String> path(String iri, Map<String, String> parents) {
+        var path = new ArrayList<String>();
+        for (String current = iri; current != null; current = parents.get(current)) { path.add(current); }
+        Collections.reverse(path);
+        return path;
+    }
+}

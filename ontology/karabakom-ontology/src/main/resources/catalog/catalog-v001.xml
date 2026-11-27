@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog" prefer="public">
+    <!-- Paths are relative to this catalog, not to the working directory. -->
+    <uri name="https://karabakom.org/karabakom/ontology/" uri="../ontologies/karabakom.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/0.1.0-SNAPSHOT/" uri="../ontologies/karabakom.ttl"/>
+    <!-- The unchanged vendor catalog maps both FIBO ontology and version IRIs. -->
+    <nextCatalog catalog="../external/fibo/ontology/master/2026Q3/catalog-v001.xml"/>
+    <!-- Version-pinned local OMG dependency catalogs. -->
+    <nextCatalog catalog="../external/omg/Commons/1.3/catalog-v001.xml"/>
+    <nextCatalog catalog="../external/omg/MVF/1.1/catalog-v001.xml"/>
+    <nextCatalog catalog="../external/omg/LCC/1.2/catalog-v001.xml"/>
+</catalog>
