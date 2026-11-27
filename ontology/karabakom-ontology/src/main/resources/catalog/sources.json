@@ -1,0 +1,16 @@
+{
+  "sources": [
+    {
+      "id": "fibo",
+      "name": "Financial Industry Business Ontology",
+      "version": "2026Q3",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "external/fibo/ontology/master/2026Q3/",
+      "entryPoint": "AboutFIBOProd.ttl",
+      "catalog": "catalog-v001.xml",
+      "repository": "https://github.com/edmcouncil/fibo",
+      "enabled": true
+    }
+  ]
+}
