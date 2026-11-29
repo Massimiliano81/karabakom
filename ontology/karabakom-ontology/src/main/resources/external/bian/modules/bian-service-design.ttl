@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix b: <https://example.org/independent-banking/vocab/> .
+@prefix ont: <https://example.org/independent-banking/ontology/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+ont:design a owl:Ontology ;
+    owl:versionIRI <https://example.org/independent-banking/ontology/design/0.3.0> ;
+    rdfs:comment "Patterns, control structures and offered architectural service behaviour."@en ;
+    owl:imports <https://example.org/independent-banking/ontology/landscape/0.3.0>, <https://example.org/independent-banking/ontology/information/0.3.0> ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/views/view_56667.html> .
+
+b:FunctionalPattern a owl:Class ;
+    rdfs:comment "Reusable behaviour that a domain applies to an asset."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_45.html?object=73711> .
+
+b:GenericArtifact a owl:Class ;
+    rdfs:comment "Category of artifact managed by a domain following a functional pattern."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_45.html?object=72439> .
+
+b:ControlRecord a owl:Class ;
+    rdfs:comment "Information specification supporting a domain's responsibility across asset instances."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_45.html?object=72449> .
+
+b:BehaviourQualifier a owl:Class ;
+    rdfs:comment "Refinement of the information and behaviour represented by a domain's control record."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_45.html?object=73701> .
+
+b:ServiceOperation a owl:Class ;
+    rdfs:comment "Business service exposing an action on an asset within a domain's responsibility."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_46.html?object=72069> .
+
+b:ActionTerm a owl:Class ;
+    rdfs:comment "Governed unit of behaviour used to characterize an architectural operation."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_43.html?object=72075> .
+
+b:usesPattern a owl:ObjectProperty ;
+    rdfs:comment "Documents a domain's assigned pattern."@en ;
+    rdfs:domain b:ServiceDomain ;
+    rdfs:range b:FunctionalPattern .
+
+b:hasGenericArtifact a owl:ObjectProperty ;
+    rdfs:comment "Identifies the category of artifact associated with the pattern."@en ;
+    rdfs:domain b:FunctionalPattern ;
+    rdfs:range b:GenericArtifact .
+
+b:definesRecord a owl:ObjectProperty ;
+    rdfs:comment "Records a domain's control record specification."@en ;
+    rdfs:domain b:ServiceDomain ;
+    rdfs:range b:ControlRecord .
+
+b:qualifiesRecord a owl:ObjectProperty ;
+    rdfs:comment "Identifies the control record refined by a qualifier."@en ;
+    rdfs:domain b:BehaviourQualifier ;
+    rdfs:range b:ControlRecord .
+
+b:describesBusinessObject a owl:ObjectProperty ;
+    rdfs:comment "Records an explicitly identified BOM definition relevant to the record."@en ;
+    rdfs:domain b:ControlRecord ;
+    rdfs:range b:BusinessObjectDefinition .
+
+b:offersOperation a owl:ObjectProperty ;
+    rdfs:comment "Identifies an architectural service offered by the domain."@en ;
+    rdfs:domain b:ServiceDomain ;
+    rdfs:range b:ServiceOperation .
+
+b:usesActionTerm a owl:ObjectProperty ;
+    rdfs:comment "Associates the operation with its documented action classification."@en ;
+    rdfs:domain b:ServiceOperation ;
+    rdfs:range b:ActionTerm .
+
+b:AssetType a owl:Class ;
+    rdfs:comment "Architectural category of asset to which the domain applies its behaviour."@en ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/views/view_56667.html> ;
+    rdfs:subClassOf b:ArchitecturalElement .
+
+b:appliesToAssetType a owl:ObjectProperty ;
+    rdfs:comment "Asset category documented in domain characteristics."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:ServiceDomain ;
+    rdfs:range b:AssetType .
+
+b:hasNestedQualifier a owl:ObjectProperty ;
+    rdfs:comment "Nested qualifier in the domain's documented behaviour decomposition."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:BehaviourQualifier ;
+    rdfs:range b:BehaviourQualifier .
+
+b:inputQualifier a owl:ObjectProperty ;
+    rdfs:comment "Qualifier identified as input in the architectural operation record."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:ServiceOperation ;
+    rdfs:range b:BehaviourQualifier .
+
+b:outputQualifier a owl:ObjectProperty ;
+    rdfs:comment "Qualifier identified as output in the architectural operation record."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:ServiceOperation ;
+    rdfs:range b:BehaviourQualifier .

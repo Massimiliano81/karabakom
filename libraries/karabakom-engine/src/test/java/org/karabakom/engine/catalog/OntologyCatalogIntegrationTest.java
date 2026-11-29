@@ -26,9 +26,9 @@ class OntologyCatalogIntegrationTest {
     @Test
     void applicationCatalogMatchesRootAndItsVersion() {
         var catalog = new OntologyCatalogLoader().load("catalog/catalog-v001.xml");
-        assertEquals(374, catalog.entries().size());
-        assertEquals(374, catalog.declarations().size());
-        assertEquals(5, catalog.sourceCatalogs().size());
+        assertEquals(390, catalog.entries().size());
+        assertEquals(390, catalog.declarations().size());
+        assertEquals(6, catalog.sourceCatalogs().size());
         var rootEntry = catalog.find(ROOT).orElseThrow();
         var versionEntry = catalog.find(ROOT + "0.1.0-SNAPSHOT/").orElseThrow();
         assertEquals("ontologies/karabakom.ttl", rootEntry.resourcePath());

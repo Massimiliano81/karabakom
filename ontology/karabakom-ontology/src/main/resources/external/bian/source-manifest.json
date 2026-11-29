@@ -1,0 +1,166 @@
+{
+  "admission_sha256": "b1d242ca6c88e1c80b5677f5ba3a8b32a7453e7489b9adf35b18b79e56f194a5",
+  "alternative_dataset_representations": [
+    {
+      "format": "TriG",
+      "path": "data/available-1.trig",
+      "use": "Load once into a fresh dataset as an alternative to the four Turtle graph roles."
+    }
+  ],
+  "audience": "local-candidate",
+  "catalog": "ontology/catalog-v001.xml",
+  "checksum_index": "SHA256SUMS",
+  "coverage_and_limitations": "coverage.md",
+  "default_graph_inputs": [
+    "ontology/bian.ttl",
+    "ontology/core.ttl",
+    "ontology/design.ttl",
+    "ontology/information.ttl",
+    "ontology/interfaces.ttl",
+    "ontology/landscape.ttl",
+    "ontology/provenance.ttl",
+    "ontology/scenarios.ttl",
+    "data/assertions.ttl",
+    "data/evidence.ttl",
+    "data/diagnostics.ttl"
+  ],
+  "edition": "available-1",
+  "entry": "ontology/bian.ttl",
+  "examples": {
+    "queries/assertion-evidence.rq": {
+      "expected_rows": 5
+    },
+    "queries/async-operations.rq": {
+      "expected_rows": 6
+    },
+    "queries/control-records.rq": {
+      "expected_rows": 1
+    },
+    "queries/domain-by-label.rq": {
+      "expected_rows": 1
+    },
+    "queries/domain-control-record.rq": {
+      "expected_rows": 1
+    },
+    "queries/domain-publications.rq": {
+      "expected_rows": 2
+    },
+    "queries/domains.rq": {
+      "expected_rows": 17
+    },
+    "queries/graph-resources.rq": {
+      "expected_rows": 4
+    },
+    "queries/http-operations.rq": {
+      "expected_rows": 12
+    },
+    "queries/message-payloads.rq": {
+      "expected_rows": 6
+    },
+    "queries/operation-schemas.rq": {
+      "expected_rows": 33
+    },
+    "queries/source-diagnostics.rq": {
+      "expected_rows": 58
+    },
+    "queries/unresolved-mappings.rq": {
+      "expected_rows": 18
+    }
+  },
+  "explicit_union_triples": 9437,
+  "graph_roles": {
+    "assertions": "data/assertions.ttl",
+    "diagnostics": "data/diagnostics.ttl",
+    "evidence": "data/evidence.ttl"
+  },
+  "graphs": [
+    {
+      "files": [
+        "ontology/bian.ttl",
+        "ontology/core.ttl",
+        "ontology/design.ttl",
+        "ontology/information.ttl",
+        "ontology/interfaces.ttl",
+        "ontology/landscape.ttl",
+        "ontology/provenance.ttl",
+        "ontology/scenarios.ttl"
+      ],
+      "iri": "urn:bian:available-1:vocabulary",
+      "role": "vocabulary",
+      "triples": 573
+    },
+    {
+      "files": [
+        "data/assertions.ttl"
+      ],
+      "iri": "urn:bian:available-1:assertions",
+      "role": "assertions",
+      "triples": 546
+    },
+    {
+      "files": [
+        "data/evidence.ttl"
+      ],
+      "iri": "urn:bian:available-1:evidence",
+      "role": "evidence",
+      "triples": 7850
+    },
+    {
+      "files": [
+        "data/diagnostics.ttl"
+      ],
+      "iri": "urn:bian:available-1:diagnostics",
+      "role": "diagnostics",
+      "triples": 468
+    }
+  ],
+  "input_package_version": "0.5.0-rc.1",
+  "licensing": [
+    "LICENSE",
+    "NOTICE",
+    "licenses/bian-public-LICENSE",
+    "admission.json"
+  ],
+  "loading_guide": "README.md",
+  "namespace": {
+    "base": "https://example.org/independent-banking/",
+    "status": "provisional"
+  },
+  "ontology_documents": [
+    "ontology/bian.ttl",
+    "ontology/core.ttl",
+    "ontology/design.ttl",
+    "ontology/information.ttl",
+    "ontology/interfaces.ttl",
+    "ontology/landscape.ttl",
+    "ontology/provenance.ttl",
+    "ontology/scenarios.ttl"
+  ],
+  "ontology_version": "0.3.0",
+  "package_name": "bian-ontology",
+  "package_version": "0.5.0-rc.2",
+  "physical_default_graph_triples": 0,
+  "release": "14.0.0",
+  "shapes": [
+    "shapes/pilot.ttl",
+    "shapes/architecture.ttl",
+    "shapes/release-acceptance.ttl"
+  ],
+  "source_admission": {
+    "admitted": 18,
+    "audience": "local-candidate",
+    "converted": 18,
+    "deferred_iso_ddd": 516,
+    "deferred_mixed_bom": 498,
+    "inspected": 1032,
+    "path": "admission.json"
+  },
+  "source_revision": "b58bf4c2c300dd018afc084e9bb24b7adaaa3500",
+  "transformation_version": "0.5.0",
+  "validation_status": {
+    "acceptance_procedure": "load.ps1",
+    "archive_attestation": "Recorded separately by archive SHA-256.",
+    "package_scope": "local consumer",
+    "semantic_input": "accepted available-1"
+  }
+}

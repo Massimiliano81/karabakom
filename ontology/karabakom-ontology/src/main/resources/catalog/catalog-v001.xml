@@ -9,4 +9,5 @@
     <nextCatalog catalog="../external/omg/Commons/1.3/catalog-v001.xml"/>
     <nextCatalog catalog="../external/omg/MVF/1.1/catalog-v001.xml"/>
     <nextCatalog catalog="../external/omg/LCC/1.2/catalog-v001.xml"/>
+    <nextCatalog catalog="../external/bian/catalog/catalog-v001.xml"/>
 </catalog>

@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix b: <https://example.org/independent-banking/vocab/> .
+@prefix ont: <https://example.org/independent-banking/ontology/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+ont:core a owl:Ontology ;
+    owl:versionIRI <https://example.org/independent-banking/ontology/core/0.3.0> ;
+    rdfs:comment "Architecture catalogue identity and the context of a model release."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> .
+
+b:ArchitecturalElement a owl:Class ;
+    rdfs:comment "Definition or responsibility catalogued in a reference architecture."@en .
+
+b:ModelRelease a owl:Class ;
+    rdfs:comment "Identified edition of the upstream architectural framework."@en .
+
+b:ReleaseRecord a owl:Class ;
+    rdfs:comment "Project description of an element within one model edition."@en .
+
+b:inRelease a owl:ObjectProperty ;
+    rdfs:comment "Identifies the model edition to which a record or observation applies."@en ;
+    rdfs:range b:ModelRelease .
+
+b:describesElement a owl:ObjectProperty ;
+    rdfs:comment "Connects a release record to the logical element it describes."@en ;
+    rdfs:domain b:ReleaseRecord ;
+    rdfs:range b:ArchitecturalElement .
+
+b:releaseVersion a owl:DatatypeProperty ;
+    rdfs:comment "Exact upstream release label."@en ;
+    rdfs:domain b:ModelRelease ;
+    rdfs:range xsd:string .
+
+b:sourceIdentifier a owl:DatatypeProperty ;
+    rdfs:comment "Verbatim verified source identifier attached to its release record."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:ReleaseRecord ;
+    rdfs:range xsd:string .
+
+b:identifierScheme a owl:DatatypeProperty ;
+    rdfs:comment "Source system and identifier field qualifying the identifier."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:ReleaseRecord ;
+    rdfs:range xsd:string .
+
+b:lifecycleStatus a owl:DatatypeProperty ;
+    rdfs:comment "Verbatim source status for this record at this release."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:ReleaseRecord ;
+    rdfs:range xsd:string .
+
+b:description a owl:DatatypeProperty ;
+    rdfs:comment "Licensed description of the architectural element in this release."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:ReleaseRecord ;
+    rdfs:range xsd:string .
+
+b:continuesRecord a owl:ObjectProperty ;
+    rdfs:comment "Project judgment of documented identity continuity from a later record to an earlier record."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:ReleaseRecord ;
+    rdfs:range b:ReleaseRecord .
+
+b:registryKey a owl:DatatypeProperty ;
+    rdfs:comment "Persistent key assigned by the project identity registry."@en ;
+    rdfs:domain b:ArchitecturalElement ;
+    rdfs:range xsd:string .
+
+b:displayName a owl:DatatypeProperty ;
+    rdfs:comment "Source display label recorded for this release or publication."@en ;
+    rdfs:range xsd:string .

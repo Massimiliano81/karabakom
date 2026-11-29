@@ -1,0 +1,27 @@
+BIAN Ontology Project
+Copyright 2026 the BIAN Ontology Project contributors.
+
+This independent ontology refers to the Banking Industry Architecture Network
+(BIAN) and its BIAN 14.0.0 materials. BIAN names and marks identify their
+respective sources. BIAN has neither issued nor certified this project.
+
+Original project contributions, including the vocabulary, SHACL constraints,
+queries, consumer examples and packaging, are licensed under Apache License
+2.0. See LICENSE. The covered upstream works are attributed to BIAN and the
+respective contributors to bian-official/public. The applicable upstream
+license is preserved in licenses/bian-public-LICENSE.
+
+The project transformed structural fields from 18 individually admitted BOM
+publications at revision b58bf4c2c300dd018afc084e9bb24b7adaaa3500 into the
+RDF in data/. Rule version 0.5.0 produced edition available-1. Project IRIs,
+registry and role decisions, derivations and diagnostics are project work.
+admission.json identifies the approved artifacts, use, rights profiles and
+decisions. data/evidence.ttl preserves original source URLs, paths, digests,
+pointers, rules and rights context. The upstream source bodies remain outside
+this package. The TriG file serializes the same RDF in named graphs.
+
+Packaging revision 0.5.0-rc.2 adds the current-only import catalog, graph and
+version manifest, consumer guide, example queries, SHACL acceptance overlay,
+portable dataset representation and checksums. The audience is local-candidate.
+Public publication, external distribution, namespace migration and external
+deployment require separate decisions. Consult coverage.md for scope.

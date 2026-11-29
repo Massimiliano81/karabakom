@@ -1,0 +1,593 @@
+# SPDX-License-Identifier: Apache-2.0
+# Derived from admitted BIAN BOM publications. See NOTICE and evidence.ttl.
+@prefix b: <https://example.org/independent-banking/vocab/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sd: <https://example.org/independent-banking/id/service-domain/> .
+@prefix ev: <https://example.org/independent-banking/evidence/> .
+@prefix diag: <https://example.org/independent-banking/diagnostic/> .
+
+diag:01593e7f44c6c23cf1b4ba63b8f3bd0a23ab4fd9ebd0c6880f8d25620d815cab
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-006> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ClaimAdministration.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:058429808fc751cf1464b2c75f1bdd3fa7c14041ecc1783ad59abd25d46b9bd0
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MUV4ZWN1dGUvcHV0> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/paths/~1ServicingActivityAnalysis~1{servicingactivityanalysisid}~1Execute/put" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ServicingActivityAnalysis.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:06c5ceee84c46ff08207b7f03ff61fa4d6b994f528ec886c737aeed64ad4feba
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJvb3RDYXVzZUFsZ29yaXRobX4xSW5pdGlhdGUvcG9zdA> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/paths/~1ServicingActivityAnalysis~1{servicingactivityanalysisid}~1RootCauseAlgorithm~1Initiate/post" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ServicingActivityAnalysis.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:0958daea5a1813e36920bc183475b7085a65ef1cf855c1c9452af713ed0651d0
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unresolved-local-reference" ;
+    b:observedValue "#/components/parameters/interactivehelpid" ;
+    b:rule "unresolved-local-reference" ;
+    b:sourcePointer "/paths/~1InteractiveHelp~1{interactivehelpid}~1HelpServiceSelection~1{helpserviceselectionid}~1Retrieve/get/parameters/0/$ref" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/InteractiveHelp.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:161595a49fd5549694d7de7d5ddd2323e27c6f436472145c0e02b682c7cfba93
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJldHJpZXZlL2dldA> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/paths/~1ServicingActivityAnalysis~1{servicingactivityanalysisid}~1Retrieve/get" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ServicingActivityAnalysis.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:1d4d408a1953d4b5e8cc121fa0a96806c2a88cd9f8070f02ec910e2377a04f9b
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-005> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/CardTransactionTracking.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:1fb8b6ed2f038a7d99f2e2e8a94d67e723ab45812f69d377fa012922eba6db96
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unresolved-local-reference" ;
+    b:observedValue "#/components/parameters/interactivehelpid" ;
+    b:rule "unresolved-local-reference" ;
+    b:sourcePointer "/paths/~1InteractiveHelp~1{interactivehelpid}~1HelpServiceSelection~1{helpserviceselectionid}~1Execute/put/parameters/0/$ref" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/InteractiveHelp.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:22eea1fa8287fbfe4ec754b6bac0405b76c7355b7a47e709de9c0ecf3f1aa303
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-016> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/RewardsInventory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:27f2504ca840e12cd3935cf57897e34b8424584c66e79543f6f9805d12685dab
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xSW5pdGlhdGUvcG9zdA> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/paths/~1InteractiveHelp~1{interactivehelpid}~1HelpServiceSelection~1Initiate/post" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/InteractiveHelp.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:2e676d725245f941d26df82b0717d0e3508886b3fb3afb0438fe4fac00c0d398
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L29wZXJhdGlvbnMvQ2hhcmdlfjFDcmVhdGVkLnB1Ymxpc2g> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/operations/Charge~1Created.publish" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/asyncapi-3.x/yamls/LegalAdvisory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:39a849e8653471508ce389063e1f4f7af9b0c9f580181af13ce328aae745e465
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-007> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ClaimAssessment.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:3a14e957001e2d25947133c3dd4ce7f24d92a34bfabbf85b3baeb39c8a6278f3
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-015> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/RewardsDelivery.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:40d52da2f4a6cf354fdebf46cf7feaa9a31abf8f31337969d2db2e4f2b2503d0
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-007> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ClaimAssessment.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:41b9cbd99eef1604b05e972a73980cf67d6a98aa99ea0e937241db1b83306af6
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L29wZXJhdGlvbnMvTGVnYWx-MUNyZWF0ZWQucHVibGlzaA> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/operations/Legal~1Created.publish" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/asyncapi-3.x/yamls/LegalAdvisory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:4ffe335050400d481eab40dfd1bc6aa1064ab67c9c4eaf5aac101a1b84f98cf6
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-012> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/OperationsLog.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:56053c3b34407a32805c574fa679e941c8140207e9a09bc73f4ff6d483ff1aba
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xe2hlbHBzZXJ2aWNlc2VsZWN0aW9uaWR9fjFDYXB0dXJlL3B1dA> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/paths/~1InteractiveHelp~1{interactivehelpid}~1HelpServiceSelection~1{helpserviceselectionid}~1Capture/put" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/InteractiveHelp.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:5682f01d5a8f876d5d289bca2f1be27c18858bfeb7f840c043801583ee58275a
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-010> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/IncentiveProgramDirectory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:5bef66addbc49f318909f965bcf945c7fe47573eb0f18b5b455e4a5d9d4e45f6
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-003> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ServicingActivityAnalysis.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:5f704751b913db914f376d724187e86a8f2a910c38318ec4bc1c84ef8759268b
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L29wZXJhdGlvbnMvTGVnYWx-MVVwZGF0ZWQucHVibGlzaA> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/operations/Legal~1Updated.publish" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/asyncapi-3.x/yamls/LegalAdvisory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:60b7bfcf39a13c613d16b109925263bccd7d6002260074e264504a27ba43de9d
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L29wZXJhdGlvbnMvQ2hhcmdlfjFVcGRhdGVkLnB1Ymxpc2g> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/operations/Charge~1Updated.publish" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/asyncapi-3.x/yamls/LegalAdvisory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:6207291bb5faa2af3d5983b53d887118ef0d7bdc2c8a2b7b0d9fc27a542e267b
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xe2hlbHBzZXJ2aWNlc2VsZWN0aW9uaWR9fjFSZXRyaWV2ZS9nZXQ> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/paths/~1InteractiveHelp~1{interactivehelpid}~1HelpServiceSelection~1{helpserviceselectionid}~1Retrieve/get" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/InteractiveHelp.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:66cf80a0969c1c213e32afd4dbad1d594e681af8a0dab4b1a5798a5a6928444d
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-004> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/BrokeredProductProxy.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:6c5c7c75733d7324231d0a6ea6207c2d3b5f2e51d450c261d7617ea57e08d9f1
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-001> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/asyncapi-3.x/yamls/LegalAdvisory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:6f0f83acbb658d117a12d25c06fa06f1a1e66522228738c9a39bee031880f337
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJlcXVlc3QvcHV0> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/paths/~1ServicingActivityAnalysis~1{servicingactivityanalysisid}~1Request/put" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ServicingActivityAnalysis.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:734b309dd24ee1f205aeb7209b6575bab86f0454c6d662474faa5eda0aa9c161
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-015> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/RewardsDelivery.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:77c1d644a935055358f45e053e55c41f677e0166f6a428105c31960bc10e4f41
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-011> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/IssuedCertificateDirectory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:7d79499f5b98e54df0ddfd709bb06470b7e6cd719a01eca4b2f5f2767456f813
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unresolved-local-reference" ;
+    b:observedValue "#/components/parameters/interactivehelpid" ;
+    b:rule "unresolved-local-reference" ;
+    b:sourcePointer "/paths/~1InteractiveHelp~1{interactivehelpid}~1HelpServiceSelection~1Initiate/post/parameters/0/$ref" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/InteractiveHelp.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:7da74a13bfc41faa6f8732b120ae399cb7faf75719799f814b6d861b0a33d400
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L29wZXJhdGlvbnMvTGVnYWxBZHZpY2UtY3JlYXRlZA> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/operations/LegalAdvice-created" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/asyncapi-3.x/yamls/LegalAdvisory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:82478007e60ee21551f273cf52a83dcbff47802610c496f352cfe9d655643aff
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unresolved-local-reference" ;
+    b:observedValue "#/components/parameters/interactivehelpid" ;
+    b:rule "unresolved-local-reference" ;
+    b:sourcePointer "/paths/~1InteractiveHelp~1{interactivehelpid}~1HelpServiceSelection~1{helpserviceselectionid}~1Capture/put/parameters/0/$ref" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/InteractiveHelp.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:842cc40a28dda92c9b36feaad2a3ff167b40b6dee85e39683c15f59d008e1ba1
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-003> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ServicingActivityAnalysis.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:8503e7fb1012b605eed216fe01eea3fc674f4325dccd29ea8e25c3a5683e61fe
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xSW5pdGlhdGUvcG9zdA> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/paths/~1ServicingActivityAnalysis~1Initiate/post" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ServicingActivityAnalysis.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:89d2ecc8a339a10febd356d462c254ce30fc4a6aa7c0a2dcc4f1ef5c2a51269d
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-006> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ClaimAdministration.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:8b39e1d58aa91fb414741930959a1a9ea61b56bef4c6e4649715beaee77ee94a
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-012> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/OperationsLog.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:8ccfe669d960b4d7163020f1af9c81de4688c56190ef544fb42726ea20296046
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVVwZGF0ZS9wdXQ> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/paths/~1ServicingActivityAnalysis~1{servicingactivityanalysisid}~1Update/put" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ServicingActivityAnalysis.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:8d050117e6f64a865075307aa091bdd5c12e3ffdb1c7a6a3fc091dcfa15714a1
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-001> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/LegalAdvisory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:8fbca99bd6696255a6b046237fa7f54c0523aea0e97d666ceb04321a2cad14db
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-010> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/IncentiveProgramDirectory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:91a459341ff666b83c8f63c6bfabc2d8036896b9c567d3d75848da14421f17e1
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJvb3RDYXVzZUFsZ29yaXRobX4xe3Jvb3RjYXVzZWFsZ29yaXRobWlkfX4xUmVxdWVzdC9wdXQ> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/paths/~1ServicingActivityAnalysis~1{servicingactivityanalysisid}~1RootCauseAlgorithm~1{rootcausealgorithmid}~1Request/put" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ServicingActivityAnalysis.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:91d412d8bbdb1f034d8ffd459b15d5f375c3e0f47feafb5f7236266ae3e6e621
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-014> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/PartnerManagement.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:95cd5a210e263dbd9f3f0102b9b6c0f5c3f553f482d172fc3aafa48792c9a6b3
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-017> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/RewardsMenu.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:9edf27f2d28afa045a34726d1fbf36fc80187aa321a9f7a9d9e140a0b60dc6b6
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-008> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/CustomerSurveys.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:a034d48988d082b038a66586790cabdba8b1bfe07dacb2532bd12e52678afc56
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-002> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/InteractiveHelp.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:a7a4ccd8fe6c493ffd559cc3be6ac26cf4dd5ed0bb16867e14fda804267ac8f9
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJvb3RDYXVzZUFsZ29yaXRobX4xe3Jvb3RjYXVzZWFsZ29yaXRobWlkfX4xUmV0cmlldmUvZ2V0> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/paths/~1ServicingActivityAnalysis~1{servicingactivityanalysisid}~1RootCauseAlgorithm~1{rootcausealgorithmid}~1Retrieve/get" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ServicingActivityAnalysis.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:a7e23b05779c930867583e440ae84a8b79b58302423bcf3dbfad119ca6cda280
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-008> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/CustomerSurveys.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:aa2292c6109f94ace507279bcf8e6f8331ce8d64b86b7d7b0f3176e730e850d2
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L29wZXJhdGlvbnMvTGVnYWxBZHZpY2UtdXBkYXRlZA> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/operations/LegalAdvice-updated" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/asyncapi-3.x/yamls/LegalAdvisory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:add6b4dc0b1c16afda792cfcdf07bb65fb1329020a96a112b1194b12c635653d
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-013> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/PartnerAdministration.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:b009045f6d5e95dc30ac90b6b98bd8c53736434169d3d09de322c54fe42ef0b5
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-011> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/IssuedCertificateDirectory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:b6e7273f39a8bb5b3fe8cf77f90eb5dc972f9d30845f7cafd0849cc4a7039da1
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-005> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/CardTransactionTracking.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:b7a30edc69d1571b5a7b0c3a6597b131ca3ee703d3711445db259346786ca875
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-016> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/RewardsInventory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:ca217e1c53629ff438b5d0cb76ec721e29db407cf366312e37b713f762f474a5
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-002> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/InteractiveHelp.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:da4d0650160ece8b9fa4cccde8733d1e82d99f763c111589e4fd051782304641
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-013> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/PartnerAdministration.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:db73019a902df7a26e8bd5da9b8c80e63b4df32c7bac1f6d7102e09ea71bea21
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-001> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/LegalAdvisory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:e27a5d1670d29e33eb7465566e6948c025ac8a3ac43fab10a9b6cf63c6eaf616
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-017> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/RewardsMenu.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:e4dd9f709d8f3efc556c86d62494d4442313afc25296840eb258cf25956cc6e9
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-004> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/BrokeredProductProxy.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:e67fca51dc8b843ec8a4e47959e485c2bb85a1b26c5593c30684022cb64b8705
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-014> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/PartnerManagement.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:e823f95241607bb23545a8fa4fb81212aceddc19fece4cf228c2b18fc38471c2
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-001> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/asyncapi-3.x/yamls/LegalAdvisory.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:e9a215af0b4156321f813393a36683c2d18519d9fce29c88afbce153bc6ea7f4
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-009> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "missing-architectural-id" ;
+    b:rule "missing-architectural-id" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/IncentiveAccount.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:fb68cffa27d6db5daef207eaaef81f97993fbe8437056e40416e6faa9d503a0c
+    b:affectedResource <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-009> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-landscape-membership" ;
+    b:rule "unverified-landscape-membership" ;
+    b:sourcePointer "/info/title" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/IncentiveAccount.yaml> ;
+    rdf:type b:Diagnostic .
+
+diag:ff08268365b59e8389845a58c3f6104b1f78a41ef14bf064cf336b0c820a79a8
+    b:affectedResource <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xe2hlbHBzZXJ2aWNlc2VsZWN0aW9uaWR9fjFFeGVjdXRlL3B1dA> ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    b:issueCode "unverified-operation-mapping" ;
+    b:rule "unverified-operation-mapping" ;
+    b:sourcePointer "/paths/~1InteractiveHelp~1{interactivehelpid}~1HelpServiceSelection~1{helpserviceselectionid}~1Execute/put" ;
+    b:transformationVersion "0.5.0" ;
+    prov:wasDerivedFrom <https://example.org/independent-banking/source/git/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/InteractiveHelp.yaml> ;
+    rdf:type b:Diagnostic .

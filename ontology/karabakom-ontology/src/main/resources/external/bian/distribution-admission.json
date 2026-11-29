@@ -1,0 +1,304 @@
+{
+    "id":  "karabakom-bian-available-1-public-1",
+    "status":  "PUBLIC_DISTRIBUTION_APPROVED",
+    "audience":  "public",
+    "date":  "2026-11-29",
+    "authorization":  "Project owner authorizes public distribution of independently verified redistributable materials.",
+    "package":  "0.5.0-rc.2",
+    "vocabulary":  "0.3.0",
+    "release":  "14.0.0",
+    "revision":  "b58bf4c2c300dd018afc084e9bb24b7adaaa3500",
+    "sourceArchive":  "bian-ontology-0.5.0-rc.2-local.zip",
+    "sourceArchiveSha256":  "9ed025835067485b0b99ad2b8f7ce36e46aa8605e86fc75a75498b3be0236d40",
+    "exportChecksumIndexSha256":  "5ae71b4979a28c0c51713308a6178a36f1e2c6a66a74a280a593246c8ee33ae1",
+    "historicalInventory":  [
+                                {
+                                    "path":  "LICENSE",
+                                    "sha256":  "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "NOTICE",
+                                    "sha256":  "79f9d7c676c9289b116979c842be8df8678783ba599fad7c44f3cfa558f4fd05",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "README.md",
+                                    "sha256":  "0d5988d993281bb4dd203f0c232196fbc585be5dfad4296ace4120755bb58c35",
+                                    "origin":  "Export integration",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "admission.json",
+                                    "sha256":  "b1d242ca6c88e1c80b5677f5ba3a8b32a7453e7489b9adf35b18b79e56f194a5",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "bian.ttl",
+                                    "sha256":  "553a2aa363c4fe1e2faa1df48a57e0b925e05a0934b5e59684c6b2f09d070701",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "catalog/catalog-v001.xml",
+                                    "sha256":  "8d2354db7db6f8e99bd05ebb05ecaca009658b3ca9b4eca5209772d5bb72dd91",
+                                    "origin":  "Export integration",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "coverage.md",
+                                    "sha256":  "14815078c6841c65f4441e876638763e752ebd3777ac601c5d7cc0e3d139f803",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "data/assertions.ttl",
+                                    "sha256":  "afe3aee3e83a48f21aa38a4e5ec253fb2c5d877a098ca06e1bb8af449fbab44b",
+                                    "origin":  "Structural derivative of individually admitted BIAN publications",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "data/diagnostics.ttl",
+                                    "sha256":  "c805e12fb860da0ac1b76c0ec2c2a45d594d04ca769b0ecae7102905d44cdc03",
+                                    "origin":  "Structural derivative of individually admitted BIAN publications",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "data/evidence.ttl",
+                                    "sha256":  "b242f1f765f950ebd7a68e77794e418351813130b12f68fee227a529e97968d9",
+                                    "origin":  "Structural derivative of individually admitted BIAN publications",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "licenses/bian-public-LICENSE",
+                                    "sha256":  "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+                                    "origin":  "Upstream license",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "manifest.json",
+                                    "sha256":  "870ea999097df6e5556303363821e70009865e0fda6a7d049b5fd952c1d0fa34",
+                                    "origin":  "Export integration",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "modules/bian-business-information.ttl",
+                                    "sha256":  "8837b74bc82bbd02c834519c110844d9ffd66bd301ef236e9f8c37d0cc87fd32",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "modules/bian-core.ttl",
+                                    "sha256":  "3428d033117d02303c3094a094bdd1c5afdff1e87c7476e01369316bdcfa7f81",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "modules/bian-interfaces.ttl",
+                                    "sha256":  "b38221956973af59ac837be1373b6f42021edc280c722af63899641640462ec0",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "modules/bian-landscape.ttl",
+                                    "sha256":  "69e4f75bddc53c78743cd422714d7aa1c913b75f44d212e66f3e59c709ce7240",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "modules/bian-provenance.ttl",
+                                    "sha256":  "e12b9fe475729d380265cf4c0b14b79f46be60987246d22d926233239fb07bf7",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "modules/bian-scenarios.ttl",
+                                    "sha256":  "5e9fe1249a38cbdc30704acf5ec4237f2610a4cfc21f8dc92bbc35897db4f8f1",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "modules/bian-service-design.ttl",
+                                    "sha256":  "c2f00064af744f0348baf97aa2c35060a9aa0019f7931e5b56fad0c00c0428e4",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "shapes/architecture.ttl",
+                                    "sha256":  "3d62f9013e28513eed9ece78cea12eec7baaf3c07c67efde1facce292b9aee2a",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "shapes/pilot.ttl",
+                                    "sha256":  "b4627a59835d4400e7004d9a011680d7333b1fecdeffc2cde1ce4d7b371dcc4c",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "shapes/release-acceptance.ttl",
+                                    "sha256":  "47561ac702eade35519f69113e5d0b3d9742bcb93b4faf030391e08eb44c4862",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                },
+                                {
+                                    "path":  "source-manifest.json",
+                                    "sha256":  "b411e523cc1240a18a72d0d77c0b2ac90997d86af52e3ad089e91d84af59c3c3",
+                                    "origin":  "Independent ontology project",
+                                    "decision":  "Eligible with package attribution"
+                                }
+                            ],
+    "sources":  [
+                    {
+                        "path":  "release14.0.0/semantic-apis/asyncapi-3.x/yamls/LegalAdvisory.yaml",
+                        "sha256":  "d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4",
+                        "blob":  "e45b4601c9b42137ddba9e87e00f623597055f6c",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/BrokeredProductProxy.yaml",
+                        "sha256":  "c0b8b87830d9717d9860c2298bed7489120561b4b0e80143e5677ab8551c3e90",
+                        "blob":  "dec4b270688c8dfcbd871b375593a22c47d2a65c",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/CardTransactionTracking.yaml",
+                        "sha256":  "c29e3f6250199d16f779747c55e661fc9a24c34243c88fbd8da16b1e60366004",
+                        "blob":  "388cdccd0d51a86d90ed93ee1e96e011d8862152",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/ClaimAdministration.yaml",
+                        "sha256":  "917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52",
+                        "blob":  "2467220bf1069b48957cf7f90451f8893f859727",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/ClaimAssessment.yaml",
+                        "sha256":  "ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65",
+                        "blob":  "f2ce06e8514458cdc2d97592f4ed410a8f0aa59b",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/CustomerSurveys.yaml",
+                        "sha256":  "8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05",
+                        "blob":  "c679286afc47a7e4a60f30a4e491b843278b565a",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/IncentiveAccount.yaml",
+                        "sha256":  "7231fb412f6186ba25d7ddfaf2bbe5e7df0e4c8334f706e77c92ec7f46b578ba",
+                        "blob":  "de0460adb55c80c8381040d8adb7bd48fe002023",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/IncentiveProgramDirectory.yaml",
+                        "sha256":  "18187a22b7513989596ab213839b057725ec89113aeba0ccf2822b3ec2044544",
+                        "blob":  "5b39b77254a59ca03a7bc75acdedf795293baae3",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/InteractiveHelp.yaml",
+                        "sha256":  "3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c",
+                        "blob":  "59481dfc4f7b9f52ac2ea428b520238d359a2fe6",
+                        "profile":  "structural-and-reviewed-roles",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/IssuedCertificateDirectory.yaml",
+                        "sha256":  "824afa90c2ca55133e5803a57e76053334702a878503449848bdaf55e423dd27",
+                        "blob":  "f4c2688d44971a53c5303879a993ed423bb006dd",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/LegalAdvisory.yaml",
+                        "sha256":  "66fb4ba23ff6bb1752355bfd9a3e82c1ed9cb0b37ea9cc7d9196a3cc51867386",
+                        "blob":  "4ab7da75e4fa295bb84a6a7c1c7d73d7444e8f88",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/OperationsLog.yaml",
+                        "sha256":  "ba2b3d5298a52c3547b9b6912412c74f07159c0e38f4a5b5499b55b2391b12b0",
+                        "blob":  "96aea5d7ae5a65dad5bb5608f0dd645baa2ce707",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/PartnerAdministration.yaml",
+                        "sha256":  "ddfd1221f6f07c9be5fe277c9fcb5ddf17c2d14645ebf0d2f73f6e66f4adac91",
+                        "blob":  "34462d416752fcb8cd91cf179f74899e05d1e88d",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/PartnerManagement.yaml",
+                        "sha256":  "489b4d3c298199a4205c273f115b314455b4e8bd0286f71f90c6522c4a23f7ce",
+                        "blob":  "74cd7c4fddee3d1d00149f6654618b172d8d7b8c",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/RewardsDelivery.yaml",
+                        "sha256":  "6af0c70a2eb2bb91f942596583277c7a726febf0107c2c52d64c39afb7db908b",
+                        "blob":  "6f811510895ef186ec648dd55272bdde783a7dac",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/RewardsInventory.yaml",
+                        "sha256":  "a13f626f28a6ac53b271aaf2657c76144b4056be8465f8186797cffd88d7b9f7",
+                        "blob":  "dc9d2358de3a46a3aa050f78eca2514597fb9a35",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/RewardsMenu.yaml",
+                        "sha256":  "09ba7625dbb4f28f203155d4a6389cb582942de2dc9e758c7d9a19a175c31af6",
+                        "blob":  "938a419f042cd6457583e69d9c977da991f45e17",
+                        "profile":  "structural",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    },
+                    {
+                        "path":  "release14.0.0/semantic-apis/oas3 /yamls/ServicingActivityAnalysis.yaml",
+                        "sha256":  "754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca",
+                        "blob":  "64635ca009f0401ef2b33c64fde8b96408d9497e",
+                        "profile":  "structural-and-reviewed-roles",
+                        "decision":  "Approved structural projection only",
+                        "license":  "Apache-2.0"
+                    }
+                ],
+    "scope":  "Exact distribution inventory in SHA256SUMS including historical export manifest and checksum index. Original source admission remains local-candidate.",
+    "restrictions":  "Excludes raw YAML, deferred mixed BOM and ISO publications, portal content, member materials and other editions.",
+    "attribution":  "Retain LICENSE, NOTICE, licenses/bian-public-LICENSE, transformation notices and evidence descriptors.",
+    "reviewEvidence":  "Standalone docs/analysis/source-rights-review.md and source-eligibility.json, pinned repository license, digest-matched retained inputs, archive and RDF comparison."
+}

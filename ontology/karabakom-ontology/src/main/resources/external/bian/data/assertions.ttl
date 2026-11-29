@@ -1,0 +1,899 @@
+# SPDX-License-Identifier: Apache-2.0
+# Derived from admitted BIAN BOM publications. See NOTICE and evidence.ttl.
+@prefix b: <https://example.org/independent-banking/vocab/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sd: <https://example.org/independent-banking/id/service-domain/> .
+@prefix ev: <https://example.org/independent-banking/evidence/> .
+@prefix diag: <https://example.org/independent-banking/diagnostic/> .
+
+sd:sd-001
+    b:registryKey "sd-001" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-002
+    b:registryKey "sd-002" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-003
+    b:definesRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-003/design/cr-001> ;
+    b:registryKey "sd-003" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-004
+    b:registryKey "sd-004" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-005
+    b:registryKey "sd-005" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-006
+    b:registryKey "sd-006" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-007
+    b:registryKey "sd-007" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-008
+    b:registryKey "sd-008" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-009
+    b:registryKey "sd-009" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-010
+    b:registryKey "sd-010" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-011
+    b:registryKey "sd-011" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-012
+    b:registryKey "sd-012" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-013
+    b:registryKey "sd-013" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-014
+    b:registryKey "sd-014" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-015
+    b:registryKey "sd-015" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-016
+    b:registryKey "sd-016" ;
+    rdf:type b:ServiceDomain .
+
+sd:sd-017
+    b:registryKey "sd-017" ;
+    rdf:type b:ServiceDomain .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4>
+    b:dialectVersion "3.0.0" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-001> ;
+    b:variant "BOM" ;
+    rdf:type b:AsyncAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L29wZXJhdGlvbnMvQ2hhcmdlfjFDcmVhdGVkLnB1Ymxpc2g>
+    b:asyncAction "receive" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    b:onChannel <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NoYW5uZWxzL0NoYXJnZX4xQ3JlYXRlZA> ;
+    b:operationKey "Charge/Created.publish" ;
+    b:usesMessage <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvbWVzc2FnZXMvQ2hhcmdl> ;
+    rdf:type b:AsyncOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L29wZXJhdGlvbnMvQ2hhcmdlfjFVcGRhdGVkLnB1Ymxpc2g>
+    b:asyncAction "receive" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    b:onChannel <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NoYW5uZWxzL0NoYXJnZX4xVXBkYXRlZA> ;
+    b:operationKey "Charge/Updated.publish" ;
+    b:usesMessage <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvbWVzc2FnZXMvQ2hhcmdl> ;
+    rdf:type b:AsyncOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L29wZXJhdGlvbnMvTGVnYWx-MUNyZWF0ZWQucHVibGlzaA>
+    b:asyncAction "receive" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    b:onChannel <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NoYW5uZWxzL0xlZ2FsfjFDcmVhdGVk> ;
+    b:operationKey "Legal/Created.publish" ;
+    b:usesMessage <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvbWVzc2FnZXMvTGVnYWw> ;
+    rdf:type b:AsyncOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L29wZXJhdGlvbnMvTGVnYWx-MVVwZGF0ZWQucHVibGlzaA>
+    b:asyncAction "receive" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    b:onChannel <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NoYW5uZWxzL0xlZ2FsfjFVcGRhdGVk> ;
+    b:operationKey "Legal/Updated.publish" ;
+    b:usesMessage <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvbWVzc2FnZXMvTGVnYWw> ;
+    rdf:type b:AsyncOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L29wZXJhdGlvbnMvTGVnYWxBZHZpY2UtY3JlYXRlZA>
+    b:asyncAction "receive" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    b:onChannel <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NoYW5uZWxzL0xlZ2FsQWR2aWNlfjFDcmVhdGVk> ;
+    b:operationKey "LegalAdvice-created" ;
+    b:usesMessage <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvbWVzc2FnZXMvTGVnYWxBZHZpY2U> ;
+    rdf:type b:AsyncOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L29wZXJhdGlvbnMvTGVnYWxBZHZpY2UtdXBkYXRlZA>
+    b:asyncAction "receive" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    b:onChannel <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NoYW5uZWxzL0xlZ2FsQWR2aWNlfjFVcGRhdGVk> ;
+    b:operationKey "LegalAdvice-updated" ;
+    b:usesMessage <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvbWVzc2FnZXMvTGVnYWxBZHZpY2U> ;
+    rdf:type b:AsyncOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NoYW5uZWxzL0NoYXJnZX4xQ3JlYXRlZA>
+    b:channelAddress "Charge/Created" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    rdf:type b:Channel .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NoYW5uZWxzL0NoYXJnZX4xVXBkYXRlZA>
+    b:channelAddress "Charge/Updated" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    rdf:type b:Channel .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NoYW5uZWxzL0xlZ2FsQWR2aWNlfjFDcmVhdGVk>
+    b:channelAddress "LegalAdvice/Created" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    rdf:type b:Channel .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NoYW5uZWxzL0xlZ2FsQWR2aWNlfjFVcGRhdGVk>
+    b:channelAddress "LegalAdvice/Updated" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    rdf:type b:Channel .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NoYW5uZWxzL0xlZ2FsfjFDcmVhdGVk>
+    b:channelAddress "Legal/Created" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    rdf:type b:Channel .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NoYW5uZWxzL0xlZ2FsfjFVcGRhdGVk>
+    b:channelAddress "Legal/Updated" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    rdf:type b:Channel .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvbWVzc2FnZXMvQ2hhcmdl>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    b:payloadSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvc2NoZW1hcy9DaGFyZ2U> ;
+    rdf:type b:MessageDefinition .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvbWVzc2FnZXMvTGVnYWw>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    b:payloadSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvc2NoZW1hcy9MZWdhbA> ;
+    rdf:type b:MessageDefinition .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvbWVzc2FnZXMvTGVnYWxBZHZpY2U>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    b:payloadSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvc2NoZW1hcy9MZWdhbEFkdmljZQ> ;
+    rdf:type b:MessageDefinition .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvc2NoZW1hcy9DaGFyZ2U>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvc2NoZW1hcy9MZWdhbA>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4/node/L2NvbXBvbmVudHMvc2NoZW1hcy9MZWdhbEFkdmljZQ>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/asyncapi/d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/openapi/66fb4ba23ff6bb1752355bfd9a3e82c1ed9cb0b37ea9cc7d9196a3cc51867386>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-001> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/openapi/66fb4ba23ff6bb1752355bfd9a3e82c1ed9cb0b37ea9cc7d9196a3cc51867386/node/L2NvbXBvbmVudHMvc2NoZW1hcy9DaGFyZ2U>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/openapi/66fb4ba23ff6bb1752355bfd9a3e82c1ed9cb0b37ea9cc7d9196a3cc51867386> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/openapi/66fb4ba23ff6bb1752355bfd9a3e82c1ed9cb0b37ea9cc7d9196a3cc51867386/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/openapi/66fb4ba23ff6bb1752355bfd9a3e82c1ed9cb0b37ea9cc7d9196a3cc51867386> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/openapi/66fb4ba23ff6bb1752355bfd9a3e82c1ed9cb0b37ea9cc7d9196a3cc51867386/node/L2NvbXBvbmVudHMvc2NoZW1hcy9MZWdhbA>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/openapi/66fb4ba23ff6bb1752355bfd9a3e82c1ed9cb0b37ea9cc7d9196a3cc51867386> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/openapi/66fb4ba23ff6bb1752355bfd9a3e82c1ed9cb0b37ea9cc7d9196a3cc51867386/node/L2NvbXBvbmVudHMvc2NoZW1hcy9MZWdhbEFkdmljZQ>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-001/BOM/openapi/66fb4ba23ff6bb1752355bfd9a3e82c1ed9cb0b37ea9cc7d9196a3cc51867386> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-002> ;
+    b:httpOperationCount "4"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9EYXRldGltZQ>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9EYXRldGltZXR5cGV2YWx1ZXM>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IZWxwU2VydmljZVNlbGVjdGlvbg>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9JbnZvbHZlZHBhcnR5>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Qcm9kdWN0ZmVhdHVyZXR5cGV2YWx1ZXM>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Qcm9kdWN0dHlwZXZhbHVlcw>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9UYXNr>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9pbnRlcmFjdGl2ZUhlbHBTZXJ2aWNlT3BlcmF0aW5nU2Vzc2lvbg>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xSW5pdGlhdGU>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    b:pathTemplate "/InteractiveHelp/{interactivehelpid}/HelpServiceSelection/Initiate" ;
+    rdf:type b:HTTPPath .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xSW5pdGlhdGUvcG9zdA>
+    b:httpMethod "post" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    b:onPath <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xSW5pdGlhdGU> ;
+    b:operationKey "InitiateHelpServiceSelection" ;
+    b:requestSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IZWxwU2VydmljZVNlbGVjdGlvbg> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IZWxwU2VydmljZVNlbGVjdGlvbg> ;
+    rdf:type b:HTTPOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xe2hlbHBzZXJ2aWNlc2VsZWN0aW9uaWR9fjFDYXB0dXJl>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    b:pathTemplate "/InteractiveHelp/{interactivehelpid}/HelpServiceSelection/{helpserviceselectionid}/Capture" ;
+    rdf:type b:HTTPPath .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xe2hlbHBzZXJ2aWNlc2VsZWN0aW9uaWR9fjFDYXB0dXJlL3B1dA>
+    b:httpMethod "put" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    b:onPath <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xe2hlbHBzZXJ2aWNlc2VsZWN0aW9uaWR9fjFDYXB0dXJl> ;
+    b:operationKey "CaptureHelpServiceSelection" ;
+    b:requestSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IZWxwU2VydmljZVNlbGVjdGlvbg> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IZWxwU2VydmljZVNlbGVjdGlvbg> ;
+    rdf:type b:HTTPOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xe2hlbHBzZXJ2aWNlc2VsZWN0aW9uaWR9fjFFeGVjdXRl>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    b:pathTemplate "/InteractiveHelp/{interactivehelpid}/HelpServiceSelection/{helpserviceselectionid}/Execute" ;
+    rdf:type b:HTTPPath .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xe2hlbHBzZXJ2aWNlc2VsZWN0aW9uaWR9fjFFeGVjdXRlL3B1dA>
+    b:httpMethod "put" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    b:onPath <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xe2hlbHBzZXJ2aWNlc2VsZWN0aW9uaWR9fjFFeGVjdXRl> ;
+    b:operationKey "ExecuteHelpServiceSelection" ;
+    b:requestSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IZWxwU2VydmljZVNlbGVjdGlvbg> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IZWxwU2VydmljZVNlbGVjdGlvbg> ;
+    rdf:type b:HTTPOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xe2hlbHBzZXJ2aWNlc2VsZWN0aW9uaWR9fjFSZXRyaWV2ZQ>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    b:pathTemplate "/InteractiveHelp/{interactivehelpid}/HelpServiceSelection/{helpserviceselectionid}/Retrieve" ;
+    rdf:type b:HTTPPath .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xe2hlbHBzZXJ2aWNlc2VsZWN0aW9uaWR9fjFSZXRyaWV2ZS9nZXQ>
+    b:httpMethod "get" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c> ;
+    b:onPath <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L3BhdGhzL34xSW50ZXJhY3RpdmVIZWxwfjF7aW50ZXJhY3RpdmVoZWxwaWR9fjFIZWxwU2VydmljZVNlbGVjdGlvbn4xe2hlbHBzZXJ2aWNlc2VsZWN0aW9uaWR9fjFSZXRyaWV2ZQ> ;
+    b:operationKey "RetrieveHelpServiceSelection" ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-002/BOM/openapi/3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IZWxwU2VydmljZVNlbGVjdGlvbg> ;
+    rdf:type b:HTTPOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-003> ;
+    b:httpOperationCount "8"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9BbmFseXNpc3R5cGV2YWx1ZXM>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9BbmFseXNpcw>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9EYXRlVGltZQ>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9EYXRldGltZQ>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9EYXRldGltZXBlcmlvZA>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9EYXRldGltZXR5cGV2YWx1ZXM>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9JZGVudGlmaWVy>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9JbnZvbHZlZHBhcnR5>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9SZXBvcnQ>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9SZXBvcnR0eXBldmFsdWVz>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Sb290Q2F1c2VBbGdvcml0aG0>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9TY2hlZHVsZQ>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9TZXJ2aWNpbmdSb290Q2F1c2VBbmFseXNpcw>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9UYXNr>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Xb3JrcHJvZHVjdA>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Xb3JrcHJvZHVjdHR5cGV2YWx1ZXM>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xSW5pdGlhdGU>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:pathTemplate "/ServicingActivityAnalysis/Initiate" ;
+    rdf:type b:HTTPPath .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xSW5pdGlhdGUvcG9zdA>
+    b:httpMethod "post" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:onPath <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xSW5pdGlhdGU> ;
+    b:operationKey "Initiate" ;
+    b:requestSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9TZXJ2aWNpbmdSb290Q2F1c2VBbmFseXNpcw> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9TZXJ2aWNpbmdSb290Q2F1c2VBbmFseXNpcw> ;
+    rdf:type b:HTTPOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MUV4ZWN1dGU>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:pathTemplate "/ServicingActivityAnalysis/{servicingactivityanalysisid}/Execute" ;
+    rdf:type b:HTTPPath .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MUV4ZWN1dGUvcHV0>
+    b:httpMethod "put" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:onPath <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MUV4ZWN1dGU> ;
+    b:operationKey "Execute" ;
+    b:requestSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9TZXJ2aWNpbmdSb290Q2F1c2VBbmFseXNpcw> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9TZXJ2aWNpbmdSb290Q2F1c2VBbmFseXNpcw> ;
+    rdf:type b:HTTPOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJlcXVlc3Q>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:pathTemplate "/ServicingActivityAnalysis/{servicingactivityanalysisid}/Request" ;
+    rdf:type b:HTTPPath .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJlcXVlc3QvcHV0>
+    b:httpMethod "put" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:onPath <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJlcXVlc3Q> ;
+    b:operationKey "Request" ;
+    b:requestSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9TZXJ2aWNpbmdSb290Q2F1c2VBbmFseXNpcw> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9TZXJ2aWNpbmdSb290Q2F1c2VBbmFseXNpcw> ;
+    rdf:type b:HTTPOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJldHJpZXZl>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:pathTemplate "/ServicingActivityAnalysis/{servicingactivityanalysisid}/Retrieve" ;
+    rdf:type b:HTTPPath .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJldHJpZXZlL2dldA>
+    b:httpMethod "get" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:onPath <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJldHJpZXZl> ;
+    b:operationKey "Retrieve" ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9TZXJ2aWNpbmdSb290Q2F1c2VBbmFseXNpcw> ;
+    rdf:type b:HTTPOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJvb3RDYXVzZUFsZ29yaXRobX4xSW5pdGlhdGU>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:pathTemplate "/ServicingActivityAnalysis/{servicingactivityanalysisid}/RootCauseAlgorithm/Initiate" ;
+    rdf:type b:HTTPPath .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJvb3RDYXVzZUFsZ29yaXRobX4xSW5pdGlhdGUvcG9zdA>
+    b:httpMethod "post" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:onPath <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJvb3RDYXVzZUFsZ29yaXRobX4xSW5pdGlhdGU> ;
+    b:operationKey "InitiateRootCauseAlgorithm" ;
+    b:requestSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Sb290Q2F1c2VBbGdvcml0aG0> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Sb290Q2F1c2VBbGdvcml0aG0> ;
+    rdf:type b:HTTPOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJvb3RDYXVzZUFsZ29yaXRobX4xe3Jvb3RjYXVzZWFsZ29yaXRobWlkfX4xUmV0cmlldmU>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:pathTemplate "/ServicingActivityAnalysis/{servicingactivityanalysisid}/RootCauseAlgorithm/{rootcausealgorithmid}/Retrieve" ;
+    rdf:type b:HTTPPath .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJvb3RDYXVzZUFsZ29yaXRobX4xe3Jvb3RjYXVzZWFsZ29yaXRobWlkfX4xUmV0cmlldmUvZ2V0>
+    b:httpMethod "get" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:onPath <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJvb3RDYXVzZUFsZ29yaXRobX4xe3Jvb3RjYXVzZWFsZ29yaXRobWlkfX4xUmV0cmlldmU> ;
+    b:operationKey "RetrieveRootCauseAlgorithm" ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Sb290Q2F1c2VBbGdvcml0aG0> ;
+    rdf:type b:HTTPOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJvb3RDYXVzZUFsZ29yaXRobX4xe3Jvb3RjYXVzZWFsZ29yaXRobWlkfX4xUmVxdWVzdA>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:pathTemplate "/ServicingActivityAnalysis/{servicingactivityanalysisid}/RootCauseAlgorithm/{rootcausealgorithmid}/Request" ;
+    rdf:type b:HTTPPath .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJvb3RDYXVzZUFsZ29yaXRobX4xe3Jvb3RjYXVzZWFsZ29yaXRobWlkfX4xUmVxdWVzdC9wdXQ>
+    b:httpMethod "put" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:onPath <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVJvb3RDYXVzZUFsZ29yaXRobX4xe3Jvb3RjYXVzZWFsZ29yaXRobWlkfX4xUmVxdWVzdA> ;
+    b:operationKey "RequestRootCauseAlgorithm" ;
+    b:requestSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Sb290Q2F1c2VBbGdvcml0aG0> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Sb290Q2F1c2VBbGdvcml0aG0> ;
+    rdf:type b:HTTPOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVVwZGF0ZQ>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:pathTemplate "/ServicingActivityAnalysis/{servicingactivityanalysisid}/Update" ;
+    rdf:type b:HTTPPath .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVVwZGF0ZS9wdXQ>
+    b:httpMethod "put" ;
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca> ;
+    b:onPath <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L3BhdGhzL34xU2VydmljaW5nQWN0aXZpdHlBbmFseXNpc34xe3NlcnZpY2luZ2FjdGl2aXR5YW5hbHlzaXNpZH1-MVVwZGF0ZQ> ;
+    b:operationKey "Update" ;
+    b:requestSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9TZXJ2aWNpbmdSb290Q2F1c2VBbmFseXNpcw> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I> ;
+    b:responseSchema <https://example.org/independent-banking/publication/14.0.0/available-1/sd-003/BOM/openapi/754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca/node/L2NvbXBvbmVudHMvc2NoZW1hcy9TZXJ2aWNpbmdSb290Q2F1c2VBbmFseXNpcw> ;
+    rdf:type b:HTTPOperation .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-004/BOM/openapi/c0b8b87830d9717d9860c2298bed7489120561b4b0e80143e5677ab8551c3e90>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-004> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-004/BOM/openapi/c0b8b87830d9717d9860c2298bed7489120561b4b0e80143e5677ab8551c3e90/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Ccm9rZXJlZFByb2R1Y3RGYWNpbGl0eQ>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-004/BOM/openapi/c0b8b87830d9717d9860c2298bed7489120561b4b0e80143e5677ab8551c3e90> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-004/BOM/openapi/c0b8b87830d9717d9860c2298bed7489120561b4b0e80143e5677ab8551c3e90/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-004/BOM/openapi/c0b8b87830d9717d9860c2298bed7489120561b4b0e80143e5677ab8551c3e90> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-004/BOM/openapi/c0b8b87830d9717d9860c2298bed7489120561b4b0e80143e5677ab8551c3e90/node/L2NvbXBvbmVudHMvc2NoZW1hcy9TZXJ2aWNlQWNjZXNz>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-004/BOM/openapi/c0b8b87830d9717d9860c2298bed7489120561b4b0e80143e5677ab8551c3e90> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-005/BOM/openapi/c29e3f6250199d16f779747c55e661fc9a24c34243c88fbd8da16b1e60366004>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-005> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-005/BOM/openapi/c29e3f6250199d16f779747c55e661fc9a24c34243c88fbd8da16b1e60366004/node/L2NvbXBvbmVudHMvc2NoZW1hcy9DYXJkVHJhbnNhY3Rpb25FdmVudA>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-005/BOM/openapi/c29e3f6250199d16f779747c55e661fc9a24c34243c88fbd8da16b1e60366004> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-005/BOM/openapi/c29e3f6250199d16f779747c55e661fc9a24c34243c88fbd8da16b1e60366004/node/L2NvbXBvbmVudHMvc2NoZW1hcy9DcmVkaXRDYXJkUG9zaXRpb25LZWVwaW5nT3V0Y29tZQ>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-005/BOM/openapi/c29e3f6250199d16f779747c55e661fc9a24c34243c88fbd8da16b1e60366004> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-005/BOM/openapi/c29e3f6250199d16f779747c55e661fc9a24c34243c88fbd8da16b1e60366004/node/L2NvbXBvbmVudHMvc2NoZW1hcy9DcmVkaXRDYXJkUG9zaXRpb25Mb2c>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-005/BOM/openapi/c29e3f6250199d16f779747c55e661fc9a24c34243c88fbd8da16b1e60366004> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-005/BOM/openapi/c29e3f6250199d16f779747c55e661fc9a24c34243c88fbd8da16b1e60366004/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-005/BOM/openapi/c29e3f6250199d16f779747c55e661fc9a24c34243c88fbd8da16b1e60366004> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-006> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52/node/L2NvbXBvbmVudHMvc2NoZW1hcy9BZG1pbmlzdHJhdGlvbg>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Db21tdW5pY2F0aW9u>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52/node/L2NvbXBvbmVudHMvc2NoZW1hcy9DbGFpbVByb2Nlc3NpbmdBZG1pbmlzdHJhdGl2ZVBsYW4>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52/node/L2NvbXBvbmVudHMvc2NoZW1hcy9EaXNidXJzZW1lbnQ>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Eb2N1bWVudGF0aW9u>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52/node/L2NvbXBvbmVudHMvc2NoZW1hcy9OZWdvdGlhdGlvbg>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-006/BOM/openapi/917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-007/BOM/openapi/ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-007> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-007/BOM/openapi/ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65/node/L2NvbXBvbmVudHMvc2NoZW1hcy9BdXRoZW50aWNhdGlvbg>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-007/BOM/openapi/ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-007/BOM/openapi/ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65/node/L2NvbXBvbmVudHMvc2NoZW1hcy9DbGFpbVZhbGlkYXRpb25Bc3Nlc3NtZW50>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-007/BOM/openapi/ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-007/BOM/openapi/ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65/node/L2NvbXBvbmVudHMvc2NoZW1hcy9FbGlnaWJpbGl0eUNoZWNr>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-007/BOM/openapi/ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-007/BOM/openapi/ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65/node/L2NvbXBvbmVudHMvc2NoZW1hcy9FbnRpdGxlbWVudENoZWNr>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-007/BOM/openapi/ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-007/BOM/openapi/ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65/node/L2NvbXBvbmVudHMvc2NoZW1hcy9FeHRlcm5hbEFnZW5jeUV2YWx1YXRpb24>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-007/BOM/openapi/ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-007/BOM/openapi/ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-007/BOM/openapi/ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-008/BOM/openapi/8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-008> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-008/BOM/openapi/8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05/node/L2NvbXBvbmVudHMvc2NoZW1hcy9DdXN0b21lclN1cnZleVByb2NlZHVyZQ>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-008/BOM/openapi/8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-008/BOM/openapi/8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05/node/L2NvbXBvbmVudHMvc2NoZW1hcy9EZWZpbml0aW9u>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-008/BOM/openapi/8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-008/BOM/openapi/8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05/node/L2NvbXBvbmVudHMvc2NoZW1hcy9FeGVjdXRpb24>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-008/BOM/openapi/8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-008/BOM/openapi/8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-008/BOM/openapi/8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-008/BOM/openapi/8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05/node/L2NvbXBvbmVudHMvc2NoZW1hcy9QYXJ0aWNpcGFudFNlbGVjdGlvbg>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-008/BOM/openapi/8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-008/BOM/openapi/8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05/node/L2NvbXBvbmVudHMvc2NoZW1hcy9TdXJ2ZXlBbmFseXNpcw>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-008/BOM/openapi/8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-009/BOM/openapi/7231fb412f6186ba25d7ddfaf2bbe5e7df0e4c8334f706e77c92ec7f46b578ba>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-009> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-009/BOM/openapi/7231fb412f6186ba25d7ddfaf2bbe5e7df0e4c8334f706e77c92ec7f46b578ba/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-009/BOM/openapi/7231fb412f6186ba25d7ddfaf2bbe5e7df0e4c8334f706e77c92ec7f46b578ba> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-009/BOM/openapi/7231fb412f6186ba25d7ddfaf2bbe5e7df0e4c8334f706e77c92ec7f46b578ba/node/L2NvbXBvbmVudHMvc2NoZW1hcy9JbmNlbnRpdmVBY2NvdW50RmFjaWxpdHk>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-009/BOM/openapi/7231fb412f6186ba25d7ddfaf2bbe5e7df0e4c8334f706e77c92ec7f46b578ba> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-010/BOM/openapi/18187a22b7513989596ab213839b057725ec89113aeba0ccf2822b3ec2044544>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-010> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-010/BOM/openapi/18187a22b7513989596ab213839b057725ec89113aeba0ccf2822b3ec2044544/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-010/BOM/openapi/18187a22b7513989596ab213839b057725ec89113aeba0ccf2822b3ec2044544> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-010/BOM/openapi/18187a22b7513989596ab213839b057725ec89113aeba0ccf2822b3ec2044544/node/L2NvbXBvbmVudHMvc2NoZW1hcy9JbmNlbnRpdmVQcm9ncmFtRGlyZWN0b3J5RW50cnk>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-010/BOM/openapi/18187a22b7513989596ab213839b057725ec89113aeba0ccf2822b3ec2044544> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-011/BOM/openapi/824afa90c2ca55133e5803a57e76053334702a878503449848bdaf55e423dd27>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-011> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-011/BOM/openapi/824afa90c2ca55133e5803a57e76053334702a878503449848bdaf55e423dd27/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-011/BOM/openapi/824afa90c2ca55133e5803a57e76053334702a878503449848bdaf55e423dd27> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-011/BOM/openapi/824afa90c2ca55133e5803a57e76053334702a878503449848bdaf55e423dd27/node/L2NvbXBvbmVudHMvc2NoZW1hcy9Jc3N1ZWRDZXJ0aWZpY2F0ZURpcmVjdG9yeUVudHJ5>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-011/BOM/openapi/824afa90c2ca55133e5803a57e76053334702a878503449848bdaf55e423dd27> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-012/BOM/openapi/ba2b3d5298a52c3547b9b6912412c74f07159c0e38f4a5b5499b55b2391b12b0>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-012> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-012/BOM/openapi/ba2b3d5298a52c3547b9b6912412c74f07159c0e38f4a5b5499b55b2391b12b0/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-012/BOM/openapi/ba2b3d5298a52c3547b9b6912412c74f07159c0e38f4a5b5499b55b2391b12b0> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-012/BOM/openapi/ba2b3d5298a52c3547b9b6912412c74f07159c0e38f4a5b5499b55b2391b12b0/node/L2NvbXBvbmVudHMvc2NoZW1hcy9QYXJ0bmVyRXZlbnRMb2c>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-012/BOM/openapi/ba2b3d5298a52c3547b9b6912412c74f07159c0e38f4a5b5499b55b2391b12b0> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-013/BOM/openapi/ddfd1221f6f07c9be5fe277c9fcb5ddf17c2d14645ebf0d2f73f6e66f4adac91>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-013> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-013/BOM/openapi/ddfd1221f6f07c9be5fe277c9fcb5ddf17c2d14645ebf0d2f73f6e66f4adac91/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-013/BOM/openapi/ddfd1221f6f07c9be5fe277c9fcb5ddf17c2d14645ebf0d2f73f6e66f4adac91> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-013/BOM/openapi/ddfd1221f6f07c9be5fe277c9fcb5ddf17c2d14645ebf0d2f73f6e66f4adac91/node/L2NvbXBvbmVudHMvc2NoZW1hcy9QYXJ0bmVyQWRtaW5pc3RyYXRpdmVQbGFu>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-013/BOM/openapi/ddfd1221f6f07c9be5fe277c9fcb5ddf17c2d14645ebf0d2f73f6e66f4adac91> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-014/BOM/openapi/489b4d3c298199a4205c273f115b314455b4e8bd0286f71f90c6522c4a23f7ce>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-014> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-014/BOM/openapi/489b4d3c298199a4205c273f115b314455b4e8bd0286f71f90c6522c4a23f7ce/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-014/BOM/openapi/489b4d3c298199a4205c273f115b314455b4e8bd0286f71f90c6522c4a23f7ce> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-014/BOM/openapi/489b4d3c298199a4205c273f115b314455b4e8bd0286f71f90c6522c4a23f7ce/node/L2NvbXBvbmVudHMvc2NoZW1hcy9QYXJ0bmVyUmVsZWF0aW9uc2hpcE1hbmFnZW1lbnRQbGFu>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-014/BOM/openapi/489b4d3c298199a4205c273f115b314455b4e8bd0286f71f90c6522c4a23f7ce> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-015/BOM/openapi/6af0c70a2eb2bb91f942596583277c7a726febf0107c2c52d64c39afb7db908b>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-015> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-015/BOM/openapi/6af0c70a2eb2bb91f942596583277c7a726febf0107c2c52d64c39afb7db908b/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-015/BOM/openapi/6af0c70a2eb2bb91f942596583277c7a726febf0107c2c52d64c39afb7db908b> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-015/BOM/openapi/6af0c70a2eb2bb91f942596583277c7a726febf0107c2c52d64c39afb7db908b/node/L2NvbXBvbmVudHMvc2NoZW1hcy9SZXdhcmRzRGVsaXZlcnlQcm9jZWR1cmU>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-015/BOM/openapi/6af0c70a2eb2bb91f942596583277c7a726febf0107c2c52d64c39afb7db908b> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-016/BOM/openapi/a13f626f28a6ac53b271aaf2657c76144b4056be8465f8186797cffd88d7b9f7>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-016> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-016/BOM/openapi/a13f626f28a6ac53b271aaf2657c76144b4056be8465f8186797cffd88d7b9f7/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-016/BOM/openapi/a13f626f28a6ac53b271aaf2657c76144b4056be8465f8186797cffd88d7b9f7> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-016/BOM/openapi/a13f626f28a6ac53b271aaf2657c76144b4056be8465f8186797cffd88d7b9f7/node/L2NvbXBvbmVudHMvc2NoZW1hcy9SZXdhcmRzSW52ZW50b3J5QWxsb2NhdGlvbg>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-016/BOM/openapi/a13f626f28a6ac53b271aaf2657c76144b4056be8465f8186797cffd88d7b9f7> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-017/BOM/openapi/09ba7625dbb4f28f203155d4a6389cb582942de2dc9e758c7d9a19a175c31af6>
+    b:dialectVersion "3.0.1" ;
+    b:forDomainRecord <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-017> ;
+    b:httpOperationCount "0"^^<http://www.w3.org/2001/XMLSchema#integer> ;
+    b:variant "BOM" ;
+    rdf:type b:OpenAPIPublication .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-017/BOM/openapi/09ba7625dbb4f28f203155d4a6389cb582942de2dc9e758c7d9a19a175c31af6/node/L2NvbXBvbmVudHMvc2NoZW1hcy9IVFRQRXJyb3I>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-017/BOM/openapi/09ba7625dbb4f28f203155d4a6389cb582942de2dc9e758c7d9a19a175c31af6> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/publication/14.0.0/available-1/sd-017/BOM/openapi/09ba7625dbb4f28f203155d4a6389cb582942de2dc9e758c7d9a19a175c31af6/node/L2NvbXBvbmVudHMvc2NoZW1hcy9SZXdhcmRzT3B0aW9uRGlyZWN0b3J5RW50cnk>
+    b:inPublication <https://example.org/independent-banking/publication/14.0.0/available-1/sd-017/BOM/openapi/09ba7625dbb4f28f203155d4a6389cb582942de2dc9e758c7d9a19a175c31af6> ;
+    rdf:type b:InterfaceSchema .
+
+<https://example.org/independent-banking/release/14.0.0>
+    b:releaseVersion "14.0.0" ;
+    rdf:type b:ModelRelease .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-001>
+    b:describesDomain sd:sd-001 ;
+    b:displayName "Legal Advisory" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-002>
+    b:describesDomain sd:sd-002 ;
+    b:displayName "Interactive Help" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-002/design/bq-001>
+    b:displayName "HelpServiceSelection" ;
+    rdf:type b:BehaviourQualifier .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-003>
+    b:describesDomain sd:sd-003 ;
+    b:displayName "Servicing Activity Analysis" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-003/design/bq-001>
+    b:displayName "RootCauseAlgorithm" ;
+    rdf:type b:BehaviourQualifier .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-003/design/cr-001>
+    b:displayName "ServicingRootCauseAnalysis" ;
+    rdf:type b:ControlRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-004>
+    b:describesDomain sd:sd-004 ;
+    b:displayName "Brokered Product Proxy" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-005>
+    b:describesDomain sd:sd-005 ;
+    b:displayName "Card Transaction Tracking" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-006>
+    b:describesDomain sd:sd-006 ;
+    b:displayName "Claim Administration" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-007>
+    b:describesDomain sd:sd-007 ;
+    b:displayName "Claim Assessment" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-008>
+    b:describesDomain sd:sd-008 ;
+    b:displayName "Customer Surveys" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-009>
+    b:describesDomain sd:sd-009 ;
+    b:displayName "Incentive Account" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-010>
+    b:describesDomain sd:sd-010 ;
+    b:displayName "Incentive Program Directory" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-011>
+    b:describesDomain sd:sd-011 ;
+    b:displayName "Issued Certificate Directory" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-012>
+    b:describesDomain sd:sd-012 ;
+    b:displayName "Operations Log" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-013>
+    b:describesDomain sd:sd-013 ;
+    b:displayName "Partner Administration" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-014>
+    b:describesDomain sd:sd-014 ;
+    b:displayName "Partner Management" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-015>
+    b:describesDomain sd:sd-015 ;
+    b:displayName "Rewards Delivery" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-016>
+    b:describesDomain sd:sd-016 ;
+    b:displayName "Rewards Inventory" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .
+
+<https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-017>
+    b:describesDomain sd:sd-017 ;
+    b:displayName "Rewards Menu" ;
+    b:inRelease <https://example.org/independent-banking/release/14.0.0> ;
+    rdf:type b:DomainRecord .

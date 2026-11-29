@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix b: <https://example.org/independent-banking/vocab/> .
+@prefix ont: <https://example.org/independent-banking/ontology/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+ont:landscape a owl:Ontology ;
+    owl:versionIRI <https://example.org/independent-banking/ontology/landscape/0.3.0> ;
+    rdfs:comment "Organization of Service Domains in landscape views and their relationships to business capabilities."@en ;
+    owl:imports <https://example.org/independent-banking/ontology/core/0.3.0> ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/views/view_56861.html> .
+
+b:ServiceLandscape a owl:Class ;
+    rdfs:comment "Classification view organizing Service Domains."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/views/view_54486.html> .
+
+b:BusinessArea a owl:Class ;
+    rdfs:comment "Top-level grouping of Business Domains in a landscape."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_46.html?object=73644> .
+
+b:BusinessDomain a owl:Class ;
+    rdfs:comment "Coarse-grained banking responsibility organizing Service Domains."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_46.html?object=73642> .
+
+b:ServiceDomain a owl:Class ;
+    rdfs:comment "Elemental banking responsibility that can offer business services."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_46.html?object=72071> .
+
+b:BusinessCapability a owl:Class ;
+    rdfs:comment "Business ability through which an organization achieves a purpose."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_46.html?object=73629> .
+
+b:DomainRecord a owl:Class ;
+    rdfs:comment "Project record of a Service Domain as identified in a specific release."@en ;
+    rdfs:subClassOf b:ReleaseRecord .
+
+b:describesDomain a owl:ObjectProperty ;
+    rdfs:comment "Identifies the logical Service Domain of this release record."@en ;
+    rdfs:domain b:DomainRecord ;
+    rdfs:range b:ServiceDomain ;
+    rdfs:subPropertyOf b:describesElement .
+
+b:includesArea a owl:ObjectProperty ;
+    rdfs:comment "Includes a grouping in the particular landscape."@en ;
+    rdfs:domain b:ServiceLandscape ;
+    rdfs:range b:BusinessArea .
+
+b:groupsDomain a owl:ObjectProperty ;
+    rdfs:comment "Places a Business Domain within an area."@en ;
+    rdfs:domain b:BusinessArea ;
+    rdfs:range b:BusinessDomain .
+
+b:containsServiceDomain a owl:ObjectProperty ;
+    rdfs:comment "Places a Service Domain within a Business Domain."@en ;
+    rdfs:domain b:BusinessDomain ;
+    rdfs:range b:ServiceDomain .
+
+b:supportsCapability a owl:ObjectProperty ;
+    rdfs:comment "Records a documented contribution to a business capability."@en ;
+    rdfs:domain b:ServiceDomain ;
+    rdfs:range b:BusinessCapability .
+
+b:hasSubCapability a owl:ObjectProperty ;
+    rdfs:comment "Directly recorded child capability in a capability decomposition."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:BusinessCapability ;
+    rdfs:range b:BusinessCapability .

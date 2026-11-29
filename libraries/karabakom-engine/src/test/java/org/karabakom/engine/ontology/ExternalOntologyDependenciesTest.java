@@ -10,6 +10,8 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import org.karabakom.engine.exception.UnknownOntologyIriException;
 import java.util.TreeSet;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
@@ -103,6 +105,7 @@ class ExternalOntologyDependenciesTest {
             }
         }
         try (var local = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null)) {
+            verifyBianAliases(local);
             var resolver = new OntologyResolver(new OntologyCatalogLoader(local).load("catalog/catalog-v001.xml"));
             try (var result = new OntologyLoader(resolver, new OntologyResourceLoader(local))
                     .load("https://karabakom.org/karabakom/ontology/")) {
@@ -115,6 +118,46 @@ class ExternalOntologyDependenciesTest {
         }
         Files.delete(jar);
         assertFalse(Files.exists(jar), "All local JAR handles must be released");
+    }
+
+    @Test
+    void resolvesBianAliasesFromApplicationClasspath() {
+        verifyBianAliases(getClass().getClassLoader());
+    }
+
+    private void verifyBianAliases(ClassLoader resources) {
+        String prefix = "https://example.org/independent-banking/ontology/";
+        var catalog = new OntologyCatalogLoader(resources).load("catalog/catalog-v001.xml");
+        var resolver = new OntologyResolver(catalog);
+        var loader = new OntologyResourceLoader(resources);
+        var documents = Map.of(
+                "bian", "bian.ttl", "core", "modules/bian-core.ttl",
+                "design", "modules/bian-service-design.ttl",
+                "information", "modules/bian-business-information.ttl",
+                "interfaces", "modules/bian-interfaces.ttl",
+                "landscape", "modules/bian-landscape.ttl",
+                "provenance", "modules/bian-provenance.ttl",
+                "scenarios", "modules/bian-scenarios.ttl");
+        documents.forEach((name, file) -> {
+            String stable = prefix + name;
+            String version = stable + "/0.3.0";
+            for (String iri : List.of(stable, version)) {
+                var result = resolver.resolve(iri);
+                assertEquals(iri, result.requestedIri());
+                assertEquals(iri, result.baseIri());
+                assertEquals("external/bian/" + file, result.resourcePath());
+                assertEquals("external/bian/catalog/catalog-v001.xml", result.sourceCatalogPath());
+                var model = loader.load(result.resourcePath(), result.language().orElseThrow(), result.baseIri());
+                try {
+                    var ontology = model.createResource(stable);
+                    assertTrue(model.contains(ontology, RDF.type, OWL.Ontology), iri);
+                    assertTrue(model.contains(ontology, OWL2.versionIRI, model.createResource(version)), iri);
+                } finally {
+                    model.close();
+                }
+            }
+        });
+        assertThrows(UnknownOntologyIriException.class, () -> resolver.resolve(prefix + "unknown"));
     }
 
     /** Reads only OMG manifest entries; the pre-existing FIBO inventory has no artifact list. */

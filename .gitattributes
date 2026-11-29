@@ -1,2 +1,3 @@
 # Preserve the exact downloaded bytes and their recorded SHA-256 checksums.
 ontology/karabakom-ontology/src/main/resources/external/omg/**/*.ttl -text
+ontology/karabakom-ontology/src/main/resources/external/bian/** -text

@@ -1,0 +1,361 @@
+{
+  "assignments": {
+    "release14.0.0/semantic-apis/asyncapi-3.x/yamls/LegalAdvisory.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "asyncapi",
+      "domain": "sd-001",
+      "git_blob": "e45b4601c9b42137ddba9e87e00f623597055f6c",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_53278.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/asyncapi-3.x/yamls/LegalAdvisory.yaml",
+      "stem": "LegalAdvisory",
+      "title": "Legal Advisory"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/BrokeredProductProxy.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-004",
+      "git_blob": "dec4b270688c8dfcbd871b375593a22c47d2a65c",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_54246.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/BrokeredProductProxy.yaml",
+      "stem": "BrokeredProductProxy",
+      "title": "Brokered Product Proxy"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/CardTransactionTracking.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-005",
+      "git_blob": "388cdccd0d51a86d90ed93ee1e96e011d8862152",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_54156.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/CardTransactionTracking.yaml",
+      "stem": "CardTransactionTracking",
+      "title": "Card Transaction Tracking"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/ClaimAdministration.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-006",
+      "git_blob": "2467220bf1069b48957cf7f90451f8893f859727",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_54483.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ClaimAdministration.yaml",
+      "stem": "ClaimAdministration",
+      "title": "Claim Administration"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/ClaimAssessment.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-007",
+      "git_blob": "f2ce06e8514458cdc2d97592f4ed410a8f0aa59b",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_52978.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ClaimAssessment.yaml",
+      "stem": "ClaimAssessment",
+      "title": "Claim Assessment"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/CustomerSurveys.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-008",
+      "git_blob": "c679286afc47a7e4a60f30a4e491b843278b565a",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_53197.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/CustomerSurveys.yaml",
+      "stem": "CustomerSurveys",
+      "title": "Customer Surveys"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/IncentiveAccount.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-009",
+      "git_blob": "de0460adb55c80c8381040d8adb7bd48fe002023",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_52861.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/IncentiveAccount.yaml",
+      "stem": "IncentiveAccount",
+      "title": "Incentive Account"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/IncentiveProgramDirectory.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-010",
+      "git_blob": "5b39b77254a59ca03a7bc75acdedf795293baae3",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_53668.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/IncentiveProgramDirectory.yaml",
+      "stem": "IncentiveProgramDirectory",
+      "title": "Incentive Program Directory"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/InteractiveHelp.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-002",
+      "git_blob": "59481dfc4f7b9f52ac2ea428b520238d359a2fe6",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_54459.html",
+      "profile": "structural-and-reviewed-roles",
+      "role_review": "https://bian.org/servicelandscape-14-0-0/views/view_47244.html",
+      "roles": {
+        "BQ - HelpServiceSelection": "bq-001"
+      },
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/InteractiveHelp.yaml",
+      "stem": "InteractiveHelp",
+      "title": "Interactive Help"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/IssuedCertificateDirectory.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-011",
+      "git_blob": "f4c2688d44971a53c5303879a993ed423bb006dd",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_52852.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/IssuedCertificateDirectory.yaml",
+      "stem": "IssuedCertificateDirectory",
+      "title": "Issued Certificate Directory"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/LegalAdvisory.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-001",
+      "git_blob": "4ab7da75e4fa295bb84a6a7c1c7d73d7444e8f88",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_53278.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/LegalAdvisory.yaml",
+      "stem": "LegalAdvisory",
+      "title": "Legal Advisory"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/OperationsLog.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-012",
+      "git_blob": "96aea5d7ae5a65dad5bb5608f0dd645baa2ce707",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_53386.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/OperationsLog.yaml",
+      "stem": "OperationsLog",
+      "title": "Operations Log"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/PartnerAdministration.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-013",
+      "git_blob": "34462d416752fcb8cd91cf179f74899e05d1e88d",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_53365.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/PartnerAdministration.yaml",
+      "stem": "PartnerAdministration",
+      "title": "Partner Administration"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/PartnerManagement.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-014",
+      "git_blob": "74cd7c4fddee3d1d00149f6654618b172d8d7b8c",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_53551.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/PartnerManagement.yaml",
+      "stem": "PartnerManagement",
+      "title": "Partner Management"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/RewardsDelivery.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-015",
+      "git_blob": "6f811510895ef186ec648dd55272bdde783a7dac",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_53860.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/RewardsDelivery.yaml",
+      "stem": "RewardsDelivery",
+      "title": "Rewards Delivery"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/RewardsInventory.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-016",
+      "git_blob": "dc9d2358de3a46a3aa050f78eca2514597fb9a35",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_53377.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/RewardsInventory.yaml",
+      "stem": "RewardsInventory",
+      "title": "Rewards Inventory"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/RewardsMenu.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-017",
+      "git_blob": "938a419f042cd6457583e69d9c977da991f45e17",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_53188.html",
+      "profile": "structural",
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/RewardsMenu.yaml",
+      "stem": "RewardsMenu",
+      "title": "Rewards Menu"
+    },
+    "release14.0.0/semantic-apis/oas3 /yamls/ServicingActivityAnalysis.yaml": {
+      "decision": "ADMITTED_UNDER_VERIFIED_EXISTING_PERMISSION",
+      "dialect": "openapi",
+      "domain": "sd-003",
+      "git_blob": "64635ca009f0401ef2b33c64fde8b96408d9497e",
+      "identity_pointers": [
+        "/info/title",
+        "/info/version",
+        "/info/description"
+      ],
+      "license": "Apache-2.0",
+      "overview": "https://bian.org/servicelandscape-14-0-0/views/view_53857.html",
+      "profile": "structural-and-reviewed-roles",
+      "role_review": "https://bian.org/servicelandscape-14-0-0/views/view_39183.html",
+      "roles": {
+        "BQ - RootCauseAlgorithm": "bq-001",
+        "CR - ServicingRootCauseAnalysis": "cr-001"
+      },
+      "source_url": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/ServicingActivityAnalysis.yaml",
+      "stem": "ServicingActivityAnalysis",
+      "title": "Servicing Activity Analysis"
+    }
+  },
+  "attribution": "BIAN and respective contributors, original Git URLs, release, digest, license and transformation NOTICE",
+  "audience": "local-candidate",
+  "distribution": "Covered structural RDF may be reused subject to upstream conditions. Local candidate delivery only; external publication requires a separate decision.",
+  "edition": "available-1",
+  "identity_basis": {
+    "procedure": "Individual release-specific assignment using publisher responsibility, release, domain overview and publication digest. The historical Legal Advisory pair retains its reviewed common key.",
+    "sha256": "4145e47b8a7a75b2d90dbcc07086aea065fef62f78b32f23281f20d87381ccfb",
+    "statement": "Each API Specification represents a BIAN Service Domain.",
+    "upstream_readme": "https://github.com/bian-official/public/blob/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/README.md"
+  },
+  "license": "Apache-2.0 for covered works, subject to section 4 and upstream rights",
+  "package_version": "0.5.0-rc.1",
+  "policy_version": "2",
+  "profiles": {
+    "structural": "Publication metadata, short keys and typed technical declarations. No descriptive text, schema bodies or architecture role inference.",
+    "structural-and-reviewed-roles": "Structural projection plus only the individually listed CR/BQ tags corroborated against the cited release-specific Control Record view."
+  },
+  "purpose": "offline ontology construction and local architectural review",
+  "release": "14.0.0",
+  "revision": "b58bf4c2c300dd018afc084e9bb24b7adaaa3500",
+  "rights_evidence": "docs/analysis/source-rights-review.md",
+  "rules": "0.5.0",
+  "sources": {
+    "release14.0.0/semantic-apis/asyncapi-3.x/yamls/LegalAdvisory.yaml": "d4fe5eb09cbe59e70dfca1f4bceb6ea0086d03fa32e5fcc5b6f95ea1e3c8bcc4",
+    "release14.0.0/semantic-apis/oas3 /yamls/BrokeredProductProxy.yaml": "c0b8b87830d9717d9860c2298bed7489120561b4b0e80143e5677ab8551c3e90",
+    "release14.0.0/semantic-apis/oas3 /yamls/CardTransactionTracking.yaml": "c29e3f6250199d16f779747c55e661fc9a24c34243c88fbd8da16b1e60366004",
+    "release14.0.0/semantic-apis/oas3 /yamls/ClaimAdministration.yaml": "917f0f4ced6af07e86d1ce38c46b8187a609ec96014908d261bb2f97b9fc0d52",
+    "release14.0.0/semantic-apis/oas3 /yamls/ClaimAssessment.yaml": "ee6ced1f1485a20659d18f507f85af6fd79b0676cd5e45cb88641ae12be9be65",
+    "release14.0.0/semantic-apis/oas3 /yamls/CustomerSurveys.yaml": "8f04af072b4a044f8b15ffa0faa1b6fef6271a0378dcc022f7909beecd002d05",
+    "release14.0.0/semantic-apis/oas3 /yamls/IncentiveAccount.yaml": "7231fb412f6186ba25d7ddfaf2bbe5e7df0e4c8334f706e77c92ec7f46b578ba",
+    "release14.0.0/semantic-apis/oas3 /yamls/IncentiveProgramDirectory.yaml": "18187a22b7513989596ab213839b057725ec89113aeba0ccf2822b3ec2044544",
+    "release14.0.0/semantic-apis/oas3 /yamls/InteractiveHelp.yaml": "3e6bad9802cefc864471573d2dd97972cb9b59de05fccc0dc3638b454feb0f7c",
+    "release14.0.0/semantic-apis/oas3 /yamls/IssuedCertificateDirectory.yaml": "824afa90c2ca55133e5803a57e76053334702a878503449848bdaf55e423dd27",
+    "release14.0.0/semantic-apis/oas3 /yamls/LegalAdvisory.yaml": "66fb4ba23ff6bb1752355bfd9a3e82c1ed9cb0b37ea9cc7d9196a3cc51867386",
+    "release14.0.0/semantic-apis/oas3 /yamls/OperationsLog.yaml": "ba2b3d5298a52c3547b9b6912412c74f07159c0e38f4a5b5499b55b2391b12b0",
+    "release14.0.0/semantic-apis/oas3 /yamls/PartnerAdministration.yaml": "ddfd1221f6f07c9be5fe277c9fcb5ddf17c2d14645ebf0d2f73f6e66f4adac91",
+    "release14.0.0/semantic-apis/oas3 /yamls/PartnerManagement.yaml": "489b4d3c298199a4205c273f115b314455b4e8bd0286f71f90c6522c4a23f7ce",
+    "release14.0.0/semantic-apis/oas3 /yamls/RewardsDelivery.yaml": "6af0c70a2eb2bb91f942596583277c7a726febf0107c2c52d64c39afb7db908b",
+    "release14.0.0/semantic-apis/oas3 /yamls/RewardsInventory.yaml": "a13f626f28a6ac53b271aaf2657c76144b4056be8465f8186797cffd88d7b9f7",
+    "release14.0.0/semantic-apis/oas3 /yamls/RewardsMenu.yaml": "09ba7625dbb4f28f203155d4a6389cb582942de2dc9e758c7d9a19a175c31af6",
+    "release14.0.0/semantic-apis/oas3 /yamls/ServicingActivityAnalysis.yaml": "754d21a7078ea34be1555cfc745feab86cc0a2a08c1948e4071ab475cf24d1ca"
+  }
+}

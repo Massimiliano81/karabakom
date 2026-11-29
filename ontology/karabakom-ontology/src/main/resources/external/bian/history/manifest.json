@@ -1,0 +1,136 @@
+{
+  "package_name": "bian-ontology",
+  "package_version": "0.5.0-rc.2",
+  "ontology_version": "0.3.0",
+  "release": "14.0.0",
+  "source_revision": "b58bf4c2c300dd018afc084e9bb24b7adaaa3500",
+  "edition": "available-1",
+  "source_admission": {
+    "admitted": 18,
+    "audience": "local-candidate",
+    "converted": 18,
+    "deferred_iso_ddd": 516,
+    "deferred_mixed_bom": 498,
+    "inspected": 1032,
+    "path": "admission.json"
+  },
+  "audience": "local-candidate",
+  "namespace": {
+    "base": "https://example.org/independent-banking/",
+    "status": "provisional"
+  },
+  "transformation_version": "0.5.0",
+  "licensing": [
+    "LICENSE",
+    "NOTICE",
+    "licenses/bian-public-LICENSE",
+    "admission.json"
+  ],
+  "shapes": [
+    "shapes/pilot.ttl",
+    "shapes/architecture.ttl",
+    "shapes/release-acceptance.ttl"
+  ],
+  "explicit_union_triples": 9437,
+  "entry": "bian.ttl",
+  "catalog": "catalog/catalog-v001.xml",
+  "graphs": [
+    {
+      "files": [
+        "bian.ttl",
+        "modules/bian-core.ttl",
+        "modules/bian-service-design.ttl",
+        "modules/bian-business-information.ttl",
+        "modules/bian-interfaces.ttl",
+        "modules/bian-landscape.ttl",
+        "modules/bian-provenance.ttl",
+        "modules/bian-scenarios.ttl"
+      ],
+      "iri": "urn:bian:available-1:vocabulary",
+      "role": "vocabulary",
+      "triples": 573
+    },
+    {
+      "files": [
+        "data/assertions.ttl"
+      ],
+      "iri": "urn:bian:available-1:assertions",
+      "role": "assertions",
+      "triples": 546
+    },
+    {
+      "files": [
+        "data/evidence.ttl"
+      ],
+      "iri": "urn:bian:available-1:evidence",
+      "role": "evidence",
+      "triples": 7850
+    },
+    {
+      "files": [
+        "data/diagnostics.ttl"
+      ],
+      "iri": "urn:bian:available-1:diagnostics",
+      "role": "diagnostics",
+      "triples": 468
+    }
+  ],
+  "original_manifest": "source-manifest.json",
+  "source_archive": "bian-ontology-0.5.0-rc.2-local.zip",
+  "source_archive_sha256": "9ed025835067485b0b99ad2b8f7ce36e46aa8605e86fc75a75498b3be0236d40",
+  "source_checksum_index_sha256": "b3d378cb75dbecaf685181445be1a688fb347b0008fc422cb8e5bde292a3bbd4",
+  "source_to_export": {
+    "LICENSE": "LICENSE",
+    "NOTICE": "NOTICE",
+    "licenses/bian-public-LICENSE": "licenses/bian-public-LICENSE",
+    "admission.json": "admission.json",
+    "shapes/pilot.ttl": "shapes/pilot.ttl",
+    "shapes/architecture.ttl": "shapes/architecture.ttl",
+    "shapes/release-acceptance.ttl": "shapes/release-acceptance.ttl",
+    "data/assertions.ttl": "data/assertions.ttl",
+    "data/diagnostics.ttl": "data/diagnostics.ttl",
+    "data/evidence.ttl": "data/evidence.ttl",
+    "coverage.md": "coverage.md",
+    "ontology/bian.ttl": "bian.ttl",
+    "ontology/core.ttl": "modules/bian-core.ttl",
+    "ontology/design.ttl": "modules/bian-service-design.ttl",
+    "ontology/information.ttl": "modules/bian-business-information.ttl",
+    "ontology/interfaces.ttl": "modules/bian-interfaces.ttl",
+    "ontology/landscape.ttl": "modules/bian-landscape.ttl",
+    "ontology/provenance.ttl": "modules/bian-provenance.ttl",
+    "ontology/scenarios.ttl": "modules/bian-scenarios.ttl",
+    "manifest.json": "source-manifest.json",
+    "ontology/catalog-v001.xml": "catalog/catalog-v001.xml"
+  },
+  "excluded_source_files": [
+    "README.md",
+    "SHA256SUMS",
+    "consumer.jsh",
+    "data/available-1.trig",
+    "load.ps1",
+    "queries/assertion-evidence.rq",
+    "queries/async-operations.rq",
+    "queries/control-records.rq",
+    "queries/domain-by-label.rq",
+    "queries/domain-control-record.rq",
+    "queries/domain-publications.rq",
+    "queries/domains.rq",
+    "queries/graph-resources.rq",
+    "queries/http-operations.rq",
+    "queries/message-payloads.rq",
+    "queries/operation-schemas.rq",
+    "queries/source-diagnostics.rq",
+    "queries/unresolved-mappings.rq"
+  ],
+  "checksum_index": "SHA256SUMS",
+  "ontology_documents": [
+    "bian.ttl",
+    "modules/bian-core.ttl",
+    "modules/bian-service-design.ttl",
+    "modules/bian-business-information.ttl",
+    "modules/bian-interfaces.ttl",
+    "modules/bian-landscape.ttl",
+    "modules/bian-provenance.ttl",
+    "modules/bian-scenarios.ttl"
+  ]
+}

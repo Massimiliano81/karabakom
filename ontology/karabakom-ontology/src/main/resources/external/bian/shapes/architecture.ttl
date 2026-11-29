@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix b: <https://example.org/independent-banking/vocab/> .
+@prefix s: <https://example.org/independent-banking/shape/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+s:ScopedIdentifier a sh:NodeShape ;
+    sh:targetSubjectsOf b:sourceIdentifier ;
+    sh:property [ sh:path b:sourceIdentifier ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path b:identifierScheme ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path b:inRelease ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path [ sh:alternativePath ( b:describesDomain b:describesElement ) ] ;
+        sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:sparql [ sh:message "One source identifier resolves to different logical resources within its scheme and release." ;
+        sh:select """PREFIX b: <https://example.org/independent-banking/vocab/>
+        SELECT $this WHERE {
+          $this b:identifierScheme ?scheme ; b:sourceIdentifier ?key ; b:inRelease ?release ;
+                b:describesDomain|b:describesElement ?a .
+          ?other b:identifierScheme ?scheme ; b:sourceIdentifier ?key ; b:inRelease ?release ;
+                 b:describesDomain|b:describesElement ?b .
+          FILTER(?a != ?b)
+        }""" ] .
+
+s:ScenarioOrder a sh:NodeShape ;
+    sh:targetSubjectsOf b:precedesInteraction ;
+    sh:sparql [ sh:message "A precedence edge requires a shared scenario and an acyclic ordering." ;
+        sh:select """PREFIX b: <https://example.org/independent-banking/vocab/>
+        SELECT $this WHERE {
+          $this b:precedesInteraction ?next .
+          FILTER(EXISTS { ?next b:precedesInteraction* $this } ||
+                 NOT EXISTS { ?scenario b:hasInteraction $this, ?next })
+        }""" ] .
+
+s:Continuity a sh:NodeShape ;
+    sh:targetSubjectsOf b:continuesRecord ; sh:targetObjectsOf b:continuesRecord ;
+    sh:property [ sh:path b:inRelease ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path [ sh:alternativePath ( b:describesDomain b:describesElement ) ] ;
+        sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:sparql [ sh:message "Continuity requires an acyclic history of the same identity in distinct releases." ;
+        sh:select """PREFIX b: <https://example.org/independent-banking/vocab/>
+        SELECT $this WHERE {
+          $this b:continuesRecord ?older .
+          FILTER(EXISTS { ?older b:continuesRecord* $this } || NOT EXISTS {
+            $this b:inRelease ?r ; b:describesDomain|b:describesElement ?id .
+            ?older b:inRelease ?prior ; b:describesDomain|b:describesElement ?id .
+            FILTER(?r != ?prior)
+          })
+        }""" ] .
+
+s:ConflictingObservation a sh:NodeShape ;
+    sh:targetClass b:AssertionEvidence ;
+    sh:sparql [ sh:message "Different values witnessed for one single-valued field in one edition." ;
+        sh:select """PREFIX b: <https://example.org/independent-banking/vocab/>
+        SELECT $this WHERE {
+          $this b:inRelease ?release ; b:assertedSubject ?subject ; b:assertedPredicate ?p ; b:assertedObject ?a .
+          ?other b:inRelease ?release ; b:assertedSubject ?subject ; b:assertedPredicate ?p ; b:assertedObject ?b .
+          FILTER(?p IN (b:httpOperationCount, b:dialectVersion, b:httpMethod, b:asyncAction) && !sameTerm(?a, ?b))
+        }""" ] .

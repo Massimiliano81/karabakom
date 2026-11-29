@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix b: <https://example.org/independent-banking/vocab/> .
+@prefix s: <https://example.org/independent-banking/shape/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+# Constraints apply to the released pilot catalogue including its module closure.
+
+s:ServiceDomain a sh:NodeShape ;
+    sh:targetClass b:ServiceDomain ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path b:registryKey ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:sparql [ sh:message "A registry key identifies multiple Service Domain resources." ; sh:select """
+        PREFIX b: <https://example.org/independent-banking/vocab/>
+        SELECT $this WHERE { $this b:registryKey ?k . ?other a b:ServiceDomain ; b:registryKey ?k . FILTER(?other != $this) }
+    """ ] .
+
+s:DomainRecord a sh:NodeShape ;
+    sh:targetClass b:DomainRecord ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path b:describesDomain ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:ServiceDomain ],
+        [ sh:path b:inRelease ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:ModelRelease ],
+        [ sh:path b:displayName ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:sparql [ sh:message "Duplicate domain record within this release edition." ; sh:select """
+        PREFIX b: <https://example.org/independent-banking/vocab/>
+        SELECT $this WHERE { $this b:describesDomain ?d ; b:inRelease ?r . ?other b:describesDomain ?d ; b:inRelease ?r . FILTER(?other != $this) }
+    """ ] .
+
+s:ModelRelease a sh:NodeShape ;
+    sh:targetClass b:ModelRelease ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path b:releaseVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+s:APIPublication a sh:NodeShape ;
+    sh:targetClass b:APIPublication ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path b:forDomainRecord ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:DomainRecord ],
+        [ sh:path b:dialectVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+        [ sh:path b:variant ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:in ( "BOM" "ISO20022-DDD" ) ] .
+
+s:OpenAPIPublication a sh:NodeShape ;
+    sh:targetClass b:OpenAPIPublication ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path b:httpOperationCount ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:sparql [ sh:message "The declared HTTP method count disagrees with the complete publication inspection." ; sh:select """
+        PREFIX b: <https://example.org/independent-banking/vocab/>
+        SELECT $this WHERE { $this b:httpOperationCount ?expected .
+          { SELECT $this (COUNT(DISTINCT ?op) AS ?actual) WHERE {
+              $this a b:OpenAPIPublication . OPTIONAL { ?op a b:HTTPOperation ; b:inPublication $this }
+          } GROUP BY $this } FILTER(?expected != ?actual) }
+    """ ] .
+
+s:HTTPOperation a sh:NodeShape ;
+    sh:targetClass b:HTTPOperation ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path b:inPublication ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:OpenAPIPublication ],
+        [ sh:path b:onPath ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:HTTPPath ],
+        [ sh:path b:httpMethod ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:in ( "get" "put" "post" "delete" "options" "head" "patch" "trace" ) ],
+        [ sh:path b:operationKey ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:sparql [ sh:message "Path and HTTP operation belong to different publications." ; sh:select """
+        PREFIX b: <https://example.org/independent-banking/vocab/>
+        SELECT $this WHERE { $this b:inPublication ?doc ; b:onPath/b:inPublication ?other . FILTER(?doc != ?other) }
+    """ ] .
+
+s:HTTPPath a sh:NodeShape ;
+    sh:targetClass b:HTTPPath ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path b:inPublication ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:OpenAPIPublication ],
+        [ sh:path b:pathTemplate ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+s:AsyncOperation a sh:NodeShape ;
+    sh:targetClass b:AsyncOperation ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path b:inPublication ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:AsyncAPIPublication ],
+        [ sh:path b:onChannel ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:Channel ],
+        [ sh:path b:asyncAction ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:in ( "send" "receive" ) ],
+        [ sh:path b:operationKey ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:sparql [ sh:message "Channel and operation belong to different publications." ; sh:select """
+        PREFIX b: <https://example.org/independent-banking/vocab/>
+        SELECT $this WHERE { $this b:inPublication ?doc ; b:onChannel/b:inPublication ?other . FILTER(?doc != ?other) }
+    """ ] .
+
+s:Channel a sh:NodeShape ;
+    sh:targetClass b:Channel ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path b:inPublication ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:AsyncAPIPublication ],
+        [ sh:path b:channelAddress ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+s:SourceArtifact a sh:NodeShape ;
+    sh:targetClass b:SourceArtifact ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path b:digest ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9a-f]{64}$" ],
+        [ sh:path b:commit ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9a-f]{40}$" ],
+        [ sh:path b:sourcePath ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+        [ sh:path b:repository ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:anyURI ],
+        [ sh:path b:sourceURL ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:anyURI ],
+        [ sh:path b:licenseStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:in ( "preserved" ) ],
+        [ sh:path b:licenseId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:in ( "Apache-2.0" ) ],
+        [ sh:path b:origin ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:in ( "upstream" "synthetic" ) ],
+        [ sh:path b:inRelease ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:ModelRelease ] .
+
+s:AssertionEvidence a sh:NodeShape ;
+    sh:targetClass b:AssertionEvidence ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:SourceArtifact ],
+        [ sh:path b:inRelease ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:ModelRelease ],
+        [ sh:path b:sourcePointer ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^($|/)" ],
+        [ sh:path b:rule ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+        [ sh:path b:transformationVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+        [ sh:path b:assertedSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ],
+        [ sh:path b:assertedPredicate ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ],
+        [ sh:path b:assertedObject ; sh:minCount 1 ; sh:maxCount 1 ],
+        [ sh:path b:assertionKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:in ( "explicit" "derived" ) ] ;
+    sh:sparql [ sh:message "The witnessed triple is absent from the asserted graph union." ; sh:select """
+        PREFIX b: <https://example.org/independent-banking/vocab/>
+        SELECT $this WHERE { $this b:assertedSubject ?s ; b:assertedPredicate ?p ; b:assertedObject ?o . FILTER NOT EXISTS { ?s ?p ?o } }
+    """ ] .
+
+s:Diagnostic a sh:NodeShape ;
+    sh:targetClass b:Diagnostic ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path prov:wasDerivedFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:SourceArtifact ],
+        [ sh:path b:inRelease ; sh:minCount 1 ; sh:maxCount 1 ; sh:class b:ModelRelease ],
+        [ sh:path b:sourcePointer ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^($|/)" ],
+        [ sh:path b:rule ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+        [ sh:path b:transformationVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+        [ sh:path b:issueCode ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+        [ sh:path b:affectedResource ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .

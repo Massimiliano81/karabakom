@@ -1,0 +1,185 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix b: <https://example.org/independent-banking/vocab/> .
+@prefix ont: <https://example.org/independent-banking/ontology/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+ont:interfaces a owl:Ontology ;
+    owl:versionIRI <https://example.org/independent-banking/ontology/interfaces/0.3.0> ;
+    rdfs:comment "Logical interfaces and technical publication, path, channel and operation occurrences."@en ;
+    owl:imports <https://example.org/independent-banking/ontology/design/0.3.0> ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/views/view_56694.html> .
+
+b:SemanticAPI a owl:Class ;
+    rdfs:comment "Logical interface making a Service Domain's services accessible."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_45.html?object=73697> .
+
+b:SemanticAPIEndpoint a owl:Class ;
+    rdfs:comment "Architectural access point for a domain service operation."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_45.html?object=75936> .
+
+b:TechnicalElement a owl:Class ;
+    rdfs:comment "Item in the publication catalogue or an addressable technical component."@en .
+
+b:APIPublication a owl:Class ;
+    rdfs:comment "Versioned technical document occurrence describing a domain interface."@en ;
+    rdfs:subClassOf b:TechnicalElement .
+
+b:OpenAPIPublication a owl:Class ;
+    rdfs:comment "Publication using the OpenAPI dialect."@en ;
+    rdfs:subClassOf b:APIPublication ;
+    rdfs:seeAlso <https://spec.openapis.org/oas/v3.0.1.html> .
+
+b:AsyncAPIPublication a owl:Class ;
+    rdfs:comment "Publication using the AsyncAPI dialect."@en ;
+    rdfs:subClassOf b:APIPublication ;
+    rdfs:seeAlso <https://www.asyncapi.com/docs/reference/specification/v3.0.0> .
+
+b:HTTPPath a owl:Class ;
+    rdfs:comment "Path item identified by a path template within one OpenAPI document."@en ;
+    rdfs:subClassOf b:TechnicalElement ;
+    rdfs:seeAlso <https://spec.openapis.org/oas/v3.0.1.html> .
+
+b:Channel a owl:Class ;
+    rdfs:comment "Addressable channel declaration scoped to an asynchronous publication."@en ;
+    rdfs:subClassOf b:TechnicalElement ;
+    rdfs:seeAlso <https://www.asyncapi.com/docs/reference/specification/v3.0.0> .
+
+b:APIOperation a owl:Class ;
+    rdfs:comment "Technical operation declaration scoped to a particular publication."@en ;
+    rdfs:subClassOf b:TechnicalElement .
+
+b:HTTPOperation a owl:Class ;
+    rdfs:comment "HTTP method declaration on one documented path item."@en ;
+    rdfs:subClassOf b:APIOperation ;
+    rdfs:seeAlso <https://spec.openapis.org/oas/v3.0.1.html> .
+
+b:AsyncOperation a owl:Class ;
+    rdfs:comment "Asynchronous application action declared on a channel."@en ;
+    rdfs:subClassOf b:APIOperation ;
+    rdfs:seeAlso <https://www.asyncapi.com/docs/reference/specification/v3.0.0> .
+
+b:hasSemanticAPI a owl:ObjectProperty ;
+    rdfs:comment "Documents an evidenced logical interface for the domain."@en ;
+    rdfs:domain b:ServiceDomain ;
+    rdfs:range b:SemanticAPI .
+
+b:hasEndpoint a owl:ObjectProperty ;
+    rdfs:comment "Relates a logical interface to its architectural access point."@en ;
+    rdfs:domain b:SemanticAPI ;
+    rdfs:range b:SemanticAPIEndpoint .
+
+b:exposesServiceOperation a owl:ObjectProperty ;
+    rdfs:comment "Records the service operation offered at an architectural endpoint."@en ;
+    rdfs:domain b:SemanticAPIEndpoint ;
+    rdfs:range b:ServiceOperation .
+
+b:publishesInterface a owl:ObjectProperty ;
+    rdfs:comment "Links a technical document to an independently established logical interface."@en ;
+    rdfs:domain b:APIPublication ;
+    rdfs:range b:SemanticAPI .
+
+b:forDomainRecord a owl:ObjectProperty ;
+    rdfs:comment "Identifies the reviewed domain record of a publication."@en ;
+    rdfs:domain b:APIPublication ;
+    rdfs:range b:DomainRecord .
+
+b:inPublication a owl:ObjectProperty ;
+    rdfs:comment "Scopes a technical occurrence to the document defining it."@en ;
+    rdfs:domain b:TechnicalElement ;
+    rdfs:range b:APIPublication .
+
+b:onPath a owl:ObjectProperty ;
+    rdfs:comment "Identifies the containing HTTP path item."@en ;
+    rdfs:domain b:HTTPOperation ;
+    rdfs:range b:HTTPPath .
+
+b:onChannel a owl:ObjectProperty ;
+    rdfs:comment "Identifies the resolved channel of an asynchronous action."@en ;
+    rdfs:domain b:AsyncOperation ;
+    rdfs:range b:Channel .
+
+b:representsServiceOperation a owl:ObjectProperty ;
+    rdfs:comment "Records a verified technical-to-architectural correspondence."@en ;
+    rdfs:domain b:APIOperation ;
+    rdfs:range b:ServiceOperation .
+
+b:dialectVersion a owl:DatatypeProperty ;
+    rdfs:comment "Declared OpenAPI or AsyncAPI specification version."@en ;
+    rdfs:domain b:APIPublication ;
+    rdfs:range xsd:string .
+
+b:variant a owl:DatatypeProperty ;
+    rdfs:comment "Curated upstream information-model variant."@en ;
+    rdfs:domain b:APIPublication ;
+    rdfs:range xsd:string .
+
+b:httpOperationCount a owl:DatatypeProperty ;
+    rdfs:comment "Exhaustive method count for the inspected paths map."@en ;
+    rdfs:domain b:OpenAPIPublication ;
+    rdfs:range xsd:integer .
+
+b:operationKey a owl:DatatypeProperty ;
+    rdfs:comment "Source operationId or AsyncAPI operation map key."@en ;
+    rdfs:domain b:APIOperation ;
+    rdfs:range xsd:string .
+
+b:pathTemplate a owl:DatatypeProperty ;
+    rdfs:comment "Unmodified OpenAPI path map key."@en ;
+    rdfs:domain b:HTTPPath ;
+    rdfs:range xsd:string .
+
+b:httpMethod a owl:DatatypeProperty ;
+    rdfs:comment "HTTP method key as written in the specification."@en ;
+    rdfs:domain b:HTTPOperation ;
+    rdfs:range xsd:string .
+
+b:channelAddress a owl:DatatypeProperty ;
+    rdfs:comment "Declared channel address."@en ;
+    rdfs:domain b:Channel ;
+    rdfs:range xsd:string .
+
+b:asyncAction a owl:DatatypeProperty ;
+    rdfs:comment "Send or receive action from the application's perspective."@en ;
+    rdfs:domain b:AsyncOperation ;
+    rdfs:range xsd:string .
+
+b:TechnicalElement owl:disjointWith b:ArchitecturalElement .
+
+b:InterfaceSchema a owl:Class ;
+    rdfs:comment "Document-scoped schema declaration describing serialized data."@en ;
+    rdfs:seeAlso <https://spec.openapis.org/oas/v3.0.1.html> ;
+    rdfs:subClassOf b:TechnicalElement .
+
+b:MessageDefinition a owl:Class ;
+    rdfs:comment "Document-scoped declaration describing a message."@en ;
+    rdfs:seeAlso <https://www.asyncapi.com/docs/reference/specification/v3.0.0> ;
+    rdfs:subClassOf b:TechnicalElement .
+
+b:usesMessage a owl:ObjectProperty ;
+    rdfs:comment "Message explicitly associated with an asynchronous operation."@en ;
+    rdfs:seeAlso <https://www.asyncapi.com/docs/reference/specification/v3.0.0> ;
+    rdfs:domain b:AsyncOperation ;
+    rdfs:range b:MessageDefinition .
+
+b:payloadSchema a owl:ObjectProperty ;
+    rdfs:comment "Resolved schema describing a message payload."@en ;
+    rdfs:seeAlso <https://www.asyncapi.com/docs/reference/specification/v3.0.0> ;
+    rdfs:domain b:MessageDefinition ;
+    rdfs:range b:InterfaceSchema .
+
+b:requestSchema a owl:ObjectProperty ;
+    rdfs:comment "Resolved schema used by a documented request representation."@en ;
+    rdfs:seeAlso <https://spec.openapis.org/oas/v3.0.1.html> ;
+    rdfs:domain b:HTTPOperation ;
+    rdfs:range b:InterfaceSchema .
+
+b:responseSchema a owl:ObjectProperty ;
+    rdfs:comment "Resolved schema used by a documented response representation."@en ;
+    rdfs:seeAlso <https://spec.openapis.org/oas/v3.0.1.html> ;
+    rdfs:domain b:HTTPOperation ;
+    rdfs:range b:InterfaceSchema .

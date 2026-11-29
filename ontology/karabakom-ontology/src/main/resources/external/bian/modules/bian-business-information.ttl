@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix b: <https://example.org/independent-banking/vocab/> .
+@prefix ont: <https://example.org/independent-banking/ontology/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+ont:information a owl:Ontology ;
+    owl:versionIRI <https://example.org/independent-banking/ontology/information/0.3.0> ;
+    rdfs:comment "BOM definitions, attributes and participating ends of associations."@en ;
+    owl:imports <https://example.org/independent-banking/ontology/core/0.3.0> ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/views/view_56655.html> .
+
+b:BusinessObjectDefinition a owl:Class ;
+    rdfs:comment "Architectural description of a kind of participant or thing relevant to the business."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_45.html?object=59013> .
+
+b:BusinessObjectAttribute a owl:Class ;
+    rdfs:comment "Definition of a characteristic of a business object."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_45.html?object=86263> .
+
+b:BusinessObjectRelationship a owl:Class ;
+    rdfs:comment "Definition of an association among business object definitions."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_45.html?object=72330> .
+
+b:RelationshipEnd a owl:Class ;
+    rdfs:comment "Project representation of a participant and its documented role in an association."@en ;
+    rdfs:subClassOf b:ArchitecturalElement .
+
+b:hasAttribute a owl:ObjectProperty ;
+    rdfs:comment "Associates a definition with an explicitly owned characteristic."@en ;
+    rdfs:domain b:BusinessObjectDefinition ;
+    rdfs:range b:BusinessObjectAttribute .
+
+b:hasEnd a owl:ObjectProperty ;
+    rdfs:comment "Identifies a participating end of an association."@en ;
+    rdfs:domain b:BusinessObjectRelationship ;
+    rdfs:range b:RelationshipEnd .
+
+b:endObject a owl:ObjectProperty ;
+    rdfs:comment "Identifies the definition playing this role."@en ;
+    rdfs:domain b:RelationshipEnd ;
+    rdfs:range b:BusinessObjectDefinition .
+
+b:roleName a owl:DatatypeProperty ;
+    rdfs:comment "Source role label at an association end."@en ;
+    rdfs:domain b:RelationshipEnd ;
+    rdfs:range xsd:string .
+
+b:DataTypeDefinition a owl:Class ;
+    rdfs:comment "Catalogue entry defining a business information datatype."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:subClassOf b:ArchitecturalElement .
+
+b:EnumerationDefinition a owl:Class ;
+    rdfs:comment "Definition of an enumerated business vocabulary."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:subClassOf b:ArchitecturalElement .
+
+b:EnumerationLiteral a owl:Class ;
+    rdfs:comment "Documented member of an enumerated vocabulary."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:subClassOf b:ArchitecturalElement .
+
+b:hasLiteral a owl:ObjectProperty ;
+    rdfs:comment "Explicit enumeration membership."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:EnumerationDefinition ;
+    rdfs:range b:EnumerationLiteral .
+
+b:attributeType a owl:ObjectProperty ;
+    rdfs:comment "Verified resolved datatype of a business attribute."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:BusinessObjectAttribute ;
+    rdfs:range b:DataTypeDefinition .
+
+b:lowerMultiplicity a owl:DatatypeProperty ;
+    rdfs:comment "Source lower-bound expression for this end."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:RelationshipEnd ;
+    rdfs:range xsd:string .
+
+b:upperMultiplicity a owl:DatatypeProperty ;
+    rdfs:comment "Source upper-bound expression, including an unbounded marker."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:RelationshipEnd ;
+    rdfs:range xsd:string .
+
+b:declaredDatatype a owl:DatatypeProperty ;
+    rdfs:comment "Source type designator retained pending type resolution."@en ;
+    rdfs:domain b:BusinessObjectAttribute ;
+    rdfs:range xsd:string .
+
+b:fromEnd a owl:ObjectProperty ;
+    rdfs:comment "Source end in the recorded orientation of the BOM association."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:subPropertyOf b:hasEnd ;
+    rdfs:domain b:BusinessObjectRelationship ;
+    rdfs:range b:RelationshipEnd .
+
+b:toEnd a owl:ObjectProperty ;
+    rdfs:comment "Target end in the recorded orientation of the BOM association."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:subPropertyOf b:hasEnd ;
+    rdfs:domain b:BusinessObjectRelationship ;
+    rdfs:range b:RelationshipEnd .
+
+b:enumerationType a owl:ObjectProperty ;
+    rdfs:comment "Resolved enumerated vocabulary declared for the attribute."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:BusinessObjectAttribute ;
+    rdfs:range b:EnumerationDefinition .
+
+b:attributeLowerBound a owl:DatatypeProperty ;
+    rdfs:comment "Verbatim lower multiplicity expression for the architectural attribute."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:BusinessObjectAttribute ;
+    rdfs:range xsd:string .
+
+b:attributeUpperBound a owl:DatatypeProperty ;
+    rdfs:comment "Verbatim upper multiplicity expression for the architectural attribute."@en ;
+    rdfs:seeAlso <https://api-r14.bian.org/swagger/v3/swagger.yaml> ;
+    rdfs:domain b:BusinessObjectAttribute ;
+    rdfs:range xsd:string .

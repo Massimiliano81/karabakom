@@ -5,6 +5,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Function;
+import java.util.function.Supplier;
+import org.karabakom.engine.query.QueryOptions;
+import org.karabakom.engine.query.QueryResult;
+import org.karabakom.engine.query.QueryScope;
 import org.apache.jena.query.Dataset;
 import org.apache.jena.query.ReadWrite;
 
@@ -70,22 +74,45 @@ public final class KnowledgeGraph implements AutoCloseable {
      */
     public <T> T readUnion(Function<OntologyGraphView, T> operation) { return read(null, operation); }
 
+    /**
+     * Executes a validated offline SPARQL query without exposing the backing Dataset.
+     * Parsing precedes the READ transaction; results are fully detached before it
+     * ends. RDF results are owned and closed by the caller. This method is the
+     * narrow integration boundary used by SparqlQueryEngine; existing callback,
+     * concurrent-read and close guarantees apply unchanged.
+     * @param sparql SPARQL 1.1 query text
+     * @param scope explicit graph visibility
+     * @param options finite execution and result budgets
+     * @return independently owned result, never a live iterator or dataset view
+     */
+    public QueryResult executeQuery(String sparql, QueryScope scope, QueryOptions options) {
+        var prepared = SparqlExecution.prepare(sparql, scope, options);
+        return inRead(() -> SparqlExecution.execute(dataset,
+                graphs().stream().map(GraphDescriptor::graphIri).toList(), prepared));
+    }
+
     /** Guards lifecycle and transaction ownership; invalidates the view before ending the transaction. */
     private <T> T read(String graphIri, Function<OntologyGraphView, T> operation) {
         Objects.requireNonNull(operation);
+        return inRead(() -> {
+            var view = new OntologyGraphView(graphIri == null ? dataset.asDatasetGraph().getUnionGraph()
+                    : dataset.getNamedModel(graphIri).getGraph(), graphIri == null ? statistics.unionTripleCount()
+                    : statistics.graphs().get(graphIri).tripleCount());
+            try { return operation.apply(view); }
+            finally { view.invalidate(); }
+        });
+    }
+
+    /** Shares one lifecycle/transaction boundary between scoped graph reads and detached queries. */
+    private <T> T inRead(Supplier<T> operation) {
         if (lifecycle.getReadHoldCount() > 0) { throw new IllegalStateException("Nested reads are not supported"); }
         lifecycle.readLock().lock();
         try {
             if (closed) { throw new IllegalStateException("Knowledge graph is closed"); }
             dataset.begin(ReadWrite.READ);
-            OntologyGraphView view = null;
             try {
-                view = new OntologyGraphView(graphIri == null ? dataset.asDatasetGraph().getUnionGraph()
-                        : dataset.getNamedModel(graphIri).getGraph(), graphIri == null ? statistics.unionTripleCount()
-                        : statistics.graphs().get(graphIri).tripleCount());
-                return operation.apply(view);
+                return operation.get();
             } finally {
-                if (view != null) { view.invalidate(); }
                 dataset.end();
             }
         } finally { lifecycle.readLock().unlock(); }

@@ -1,0 +1,120 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix b: <https://example.org/independent-banking/vocab/> .
+@prefix ont: <https://example.org/independent-banking/ontology/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+ont:provenance a owl:Ontology ;
+    owl:versionIRI <https://example.org/independent-banking/ontology/provenance/0.3.0> ;
+    rdfs:comment "Licensed source lineage, statement evidence and review diagnostics."@en ;
+    owl:imports <https://example.org/independent-banking/ontology/core/0.3.0> ;
+    rdfs:seeAlso <https://www.w3.org/TR/prov-o/> .
+
+b:SourceArtifact a owl:Class ;
+    rdfs:comment "Immutable source byte sequence with a manifest entry."@en ;
+    rdfs:subClassOf prov:Entity .
+
+b:AssertionEvidence a owl:Class ;
+    rdfs:comment "Witness for one asserted RDF triple under one rule in one release."@en ;
+    rdfs:subClassOf prov:Entity .
+
+b:Diagnostic a owl:Class ;
+    rdfs:comment "Source-located observation about missing evidence or a document defect."@en ;
+    rdfs:subClassOf prov:Entity .
+
+b:affectedResource a owl:ObjectProperty ;
+    rdfs:comment "Identifies the catalogue item affected by a diagnostic."@en ;
+    rdfs:domain b:Diagnostic .
+
+b:sourcePath a owl:DatatypeProperty ;
+    rdfs:comment "Exact upstream file path."@en ;
+    rdfs:domain b:SourceArtifact ;
+    rdfs:range xsd:string .
+
+b:sourceURL a owl:DatatypeProperty ;
+    rdfs:comment "Pinned artifact URL."@en ;
+    rdfs:domain b:SourceArtifact ;
+    rdfs:range xsd:anyURI .
+
+b:repository a owl:DatatypeProperty ;
+    rdfs:comment "Original Git repository."@en ;
+    rdfs:domain b:SourceArtifact ;
+    rdfs:range xsd:anyURI .
+
+b:commit a owl:DatatypeProperty ;
+    rdfs:comment "Immutable upstream Git revision."@en ;
+    rdfs:domain b:SourceArtifact ;
+    rdfs:range xsd:string .
+
+b:digest a owl:DatatypeProperty ;
+    rdfs:comment "Lower-case SHA-256 digest of original bytes."@en ;
+    rdfs:domain b:SourceArtifact ;
+    rdfs:range xsd:string .
+
+b:licenseStatus a owl:DatatypeProperty ;
+    rdfs:comment "Manifest redistribution disposition."@en ;
+    rdfs:domain b:SourceArtifact ;
+    rdfs:range xsd:string .
+
+b:licenseId a owl:DatatypeProperty ;
+    rdfs:comment "Recorded license identifier."@en ;
+    rdfs:domain b:SourceArtifact ;
+    rdfs:range xsd:string .
+
+b:origin a owl:DatatypeProperty ;
+    rdfs:comment "Identifies upstream or synthetic evidence."@en ;
+    rdfs:domain b:SourceArtifact ;
+    rdfs:range xsd:string .
+
+b:sourcePointer a owl:DatatypeProperty ;
+    rdfs:comment "RFC 6901 location within the referenced source, with the empty string denoting its root."@en ;
+    rdfs:range xsd:string .
+
+b:rule a owl:DatatypeProperty ;
+    rdfs:comment "Identifier of the extraction or diagnostic rule."@en ;
+    rdfs:range xsd:string .
+
+b:transformationVersion a owl:DatatypeProperty ;
+    rdfs:comment "Version of the deterministic transformation."@en ;
+    rdfs:range xsd:string .
+
+b:assertionKind a owl:DatatypeProperty ;
+    rdfs:comment "Explicit source observation or derived project assertion."@en ;
+    rdfs:domain b:AssertionEvidence ;
+    rdfs:range xsd:string .
+
+b:issueCode a owl:DatatypeProperty ;
+    rdfs:comment "Stable anomaly or evidence-gap code."@en ;
+    rdfs:domain b:Diagnostic ;
+    rdfs:range xsd:string .
+
+b:observedValue a owl:DatatypeProperty ;
+    rdfs:comment "Literal source value implicated in a diagnostic."@en ;
+    rdfs:domain b:Diagnostic ;
+    rdfs:range xsd:string .
+
+# Local signature for reused PROV terms. Full PROV-O imports are unnecessary here.
+prov:Entity a owl:Class .
+prov:wasDerivedFrom a owl:ObjectProperty .
+
+b:assertedSubject a owl:AnnotationProperty ;
+    rdfs:comment "Subject term of the witnessed RDF triple."@en .
+
+b:assertedPredicate a owl:AnnotationProperty ;
+    rdfs:comment "Predicate term of the witnessed RDF triple."@en .
+
+b:assertedObject a owl:AnnotationProperty ;
+    rdfs:comment "Object term of the witnessed RDF triple."@en .
+
+b:ExtractionRule a owl:Class ;
+    rdfs:comment "Project definition of a versioned interpretation or extraction rule."@en ;
+    rdfs:seeAlso <https://www.w3.org/TR/prov-o/> ;
+    rdfs:subClassOf prov:Entity .
+
+b:usedRule a owl:ObjectProperty ;
+    rdfs:comment "Versioned rule resource used for an assertion witness."@en ;
+    rdfs:seeAlso <https://www.w3.org/TR/prov-o/> ;
+    rdfs:domain b:AssertionEvidence ;
+    rdfs:range b:ExtractionRule .

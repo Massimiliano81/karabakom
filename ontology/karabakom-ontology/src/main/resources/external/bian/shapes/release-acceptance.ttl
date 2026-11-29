@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix b: <https://example.org/independent-banking/vocab/> .
+@prefix qa: <urn:bian:acceptance:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+qa:Witness a sh:NodeShape ;
+    sh:targetSubjectsOf b:assertedSubject ;
+    sh:class b:AssertionEvidence ;
+    sh:sparql [ sh:message "Witness has no corresponding asserted triple or source in this release." ;
+      sh:select """PREFIX b: <https://example.org/independent-banking/vocab/>
+        PREFIX prov: <http://www.w3.org/ns/prov#>
+        SELECT $this WHERE {
+          $this b:assertedSubject ?s ; b:assertedPredicate ?p ; b:assertedObject ?o ; b:inRelease ?r .
+          FILTER(NOT EXISTS { ?s ?p ?o } || NOT EXISTS { $this prov:wasDerivedFrom/b:inRelease ?r })
+        }""" ] .
+
+qa:Occurrence a sh:NodeShape ;
+    sh:targetSubjectsOf b:usesMessage, b:payloadSchema, b:requestSchema, b:responseSchema ;
+    sh:sparql [ sh:message "Referenced technical declarations must share the publication of the referring occurrence." ;
+      sh:select """PREFIX b: <https://example.org/independent-banking/vocab/>
+        SELECT $this WHERE {
+          $this (b:usesMessage|b:payloadSchema|b:requestSchema|b:responseSchema) ?o .
+          FILTER NOT EXISTS { $this b:inPublication ?pub . ?o b:inPublication ?pub }
+        }""" ] .
+
+qa:Mapping a sh:NodeShape ;
+    sh:targetSubjectsOf b:representsServiceOperation ;
+    sh:class b:APIOperation ;
+    sh:property [ sh:path b:representsServiceOperation ; sh:class b:ServiceOperation ] ;
+    sh:sparql [ sh:message "A mapping requires an evidenced architectural target offered by its domain." ;
+      sh:select """PREFIX b: <https://example.org/independent-banking/vocab/>
+        PREFIX prov: <http://www.w3.org/ns/prov#>
+        SELECT $this WHERE {
+          $this b:representsServiceOperation ?target .
+          FILTER NOT EXISTS {
+            $this b:inPublication/b:forDomainRecord ?rec . ?rec b:describesDomain ?domain ; b:inRelease ?r .
+            ?domain b:offersOperation ?target .
+            ?w a b:AssertionEvidence ; b:assertedSubject $this ; b:assertedPredicate b:representsServiceOperation ;
+               b:assertedObject ?target ; b:inRelease ?r ; prov:wasDerivedFrom ?source .
+          }
+        }""" ] .
+
+qa:Diagnostic a sh:NodeShape ;
+    sh:targetClass b:Diagnostic ;
+    sh:sparql [ sh:message "Diagnostic must identify a known affected item and a source in its release." ;
+      sh:select """PREFIX b: <https://example.org/independent-banking/vocab/>
+        PREFIX prov: <http://www.w3.org/ns/prov#>
+        SELECT $this WHERE { $this b:affectedResource ?item ; b:inRelease ?r .
+          FILTER(NOT EXISTS { ?item a ?class } || NOT EXISTS { $this prov:wasDerivedFrom/b:inRelease ?r })
+        }""" ] .

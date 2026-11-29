@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix b: <https://example.org/independent-banking/vocab/> .
+@prefix ont: <https://example.org/independent-banking/ontology/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+ont:scenarios a owl:Ontology ;
+    owl:versionIRI <https://example.org/independent-banking/ontology/scenarios/0.3.0> ;
+    rdfs:comment "Scenario participants, interactions, connections and documented event types."@en ;
+    owl:imports <https://example.org/independent-banking/ontology/design/0.3.0> ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/views/view_56706.html> .
+
+b:BusinessScenario a owl:Class ;
+    rdfs:comment "Illustrative sequence of domain interactions in response to a business event."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_45.html?object=72073> .
+
+b:ServiceConnection a owl:Class ;
+    rdfs:comment "Modelled service invocation or exchange between domain roles."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/object_45.html?object=73681> .
+
+b:InteractionOccurrence a owl:Class ;
+    rdfs:comment "Project representation of one interaction in the context of a documented scenario."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/views/view_56706.html> .
+
+b:BusinessEventType a owl:Class ;
+    rdfs:comment "Architectural category of business occurrences that may trigger activity."@en ;
+    rdfs:subClassOf b:ArchitecturalElement ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/views/view_56852.html> .
+
+b:hasInteraction a owl:ObjectProperty ;
+    rdfs:comment "Identifies a scenario-specific interaction occurrence."@en ;
+    rdfs:domain b:BusinessScenario ;
+    rdfs:range b:InteractionOccurrence .
+
+b:usesConnection a owl:ObjectProperty ;
+    rdfs:comment "Records the connection evidenced for that occurrence."@en ;
+    rdfs:domain b:InteractionOccurrence ;
+    rdfs:range b:ServiceConnection .
+
+b:fromDomain a owl:ObjectProperty ;
+    rdfs:comment "Domain at the source end in the model's orientation."@en ;
+    rdfs:domain b:ServiceConnection ;
+    rdfs:range b:ServiceDomain .
+
+b:toDomain a owl:ObjectProperty ;
+    rdfs:comment "Domain at the target end in the model's orientation."@en ;
+    rdfs:domain b:ServiceConnection ;
+    rdfs:range b:ServiceDomain .
+
+b:invokesOperation a owl:ObjectProperty ;
+    rdfs:comment "Identifies an operation if documented for a connection."@en ;
+    rdfs:domain b:ServiceConnection ;
+    rdfs:range b:ServiceOperation .
+
+b:respondsToEvent a owl:ObjectProperty ;
+    rdfs:comment "Identifies an evidenced event category addressed by a scenario."@en ;
+    rdfs:domain b:BusinessScenario ;
+    rdfs:range b:BusinessEventType .
+
+b:precedesInteraction a owl:ObjectProperty ;
+    rdfs:comment "Explicitly documented precedence in a particular scenario."@en ;
+    rdfs:seeAlso <https://bian.org/servicelandscape-14-0-0/views/view_56706.html> ;
+    rdfs:domain b:InteractionOccurrence ;
+    rdfs:range b:InteractionOccurrence .

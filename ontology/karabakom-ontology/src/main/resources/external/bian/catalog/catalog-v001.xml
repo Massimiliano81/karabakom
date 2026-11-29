@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+  <!-- SPDX-License-Identifier: Apache-2.0 -->
+  <uri name="https://example.org/independent-banking/ontology/bian" uri="../bian.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/bian/0.3.0" uri="../bian.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/core" uri="../modules/bian-core.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/core/0.3.0" uri="../modules/bian-core.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/design" uri="../modules/bian-service-design.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/design/0.3.0" uri="../modules/bian-service-design.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/information" uri="../modules/bian-business-information.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/information/0.3.0" uri="../modules/bian-business-information.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/interfaces" uri="../modules/bian-interfaces.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/interfaces/0.3.0" uri="../modules/bian-interfaces.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/landscape" uri="../modules/bian-landscape.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/landscape/0.3.0" uri="../modules/bian-landscape.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/provenance" uri="../modules/bian-provenance.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/provenance/0.3.0" uri="../modules/bian-provenance.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/scenarios" uri="../modules/bian-scenarios.ttl" />
+  <uri name="https://example.org/independent-banking/ontology/scenarios/0.3.0" uri="../modules/bian-scenarios.ttl" />
+</catalog>
