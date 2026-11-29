@@ -101,6 +101,10 @@ class KnowledgeGraphIntegrationTest {
                 var diagnostics = QueryScope.namedGraph(base + "diagnostics");
                 assertEquals(17, count(graph, assertions, prefix, "?s a b:ServiceDomain"));
                 assertEquals(767, count(graph, evidence, prefix, "?s a b:AssertionEvidence"));
+                assertEquals(0, count(graph, evidence, prefix, "?w a b:AssertionEvidence FILTER NOT EXISTS { "
+                        + "?w <http://www.w3.org/ns/prov#wasDerivedFrom> ?source . "
+                        + "?source a b:SourceArtifact ; b:sourcePath ?path ; b:digest ?digest ; b:sourceURL ?url . "
+                        + "FILTER(REGEX(STR(?digest), '^[0-9a-f]{64}$')) }"));
                 assertEquals(18, count(graph, diagnostics, prefix, "?s b:issueCode 'unverified-operation-mapping'"));
                 assertEquals(0, count(graph, assertions, prefix, "?s b:representsServiceOperation ?o"));
                 assertEquals(0, count(graph, QueryScope.ontologyUnion(), prefix, "GRAPH <" + base + "evidence> { ?s ?p ?o }"));
