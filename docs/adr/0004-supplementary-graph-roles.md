@@ -13,3 +13,7 @@ Keep one transactional dataset. Extend enabled source declarations with explicit
 ## Consequences
 
 One failed resource prevents publication of the snapshot. Restricted SPARQL views expose only their selected named graphs, including for GRAPH patterns. Configured graph IRIs remain independent of ontology family names. The first implementation supports one file per supplementary graph. Future roles or multi-file supplementary graphs require an explicit configuration decision. See the [integration record](../bian-named-graph-integration.md) for measured counts and scope semantics.
+
+## Semantic exploration
+
+Callers can opt into a union of ONTOLOGY and ASSERTIONS graphs. The snapshot selects roles before constructing its borrowed ARQ dataset view. New graphs with either role participate automatically. The default remains ontology-only. Evidence and diagnostics are available through explicit selection or dataset queries. See the [semantic exploration record](../bian-semantic-exploration.md).

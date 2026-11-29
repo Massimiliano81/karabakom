@@ -86,6 +86,7 @@ QueryResult executeQuery(String sparql, QueryScope scope, QueryOptions options)
 
 new QueryScope(QueryScope.Kind kind, List<String> graphIris)
 QueryScope QueryScope.ontologyUnion()
+QueryScope QueryScope.semanticUnion()
 QueryScope QueryScope.namedGraph(String iri)
 QueryScope QueryScope.selectedGraphs(List<String> iris)
 QueryScope QueryScope.dataset()
@@ -122,7 +123,7 @@ Reason reason()
 ```
 
 Records also expose their canonical constructors and standard value methods.
-`QueryScope.Kind` contains `ONTOLOGY_UNION`, `NAMED_GRAPH`, `SELECTED_GRAPHS`,
+`QueryScope.Kind` contains `SEMANTIC_UNION`, `ONTOLOGY_UNION`, `NAMED_GRAPH`, `SELECTED_GRAPHS`,
 `DATASET`. Failure `Reason` contains `SYNTAX`, `UNSUPPORTED`, `PROHIBITED`, `SCOPE`,
 `TIMEOUT`, `LIMIT`, `EXECUTION`. Invalid option/scope shapes use standard argument
 validation exceptions. Closed or nested snapshot reads retain `IllegalStateException`.
@@ -136,8 +137,7 @@ SELECT, ASK, CONSTRUCT and native DESCRIBE are supported. Standard FILTER,
 OPTIONAL, UNION, VALUES, BIND, GRAPH, property paths, aggregation, GROUP BY,
 ORDER BY, DISTINCT, subqueries, EXISTS and NOT EXISTS remain native ARQ operations.
 
-Default execution presents the distinct family union as the default graph and
-all configured families as named graphs. NAMED_GRAPH exposes one family as both
+Default execution exposes ontology graphs and their distinct union. SEMANTIC_UNION also exposes assertion graphs. See the [semantic exploration record](bian-semantic-exploration.md). NAMED_GRAPH exposes one family as both
 default and named graph. SELECTED_GRAPHS exposes the selected distinct union as
 default and only selected named graphs. DATASET retains the empty default graph
 and all configured named graphs. An out-of-scope GRAPH pattern cannot reach

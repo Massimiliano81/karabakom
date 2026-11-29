@@ -121,7 +121,7 @@ final class SparqlExecution {
             java.util.function.Function<QueryExecDatasetBuilder, QueryExec> factory) {
         var scope = prepared.scope();
         List<String> names = switch (scope.kind()) {
-            case ONTOLOGY_UNION, DATASET -> available;
+            case ONTOLOGY_UNION, SEMANTIC_UNION, DATASET -> available;
             case NAMED_GRAPH, SELECTED_GRAPHS -> scope.graphIris();
         };
         if (!available.containsAll(names)) { throw failure(Reason.SCOPE, "Unknown named graph in query scope"); }

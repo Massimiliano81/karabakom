@@ -89,8 +89,11 @@ public final class KnowledgeGraph implements AutoCloseable {
     public QueryResult executeQuery(String sparql, QueryScope scope, QueryOptions options) {
         var prepared = SparqlExecution.prepare(sparql, scope, options);
         return inRead(() -> SparqlExecution.execute(dataset,
-                graphs().stream().filter(graph -> scope.kind() != QueryScope.Kind.ONTOLOGY_UNION
-                        || graph.role() == GraphRole.ONTOLOGY).map(GraphDescriptor::graphIri).toList(), prepared));
+                graphs().stream().filter(graph -> switch (scope.kind()) {
+                    case ONTOLOGY_UNION -> graph.role() == GraphRole.ONTOLOGY;
+                    case SEMANTIC_UNION -> graph.role() == GraphRole.ONTOLOGY || graph.role() == GraphRole.ASSERTIONS;
+                    case DATASET, NAMED_GRAPH, SELECTED_GRAPHS -> true;
+                }).map(GraphDescriptor::graphIri).toList(), prepared));
     }
 
     /** Guards lifecycle and transaction ownership; invalidates the view before ending the transaction. */

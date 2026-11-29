@@ -16,7 +16,7 @@ import java.util.Objects;
  */
 public record QueryScope(Kind kind, List<String> graphIris) {
     /** Supported default-graph and named-graph visibility policies. */
-    public enum Kind { ONTOLOGY_UNION, NAMED_GRAPH, SELECTED_GRAPHS, DATASET }
+    public enum Kind { ONTOLOGY_UNION, NAMED_GRAPH, SELECTED_GRAPHS, DATASET, SEMANTIC_UNION }
 
     /** Validates the shape and absolute identifiers of this immutable selection. */
     public QueryScope {
@@ -30,13 +30,16 @@ public record QueryScope(Kind kind, List<String> graphIris) {
         if (graphIris.stream().distinct().count() != graphIris.size()
                 || (kind == Kind.NAMED_GRAPH && graphIris.size() != 1)
                 || (kind == Kind.SELECTED_GRAPHS && graphIris.isEmpty())
-                || ((kind == Kind.ONTOLOGY_UNION || kind == Kind.DATASET) && !graphIris.isEmpty())) {
+                || ((kind == Kind.ONTOLOGY_UNION || kind == Kind.SEMANTIC_UNION || kind == Kind.DATASET) && !graphIris.isEmpty())) {
             throw new IllegalArgumentException("Graph selection does not match scope kind");
         }
     }
 
     /** @return the default union of all ontology families */
     public static QueryScope ontologyUnion() { return new QueryScope(Kind.ONTOLOGY_UNION, List.of()); }
+    /** Returns the distinct union and named graphs of configured ontology and assertion sources. */
+    public static QueryScope semanticUnion() { return new QueryScope(Kind.SEMANTIC_UNION, List.of()); }
+
     /** @return the standard dataset view of all named graphs with an empty default graph */
     public static QueryScope dataset() { return new QueryScope(Kind.DATASET, List.of()); }
     /** @return a view containing only the exact named graph */

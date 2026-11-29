@@ -190,7 +190,7 @@ One extra row detects `hasMore`; total counts are not computed. Metadata for the
 selected page is fetched in batches of 100 without OPTIONAL Cartesian products.
 Search text is limited to 1,024 UTF-16 units. Blank or oversized text is rejected.
 
-Every internal query uses the same QueryScope. NAMED_GRAPH and SELECTED_GRAPHS
+Pass `ExplorerOptions.defaults().withScope(QueryScope.semanticUnion())` to explore assertions alongside ontology definitions. See the [semantic exploration examples](bian-semantic-exploration.md). Every internal query uses the same QueryScope. NAMED_GRAPH and SELECTED_GRAPHS
 restrict both RDF selection and enrichment/provenance. DATASET retains its normal
 empty default graph, so ordinary discovery is empty while graph-based provenance
 can inspect the authorized named graphs. Unknown graphs propagate the existing

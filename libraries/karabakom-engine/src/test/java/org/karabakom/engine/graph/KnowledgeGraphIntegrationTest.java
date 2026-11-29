@@ -283,6 +283,9 @@ class KnowledgeGraphIntegrationTest {
             assertEquals(195, graph.statistics().documentCount());
             assertEquals(155134L, graph.readUnion(OntologyGraphView::size));
             assertEquals(9, graph.graphs().size());
+            assertEquals(155680, count(graph, QueryScope.semanticUnion(), "", "?s ?p ?o"));
+            assertEquals(7, count(graph, QueryScope.semanticUnion(), "",
+                    "{ SELECT DISTINCT ?g { GRAPH ?g { ?s ?p ?o } } }"));
         }
         Files.delete(jar);
         assertFalse(Files.exists(jar));

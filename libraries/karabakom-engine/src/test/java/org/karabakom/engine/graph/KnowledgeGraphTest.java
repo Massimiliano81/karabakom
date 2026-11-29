@@ -26,6 +26,16 @@ import org.apache.jena.query.ReadWrite;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.ModelFactory;
 import org.apache.jena.riot.Lang;
+import java.util.Set;
+import org.karabakom.engine.explorer.ConceptExplorer;
+import org.karabakom.engine.explorer.ConceptSearchOptions;
+import org.karabakom.engine.explorer.ExplorerOptions;
+import org.karabakom.engine.explorer.PageRequest;
+import org.karabakom.engine.query.AskQueryResult;
+import org.karabakom.engine.query.QueryOptions;
+import org.karabakom.engine.query.QueryScope;
+import org.karabakom.engine.query.SelectQueryResult;
+import org.karabakom.engine.query.SparqlQueryEngine;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -312,6 +322,37 @@ class KnowledgeGraphTest {
     private static OntologySourceClassifier.Rule rule(String family, String path) {
         return new OntologySourceClassifier.Rule(new GraphDescriptor(family, "urn:test:graph:" + family, Optional.of("1")),
                 path, "catalog.xml", Map.of());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ASSERTIONS", "EVIDENCE", "DIAGNOSTICS", "none"})
+    void semanticScopeUsesConfiguredRolesAndDeduplicatesSharedTriples(String role) throws Exception {
+        try (var resources = fixture()) {
+            Files.writeString(directory.resolve("extra.ttl"),
+                    "<urn:test:s> <urn:test:p> <urn:test:o>, <urn:test:new> .");
+            boolean extraVisible = role.equals("ASSERTIONS");
+            var config = role.equals("none") ? classifier() : supplementary("urn:test:extra", role, "extra.ttl");
+            try (var graph = new KnowledgeGraphBuilder(loader(resources), config).build(ROOT)) {
+                var engine = new SparqlQueryEngine(graph);
+                var scope = QueryScope.semanticUnion();
+                var explorer = new ConceptExplorer(engine);
+                var options = ExplorerOptions.defaults().withScope(scope);
+                var search = new ConceptSearchOptions(Set.of(ConceptSearchOptions.Field.IRI), Set.of(), true, new PageRequest(1, 0));
+                var matches = explorer.search("urn:test:s", search, options);
+                assertEquals(1, matches.items().size());
+                assertFalse(matches.hasMore());
+                assertEquals(extraVisible ? 3 : 2, matches.items().getFirst().graphIris().size());
+                try (var triples = (SelectQueryResult) engine.execute("SELECT * { ?s ?p ?o }", scope, QueryOptions.defaults());
+                        var names = (SelectQueryResult) engine.execute("SELECT ?g { { SELECT DISTINCT ?g { GRAPH ?g { ?s ?p ?o } } } }",
+                                scope, QueryOptions.defaults());
+                        var explicit = (AskQueryResult) engine.execute("ASK { GRAPH <urn:test:extra> { ?s ?p ?o } }",
+                                scope, QueryOptions.defaults())) {
+                    assertEquals(extraVisible ? 10 : 9, triples.rows().size());
+                    assertEquals(extraVisible ? 3 : 2, names.rows().size());
+                    assertEquals(extraVisible, explicit.answer());
+                }
+            }
+        }
     }
 
     private static OntologySourceClassifier supplementary(String iri, String role, String path) {

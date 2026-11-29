@@ -12,13 +12,18 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
+import org.apache.jena.graph.Node;
 import org.junit.jupiter.api.Test;
+import org.karabakom.engine.graph.GraphRole;
+import org.karabakom.engine.query.SelectQueryResult;
+import org.karabakom.engine.query.QueryOptions;
 import org.karabakom.engine.catalog.OntologyCatalogLoader;
 import org.karabakom.engine.graph.KnowledgeGraphBuilder;
 import org.karabakom.engine.graph.OntologySourceClassifier;
@@ -74,6 +79,7 @@ class ConceptExplorerIntegrationTest {
                 var explorer = new ConceptExplorer(query, vocabulary);
                 System.out.printf(Locale.ROOT, "EXPLORER INIT ms=%.3f%n", (System.nanoTime() - start) / 1e6);
                 var options = ExplorerOptions.defaults();
+                verifySemanticExploration(query, explorer);
                 var label = new ConceptSearchOptions(Set.of(ConceptSearchOptions.Field.LABEL), Set.of(ConceptType.OWL_CLASS), true, PageRequest.defaults());
                 var definitions = new ConceptSearchOptions(Set.of(ConceptSearchOptions.Field.DEFINITION), Set.of(), true, PageRequest.defaults());
                 measure("lookup-person", () -> explorer.findConcept(PERSON));
@@ -170,6 +176,84 @@ class ConceptExplorerIntegrationTest {
         } finally { ProxySelector.setDefault(previous); }
     }
 
+    /** Exercises role selection and records comparable workloads inside the guarded bootstrap. */
+    private static void verifySemanticExploration(SparqlQueryEngine engine, ConceptExplorer explorer) {
+        String vocab = "https://example.org/independent-banking/vocab/";
+        String domain = vocab + "ServiceDomain";
+        String ids = "https://example.org/independent-banking/id/service-domain/";
+        String records = "https://example.org/independent-banking/snapshot/14.0.0/available-1/";
+        String base = "urn:bian:available-1:";
+        String prefix = "PREFIX b: <" + vocab + "> ";
+        var ontology = ExplorerOptions.defaults();
+        var scope = QueryScope.semanticUnion();
+        var semantic = ontology.withScope(scope);
+        var page = PageRequest.defaults();
+        var names = new ConceptSearchOptions(Set.of(ConceptSearchOptions.Field.LOCAL_NAME), Set.of(), true, page);
+        var ontologyHits = measure("bian-search-ontology", () -> explorer.search("ServiceDomain", names, ontology));
+        var semanticHits = measure("bian-search-semantic", () -> explorer.search("ServiceDomain", names, semantic));
+        for (var hits : List.of(ontologyHits, semanticHits)) {
+            assertEquals(1, hits.items().stream().filter(c -> c.iri().equals(domain)).count());
+        }
+        var headers = explorer.getOntologies(new PageRequest(500, 0), semantic).items();
+        assertEquals(195, headers.size());
+        assertTrue(headers.stream().flatMap(header -> header.documents().stream())
+                .allMatch(entry -> entry.graph().role() == GraphRole.ONTOLOGY));
+        assertFalse(explorer.listConcepts(Set.of(ConceptType.OWL_CLASS), true, page, semantic).items().isEmpty());
+        var definition = explorer.findConcept(domain).orElseThrow();
+        assertTrue(definition.preferredLabel().isEmpty());
+        assertTrue(definition.values(AnnotationVocabulary.Role.DEFINITION).isEmpty());
+        assertTrue(definition.classifications().contains(ConceptType.OWL_CLASS));
+        assertEquals("Elemental banking responsibility that can offer business services.",
+                definition.values(AnnotationVocabulary.Role.COMMENT).getFirst().getLiteralLexicalForm());
+        assertTrue(explorer.getSuperClasses(domain, page, semantic).items().contains(vocab + "ArchitecturalElement"));
+        assertTrue(explorer.getProperties(domain, false, HierarchyOptions.defaults(), page, semantic)
+                .items().stream().anyMatch(property -> property.propertyIri().equals(vocab + "definesRecord")));
+        assertTrue(explorer.getIndividuals(domain).items().isEmpty());
+        assertTrue(explorer.findConcept(ids + "sd-001").isEmpty());
+        var legal = measure("bian-lookup", () -> explorer.findConcept(ids + "sd-001", semantic)).orElseThrow();
+        assertTrue(legal.classifications().contains(ConceptType.CLASS_MEMBER));
+        assertFalse(legal.classifications().contains(ConceptType.OWL_CLASS));
+        var members = measure("bian-individuals", () -> explorer.getIndividuals(domain, page, semantic)).items();
+        assertEquals(17, members.size());
+        assertEquals(members.subList(5, 10), explorer.getIndividuals(domain, new PageRequest(5, 5), semantic).items());
+        assertTrue(explorer.search("sd-001", names, semantic).items().stream().anyMatch(c -> c.iri().equals(legal.iri())));
+        assertEquals(List.of(base + "assertions"), explorer.getProvenance(legal.iri(), semantic).stream()
+                .map(source -> source.graph().graphIri()).toList());
+        assertTrue(explorer.getTypes(legal.iri(), page, semantic).items().stream().anyMatch(type -> domain.equals(type.getURI())));
+        var edges = measure("bian-relationships", () -> explorer.getRelationships(ids + "sd-003",
+                ConceptRelationship.Direction.OUTGOING, Optional.of(vocab + "definesRecord"), Optional.of(vocab + "ControlRecord"),
+                true, page, semantic));
+        assertEquals(records + "sd-003/design/cr-001", edges.items().getFirst().object().getURI());
+        var domains = measure("bian-cross-graph", () -> rows(engine, scope, prefix
+                + "SELECT ?s ?name { b:ServiceDomain a <http://www.w3.org/2002/07/owl#Class> . "
+                + "?s a b:ServiceDomain . ?record b:describesDomain ?s ; b:displayName ?name } ORDER BY ?s"));
+        assertEquals(17, domains.size());
+        assertEquals(List.of("Legal Advisory", "Interactive Help", "Servicing Activity Analysis"),
+                domains.stream().limit(3).map(row -> row.get("name").getLiteralLexicalForm()).toList());
+        var operations = rows(engine, scope, prefix + "SELECT ?op { ?op a b:AsyncOperation ; b:operationKey 'Charge/Created.publish' }");
+        assertFalse(operations.isEmpty());
+        assertFalse(explorer.getRelationships(operations.getFirst().get("op").getURI(), ConceptRelationship.Direction.OUTGOING,
+                Optional.of(vocab + "inPublication"), Optional.of(vocab + "AsyncAPIPublication"), true, page, semantic).items().isEmpty());
+        assertTrue(explorer.findConcept(vocab + "BusinessObjectDefinition", semantic).isPresent());
+        assertTrue(explorer.getIndividuals(vocab + "BusinessObjectDefinition", page, semantic).items().isEmpty());
+        var evidence = QueryScope.selectedGraphs(List.of(base + "assertions", base + "evidence"));
+        String witnesses = prefix + "SELECT ?w ?pointer { <" + legal.iri() + "> a b:ServiceDomain . "
+                + "?w a b:AssertionEvidence ; b:assertedSubject <" + legal.iri() + "> ; "
+                + "b:assertedPredicate <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ; b:assertedObject b:ServiceDomain ; b:sourcePointer ?pointer }";
+        assertFalse(measure("bian-evidence", () -> rows(engine, evidence, witnesses)).isEmpty());
+        assertTrue(rows(engine, scope, witnesses).isEmpty());
+        String issues = prefix + "SELECT ?s { ?s b:issueCode 'unverified-operation-mapping' }";
+        assertEquals(18, measure("bian-diagnostics", () -> rows(engine, QueryScope.namedGraph(base + "diagnostics"), issues)).size());
+        assertTrue(rows(engine, scope, issues).isEmpty());
+        assertTrue(rows(engine, scope, prefix + "SELECT * { ?s b:representsServiceOperation ?o }").isEmpty());
+    }
+
+    private static List<Map<String, Node>> rows(SparqlQueryEngine engine, QueryScope scope, String text) {
+        try (var result = (SelectQueryResult) engine.execute(text, scope, QueryOptions.defaults())) {
+            return result.rows();
+        }
+    }
+
     /** Includes pool startup and teardown; batch duration is not per-query latency. */
     private static List<ConceptDescriptor> concurrent(ConceptExplorer explorer) {
         try (var pool = Executors.newFixedThreadPool(4)) {
@@ -181,11 +265,11 @@ class ConceptExplorerIntegrationTest {
     }
 
     /** First call, two warm-ups and seven samples; live heap observations are not retained-size or peak measurements. */
-    private static void measure(String name, Supplier<?> operation) {
+    private static <T> T measure(String name, Supplier<T> operation) {
         var runtime = ManagementFactory.getRuntimeMXBean();
         long before = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed();
         long start = System.nanoTime();
-        Object firstResult = operation.get();
+        T firstResult = operation.get();
         long first = System.nanoTime() - start;
         for (int i = 0; i < 2; i++) { operation.get(); }
         var samples = new ArrayList<Long>();
@@ -207,5 +291,6 @@ class ConceptExplorerIntegrationTest {
                 name, first / 1e6, samples.get(3) / 1e6, samples.getFirst() / 1e6, samples.getLast() / 1e6, size, before, after,
                 runtime.getVmVersion(), runtime.getInputArguments(), System.getProperty("os.name"), System.getProperty("os.arch"),
                 Runtime.getRuntime().availableProcessors(), Runtime.getRuntime().maxMemory());
+        return firstResult;
     }
 }
