@@ -42,7 +42,8 @@ class OntologyCatalogIntegrationTest {
             assertTrue(model.contains(root, OWL2.versionIRI, model.createResource(versionEntry.iri())));
             assertTrue(model.contains(root, OWL.versionInfo, "0.1.0-SNAPSHOT"));
             var imported = model.listObjectsOfProperty(root, OWL.imports).toList();
-            assertEquals(1, imported.size());
+            assertEquals(2, imported.size());
+            assertTrue(imported.remove(model.createResource("https://example.org/independent-banking/ontology/bian/0.3.0")));
             var importedEntry = catalog.find(imported.getFirst().asResource().getURI()).orElseThrow();
             assertEquals(FIBO + "AboutFIBOProd.ttl", importedEntry.resourcePath());
         } finally {

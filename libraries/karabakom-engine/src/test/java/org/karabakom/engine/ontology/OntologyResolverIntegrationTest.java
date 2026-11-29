@@ -42,7 +42,8 @@ class OntologyResolverIntegrationTest {
             assertTrue(model.contains(ontology, RDF.type, OWL.Ontology));
             assertTrue(model.contains(ontology, OWL2.versionIRI, model.createResource(version.requestedIri())));
             var imports = model.listObjectsOfProperty(ontology, OWL.imports).toList();
-            assertEquals(1, imports.size());
+            assertEquals(2, imports.size());
+            assertTrue(imports.remove(model.createResource("https://example.org/independent-banking/ontology/bian/0.3.0")));
             String importedIri = imports.getFirst().asResource().getURI();
             assertEquals(VERSION + "AboutFIBOProd/", importedIri);
             var entry = resolver.resolve(importedIri);

@@ -37,7 +37,7 @@ public record QueryScope(Kind kind, List<String> graphIris) {
 
     /** @return the default union of all ontology families */
     public static QueryScope ontologyUnion() { return new QueryScope(Kind.ONTOLOGY_UNION, List.of()); }
-    /** @return the standard dataset view of all ontology families */
+    /** @return the standard dataset view of all named graphs with an empty default graph */
     public static QueryScope dataset() { return new QueryScope(Kind.DATASET, List.of()); }
     /** @return a view containing only the exact named graph */
     public static QueryScope namedGraph(String iri) { return new QueryScope(Kind.NAMED_GRAPH, List.of(iri)); }

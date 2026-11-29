@@ -13,4 +13,5 @@
     dct:description "The semantic entry point for Karabakom, an independent open-source platform for financial semantic interoperability. This ontology integrates FIBO and defines no proprietary financial concepts."@en ;
     rdfs:comment "The karabakom.org namespace is provisional pending a project namespace decision. Resolve this ontology and its imports through the bundled XML catalog; imported ontologies retain their own licenses."@en ;
     dct:license <https://www.apache.org/licenses/LICENSE-2.0.txt> ;
-    owl:imports <https://spec.edmcouncil.org/fibo/ontology/master/2026Q3/AboutFIBOProd/> .
+    owl:imports <https://spec.edmcouncil.org/fibo/ontology/master/2026Q3/AboutFIBOProd/>,
+        <https://example.org/independent-banking/ontology/bian/0.3.0> .

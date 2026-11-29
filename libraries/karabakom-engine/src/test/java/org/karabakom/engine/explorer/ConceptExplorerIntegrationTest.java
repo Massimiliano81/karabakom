@@ -59,10 +59,10 @@ class ConceptExplorerIntegrationTest {
             try (var input = resources.getResourceAsStream("catalog/sources.json")) { classifier = OntologySourceClassifier.fromSources(input); }
             try (var graph = new KnowledgeGraphBuilder(loader, classifier).build("https://karabakom.org/karabakom/ontology/")) {
                 var baseline = graph.statistics();
-                assertEquals(187, baseline.documentCount());
-                assertEquals(5, baseline.namedGraphCount());
-                assertEquals(154663, baseline.quadCount());
-                assertEquals(154560, baseline.unionTripleCount());
+                assertEquals(195, baseline.documentCount());
+                assertEquals(9, baseline.namedGraphCount());
+                assertEquals(164101, baseline.quadCount());
+                assertEquals(155134, baseline.unionTripleCount());
                 assertEquals(0, baseline.unresolvedImportCount());
                 var vocabulary = AnnotationVocabulary.defaults()
                         .with(AnnotationVocabulary.Role.ALTERNATIVE_LABEL, List.of("http://www.w3.org/2004/02/skos/core#altLabel",
@@ -129,7 +129,7 @@ class ConceptExplorerIntegrationTest {
                 var provenance = explorer.getProvenance(PERSON);
                 assertTrue(provenance.stream().anyMatch(p -> p.graph().familyId().equals("fibo") && p.roles().contains(ConceptProvenance.Role.TYPE_DECLARATION)));
                 var ontologies = explorer.getOntologies(new PageRequest(500, 0), options);
-                assertEquals(187, ontologies.items().size());
+                assertEquals(195, ontologies.items().size());
                 assertFalse(ontologies.hasMore());
                 assertTrue(ontologies.items().stream().allMatch(o -> !o.documents().isEmpty()));
                 var peopleOntology = ontologies.items().stream().filter(o -> o.concept().iri().equals(PEOPLE)).findFirst().orElseThrow();
@@ -158,7 +158,7 @@ class ConceptExplorerIntegrationTest {
 
                 measure("concurrent-16-lookups-4-threads", () -> concurrent(explorer));
                 assertEquals(baseline, graph.statistics());
-                assertEquals(154560, ((Number) ((org.karabakom.engine.query.SelectQueryResult)
+                assertEquals(155134, ((Number) ((org.karabakom.engine.query.SelectQueryResult)
                         query.execute("SELECT (COUNT(*) AS ?n) { ?s ?p ?o }")).rows().getFirst().get("n").getLiteralValue()).longValue());
                 assertEquals(0, attempts.get());
                 System.out.printf("EXPLORER RESULTS person=%s definition=%s parent=%s children=%s italy=%s countryIndividuals=%d financialAncestors=%s directProperties=%s provenance=%s ontologies=%d peopleImports=%d%n",

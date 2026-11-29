@@ -10,7 +10,7 @@ import java.util.UUID;
 
 /**
  * Immutable completion statistics identifying one independently built snapshot.
- * Quad count sums family triple counts; union count deduplicates triples shared
+ * Quad count sums all named graphs. Ontology union count deduplicates triples shared
  * across families. Blank nodes from distinct documents are not conflated. Timing
  * is monotonic elapsed time: loading includes insertion and datasetBuildDuration
  * is the enclosing total through commit, so the two durations are not additive.
@@ -22,7 +22,7 @@ import java.util.UUID;
  * @param documentCount loaded document parsing operations
  * @param graphs graph statistics keyed by named graph IRI
  * @param quadCount stored named-graph quadruples (default graph is empty)
- * @param unionTripleCount distinct triples across all family graphs
+ * @param unionTripleCount distinct triples across ONTOLOGY graphs
  * @param unresolvedImportCount zero for successful fail-fast builds
  * @param loadDuration traversal including document insertion
  * @param datasetBuildDuration total build time through successful commit
@@ -35,13 +35,13 @@ public record KnowledgeGraphStatistics(UUID snapshotId, Instant createdAt, Strin
         graphs = Collections.unmodifiableMap(new LinkedHashMap<>(graphs));
     }
 
-    /** @return number of loaded ontology families, including any empty family graph */
+    /** @return number of configured graphs in this snapshot, including supplementary graphs */
     public int namedGraphCount() { return graphs.size(); }
 
     /**
      * Immutable counts and source version for one family.
      * @param descriptor stable family identity, graph IRI and optional source version
-     * @param documentCount documents assigned to the family
+     * @param documentCount ontology documents assigned to the graph, zero for supplementary graphs
      * @param tripleCount distinct triples stored in its named graph
      */
     public record FamilyStatistics(GraphDescriptor descriptor, int documentCount, long tripleCount) { }

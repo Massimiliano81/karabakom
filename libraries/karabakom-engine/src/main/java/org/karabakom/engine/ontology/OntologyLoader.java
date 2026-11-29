@@ -56,6 +56,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class OntologyLoader {
     private static final Logger LOG = LoggerFactory.getLogger(OntologyLoader.class);
+    private final OntologyResourceLoader resourceLoader;
     private final OntologyResolver resolver;
     private final Function<ResolvedOntologyResource, Model> readDocument;
     private final Supplier<Model> createAggregate;
@@ -79,17 +80,33 @@ public final class OntologyLoader {
      * @throws NullPointerException if either service is null
      */
     public OntologyLoader(OntologyResolver resolver, OntologyResourceLoader resourceLoader, int maxDocuments) {
-        this(resolver, reader(resourceLoader), ModelFactory::createDefaultModel, maxDocuments);
+        this(resolver, reader(resourceLoader), ModelFactory::createDefaultModel, maxDocuments, resourceLoader);
     }
 
     /** Internal ownership seam for verifying cleanup without replacing public services. */
     OntologyLoader(OntologyResolver resolver, Function<ResolvedOntologyResource, Model> readDocument,
             Supplier<Model> createAggregate, int maxDocuments) {
+        this(resolver, readDocument, createAggregate, maxDocuments, new OntologyResourceLoader());
+    }
+
+    private OntologyLoader(OntologyResolver resolver, Function<ResolvedOntologyResource, Model> readDocument,
+            Supplier<Model> createAggregate, int maxDocuments, OntologyResourceLoader resourceLoader) {
+        this.resourceLoader = resourceLoader;
         this.resolver = Objects.requireNonNull(resolver);
         this.readDocument = Objects.requireNonNull(readDocument);
         this.createAggregate = Objects.requireNonNull(createAggregate);
         if (maxDocuments <= 0) { throw new IllegalArgumentException("Document limit must be positive"); }
         this.maxDocuments = maxDocuments;
+    }
+
+    /**
+     * Parses one local RDF resource using the same class loader as the closure.
+     * @param resourcePath classpath path with a supported RDF syntax extension
+     * @param baseIri absolute parsing base
+     * @return caller-owned model containing only this resource
+     */
+    public Model loadResource(String resourcePath, String baseIri) {
+        return resourceLoader.load(resourcePath, baseIri);
     }
 
     /** Delegates both syntax selection and all resource access to the existing loader. */

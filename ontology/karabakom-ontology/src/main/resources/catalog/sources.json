@@ -12,6 +12,22 @@
       "enabled": true
     },
     {
+      "id": "bian-vocabulary",
+      "additionalGraphs": [
+        {"graphIri": "urn:bian:available-1:assertions", "role": "ASSERTIONS", "resourcePath": "external/bian/data/assertions.ttl"},
+        {"graphIri": "urn:bian:available-1:evidence", "role": "EVIDENCE", "resourcePath": "external/bian/data/evidence.ttl"},
+        {"graphIri": "urn:bian:available-1:diagnostics", "role": "DIAGNOSTICS", "resourcePath": "external/bian/data/diagnostics.ttl"}
+      ],
+      "name": "Independent BIAN vocabulary",
+      "version": "0.3.0",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "external/bian/",
+      "catalog": "catalog/catalog-v001.xml",
+      "graphIri": "urn:bian:available-1:vocabulary",
+      "enabled": true
+    },
+    {
       "id": "fibo",
       "name": "Financial Industry Business Ontology",
       "version": "2026Q3",

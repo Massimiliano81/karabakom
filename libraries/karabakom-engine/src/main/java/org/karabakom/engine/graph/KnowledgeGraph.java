@@ -9,6 +9,8 @@ import java.util.function.Supplier;
 import org.karabakom.engine.query.QueryOptions;
 import org.karabakom.engine.query.QueryResult;
 import org.karabakom.engine.query.QueryScope;
+import org.apache.jena.graph.NodeFactory;
+import org.apache.jena.sparql.graph.GraphUnionRead;
 import org.apache.jena.query.Dataset;
 import org.apache.jena.query.ReadWrite;
 
@@ -17,8 +19,7 @@ import org.apache.jena.query.ReadWrite;
  * Family graphs are published only after a successful builder commit. No mutable
  * dataset or model is exposed. Each read callback runs in an explicit read
  * transaction and receives a scope-checked view; only detached values should be
- * returned. The default graph stays empty; the union is obtained explicitly from
- * DatasetGraph.getUnionGraph(), never stored as a second permanent copy.
+ * returned. The default graph stays empty. Ontology union reads borrow only ONTOLOGY graphs.
  *
  * <p>Independent read transactions may run concurrently. Close waits for existing
  * readers and prevents new reads; closing from one's own read callback and nested
@@ -40,7 +41,7 @@ public final class KnowledgeGraph implements AutoCloseable {
         this.documents = documents;
     }
 
-    /** @return immutable family descriptors in deterministic discovery order */
+    /** @return immutable named graph descriptors in deterministic discovery order */
     public List<GraphDescriptor> graphs() {
         return statistics.graphs().values().stream().map(KnowledgeGraphStatistics.FamilyStatistics::descriptor).toList();
     }
@@ -88,14 +89,17 @@ public final class KnowledgeGraph implements AutoCloseable {
     public QueryResult executeQuery(String sparql, QueryScope scope, QueryOptions options) {
         var prepared = SparqlExecution.prepare(sparql, scope, options);
         return inRead(() -> SparqlExecution.execute(dataset,
-                graphs().stream().map(GraphDescriptor::graphIri).toList(), prepared));
+                graphs().stream().filter(graph -> scope.kind() != QueryScope.Kind.ONTOLOGY_UNION
+                        || graph.role() == GraphRole.ONTOLOGY).map(GraphDescriptor::graphIri).toList(), prepared));
     }
 
     /** Guards lifecycle and transaction ownership; invalidates the view before ending the transaction. */
     private <T> T read(String graphIri, Function<OntologyGraphView, T> operation) {
         Objects.requireNonNull(operation);
         return inRead(() -> {
-            var view = new OntologyGraphView(graphIri == null ? dataset.asDatasetGraph().getUnionGraph()
+            var view = new OntologyGraphView(graphIri == null ? new GraphUnionRead(dataset.asDatasetGraph(),
+                    graphs().stream().filter(graph -> graph.role() == GraphRole.ONTOLOGY)
+                            .map(graph -> NodeFactory.createURI(graph.graphIri())).toList())
                     : dataset.getNamedModel(graphIri).getGraph(), graphIri == null ? statistics.unionTripleCount()
                     : statistics.graphs().get(graphIri).tripleCount());
             try { return operation.apply(view); }

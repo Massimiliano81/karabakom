@@ -20,6 +20,8 @@ import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
+import org.apache.jena.atlas.json.JSON;
+import org.karabakom.engine.query.QueryScope;
 import org.apache.jena.graph.Node;
 import org.apache.jena.graph.NodeFactory;
 import org.apache.jena.rdf.model.ModelFactory;
@@ -43,6 +45,142 @@ class KnowledgeGraphIntegrationTest {
     private static final String ROOT = "https://karabakom.org/karabakom/ontology/";
     @TempDir
     Path directory;
+
+    @Test
+    void manifestGraphsPreserveEvidenceAndConformToIsolatedShapes() throws Exception {
+        var resources = getClass().getClassLoader();
+        var parser = new OntologyResourceLoader(resources);
+        String prefix = "PREFIX b: <https://example.org/independent-banking/vocab/> ";
+        try (var graph = new KnowledgeGraphBuilder(loader(resources), classifier(resources)).build(ROOT);
+                var input = resources.getResourceAsStream("external/bian/manifest.json")) {
+            var union = ModelFactory.createDefaultModel();
+            try {
+                for (var item : JSON.parse(input).get("graphs").getAsArray()) {
+                    var declaration = item.getAsObject();
+                    String iri = declaration.getString("iri");
+                    var stats = graph.statistics().graphs().get(iri);
+                    var role = declaration.getString("role");
+                    if (role.equals("vocabulary")) {
+                        assertEquals(GraphRole.ONTOLOGY, stats.descriptor().role());
+                    } else {
+                        assertEquals(role.toUpperCase(java.util.Locale.ROOT), stats.descriptor().role().name());
+                        assertEquals(0, stats.documentCount());
+                        assertEquals("external/bian/" + declaration.get("files").getAsArray().get(0).getAsString().value(),
+                                stats.descriptor().resourcePath().orElseThrow());
+                    }
+                    var expected = ModelFactory.createDefaultModel();
+                    var actual = ModelFactory.createDefaultModel();
+                    try {
+                        for (var path : declaration.get("files").getAsArray()) {
+                            var model = parser.load("external/bian/" + path.getAsString().value());
+                            try { expected.add(model); } finally { model.close(); }
+                        }
+                        graph.readGraph(iri, view -> {
+                            view.forEach(Node.ANY, Node.ANY, Node.ANY, actual.getGraph()::add);
+                            return null;
+                        });
+                        assertEquals(declaration.get("triples").getAsNumber().value().longValue(), actual.size());
+                        assertTrue(expected.isIsomorphicWith(actual), iri);
+                        union.add(actual);
+                    } finally {
+                        actual.close();
+                        expected.close();
+                    }
+                }
+                assertEquals(9437, union.size());
+                for (String profile : List.of("architecture", "pilot", "release-acceptance")) {
+                    var shape = parser.load("external/bian/shapes/" + profile + ".ttl");
+                    try {
+                        var report = org.apache.jena.shacl.ShaclValidator.get().validate(shape.getGraph(), union.getGraph());
+                        assertTrue(report.conforms(), profile);
+                    } finally { shape.close(); }
+                }
+                String base = "urn:bian:available-1:";
+                var assertions = QueryScope.namedGraph(base + "assertions");
+                var evidence = QueryScope.namedGraph(base + "evidence");
+                var diagnostics = QueryScope.namedGraph(base + "diagnostics");
+                assertEquals(17, count(graph, assertions, prefix, "?s a b:ServiceDomain"));
+                assertEquals(767, count(graph, evidence, prefix, "?s a b:AssertionEvidence"));
+                assertEquals(18, count(graph, diagnostics, prefix, "?s b:issueCode 'unverified-operation-mapping'"));
+                assertEquals(0, count(graph, assertions, prefix, "?s b:representsServiceOperation ?o"));
+                assertEquals(0, count(graph, QueryScope.ontologyUnion(), prefix, "GRAPH <" + base + "evidence> { ?s ?p ?o }"));
+                var selected = QueryScope.selectedGraphs(List.of(base + "assertions", base + "evidence"));
+                assertEquals(0, count(graph, selected, prefix, "GRAPH <" + base + "diagnostics> { ?s ?p ?o }"));
+                assertEquals(0, count(graph, selected, prefix, "GRAPH <" + base + "assertions> { ?s ?p ?o } "
+                        + "FILTER NOT EXISTS { GRAPH <" + base + "evidence> { ?w a b:AssertionEvidence ; "
+                        + "b:assertedSubject ?s ; b:assertedPredicate ?p ; b:assertedObject ?o } }"));
+                var all = QueryScope.selectedGraphs(graph.graphs().stream().map(GraphDescriptor::graphIri).toList());
+                assertEquals(163998, count(graph, all, "", "?s ?p ?o"));
+            } finally { union.close(); }
+        }
+    }
+
+    private long count(KnowledgeGraph graph, QueryScope scope, String prefix, String pattern) {
+        var result = (org.karabakom.engine.query.SelectQueryResult) graph.executeQuery(
+                prefix + "SELECT (COUNT(*) AS ?n) WHERE { " + pattern + " }", scope,
+                org.karabakom.engine.query.QueryOptions.defaults());
+        return ((Number) result.rows().getFirst().get("n").getLiteralValue()).longValue();
+    }
+
+    @Test
+    void rootLoadsExactlyTheApprovedVocabularyGraph() throws Exception {
+        var resources = getClass().getClassLoader();
+        String directory = "external/bian/";
+        String vocab = "https://example.org/independent-banking/vocab/";
+        try (var input = resources.getResourceAsStream(directory + "manifest.json");
+                var graph = new KnowledgeGraphBuilder(loader(resources), classifier(resources)).build(ROOT)) {
+            assertNotNull(input);
+            var manifest = JSON.parse(input).get("graphs").getAsArray().stream()
+                    .map(value -> value.getAsObject())
+                    .filter(role -> role.getString("role").equals("vocabulary")).findFirst().orElseThrow();
+            String iri = manifest.getString("iri");
+            assertEquals("urn:bian:available-1:vocabulary", iri);
+            var stats = graph.statistics().graphs().get(iri);
+            assertEquals("bian-vocabulary", stats.descriptor().familyId());
+            assertEquals(8, stats.documentCount());
+            var paths = new TreeSet<String>();
+            var expected = ModelFactory.createDefaultModel();
+            var actual = ModelFactory.createDefaultModel();
+            try {
+                for (var file : manifest.get("files").getAsArray()) {
+                    String path = directory + file.getAsString().value();
+                    paths.add(path);
+                    var document = new OntologyResourceLoader(resources).load(path);
+                    try {
+                        expected.add(document);
+                    } finally {
+                        document.close();
+                    }
+                }
+                var loaded = new TreeSet<String>();
+                graph.documents().entries().values().stream().filter(entry -> entry.graph().graphIri().equals(iri))
+                        .map(entry -> entry.document()).forEach(document -> {
+                            assertTrue(loaded.add(document.resource().resourcePath()));
+                            String requested = document.resource().requestedIri();
+                            assertEquals(List.of(requested), document.versionIris());
+                            assertEquals(List.of(document.ontologyIris().getFirst() + "/0.3.0"), document.versionIris());
+                        });
+                assertEquals(paths, loaded);
+                graph.readGraph(iri, view -> {
+                    view.forEach(Node.ANY, Node.ANY, Node.ANY, actual.getGraph()::add);
+                    return null;
+                });
+                assertEquals(573, actual.size());
+                assertTrue(expected.isIsomorphicWith(actual));
+                Map.of(OWL.Class, 44, OWL.ObjectProperty, 50, OWL.DatatypeProperty, 35, OWL.AnnotationProperty, 3)
+                        .forEach((type, count) -> assertEquals(count.longValue(), actual.listSubjectsWithProperty(RDF.type, type)
+                                .toList().stream().filter(term -> term.isURIResource() && term.getURI().startsWith(vocab)).count()));
+                for (String name : List.of("ServiceDomain", "ServiceOperation", "ServiceLandscape",
+                        "BusinessObjectDefinition", "SemanticAPI", "SourceArtifact")) {
+                    assertTrue(actual.contains(actual.createResource(vocab + name), RDF.type, OWL.Class), name);
+                }
+                assertFalse(actual.contains(null, RDF.type, actual.createResource(vocab + "ServiceDomain")));
+            } finally {
+                expected.close();
+                actual.close();
+            }
+        }
+    }
 
     @Test
     void completeOfflineUnionMatchesAggregateWithoutReloadingForProvenance() throws Exception {
@@ -74,11 +212,11 @@ class KnowledgeGraphIntegrationTest {
             };
             var loader = loader(resources);
             try (var graph = new KnowledgeGraphBuilder(loader, classifier(resources)).build(ROOT)) {
-                assertEquals(187, rdfReads.get(), "No rereads are needed to recover provenance");
+                assertEquals(198, rdfReads.get(), "No rereads are needed to recover provenance");
                 var stats = graph.statistics();
-                assertEquals(187, stats.documentCount());
-                assertEquals(5, stats.namedGraphCount());
-                assertEquals(154560, stats.unionTripleCount());
+                assertEquals(195, stats.documentCount());
+                assertEquals(9, stats.namedGraphCount());
+                assertEquals(155134, stats.unionTripleCount());
                 assertEquals(0, stats.unresolvedImportCount());
                 for (var expected : Map.of("karabakom-root", 1, "fibo", 156, "omg-commons", 21, "omg-mvf", 1, "omg-lcc", 8).entrySet()) {
                     var actual = stats.graphs().get("urn:karabakom:graph:ontology:" + expected.getKey());
@@ -112,7 +250,7 @@ class KnowledgeGraphIntegrationTest {
                         assertTrue(aggregate.model().isIsomorphicWith(detached), "Family union must preserve all RDF semantics");
                     } finally { detached.close(); }
                 }
-                assertEquals(374, rdfReads.get(), "Only the explicit comparison load reads documents again");
+                assertEquals(393, rdfReads.get(), "Only the explicit comparison load reads documents again");
                 System.out.printf(java.util.Locale.ROOT, "KG COMPLETE documents=%d quads=%d union=%d load=%s total=%s network=%d%n",
                         stats.documentCount(), stats.quadCount(), stats.unionTripleCount(), stats.loadDuration(),
                         stats.datasetBuildDuration(), remoteAttempts.get());
@@ -127,6 +265,7 @@ class KnowledgeGraphIntegrationTest {
         var catalog = new OntologyCatalogLoader(resources).load("catalog/catalog-v001.xml");
         var paths = new TreeSet<>(catalog.sourceCatalogs());
         paths.add("catalog/sources.json");
+        classifier(resources).additionalGraphs().forEach(graph -> paths.add(graph.resourcePath().orElseThrow()));
         catalog.entries().values().forEach(entry -> paths.add(entry.resourcePath()));
         Path jar = directory.resolve("knowledge.jar");
         try (var output = new JarOutputStream(Files.newOutputStream(jar))) {
@@ -141,9 +280,9 @@ class KnowledgeGraphIntegrationTest {
         }
         try (var local = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null);
                 var graph = new KnowledgeGraphBuilder(loader(local), classifier(local)).build(ROOT)) {
-            assertEquals(187, graph.statistics().documentCount());
-            assertEquals(154560L, graph.readUnion(OntologyGraphView::size));
-            assertEquals(5, graph.graphs().size());
+            assertEquals(195, graph.statistics().documentCount());
+            assertEquals(155134L, graph.readUnion(OntologyGraphView::size));
+            assertEquals(9, graph.graphs().size());
         }
         Files.delete(jar);
         assertFalse(Files.exists(jar));
@@ -182,7 +321,7 @@ class KnowledgeGraphIntegrationTest {
                 totalNanos = System.nanoTime() - start;
                 loadNanos = result.duration().toNanos();
                 readStart = System.nanoTime();
-                assertEquals(154560, result.model().size());
+                assertEquals(155134, result.model().size());
                 assertTrue(result.model().contains(null, RDF.type, OWL.Class));
                 readNanos = System.nanoTime() - readStart;
                 long scanStart = System.nanoTime();
@@ -190,7 +329,7 @@ class KnowledgeGraphIntegrationTest {
                 var iterator = result.model().getGraph().find();
                 try { while (iterator.hasNext()) { iterator.next(); scanned++; } }
                 finally { iterator.close(); }
-                assertEquals(154560, scanned);
+                assertEquals(155134, scanned);
                 scanNanos = System.nanoTime() - scanStart;
             } else {
                 var result = builder.build(ROOT);
@@ -198,7 +337,7 @@ class KnowledgeGraphIntegrationTest {
                 totalNanos = System.nanoTime() - start;
                 loadNanos = result.statistics().loadDuration().toNanos();
                 readStart = System.nanoTime();
-                assertEquals(154560L, result.<Long>readUnion(view -> {
+                assertEquals(155134L, result.<Long>readUnion(view -> {
                     assertTrue(view.contains(Node.ANY, RDF.type.asNode(), OWL.Class.asNode()));
                     return view.size();
                 }));
@@ -209,7 +348,7 @@ class KnowledgeGraphIntegrationTest {
                     view.forEach(Node.ANY, Node.ANY, Node.ANY, triple -> scanned[0]++);
                     return null;
                 });
-                assertEquals(154560, scanned[0]);
+                assertEquals(155134, scanned[0]);
                 scanNanos = System.nanoTime() - scanStart;
             }
             long cpuEnd = cpu();

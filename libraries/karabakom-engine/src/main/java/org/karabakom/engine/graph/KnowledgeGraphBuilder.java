@@ -17,7 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Builds one family-partitioned ontology snapshot in a single write transaction.
+ * Builds an ontology and supplementary RDF snapshot in a single write transaction.
  * Reuses OntologyLoader's progressive traversal and blank-node standardization;
  * documents are parsed once and inserted directly into their family's model.
  * No intermediate aggregate or permanent union copy is allocated. Classification
@@ -83,16 +83,27 @@ public final class KnowledgeGraphBuilder {
                             family.getKey(), family.getValue(), triples));
                     quads += triples;
                 }
+                // Measure the ontology union before inserting any supplementary data.
                 var union = new OntologyGraphView(dataset.asDatasetGraph().getUnionGraph());
                 long distinct;
                 try { distinct = union.size(); } finally { union.invalidate(); }
+                for (var graph : classifier.additionalGraphs()) {
+                    var model = loader.loadResource(graph.resourcePath().orElseThrow(), graph.graphIri());
+                    try {
+                        dataset.getNamedModel(graph.graphIri()).add(model);
+                        graphCounts.put(graph.graphIri(), new KnowledgeGraphStatistics.FamilyStatistics(graph, 0, model.size()));
+                        quads += model.size();
+                    } finally {
+                        model.close();
+                    }
+                }
                 var index = new OntologyDocumentIndex(documents);
                 dataset.commit();
                 var statistics = new KnowledgeGraphStatistics(UUID.randomUUID(), createdAt, rootIri,
                         documents.size(), graphCounts, quads, distinct, 0, summary.duration(),
                         Duration.ofNanos(System.nanoTime() - started));
                 result = new KnowledgeGraph(dataset, statistics, index);
-                LOG.info("Built ontology snapshot {}: {} families, {} documents, {} quads, {} union triples in {} ms",
+                LOG.info("Built ontology snapshot {}: {} named graphs, {} ontology documents, {} quads, {} union triples in {} ms",
                         statistics.snapshotId(), graphCounts.size(), documents.size(), quads, distinct,
                         statistics.datasetBuildDuration().toMillis());
             } catch (RuntimeException | Error failure) {

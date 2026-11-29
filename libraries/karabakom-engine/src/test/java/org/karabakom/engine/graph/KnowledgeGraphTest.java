@@ -172,7 +172,7 @@ class KnowledgeGraphTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"classification", "unknownImport", "invalidRdf"})
+    @ValueSource(strings = {"classification", "unknownImport", "invalidRdf", "missingSupplement", "malformedSupplement", "unknownSyntax"})
     void abortsAndClosesDatasetOnFailure(String mode) throws Exception {
         try (var resources = fixture()) {
             if (mode.equals("unknownImport")) {
@@ -192,10 +192,20 @@ class KnowledgeGraphTest {
                         catch (InvocationTargetException e) { throw e.getCause(); }
                     });
             var classifier = mode.equals("classification") ? new OntologySourceClassifier(List.of(rule("a", "a/"))) : classifier();
+            boolean supplement = mode.endsWith("Supplement") || mode.equals("unknownSyntax");
+            if (supplement) {
+                String path = mode.equals("unknownSyntax") ? "extra.unknown" : "extra.ttl";
+                if (!mode.equals("missingSupplement")) { Files.writeString(directory.resolve(path), "[ invalid"); }
+                classifier = supplementary("urn:test:extra", "DIAGNOSTICS", path);
+            }
             var builder = new KnowledgeGraphBuilder(loader(resources), classifier, () -> observed);
-            var error = assertThrows(OntologyLoadException.class, () -> builder.build(ROOT));
-            assertEquals("urn:test:b", error.importPath().get(1));
-            if (mode.equals("classification")) { assertInstanceOf(OntologyClassificationException.class, error.getCause()); }
+            if (supplement) {
+                assertThrows(RuntimeException.class, () -> builder.build(ROOT));
+            } else {
+                var error = assertThrows(OntologyLoadException.class, () -> builder.build(ROOT));
+                assertEquals("urn:test:b", error.importPath().get(1));
+                if (mode.equals("classification")) { assertInstanceOf(OntologyClassificationException.class, error.getCause()); }
+            }
             assertEquals(List.of("abort", "end", "close"), events);
         }
     }
@@ -302,6 +312,51 @@ class KnowledgeGraphTest {
     private static OntologySourceClassifier.Rule rule(String family, String path) {
         return new OntologySourceClassifier.Rule(new GraphDescriptor(family, "urn:test:graph:" + family, Optional.of("1")),
                 path, "catalog.xml", Map.of());
+    }
+
+    private static OntologySourceClassifier supplementary(String iri, String role, String path) {
+        String json = """
+                {"sources":[{"id":"a","graphIri":"urn:test:a","location":"a/","catalogPath":"catalog.xml",
+                "additionalGraphs":[{"graphIri":"%s","role":"%s","resourcePath":"%s"}]},
+                {"id":"b","graphIri":"urn:test:b","location":"b/","catalogPath":"catalog.xml"}]}
+                """.formatted(iri, role, path);
+        return OntologySourceClassifier.fromSources(new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    void supplementaryImportsRemainOrdinaryTriples() throws Exception {
+        try (var resources = fixture()) {
+            Files.writeString(directory.resolve("other.ttl"),
+                    "<urn:test:extra> <http://www.w3.org/2002/07/owl#imports> <urn:test:missing> .");
+            var classifier = supplementary("urn:test:extra", "ASSERTIONS", "other.ttl");
+            try (var graph = new KnowledgeGraphBuilder(loader(resources), classifier).build(ROOT)) {
+                assertEquals(3, graph.documents().entries().size());
+                var counts = graph.statistics().graphs().get("urn:test:extra");
+                assertEquals(1, counts.tripleCount());
+                assertEquals(0, counts.documentCount());
+                assertEquals(GraphRole.ASSERTIONS, counts.descriptor().role());
+            }
+        }
+    }
+
+    @Test
+    void rejectsRepeatedAdditionalGraphIdentity() {
+        String json = """
+                {"sources":[{"id":"a","graphIri":"urn:test:a","location":"a/","catalogPath":"catalog.xml",
+                "additionalGraphs":[{"graphIri":"urn:test:e","role":"EVIDENCE","resourcePath":"e.ttl"},
+                {"graphIri":"urn:test:e","role":"ASSERTIONS","resourcePath":"a.ttl"}]}]}
+                """;
+        assertThrows(OntologyClassificationException.class, () -> OntologySourceClassifier.fromSources(
+                new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8))));
+    }
+
+    @Test
+    void rejectsInvalidSupplementaryDeclarations() {
+        assertThrows(OntologyClassificationException.class, () -> supplementary("urn:test:b", "EVIDENCE", "e.ttl"));
+        assertThrows(IllegalArgumentException.class, () -> supplementary("relative", "ASSERTIONS", "a.ttl"));
+        assertThrows(IllegalArgumentException.class, () -> supplementary("urn:test:e", "UNKNOWN", "e.ttl"));
+        assertThrows(IllegalArgumentException.class, () -> supplementary("urn:test:e", "ASSERTIONS", "../e.ttl"));
+        assertThrows(IllegalArgumentException.class, () -> supplementary("urn:test:e", "ONTOLOGY", "e.ttl"));
     }
 
     private static OntologySourceClassifier classifier() {

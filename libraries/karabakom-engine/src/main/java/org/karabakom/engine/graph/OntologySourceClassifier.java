@@ -27,6 +27,10 @@ import org.karabakom.engine.ontology.LoadedOntology;
  */
 public final class OntologySourceClassifier {
     private final List<Rule> rules;
+    private final List<GraphDescriptor> additionalGraphs;
+
+    /** Returns immutable supplementary resource declarations in configuration order. */
+    public List<GraphDescriptor> additionalGraphs() { return additionalGraphs; }
 
     /**
      * An immutable family matching rule and optional original-byte hash inventory.
@@ -42,6 +46,7 @@ public final class OntologySourceClassifier {
         /** Copies configuration and validates local paths and SHA-256 syntax. */
         public Rule {
             Objects.requireNonNull(graph);
+            if (graph.role() != GraphRole.ONTOLOGY) { throw new IllegalArgumentException("Family rule requires ONTOLOGY role"); }
             validatePath(resourcePath, true);
             validatePath(catalogPath, false);
             checksums = Map.copyOf(checksums);
@@ -61,12 +66,22 @@ public final class OntologySourceClassifier {
      * @throws OntologyClassificationException if configured identities conflict
      */
     public OntologySourceClassifier(List<Rule> rules) {
+        this(rules, List.of());
+    }
+
+    private OntologySourceClassifier(List<Rule> rules, List<GraphDescriptor> additionalGraphs) {
+        this.additionalGraphs = List.copyOf(additionalGraphs);
         this.rules = List.copyOf(rules);
         var families = new HashSet<String>();
         var graphs = new HashSet<String>();
         for (var rule : rules) {
             if (!families.add(rule.graph().familyId()) || !graphs.add(rule.graph().graphIri())) {
                 throw new OntologyClassificationException("Duplicate family or graph identity: " + rule.graph());
+            }
+        }
+        for (var graph : additionalGraphs) {
+            if (!graphs.add(graph.graphIri())) {
+                throw new OntologyClassificationException("Duplicate graph IRI: " + graph.graphIri());
             }
         }
     }
@@ -80,6 +95,7 @@ public final class OntologySourceClassifier {
      */
     public static OntologySourceClassifier fromSources(InputStream input) {
         var rules = new ArrayList<Rule>();
+        var additions = new ArrayList<GraphDescriptor>();
         for (var value : JSON.parse(Objects.requireNonNull(input)).get("sources").getAsArray()) {
             var source = value.getAsObject();
             if (source.hasKey("enabled") && !source.getBoolean("enabled")) { continue; }
@@ -99,8 +115,19 @@ public final class OntologySourceClassifier {
             rules.add(new Rule(new GraphDescriptor(required(source, "id"), required(source, "graphIri"),
                     source.hasKey("version") ? Optional.of(required(source, "version")) : Optional.empty()),
                     location, catalog, hashes));
+            if (source.hasKey("additionalGraphs")) {
+                var family = rules.getLast().graph();
+                if (!source.get("additionalGraphs").isArray()) {
+                    throw new OntologyClassificationException("additionalGraphs must be an array for " + family.familyId());
+                }
+                for (var item : source.get("additionalGraphs").getAsArray()) {
+                    var graph = item.getAsObject();
+                    additions.add(new GraphDescriptor(family.familyId(), required(graph, "graphIri"), family.version(),
+                            GraphRole.valueOf(required(graph, "role")), Optional.of(required(graph, "resourcePath"))));
+                }
+            }
         }
-        return new OntologySourceClassifier(rules);
+        return new OntologySourceClassifier(rules, additions);
     }
 
     /**
@@ -131,7 +158,7 @@ public final class OntologySourceClassifier {
     }
 
     /** Rejects URL-like or traversing configuration paths instead of silently normalizing them. */
-    private static void validatePath(String path, boolean directoryAllowed) {
+    static void validatePath(String path, boolean directoryAllowed) {
         if (path == null || path.isBlank() || !path.equals(path.strip()) || path.startsWith("/")
                 || path.contains(":") || path.contains("\\") || path.contains("#") || path.contains("?")
                 || path.chars().anyMatch(Character::isISOControl)) {
