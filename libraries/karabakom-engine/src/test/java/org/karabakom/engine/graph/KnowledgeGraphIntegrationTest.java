@@ -28,6 +28,7 @@ import org.apache.jena.rdf.model.ModelFactory;
 import org.apache.jena.vocabulary.OWL;
 import org.apache.jena.vocabulary.RDF;
 import org.junit.jupiter.api.Test;
+import org.karabakom.engine.validation.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.karabakom.engine.catalog.OntologyCatalogLoader;
 import org.karabakom.engine.ontology.OntologyLoader;
@@ -119,6 +120,116 @@ class KnowledgeGraphIntegrationTest {
         }
     }
 
+    @Test
+    void validatesProductionProfilesAndPreservesEveryGraph() throws Exception {
+        var resources = getClass().getClassLoader();
+        var engine = new ShaclValidationEngine();
+        var options = ValidationOptions.defaults();
+        var base = "urn:bian:available-1:";
+        var scope = QueryScope.selectedGraphs(List.of(base + "vocabulary", base + "assertions",
+                base + "evidence", base + "diagnostics"));
+        var previous = ProxySelector.getDefault();
+        var attempts = new AtomicInteger();
+        installGuard(attempts);
+        try (var graph = new KnowledgeGraphBuilder(loader(resources), classifier(resources)).build(ROOT)) {
+            var before = graphContents(graph);
+            for (String profile : List.of("architecture", "pilot", "release-acceptance")) {
+                String path = "external/bian/shapes/" + profile + ".ttl";
+                for (int sample = 0; sample < 4; sample++) {
+                    long start = System.nanoTime();
+                    var shapes = ShapeSet.load(options.maxShapeTriples(), path);
+                    var result = engine.validate(graph, scope, shapes, options);
+                    long micros = (System.nanoTime() - start) / 1000;
+                    assertEquals(ValidationResult.Outcome.CONFORMANT, result.outcome(), result::toString);
+                    assertEquals(9437, result.dataTriples());
+                    assertEquals(graph.statistics().snapshotId(), result.snapshotId().orElseThrow());
+                    assertEquals(scope.graphIris(), result.graphs().stream().map(GraphDescriptor::graphIri).toList());
+                    System.out.printf("SHACL %s sample=%d us=%d shapes=%d heap=%d%n", profile, sample, micros,
+                            shapes.size(), ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed());
+                }
+                var detached = ModelFactory.createDefaultModel();
+                try {
+                    scope.graphIris().forEach(iri -> before.get(iri).forEach(detached.getGraph()::add));
+                    var vocab = "https://example.org/independent-banking/vocab/";
+                    var predicate = switch (profile) {
+                        case "architecture", "pilot" -> detached.createProperty(vocab + "registryKey");
+                        default -> RDF.type;
+                    };
+                    var object = predicate.equals(RDF.type) ? detached.createResource(vocab + "AssertionEvidence") : null;
+                    var candidates = detached.listStatements(null, predicate, object);
+                    var removed = candidates.next();
+                    candidates.close();
+                    detached.remove(removed);
+                    if (profile.equals("architecture")) {
+                        detached.add(removed.getSubject(), detached.createProperty(vocab + "sourceIdentifier"), removed.getObject());
+                    }
+                    var result = engine.validate(detached, ShapeSet.load(1000, path), options);
+                    String component = predicate.equals(RDF.type) ? "Class" : "MinCount";
+                    assertEquals(ValidationResult.Outcome.NON_CONFORMANT, result.outcome(), result::toString);
+                    assertTrue(result.findings().stream().anyMatch(f -> f.focus().equals(removed.getSubject().asNode())
+                            && f.constraintComponent().getURI().endsWith("#" + component + "ConstraintComponent")));
+                } finally { detached.close(); }
+            }
+            var simple = ModelFactory.createDefaultModel();
+            try {
+                String key = "https://example.org/independent-banking/vocab/registryKey";
+                var subject = before.get(base + "assertions").stream().filter(t -> t.getPredicate().getURI().equals(key))
+                        .map(t -> t.getSubject().getURI()).sorted().findFirst().orElseThrow();
+                String sh = "http://www.w3.org/ns/shacl#";
+                var property = simple.createResource().addProperty(simple.createProperty(sh + "path"), simple.createResource(key))
+                        .addProperty(simple.createProperty(sh + "minCount"), simple.createTypedLiteral("1",
+                                "http://www.w3.org/2001/XMLSchema#integer"));
+                simple.createResource(base + "test").addProperty(simple.createProperty(sh + "targetNode"), simple.createResource(subject))
+                        .addProperty(simple.createProperty(sh + "property"), property);
+                var shape = ShapeSet.copyOf(4, simple);
+                var ontology = engine.validate(graph, QueryScope.ontologyUnion(), shape, options);
+                assertEquals(155134, ontology.dataTriples());
+                assertEquals(ValidationResult.Outcome.NON_CONFORMANT, ontology.outcome());
+                var semantic = engine.validate(graph, QueryScope.semanticUnion(), shape, options);
+                assertEquals(155680, semantic.dataTriples());
+                assertEquals(ValidationResult.Outcome.CONFORMANT, semantic.outcome());
+                var assertions = engine.validate(graph, QueryScope.namedGraph(base + "assertions"), shape, options);
+                assertEquals(546, assertions.dataTriples());
+                assertEquals(ValidationResult.Outcome.CONFORMANT, assertions.outcome());
+                assertEquals(ValidationResult.Status.UNSUPPORTED, engine.validate(graph, QueryScope.dataset(), shape, options).status());
+                assertEquals(ValidationResult.Status.EXECUTION_FAILURE,
+                        engine.validate(graph, QueryScope.namedGraph(base+"unknown"), shape, options).status());
+                assertEquals(before, graphContents(graph));
+                graph.close();
+                assertEquals(ValidationResult.Status.EXECUTION_FAILURE, engine.validate(graph, scope, shape, options).status());
+            } finally { simple.close(); }
+            assertEquals(0, attempts.get());
+        } finally { ProxySelector.setDefault(previous); }
+    }
+
+    private Map<String, java.util.Set<org.apache.jena.graph.Triple>> graphContents(KnowledgeGraph graph) {
+        var all = new java.util.HashMap<String, java.util.Set<org.apache.jena.graph.Triple>>();
+        for (var descriptor : graph.graphs()) {
+            var triples = new java.util.HashSet<org.apache.jena.graph.Triple>();
+            graph.readGraph(descriptor.graphIri(), view -> {
+                view.forEach(Node.ANY, Node.ANY, Node.ANY, triples::add);
+                return null;
+            });
+            all.put(descriptor.graphIri(), triples);
+        }
+        return all;
+    }
+
+    private static void installGuard(AtomicInteger remoteAttempts) {
+        ProxySelector.setDefault(new ProxySelector() {
+            @Override
+            public List<Proxy> select(URI uri) {
+                remoteAttempts.incrementAndGet();
+                throw new AssertionError("Unexpected network access: " + uri);
+            }
+
+            @Override
+            public void connectFailed(URI uri, SocketAddress address, IOException error) {
+                throw new AssertionError("Unexpected remote connection: " + uri, error);
+            }
+        });
+    }
+
     private long count(KnowledgeGraph graph, QueryScope scope, String prefix, String pattern) {
         var result = (org.karabakom.engine.query.SelectQueryResult) graph.executeQuery(
                 prefix + "SELECT (COUNT(*) AS ?n) WHERE { " + pattern + " }", scope,
@@ -191,18 +302,7 @@ class KnowledgeGraphIntegrationTest {
         var remoteAttempts = new AtomicInteger();
         var rdfReads = new AtomicInteger();
         var previous = ProxySelector.getDefault();
-        ProxySelector.setDefault(new ProxySelector() {
-            @Override
-            public List<Proxy> select(URI uri) {
-                remoteAttempts.incrementAndGet();
-                throw new AssertionError("Unexpected network access: " + uri);
-            }
-
-            @Override
-            public void connectFailed(URI uri, SocketAddress address, IOException error) {
-                throw new AssertionError("Unexpected remote connection: " + uri, error);
-            }
-        });
+        installGuard(remoteAttempts);
         try {
             var resources = new ClassLoader(getClass().getClassLoader()) {
                 @Override

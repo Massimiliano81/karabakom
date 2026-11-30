@@ -128,11 +128,21 @@ public final class KnowledgeGraph implements AutoCloseable {
      */
     public <T> T readReasoningInput(QueryScope scope, BiFunction<List<GraphDescriptor>, OntologyGraphView, T> copy) {
         Objects.requireNonNull(copy);
-        return inRead(() -> {
-            if (scope.kind() == QueryScope.Kind.DATASET) throw new IllegalArgumentException("DATASET is not a reasoning scope");
-            var selected = select(scope);
+        return readScopedInput(scope, (selected, view) -> {
             if (!selected.stream().allMatch(KnowledgeGraph::reasoningEligible))
                 throw new IllegalArgumentException("Reasoning requires ontology or assertion graphs");
+            return copy.apply(selected, view);
+        });
+    }
+
+    /** Borrows the distinct asserted union in one lifecycle-protected READ transaction.
+     * Explicit selections may include evidence and diagnostic graphs. Consumers copy
+     * needed terms before returning. DATASET has no implicit default union. */
+    public <T> T readScopedInput(QueryScope scope, BiFunction<List<GraphDescriptor>, OntologyGraphView, T> copy) {
+        Objects.requireNonNull(copy);
+        return inRead(() -> {
+            if (scope.kind() == QueryScope.Kind.DATASET) throw new IllegalArgumentException("DATASET is not a graph union");
+            var selected = select(scope);
             var names = selected.stream().map(g -> NodeFactory.createURI(g.graphIri())).toList();
             var view = new OntologyGraphView(new GraphUnionRead(dataset.asDatasetGraph(), names), -1);
             try { return copy.apply(selected, view); }
