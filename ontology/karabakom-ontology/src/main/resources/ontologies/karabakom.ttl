@@ -14,4 +14,7 @@
     dct:license <https://www.apache.org/licenses/LICENSE-2.0.txt> ;
     owl:imports <https://spec.edmcouncil.org/fibo/ontology/master/2026Q3/AboutFIBOProd/>,
         <https://example.org/independent-banking/ontology/bian/0.3.0>,
-        <https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/> .
+        <https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/data/0.1.0-SNAPSHOT/> .

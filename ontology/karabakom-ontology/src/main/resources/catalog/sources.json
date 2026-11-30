@@ -23,6 +23,39 @@
       "enabled": true
     },
     {
+      "id": "karabakom-asset",
+      "name": "Karabakom Asset",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/metamodel/karabakom-asset.ttl",
+      "catalogPath": "catalog/catalog-v001.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-asset",
+      "enabled": true
+    },
+    {
+      "id": "karabakom-capability",
+      "name": "Karabakom Capability",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/metamodel/karabakom-capability.ttl",
+      "catalogPath": "catalog/catalog-v001.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-capability",
+      "enabled": true
+    },
+    {
+      "id": "karabakom-data",
+      "name": "Karabakom Data",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/metamodel/karabakom-data.ttl",
+      "catalogPath": "catalog/catalog-v001.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-data",
+      "enabled": true
+    },
+    {
       "id": "bian-vocabulary",
       "additionalGraphs": [
         {"graphIri": "urn:bian:available-1:assertions", "role": "ASSERTIONS", "resourcePath": "external/bian/data/assertions.ttl"},

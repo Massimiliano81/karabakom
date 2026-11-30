@@ -84,8 +84,8 @@ class OntologyLoaderIntegrationTest {
                 System.out.printf("Full FIBO closure: documents=%d, FIBO documents=%d, FIBO identities=%d, triples=%d, duration=%s%n",
                         result.documentCount(), fiboDocuments, identities, result.tripleCount(), result.duration());
                 assertEquals(156, fiboDocuments, "Every bundled FIBO document must be loaded");
-                assertEquals(196, result.documentCount());
-                assertEquals(196, result.documents().stream().map(d -> d.resource().resourcePath()).distinct().count());
+                assertEquals(199, result.documentCount());
+                assertEquals(199, result.documents().stream().map(d -> d.resource().resourcePath()).distinct().count());
                 for (var source : java.util.Map.of("Commons", 21L, "MVF", 1L, "LCC", 8L).entrySet()) {
                     long count = result.documents().stream().filter(d -> d.resource().resourcePath()
                             .startsWith("external/omg/" + source.getKey() + "/")).count();

@@ -1,0 +1,179 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kcap: <https://karabakom.org/karabakom/ontology/capability/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+kcap: a owl:Ontology ;
+    owl:versionIRI <https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/> ;
+    owl:versionInfo "0.1.0-SNAPSHOT" ;
+    rdfs:label "Karabakom Capability"@en ;
+    owl:imports <https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/> ;
+    dct:description "Abstract outcomes, versioned provider commitments and protocol-independent semantic contracts."@en ;
+    dct:license <https://www.apache.org/licenses/LICENSE-2.0.txt> .
+
+kcap:Capability a owl:Class ;
+    rdfs:subClassOf kcore:SemanticResource ;
+    rdfs:label "capability"@en ;
+    rdfs:comment "Persistent identity of an achievable outcome independent of provider and implementation."@en .
+
+kcap:CapabilityOffering a owl:Class ;
+    rdfs:subClassOf kcore:SemanticResource ;
+    rdfs:label "capability offering"@en ;
+    rdfs:comment "Persistent identity of one provider-specific realization of an outcome."@en .
+
+kcap:CapabilityContract a owl:Class ;
+    rdfs:subClassOf kcore:SemanticResource ;
+    rdfs:label "capability contract"@en ;
+    rdfs:comment "Persistent identity of a semantic specification of accepted information and promised behavior."@en .
+
+kcap:ContractParameter a owl:Class ;
+    rdfs:label "contract parameter"@en ;
+    rdfs:comment "Identified information slot in one semantic contract revision."@en .
+
+kcap:Precondition a owl:Class ;
+    rdfs:label "precondition"@en ;
+    rdfs:comment "Declared requirement for performing an operation."@en .
+
+kcap:Effect a owl:Class ;
+    rdfs:label "effect"@en ;
+    rdfs:comment "Declared consequence of an operation."@en .
+
+kcap:ParameterDirection a owl:Class ;
+    rdfs:label "parameter direction"@en ;
+    rdfs:comment "Direction of information flow relative to the provider."@en .
+
+kcap:OperationKind a owl:Class ;
+    rdfs:label "operation kind"@en ;
+    rdfs:comment "Classification of the activity described by a contract revision."@en .
+
+kcap:EffectKind a owl:Class ;
+    rdfs:label "effect kind"@en ;
+    rdfs:comment "Classification of the declared consequence, independent of the activity kind."@en .
+
+kcap:realizesCapability a owl:ObjectProperty ;
+    rdfs:label "realizes capability"@en ;
+    rdfs:comment "Identifies the stable outcome realized by this offering revision."@en .
+
+kcap:providerDeclaration a owl:ObjectProperty ;
+    rdfs:label "provider declaration"@en ;
+    rdfs:comment "Identifies the exact provider role declaration cited by this offering revision."@en .
+
+kcap:commitsToContractRevision a owl:ObjectProperty ;
+    rdfs:label "commits to contract revision"@en ;
+    rdfs:comment "Pins the semantic commitment of an offering revision to a specific contract revision."@en .
+
+kcap:hasParameter a owl:ObjectProperty ;
+    rdfs:label "has parameter"@en ;
+    rdfs:comment "Includes an identified semantic slot in this contract revision."@en .
+
+kcap:hasPrecondition a owl:ObjectProperty ;
+    rdfs:label "has precondition"@en ;
+    rdfs:comment "Records a declarative prerequisite of the operation in this contract revision."@en .
+
+kcap:hasEffect a owl:ObjectProperty ;
+    rdfs:label "has effect"@en ;
+    rdfs:comment "Records a declared consequence of the operation in this contract revision."@en .
+
+kcap:hasOperationKind a owl:ObjectProperty ;
+    rdfs:label "has operation kind"@en ;
+    rdfs:comment "Classifies the activity specified by this contract revision."@en .
+
+kcap:direction a owl:ObjectProperty ;
+    rdfs:label "direction"@en ;
+    rdfs:comment "Specifies whether the provider accepts or promises this information."@en .
+
+kcap:minimumCardinality a owl:DatatypeProperty ;
+    rdfs:label "minimum cardinality"@en ;
+    rdfs:comment "Specifies the least number of occurrences of this slot in a conforming exchange."@en .
+
+kcap:maximumCardinality a owl:DatatypeProperty ;
+    rdfs:label "maximum cardinality"@en ;
+    rdfs:comment "Specifies a finite upper bound on occurrences of this slot."@en .
+
+kcap:valueDatatype a owl:DatatypeProperty ;
+    rdfs:label "value datatype"@en ;
+    rdfs:comment "Names the logical datatype of each slot value by its absolute IRI."@en .
+
+kcap:identifierScheme a owl:ObjectProperty ;
+    rdfs:label "identifier scheme"@en ;
+    rdfs:comment "Identifies the issuer-qualified scheme for interpreting identifiers in this slot."@en .
+
+kcap:subjectKind a owl:ObjectProperty ;
+    rdfs:label "subject kind"@en ;
+    rdfs:comment "Identifies the kind of entity about which the slot conveys information."@en .
+
+kcap:informationRole a owl:ObjectProperty ;
+    rdfs:label "information role"@en ;
+    rdfs:comment "Identifies what the value contributes to the description of its subject."@en .
+
+kcap:temporalBasis a owl:ObjectProperty ;
+    rdfs:label "temporal basis"@en ;
+    rdfs:comment "Identifies the temporal interpretation of the value, such as current observation or historical close."@en .
+
+kcap:unit a owl:ObjectProperty ;
+    rdfs:label "unit"@en ;
+    rdfs:comment "Identifies a fixed unit or currency in which values of this slot are expressed."@en .
+
+kcap:qualifiesParameter a owl:ObjectProperty ;
+    rdfs:label "qualifies parameter"@en ;
+    rdfs:comment "Identifies a different slot in the same revision whose value this slot qualifies."@en .
+
+kcap:hasEffectKind a owl:ObjectProperty ;
+    rdfs:label "has effect kind"@en ;
+    rdfs:comment "Classifies a declared effect as informational, state-changing or unknown."@en .
+
+kcap:INPUT a kcap:ParameterDirection ;
+    rdfs:label "input"@en ;
+    rdfs:comment "Information accepted by the provider."@en .
+
+kcap:OUTPUT a kcap:ParameterDirection ;
+    rdfs:label "output"@en ;
+    rdfs:comment "Information promised by the provider."@en .
+
+kcap:READ a kcap:OperationKind ;
+    rdfs:label "read"@en ;
+    rdfs:comment "Retrieval of described information."@en .
+
+kcap:SEARCH a kcap:OperationKind ;
+    rdfs:label "search"@en ;
+    rdfs:comment "Selection of items by criteria."@en .
+
+kcap:CALCULATE a kcap:OperationKind ;
+    rdfs:label "calculate"@en ;
+    rdfs:comment "Computation of a derived result."@en .
+
+kcap:ANALYZE a kcap:OperationKind ;
+    rdfs:label "analyze"@en ;
+    rdfs:comment "Interpretation of information."@en .
+
+kcap:CREATE a kcap:OperationKind ;
+    rdfs:label "create"@en ;
+    rdfs:comment "Creation of a business object."@en .
+
+kcap:UPDATE a kcap:OperationKind ;
+    rdfs:label "update"@en ;
+    rdfs:comment "Modification of a business object."@en .
+
+kcap:DELETE a kcap:OperationKind ;
+    rdfs:label "delete"@en ;
+    rdfs:comment "Removal of a business object."@en .
+
+kcap:UNKNOWN a kcap:OperationKind ;
+    rdfs:label "unknown"@en ;
+    rdfs:comment "Activity classification is unknown."@en .
+
+kcap:INFORMATIONAL a kcap:EffectKind ;
+    rdfs:label "informational"@en ;
+    rdfs:comment "Declaration of an informational result."@en .
+
+kcap:STATE_CHANGE a kcap:EffectKind ;
+    rdfs:label "state change"@en ;
+    rdfs:comment "Declaration of a change to business state."@en .
+
+kcap:UNKNOWN_EFFECT a kcap:EffectKind ;
+    rdfs:label "unknown effect"@en ;
+    rdfs:comment "Insufficient information to classify the consequence."@en .

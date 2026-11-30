@@ -1,0 +1,19 @@
+@prefix kasset: <https://karabakom.org/karabakom/ontology/asset/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix ex: <urn:fixture:asset:> .
+
+ex:bank a kasset:Application .
+ex:ledger a kasset:SoftwareService .
+ex:risk a kasset:AIAgent, kasset:Application .
+
+ex:bank1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:bank ; kcore:versionIdentifier "1" ; kcore:hasStatus kcore:RETIRED .
+ex:bank2 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:bank ; kcore:versionIdentifier "2" ; kcore:hasStatus kcore:ACTIVE ;
+    kcore:supersedesVersion ex:bank1 ;
+    kasset:hasComponent ex:ledger ; kasset:hasProviderRole ex:bankProvider .
+ex:risk1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:risk ; kcore:versionIdentifier "1" ; kcore:hasStatus kcore:DRAFT ;
+    kasset:dependsOnAsset ex:ledger ; kasset:hasProviderRole ex:riskProvider .
+ex:bankProvider a kasset:ProviderRole .
+ex:riskProvider a kasset:ProviderRole .

@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kdata: <https://karabakom.org/karabakom/ontology/data/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix profile: <https://karabakom.org/karabakom/shapes/data/0.1.0-SNAPSHOT/> .
+@prefix coreProfile: <https://karabakom.org/karabakom/shapes/core/0.1.0-SNAPSHOT/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+profile:Dataset a sh:NodeShape ;
+    sh:targetClass kdata:Dataset ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kcore:isVersionOf ] ; sh:node profile:DatasetRevision ] .
+
+profile:DataSchema a sh:NodeShape ;
+    sh:targetClass kdata:DataSchema ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kcore:isVersionOf ] ; sh:node profile:SchemaRevision ] .
+
+profile:DatasetRevision a sh:NodeShape ;
+    sh:targetSubjectsOf kdata:describedBySchemaRevision ;
+    sh:class kcore:ResourceVersion ;
+    sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:class kdata:Dataset ] ;
+    sh:property [ sh:path kdata:describedBySchemaRevision ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ; sh:class kcore:ResourceVersion ] .
+
+profile:SchemaRevision a sh:NodeShape ;
+    sh:targetObjectsOf kdata:describedBySchemaRevision ;
+    sh:targetSubjectsOf kdata:observedSubject, kdata:observationGrain, kdata:temporalBasis, kdata:hasElement ;
+    sh:class kcore:ResourceVersion ;
+    sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:class kdata:DataSchema ] ;
+    sh:property [ sh:path kdata:observedSubject ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kdata:observationGrain ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kdata:temporalBasis ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kdata:hasElement ; sh:minCount 1 ; sh:class kdata:DataElement ; sh:nodeKind sh:IRI ] .
+
+profile:Element a sh:NodeShape ;
+    sh:targetClass kdata:DataElement ;
+    sh:targetSubjectsOf kdata:elementRole, kdata:logicalDatatype, kdata:minimumOccurrences,
+        kdata:maximumOccurrences, kdata:fixedUnit, kdata:identifierScheme, kdata:qualifiesElement ;
+    sh:class kdata:DataElement ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kdata:hasElement ] ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path kdata:elementRole ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kdata:logicalDatatype ; sh:maxCount 1 ; sh:node coreProfile:AbsoluteIRI ] ;
+    sh:property [ sh:path kdata:minimumOccurrences ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path kdata:maximumOccurrences ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:or ( [ sh:property [ sh:path kdata:maximumOccurrences ; sh:maxCount 0 ] ]
+            [ sh:not [ sh:property [ sh:path kdata:maximumOccurrences ; sh:lessThan kdata:minimumOccurrences ] ] ] ) ;
+    sh:property [ sh:path kdata:identifierScheme ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kdata:fixedUnit ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kdata:qualifiesElement ; sh:nodeKind sh:IRI ; sh:class kdata:DataElement ] ;
+    sh:sparql [ sh:message "A qualifier must describe a different element in the same observation structure."@en ;
+        sh:select """PREFIX d: <https://karabakom.org/karabakom/ontology/data/>
+        SELECT $this WHERE { $this d:qualifiesElement ?value . ?schema d:hasElement $this .
+          FILTER (sameTerm($this, ?value) || NOT EXISTS { ?schema d:hasElement ?value })
+        }""" ] .
+
+# Per-observation bounds keep a qualifier and its value unambiguous when observations repeat.
+profile:ScalarAssociation a sh:NodeShape ;
+    sh:targetSubjectsOf kdata:qualifiesElement ;
+    sh:targetObjectsOf kdata:qualifiesElement ;
+    sh:property [ sh:path kdata:maximumOccurrences ; sh:hasValue 1 ] .
+
+profile:Scheme a sh:NodeShape ;
+    sh:targetObjectsOf kdata:identifierScheme ;
+    sh:targetSubjectsOf kdata:namingAuthority ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path kdata:namingAuthority ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .

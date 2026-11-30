@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kasset: <https://karabakom.org/karabakom/ontology/asset/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+kasset: a owl:Ontology ;
+    owl:versionIRI <https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/> ;
+    owl:versionInfo "0.1.0-SNAPSHOT" ;
+    rdfs:label "Karabakom Asset"@en ;
+    owl:imports <https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/> ;
+    dct:description "Persistent digital assets and their revision-specific composition, dependencies and provider declarations."@en ;
+    dct:license <https://www.apache.org/licenses/LICENSE-2.0.txt> .
+
+kasset:DigitalAsset a owl:Class ;
+    rdfs:subClassOf kcore:SemanticResource ;
+    rdfs:label "digital asset"@en ;
+    rdfs:comment "Persistent semantic identity of a digital resource."@en .
+
+kasset:SoftwareSystem a owl:Class ;
+    rdfs:subClassOf kasset:DigitalAsset ;
+    rdfs:label "software system"@en ;
+    rdfs:comment "Coherent digital resource implemented in software."@en .
+
+kasset:Application a owl:Class ;
+    rdfs:subClassOf kasset:SoftwareSystem ;
+    rdfs:label "application"@en ;
+    rdfs:comment "Software system with an identifiable functional purpose."@en .
+
+kasset:SoftwareService a owl:Class ;
+    rdfs:subClassOf kasset:SoftwareSystem ;
+    rdfs:label "software service"@en ;
+    rdfs:comment "Identifiable software system that performs a service, independently or as a component of another system."@en .
+
+kasset:AIAgent a owl:Class ;
+    rdfs:subClassOf kasset:SoftwareSystem ;
+    rdfs:label "AI agent"@en ;
+    rdfs:comment "Software system that can select actions in pursuit of a goal."@en .
+
+kasset:ProviderRole a owl:Class ;
+    rdfs:label "provider role"@en ;
+    rdfs:comment "Qualified declaration that an asset acts as a provider in the context of a particular revision."@en .
+
+kasset:hasComponent a owl:ObjectProperty ;
+    rdfs:label "has component"@en ;
+    rdfs:comment "Identifies a direct constituent asset in the composition described by this asset revision."@en .
+
+kasset:dependsOnAsset a owl:ObjectProperty ;
+    rdfs:label "depends on asset"@en ;
+    rdfs:comment "Identifies an asset directly relied upon by the resource described in this revision."@en .
+
+kasset:hasProviderRole a owl:ObjectProperty ;
+    rdfs:label "has provider role"@en ;
+    rdfs:comment "Associates an asset revision with a provider role declared in that revision."@en .

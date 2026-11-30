@@ -1,0 +1,18 @@
+@prefix kasset: <https://karabakom.org/karabakom/ontology/asset/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix ex: <urn:fixture:asset:> .
+
+[] a kasset:Application .
+ex:bank a kasset:Application .
+ex:self a kcore:ResourceVersion ; kcore:isVersionOf ex:bank ; kcore:versionIdentifier "s" ;
+    kasset:hasComponent ex:bank .
+ex:component a kcore:ResourceVersion ; kcore:isVersionOf ex:bank ; kcore:versionIdentifier "c" ;
+    kasset:hasComponent ex:unknown .
+ex:provider a kcore:ResourceVersion ; kcore:isVersionOf ex:bank ; kcore:versionIdentifier "p" ;
+    kasset:hasProviderRole ex:bank .
+ex:orphan a kcore:ResourceVersion ; kcore:versionIdentifier "o" .
+ex:untyped kcore:isVersionOf ex:bank ; kasset:dependsOnAsset ex:bank .
+ex:detached a kasset:ProviderRole .
+ex:generic a kcore:SemanticResource .
+ex:wrongOwner a kcore:ResourceVersion ; kcore:isVersionOf ex:generic ; kcore:versionIdentifier "w" ;
+    kasset:dependsOnAsset ex:bank .

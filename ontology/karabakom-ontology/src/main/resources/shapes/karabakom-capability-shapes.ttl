@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kcap: <https://karabakom.org/karabakom/ontology/capability/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix kasset: <https://karabakom.org/karabakom/ontology/asset/> .
+@prefix profile: <https://karabakom.org/karabakom/shapes/capability/0.1.0-SNAPSHOT/> .
+@prefix coreProfile: <https://karabakom.org/karabakom/shapes/core/0.1.0-SNAPSHOT/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+profile:Identity a sh:NodeShape ;
+    sh:targetClass kcap:Capability, kcap:CapabilityOffering, kcap:CapabilityContract ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kcore:isVersionOf ] ; sh:class kcore:ResourceVersion ] .
+
+# Reach even a revision with no commitment predicates at all.
+profile:OfferingHistory a sh:NodeShape ;
+    sh:targetClass kcap:CapabilityOffering ;
+    sh:property [ sh:path [ sh:inversePath kcore:isVersionOf ] ; sh:node profile:Offering ] .
+
+profile:Offering a sh:NodeShape ;
+    sh:targetSubjectsOf kcap:realizesCapability, kcap:providerDeclaration, kcap:commitsToContractRevision ;
+    sh:class kcore:ResourceVersion ;
+    sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:class kcap:CapabilityOffering ] ;
+    sh:property [ sh:path kcap:realizesCapability ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kcap:Capability ] ;
+    sh:property [ sh:path kcap:providerDeclaration ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kasset:ProviderRole ] ;
+    sh:property [ sh:path kcap:commitsToContractRevision ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kcore:ResourceVersion ] .
+
+profile:Contract a sh:NodeShape ;
+    sh:targetSubjectsOf kcap:hasParameter, kcap:hasPrecondition, kcap:hasEffect, kcap:hasOperationKind ;
+    sh:targetObjectsOf kcap:commitsToContractRevision ;
+    sh:class kcore:ResourceVersion ;
+    sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:class kcap:CapabilityContract ] ;
+    sh:property [ sh:path kcap:hasParameter ; sh:nodeKind sh:IRI ; sh:class kcap:ContractParameter ] ;
+    sh:property [ sh:path kcap:hasPrecondition ; sh:nodeKind sh:IRI ; sh:class kcap:Precondition ] ;
+    sh:property [ sh:path kcap:hasEffect ; sh:nodeKind sh:IRI ; sh:class kcap:Effect ] ;
+    sh:property [ sh:path kcap:hasOperationKind ; sh:maxCount 1 ; sh:in (kcap:READ kcap:SEARCH kcap:CALCULATE kcap:ANALYZE kcap:CREATE kcap:UPDATE kcap:DELETE kcap:UNKNOWN) ] .
+
+profile:Parameter a sh:NodeShape ;
+    sh:targetSubjectsOf kcap:direction, kcap:minimumCardinality, kcap:maximumCardinality, kcap:valueDatatype, kcap:identifierScheme, kcap:subjectKind, kcap:informationRole, kcap:temporalBasis, kcap:unit, kcap:qualifiesParameter ;
+    sh:targetClass kcap:ContractParameter ;
+    sh:class kcap:ContractParameter ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kcap:hasParameter ] ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kcap:direction ; sh:minCount 1 ; sh:maxCount 1 ; sh:in (kcap:INPUT kcap:OUTPUT) ] ;
+    sh:property [ sh:path kcap:minimumCardinality ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path kcap:maximumCardinality ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path kcap:valueDatatype ; sh:maxCount 1 ; sh:node coreProfile:AbsoluteIRI ] ;
+    sh:property [ sh:path kcap:identifierScheme ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kcap:subjectKind ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kcap:informationRole ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kcap:temporalBasis ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kcap:unit ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kcap:qualifiesParameter ; sh:nodeKind sh:IRI ; sh:class kcap:ContractParameter ] ;
+    sh:or ( [ sh:property [ sh:path kcap:maximumCardinality ; sh:maxCount 0 ] ]
+            [ sh:not [ sh:property [ sh:path kcap:maximumCardinality ; sh:lessThan kcap:minimumCardinality ] ] ] ) ;
+    sh:sparql [ sh:message "A qualifier must describe a different slot in the same contract revision."@en ;
+        sh:select """PREFIX c: <https://karabakom.org/karabakom/ontology/capability/>
+        SELECT $this WHERE { $this c:qualifiesParameter ?slot . ?revision c:hasParameter $this .
+          FILTER (sameTerm($this, ?slot) || NOT EXISTS { ?revision c:hasParameter ?slot })
+        }""" ] .
+
+profile:Effect a sh:NodeShape ;
+    sh:targetSubjectsOf kcap:hasEffectKind ;
+    sh:targetClass kcap:Effect ;
+    sh:class kcap:Effect ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path rdfs:comment ; sh:minCount 1 ; sh:minLength 1 ; sh:nodeKind sh:Literal ] ;
+    sh:property [ sh:path kcap:hasEffectKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:in (kcap:INFORMATIONAL kcap:STATE_CHANGE kcap:UNKNOWN_EFFECT) ] .
+
+profile:Precondition a sh:NodeShape ;
+    sh:targetClass kcap:Precondition ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path rdfs:comment ; sh:minCount 1 ; sh:minLength 1 ; sh:nodeKind sh:Literal ] .

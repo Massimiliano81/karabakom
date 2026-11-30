@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kasset: <https://karabakom.org/karabakom/ontology/asset/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix profile: <https://karabakom.org/karabakom/shapes/asset/0.1.0-SNAPSHOT/> .
+
+profile:Asset a sh:NodeShape ;
+    sh:targetClass kasset:DigitalAsset ;
+    sh:nodeKind sh:IRI .
+
+profile:Declaration a sh:NodeShape ;
+    sh:targetSubjectsOf kasset:hasComponent, kasset:dependsOnAsset, kasset:hasProviderRole ;
+    sh:class kcore:ResourceVersion ;
+    sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:class kasset:DigitalAsset ] ;
+    sh:property [ sh:path kasset:hasComponent ; sh:nodeKind sh:IRI ; sh:class kasset:DigitalAsset ] ;
+    sh:property [ sh:path kasset:dependsOnAsset ; sh:nodeKind sh:IRI ; sh:class kasset:DigitalAsset ] ;
+    sh:property [ sh:path kasset:hasProviderRole ; sh:nodeKind sh:IRI ; sh:class kasset:ProviderRole ] ;
+    sh:sparql [ sh:message "An asset cannot be its own direct component in this revision."@en ;
+        sh:select """PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+        PREFIX a: <https://karabakom.org/karabakom/ontology/asset/>
+        SELECT $this WHERE { $this k:isVersionOf ?asset ; a:hasComponent ?asset }""" ] .
+
+profile:Role a sh:NodeShape ;
+    sh:targetClass kasset:ProviderRole ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kasset:hasProviderRole ] ; sh:minCount 1 ; sh:maxCount 1 ] .

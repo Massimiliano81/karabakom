@@ -55,15 +55,15 @@ class SemanticEngineAcceptanceTest {
                 long dispose;
                 try (engine) {
                     var stats = engine.statistics();
-                    assertEquals(392,stats.catalogMappings());
-                    assertEquals(196,stats.graph().documentCount());
-                    assertEquals(7,stats.ontologyFamilies());
+                    assertEquals(398,stats.catalogMappings());
+                    assertEquals(199,stats.graph().documentCount());
+                    assertEquals(10,stats.ontologyFamilies());
                     assertEquals(3,stats.supplementaryResources());
-                    assertEquals(10,stats.graph().namedGraphCount());
-                    assertEquals(164217,stats.graph().quadCount());
-                    assertEquals(155250,stats.graph().unionTripleCount());
-                    assertEquals(155796,stats.semanticUnionTriples());
-                    assertEquals(164114,stats.allGraphUnionTriples());
+                    assertEquals(13,stats.graph().namedGraphCount());
+                    assertEquals(164448,stats.graph().quadCount());
+                    assertEquals(155481,stats.graph().unionTripleCount());
+                    assertEquals(156027,stats.semanticUnionTriples());
+                    assertEquals(164345,stats.allGraphUnionTriples());
                     assertEquals(0,stats.graph().unresolvedImportCount());
                     System.out.printf("FACADE open sample=%d totalNs=%d loadNs=%d buildNs=%d initNs=%d heap=%d%n", i,
                             opened-start,stats.graph().loadDuration().toNanos(),stats.graph().datasetBuildDuration().toNanos(),
@@ -198,7 +198,7 @@ class SemanticEngineAcceptanceTest {
                 try { all.put(graph.graphIri(),it.toSet()); } finally { it.close(); }
             }
         }
-        assertEquals(164217,all.values().stream().mapToInt(Set::size).sum());
+        assertEquals(164448,all.values().stream().mapToInt(Set::size).sum());
         return all;
     }
 

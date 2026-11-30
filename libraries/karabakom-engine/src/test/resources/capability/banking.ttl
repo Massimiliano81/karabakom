@@ -1,0 +1,323 @@
+@prefix ex: <urn:fixture:capability:> .
+@prefix kcap: <https://karabakom.org/karabakom/ontology/capability/> .
+@prefix kasset: <https://karabakom.org/karabakom/ontology/asset/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:bank a kasset:Application .
+ex:bank1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:bank ;
+    kcore:versionIdentifier "1" ;
+    kcore:hasStatus kcore:ACTIVE ;
+    kasset:hasProviderRole ex:bankRole .
+ex:bankRole a kasset:ProviderRole .
+
+ex:financeAgent a kasset:AIAgent .
+ex:financeAgent1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:financeAgent ;
+    kcore:versionIdentifier "1" ;
+    kcore:hasStatus kcore:DRAFT ;
+    kasset:hasProviderRole ex:financeAgentRole .
+ex:financeAgentRole a kasset:ProviderRole .
+
+ex:principal a kcap:Capability ;
+    rdfs:label "Outstanding loan principal"@en .
+ex:customerLoans a kcap:Capability ;
+    rdfs:label "Retrieve customer loans"@en .
+ex:exposure a kcap:Capability ;
+    rdfs:label "Total exposure including interest and fees"@en .
+ex:instruction a kcap:Capability ;
+    rdfs:label "Create a financial instruction"@en .
+ex:operational a kcap:CapabilityContract .
+ex:history a kcap:CapabilityContract .
+ex:listing a kcap:CapabilityContract .
+ex:total a kcap:CapabilityContract .
+ex:creation a kcap:CapabilityContract .
+
+ex:bankPrincipal a kcap:CapabilityOffering .
+ex:bankPrincipal1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:bankPrincipal ;
+    kcore:versionIdentifier "1" ;
+    kcore:hasStatus kcore:ACTIVE ;
+    kcap:realizesCapability ex:principal ;
+    kcap:providerDeclaration ex:bankRole ;
+    kcap:commitsToContractRevision ex:current1 .
+
+ex:historicalPrincipal a kcap:CapabilityOffering .
+ex:historyOffering1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:historicalPrincipal ;
+    kcore:versionIdentifier "1" ;
+    kcore:hasStatus kcore:ACTIVE ;
+    kcap:realizesCapability ex:principal ;
+    kcap:providerDeclaration ex:financeAgentRole ;
+    kcap:commitsToContractRevision ex:closing1 .
+
+ex:historyOffering2 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:historicalPrincipal ;
+    kcore:versionIdentifier "2" ;
+    kcore:hasStatus kcore:ACTIVE ;
+    kcap:realizesCapability ex:principal ;
+    kcap:providerDeclaration ex:financeAgentRole ;
+    kcap:commitsToContractRevision ex:closing2 ;
+    kcore:supersedesVersion ex:historyOffering1 .
+
+ex:bankLoans a kcap:CapabilityOffering .
+ex:bankLoans1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:bankLoans ;
+    kcore:versionIdentifier "1" ;
+    kcore:hasStatus kcore:ACTIVE ;
+    kcap:realizesCapability ex:customerLoans ;
+    kcap:providerDeclaration ex:bankRole ;
+    kcap:commitsToContractRevision ex:listing1 .
+
+ex:bankTotal a kcap:CapabilityOffering .
+ex:bankTotal1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:bankTotal ;
+    kcore:versionIdentifier "1" ;
+    kcore:hasStatus kcore:ACTIVE ;
+    kcap:realizesCapability ex:exposure ;
+    kcap:providerDeclaration ex:bankRole ;
+    kcap:commitsToContractRevision ex:total1 .
+
+ex:newInstruction a kcap:CapabilityOffering .
+ex:instructionOffer1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:newInstruction ;
+    kcore:versionIdentifier "1" ;
+    kcore:hasStatus kcore:ACTIVE ;
+    kcap:realizesCapability ex:instruction ;
+    kcap:providerDeclaration ex:bankRole ;
+    kcap:commitsToContractRevision ex:create1 .
+
+ex:loanExists a kcap:Precondition ;
+    rdfs:comment "The supplied identifier must designate an existing loan." .
+ex:returnsAmount a kcap:Effect ;
+    kcap:hasEffectKind kcap:INFORMATIONAL ;
+    rdfs:comment "Returns an observation of a financial amount." .
+ex:undetermined a kcap:Effect ;
+    kcap:hasEffectKind kcap:UNKNOWN_EFFECT ;
+    rdfs:comment "The consequences have not been established." .
+ex:createsInstruction a kcap:Effect ;
+    kcap:hasEffectKind kcap:STATE_CHANGE ;
+    rdfs:comment "Creates a financial instruction." .
+
+ex:citation a kcore:SemanticReference ; kcore:referencedTermKind kcore:OBJECT_PROPERTY ;
+    kcore:referencedTermIRI "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasLoanBalance"^^xsd:anyURI ;
+    kcore:referencedOntologyIRI "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/"^^xsd:anyURI ;
+    kcore:referencedOntologyRelease "2026Q3" .
+
+ex:current1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:operational ;
+    kcore:versionIdentifier "1" ;
+    kcap:hasParameter ex:current1Loan, ex:current1Amount, ex:current1Currency, ex:current1Observed ;
+    kcap:hasOperationKind kcap:READ ;
+    kcap:hasEffect ex:returnsAmount ;
+    kcap:hasPrecondition ex:loanExists .
+ex:current1Loan a kcap:ContractParameter ;
+    rdfs:label "loan identifier" ;
+    kcap:direction kcap:INPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#string"^^xsd:anyURI ;
+    kcap:informationRole ex:identifier ;
+    kcap:subjectKind ex:loan ;
+    kcap:identifierScheme ex:bankLoanKeys ;
+    kcap:qualifiesParameter ex:current1Amount .
+ex:current1Amount a kcap:ContractParameter ;
+    rdfs:label "balance" ;
+    kcap:direction kcap:OUTPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#decimal"^^xsd:anyURI ;
+    kcap:informationRole ex:principalAmount ;
+    kcap:subjectKind ex:loan ;
+    kcore:hasSemanticReference ex:citation ;
+    kcap:temporalBasis ex:currentObservation .
+ex:current1Currency a kcap:ContractParameter ;
+    rdfs:label "currency" ;
+    kcap:direction kcap:OUTPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#string"^^xsd:anyURI ;
+    kcap:informationRole ex:currencyCode ;
+    kcap:subjectKind ex:loan ;
+    kcap:qualifiesParameter ex:current1Amount .
+ex:current1Observed a kcap:ContractParameter ;
+    rdfs:label "observation date" ;
+    kcap:direction kcap:OUTPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#date"^^xsd:anyURI ;
+    kcap:informationRole ex:observationDate ;
+    kcap:subjectKind ex:loan ;
+    kcap:qualifiesParameter ex:current1Amount .
+
+ex:closing1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:history ;
+    kcore:versionIdentifier "1" ;
+    kcap:hasParameter ex:closing1Loan, ex:closing1Amount, ex:closing1Currency, ex:closing1Observed, ex:closing1AsOf ;
+    kcap:hasOperationKind kcap:READ ;
+    kcap:hasEffect ex:returnsAmount ;
+    kcap:hasPrecondition ex:loanExists .
+ex:closing1Loan a kcap:ContractParameter ;
+    rdfs:label "loan identifier" ;
+    kcap:direction kcap:INPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#string"^^xsd:anyURI ;
+    kcap:informationRole ex:identifier ;
+    kcap:subjectKind ex:loan ;
+    kcap:identifierScheme ex:bankLoanKeys ;
+    kcap:qualifiesParameter ex:closing1Amount .
+ex:closing1Amount a kcap:ContractParameter ;
+    rdfs:label "balance" ;
+    kcap:direction kcap:OUTPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#decimal"^^xsd:anyURI ;
+    kcap:informationRole ex:principalAmount ;
+    kcap:subjectKind ex:loan ;
+    kcore:hasSemanticReference ex:citation ;
+    kcap:temporalBasis ex:historicalClose .
+ex:closing1Currency a kcap:ContractParameter ;
+    rdfs:label "currency" ;
+    kcap:direction kcap:OUTPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#string"^^xsd:anyURI ;
+    kcap:informationRole ex:currencyCode ;
+    kcap:subjectKind ex:loan ;
+    kcap:qualifiesParameter ex:closing1Amount .
+ex:closing1Observed a kcap:ContractParameter ;
+    rdfs:label "observation date" ;
+    kcap:direction kcap:OUTPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#date"^^xsd:anyURI ;
+    kcap:informationRole ex:observationDate ;
+    kcap:subjectKind ex:loan ;
+    kcap:qualifiesParameter ex:closing1Amount .
+ex:closing1AsOf a kcap:ContractParameter ;
+    rdfs:label "as of date" ;
+    kcap:direction kcap:INPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#date"^^xsd:anyURI ;
+    kcap:informationRole ex:requestedDate ;
+    kcap:subjectKind ex:loan .
+
+ex:closing2 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:history ;
+    kcore:versionIdentifier "2" ;
+    kcap:hasParameter ex:closing2Loan, ex:closing2Amount, ex:closing2Currency, ex:closing2Observed, ex:closing2AsOf, ex:closing2Book ;
+    kcap:hasOperationKind kcap:READ ;
+    kcap:hasEffect ex:returnsAmount ;
+    kcap:hasPrecondition ex:loanExists ;
+    kcore:supersedesVersion ex:closing1 .
+ex:closing2Loan a kcap:ContractParameter ;
+    rdfs:label "loan identifier" ;
+    kcap:direction kcap:INPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#string"^^xsd:anyURI ;
+    kcap:informationRole ex:identifier ;
+    kcap:subjectKind ex:loan ;
+    kcap:identifierScheme ex:bankLoanKeys ;
+    kcap:qualifiesParameter ex:closing2Amount .
+ex:closing2Amount a kcap:ContractParameter ;
+    rdfs:label "balance" ;
+    kcap:direction kcap:OUTPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#decimal"^^xsd:anyURI ;
+    kcap:informationRole ex:principalAmount ;
+    kcap:subjectKind ex:loan ;
+    kcore:hasSemanticReference ex:citation ;
+    kcap:temporalBasis ex:historicalClose .
+ex:closing2Currency a kcap:ContractParameter ;
+    rdfs:label "currency" ;
+    kcap:direction kcap:OUTPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#string"^^xsd:anyURI ;
+    kcap:informationRole ex:currencyCode ;
+    kcap:subjectKind ex:loan ;
+    kcap:qualifiesParameter ex:closing2Amount .
+ex:closing2Observed a kcap:ContractParameter ;
+    rdfs:label "observation date" ;
+    kcap:direction kcap:OUTPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#date"^^xsd:anyURI ;
+    kcap:informationRole ex:observationDate ;
+    kcap:subjectKind ex:loan ;
+    kcap:qualifiesParameter ex:closing2Amount .
+ex:closing2AsOf a kcap:ContractParameter ;
+    rdfs:label "as of date" ;
+    kcap:direction kcap:INPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#date"^^xsd:anyURI ;
+    kcap:informationRole ex:requestedDate ;
+    kcap:subjectKind ex:loan .
+ex:closing2Book a kcap:ContractParameter ;
+    rdfs:label "booking ledger" ;
+    kcap:direction kcap:INPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#string"^^xsd:anyURI ;
+    kcap:informationRole ex:ledgerIdentifier ;
+    kcap:subjectKind ex:loan ;
+    kcap:identifierScheme ex:ledgerKeys .
+
+ex:listing1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:listing ;
+    kcore:versionIdentifier "1" ;
+    kcap:hasParameter ex:customer, ex:loanKeys, ex:cutoff ;
+    kcap:hasOperationKind kcap:SEARCH ;
+    kcap:hasEffect ex:undetermined .
+ex:customer a kcap:ContractParameter ;
+    rdfs:label "customer identifier" ;
+    kcap:direction kcap:INPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#string"^^xsd:anyURI ;
+    kcap:informationRole ex:identifier ;
+    kcap:subjectKind ex:customerKind ;
+    kcap:identifierScheme ex:customerMasterKeys .
+ex:loanKeys a kcap:ContractParameter ;
+    rdfs:label "loan identifiers" ;
+    kcap:direction kcap:OUTPUT ;
+    kcap:minimumCardinality 0 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#string"^^xsd:anyURI ;
+    kcap:informationRole ex:identifier ;
+    kcap:subjectKind ex:loan ;
+    kcap:identifierScheme ex:bankLoanKeys .
+ex:cutoff a kcap:ContractParameter ;
+    rdfs:label "optional cutoff" ;
+    kcap:direction kcap:INPUT ;
+    kcap:minimumCardinality 0 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#date"^^xsd:anyURI ;
+    kcap:informationRole ex:requestedDate ;
+    kcap:subjectKind ex:customerKind .
+ex:total1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:total ;
+    kcore:versionIdentifier "1" ;
+    kcap:hasParameter ex:totalAmount ;
+    kcap:hasOperationKind kcap:CALCULATE ;
+    kcap:hasEffect ex:returnsAmount .
+ex:totalAmount a kcap:ContractParameter ;
+    rdfs:label "balance" ;
+    kcap:direction kcap:OUTPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 ;
+    kcap:valueDatatype "http://www.w3.org/2001/XMLSchema#decimal"^^xsd:anyURI ;
+    kcap:informationRole ex:exposureIncludingInterestAndFees ;
+    kcap:subjectKind ex:customerKind ;
+    kcap:unit ex:euro .
+ex:create1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:creation ;
+    kcore:versionIdentifier "1" ;
+    kcap:hasOperationKind kcap:CREATE ;
+    kcap:hasEffect ex:createsInstruction .

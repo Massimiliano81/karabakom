@@ -1,0 +1,29 @@
+@prefix ex: <urn:fixture:data:> .
+@prefix kdata: <https://karabakom.org/karabakom/ontology/data/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:emptyData a kdata:Dataset .
+ex:missingPin a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:emptyData ;
+    kcore:versionIdentifier "1" .
+ex:emptySchema a kdata:DataSchema .
+ex:missingStructure a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:emptySchema ;
+    kcore:versionIdentifier "1" .
+ex:badData a kdata:Dataset .
+ex:identityPin a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:badData ;
+    kcore:versionIdentifier "1" ;
+    kdata:describedBySchemaRevision ex:emptySchema .
+ex:live1Currency kdata:qualifiesElement ex:close1Principal .
+ex:risk1Domains kdata:qualifiesElement ex:risk1Exposure .
+ex:live1 kdata:hasElement ex:close1Loan .
+ex:orphan a kdata:DataElement ; kdata:elementRole ex:marker ;
+    kdata:logicalDatatype "relative"^^xsd:anyURI ; kdata:minimumOccurrences 2 ; kdata:maximumOccurrences 1 .
+ex:untyped kdata:elementRole ex:marker ; kdata:minimumOccurrences -1 .
+ex:ledgerKeys kdata:namingAuthority ex:secondOffice .
+ex:badCitation a kcore:SemanticReference ; kcore:referencedTermIRI "relative"^^xsd:anyURI ;
+    kcore:referencedTermKind kcore:CLASS .

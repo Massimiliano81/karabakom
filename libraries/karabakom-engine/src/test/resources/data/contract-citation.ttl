@@ -1,0 +1,11 @@
+@prefix ex: <urn:fixture:data:> .
+@prefix kdata: <https://karabakom.org/karabakom/ontology/data/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:fixture:capability:closing1Amount> kcore:hasSemanticReference ex:elementCitation .
+ex:elementCitation a kcore:SemanticReference ;
+    kcore:referencedTermKind kcore:NAMED_INDIVIDUAL ;
+    kcore:referencedTermIRI "urn:fixture:data:close1Principal"^^xsd:anyURI .
