@@ -1,0 +1,223 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kgov: <https://karabakom.org/karabakom/ontology/governance/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+kgov: a owl:Ontology ;
+    owl:versionIRI <https://karabakom.org/karabakom/ontology/governance/0.1.0-SNAPSHOT/> ;
+    owl:versionInfo "0.1.0-SNAPSHOT" ;
+    rdfs:label "Karabakom Governance"@en ;
+    owl:imports <https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/> ;
+    dct:description "Descriptive policy, responsibility, authority, evidence and validation records for governed resources."@en ;
+    dct:license <https://www.apache.org/licenses/LICENSE-2.0.txt> .
+
+kgov:GovernancePolicy a owl:Class ;
+    rdfs:subClassOf kcore:SemanticResource ;
+    rdfs:label "governance policy"@en ;
+    rdfs:comment "Maintained identity of a policy whose editions use Core resource revisions."@en .
+
+kgov:GovernanceDeclaration a owl:Class ;
+    rdfs:label "governance declaration"@en ;
+    rdfs:comment "Identified statement about one resource history or one exact revision."@en .
+
+kgov:ResponsibilityAssignment a owl:Class ;
+    rdfs:subClassOf kgov:GovernanceDeclaration ;
+    rdfs:label "responsibility assignment"@en ;
+    rdfs:comment "Statement assigning a particular duty to an actor for a governed subject."@en .
+
+kgov:AuthorityAssertion a owl:Class ;
+    rdfs:subClassOf kgov:GovernanceDeclaration ;
+    rdfs:label "authority assertion"@en ;
+    rdfs:comment "Issuer declaration that an actor holds a specified authority in a specified scope."@en .
+
+kgov:AuthorityWithdrawal a owl:Class ;
+    rdfs:label "authority withdrawal"@en ;
+    rdfs:comment "Dated issuer declaration withdrawing one identified assertion of authority."@en .
+
+kgov:AccessRequirement a owl:Class ;
+    rdfs:subClassOf kgov:GovernanceDeclaration ;
+    rdfs:label "access requirement"@en ;
+    rdfs:comment "Declared security scheme and permission required for access to the subject."@en .
+
+kgov:UsageConstraint a owl:Class ;
+    rdfs:subClassOf kgov:GovernanceDeclaration ;
+    rdfs:label "usage constraint"@en ;
+    rdfs:comment "Policy condition describing an intended purpose of use for the subject."@en .
+
+kgov:ClassificationAssignment a owl:Class ;
+    rdfs:subClassOf kgov:GovernanceDeclaration ;
+    rdfs:label "classification assignment"@en ;
+    rdfs:comment "Issuer assignment of a designation from an identified classification scheme."@en .
+
+kgov:EvidenceReference a owl:Class ;
+    rdfs:label "evidence reference"@en ;
+    rdfs:comment "Identified provenance record describing the origin of one cited representation."@en .
+
+kgov:ValidationObservation a owl:Class ;
+    rdfs:subClassOf kgov:GovernanceDeclaration ;
+    rdfs:label "validation observation"@en ;
+    rdfs:comment "Historical declaration of a provider result over a data capture and shape capture."@en .
+
+kgov:FreshnessRequirement a owl:Class ;
+    rdfs:subClassOf kgov:GovernanceDeclaration ;
+    rdfs:label "freshness requirement"@en ;
+    rdfs:comment "Declared maximum age of the source observation used for the subject."@en .
+
+kgov:aboutResource a owl:ObjectProperty ;
+    rdfs:label "about resource"@en ;
+    rdfs:comment "Stable resource history addressed without choosing an edition."@en .
+
+kgov:aboutRevision a owl:ObjectProperty ;
+    rdfs:label "about revision"@en ;
+    rdfs:comment "Exact resource revision addressed by the statement."@en .
+
+kgov:policyRevision a owl:ObjectProperty ;
+    rdfs:label "policy revision"@en ;
+    rdfs:comment "Exact edition of the policy under which the statement was made."@en .
+
+kgov:actor a owl:ObjectProperty ;
+    rdfs:label "actor"@en ;
+    rdfs:comment "Identified party assigned the duty or described as holding authority."@en .
+
+kgov:issuer a owl:ObjectProperty ;
+    rdfs:label "issuer"@en ;
+    rdfs:comment "Party identified as the originator of this statement or evidence record."@en .
+
+kgov:scope a owl:ObjectProperty ;
+    rdfs:label "scope"@en ;
+    rdfs:comment "Identified business or organizational boundary of a duty or authority."@en .
+
+kgov:evidence a owl:ObjectProperty ;
+    rdfs:label "evidence"@en ;
+    rdfs:comment "Evidence record cited in support of the declaration."@en .
+
+kgov:responsibilityRole a owl:ObjectProperty ;
+    rdfs:label "responsibility role"@en ;
+    rdfs:comment "Locally designated duty such as ownership or stewardship."@en .
+
+kgov:authorityRole a owl:ObjectProperty ;
+    rdfs:label "authority role"@en ;
+    rdfs:comment "Locally designated authority claimed for the actor."@en .
+
+kgov:withdrawsAuthority a owl:ObjectProperty ;
+    rdfs:label "withdraws authority"@en ;
+    rdfs:comment "Specific authority assertion to which the withdrawal applies."@en .
+
+kgov:securityScheme a owl:ObjectProperty ;
+    rdfs:label "security scheme"@en ;
+    rdfs:comment "Designation of the security scheme required by the publisher."@en .
+
+kgov:requiredPermission a owl:ObjectProperty ;
+    rdfs:label "required permission"@en ;
+    rdfs:comment "Permission designation specified as an access prerequisite."@en .
+
+kgov:consumerCategory a owl:ObjectProperty ;
+    rdfs:label "consumer category"@en ;
+    rdfs:comment "Category of consumer covered by a usage condition."@en .
+
+kgov:purpose a owl:ObjectProperty ;
+    rdfs:label "purpose"@en ;
+    rdfs:comment "Designated purpose of use covered by the condition."@en .
+
+kgov:organization a owl:ObjectProperty ;
+    rdfs:label "organization"@en ;
+    rdfs:comment "Organizational boundary attached to the usage condition."@en .
+
+kgov:classificationScheme a owl:ObjectProperty ;
+    rdfs:label "classification scheme"@en ;
+    rdfs:comment "Scheme within which the assigned classification has meaning."@en .
+
+kgov:classification a owl:ObjectProperty ;
+    rdfs:label "classification"@en ;
+    rdfs:comment "Designation selected from the stated classification scheme."@en .
+
+kgov:representation a owl:ObjectProperty ;
+    rdfs:label "representation"@en ;
+    rdfs:comment "Exact identified representation described by this evidence record."@en .
+
+kgov:sourceRevision a owl:ObjectProperty ;
+    rdfs:label "source revision"@en ;
+    rdfs:comment "Source resource revision from which the cited representation originates."@en .
+
+kgov:dataCapture a owl:ObjectProperty ;
+    rdfs:label "data capture"@en ;
+    rdfs:comment "Identifier for the asserted data capture submitted for validation."@en .
+
+kgov:shapeCapture a owl:ObjectProperty ;
+    rdfs:label "shape capture"@en ;
+    rdfs:comment "Identifier for the detached set of shapes submitted for validation."@en .
+
+kgov:reportEvidence a owl:ObjectProperty ;
+    rdfs:label "report evidence"@en ;
+    rdfs:comment "Evidence reference identifying the representation of the validation report."@en .
+
+kgov:declaredAt a owl:DatatypeProperty ;
+    rdfs:label "declared at"@en ;
+    rdfs:comment "Instant at which the party made the declaration."@en .
+
+kgov:validFrom a owl:DatatypeProperty ;
+    rdfs:label "valid from"@en ;
+    rdfs:comment "Inclusive start of the declared effective interval."@en .
+
+kgov:validUntil a owl:DatatypeProperty ;
+    rdfs:label "valid until"@en ;
+    rdfs:comment "Exclusive end of the declared effective interval."@en .
+
+kgov:observedAt a owl:DatatypeProperty ;
+    rdfs:label "observed at"@en ;
+    rdfs:comment "Instant at which the cited source representation was observed."@en .
+
+kgov:sha256 a owl:DatatypeProperty ;
+    rdfs:label "sha256"@en ;
+    rdfs:comment "Lowercase hexadecimal SHA-256 of the octets of the specified representation."@en .
+
+kgov:mediaType a owl:DatatypeProperty ;
+    rdfs:label "media type"@en ;
+    rdfs:comment "Declared media type of the cited representation."@en .
+
+kgov:validatedAt a owl:DatatypeProperty ;
+    rdfs:label "validated at"@en ;
+    rdfs:comment "Instant recorded for this validation operation."@en .
+
+kgov:shapeDigest a owl:DatatypeProperty ;
+    rdfs:label "shape digest"@en ;
+    rdfs:comment "SHA-256 reported by the provider for the identified shape capture."@en .
+
+kgov:shapeSource a owl:DatatypeProperty ;
+    rdfs:label "shape source"@en ;
+    rdfs:comment "Source identifier or resource path included in the shape capture."@en .
+
+kgov:provider a owl:DatatypeProperty ;
+    rdfs:label "provider"@en ;
+    rdfs:comment "Name of the validation provider recorded for the operation."@en .
+
+kgov:providerVersion a owl:DatatypeProperty ;
+    rdfs:label "provider version"@en ;
+    rdfs:comment "Version of the validation provider when known."@en .
+
+kgov:executionStatus a owl:DatatypeProperty ;
+    rdfs:label "execution status"@en ;
+    rdfs:comment "Execution status name from the detached validation result."@en .
+
+kgov:conformanceOutcome a owl:DatatypeProperty ;
+    rdfs:label "conformance outcome"@en ;
+    rdfs:comment "Provider conclusion about the entire validated data capture."@en .
+
+kgov:returnedFindings a owl:DatatypeProperty ;
+    rdfs:label "returned findings"@en ;
+    rdfs:comment "Number of findings retained in the detached result."@en .
+
+kgov:totalFindings a owl:DatatypeProperty ;
+    rdfs:label "total findings"@en ;
+    rdfs:comment "Number of findings reported before retention limits."@en .
+
+kgov:maximumAgeSeconds a owl:DatatypeProperty ;
+    rdfs:label "maximum age seconds"@en ;
+    rdfs:comment "Maximum acceptable age in whole seconds of a source observation."@en .
+
+kgov:assessedAt a owl:DatatypeProperty ;
+    rdfs:label "assessed at"@en ;
+    rdfs:comment "Instant of a recorded freshness assessment, when one was performed."@en .

@@ -1,0 +1,14 @@
+PREFIX g: <https://karabakom.org/karabakom/ontology/governance/>
+PREFIX m: <https://karabakom.org/karabakom/ontology/mapping/>
+PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+SELECT ?review ?revision ?reviewer ?policy ?evidence ?representation ?authority ?scope ?at ?start ?end ?withdrawal WHERE {
+  ?review m:reviewedRevision ?revision ; m:reviewer ?reviewer ; m:policy ?policy ;
+          m:evidence ?evidence ; m:reviewedAt ?at .
+  ?policy k:isVersionOf/a g:GovernancePolicy .
+  ?evidence g:representation ?representation .
+  ?authority a g:AuthorityAssertion ; g:aboutRevision ?revision ; g:actor ?reviewer ;
+             g:policyRevision ?policy ; g:scope ?scope .
+  OPTIONAL { ?authority g:validFrom ?start }
+  OPTIONAL { ?authority g:validUntil ?end }
+  OPTIONAL { ?withdrawal g:withdrawsAuthority ?authority }
+}

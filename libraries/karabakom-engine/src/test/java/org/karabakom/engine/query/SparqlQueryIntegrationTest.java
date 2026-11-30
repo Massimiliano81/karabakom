@@ -62,10 +62,10 @@ class SparqlQueryIntegrationTest {
             }
             try (var graph = new KnowledgeGraphBuilder(loader, classifier).build("https://karabakom.org/karabakom/ontology/")) {
                 var baseline = graph.statistics();
-                assertEquals(201, baseline.documentCount());
-                assertEquals(15, baseline.namedGraphCount());
-                assertEquals(164761, baseline.quadCount());
-                assertEquals(155794, baseline.unionTripleCount());
+                assertEquals(202, baseline.documentCount());
+                assertEquals(16, baseline.namedGraphCount());
+                assertEquals(164927, baseline.quadCount());
+                assertEquals(155960, baseline.unionTripleCount());
                 assertEquals(0, baseline.unresolvedImportCount());
                 var engine = new SparqlQueryEngine(graph);
                 String fiboGraph = graph.graphs().stream().filter(g -> g.familyId().equals("fibo")).findFirst().orElseThrow().graphIri();
@@ -90,17 +90,17 @@ class SparqlQueryIntegrationTest {
                 assertFalse(select(engine, "SELECT ?property {?property a owl:ObjectProperty} LIMIT 10").rows().isEmpty());
                 assertTrue(((AskQueryResult) engine.execute(PREFIX + "ASK {people:hasCitizenship a owl:ObjectProperty}")).answer());
                 var ontologies = select(engine, "SELECT ?ontology ?version {?ontology a owl:Ontology OPTIONAL {?ontology owl:versionIRI ?version}}");
-                assertEquals(201, ontologies.rows().size());
+                assertEquals(202, ontologies.rows().size());
                 var imports = select(engine, "SELECT ?ontology ?import {?ontology owl:imports ?import}");
                 assertFalse(imports.rows().isEmpty());
-                assertEquals(155794, count(engine, QueryScope.ontologyUnion()));
+                assertEquals(155960, count(engine, QueryScope.ontologyUnion()));
                 assertEquals(0, count(engine, QueryScope.dataset()));
                 for (var descriptor : graph.graphs()) {
                     assertEquals(baseline.graphs().get(descriptor.graphIri()).tripleCount(), count(engine, QueryScope.namedGraph(descriptor.graphIri())));
                 }
                 var provenance = select(engine, "SELECT ?graph (COUNT(*) AS ?count) {GRAPH ?graph {?s ?p ?o}} GROUP BY ?graph ORDER BY ?graph");
-                assertEquals(12, provenance.rows().size());
-                assertEquals(155897, provenance.rows().stream().mapToLong(row -> ((Number) row.get("count").getLiteralValue()).longValue()).sum());
+                assertEquals(13, provenance.rows().size());
+                assertEquals(156063, provenance.rows().stream().mapToLong(row -> ((Number) row.get("count").getLiteralValue()).longValue()).sum());
                 var italy = select(engine, "SELECT ?label ?definition {countries:Italy rdfs:label ?label; skos:definition ?definition}");
                 assertFalse(italy.rows().isEmpty());
                 assertEquals("the country of Italy", italy.rows().getFirst().get("definition").getLiteralLexicalForm());
@@ -119,7 +119,7 @@ class SparqlQueryIntegrationTest {
                         "SELECT (<http://jena.apache.org/ARQ/function#load>(\"https://example.invalid/\") AS ?x) {}")) {
                     assertThrows(SparqlQueryException.class, () -> engine.execute(prohibited));
                 }
-                assertEquals(155794, count(engine, QueryScope.ontologyUnion()));
+                assertEquals(155960, count(engine, QueryScope.ontologyUnion()));
                 assertEquals(baseline, graph.statistics());
                 assertEquals(0, attempts.get());
                 System.out.printf("SPARQL BASELINE documents=%d graphs=%d quads=%d union=%d unresolved=%d networkAttempts=%d%n",

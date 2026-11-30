@@ -1,0 +1,10 @@
+PREFIX g: <https://karabakom.org/karabakom/ontology/governance/>
+SELECT ?subject ?status ?outcome ?capture ?report ?returned ?total ?observed ?age ?assessment WHERE {
+  { ?record g:aboutRevision ?subject ; g:executionStatus ?status ; g:conformanceOutcome ?outcome ;
+            g:dataCapture ?capture ; g:returnedFindings ?returned ; g:totalFindings ?total .
+    OPTIONAL { ?record g:reportEvidence ?report } }
+  UNION
+  { ?record g:aboutRevision ?subject ; g:maximumAgeSeconds ?age .
+    OPTIONAL { ?record g:evidence/g:observedAt ?observed }
+    OPTIONAL { ?record g:assessedAt ?assessment } }
+}

@@ -116,7 +116,7 @@ class KnowledgeGraphIntegrationTest {
                         + "FILTER NOT EXISTS { GRAPH <" + base + "evidence> { ?w a b:AssertionEvidence ; "
                         + "b:assertedSubject ?s ; b:assertedPredicate ?p ; b:assertedObject ?o } }"));
                 var all = QueryScope.selectedGraphs(graph.graphs().stream().map(GraphDescriptor::graphIri).toList());
-                assertEquals(164658, count(graph, all, "", "?s ?p ?o"));
+                assertEquals(164824, count(graph, all, "", "?s ?p ?o"));
             } finally { union.close(); }
         }
     }
@@ -192,10 +192,10 @@ class KnowledgeGraphIntegrationTest {
                         .addProperty(simple.createProperty(sh + "property"), property);
                 var shape = ShapeSet.copyOf(4, simple);
                 var ontology = engine.validate(graph, QueryScope.ontologyUnion(), shape, options);
-                assertEquals(155794, ontology.dataTriples());
+                assertEquals(155960, ontology.dataTriples());
                 assertEquals(ValidationResult.Outcome.NON_CONFORMANT, ontology.outcome());
                 var semantic = engine.validate(graph, QueryScope.semanticUnion(), shape, options);
-                assertEquals(156340, semantic.dataTriples());
+                assertEquals(156506, semantic.dataTriples());
                 assertEquals(ValidationResult.Outcome.CONFORMANT, semantic.outcome());
                 var assertions = engine.validate(graph, QueryScope.namedGraph(base + "assertions"), shape, options);
                 assertEquals(546, assertions.dataTriples());
@@ -325,11 +325,11 @@ class KnowledgeGraphIntegrationTest {
             };
             var loader = loader(resources);
             try (var graph = new KnowledgeGraphBuilder(loader, classifier(resources)).build(ROOT)) {
-                assertEquals(204, rdfReads.get(), "No rereads are needed to recover provenance");
+                assertEquals(205, rdfReads.get(), "No rereads are needed to recover provenance");
                 var stats = graph.statistics();
-                assertEquals(201, stats.documentCount());
-                assertEquals(15, stats.namedGraphCount());
-                assertEquals(155794, stats.unionTripleCount());
+                assertEquals(202, stats.documentCount());
+                assertEquals(16, stats.namedGraphCount());
+                assertEquals(155960, stats.unionTripleCount());
                 assertEquals(0, stats.unresolvedImportCount());
                 for (var expected : Map.of("karabakom-root", 1, "karabakom-core", 1, "karabakom-asset", 1, "karabakom-capability", 1, "karabakom-data", 1, "karabakom-interface", 1, "fibo", 156, "omg-commons", 21, "omg-mvf", 1, "omg-lcc", 8).entrySet()) {
                     var actual = stats.graphs().get("urn:karabakom:graph:ontology:" + expected.getKey());
@@ -368,6 +368,11 @@ class KnowledgeGraphIntegrationTest {
                 assertEquals("urn:karabakom:graph:ontology:karabakom-mapping", mapping.graph().graphIri());
                 assertEquals(GraphRole.ONTOLOGY, mapping.graph().role());
                 assertEquals(144, stats.graphs().get(mapping.graph().graphIri()).tripleCount());
+                var governance = graph.documents().find("https://karabakom.org/karabakom/ontology/governance/0.1.0-SNAPSHOT/").orElseThrow();
+                assertEquals("ontologies/metamodel/karabakom-governance.ttl", governance.document().resource().resourcePath());
+                assertEquals("urn:karabakom:graph:ontology:karabakom-governance", governance.graph().graphIri());
+                assertEquals(GraphRole.ONTOLOGY, governance.graph().role());
+                assertEquals(165, stats.graphs().get(governance.graph().graphIri()).tripleCount());
                 for (var entry : graph.documents().entries().values()) {
                     entry.document().directImports().forEach(iri -> assertTrue(graph.documents().find(iri).isPresent(), iri));
                 }
@@ -388,7 +393,7 @@ class KnowledgeGraphIntegrationTest {
                         assertTrue(aggregate.model().isIsomorphicWith(detached), "Family union must preserve all RDF semantics");
                     } finally { detached.close(); }
                 }
-                assertEquals(405, rdfReads.get(), "Only the explicit comparison load reads documents again");
+                assertEquals(407, rdfReads.get(), "Only the explicit comparison load reads documents again");
                 System.out.printf(java.util.Locale.ROOT, "KG COMPLETE documents=%d quads=%d union=%d load=%s total=%s network=%d%n",
                         stats.documentCount(), stats.quadCount(), stats.unionTripleCount(), stats.loadDuration(),
                         stats.datasetBuildDuration(), remoteAttempts.get());
@@ -432,6 +437,13 @@ class KnowledgeGraphIntegrationTest {
                     assertEquals(259, standalone.tripleCount());
                 }
             }
+            String governanceIri = "https://karabakom.org/karabakom/ontology/governance/";
+            for (String alias : List.of(governanceIri, governanceIri + "0.1.0-SNAPSHOT/")) {
+                try (var standalone = loader(local).load(alias)) {
+                    assertEquals(2, standalone.documentCount());
+                    assertEquals(280, standalone.tripleCount());
+                }
+            }
             String interfaceIri = "https://karabakom.org/karabakom/ontology/interface/";
             for (String alias : List.of(interfaceIri, interfaceIri + "0.1.0-SNAPSHOT/")) {
                 try (var standalone = loader(local).load(alias)) {
@@ -439,11 +451,11 @@ class KnowledgeGraphIntegrationTest {
                     assertEquals(452, standalone.tripleCount());
                 }
             }
-            assertEquals(201, graph.statistics().documentCount());
-            assertEquals(155794L, graph.readUnion(OntologyGraphView::size));
-            assertEquals(15, graph.graphs().size());
-            assertEquals(156340, count(graph, QueryScope.semanticUnion(), "", "?s ?p ?o"));
-            assertEquals(13, count(graph, QueryScope.semanticUnion(), "",
+            assertEquals(202, graph.statistics().documentCount());
+            assertEquals(155960L, graph.readUnion(OntologyGraphView::size));
+            assertEquals(16, graph.graphs().size());
+            assertEquals(156506, count(graph, QueryScope.semanticUnion(), "", "?s ?p ?o"));
+            assertEquals(14, count(graph, QueryScope.semanticUnion(), "",
                     "{ SELECT DISTINCT ?g { GRAPH ?g { ?s ?p ?o } } }"));
         }
         Files.delete(jar);
@@ -483,7 +495,7 @@ class KnowledgeGraphIntegrationTest {
                 totalNanos = System.nanoTime() - start;
                 loadNanos = result.duration().toNanos();
                 readStart = System.nanoTime();
-                assertEquals(155794, result.model().size());
+                assertEquals(155960, result.model().size());
                 assertTrue(result.model().contains(null, RDF.type, OWL.Class));
                 readNanos = System.nanoTime() - readStart;
                 long scanStart = System.nanoTime();
@@ -491,7 +503,7 @@ class KnowledgeGraphIntegrationTest {
                 var iterator = result.model().getGraph().find();
                 try { while (iterator.hasNext()) { iterator.next(); scanned++; } }
                 finally { iterator.close(); }
-                assertEquals(155794, scanned);
+                assertEquals(155960, scanned);
                 scanNanos = System.nanoTime() - scanStart;
             } else {
                 var result = builder.build(ROOT);
@@ -499,7 +511,7 @@ class KnowledgeGraphIntegrationTest {
                 totalNanos = System.nanoTime() - start;
                 loadNanos = result.statistics().loadDuration().toNanos();
                 readStart = System.nanoTime();
-                assertEquals(155794L, result.<Long>readUnion(view -> {
+                assertEquals(155960L, result.<Long>readUnion(view -> {
                     assertTrue(view.contains(Node.ANY, RDF.type.asNode(), OWL.Class.asNode()));
                     return view.size();
                 }));
@@ -510,7 +522,7 @@ class KnowledgeGraphIntegrationTest {
                     view.forEach(Node.ANY, Node.ANY, Node.ANY, triple -> scanned[0]++);
                     return null;
                 });
-                assertEquals(155794, scanned[0]);
+                assertEquals(155960, scanned[0]);
                 scanNanos = System.nanoTime() - scanStart;
             }
             long cpuEnd = cpu();

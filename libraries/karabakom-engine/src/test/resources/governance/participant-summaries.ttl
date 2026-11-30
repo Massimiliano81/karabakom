@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix ex: <urn:fixture:governance:> .
+@prefix g: <https://karabakom.org/karabakom/ontology/governance/> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix review: <urn:fixture:mapping:> .
+@prefix bank: <urn:fixture:capability:> .
+@prefix hist: <urn:fixture:data:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Core-only projections for standalone use. Joint tests replace this graph with original descriptions.
+bank:principal a k:SemanticResource .
+bank:exposure a k:SemanticResource .
+review:principal a k:SemanticResource .
+review:principal1 a k:ResourceVersion ; k:isVersionOf review:principal ; k:versionIdentifier "1" .
+hist:archive a k:SemanticResource .
+hist:operations a k:SemanticResource .
+hist:archive1 a k:ResourceVersion ; k:isVersionOf hist:archive ; k:versionIdentifier "1" .
+hist:operations1 a k:ResourceVersion ; k:isVersionOf hist:operations ; k:versionIdentifier "1" .
+bank:historicalPrincipal a k:SemanticResource .
+bank:historyOffering1 a k:ResourceVersion ; k:isVersionOf bank:historicalPrincipal ; k:versionIdentifier "1" .
+bank:historyOffering2 a k:ResourceVersion ; k:isVersionOf bank:historicalPrincipal ; k:versionIdentifier "2" .

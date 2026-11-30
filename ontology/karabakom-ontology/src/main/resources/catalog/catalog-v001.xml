@@ -15,6 +15,8 @@
     <uri name="https://karabakom.org/karabakom/ontology/interface/0.1.0-SNAPSHOT/" uri="../ontologies/metamodel/karabakom-interface.ttl"/>
     <uri name="https://karabakom.org/karabakom/ontology/mapping/" uri="../ontologies/metamodel/karabakom-mapping.ttl"/>
     <uri name="https://karabakom.org/karabakom/ontology/mapping/0.1.0-SNAPSHOT/" uri="../ontologies/metamodel/karabakom-mapping.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/governance/" uri="../ontologies/metamodel/karabakom-governance.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/governance/0.1.0-SNAPSHOT/" uri="../ontologies/metamodel/karabakom-governance.ttl"/>
     <!-- The unchanged vendor catalog maps both FIBO ontology and version IRIs. -->
     <nextCatalog catalog="../external/fibo/ontology/master/2026Q3/catalog-v001.xml"/>
     <!-- Version-pinned local OMG dependency catalogs. -->

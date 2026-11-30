@@ -1,0 +1,155 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kgov: <https://karabakom.org/karabakom/ontology/governance/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix profile: <https://karabakom.org/karabakom/shapes/governance/0.1.0-SNAPSHOT/> .
+
+profile:GovernancePolicy a sh:NodeShape ;
+    sh:targetClass kgov:GovernancePolicy ;
+    sh:class kgov:GovernancePolicy ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kcore:isVersionOf ] ; sh:class kcore:ResourceVersion ] .
+
+profile:PolicyEdition a sh:NodeShape ;
+    sh:targetObjectsOf kgov:policyRevision ;
+    sh:nodeKind sh:IRI ;
+    sh:class kcore:ResourceVersion ;
+    sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kgov:GovernancePolicy ] .
+
+# A binding to a history does not choose any edition of that history.
+profile:Subject a sh:NodeShape ;
+    sh:targetClass kgov:GovernanceDeclaration ;
+    sh:targetSubjectsOf kgov:aboutResource, kgov:aboutRevision, kgov:policyRevision ;
+    sh:or ( [ sh:class kgov:ResponsibilityAssignment ] [ sh:class kgov:AuthorityAssertion ] [ sh:class kgov:AccessRequirement ] [ sh:class kgov:UsageConstraint ] [ sh:class kgov:ClassificationAssignment ] [ sh:class kgov:ValidationObservation ] [ sh:class kgov:FreshnessRequirement ] ) ;
+    sh:nodeKind sh:IRI ;
+    sh:or ( [ sh:property [ sh:path kgov:aboutResource ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kcore:SemanticResource ] ; sh:property [ sh:path kgov:aboutRevision ; sh:maxCount 0 ] ]
+            [ sh:property [ sh:path kgov:aboutRevision ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kcore:ResourceVersion ] ; sh:property [ sh:path kgov:aboutResource ; sh:maxCount 0 ] ] ) ;
+    sh:property [ sh:path kgov:policyRevision ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+
+profile:ActorAndScope a sh:NodeShape ;
+    sh:targetSubjectsOf kgov:actor, kgov:scope ;
+    sh:or ( [ sh:class kgov:ResponsibilityAssignment ] [ sh:class kgov:AuthorityAssertion ] ) .
+
+profile:Issuer a sh:NodeShape ;
+    sh:targetSubjectsOf kgov:issuer ;
+    sh:or ( [ sh:class kgov:AuthorityAssertion ] [ sh:class kgov:AuthorityWithdrawal ] [ sh:class kgov:ClassificationAssignment ] [ sh:class kgov:EvidenceReference ] ) ;
+    sh:property [ sh:path kgov:issuer ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+
+profile:DeclarationTime a sh:NodeShape ;
+    sh:targetSubjectsOf kgov:declaredAt, kgov:validFrom, kgov:validUntil ;
+    sh:or ( [ sh:class kgov:GovernanceDeclaration ] [ sh:class kgov:AuthorityWithdrawal ] ) ;
+    sh:property [ sh:path kgov:declaredAt ; sh:maxCount 1 ; sh:datatype xsd:dateTimeStamp ] ;
+    sh:property [ sh:path kgov:validFrom ; sh:maxCount 1 ; sh:datatype xsd:dateTimeStamp ; sh:lessThan kgov:validUntil ] ;
+    sh:property [ sh:path kgov:validUntil ; sh:maxCount 1 ; sh:datatype xsd:dateTimeStamp ] .
+
+profile:Support a sh:NodeShape ;
+    sh:targetSubjectsOf kgov:evidence ;
+    sh:or ( [ sh:class kgov:GovernanceDeclaration ] [ sh:class kgov:AuthorityWithdrawal ] ) ;
+    sh:property [ sh:path kgov:evidence ; sh:nodeKind sh:IRI ; sh:class kgov:EvidenceReference ] .
+
+profile:ResponsibilityAssignment a sh:NodeShape ;
+    sh:targetClass kgov:ResponsibilityAssignment ;
+    sh:targetSubjectsOf kgov:responsibilityRole ;
+    sh:class kgov:ResponsibilityAssignment ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path kgov:responsibilityRole ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:actor ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:scope ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+
+profile:AuthorityAssertion a sh:NodeShape ;
+    sh:targetClass kgov:AuthorityAssertion ;
+    sh:targetSubjectsOf kgov:authorityRole ;
+    sh:class kgov:AuthorityAssertion ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path kgov:authorityRole ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:actor ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:scope ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:issuer ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:policyRevision ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+
+profile:AuthorityWithdrawal a sh:NodeShape ;
+    sh:targetClass kgov:AuthorityWithdrawal ;
+    sh:targetSubjectsOf kgov:withdrawsAuthority ;
+    sh:class kgov:AuthorityWithdrawal ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path kgov:withdrawsAuthority ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kgov:AuthorityAssertion ] ;
+    sh:property [ sh:path kgov:issuer ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:declaredAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTimeStamp ] .
+
+profile:AccessRequirement a sh:NodeShape ;
+    sh:targetClass kgov:AccessRequirement ;
+    sh:targetSubjectsOf kgov:securityScheme, kgov:requiredPermission ;
+    sh:class kgov:AccessRequirement ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path kgov:securityScheme ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:requiredPermission ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:policyRevision ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+
+profile:UsageConstraint a sh:NodeShape ;
+    sh:targetClass kgov:UsageConstraint ;
+    sh:targetSubjectsOf kgov:purpose, kgov:consumerCategory, kgov:organization ;
+    sh:class kgov:UsageConstraint ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path kgov:purpose ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:consumerCategory ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:organization ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:policyRevision ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+
+profile:ClassificationAssignment a sh:NodeShape ;
+    sh:targetClass kgov:ClassificationAssignment ;
+    sh:targetSubjectsOf kgov:classification, kgov:classificationScheme ;
+    sh:class kgov:ClassificationAssignment ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path kgov:classification ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:classificationScheme ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:issuer ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:policyRevision ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+
+profile:EvidenceReference a sh:NodeShape ;
+    sh:targetClass kgov:EvidenceReference ;
+    sh:targetSubjectsOf kgov:representation, kgov:sourceRevision, kgov:observedAt, kgov:sha256, kgov:mediaType ;
+    sh:class kgov:EvidenceReference ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path kgov:representation ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:issuer ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:observedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTimeStamp ] ;
+    sh:property [ sh:path kgov:sourceRevision ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kcore:ResourceVersion ] ;
+    sh:property [ sh:path kgov:sha256 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[a-f0-9]{64}$" ] ;
+    sh:property [ sh:path kgov:mediaType ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] .
+
+profile:FreshnessRequirement a sh:NodeShape ;
+    sh:targetClass kgov:FreshnessRequirement ;
+    sh:targetSubjectsOf kgov:maximumAgeSeconds, kgov:assessedAt ;
+    sh:class kgov:FreshnessRequirement ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path kgov:maximumAgeSeconds ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path kgov:assessedAt ; sh:maxCount 1 ; sh:datatype xsd:dateTimeStamp ] ;
+    sh:property [ sh:path kgov:evidence ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kgov:EvidenceReference ] .
+
+# RESULT_LIMIT can reflect truncation of findings or of report export.
+# Only the former necessarily reduces the retained finding count.
+profile:ValidationObservation a sh:NodeShape ;
+    sh:targetClass kgov:ValidationObservation ;
+    sh:targetSubjectsOf kgov:dataCapture, kgov:shapeCapture, kgov:shapeSource, kgov:shapeDigest, kgov:provider, kgov:providerVersion, kgov:validatedAt, kgov:executionStatus, kgov:conformanceOutcome, kgov:returnedFindings, kgov:totalFindings, kgov:reportEvidence ;
+    sh:class kgov:ValidationObservation ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path kgov:dataCapture ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:shapeCapture ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:shapeSource ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kgov:shapeDigest ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[a-f0-9]{64}$" ] ;
+    sh:property [ sh:path kgov:provider ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kgov:providerVersion ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kgov:validatedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTimeStamp ] ;
+    sh:property [ sh:path kgov:executionStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "COMPLETE" "RESULT_LIMIT" "INPUT_LIMIT" "UNSUPPORTED" "INVALID_SHAPES" "TIMEOUT" "EXECUTION_FAILURE" ) ] ;
+    sh:property [ sh:path kgov:conformanceOutcome ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "CONFORMANT" "NON_CONFORMANT" "UNDETERMINED" ) ] ;
+    sh:property [ sh:path kgov:returnedFindings ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path kgov:totalFindings ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path kgov:reportEvidence ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kgov:EvidenceReference ] ;
+    sh:or ( [ sh:property [ sh:path kgov:executionStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "COMPLETE" "RESULT_LIMIT" ) ] ; sh:not [ sh:property [ sh:path kgov:conformanceOutcome ; sh:hasValue "UNDETERMINED" ] ] ]
+            [ sh:not [ sh:property [ sh:path kgov:executionStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "COMPLETE" "RESULT_LIMIT" ) ] ] ; sh:property [ sh:path kgov:conformanceOutcome ; sh:hasValue "UNDETERMINED" ] ] ) ;
+    sh:or ( [ sh:property [ sh:path kgov:totalFindings ; sh:maxCount 0 ] ] [ sh:not [ sh:property [ sh:path kgov:totalFindings ; sh:lessThan kgov:returnedFindings ] ] ] ) ;
+    sh:or ( [ sh:not [ sh:property [ sh:path kgov:conformanceOutcome ; sh:hasValue "UNDETERMINED" ] ] ] [ sh:property [ sh:path kgov:totalFindings ; sh:hasValue 0 ] ; sh:property [ sh:path kgov:reportEvidence ; sh:maxCount 0 ] ] ) ;
+    sh:or ( [ sh:not [ sh:property [ sh:path kgov:conformanceOutcome ; sh:hasValue "CONFORMANT" ] ] ] [ sh:property [ sh:path kgov:totalFindings ; sh:hasValue 0 ] ] ) ;
+    sh:or ( [ sh:not [ sh:property [ sh:path kgov:conformanceOutcome ; sh:hasValue "NON_CONFORMANT" ] ] ] [ sh:property [ sh:path kgov:totalFindings ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 1 ] ] ) ;
+    sh:or ( [ sh:not [ sh:property [ sh:path kgov:executionStatus ; sh:hasValue "COMPLETE" ] ] ] [ sh:not [ sh:property [ sh:path kgov:returnedFindings ; sh:lessThan kgov:totalFindings ] ] ] ) .

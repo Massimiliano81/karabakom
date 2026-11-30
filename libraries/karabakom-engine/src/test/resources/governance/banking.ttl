@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix ex: <urn:fixture:governance:> .
+@prefix g: <https://karabakom.org/karabakom/ontology/governance/> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix review: <urn:fixture:mapping:> .
+@prefix bank: <urn:fixture:capability:> .
+@prefix hist: <urn:fixture:data:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:servicingPolicy a g:GovernancePolicy .
+review:closingPolicy a k:ResourceVersion ; k:isVersionOf ex:servicingPolicy ; k:versionIdentifier "1" .
+ex:policy2 a k:ResourceVersion ; k:isVersionOf ex:servicingPolicy ; k:versionIdentifier "2" ;
+    k:supersedesVersion review:closingPolicy .
+
+ex:owner a g:ResponsibilityAssignment ; g:aboutResource bank:principal ;
+    g:actor ex:lending ; g:scope ex:closingLedger ; g:responsibilityRole ex:ownerRole .
+ex:steward a g:ResponsibilityAssignment ; g:aboutResource bank:principal ;
+    g:actor ex:dataOffice ; g:scope ex:closingLedger ; g:responsibilityRole ex:stewardRole .
+ex:competingOwner a g:ResponsibilityAssignment ; g:aboutResource bank:principal ;
+    g:actor ex:operations ; g:scope ex:closingLedger ; g:responsibilityRole ex:ownerRole .
+
+ex:oldDuty a g:ResponsibilityAssignment ; g:aboutRevision bank:historyOffering1 ;
+    g:actor ex:lending ; g:scope ex:closingLedger ; g:responsibilityRole ex:stewardRole ;
+    g:policyRevision review:closingPolicy ; g:validUntil "2026-11-25T00:00:00Z"^^xsd:dateTimeStamp .
+ex:newDuty a g:ResponsibilityAssignment ; g:aboutRevision bank:historyOffering2 ;
+    g:actor ex:dataOffice ; g:scope ex:closingLedger ; g:responsibilityRole ex:stewardRole ;
+    g:policyRevision ex:policy2 ; g:validFrom "2026-11-25T00:00:00Z"^^xsd:dateTimeStamp .
+
+ex:reviewAuthority a g:AuthorityAssertion ; g:aboutRevision review:principal1 ;
+    g:actor review:approvalReviewer ; g:issuer ex:committee ; g:scope ex:closingLedger ;
+    g:authorityRole ex:principalReviewer ; g:policyRevision review:closingPolicy ;
+    g:declaredAt "2026-10-27T15:00:00Z"^^xsd:dateTimeStamp ;
+    g:validFrom "2026-11-01T00:00:00Z"^^xsd:dateTimeStamp ;
+    g:validUntil "2026-11-22T00:00:00Z"^^xsd:dateTimeStamp ; g:evidence review:approvalRecord .
+ex:withdrawal a g:AuthorityWithdrawal ; g:withdrawsAuthority ex:reviewAuthority ;
+    g:issuer ex:committee ; g:declaredAt "2026-11-21T09:00:00Z"^^xsd:dateTimeStamp .
+review:approvalRecord a g:EvidenceReference ; g:issuer ex:audit ;
+    g:representation ex:workpaper1 ; g:sourceRevision review:principal1 ;
+    g:observedAt "2026-11-19T12:00:00Z"^^xsd:dateTimeStamp ; g:mediaType "text/plain" ;
+    g:sha256 "d34ba6fe93854179c2dd61e2b57bd64ecfab31095ca89932ebde04081eb15ba0" .
+
+ex:principalAccess a g:AccessRequirement ; g:aboutResource bank:principal ;
+    g:securityScheme ex:bankIdentity ; g:requiredPermission ex:readPrincipal ; g:policyRevision review:closingPolicy .
+ex:exposureAccess a g:AccessRequirement ; g:aboutResource bank:exposure ;
+    g:securityScheme ex:bankIdentity ; g:requiredPermission ex:readRisk ; g:policyRevision ex:policy2 .
+
+ex:archiveClass a g:ClassificationAssignment ; g:aboutRevision hist:archive1 ;
+    g:classificationScheme ex:bankScheme ; g:classification ex:restricted ; g:issuer ex:dataOffice ;
+    g:policyRevision review:closingPolicy .
+ex:liveClass a g:ClassificationAssignment ; g:aboutRevision hist:operations1 ;
+    g:classificationScheme ex:bankScheme ; g:classification ex:internal ; g:issuer ex:dataOffice ;
+    g:policyRevision ex:policy2 .
+ex:archiveUse a g:UsageConstraint ; g:aboutRevision hist:archive1 ;
+    g:purpose ex:closingReport ; g:consumerCategory ex:accounting ; g:policyRevision review:closingPolicy .
+ex:liveUse a g:UsageConstraint ; g:aboutRevision hist:operations1 ;
+    g:purpose ex:servicing ; g:organization ex:lending ; g:policyRevision ex:policy2 .
+
+ex:closingExtract a g:EvidenceReference ; g:issuer ex:archive ; g:representation ex:closingFile ;
+    g:sourceRevision hist:archive1 ; g:observedAt "2026-11-19T23:00:00Z"^^xsd:dateTimeStamp .
+ex:liveExtract a g:EvidenceReference ; g:issuer ex:operations ; g:representation ex:liveFile ;
+    g:sourceRevision hist:operations1 ; g:observedAt "2026-11-20T11:59:00Z"^^xsd:dateTimeStamp .
+ex:archiveAge a g:FreshnessRequirement ; g:aboutRevision hist:archive1 ;
+    g:evidence ex:closingExtract ; g:maximumAgeSeconds 86400 .
+ex:liveAge a g:FreshnessRequirement ; g:aboutRevision hist:operations1 ;
+    g:evidence ex:liveExtract ; g:maximumAgeSeconds 120 ; g:assessedAt "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp .
+
+ex:reportRecord a g:EvidenceReference ; g:issuer ex:testProvider ; g:representation ex:report1 ;
+    g:observedAt "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp .
+
+ex:conforms a g:ValidationObservation ; g:aboutRevision bank:historyOffering1 ;
+    g:dataCapture ex:conformsSnapshot ; g:shapeCapture ex:shapeBundle ; g:shapeSource "synthetic/closing-shapes.ttl" ;
+    g:provider "Apache Jena SHACL" ; g:providerVersion "5.5.0" ;
+    g:validatedAt "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp ;
+    g:executionStatus "COMPLETE" ; g:conformanceOutcome "CONFORMANT" ; g:returnedFindings 0 ; g:totalFindings 0 .
+
+ex:violations a g:ValidationObservation ; g:aboutRevision bank:historyOffering1 ;
+    g:dataCapture ex:violationsSnapshot ; g:shapeCapture ex:shapeBundle ; g:shapeSource "synthetic/closing-shapes.ttl" ;
+    g:provider "Apache Jena SHACL" ; g:providerVersion "5.5.0" ;
+    g:validatedAt "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp ;
+    g:executionStatus "COMPLETE" ; g:conformanceOutcome "NON_CONFORMANT" ; g:returnedFindings 2 ; g:totalFindings 2 .
+
+ex:truncated a g:ValidationObservation ; g:aboutRevision bank:historyOffering1 ;
+    g:dataCapture ex:truncatedSnapshot ; g:shapeCapture ex:shapeBundle ; g:shapeSource "synthetic/closing-shapes.ttl" ;
+    g:provider "Apache Jena SHACL" ; g:providerVersion "5.5.0" ;
+    g:validatedAt "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp ;
+    g:executionStatus "RESULT_LIMIT" ; g:conformanceOutcome "NON_CONFORMANT" ; g:returnedFindings 1 ; g:totalFindings 3 .
+
+ex:unknown a g:ValidationObservation ; g:aboutRevision bank:historyOffering1 ;
+    g:dataCapture ex:unknownSnapshot ; g:shapeCapture ex:shapeBundle ; g:shapeSource "synthetic/closing-shapes.ttl" ;
+    g:provider "Apache Jena SHACL" ; g:providerVersion "5.5.0" ;
+    g:validatedAt "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp ;
+    g:executionStatus "UNSUPPORTED" ; g:conformanceOutcome "UNDETERMINED" ; g:returnedFindings 0 ; g:totalFindings 0 .
+
+ex:conforms g:reportEvidence ex:reportRecord .

@@ -42,9 +42,10 @@ class OntologyResolverIntegrationTest {
             assertTrue(model.contains(ontology, RDF.type, OWL.Ontology));
             assertTrue(model.contains(ontology, OWL2.versionIRI, model.createResource(version.requestedIri())));
             var imports = model.listObjectsOfProperty(ontology, OWL.imports).toList();
-            assertEquals(8, imports.size());
+            assertEquals(9, imports.size());
             assertTrue(imports.remove(model.createResource("https://karabakom.org/karabakom/ontology/interface/0.1.0-SNAPSHOT/")));
             assertTrue(imports.remove(model.createResource("https://karabakom.org/karabakom/ontology/mapping/0.1.0-SNAPSHOT/")));
+            assertTrue(imports.remove(model.createResource("https://karabakom.org/karabakom/ontology/governance/0.1.0-SNAPSHOT/")));
             assertTrue(imports.remove(model.createResource("https://karabakom.org/karabakom/ontology/data/0.1.0-SNAPSHOT/")));
             assertTrue(imports.remove(model.createResource("https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/")));
             assertTrue(imports.remove(model.createResource("https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/")));

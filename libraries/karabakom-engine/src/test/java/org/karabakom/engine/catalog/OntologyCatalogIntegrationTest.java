@@ -26,8 +26,8 @@ class OntologyCatalogIntegrationTest {
     @Test
     void applicationCatalogMatchesRootAndItsVersion() {
         var catalog = new OntologyCatalogLoader().load("catalog/catalog-v001.xml");
-        assertEquals(402, catalog.entries().size());
-        assertEquals(402, catalog.declarations().size());
+        assertEquals(404, catalog.entries().size());
+        assertEquals(404, catalog.declarations().size());
         assertEquals(6, catalog.sourceCatalogs().size());
         var rootEntry = catalog.find(ROOT).orElseThrow();
         var versionEntry = catalog.find(ROOT + "0.1.0-SNAPSHOT/").orElseThrow();
@@ -42,9 +42,10 @@ class OntologyCatalogIntegrationTest {
             assertTrue(model.contains(root, OWL2.versionIRI, model.createResource(versionEntry.iri())));
             assertTrue(model.contains(root, OWL.versionInfo, "0.1.0-SNAPSHOT"));
             var imported = model.listObjectsOfProperty(root, OWL.imports).toList();
-            assertEquals(8, imported.size());
+            assertEquals(9, imported.size());
             assertTrue(imported.remove(model.createResource("https://karabakom.org/karabakom/ontology/interface/0.1.0-SNAPSHOT/")));
             assertTrue(imported.remove(model.createResource("https://karabakom.org/karabakom/ontology/mapping/0.1.0-SNAPSHOT/")));
+            assertTrue(imported.remove(model.createResource("https://karabakom.org/karabakom/ontology/governance/0.1.0-SNAPSHOT/")));
             assertTrue(imported.remove(model.createResource("https://karabakom.org/karabakom/ontology/data/0.1.0-SNAPSHOT/")));
             assertTrue(imported.remove(model.createResource("https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/")));
             assertTrue(imported.remove(model.createResource("https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/")));

@@ -78,6 +78,17 @@
       "enabled": true
     },
     {
+      "id": "karabakom-governance",
+      "name": "Karabakom Governance",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/metamodel/karabakom-governance.ttl",
+      "catalogPath": "catalog/catalog-v001.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-governance",
+      "enabled": true
+    },
+    {
       "id": "bian-vocabulary",
       "additionalGraphs": [
         {"graphIri": "urn:bian:available-1:assertions", "role": "ASSERTIONS", "resourcePath": "external/bian/data/assertions.ttl"},

@@ -1,0 +1,10 @@
+PREFIX g: <https://karabakom.org/karabakom/ontology/governance/>
+SELECT ?subject ?policy ?scheme ?permission ?classification ?purpose ?organization WHERE {
+  { ?record g:aboutResource ?subject ; g:policyRevision ?policy ;
+            g:securityScheme ?scheme ; g:requiredPermission ?permission }
+  UNION
+  { ?record g:aboutRevision ?subject ; g:policyRevision ?policy ;
+            g:classificationScheme ?scheme ; g:classification ?classification .
+    OPTIONAL { ?usage g:aboutRevision ?subject ; g:policyRevision ?policy ; g:purpose ?purpose .
+               OPTIONAL { ?usage g:organization ?organization } } }
+}

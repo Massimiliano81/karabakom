@@ -1,0 +1,7 @@
+PREFIX g: <https://karabakom.org/karabakom/ontology/governance/>
+PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+SELECT ?priorDuty ?priorSubject ?priorPolicy ?nextDuty ?nextSubject ?nextPolicy WHERE {
+  ?priorDuty a g:ResponsibilityAssignment ; g:aboutRevision ?priorSubject ; g:policyRevision ?priorPolicy .
+  ?nextDuty a g:ResponsibilityAssignment ; g:aboutRevision ?nextSubject ; g:policyRevision ?nextPolicy .
+  ?nextSubject k:supersedesVersion ?priorSubject . ?nextPolicy k:supersedesVersion ?priorPolicy .
+}
