@@ -1,6 +1,6 @@
 # ADR 0005. Scoped reasoning for Semantic Discovery
 
-**Status — Implemented for the Steps 8.2 and 8.3 scope authorized by the project owner.** Broader inference management and future API decisions remain proposed.
+**Status — Implemented for the Steps 8.2 through 8.4 scope authorized by the project owner.** Broader inference management and future API decisions remain proposed.
 
 ## Operational decision
 
@@ -22,4 +22,8 @@ Partial coverage and timeouts remain visible. The design avoids closed-world neg
 
 ## Bounded exploration decision
 
-Reuse the prepared session for named hierarchy, equivalence and individual type requests. Admit each through the same monitor as ground entailment. Check origin against the exact oriented assertion. Use a scope-owned inventory of class names, deterministic IRI ordering and independent candidate, comparison and time allowances. Directness describes the observed hierarchy under OWL Micro. Work exhaustion discards provisional answers. The packaged Italy workload motivated explicit local-premise type coverage alongside exhaustive class probing. ConceptExplorer integration requires separate review. [Implemented contract and evidence](../reasoning-exploration.md)
+Reuse the prepared session for named hierarchy, equivalence and individual type requests. Admit each through the same monitor as ground entailment. Check origin against the exact oriented assertion. Use a scope-owned inventory of class names, deterministic IRI ordering and independent candidate, comparison and time allowances. Directness describes the observed hierarchy under OWL Micro. Work exhaustion discards provisional answers. The packaged Italy workload motivated explicit local-premise type coverage alongside exhaustive class probing. Step 8.4 supplies the explicitly scoped integration. [Implemented contract and evidence](../reasoning-exploration.md)
+
+## Step 8.4 reasoning integration
+
+Use explicit composition for combined evidence. A caller supplies the session. Combined observations retain native source statuses and scope identity, and separate positive rule consequences from observed asserted paths. [Integration contract and acceptance](../reasoning-integration.md)

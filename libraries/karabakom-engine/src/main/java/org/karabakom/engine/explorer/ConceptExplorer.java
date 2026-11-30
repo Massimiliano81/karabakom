@@ -77,8 +77,11 @@ public final class ConceptExplorer {
      * Unknown IRIs return Optional.empty; query failures are never converted to absence.
      */
     public Optional<ConceptDescriptor> findConcept(String resourceIri, ExplorerOptions options) {
+        return findConcept(resourceIri, new Operation(options));
+    }
+
+    Optional<ConceptDescriptor> findConcept(String resourceIri, Operation op) {
         String term = iri(resourceIri);
-        var op = new Operation(options);
         var known = op.select("SELECT ?s { VALUES ?s { " + term + " } FILTER EXISTS { { ?s ?p ?o } UNION { ?x ?s ?o } UNION { ?x ?p ?s } } }");
         return known.isEmpty() ? Optional.empty() : Optional.of(describe(op, List.of(resourceIri)).getFirst());
     }
@@ -424,7 +427,7 @@ public final class ConceptExplorer {
     }
 
     /** Internal BFS result retains only named identifiers and minimum distances, never RDF models. */
-    private record Traversal(Map<String, Integer> depths, boolean complete) { }
+    record Traversal(Map<String, Integer> depths, boolean complete) { }
 
     /**
      * Visits a sorted frontier in bounded VALUES batches. One extra frontier probe
@@ -432,6 +435,14 @@ public final class ConceptExplorer {
      * is made about SPARQL property paths. The origin stays in visited for cycles.
      */
     private Traversal traverse(Operation op, String root, boolean inverse, HierarchyOptions options) {
+        return traverse(op, root, inverse, options, null, SUBCLASS, null);
+    }
+
+    boolean collectParents(Operation op, String root, boolean inverse, HierarchyOptions options, Map<String,String> parents) {
+        return traverse(op, root, inverse, options, parents, SUBCLASS, null).complete();
+    }
+
+    Traversal traverse(Operation op, String root, boolean inverse, HierarchyOptions options, Map<String,String> parents, String predicate, String target) {
         iri(root);
         Objects.requireNonNull(options);
         var depths = new LinkedHashMap<String, Integer>();
@@ -443,8 +454,13 @@ public final class ConceptExplorer {
             for (int start = 0; start < frontier.size(); start += BATCH) {
                 op.check();
                 var batch = frontier.subList(start, Math.min(start + BATCH, frontier.size()));
-                String edge = inverse ? "?v " + iri(SUBCLASS) + " ?from" : "?from " + iri(SUBCLASS) + " ?v";
-                var rows = op.select("SELECT DISTINCT ?v { VALUES ?from { " + iris(batch) + " } " + edge + " FILTER(isIRI(?v)) } ORDER BY STR(?v)");
+                String edge = inverse ? "?v " + iri(predicate) + " ?from" : "?from " + iri(predicate) + " ?v";
+                // Only witness requests need the actual predecessor. Sorting predecessors
+                // resolves equal-length alternatives consistently across and within batches.
+                String projection = parents == null ? "?v" : "?from ?v";
+                String order = parents == null ? "STR(?v)" : "STR(?from) STR(?v)";
+                var rows = op.select("SELECT DISTINCT " + projection + " { VALUES ?from { " + iris(batch) + " } "
+                        + edge + " FILTER(isIRI(?v)) } ORDER BY " + order);
                 for (var row : rows) {
                     String value = row.get("v").getURI();
                     if (visited.contains(value)) { continue; }
@@ -454,6 +470,8 @@ public final class ConceptExplorer {
                     }
                     visited.add(value);
                     depths.put(value, depth);
+                    if (parents != null) parents.put(value, row.get("from").getURI());
+                    if (value.equals(target)) return new Traversal(Map.copyOf(depths), true);
                     next.add(value);
                 }
             }
@@ -506,12 +524,14 @@ public final class ConceptExplorer {
     }
 
     /** Operation-local budget; never shared across concurrent callers or stored in returned values. */
-    private final class Operation {
+    final class Operation {
         private final ExplorerOptions options;
         private final long started = clock.getAsLong();
         private int queries;
         private int rows;
         Operation(ExplorerOptions options) { this.options = Objects.requireNonNull(options); }
+        int queryCount() { return queries; }
+        int rowCount() { return rows; }
         /** Includes query parsing, lock waits, result consumption and local processing in the overall deadline. */
         long check() {
             long remaining = options.queryOptions().timeout().toNanos() - (clock.getAsLong() - started);

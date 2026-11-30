@@ -1,6 +1,6 @@
 # Scoped discovery reasoning
 
-**Steps 8.2 and 8.3 implemented.** The ground-claim API and snapshot/session lifecycle are specified in the [implementation record](../reasoning-engine.md). The session implements bounded named-class and type enumeration. Higher-level matcher, explanation and inferred query designs remain proposals. A request to prove that an API implements an architectural operation requires an axiom or assertion linking those resources.
+**Steps 8.2 through 8.4 implemented.** The ground-claim API and snapshot/session lifecycle are specified in the [implementation record](../reasoning-engine.md). The session implements bounded named-class and type enumeration. Higher-level matcher, explanation and inferred query designs remain proposals. A request to prove that an API implements an architectural operation requires an axiom or assertion linking those resources.
 
 ```mermaid
 flowchart LR
@@ -61,5 +61,9 @@ Prefer on-demand entailment over a scope-specific virtual view. Preserve asserte
 ## Review and implementation sequence
 
 1. **8.2** Implemented scoped detached inputs, ownership and ground entailment with production regression tests. Sessions use a synchronous open and observational deadlines. The parent close flag prevents new admission. An admitted operation can finish without delaying parent close.
-2. **8.3** Implemented bounded hierarchy, equivalence and type enumeration on the serialized session. Candidate collection uses the scoped class inventory and existing inference view. Directness uses the observed subsumption relation. Explorer integration remains proposed. [Algorithm, ownership and workload measurements](../reasoning-exploration.md)
-3. **8.4** Integrate directional compatibility and explanation evidence. Review disjointness policy, representative API contracts and whether any advanced consistency workflow has enough benefit to fund separate qualification.
+2. **8.3** Implemented bounded hierarchy, equivalence and type enumeration on the serialized session. Candidate collection uses the scoped class inventory and existing inference view. Directness uses the observed subsumption relation. The explicit integration is documented below. [Algorithm, ownership and workload measurements](../reasoning-exploration.md)
+3. **8.4** Implemented explicit evidence integration for oriented claims, asserted hierarchy witnesses and scoped metadata. Matching decisions and proof generation remain future work.
+
+## Step 8.4 reasoning integration
+
+The integration binds a session to an asserted explorer only after validating snapshot identity and effective graph descriptors. A single optional traversal retains the predecessor edges needed for shortest-path witnesses. [Integration contract and acceptance](../reasoning-integration.md)

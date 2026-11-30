@@ -77,10 +77,6 @@ sequenceDiagram
 
 The same selection and admission rules govern ground and enumeration requests. No parent transaction runs during enumeration. Parent close prevents later admission, and session close serializes with admitted work. Scope does not expand through imports or referenced classes. Each session owns its class inventory and drops it on disposal. Neither models nor iterators escape.
 
-## Proposed Step 8.4 review
-
-Review result interpretation with discovery clients before adding an explicit ConceptExplorer integration. Keep exact asserted edges, asserted multi-edge paths with depth, and established logical consequences as distinct evidence kinds. Require an explicit reasoning session and scope for logical navigation, propagate incomplete statuses, and qualify direction, origin and context in consumer tests. Decide separately whether any compatibility scoring or explanations have sufficient evidence. Existing asserted exploration remains available through its existing APIs.
-
 ## Packaged graph qualification and measurements
 
 Final JDK 27 clean reactor run on Windows 11, 24 visible CPUs. The guarded integration test built the default graph once, retained its asserted comparison sets, and reused one prepared model per session. First and warm figures below are elapsed milliseconds. First means first call for that probe in the session. Only PersonSuper was the first enumeration after preparation. Each warm figure is the median of five repeats after the ground cross-check. The direct comparison-limit probe ran once per scope.
@@ -128,3 +124,7 @@ The root command `mvn -pl libraries/karabakom-engine -am clean test` succeeded i
 | Documentation | docs/reasoning-exploration.md | docs/reasoning-engine.md, docs/design/reasoning-engine-design.md, docs/adr/0005-scoped-discovery-reasoning.md |
 
 The working tree already contained the Step 8.2 implementation and graph changes before this increment. No production POM, ontology data, distribution edition or checksum index changed in Step 8.3.
+
+## Step 8.4 reasoning integration
+
+ReasoningAwareExplorer consumes one bounded inventory and preserves its exact origin, status, coverage, context and ordering while attaching scoped evidence. [Integration contract and acceptance](reasoning-integration.md)

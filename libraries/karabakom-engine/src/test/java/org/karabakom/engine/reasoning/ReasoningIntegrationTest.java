@@ -13,6 +13,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.jena.graph.*;
 import org.apache.jena.vocabulary.*;
 import org.junit.jupiter.api.Test;
+import org.karabakom.engine.explorer.*;
+import static org.karabakom.engine.explorer.SemanticEvidence.Kind.*;
+import static org.karabakom.engine.reasoning.EnumerationResult.Operation.*;
 import org.karabakom.engine.catalog.OntologyCatalogLoader;
 import org.karabakom.engine.graph.*;
 import org.karabakom.engine.ontology.*;
@@ -90,7 +93,11 @@ class ReasoningIntegrationTest {
                         try (var session = engine.open(graph,scope,ReasoningOptions.defaults())) {
                             long opened = System.nanoTime()-open;
                             assertEquals(semantic ? 155680 : 155134, session.assertedTriples());
-                            if (pass == 1) explorePackaged(session, domains, semantic);
+                            if (pass == 1) {
+                                if (!semantic) qualifyMatcher(graph, session);
+                                integrated(graph, session, domains, semantic);
+                                explorePackaged(session, domains, semantic);
+                            }
                             long cold = timedPerson(session);
                             long[] warm = new long[9];
                             for (int i=0;i<warm.length;i++) warm[i] = timedPerson(session);
@@ -145,6 +152,58 @@ class ReasoningIntegrationTest {
         assertEquals(semantic ? INFERRED : NONE, result.origin());
     }
 
+    private static void qualifyMatcher(KnowledgeGraph graph, ReasoningSession session) {
+        var matcher = new SemanticMatcher(graph);
+        var options = ExplorerOptions.defaults().withScope(session.context().scope());
+        String person = PERSON.getSubject().getURI();
+        String party = C+"PartiesAndSituations/Party", agent = PERSON.getObject().getURI();
+        var classes = SemanticMatchRequest.Kind.CLASS;
+        var properties = SemanticMatchRequest.Kind.OBJECT_PROPERTY;
+        var asserted = SemanticMatchRequest.Strategy.ASSERTED_ONLY;
+        var demand = SemanticMatchRequest.Strategy.REASONING_ON_DEMAND;
+        var always = SemanticMatchRequest.Strategy.REASONING_ALWAYS;
+        var positive = SemanticMatchResult.Relation.OFFERED_SUBSUMED_BY_REQUIRED;
+        var equivalent = SemanticMatchResult.Relation.EQUIVALENT;
+        var directional = SemanticMatchRequest.Objective.DIRECTIONAL;
+        var both = SemanticMatchRequest.Objective.BOTH;
+        record Probe(String name, String a, String b, SemanticMatchRequest.Kind kind, SemanticMatchRequest.Strategy strategy,
+                int depth, SemanticMatchRequest.Objective objective, SemanticMatchResult.Relation expected) {}
+        for (var p : List.of(
+                new Probe("identity",person,person,classes,demand,0,both,SemanticMatchResult.Relation.EXACT_IDENTITY),
+                new Probe("direct",person,party,classes,asserted,8,directional,positive),
+                new Probe("directDemand",person,party,classes,demand,8,directional,positive),
+                new Probe("directAlways",person,party,classes,always,8,directional,positive),
+                new Probe("path",person,agent,classes,asserted,8,directional,positive),
+                new Probe("pathDemand",person,agent,classes,demand,8,directional,positive),
+                new Probe("ground",person,agent,classes,demand,0,directional,positive),
+                new Probe("loan",F+"LOAN/LoansGeneral/Loans/Loan",F+"FBC/DebtAndEquities/Debt/CreditAgreement",classes,demand,0,both,positive),
+                new Probe("instrument",F+"FBC/FinancialInstruments/FinancialInstruments/FinancialInstrument",F+"FND/Agreements/Agreements/Agreement",classes,demand,0,both,positive),
+                new Probe("authorization",C+"BusinessAuthorizations/Authorization",F+"BE/OwnershipAndControl/Executives/Authorization",classes,demand,0,both,equivalent),
+                new Probe("evaluates",F+"FND/Relations/Relations/evaluates",C+"ContextualDesignators/appliesTo",properties,demand,0,both,positive),
+                new Probe("designation",F+"FND/Relations/Relations/hasDesignation",C+"RolesAndCompositions/hasRole",properties,demand,0,both,equivalent),
+                new Probe("http",B+"HTTPOperation",B+"APIOperation",classes,demand,0,both,positive),
+                new Probe("technical",B+"HTTPOperation",B+"TechnicalElement",classes,demand,0,both,positive),
+                new Probe("domain",B+"ServiceDomain",B+"ArchitecturalElement",classes,demand,0,both,positive),
+                new Probe("describes",B+"describesDomain",B+"describesElement",properties,demand,0,both,positive),
+                new Probe("cross",person,B+"ServiceDomain",classes,demand,0,both,SemanticMatchResult.Relation.UNKNOWN))) {
+            var request = new SemanticMatchRequest(iri(p.a()),iri(p.b()),p.kind(),p.objective(),
+                    new SemanticMatchRequest.Options(p.strategy(),options,p.depth(),3));
+            long[] times = new long[5];
+            var first = matcher.match(request,session);
+            assertEquals(SemanticMatchResult.Completion.COMPLETE,first.completion(),first::toString);
+            assertTrue(first.relationships().contains(p.expected()),first::toString);
+            for (int i=0; i<times.length; i++) {
+                var warm = matcher.match(request,session);
+                assertEquals(first.relationships(),warm.relationships());
+                assertEquals(first.completion(),warm.completion());
+                times[i] = warm.duration().toNanos();
+            }
+            Arrays.sort(times);
+            System.out.printf("MATCH %s firstNs=%d medianNs=%d queries=%d rows=%d calls=%d completion=%s forward=%s reverse=%s heap=%d%n",
+                    p.name(),first.duration().toNanos(),times[2],first.assertedQueries(),first.assertedRows(),first.checks().size(),
+                    first.completion(),first.forward(),first.reverse(),heap());
+        }
+    }
     private static void realClaims(ReasoningSession session) {
         String agreement = F+"FND/Agreements/Agreements/Agreement";
         String instruments = F+"FBC/FinancialInstruments/FinancialInstruments/";
@@ -240,6 +299,73 @@ class ReasoningIntegrationTest {
         System.out.printf("EXPLORE %s %s %s count=%d candidates=%d comparisons=%d firstNs=%d medianNs=%d%n",
                 session.context().scope().kind(), label, first.status(), first.entities().size(), first.examinedCandidates(),
                 first.comparisons(), first.duration().toNanos(), warm[2]);
+    }
+
+
+    private static void integrated(KnowledgeGraph graph, ReasoningSession session, List<Node> domains, boolean semantic) {
+        var explorer = new ReasoningAwareExplorer(graph, session);
+        var policy = SemanticExplorationOptions.defaults();
+        var agent = PERSON.getObject();
+        var person = PERSON.getSubject();
+        var observed = evidenceProbe(explorer, SUPER_CLASSES, person, policy);
+        var party = iri(C+"PartiesAndSituations/Party");
+        assertTrue(observed.evidence().stream().anyMatch(e -> e.claim().getObject().equals(party) && e.kinds().contains(ASSERTED_EDGE)));
+        assertTrue(observed.evidence().stream().anyMatch(e -> e.claim().getObject().equals(agent) && e.kinds().contains(ASSERTED_PATH)));
+        var loan = evidenceProbe(explorer, SUPER_CLASSES, iri(F+"LOAN/LoansGeneral/Loans/Loan"), policy);
+        assertTrue(loan.evidence().stream().anyMatch(e -> e.claim().getObject().hasURI(F+"FBC/DebtAndEquities/Debt/CreditAgreement")));
+        evidenceProbe(explorer, SUB_CLASSES, iri(F+"FBC/FinancialInstruments/FinancialInstruments/FinancialInstrument"), policy);
+        evidenceProbe(explorer, EQUIVALENT_CLASSES, iri(C+"BusinessAuthorizations/Authorization"), policy);
+        evidenceProbe(explorer, TYPES, iri(LCC+"ISO3166-1-CountryCodes/Italy"), policy);
+        evidenceProbe(explorer, SUPER_CLASSES, iri(B+"ServiceDomain"), policy);
+        evidenceProbe(explorer, SUPER_CLASSES, iri(B+"HTTPOperation"), policy);
+        evidenceProbe(explorer, SUB_CLASSES, iri(B+"ArchitecturalElement"), policy);
+        for (var domain : domains) {
+            var r = explorer.explore(TYPES, domain, policy);
+            if (semantic) {
+                assertTrue(r.complete());
+                assertTrue(r.evidence().stream().anyMatch(e -> e.claim().getObject().hasURI(B+"ServiceDomain") && e.kinds().contains(ASSERTED_EDGE)));
+                assertTrue(r.evidence().stream().anyMatch(e -> e.claim().getObject().hasURI(B+"ArchitecturalElement") && e.kinds().equals(Set.of(LOGICAL_ENTAILMENT))));
+            } else {
+                assertEquals(EnumerationResult.Status.UNKNOWN_RESOURCE, r.enumeration().status());
+                assertTrue(r.evidence().isEmpty());
+            }
+        }
+    }
+
+    private static SemanticExplorationResult evidenceProbe(ReasoningAwareExplorer explorer, EnumerationResult.Operation operation,
+            Node resource, SemanticExplorationOptions policy) {
+        var withMetadata = new SemanticExplorationOptions(policy.enumeration(), policy.maxQueries(), policy.maxRows(), policy.pathDepth(), true);
+        var first = explorer.explore(operation, resource, withMetadata);
+        assertTrue(first.enumeration().status() == EnumerationResult.Status.COMPLETE || first.enumeration().status() == EnumerationResult.Status.RESULT_LIMIT);
+        assertFalse(first.evidence().isEmpty());
+        assertTrue(first.descriptor().isPresent());
+        long[] warm = new long[3];
+        for (int i=0; i<warm.length; i++) {
+            var next = explorer.explore(operation, resource, withMetadata);
+            assertEquals(first.evidence(), next.evidence());
+            warm[i] = next.duration().toNanos();
+        }
+        Arrays.sort(warm);
+        long ground = 0;
+        for (var entry : first.evidence()) {
+            long start = System.nanoTime();
+            var check = explorer.check(entry.claim());
+            ground += System.nanoTime()-start;
+            assertEquals(entry.origin(), check.entailment().origin());
+            for (var edge : entry.path()) assertEquals(ASSERTED, explorer.check(edge).entailment().origin());
+        }
+        String name = resource.getURI().substring(resource.getURI().lastIndexOf('/')+1);
+        if (first.enumeration().context().scope().equals(QueryScope.semanticUnion()) && first.evidence().size() < 12)
+            first.evidence().forEach(e -> System.out.printf("WITNESS %s %s %s %s%n",name,e.claim().getObject(),e.kinds(),e.path()));
+        System.out.printf("INTEGRATED %s %s %s %s count=%d edges=%d paths=%d queries=%d rows=%d candidates=%d comparisons=%d first=%d warm=%d enum=%d asserted=%d combine=%d groundSum=%d heap=%d%n",
+                first.enumeration().context().scope().kind(), name, first.enumeration().status(), first.paths().status(),
+                first.evidence().size(), first.evidence().stream().filter(e -> e.kinds().contains(ASSERTED_EDGE)).count(),
+                first.evidence().stream().filter(e -> e.kinds().contains(ASSERTED_PATH)).count(), first.queries(),first.rows(),
+                first.enumeration().examinedCandidates(), first.enumeration().comparisons(), first.duration().toNanos(),warm[1],
+                first.enumeration().duration().toNanos(),first.assertedDuration().toNanos(),first.combinationDuration().toNanos(),ground,heap());
+        System.out.printf("PHASE %s %s traversal=%d witness=%d%n", first.enumeration().context().scope().kind(),
+                name, first.traversalDuration().toNanos(), first.witnessDuration().toNanos());
+        return first;
     }
 
     private static long heap() { return ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed(); }

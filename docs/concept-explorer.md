@@ -458,3 +458,7 @@ counts are not presented as profiler measurements.
   exact per-document triple origins. Scope remains a visibility mechanism, not
   an authentication/multi-tenancy implementation.
 - No Reasoning Engine or other Step 8 functionality is implemented.
+
+## Step 8.4 reasoning integration
+
+The optional facade reuses the asserted explorer for a scoped root descriptor and one batched shortest-path search. Ordinary navigation retains its original query projection and asserted semantics. [Integration contract and acceptance](reasoning-integration.md)

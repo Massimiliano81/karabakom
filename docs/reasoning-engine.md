@@ -131,4 +131,8 @@ The JDK 27 reactor completed in 1 min 18 s. All 340 existing tests and 12 new te
 
 ## Bounded exploration
 
-Use `getSuperClasses`, `getSubClasses`, `getEquivalentClasses` and `getTypes` on the open session. Each accepts a named Node and EnumerationOptions. The capability matrix separately qualifies these four forms, observed direct hierarchy and observed direct types. Named type discovery supports an exhaustive scoped class inventory and an explicitly selected local-premise inventory. Review the measured difference before choosing coverage for a large graph. [Contracts, examples, benchmarks and Step 8.4 proposal](reasoning-exploration.md)
+Use `getSuperClasses`, `getSubClasses`, `getEquivalentClasses` and `getTypes` on the open session. Each accepts a named Node and EnumerationOptions. The capability matrix separately qualifies these four forms, observed direct hierarchy and observed direct types. Named type discovery supports an exhaustive scoped class inventory and an explicitly selected local-premise inventory. Review the measured difference before choosing coverage for a large graph. [Contracts, examples and benchmarks](reasoning-exploration.md)
+
+## Step 8.4 reasoning integration
+
+Bind a caller-owned graph and prepared session to ReasoningAwareExplorer to obtain exact edge, asserted path and logical support for oriented claims. [Integration contract and acceptance](reasoning-integration.md)

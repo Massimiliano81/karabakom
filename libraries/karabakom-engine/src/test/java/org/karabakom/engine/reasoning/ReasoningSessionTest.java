@@ -20,6 +20,12 @@ import org.apache.jena.rdf.model.InfModel;
 import org.apache.jena.rdf.model.ModelFactory;
 import org.apache.jena.vocabulary.*;
 import org.junit.jupiter.api.Test;
+import org.karabakom.engine.explorer.SemanticMatchRequest;
+import org.karabakom.engine.explorer.SemanticMatchResult;
+import org.karabakom.engine.explorer.SemanticMatcher;
+import org.karabakom.engine.explorer.ReasoningAwareExplorer;
+import org.karabakom.engine.explorer.SemanticExplorationOptions;
+import org.karabakom.engine.explorer.SemanticExplorationResult;
 import org.karabakom.engine.graph.ReasoningTestGraph;
 import org.karabakom.engine.query.QueryScope;
 
@@ -188,6 +194,23 @@ class ReasoningSessionTest {
         }
     }
 
+    @Test void matcherKeepsAssertedEdgeWhenReverseProviderFails() {
+        var limits = org.karabakom.engine.explorer.ExplorerOptions.defaults();
+        try (var graph = ReasoningTestGraph.create(); var normal = engine.open(graph,limits.scope(),options)) {
+            var base = ModelFactory.createModelSameTerm();
+            var broken = intercept(() -> { throw new IllegalStateException("fixture failure"); });
+            try (var session = new ReasoningSession(graph,base,broken,normal.context(),Duration.ZERO,Duration.ZERO,java.util.Set.of())) {
+                var request = new SemanticMatchRequest(term("A"),term("B"),SemanticMatchRequest.Kind.CLASS,
+                        SemanticMatchRequest.Objective.BOTH,new SemanticMatchRequest.Options(
+                                SemanticMatchRequest.Strategy.REASONING_ON_DEMAND,limits,0,3));
+                var result = new SemanticMatcher(graph).match(request,session);
+                assertEquals(SemanticMatchResult.Completion.EXECUTION_FAILURE,result.completion());
+                assertEquals(SemanticMatchResult.Assessment.ESTABLISHED,result.forward());
+                assertEquals(SemanticMatchResult.Assessment.INCOMPLETE,result.reverse());
+                assertEquals(EXECUTION_FAILURE,result.checks().getFirst().status());
+            }
+        }
+    }
     @Test void providerFailureDisposesAndPoisonsSession() {
         try (var graph = ReasoningTestGraph.create(); var normal = engine.open(graph,QueryScope.semanticUnion(),options)) {
             var base = ModelFactory.createModelSameTerm();
@@ -287,6 +310,54 @@ class ReasoningSessionTest {
                 } finally { resume.countDown(); }
                 assertEquals(List.of(new EnumerationResult.Entry(term("A"), ASSERTED)), op.get(5, TimeUnit.SECONDS).entities());
                 assertThrows(IllegalStateException.class, () -> session.getTypes(term("x"), EnumerationOptions.defaults()));
+            }
+        }
+    }
+
+    @Test void combinedFailureRetainsProviderStatusAndIndependentAssertedMetadata() {
+        try (var graph = ReasoningTestGraph.create(); var normal = engine.open(graph, QueryScope.semanticUnion(), options)) {
+            var base = ModelFactory.createModelSameTerm();
+            base.getGraph().add(claim("x", RDF.type.asNode(), "A"));
+            var broken = intercept(() -> { throw new IllegalStateException("fixture failure"); });
+            try (var session = new ReasoningSession(graph, base, broken, normal.context(), Duration.ZERO, Duration.ZERO, java.util.Set.of(term("A")))) {
+                var explorer = new ReasoningAwareExplorer(graph, session);
+                var policy = new SemanticExplorationOptions(EnumerationOptions.defaults(), 32, 128, 4, true);
+                var result = explorer.explore(EnumerationResult.Operation.TYPES, term("x"), policy);
+                assertEquals(EnumerationResult.Status.EXECUTION_FAILURE, result.enumeration().status());
+                assertTrue(result.descriptor().isPresent());
+                assertTrue(result.evidence().isEmpty());
+                assertFalse(result.complete());
+                assertEquals(ReasoningSession.State.FAILED, session.state());
+            }
+        }
+    }
+
+    @Test void combinedRequestPreservesAdmittedInventoryWhenParentClosesBeforeAssertedRead() throws Exception {
+        var entered = new CountDownLatch(1);
+        var resume = new CountDownLatch(1);
+        try (var graph = ReasoningTestGraph.create(); var normal = engine.open(graph, QueryScope.semanticUnion(), options);
+                var pool = Executors.newSingleThreadExecutor()) {
+            var base = ModelFactory.createModelSameTerm();
+            base.getGraph().add(claim("x", RDF.type.asNode(), "A"));
+            var blocked = intercept(() -> {
+                entered.countDown();
+                try { assertTrue(resume.await(5,TimeUnit.SECONDS)); }
+                catch (InterruptedException e) { throw new AssertionError(e); }
+                return base.getGraph();
+            });
+            try (var session = new ReasoningSession(graph, base, blocked, normal.context(), Duration.ZERO, Duration.ZERO, java.util.Set.of(term("A")))) {
+                var explorer = new ReasoningAwareExplorer(graph, session);
+                var policy = new SemanticExplorationOptions(EnumerationOptions.defaults(), 32, 128, 4, true);
+                var task = pool.submit(() -> explorer.explore(EnumerationResult.Operation.TYPES, term("x"), policy));
+                try {
+                    assertTrue(entered.await(5,TimeUnit.SECONDS));
+                    graph.close();
+                } finally { resume.countDown(); }
+                var result = task.get(5,TimeUnit.SECONDS);
+                assertEquals(EnumerationResult.Status.COMPLETE, result.enumeration().status());
+                assertEquals(SemanticExplorationResult.Status.PARENT_CLOSED, result.metadata().status());
+                assertEquals(1, result.evidence().size());
+                assertFalse(result.complete());
             }
         }
     }
