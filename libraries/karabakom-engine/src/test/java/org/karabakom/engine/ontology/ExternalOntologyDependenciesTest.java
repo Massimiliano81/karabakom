@@ -109,7 +109,7 @@ class ExternalOntologyDependenciesTest {
             var resolver = new OntologyResolver(new OntologyCatalogLoader(local).load("catalog/catalog-v001.xml"));
             try (var result = new OntologyLoader(resolver, new OntologyResourceLoader(local))
                     .load("https://karabakom.org/karabakom/ontology/")) {
-                assertEquals(199, result.documentCount());
+                assertEquals(201, result.documentCount());
                 for (var document : result.documents()) {
                     assertEquals("jar", local.getResource(document.resource().resourcePath()).getProtocol());
                     document.directImports().forEach(iri -> assertTrue(result.imports().containsKey(iri)));

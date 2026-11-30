@@ -1,0 +1,197 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kmap: <https://karabakom.org/karabakom/ontology/mapping/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+kmap: a owl:Ontology ;
+    owl:versionIRI <https://karabakom.org/karabakom/ontology/mapping/0.1.0-SNAPSHOT/> ;
+    owl:versionInfo "0.1.0-SNAPSHOT" ;
+    rdfs:label "Karabakom Mapping"@en ;
+    owl:imports <https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/> ;
+    dct:description "Qualified directional semantic claims and review declarations about exact mapping revisions."@en ;
+    dct:license <https://www.apache.org/licenses/LICENSE-2.0.txt> .
+
+kmap:SemanticMapping a owl:Class ;
+    rdfs:subClassOf kcore:SemanticResource ;
+    rdfs:label "semantic mapping"@en ;
+    rdfs:comment "Persistent editorial identity for the history of a directional semantic claim."@en .
+
+kmap:MappingRevision a owl:Class ;
+    rdfs:subClassOf kcore:ResourceVersion ;
+    rdfs:label "mapping revision"@en ;
+    rdfs:comment "A Core revision specifying the two participants, direction and scope of one mapping claim."@en .
+
+kmap:MappingEndpoint a owl:Class ;
+    rdfs:label "mapping endpoint"@en ;
+    rdfs:comment "Identified participant description selecting one local referent or one qualified ontology citation."@en .
+
+kmap:MappingContext a owl:Class ;
+    rdfs:label "mapping context"@en ;
+    rdfs:comment "Identified set of jointly applicable qualifications on the meaning of a mapping revision."@en .
+
+kmap:MappingRelation a owl:Class ;
+    rdfs:label "mapping relation"@en ;
+    rdfs:comment "Kind of semantic claim read from the source endpoint toward the target endpoint."@en .
+
+kmap:MappingReview a owl:Class ;
+    rdfs:label "mapping review"@en ;
+    rdfs:comment "Identified declaration of a decision about one exact mapping revision."@en .
+
+kmap:ReviewOutcome a owl:Class ;
+    rdfs:label "review outcome"@en ;
+    rdfs:comment "Decision declared by one reviewer in a particular review."@en .
+
+kmap:source a owl:ObjectProperty ;
+    rdfs:label "source"@en ;
+    rdfs:comment "Endpoint from which the claim is read."@en .
+
+kmap:target a owl:ObjectProperty ;
+    rdfs:label "target"@en ;
+    rdfs:comment "Endpoint toward which the claim is read."@en .
+
+kmap:relation a owl:ObjectProperty ;
+    rdfs:label "relation"@en ;
+    rdfs:comment "Directional meaning claimed for the pair of endpoints."@en .
+
+kmap:context a owl:ObjectProperty ;
+    rdfs:label "context"@en ;
+    rdfs:comment "Qualifications that apply together to the claim."@en .
+
+kmap:stableResource a owl:ObjectProperty ;
+    rdfs:label "stable resource"@en ;
+    rdfs:comment "Persistent registry identity selected without choosing any revision."@en .
+
+kmap:resourceRevision a owl:ObjectProperty ;
+    rdfs:label "resource revision"@en ;
+    rdfs:comment "Exact registry revision selected as a participant."@en .
+
+kmap:ownedElement a owl:ObjectProperty ;
+    rdfs:label "owned element"@en ;
+    rdfs:comment "Exact revision-owned individual participating in the claim."@en .
+
+kmap:ownerRevision a owl:ObjectProperty ;
+    rdfs:label "owner revision"@en ;
+    rdfs:comment "Exact registry revision declared to own the selected individual."@en .
+
+kmap:designation a owl:ObjectProperty ;
+    rdfs:label "designation"@en ;
+    rdfs:comment "Local designation of a functional or informational meaning."@en .
+
+kmap:endpointRole a owl:ObjectProperty ;
+    rdfs:label "endpoint role"@en ;
+    rdfs:comment "Particular role of the selected referent addressed by the claim."@en .
+
+kmap:businessPurpose a owl:ObjectProperty ;
+    rdfs:label "business purpose"@en ;
+    rdfs:comment "Purpose for which the contextual claim was formulated."@en .
+
+kmap:observedSubject a owl:ObjectProperty ;
+    rdfs:label "observed subject"@en ;
+    rdfs:comment "Subject whose state the observation describes."@en .
+
+kmap:informationRole a owl:ObjectProperty ;
+    rdfs:label "information role"@en ;
+    rdfs:comment "Meaning of the participating value within the observation."@en .
+
+kmap:identifierScheme a owl:ObjectProperty ;
+    rdfs:label "identifier scheme"@en ;
+    rdfs:comment "Scheme used to identify the subject in this context."@en .
+
+kmap:namingAuthority a owl:ObjectProperty ;
+    rdfs:label "naming authority"@en ;
+    rdfs:comment "Authority responsible for identifiers in the stated scheme."@en .
+
+kmap:unit a owl:ObjectProperty ;
+    rdfs:label "unit"@en ;
+    rdfs:comment "Unit or currency designation applicable to the value."@en .
+
+kmap:observationDate a owl:ObjectProperty ;
+    rdfs:label "observation date"@en ;
+    rdfs:comment "Designation of the date or timestamp field qualifying the observation."@en .
+
+kmap:observationGrain a owl:ObjectProperty ;
+    rdfs:label "observation grain"@en ;
+    rdfs:comment "Designation of the unit of observation, including its grouping keys."@en .
+
+kmap:temporalBasis a owl:ObjectProperty ;
+    rdfs:label "temporal basis"@en ;
+    rdfs:comment "Time basis under which the observation was recorded."@en .
+
+kmap:organization a owl:ObjectProperty ;
+    rdfs:label "organization"@en ;
+    rdfs:comment "Organizational or ledger context of the claim."@en .
+
+kmap:reviewedRevision a owl:ObjectProperty ;
+    rdfs:label "reviewed revision"@en ;
+    rdfs:comment "Exact mapping revision addressed by this review."@en .
+
+kmap:outcome a owl:ObjectProperty ;
+    rdfs:label "outcome"@en ;
+    rdfs:comment "Decision recorded in this declaration."@en .
+
+kmap:reviewer a owl:ObjectProperty ;
+    rdfs:label "reviewer"@en ;
+    rdfs:comment "Identifier supplied for the person or body making the declaration."@en .
+
+kmap:evidence a owl:ObjectProperty ;
+    rdfs:label "evidence"@en ;
+    rdfs:comment "Identifier for material supporting the declared decision."@en .
+
+kmap:policy a owl:ObjectProperty ;
+    rdfs:label "policy"@en ;
+    rdfs:comment "Identifier of the scope or policy under which the reviewer acted."@en .
+
+kmap:reviewedAt a owl:DatatypeProperty ;
+    rdfs:label "reviewed at"@en ;
+    rdfs:comment "Timestamp at which the decision was declared."@en .
+
+kmap:justification a owl:DatatypeProperty ;
+    rdfs:label "justification"@en ;
+    rdfs:comment "Explanation of the grounds for the decision."@en .
+
+kmap:validFrom a owl:DatatypeProperty ;
+    rdfs:label "valid from"@en ;
+    rdfs:comment "Inclusive start of the declared review validity interval."@en .
+
+kmap:validUntil a owl:DatatypeProperty ;
+    rdfs:label "valid until"@en ;
+    rdfs:comment "Exclusive end of the declared review validity interval."@en .
+
+kmap:EXACT a kmap:MappingRelation ;
+    rdfs:label "exact"@en ;
+    rdfs:comment "Source and target specify the same meaning for the declared role and context."@en .
+
+kmap:CLOSE a kmap:MappingRelation ;
+    rdfs:label "close"@en ;
+    rdfs:comment "Source and target have similar meanings with material differences for substitution."@en .
+
+kmap:BROADER a kmap:MappingRelation ;
+    rdfs:label "broader"@en ;
+    rdfs:comment "The source meaning is more general than the target meaning."@en .
+
+kmap:NARROWER a kmap:MappingRelation ;
+    rdfs:label "narrower"@en ;
+    rdfs:comment "The source meaning is more specific than the target meaning."@en .
+
+kmap:RELATED a kmap:MappingRelation ;
+    rdfs:label "related"@en ;
+    rdfs:comment "The source has a semantic association with the target without a substitution claim."@en .
+
+kmap:APPROVED a kmap:ReviewOutcome ;
+    rdfs:label "approved"@en ;
+    rdfs:comment "The reviewer accepts the specified claim within the stated scope."@en .
+
+kmap:REJECTED a kmap:ReviewOutcome ;
+    rdfs:label "rejected"@en ;
+    rdfs:comment "The reviewer declines the specified claim."@en .
+
+kmap:REVOKED a kmap:ReviewOutcome ;
+    rdfs:label "revoked"@en ;
+    rdfs:comment "The reviewer declares approval withdrawn for the specified revision within the review scope."@en .
+
+kmap:withdrawsApproval a owl:ObjectProperty ;
+    rdfs:label "withdraws approval"@en ;
+    rdfs:comment "Identifies the approval declaration that this revocation withdraws for the same mapping revision."@en .

@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix ex: <urn:fixture:mapping:> .
+@prefix kmap: <https://karabakom.org/karabakom/ontology/mapping/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix hist: <urn:fixture:data:> .
+@prefix bank: <urn:fixture:capability:> .
+@prefix tech: <urn:fixture:interface:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:slot1 a kmap:MappingEndpoint ; kmap:ownedElement bank:closing1Amount ; kmap:ownerRevision bank:closing1 .
+ex:slot2 a kmap:MappingEndpoint ; kmap:ownedElement bank:closing2Amount ; kmap:ownerRevision bank:closing2 .
+ex:amount1 a kmap:MappingEndpoint ; kmap:ownedElement hist:close1Principal ; kmap:ownerRevision hist:close1 .
+ex:amount2 a kmap:MappingEndpoint ; kmap:ownedElement hist:close2Principal ; kmap:ownerRevision hist:close2 .
+ex:field a kmap:MappingEndpoint ; kmap:ownedElement tech:rest1Amount ; kmap:ownerRevision tech:rest1Binding .
+ex:current a kmap:MappingEndpoint ; kmap:ownedElement hist:live1Principal ; kmap:ownerRevision hist:live1 .
+ex:exposure a kmap:MappingEndpoint ; kmap:ownedElement hist:risk1Exposure ; kmap:ownerRevision hist:risk1 .
+ex:loanKey a kmap:MappingEndpoint ; kmap:ownedElement hist:close2Loan ; kmap:ownerRevision hist:close2 .
+ex:ledgerKey a kmap:MappingEndpoint ; kmap:ownedElement ex:ledgerLoan ; kmap:ownerRevision ex:ledgerSchema1 .
+ex:balanceRole a kmap:MappingEndpoint ; kcore:hasSemanticReference hist:balanceCitation ; kmap:endpointRole hist:principalAmount .
+ex:domain a kmap:MappingEndpoint ; kcore:hasSemanticReference hist:domainCitation .
+ex:scheme a kmap:MappingEndpoint ; kcore:hasSemanticReference hist:schemeCitation .
+ex:archive a kmap:MappingEndpoint ; kmap:stableResource hist:archiveSchema .
+ex:schema a kmap:MappingEndpoint ; kmap:resourceRevision hist:close1 .
+
+hist:balanceCitation a kcore:SemanticReference ;
+    kcore:referencedTermKind kcore:OBJECT_PROPERTY ;
+    kcore:referencedTermIRI "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasLoanBalance"^^xsd:anyURI ;
+    kcore:referencedOntologyIRI "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/"^^xsd:anyURI ;
+    kcore:referencedOntologyVersionIRI "https://spec.edmcouncil.org/fibo/ontology/master/2026Q3/LOAN/LoansGeneral/Loans/"^^xsd:anyURI ;
+    kcore:referencedOntologyRelease "2026Q3" .
+hist:domainCitation a kcore:SemanticReference ;
+    kcore:referencedTermKind kcore:CLASS ;
+    kcore:referencedTermIRI "https://example.org/independent-banking/vocab/ServiceDomain"^^xsd:anyURI ;
+    kcore:referencedOntologyIRI "https://example.org/independent-banking/ontology/landscape"^^xsd:anyURI ;
+    kcore:referencedOntologyVersionIRI "https://example.org/independent-banking/ontology/landscape/0.3.0"^^xsd:anyURI ;
+    kcore:referencedOntologyRelease "0.3.0" .
+hist:schemeCitation a kcore:SemanticReference ;
+    kcore:referencedTermKind kcore:CLASS ;
+    kcore:referencedTermIRI "https://www.omg.org/spec/Commons/Identifiers/IdentificationScheme"^^xsd:anyURI ;
+    kcore:referencedOntologyIRI "https://www.omg.org/spec/Commons/Identifiers/"^^xsd:anyURI ;
+    kcore:referencedOntologyVersionIRI "https://www.omg.org/spec/Commons/20221101/Identifiers/"^^xsd:anyURI ;
+    kcore:referencedOntologyRelease "1.3" .
+
+ex:closing a kmap:MappingContext ;
+    kmap:businessPurpose ex:closingReport ; kmap:observedSubject hist:loan ;
+    kmap:informationRole hist:principalAmount ; kmap:unit ex:EUR ;
+    kmap:observationGrain hist:loanAtClose ; kmap:temporalBasis hist:historicalClosing ;
+    kmap:observationDate hist:close1Date ; kmap:identifierScheme hist:loanKeys ;
+    kmap:namingAuthority hist:loanRegistry ; kmap:organization ex:servicingLedger .
+ex:closingNext a kmap:MappingContext ;
+    kmap:businessPurpose ex:closingReport ; kmap:observedSubject hist:loan ;
+    kmap:informationRole hist:principalAmount ; kmap:unit ex:EUR ;
+    kmap:observationGrain hist:loanAtClose ; kmap:temporalBasis hist:historicalClosing ;
+    kmap:observationDate hist:close2Date ; kmap:identifierScheme hist:loanKeys ;
+    kmap:namingAuthority hist:loanRegistry ; kmap:organization ex:servicingLedger .
+ex:operational a kmap:MappingContext ; kmap:businessPurpose ex:servicing ;
+    kmap:temporalBasis hist:operationalObservation ; kmap:observationGrain hist:loanAtObservation .
+ex:ledger a kmap:MappingContext ; kmap:businessPurpose ex:bookkeeping ;
+    kmap:identifierScheme hist:ledgerKeys ; kmap:namingAuthority hist:ledgerOffice .
+
+ex:principal a kmap:SemanticMapping .
+ex:principal1 a kmap:MappingRevision ; kcore:isVersionOf ex:principal ; kcore:versionIdentifier "1" ;
+    kmap:source ex:slot1 ; kmap:target ex:amount1 ; kmap:relation kmap:EXACT ; kmap:context ex:closing .
+ex:principal2 a kmap:MappingRevision ; kcore:isVersionOf ex:principal ; kcore:versionIdentifier "2" ;
+    kmap:source ex:slot2 ; kmap:target ex:amount2 ; kmap:relation kmap:EXACT ; kmap:context ex:closingNext ; kcore:supersedesVersion ex:principal1 .
+
+ex:technical a kmap:SemanticMapping .
+ex:technical1 a kmap:MappingRevision ; kcore:isVersionOf ex:technical ; kcore:versionIdentifier "1" ;
+    kmap:source ex:field ; kmap:target ex:slot1 ; kmap:relation kmap:EXACT ; kmap:context ex:closing .
+
+ex:proposal a kmap:SemanticMapping .
+ex:proposal1 a kmap:MappingRevision ; kcore:isVersionOf ex:proposal ; kcore:versionIdentifier "1" ;
+    kmap:source ex:field ; kmap:target ex:amount1 ; kmap:relation kmap:CLOSE .
+
+ex:meaning a kmap:SemanticMapping .
+ex:meaning1 a kmap:MappingRevision ; kcore:isVersionOf ex:meaning ; kcore:versionIdentifier "1" ;
+    kmap:source ex:amount1 ; kmap:target ex:balanceRole ; kmap:relation kmap:EXACT ; kmap:context ex:closing .
+
+ex:risk a kmap:SemanticMapping .
+ex:risk1 a kmap:MappingRevision ; kcore:isVersionOf ex:risk ; kcore:versionIdentifier "1" ;
+    kmap:source ex:exposure ; kmap:target ex:current ; kmap:relation kmap:RELATED ; kmap:context ex:operational .
+
+ex:today a kmap:SemanticMapping .
+ex:today1 a kmap:MappingRevision ; kcore:isVersionOf ex:today ; kcore:versionIdentifier "1" ;
+    kmap:source ex:current ; kmap:target ex:balanceRole ; kmap:relation kmap:EXACT ; kmap:context ex:operational .
+
+ex:key a kmap:SemanticMapping .
+ex:key1 a kmap:MappingRevision ; kcore:isVersionOf ex:key ; kcore:versionIdentifier "1" ;
+    kmap:source ex:loanKey ; kmap:target ex:scheme ; kmap:relation kmap:RELATED ; kmap:context ex:closingNext .
+
+ex:book a kmap:SemanticMapping .
+ex:book1 a kmap:MappingRevision ; kcore:isVersionOf ex:book ; kcore:versionIdentifier "1" ;
+    kmap:source ex:ledgerKey ; kmap:target ex:scheme ; kmap:relation kmap:RELATED ; kmap:context ex:ledger .
+
+ex:landscape a kmap:SemanticMapping .
+ex:landscape1 a kmap:MappingRevision ; kcore:isVersionOf ex:landscape ; kcore:versionIdentifier "1" ;
+    kmap:source ex:archive ; kmap:target ex:domain ; kmap:relation kmap:RELATED .
+
+ex:snapshot a kmap:SemanticMapping .
+ex:snapshot1 a kmap:MappingRevision ; kcore:isVersionOf ex:snapshot ; kcore:versionIdentifier "1" ;
+    kmap:source ex:schema ; kmap:target ex:archive ; kmap:relation kmap:RELATED .
+ex:financialAmountRole a kmap:MappingEndpoint ; kmap:designation ex:financialAmountMeaning .
+ex:principalRole a kmap:MappingEndpoint ; kmap:designation ex:principalMeaning .
+ex:closingPrincipalRole a kmap:MappingEndpoint ; kmap:designation ex:closingPrincipalMeaning .
+ex:general a kmap:SemanticMapping .
+ex:general1 a kmap:MappingRevision ; kcore:isVersionOf ex:general ; kcore:versionIdentifier "1" ;
+    kmap:source ex:financialAmountRole ; kmap:target ex:principalRole ; kmap:relation kmap:BROADER ; kmap:context ex:closing .
+ex:specific a kmap:SemanticMapping .
+ex:specific1 a kmap:MappingRevision ; kcore:isVersionOf ex:specific ; kcore:versionIdentifier "1" ;
+    kmap:source ex:closingPrincipalRole ; kmap:target ex:principalRole ; kmap:relation kmap:NARROWER ; kmap:context ex:closing .
+
+ex:approval a kmap:MappingReview ; kmap:reviewedRevision ex:principal1 ; kmap:outcome kmap:APPROVED ;
+    kmap:reviewer ex:approvalReviewer ; kmap:reviewedAt "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp ;
+    kmap:policy ex:closingPolicy ; kmap:justification "Compared historical loan and as-of keys, currency and closing definitions." ; kmap:evidence ex:approvalRecord .
+
+ex:fieldReview a kmap:MappingReview ; kmap:reviewedRevision ex:technical1 ; kmap:outcome kmap:APPROVED ;
+    kmap:reviewer ex:fieldReviewReviewer ; kmap:reviewedAt "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp ;
+    kmap:policy ex:closingPolicy ; kmap:justification "Checked the selected closing amount field against the pinned slot." ; kmap:evidence ex:fieldReviewRecord .
+
+ex:dispute a kmap:MappingReview ; kmap:reviewedRevision ex:technical1 ; kmap:outcome kmap:REJECTED ;
+    kmap:reviewer ex:disputeReviewer ; kmap:reviewedAt "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp ;
+    kmap:policy ex:closingPolicy ; kmap:justification "The sample omits a second ledger." ; kmap:evidence ex:disputeRecord .
+
+ex:withdrawal a kmap:MappingReview ; kmap:reviewedRevision ex:technical1 ; kmap:outcome kmap:REVOKED ;
+    kmap:reviewer ex:fieldReviewReviewer ; kmap:reviewedAt "2026-11-23T12:00:00Z"^^xsd:dateTimeStamp ;
+    kmap:policy ex:closingPolicy ; kmap:justification "The original field evidence was withdrawn." ; kmap:evidence ex:withdrawalRecord .
+
+ex:principal1 kcore:hasStatus kcore:ACTIVE .
+ex:approval kmap:validFrom "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp ; kmap:validUntil "2027-01-01T00:00:00Z"^^xsd:dateTimeStamp .
+ex:withdrawal kmap:withdrawsApproval ex:fieldReview .

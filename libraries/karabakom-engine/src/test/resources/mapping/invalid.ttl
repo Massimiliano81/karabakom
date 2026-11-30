@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix ex: <urn:fixture:mapping:> .
+@prefix kmap: <https://karabakom.org/karabakom/ontology/mapping/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix hist: <urn:fixture:data:> .
+@prefix bank: <urn:fixture:capability:> .
+@prefix tech: <urn:fixture:interface:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+@prefix t: <urn:fixture:mapping:test:> .
+
+t:noSource t:subject ex:principal1 ; t:predicate kmap:source ; t:expected "urn:fixture:mapping:principal1/MinCount" .
+t:noTarget t:subject ex:principal1 ; t:predicate kmap:target ; t:expected "urn:fixture:mapping:principal1/MinCount" .
+t:twoRelations t:subject ex:principal1 ; t:predicate kmap:relation ; t:expected "urn:fixture:mapping:principal1/MaxCount" ; t:value kmap:CLOSE ; t:keep true .
+t:badRelation t:subject ex:principal1 ; t:predicate kmap:relation ; t:expected "urn:fixture:mapping:principal1/In" ; t:value ex:unknown .
+t:owner t:subject ex:principal1 ; t:predicate kcore:isVersionOf ; t:expected "urn:fixture:mapping:principal1/Class urn:fixture:mapping:principal1/Class urn:fixture:mapping:principal2/SPARQL" ; t:value ex:ordinary .
+t:noKind t:subject hist:balanceCitation ; t:predicate kcore:referencedTermKind ; t:expected "urn:fixture:data:balanceCitation/MinCount" .
+t:ambiguous t:subject ex:field ; t:predicate kmap:designation ; t:expected "urn:fixture:mapping:field/MaxCount" ; t:value ex:role .
+t:noOwner t:subject ex:field ; t:predicate kmap:ownerRevision ; t:expected "urn:fixture:mapping:field/SPARQL" .
+t:interval t:subject ex:approval ; t:predicate kmap:validUntil ; t:expected "urn:fixture:mapping:approval/LessThan" ; t:value "2020-01-01T00:00:00Z"^^xsd:dateTimeStamp .
+t:noEvidence t:subject ex:approval ; t:predicate kmap:evidence ; t:expected "urn:fixture:mapping:approval/SPARQL" .
+t:badOutcome t:subject ex:approval ; t:predicate kmap:outcome ; t:expected "urn:fixture:mapping:approval/In" ; t:value ex:unknown .
+t:stableReview t:subject ex:approval ; t:predicate kmap:reviewedRevision ; t:expected "urn:fixture:mapping:approval/Class" ; t:value ex:principal .
+t:crossReview t:subject ex:approval ; t:predicate kmap:reviewedRevision ; t:expected "urn:fixture:mapping:approval/MaxCount" ; t:value ex:technical1 ; t:keep true .
+t:wrongHistory t:subject ex:principal2 ; t:predicate kcore:supersedesVersion ; t:expected "urn:fixture:mapping:principal2/SPARQL" ; t:value ex:technical1 .
+t:untyped t:subject ex:fieldReview ; t:predicate <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ; t:expected "urn:fixture:mapping:fieldReview/Class urn:fixture:mapping:withdrawal/Class" .
+t:wrongApproval t:subject ex:withdrawal ; t:predicate kmap:withdrawsApproval ; t:value ex:approval ; t:expected "urn:fixture:mapping:withdrawal/SPARQL" .

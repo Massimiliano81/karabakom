@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix ex: <urn:fixture:mapping:> .
+@prefix hist: <urn:fixture:data:> .
+@prefix d: <https://karabakom.org/karabakom/ontology/data/> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:ledgerSchema a d:DataSchema .
+ex:ledgerSchema1 a k:ResourceVersion ; k:isVersionOf ex:ledgerSchema ; k:versionIdentifier "1" ;
+    d:observedSubject hist:loan ; d:observationGrain hist:loanAtClose ; d:hasElement ex:ledgerLoan .
+ex:ledgerLoan a d:DataElement ; rdfs:label "loanIdentifier" ;
+    d:elementRole hist:loanIdentifier ; d:identifierScheme hist:ledgerKeys ;
+    d:logicalDatatype "http://www.w3.org/2001/XMLSchema#string"^^xsd:anyURI ; d:minimumOccurrences 1 .
+ex:ledgerLoan ex:sampleValue "0017" .
+hist:close2Loan ex:sampleValue "0017" .

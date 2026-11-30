@@ -56,6 +56,28 @@
       "enabled": true
     },
     {
+      "id": "karabakom-interface",
+      "name": "Karabakom Interface",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/metamodel/karabakom-interface.ttl",
+      "catalogPath": "catalog/catalog-v001.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-interface",
+      "enabled": true
+    },
+    {
+      "id": "karabakom-mapping",
+      "name": "Karabakom Mapping",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/metamodel/karabakom-mapping.ttl",
+      "catalogPath": "catalog/catalog-v001.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-mapping",
+      "enabled": true
+    },
+    {
       "id": "bian-vocabulary",
       "additionalGraphs": [
         {"graphIri": "urn:bian:available-1:assertions", "role": "ASSERTIONS", "resourcePath": "external/bian/data/assertions.ttl"},

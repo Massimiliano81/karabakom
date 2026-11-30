@@ -1,0 +1,227 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kif: <https://karabakom.org/karabakom/ontology/interface/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix kcap: <https://karabakom.org/karabakom/ontology/capability/> .
+
+kif: a owl:Ontology ;
+    owl:versionIRI <https://karabakom.org/karabakom/ontology/interface/0.1.0-SNAPSHOT/> ;
+    owl:versionInfo "0.1.0-SNAPSHOT" ;
+    rdfs:label "Karabakom Interface"@en ;
+    owl:imports <https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/> ;
+    dct:description "Technical interface histories, exact offering and contract commitments, and descriptive protocol correspondences."@en ;
+    dct:license <https://www.apache.org/licenses/LICENSE-2.0.txt> .
+
+kif:TechnicalInterface a owl:Class ;
+    rdfs:subClassOf kcore:SemanticResource ;
+    rdfs:label "technical interface"@en ;
+    rdfs:comment "Persistent identity of a technical surface exposing operations."@en .
+
+kif:InterfaceOperation a owl:Class ;
+    rdfs:label "interface operation"@en ;
+    rdfs:comment "Technical interaction entry defined in one interface revision."@en .
+
+kif:Endpoint a owl:Class ;
+    rdfs:label "endpoint"@en ;
+    rdfs:comment "Identified description of an access location and its transport."@en .
+
+kif:InterfaceSpecification a owl:Class ;
+    rdfs:subClassOf kcore:SemanticResource ;
+    rdfs:label "interface specification"@en ;
+    rdfs:comment "Persistent identity of a technical description artifact with independently identified revisions."@en .
+
+kif:ProtocolBinding a owl:Class ;
+    rdfs:subClassOf kcore:SemanticResource ;
+    rdfs:label "protocol binding"@en ;
+    rdfs:comment "Persistent identity of one technical exposure of a provider offering."@en .
+
+kif:ParameterCorrespondence a owl:Class ;
+    rdfs:label "parameter correspondence"@en ;
+    rdfs:comment "Binding-revision declaration of the technical representation of a specific semantic slot."@en .
+
+kif:ObservationContainer a owl:Class ;
+    rdfs:label "observation container"@en ;
+    rdfs:comment "Binding-revision description of a repeating technical container within which member selectors are relative to one occurrence."@en .
+
+kif:ProtocolKind a owl:Class ;
+    rdfs:label "protocol kind"@en ;
+    rdfs:comment "Application-level access convention used by a technical operation."@en .
+
+kif:InteractionMode a owl:Class ;
+    rdfs:label "interaction mode"@en ;
+    rdfs:comment "Declared pattern of interaction supported by a binding revision."@en .
+
+kif:ParameterLocation a owl:Class ;
+    rdfs:label "parameter location"@en ;
+    rdfs:comment "Direction-specific region of a technical interaction containing a representation."@en .
+
+kif:hasOperation a owl:ObjectProperty ;
+    rdfs:label "has operation"@en ;
+    rdfs:comment "Includes an operation in this interface revision."@en .
+
+kif:operationIdentifier a owl:DatatypeProperty ;
+    rdfs:label "operation identifier"@en ;
+    rdfs:comment "Designates the interaction entry within the pinned description artifact."@en .
+
+kif:usesEndpoint a owl:ObjectProperty ;
+    rdfs:label "uses endpoint"@en ;
+    rdfs:comment "Identifies the access location description for this operation."@en .
+
+kif:specifiedBy a owl:ObjectProperty ;
+    rdfs:label "specified by"@en ;
+    rdfs:comment "Pins the technical document revision describing this operation."@en .
+
+kif:protocol a owl:ObjectProperty ;
+    rdfs:label "protocol"@en ;
+    rdfs:comment "Identifies the access convention used by this operation."@en .
+
+kif:protocolVersion a owl:DatatypeProperty ;
+    rdfs:label "protocol version"@en ;
+    rdfs:comment "Declares the version of the access convention for the operation."@en .
+
+kif:httpMethod a owl:DatatypeProperty ;
+    rdfs:label "http method"@en ;
+    rdfs:comment "Declares the HTTP method used by the described interaction."@en .
+
+kif:routeTemplate a owl:DatatypeProperty ;
+    rdfs:label "route template"@en ;
+    rdfs:comment "Records the route template relative to the described endpoint."@en .
+
+kif:advertisedSkill a owl:DatatypeProperty ;
+    rdfs:label "advertised skill"@en ;
+    rdfs:comment "Names an advertised agent skill providing context for this interaction entry."@en .
+
+kif:inputMediaType a owl:DatatypeProperty ;
+    rdfs:label "input media type"@en ;
+    rdfs:comment "Declares a media type accepted by the operation."@en .
+
+kif:outputMediaType a owl:DatatypeProperty ;
+    rdfs:label "output media type"@en ;
+    rdfs:comment "Declares a media type produced by the operation."@en .
+
+kif:accessLocation a owl:DatatypeProperty ;
+    rdfs:label "access location"@en ;
+    rdfs:comment "Identifies the described access location without dereferencing it."@en .
+
+kif:transport a owl:DatatypeProperty ;
+    rdfs:label "transport"@en ;
+    rdfs:comment "Names the transport or access profile for the endpoint."@en .
+
+kif:artifactLocation a owl:DatatypeProperty ;
+    rdfs:label "artifact location"@en ;
+    rdfs:comment "Identifies where the specified artifact revision is described as accessible."@en .
+
+kif:artifactKind a owl:DatatypeProperty ;
+    rdfs:label "artifact kind"@en ;
+    rdfs:comment "Designates the kind of technical description in this revision."@en .
+
+kif:dialectVersion a owl:DatatypeProperty ;
+    rdfs:label "dialect version"@en ;
+    rdfs:comment "Identifies the description format version independently of the artifact revision."@en .
+
+kif:artifactDigest a owl:DatatypeProperty ;
+    rdfs:label "artifact digest"@en ;
+    rdfs:comment "Records the declared SHA-256 digest of the artifact bytes."@en .
+
+kif:exposesOfferingRevision a owl:ObjectProperty ;
+    rdfs:label "exposes offering revision"@en ;
+    rdfs:comment "Pins a binding revision to the exact provider offering revision it exposes."@en .
+
+kif:implementsContractRevision a owl:ObjectProperty ;
+    rdfs:label "implements contract revision"@en ;
+    rdfs:comment "Pins the semantic contract revision this binding declares it implements."@en .
+
+kif:usesOperation a owl:ObjectProperty ;
+    rdfs:label "uses operation"@en ;
+    rdfs:comment "Identifies the exact revision-owned operation used by the binding."@en .
+
+kif:interactionMode a owl:ObjectProperty ;
+    rdfs:label "interaction mode"@en ;
+    rdfs:comment "Declares an interaction pattern of this binding revision."@en .
+
+kif:hasCorrespondence a owl:ObjectProperty ;
+    rdfs:label "has correspondence"@en ;
+    rdfs:comment "Owns a declaration connecting one semantic slot to one technical representation."@en .
+
+kif:hasContainer a owl:ObjectProperty ;
+    rdfs:label "has container"@en ;
+    rdfs:comment "Owns a repeated technical observation scope in this binding revision."@en .
+
+kif:unsupportedSlot a owl:ObjectProperty ;
+    rdfs:label "unsupported slot"@en ;
+    rdfs:comment "Explicitly declares a pinned contract slot unsupported by this binding revision."@en .
+
+kif:contractSlot a owl:ObjectProperty ;
+    rdfs:label "contract slot"@en ;
+    rdfs:comment "Identifies the exact contract parameter represented by the technical selector."@en .
+
+kif:withinContainer a owl:ObjectProperty ;
+    rdfs:label "within container"@en ;
+    rdfs:comment "Scopes this selector to a single occurrence of an identified repeated container."@en .
+
+kif:location a owl:ObjectProperty ;
+    rdfs:label "location"@en ;
+    rdfs:comment "Identifies the directional region containing the selected field or container."@en .
+
+kif:selector a owl:DatatypeProperty ;
+    rdfs:label "selector"@en ;
+    rdfs:comment "Records an uninterpreted field designation in the stated notation and scope."@en .
+
+kif:selectorNotation a owl:DatatypeProperty ;
+    rdfs:label "selector notation"@en ;
+    rdfs:comment "Identifies the language or convention used to interpret the selector text."@en .
+
+kif:REST a kif:ProtocolKind ;
+    rdfs:label "rest"@en ;
+    rdfs:comment "REST access over HTTP."@en .
+
+kif:MCP a kif:ProtocolKind ;
+    rdfs:label "mcp"@en ;
+    rdfs:comment "An interaction described using the Model Context Protocol."@en .
+
+kif:A2A a kif:ProtocolKind ;
+    rdfs:label "a2a"@en ;
+    rdfs:comment "An interaction described using the Agent2Agent protocol."@en .
+
+kif:REQUEST_RESPONSE a kif:InteractionMode ;
+    rdfs:label "request response"@en ;
+    rdfs:comment "A synchronous request with a corresponding response."@en .
+
+kif:TASK a kif:InteractionMode ;
+    rdfs:label "task"@en ;
+    rdfs:comment "An interaction whose result may be obtained after task submission."@en .
+
+kif:STREAM a kif:InteractionMode ;
+    rdfs:label "stream"@en ;
+    rdfs:comment "An interaction delivering a sequence of updates."@en .
+
+kif:UNKNOWN a kif:InteractionMode ;
+    rdfs:label "unknown"@en ;
+    rdfs:comment "The interaction pattern has not been established."@en .
+
+kif:PATH a kif:ParameterLocation ;
+    rdfs:label "path"@en ;
+    rdfs:comment "An input encoded in a request path."@en .
+
+kif:QUERY a kif:ParameterLocation ;
+    rdfs:label "query"@en ;
+    rdfs:comment "An input in the request query."@en .
+
+kif:ARGUMENT a kif:ParameterLocation ;
+    rdfs:label "argument"@en ;
+    rdfs:comment "An input in a structured argument or request body."@en .
+
+kif:RESULT a kif:ParameterLocation ;
+    rdfs:label "result"@en ;
+    rdfs:comment "An output in a structured result or response body."@en .
+
+kif:MESSAGE_INPUT a kif:ParameterLocation ;
+    rdfs:label "message input"@en ;
+    rdfs:comment "Content accepted in an incoming message."@en .
+
+kif:MESSAGE_OUTPUT a kif:ParameterLocation ;
+    rdfs:label "message output"@en ;
+    rdfs:comment "Content delivered in an outgoing message."@en .

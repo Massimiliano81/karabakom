@@ -1,0 +1,288 @@
+@prefix ex: <urn:fixture:interface:> .
+@prefix bank: <urn:fixture:capability:> .
+@prefix kif: <https://karabakom.org/karabakom/ontology/interface/> .
+@prefix kcap: <https://karabakom.org/karabakom/ontology/capability/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# All versions, artifact identifiers and access descriptions below are synthetic.
+ex:rest a kif:TechnicalInterface .
+ex:restDoc a kif:InterfaceSpecification .
+ex:restBinding a kif:ProtocolBinding .
+ex:rest1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:rest ;
+    kcore:versionIdentifier "1" ;
+    kif:hasOperation ex:rest1Op, ex:batchOp .
+ex:rest1Doc a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:restDoc ;
+    kcore:versionIdentifier "1" ;
+    kif:artifactKind "OpenAPI description" ;
+    kif:dialectVersion "synthetic-format-1" ;
+    kif:artifactLocation "https://spec.example/rest1"^^xsd:anyURI .
+ex:rest1Endpoint a kif:Endpoint ;
+    kif:accessLocation "https://rest.example/access/v1"^^xsd:anyURI ;
+    kif:transport "HTTPS" .
+ex:rest1Op a kif:InterfaceOperation ;
+    kif:operationIdentifier "readClosing1" ;
+    kif:protocol kif:REST ;
+    kif:protocolVersion "synthetic-access-1" ;
+    kif:specifiedBy ex:rest1Doc ;
+    kif:usesEndpoint ex:rest1Endpoint ;
+    kif:outputMediaType "application/json" ;
+    kif:httpMethod "GET" ;
+    kif:routeTemplate "/loans/{loan}/closing" .
+ex:batchOp a kif:InterfaceOperation ;
+    kif:operationIdentifier "listObservations" ;
+    kif:httpMethod "GET" ;
+    kif:routeTemplate "/observations" ;
+    kif:protocol kif:REST ;
+    kif:protocolVersion "synthetic-access-1" ;
+    kif:specifiedBy ex:rest1Doc ;
+    kif:usesEndpoint ex:rest1Endpoint ;
+    kif:outputMediaType "application/json" .
+ex:rest1Binding a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:restBinding ;
+    kcore:versionIdentifier "1" ;
+    kif:exposesOfferingRevision bank:historyOffering1 ;
+    kif:implementsContractRevision bank:closing1 ;
+    kif:usesOperation ex:rest1Op ;
+    kif:interactionMode kif:REQUEST_RESPONSE ;
+    kif:hasCorrespondence ex:rest1Loan, ex:rest1AsOf, ex:rest1Amount, ex:rest1Currency, ex:rest1Observed .
+ex:rest1Loan a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing1Loan ;
+    kif:location kif:PATH ;
+    kif:selectorNotation "field name" ;
+    kif:selector "loan" .
+ex:rest1AsOf a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing1AsOf ;
+    kif:location kif:QUERY ;
+    kif:selectorNotation "field name" ;
+    kif:selector "asOf" .
+ex:rest1Amount a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing1Amount ;
+    kif:location kif:RESULT ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/balance" .
+ex:rest1Currency a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing1Currency ;
+    kif:location kif:RESULT ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/ccy" .
+ex:rest1Observed a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing1Observed ;
+    kif:location kif:RESULT ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/date" .
+
+ex:rest2 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:rest ;
+    kcore:versionIdentifier "2" ;
+    kif:hasOperation ex:rest2Op ;
+    kcore:supersedesVersion ex:rest1 .
+ex:rest2Doc a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:restDoc ;
+    kcore:versionIdentifier "2" ;
+    kif:artifactKind "OpenAPI description" ;
+    kif:dialectVersion "synthetic-format-1" ;
+    kif:artifactLocation "https://spec.example/rest2"^^xsd:anyURI .
+ex:rest2Endpoint a kif:Endpoint ;
+    kif:accessLocation "https://rest.example/access/v2"^^xsd:anyURI ;
+    kif:transport "HTTPS" .
+ex:rest2Op a kif:InterfaceOperation ;
+    kif:operationIdentifier "readClosing2" ;
+    kif:protocol kif:REST ;
+    kif:protocolVersion "synthetic-access-1" ;
+    kif:specifiedBy ex:rest2Doc ;
+    kif:usesEndpoint ex:rest2Endpoint ;
+    kif:outputMediaType "application/json" ;
+    kif:httpMethod "GET" ;
+    kif:routeTemplate "/loans/{loan}/closing" .
+ex:rest2Binding a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:restBinding ;
+    kcore:versionIdentifier "2" ;
+    kif:exposesOfferingRevision bank:historyOffering2 ;
+    kif:implementsContractRevision bank:closing2 ;
+    kif:usesOperation ex:rest2Op ;
+    kif:interactionMode kif:REQUEST_RESPONSE ;
+    kif:hasCorrespondence ex:rest2Loan, ex:rest2AsOf, ex:rest2Amount, ex:rest2Currency, ex:rest2Observed, ex:rest2Book ;
+    kcore:supersedesVersion ex:rest1Binding .
+ex:rest2Loan a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing2Loan ;
+    kif:location kif:PATH ;
+    kif:selectorNotation "field name" ;
+    kif:selector "loan" .
+ex:rest2AsOf a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing2AsOf ;
+    kif:location kif:QUERY ;
+    kif:selectorNotation "field name" ;
+    kif:selector "asOf" .
+ex:rest2Amount a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing2Amount ;
+    kif:location kif:RESULT ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/balance" .
+ex:rest2Currency a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing2Currency ;
+    kif:location kif:RESULT ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/ccy" .
+ex:rest2Observed a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing2Observed ;
+    kif:location kif:RESULT ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/date" .
+ex:rest2Book a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing2Book ;
+    kif:location kif:QUERY ;
+    kif:selectorNotation "field name" ;
+    kif:selector "ledger" .
+
+ex:tool a kif:TechnicalInterface .
+ex:toolDoc a kif:InterfaceSpecification .
+ex:toolBinding a kif:ProtocolBinding .
+ex:tool1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:tool ;
+    kcore:versionIdentifier "1" ;
+    kif:hasOperation ex:tool1Op .
+ex:tool1Doc a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:toolDoc ;
+    kcore:versionIdentifier "1" ;
+    kif:artifactKind "MCP tool definition" ;
+    kif:dialectVersion "synthetic-format-1" ;
+    kif:artifactLocation "https://spec.example/tool1"^^xsd:anyURI .
+ex:tool1Endpoint a kif:Endpoint ;
+    kif:accessLocation "https://tool.example/access/v1"^^xsd:anyURI ;
+    kif:transport "synthetic HTTP transport" .
+ex:tool1Op a kif:InterfaceOperation ;
+    kif:operationIdentifier "loan_at_close" ;
+    kif:protocol kif:MCP ;
+    kif:protocolVersion "synthetic-access-1" ;
+    kif:specifiedBy ex:tool1Doc ;
+    kif:usesEndpoint ex:tool1Endpoint ;
+    kif:outputMediaType "application/json" .
+ex:tool1Binding a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:toolBinding ;
+    kcore:versionIdentifier "1" ;
+    kif:exposesOfferingRevision bank:historyOffering1 ;
+    kif:implementsContractRevision bank:closing1 ;
+    kif:usesOperation ex:tool1Op ;
+    kif:interactionMode kif:REQUEST_RESPONSE ;
+    kif:hasCorrespondence ex:tool1Loan, ex:tool1AsOf, ex:tool1Amount, ex:tool1Currency, ex:tool1Observed .
+ex:tool1Loan a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing1Loan ;
+    kif:location kif:ARGUMENT ;
+    kif:selectorNotation "field name" ;
+    kif:selector "account_key" .
+ex:tool1AsOf a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing1AsOf ;
+    kif:location kif:ARGUMENT ;
+    kif:selectorNotation "field name" ;
+    kif:selector "closing_day" .
+ex:tool1Amount a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing1Amount ;
+    kif:location kif:RESULT ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/amount_due" .
+ex:tool1Currency a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing1Currency ;
+    kif:location kif:RESULT ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/ccy" .
+ex:tool1Observed a kif:ParameterCorrespondence ;
+    kif:contractSlot bank:closing1Observed ;
+    kif:location kif:RESULT ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/date" .
+
+ex:agent a kif:TechnicalInterface .
+ex:agentDoc a kif:InterfaceSpecification .
+ex:agentBinding a kif:ProtocolBinding .
+ex:agent1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:agent ;
+    kcore:versionIdentifier "1" ;
+    kif:hasOperation ex:agent1Op .
+ex:agent1Doc a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:agentDoc ;
+    kcore:versionIdentifier "1" ;
+    kif:artifactKind "A2A Agent Card" ;
+    kif:dialectVersion "synthetic-format-1" ;
+    kif:artifactLocation "https://spec.example/agent1"^^xsd:anyURI .
+ex:agent1Endpoint a kif:Endpoint ;
+    kif:accessLocation "https://agent.example/access/v1"^^xsd:anyURI ;
+    kif:transport "synthetic HTTP transport" .
+ex:agent1Op a kif:InterfaceOperation ;
+    kif:operationIdentifier "submitMessage" ;
+    kif:protocol kif:A2A ;
+    kif:protocolVersion "synthetic-access-1" ;
+    kif:specifiedBy ex:agent1Doc ;
+    kif:usesEndpoint ex:agent1Endpoint ;
+    kif:outputMediaType "text/plain" ;
+    kif:advertisedSkill "loan-history" ;
+    kif:inputMediaType "text/plain" .
+ex:agent1Binding a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:agentBinding ;
+    kcore:versionIdentifier "1" ;
+    kif:exposesOfferingRevision bank:historyOffering1 ;
+    kif:implementsContractRevision bank:closing1 ;
+    kif:usesOperation ex:agent1Op ;
+    kif:interactionMode kif:TASK, kif:STREAM ;
+    kif:unsupportedSlot bank:closing1Currency ;
+    rdfs:comment "Advertisement leaves field correspondences unknown. This binding explicitly does not support the separate currency output."@en .
+
+ex:batchOutcome a kcap:Capability .
+ex:batchOffer a kcap:CapabilityOffering .
+ex:batchContract a kcap:CapabilityContract .
+ex:batchOffer1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:batchOffer ;
+    kcore:versionIdentifier "1" ;
+    kcap:realizesCapability ex:batchOutcome ;
+    kcap:providerDeclaration bank:bankRole ;
+    kcap:commitsToContractRevision ex:batchContract1 .
+ex:batchContract1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:batchContract ;
+    kcore:versionIdentifier "1" ;
+    kcap:hasParameter ex:observations .
+ex:observations a kcap:ContractParameter ;
+    rdfs:label "collection of loan observations" ;
+    kcap:direction kcap:OUTPUT ;
+    kcap:minimumCardinality 1 ;
+    kcap:maximumCardinality 1 .
+ex:batchBinding a kif:ProtocolBinding .
+ex:batch1 a kcore:ResourceVersion ;
+    kcore:isVersionOf ex:batchBinding ;
+    kcore:versionIdentifier "1" ;
+    kif:exposesOfferingRevision ex:batchOffer1 ;
+    kif:implementsContractRevision ex:batchContract1 ;
+    kif:usesOperation ex:batchOp ;
+    kif:interactionMode kif:REQUEST_RESPONSE ;
+    kif:hasContainer ex:rows ;
+    kif:hasCorrespondence ex:rowLoan, ex:rowAmount, ex:rowCurrency, ex:rowDate .
+ex:rows a kif:ObservationContainer ;
+    kif:location kif:RESULT ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/observations" .
+ex:rowLoan a kif:ParameterCorrespondence ;
+    kif:contractSlot ex:observations ;
+    kif:location kif:RESULT ;
+    kif:withinContainer ex:rows ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/loan" .
+ex:rowAmount a kif:ParameterCorrespondence ;
+    kif:contractSlot ex:observations ;
+    kif:location kif:RESULT ;
+    kif:withinContainer ex:rows ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/amount" .
+ex:rowCurrency a kif:ParameterCorrespondence ;
+    kif:contractSlot ex:observations ;
+    kif:location kif:RESULT ;
+    kif:withinContainer ex:rows ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/currency" .
+ex:rowDate a kif:ParameterCorrespondence ;
+    kif:contractSlot ex:observations ;
+    kif:location kif:RESULT ;
+    kif:withinContainer ex:rows ;
+    kif:selectorNotation "JSON Pointer" ;
+    kif:selector "/date" .

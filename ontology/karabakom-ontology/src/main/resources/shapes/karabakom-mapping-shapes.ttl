@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kmap: <https://karabakom.org/karabakom/ontology/mapping/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix profile: <https://karabakom.org/karabakom/shapes/mapping/0.1.0-SNAPSHOT/> .
+
+profile:SemanticMapping a sh:NodeShape ;
+    sh:targetClass kmap:SemanticMapping ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kcore:isVersionOf ] ; sh:class kmap:MappingRevision ] .
+
+profile:MappingRevision a sh:NodeShape ;
+    sh:targetClass kmap:MappingRevision ;
+    sh:nodeKind sh:IRI ;
+    sh:targetSubjectsOf kmap:source, kmap:target, kmap:relation, kmap:context ;
+    sh:class kmap:MappingRevision ;
+    sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kmap:SemanticMapping ] ;
+    sh:property [ sh:path kmap:source ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kmap:MappingEndpoint ] ;
+    sh:property [ sh:path kmap:target ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kmap:MappingEndpoint ] ;
+    sh:property [ sh:path kmap:relation ; sh:minCount 1 ; sh:maxCount 1 ; sh:in (kmap:EXACT kmap:CLOSE kmap:BROADER kmap:NARROWER kmap:RELATED) ] ;
+    sh:property [ sh:path kmap:context ; sh:maxCount 1 ; sh:class kmap:MappingContext ] .
+
+profile:MappingEndpoint a sh:NodeShape ;
+    sh:targetClass kmap:MappingEndpoint ;
+    sh:nodeKind sh:IRI ;
+    sh:targetSubjectsOf kmap:stableResource, kmap:resourceRevision, kmap:ownedElement, kmap:designation, kmap:ownerRevision, kmap:endpointRole ;
+    sh:class kmap:MappingEndpoint ;
+    sh:property [ sh:path kmap:stableResource ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:resourceRevision ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:ownedElement ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:designation ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:ownerRevision ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:endpointRole ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kcore:hasSemanticReference ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path [ sh:alternativePath (kmap:stableResource kmap:resourceRevision kmap:ownedElement kmap:designation kcore:hasSemanticReference) ] ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:sparql [ sh:message "Select exactly one representation, even if two predicates name the same referent."@en ;
+        sh:select """PREFIX m: <https://karabakom.org/karabakom/ontology/mapping/>
+        PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+        SELECT $this WHERE { $this ?a ?x ; ?b ?x . FILTER (?a IN (m:stableResource, m:resourceRevision, m:ownedElement, m:designation, k:hasSemanticReference) && ?b IN (m:stableResource, m:resourceRevision, m:ownedElement, m:designation, k:hasSemanticReference) && ?a != ?b) }""" ] ;
+    sh:sparql [ sh:message "A member and its exact owner revision must occur together."@en ;
+        sh:select """PREFIX m: <https://karabakom.org/karabakom/ontology/mapping/>
+        PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+        SELECT $this WHERE { FILTER ((EXISTS { $this m:ownedElement ?e } && NOT EXISTS { $this m:ownerRevision ?r }) || (EXISTS { $this m:ownerRevision ?r } && NOT EXISTS { $this m:ownedElement ?e })) }""" ] ;
+    sh:sparql [ sh:message "Descriptions of the same member must agree on its owner."@en ;
+        sh:select """PREFIX m: <https://karabakom.org/karabakom/ontology/mapping/>
+        PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+        SELECT $this WHERE { $this m:ownedElement ?e ; m:ownerRevision ?r . ?other m:ownedElement ?e ; m:ownerRevision ?s . FILTER (?r != ?s) }""" ] .
+
+profile:MappingContext a sh:NodeShape ;
+    sh:targetClass kmap:MappingContext ;
+    sh:nodeKind sh:IRI ;
+    sh:targetSubjectsOf kmap:businessPurpose, kmap:observedSubject, kmap:informationRole, kmap:identifierScheme, kmap:namingAuthority, kmap:unit, kmap:observationDate, kmap:observationGrain, kmap:temporalBasis, kmap:organization ;
+    sh:class kmap:MappingContext ;
+    sh:property [ sh:path kmap:businessPurpose ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:observedSubject ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:informationRole ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:identifierScheme ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:namingAuthority ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:unit ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:observationDate ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:observationGrain ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:temporalBasis ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:organization ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+
+profile:MappingReview a sh:NodeShape ;
+    sh:targetClass kmap:MappingReview ;
+    sh:nodeKind sh:IRI ;
+    sh:targetSubjectsOf kmap:reviewedRevision, kmap:outcome, kmap:reviewer, kmap:reviewedAt, kmap:justification, kmap:evidence, kmap:policy, kmap:validFrom, kmap:validUntil, kmap:withdrawsApproval ;
+    sh:class kmap:MappingReview ;
+    sh:property [ sh:path kmap:reviewedRevision ; sh:minCount 1 ; sh:maxCount 1 ; sh:class kmap:MappingRevision ] ;
+    sh:property [ sh:path kmap:outcome ; sh:minCount 1 ; sh:maxCount 1 ; sh:in (kmap:APPROVED kmap:REJECTED kmap:REVOKED) ] ;
+    sh:property [ sh:path kmap:reviewer ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:reviewedAt ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTimeStamp ] ;
+    sh:property [ sh:path kmap:justification ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kmap:evidence ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:policy ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kmap:validFrom ; sh:maxCount 1 ; sh:datatype xsd:dateTimeStamp ; sh:lessThan kmap:validUntil ] ;
+    sh:property [ sh:path kmap:validUntil ; sh:maxCount 1 ; sh:datatype xsd:dateTimeStamp ] ;
+    sh:property [ sh:path kmap:withdrawsApproval ; sh:maxCount 1 ; sh:class kmap:MappingReview ] ;
+    sh:sparql [ sh:message "A revocation identifies an approval of the same revision."@en ;
+        sh:select """PREFIX m: <https://karabakom.org/karabakom/ontology/mapping/>
+        SELECT $this WHERE {
+          $this m:outcome m:REVOKED ; m:reviewedRevision ?r .
+          FILTER NOT EXISTS { $this m:withdrawsApproval ?approval .
+                              ?approval m:outcome m:APPROVED ; m:reviewedRevision ?r }
+        }""" ] ;
+    sh:sparql [ sh:message "Only a revocation can withdraw an approval."@en ;
+        sh:select """PREFIX m: <https://karabakom.org/karabakom/ontology/mapping/>
+        SELECT $this WHERE { $this m:withdrawsApproval ?approval . FILTER NOT EXISTS { $this m:outcome m:REVOKED } }""" ] ;
+    sh:sparql [ sh:message "Approval requires an identified supporting record."@en ;
+        sh:select """PREFIX m: <https://karabakom.org/karabakom/ontology/mapping/>
+        PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+        SELECT $this WHERE { $this m:outcome m:APPROVED . FILTER NOT EXISTS { $this m:evidence ?e } }""" ] .

@@ -1,0 +1,56 @@
+# Each case changes one predicate in a fresh copy of bindings.ttl plus capability/banking.ttl.
+# keep adds the value alongside existing ones. Expected pairs are focus local name / SHACL component.
+@prefix t: <urn:fixture:interface:test:> .
+@prefix ex: <urn:fixture:interface:> .
+@prefix bank: <urn:fixture:capability:> .
+@prefix kif: <https://karabakom.org/karabakom/ontology/interface/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+t:missingOffering t:subject ex:rest1Binding ; t:predicate kif:exposesOfferingRevision ;
+    t:expected "rest1Binding/MinCount restBinding/Node" .
+t:stableOffer t:subject ex:rest1Binding ; t:predicate kif:exposesOfferingRevision ;
+    t:value bank:historicalPrincipal ;
+    t:expected "rest1Binding/Class rest1Binding/SPARQL restBinding/Node historicalPrincipal/Class historicalPrincipal/MinCount" .
+t:stableContract t:subject ex:agent1Binding ; t:predicate kif:implementsContractRevision ;
+    t:value bank:history ;
+    t:expected "agent1Binding/Class agent1Binding/SPARQL agent1Binding/SPARQL agentBinding/Node history/Class history/MinCount" .
+t:mismatch t:subject ex:rest2Binding ; t:predicate kif:exposesOfferingRevision ;
+    t:value bank:historyOffering1 ;
+    t:expected "rest2Binding/SPARQL restBinding/Node" .
+t:twoOperationOwners t:subject ex:tool1 ; t:predicate kif:hasOperation ;
+    t:keep true ; t:value ex:rest1Op ;
+    t:expected "rest1Op/MaxCount" .
+t:badDigest t:subject ex:rest1Doc ; t:predicate kif:artifactDigest ;
+    t:value "synthetic" ;
+    t:expected "rest1Doc/Pattern restDoc/Node" .
+t:badLocation t:subject ex:tool1Endpoint ; t:predicate kif:accessLocation ;
+    t:value "relative"^^xsd:anyURI ;
+    t:expected "tool1Endpoint/Node" .
+t:badProtocol t:subject ex:tool1Op ; t:predicate kif:protocol ;
+    t:value ex:invented ;
+    t:expected "tool1Op/In" .
+t:badMode t:subject ex:agent1Binding ; t:predicate kif:interactionMode ;
+    t:value ex:invented ;
+    t:expected "agent1Binding/In agentBinding/Node" .
+t:otherSlot t:subject ex:rest1Amount ; t:predicate kif:contractSlot ;
+    t:value bank:closing2Amount ;
+    t:expected "rest1Amount/SPARQL" .
+t:reversedDirection t:subject ex:rest1Loan ; t:predicate kif:location ;
+    t:value kif:RESULT ;
+    t:expected "rest1Loan/Or" .
+t:twoBindings t:subject ex:tool1Binding ; t:predicate kif:hasCorrespondence ;
+    t:keep true ; t:value ex:rest1Amount ;
+    t:expected "rest1Amount/MaxCount" .
+t:wrongGroup t:subject ex:rest1Amount ; t:predicate kif:withinContainer ;
+    t:value ex:rows ;
+    t:expected "rest1Amount/SPARQL" .
+t:differentRegion t:subject ex:rows ; t:predicate kif:location ;
+    t:value kif:MESSAGE_OUTPUT ;
+    t:expected "rowLoan/SPARQL rowAmount/SPARQL rowCurrency/SPARQL rowDate/SPARQL" .
+t:untypedEndpoint t:subject ex:partial ; t:predicate kif:accessLocation ;
+    t:value "urn:example:local"^^xsd:anyURI ;
+    t:expected "partial/Class partial/MinCount" .
+t:contradiction t:subject ex:rest1Binding ; t:predicate kif:unsupportedSlot ;
+    t:value bank:closing1Loan ;
+    t:expected "rest1Binding/SPARQL restBinding/Node" .

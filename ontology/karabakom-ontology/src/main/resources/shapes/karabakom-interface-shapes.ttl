@@ -1,0 +1,127 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kif: <https://karabakom.org/karabakom/ontology/interface/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix kcap: <https://karabakom.org/karabakom/ontology/capability/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix profile: <https://karabakom.org/karabakom/shapes/interface/0.1.0-SNAPSHOT/> .
+@prefix coreProfile: <https://karabakom.org/karabakom/shapes/core/0.1.0-SNAPSHOT/> .
+
+profile:TechnicalInterfaceHistory a sh:NodeShape ;
+    sh:targetClass kif:TechnicalInterface ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kcore:isVersionOf ] ; sh:node profile:Interface ] .
+
+profile:InterfaceSpecificationHistory a sh:NodeShape ;
+    sh:targetClass kif:InterfaceSpecification ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kcore:isVersionOf ] ; sh:node profile:Specification ] .
+
+profile:ProtocolBindingHistory a sh:NodeShape ;
+    sh:targetClass kif:ProtocolBinding ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kcore:isVersionOf ] ; sh:node profile:Binding ] .
+
+profile:Interface a sh:NodeShape ;
+    sh:targetSubjectsOf kif:hasOperation ;
+    sh:class kcore:ResourceVersion ;
+    sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:class kif:TechnicalInterface ] ;
+    sh:property [ sh:path kif:hasOperation ; sh:minCount 1 ; sh:nodeKind sh:IRI ; sh:class kif:InterfaceOperation ] .
+
+profile:Operation a sh:NodeShape ;
+    sh:targetSubjectsOf kif:operationIdentifier, kif:usesEndpoint, kif:specifiedBy, kif:protocol, kif:protocolVersion, kif:httpMethod, kif:routeTemplate, kif:advertisedSkill, kif:inputMediaType, kif:outputMediaType ;
+    sh:targetClass kif:InterfaceOperation ;
+    sh:class kif:InterfaceOperation ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kif:hasOperation ] ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path kif:operationIdentifier ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kif:usesEndpoint ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kif:Endpoint ] ;
+    sh:property [ sh:path kif:specifiedBy ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kcore:ResourceVersion ] ;
+    sh:property [ sh:path kif:protocol ; sh:minCount 1 ; sh:maxCount 1 ; sh:in (kif:REST kif:MCP kif:A2A) ] ;
+    sh:property [ sh:path kif:protocolVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kif:httpMethod ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kif:routeTemplate ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kif:advertisedSkill ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kif:inputMediaType ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kif:outputMediaType ; sh:datatype xsd:string ; sh:minLength 1 ] .
+
+profile:Endpoint a sh:NodeShape ;
+    sh:targetSubjectsOf kif:accessLocation, kif:transport ;
+    sh:targetClass kif:Endpoint ;
+    sh:class kif:Endpoint ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path kif:accessLocation ; sh:minCount 1 ; sh:maxCount 1 ; sh:node coreProfile:AbsoluteIRI ] ;
+    sh:property [ sh:path kif:transport ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] .
+
+profile:Specification a sh:NodeShape ;
+    sh:targetSubjectsOf kif:artifactLocation, kif:artifactKind, kif:dialectVersion, kif:artifactDigest ;
+    sh:class kcore:ResourceVersion ;
+    sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:class kif:InterfaceSpecification ] ;
+    sh:targetObjectsOf kif:specifiedBy ;
+    sh:property [ sh:path kif:artifactLocation ; sh:minCount 1 ; sh:maxCount 1 ; sh:node coreProfile:AbsoluteIRI ] ;
+    sh:property [ sh:path kif:artifactKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kif:dialectVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kif:artifactDigest ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9a-f]{64}$" ] .
+
+profile:Binding a sh:NodeShape ;
+    sh:targetSubjectsOf kif:exposesOfferingRevision, kif:implementsContractRevision, kif:usesOperation, kif:interactionMode, kif:hasCorrespondence, kif:hasContainer, kif:unsupportedSlot ;
+    sh:class kcore:ResourceVersion ;
+    sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:class kif:ProtocolBinding ] ;
+    sh:property [ sh:path kif:exposesOfferingRevision ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kcore:ResourceVersion ] ;
+    sh:property [ sh:path kif:implementsContractRevision ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kcore:ResourceVersion ] ;
+    sh:property [ sh:path kif:usesOperation ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kif:InterfaceOperation ] ;
+    sh:property [ sh:path kif:interactionMode ; sh:minCount 1 ; sh:in (kif:REQUEST_RESPONSE kif:TASK kif:STREAM kif:UNKNOWN) ] ;
+    sh:property [ sh:path kif:hasCorrespondence ; sh:nodeKind sh:IRI ; sh:class kif:ParameterCorrespondence ] ;
+    sh:property [ sh:path kif:hasContainer ; sh:nodeKind sh:IRI ; sh:class kif:ObservationContainer ] ;
+    sh:property [ sh:path kif:unsupportedSlot ; sh:nodeKind sh:IRI ; sh:class kcap:ContractParameter ] ;
+    sh:sparql [ sh:message "Offering and binding must commit to the same contract revision."@en ;
+        sh:select """PREFIX i: <https://karabakom.org/karabakom/ontology/interface/>
+        PREFIX c: <https://karabakom.org/karabakom/ontology/capability/>
+        SELECT $this WHERE { $this i:exposesOfferingRevision ?offer ; i:implementsContractRevision ?contract . FILTER NOT EXISTS { ?offer c:commitsToContractRevision ?contract } }""" ] ;
+    sh:sparql [ sh:message "An unsupported slot must belong to this contract and have no declared representation."@en ;
+        sh:select """PREFIX i: <https://karabakom.org/karabakom/ontology/interface/>
+        PREFIX c: <https://karabakom.org/karabakom/ontology/capability/>
+        SELECT $this WHERE { $this i:unsupportedSlot ?slot ; i:implementsContractRevision ?contract . FILTER (NOT EXISTS { ?contract c:hasParameter ?slot } || EXISTS { $this i:hasCorrespondence/i:contractSlot ?slot }) }""" ] .
+
+profile:Correspondence a sh:NodeShape ;
+    sh:targetSubjectsOf kif:contractSlot, kif:withinContainer ;
+    sh:targetClass kif:ParameterCorrespondence ;
+    sh:class kif:ParameterCorrespondence ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kif:hasCorrespondence ] ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path kif:contractSlot ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kcap:ContractParameter ] ;
+    sh:property [ sh:path kif:withinContainer ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kif:ObservationContainer ] ;
+    sh:sparql [ sh:message "The slot must belong to the contract pinned by the owning binding."@en ;
+        sh:select """PREFIX i: <https://karabakom.org/karabakom/ontology/interface/>
+        PREFIX c: <https://karabakom.org/karabakom/ontology/capability/>
+        SELECT $this WHERE { ?binding i:hasCorrespondence $this ; i:implementsContractRevision ?contract . $this i:contractSlot ?slot . FILTER NOT EXISTS { ?contract c:hasParameter ?slot } }""" ] ;
+    sh:sparql [ sh:message "The container must share the binding revision and technical location."@en ;
+        sh:select """PREFIX i: <https://karabakom.org/karabakom/ontology/interface/>
+        PREFIX c: <https://karabakom.org/karabakom/ontology/capability/>
+        SELECT $this WHERE { ?binding i:hasCorrespondence $this . $this i:withinContainer ?group ; i:location ?location . FILTER NOT EXISTS { ?binding i:hasContainer ?group . ?group i:location ?location } }""" ] ;
+    sh:or ( [ sh:property [ sh:path kif:location ; sh:in (kif:PATH kif:QUERY kif:ARGUMENT kif:MESSAGE_INPUT) ] ; sh:property [ sh:path kif:contractSlot ; sh:node [ sh:property [ sh:path kcap:direction ; sh:hasValue kcap:INPUT ] ] ] ]
+            [ sh:property [ sh:path kif:location ; sh:in (kif:RESULT kif:MESSAGE_OUTPUT) ] ; sh:property [ sh:path kif:contractSlot ; sh:node [ sh:property [ sh:path kcap:direction ; sh:hasValue kcap:OUTPUT ] ] ] ] ) .
+
+profile:Container a sh:NodeShape ;
+    sh:targetClass kif:ObservationContainer ;
+    sh:class kif:ObservationContainer ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path [ sh:inversePath kif:hasContainer ] ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+profile:Selector a sh:NodeShape ;
+    sh:targetSubjectsOf kif:location, kif:selector, kif:selectorNotation ;
+    sh:targetClass kif:ParameterCorrespondence, kif:ObservationContainer ;
+    sh:or ( [ sh:class kif:ParameterCorrespondence ] [ sh:class kif:ObservationContainer ] ) ;
+    sh:property [ sh:path kif:location ; sh:minCount 1 ; sh:maxCount 1 ; sh:in (kif:PATH kif:QUERY kif:ARGUMENT kif:RESULT kif:MESSAGE_INPUT kif:MESSAGE_OUTPUT) ] ;
+    sh:property [ sh:path kif:selector ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kif:selectorNotation ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] .
+
+profile:OfferingPin a sh:NodeShape ;
+    sh:targetObjectsOf kif:exposesOfferingRevision ;
+    sh:class kcore:ResourceVersion ;
+    sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:class kcap:CapabilityOffering ] .
+
+profile:ContractPin a sh:NodeShape ;
+    sh:targetObjectsOf kif:implementsContractRevision ;
+    sh:class kcore:ResourceVersion ;
+    sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:class kcap:CapabilityContract ] .

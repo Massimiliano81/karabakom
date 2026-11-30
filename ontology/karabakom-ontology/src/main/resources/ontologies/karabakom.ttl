@@ -17,4 +17,6 @@
         <https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/>,
         <https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/>,
         <https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/>,
-        <https://karabakom.org/karabakom/ontology/data/0.1.0-SNAPSHOT/> .
+        <https://karabakom.org/karabakom/ontology/data/0.1.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/interface/0.1.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/mapping/0.1.0-SNAPSHOT/> .
