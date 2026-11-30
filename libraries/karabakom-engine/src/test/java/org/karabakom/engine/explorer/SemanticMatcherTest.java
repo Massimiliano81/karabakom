@@ -15,6 +15,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.karabakom.engine.graph.*;
+import org.karabakom.engine.explanation.*;
 import org.karabakom.engine.query.*;
 import org.karabakom.engine.reasoning.*;
 
@@ -61,6 +62,8 @@ class SemanticMatcherTest {
     void equivalence(String a,String b,Kind kind) {
         var result = matcher.match(req(a,b,kind,Objective.BOTH,ASSERTED_ONLY,5,0));
         assertTrue(result.relationships().contains(EQUIVALENT),result::toString);
+        var explained = new SemanticExplanationEngine().explain(result).observations().getFirst();
+        assertEquals(a.equals("X"), ((SemanticExplanation.Match)explained.summary()).witnessedMutualSubsumption());
         if (!a.equals("X")) assertEquals(n(b),result.evidence().getFirst().claim().getSubject());
         else assertEquals(2,result.evidence().size());
     }
@@ -123,6 +126,14 @@ class SemanticMatcherTest {
             assertEquals(Completion.TIMEOUT,result.completion());
             assertEquals(Assessment.ESTABLISHED,result.forward());
             assertEquals(EntailmentResult.Status.TIMEOUT,result.checks().getFirst().status());
+            var engine = new SemanticExplanationEngine(new SemanticExplanationEngine.Options(0,0,4096));
+            var explanation = engine.explain(result);
+            var match = (SemanticExplanation.Match) explanation.observations().getFirst().summary();
+            assertEquals(Assessment.ESTABLISHED, match.forward());
+            assertEquals(Assessment.INCOMPLETE, match.reverse());
+            assertEquals(result.checks(), match.checks());
+            assertTrue(explanation.observations().getFirst().truncated());
+            assertTrue(engine.render(explanation).text().contains("TIMEOUT"));
         }
     }
 

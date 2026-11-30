@@ -29,6 +29,7 @@ import org.apache.jena.vocabulary.OWL;
 import org.apache.jena.vocabulary.RDF;
 import org.junit.jupiter.api.Test;
 import org.karabakom.engine.validation.*;
+import org.karabakom.engine.explanation.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.karabakom.engine.catalog.OntologyCatalogLoader;
 import org.karabakom.engine.ontology.OntologyLoader;
@@ -140,6 +141,11 @@ class KnowledgeGraphIntegrationTest {
                     var shapes = ShapeSet.load(options.maxShapeTriples(), path);
                     var result = engine.validate(graph, scope, shapes, options);
                     long micros = (System.nanoTime() - start) / 1000;
+                    var account = new SemanticExplanationEngine().explain(result, shapes).observations().getFirst();
+                    var validation = (SemanticExplanation.Validation) account.summary();
+                    assertEquals(ValidationResult.Outcome.CONFORMANT, validation.outcome());
+                    assertEquals(shapes.digest(), validation.digest());
+                    assertEquals(scope, validation.scope().orElseThrow());
                     assertEquals(ValidationResult.Outcome.CONFORMANT, result.outcome(), result::toString);
                     assertEquals(9437, result.dataTriples());
                     assertEquals(graph.statistics().snapshotId(), result.snapshotId().orElseThrow());
@@ -164,6 +170,9 @@ class KnowledgeGraphIntegrationTest {
                         detached.add(removed.getSubject(), detached.createProperty(vocab + "sourceIdentifier"), removed.getObject());
                     }
                     var result = engine.validate(detached, ShapeSet.load(1000, path), options);
+                    var explanation = new SemanticExplanationEngine().explain(result);
+                    assertTrue(explanation.observations().getFirst().evidence().stream().anyMatch(e ->
+                            e instanceof SemanticExplanation.Finding f && f.entry().focus().equals(removed.getSubject().asNode())));
                     String component = predicate.equals(RDF.type) ? "Class" : "MinCount";
                     assertEquals(ValidationResult.Outcome.NON_CONFORMANT, result.outcome(), result::toString);
                     assertTrue(result.findings().stream().anyMatch(f -> f.focus().equals(removed.getSubject().asNode())

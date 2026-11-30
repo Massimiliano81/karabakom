@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.net.*;
 import java.util.*;
+import org.karabakom.engine.explanation.*;
+import org.karabakom.engine.validation.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.jena.graph.*;
@@ -190,6 +192,19 @@ class ReasoningIntegrationTest {
                     new SemanticMatchRequest.Options(p.strategy(),options,p.depth(),3));
             long[] times = new long[5];
             var first = matcher.match(request,session);
+            var explanations = new SemanticExplanationEngine();
+            var account = explanations.explain(first).observations().getFirst();
+            var comparison = (SemanticExplanation.Match) account.summary();
+            assertEquals(first.forward(), comparison.forward());
+            assertEquals(first.reverse(), comparison.reverse());
+            assertEquals(first.relationships(), Set.copyOf(comparison.relationships()));
+            assertEquals(first.request(), comparison.request());
+            for (var w : first.evidence()) {
+                assertTrue(account.evidence().stream().anyMatch(e -> e instanceof SemanticExplanation.Claim c
+                        && c.triple().equals(w.claim()) && c.kinds().contains(w.kind())
+                        && (w.path().isEmpty() || c.edges().equals(w.path()))));
+            }
+            if (p.name().equals("loan")) verifyLoanScenario(first, explanations);
             assertEquals(SemanticMatchResult.Completion.COMPLETE,first.completion(),first::toString);
             assertTrue(first.relationships().contains(p.expected()),first::toString);
             for (int i=0; i<times.length; i++) {
@@ -204,6 +219,39 @@ class ReasoningIntegrationTest {
                     first.completion(),first.forward(),first.reverse(),heap());
         }
     }
+    private static void verifyLoanScenario(SemanticMatchResult match, SemanticExplanationEngine explanations) {
+        var loan = match.request().offered();
+        var credit = match.request().required();
+        var data = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+        var shapes = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+        try {
+            String sh = "http://www.w3.org/ns/shacl#";
+            var id = data.createProperty("https://example.org/localIdentifier");
+            var subject = data.createResource("https://example.org/n");
+            var type = Triple.create(subject.asNode(), TYPE, loan);
+            data.getGraph().add(type);
+            data.getGraph().add(Triple.create(loan, SUB, credit));
+            var property = shapes.createResource().addProperty(shapes.createProperty(sh + "path"), id)
+                    .addProperty(shapes.createProperty(sh + "minCount"), shapes.createTypedLiteral("1",
+                            "http://www.w3.org/2001/XMLSchema#integer"));
+            shapes.createResource().addProperty(shapes.createProperty(sh + "targetClass"), shapes.asRDFNode(credit))
+                    .addProperty(shapes.createProperty(sh + "property"), property);
+            var capture = ShapeSet.copyOf(10, shapes);
+            var validator = new ShaclValidationEngine();
+            var missing = validator.validate(data, capture, ValidationOptions.defaults());
+            var first = explanations.explainCombined(match, missing, loan, subject.asNode(), Optional.of(type));
+            assertTrue(first.association().orElseThrow().observedFocus());
+            var finding = (SemanticExplanation.Finding) first.observations().getLast().evidence().getFirst();
+            assertTrue(finding.entry().path().orElseThrow().contains(id.getURI()));
+            subject.addProperty(id, "L-1");
+            var updated = validator.validate(data, capture, ValidationOptions.defaults());
+            var next = explanations.explainCombined(match, updated, loan, subject.asNode(), Optional.of(type));
+            assertEquals(ValidationResult.Outcome.CONFORMANT, ((SemanticExplanation.Validation) next.observations().getLast().summary()).outcome());
+            assertFalse(next.association().orElseThrow().observedFocus());
+            assertEquals(ValidationResult.Outcome.NON_CONFORMANT, ((SemanticExplanation.Validation) first.observations().getLast().summary()).outcome());
+        } finally { data.close(); shapes.close(); }
+    }
+
     private static void realClaims(ReasoningSession session) {
         String agreement = F+"FND/Agreements/Agreements/Agreement";
         String instruments = F+"FBC/FinancialInstruments/FinancialInstruments/";
@@ -321,8 +369,17 @@ class ReasoningIntegrationTest {
         evidenceProbe(explorer, SUB_CLASSES, iri(B+"ArchitecturalElement"), policy);
         for (var domain : domains) {
             var r = explorer.explore(TYPES, domain, policy);
+            var explanation = new SemanticExplanationEngine().explain(r).observations().getFirst();
+            assertEquals(r.enumeration().status().name(), explanation.summary().status());
+            assertEquals(r.evidence().size(), explanation.evidence().size());
             if (semantic) {
                 assertTrue(r.complete());
+                assertTrue(explanation.evidence().stream().anyMatch(e -> e instanceof SemanticExplanation.Claim c
+                        && c.triple().equals(Triple.create(domain,TYPE,iri(B+"ServiceDomain")))
+                        && c.origin().equals(Optional.of(ASSERTED))));
+                assertTrue(explanation.evidence().stream().anyMatch(e -> e instanceof SemanticExplanation.Claim c
+                        && c.triple().equals(Triple.create(domain,TYPE,iri(B+"ArchitecturalElement")))
+                        && c.origin().equals(Optional.of(INFERRED))));
                 assertTrue(r.evidence().stream().anyMatch(e -> e.claim().getObject().hasURI(B+"ServiceDomain") && e.kinds().contains(ASSERTED_EDGE)));
                 assertTrue(r.evidence().stream().anyMatch(e -> e.claim().getObject().hasURI(B+"ArchitecturalElement") && e.kinds().equals(Set.of(LOGICAL_ENTAILMENT))));
             } else {
@@ -336,6 +393,20 @@ class ReasoningIntegrationTest {
             Node resource, SemanticExplorationOptions policy) {
         var withMetadata = new SemanticExplorationOptions(policy.enumeration(), policy.maxQueries(), policy.maxRows(), policy.pathDepth(), true);
         var first = explorer.explore(operation, resource, withMetadata);
+        var explanation = new SemanticExplanationEngine().explain(first).observations().getFirst();
+        assertEquals(first.enumeration().options(), ((SemanticExplanation.Inventory) explanation.summary()).options());
+        for (int i = 0; i < first.evidence().size(); i++) {
+            var witness = first.evidence().get(i);
+            var claim = (SemanticExplanation.Claim) explanation.evidence().get(i);
+            assertEquals(witness.claim(), claim.triple());
+            assertEquals(witness.origin(), claim.origin().orElseThrow());
+            assertEquals(witness.kinds(), Set.copyOf(claim.kinds()));
+            if (!witness.path().isEmpty()) assertEquals(witness.path(), claim.edges());
+            if (resource.getURI().endsWith("/Loan") && claim.triple().getObject().getURI().endsWith("/CreditAgreement")) {
+                assertFalse(claim.edges().isEmpty());
+                System.out.println("EXPLAIN packaged loan path " + claim.edges());
+            }
+        }
         assertTrue(first.enumeration().status() == EnumerationResult.Status.COMPLETE || first.enumeration().status() == EnumerationResult.Status.RESULT_LIMIT);
         assertFalse(first.evidence().isEmpty());
         assertTrue(first.descriptor().isPresent());
