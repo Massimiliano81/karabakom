@@ -4,8 +4,10 @@ package org.karabakom.engine.graph;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import org.karabakom.engine.exception.SparqlQueryException;
 import org.karabakom.engine.query.QueryOptions;
 import org.karabakom.engine.query.QueryResult;
 import org.karabakom.engine.query.QueryScope;
@@ -33,7 +35,10 @@ public final class KnowledgeGraph implements AutoCloseable {
     private final KnowledgeGraphStatistics statistics;
     private final OntologyDocumentIndex documents;
     private final ReentrantReadWriteLock lifecycle = new ReentrantReadWriteLock(true);
-    private boolean closed;
+    private volatile boolean closed;
+
+    /** Indicates whether close has invalidated this snapshot, including detached reasoning sessions. */
+    public boolean isClosed() { return closed; }
 
     KnowledgeGraph(Dataset dataset, KnowledgeGraphStatistics statistics, OntologyDocumentIndex documents) {
         this.dataset = dataset;
@@ -88,12 +93,51 @@ public final class KnowledgeGraph implements AutoCloseable {
      */
     public QueryResult executeQuery(String sparql, QueryScope scope, QueryOptions options) {
         var prepared = SparqlExecution.prepare(sparql, scope, options);
-        return inRead(() -> SparqlExecution.execute(dataset,
-                graphs().stream().filter(graph -> switch (scope.kind()) {
-                    case ONTOLOGY_UNION -> graph.role() == GraphRole.ONTOLOGY;
-                    case SEMANTIC_UNION -> graph.role() == GraphRole.ONTOLOGY || graph.role() == GraphRole.ASSERTIONS;
-                    case DATASET, NAMED_GRAPH, SELECTED_GRAPHS -> true;
-                }).map(GraphDescriptor::graphIri).toList(), prepared));
+        return inRead(() -> {
+            List<GraphDescriptor> selected;
+            try { selected = select(scope); }
+            catch (IllegalArgumentException e) {
+                throw new SparqlQueryException(SparqlQueryException.Reason.SCOPE, e.getMessage(), e);
+            }
+            return SparqlExecution.execute(dataset, selected.stream().map(GraphDescriptor::graphIri).toList(), prepared);
+        });
+    }
+
+    private List<GraphDescriptor> select(QueryScope scope) {
+        return switch (scope.kind()) {
+            case DATASET -> graphs();
+            case ONTOLOGY_UNION -> graphs().stream().filter(g -> g.role() == GraphRole.ONTOLOGY).toList();
+            case SEMANTIC_UNION -> graphs().stream().filter(KnowledgeGraph::reasoningEligible).toList();
+            case NAMED_GRAPH, SELECTED_GRAPHS -> scope.graphIris().stream().map(iri -> {
+                var graph = statistics.graphs().get(iri);
+                if (graph == null) throw new IllegalArgumentException("Unknown named graph: " + iri);
+                return graph.descriptor();
+            }).toList();
+        };
+    }
+
+    private static boolean reasoningEligible(GraphDescriptor graph) {
+        return graph.role() == GraphRole.ONTOLOGY || graph.role() == GraphRole.ASSERTIONS;
+    }
+
+    /**
+     * Supplies the exact eligible distinct union and its descriptors inside one read transaction.
+     * The synchronous consumer may copy RDF nodes for a detached session. The view expires
+     * before the transaction ends. Explicit selections are validated as a whole before copying.
+     * This method performs no inference or import resolution.
+     */
+    public <T> T readReasoningInput(QueryScope scope, BiFunction<List<GraphDescriptor>, OntologyGraphView, T> copy) {
+        Objects.requireNonNull(copy);
+        return inRead(() -> {
+            if (scope.kind() == QueryScope.Kind.DATASET) throw new IllegalArgumentException("DATASET is not a reasoning scope");
+            var selected = select(scope);
+            if (!selected.stream().allMatch(KnowledgeGraph::reasoningEligible))
+                throw new IllegalArgumentException("Reasoning requires ontology or assertion graphs");
+            var names = selected.stream().map(g -> NodeFactory.createURI(g.graphIri())).toList();
+            var view = new OntologyGraphView(new GraphUnionRead(dataset.asDatasetGraph(), names), -1);
+            try { return copy.apply(selected, view); }
+            finally { view.invalidate(); }
+        });
     }
 
     /** Guards lifecycle and transaction ownership; invalidates the view before ending the transaction. */

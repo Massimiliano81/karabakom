@@ -120,12 +120,7 @@ final class SparqlExecution {
     static QueryResult execute(Dataset dataset, List<String> available, Prepared prepared,
             java.util.function.Function<QueryExecDatasetBuilder, QueryExec> factory) {
         var scope = prepared.scope();
-        List<String> names = switch (scope.kind()) {
-            case ONTOLOGY_UNION, SEMANTIC_UNION, DATASET -> available;
-            case NAMED_GRAPH, SELECTED_GRAPHS -> scope.graphIris();
-        };
-        if (!available.containsAll(names)) { throw failure(Reason.SCOPE, "Unknown named graph in query scope"); }
-        var nodes = names.stream().map(NodeFactory::createURI).toList();
+        var nodes = available.stream().map(NodeFactory::createURI).toList();
         var source = dataset.asDatasetGraph();
         var defaultGraph = scope.kind() == QueryScope.Kind.DATASET ? source.getDefaultGraph()
                 : new GraphUnionRead(source, nodes);

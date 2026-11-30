@@ -1,0 +1,451 @@
+provider	scope	probe	answer	asserted	firstNs	warmMedianNs
+transitive	fixture	subclass	true	false	465800	2700
+transitive	fixture	subproperty	true	false	9900	1500
+transitive	fixture	individual	false	false	583700	3450
+transitive	fixture	classEquivalent	false	false	4500	1100
+transitive	fixture	propertyEquivalent	false	false	7900	3800
+transitive	fixture	inverse	false	false	7300	3100
+transitive	fixture	domain	false	false	7000	3050
+transitive	fixture	range	false	false	6800	3900
+transitive	fixture	transitive	false	false	13700	3600
+transitive	fixture	chain	false	false	9700	3050
+transitive	fixture	unsatisfiable	false	false	8400	1250
+transitive	fixture	existential	false	false	7600	3000
+transitive	fixture	universal	false	false	6700	2950
+transitive	fixture	maxOne	false	false	5800	2600
+transitive	fixture	openWorld	false	false	9900	3000
+transitive	fixture	asserted	true	true	17400	3250
+transitive	fixture	equivalentClassForward	false	false	3600	900
+transitive	fixture	equivalentClassReverse	false	false	2900	1050
+transitive	fixture	equivalentPropertyForward	false	false	2900	1000
+transitive	fixture	equivalentPropertyReverse	false	false	2600	950
+transitive	fixtureRestricted	subclass	true	false	445400	2500
+transitive	fixtureRestricted	subproperty	true	false	20100	1750
+transitive	fixtureRestricted	individual	false	false	6400	1650
+transitive	fixtureRestricted	classEquivalent	false	false	3400	1100
+transitive	fixtureRestricted	propertyEquivalent	false	false	4100	2050
+transitive	fixtureRestricted	inverse	false	false	4100	1350
+transitive	fixtureRestricted	domain	false	false	4100	1350
+transitive	fixtureRestricted	range	false	false	4000	1450
+transitive	fixtureRestricted	transitive	false	false	4000	1600
+transitive	fixtureRestricted	chain	false	false	3700	1550
+transitive	fixtureRestricted	unsatisfiable	false	false	3500	1150
+transitive	fixtureRestricted	existential	false	false	8500	2000
+transitive	fixtureRestricted	universal	false	false	4300	1300
+transitive	fixtureRestricted	maxOne	false	false	3800	1550
+transitive	fixtureRestricted	openWorld	false	false	3500	1250
+transitive	fixtureRestricted	asserted	false	false	3400	1900
+transitive	fixtureRestricted	equivalentClassForward	false	false	3200	1000
+transitive	fixtureRestricted	equivalentClassReverse	false	false	2700	850
+transitive	fixtureRestricted	equivalentPropertyForward	false	false	2700	850
+transitive	fixtureRestricted	equivalentPropertyReverse	false	false	2700	1050
+transitive	ontology	Person	true	false	591400	1650
+transitive	ontology	SpotContract	true	false	19200	1600
+transitive	ontology	Loan	true	false	6400	1300
+transitive	ontology	FinancialInstrument	true	false	4700	1200
+transitive	ontology	HTTPOperation	true	false	14800	1650
+transitive	ontology	PersonParty	true	true	5500	1050
+transitive	ontology	equivalence	false	false	6600	950
+transitive	ontology	Italy	false	false	788700	4950
+transitive	ontology	ServiceDomain	false	false	6000	1200
+transitive	ontology	ServiceOperation	true	true	13100	1300
+transitive	ontology	definesRecord	false	false	3800	1300
+transitive	ontology	unmapped	false	false	3400	1200
+transitive	ontology	inverseRelationship	false	false	3400	1400
+transitive	semantic	Person	true	false	603100	3050
+transitive	semantic	SpotContract	true	false	29100	3450
+transitive	semantic	Loan	true	false	16300	2750
+transitive	semantic	FinancialInstrument	true	false	5600	2550
+transitive	semantic	HTTPOperation	true	false	7000	2800
+transitive	semantic	PersonParty	true	true	12400	2400
+transitive	semantic	equivalence	false	false	6000	2100
+transitive	semantic	Italy	false	false	1151500	9950
+transitive	semantic	ServiceDomain	false	false	356500	5600
+transitive	semantic	ServiceOperation	true	true	15400	4650
+transitive	semantic	definesRecord	true	true	32600	9450
+transitive	semantic	unmapped	false	false	12200	8250
+transitive	semantic	inverseRelationship	false	false	18000	1950
+rdfs	fixture	subclass	true	false	3207300	15950
+rdfs	fixture	subproperty	true	false	50600	19000
+rdfs	fixture	individual	true	false	2735900	22400
+rdfs	fixture	classEquivalent	false	false	29200	12200
+rdfs	fixture	propertyEquivalent	false	false	17100	12500
+rdfs	fixture	inverse	false	false	16300	11600
+rdfs	fixture	domain	true	false	1828400	24000
+rdfs	fixture	range	true	false	224300	20000
+rdfs	fixture	transitive	false	false	22000	10600
+rdfs	fixture	chain	false	false	23300	12100
+rdfs	fixture	unsatisfiable	false	false	31800	10500
+rdfs	fixture	existential	false	false	148400	18100
+rdfs	fixture	universal	false	false	68000	19200
+rdfs	fixture	maxOne	false	false	151800	14950
+rdfs	fixture	openWorld	false	false	161100	16450
+rdfs	fixture	asserted	true	true	99100	18300
+rdfs	fixture	equivalentClassForward	false	false	15700	9000
+rdfs	fixture	equivalentClassReverse	false	false	13700	8300
+rdfs	fixture	equivalentPropertyForward	false	false	15000	8900
+rdfs	fixture	equivalentPropertyReverse	false	false	13100	7950
+rdfs	fixtureRestricted	subclass	true	false	3872300	17900
+rdfs	fixtureRestricted	subproperty	true	false	55900	17150
+rdfs	fixtureRestricted	individual	false	false	3009900	21150
+rdfs	fixtureRestricted	classEquivalent	false	false	29600	12700
+rdfs	fixtureRestricted	propertyEquivalent	false	false	18800	10700
+rdfs	fixtureRestricted	inverse	false	false	15600	9000
+rdfs	fixtureRestricted	domain	false	false	459900	16250
+rdfs	fixtureRestricted	range	false	false	177300	16650
+rdfs	fixtureRestricted	transitive	false	false	16700	7150
+rdfs	fixtureRestricted	chain	false	false	13400	7850
+rdfs	fixtureRestricted	unsatisfiable	false	false	18000	10550
+rdfs	fixtureRestricted	existential	false	false	66500	14450
+rdfs	fixtureRestricted	universal	false	false	65800	13350
+rdfs	fixtureRestricted	maxOne	false	false	134600	13200
+rdfs	fixtureRestricted	openWorld	false	false	180800	13450
+rdfs	fixtureRestricted	asserted	false	false	18100	17250
+rdfs	fixtureRestricted	equivalentClassForward	false	false	26800	9950
+rdfs	fixtureRestricted	equivalentClassReverse	false	false	17900	9000
+rdfs	fixtureRestricted	equivalentPropertyForward	false	false	24400	10400
+rdfs	fixtureRestricted	equivalentPropertyReverse	false	false	14200	9450
+rdfs	ontology	Person	true	false	14218900	12350
+rdfs	ontology	SpotContract	true	false	56400	6650
+rdfs	ontology	Loan	true	false	23200	8250
+rdfs	ontology	FinancialInstrument	true	false	19700	7400
+rdfs	ontology	HTTPOperation	true	false	16500	7400
+rdfs	ontology	PersonParty	true	true	42800	35550
+rdfs	ontology	equivalence	false	false	61800	21150
+rdfs	ontology	Italy	true	false	4127000	14450
+rdfs	ontology	ServiceDomain	false	false	1659200	10750
+rdfs	ontology	ServiceOperation	true	true	34300	5700
+rdfs	ontology	definesRecord	false	false	11200	3750
+rdfs	ontology	unmapped	false	false	12800	4200
+rdfs	ontology	inverseRelationship	false	false	32300	4050
+rdfs	semantic	Person	true	false	15274100	7800
+rdfs	semantic	SpotContract	true	false	50500	6900
+rdfs	semantic	Loan	true	false	21900	6800
+rdfs	semantic	FinancialInstrument	true	false	18600	6050
+rdfs	semantic	HTTPOperation	true	false	13000	5000
+rdfs	semantic	PersonParty	true	true	21700	5650
+rdfs	semantic	equivalence	false	false	35200	4200
+rdfs	semantic	Italy	true	false	3705300	14400
+rdfs	semantic	ServiceDomain	true	false	138900	12000
+rdfs	semantic	ServiceOperation	true	true	15800	7300
+rdfs	semantic	definesRecord	true	true	14000	5750
+rdfs	semantic	unmapped	false	false	9500	5100
+rdfs	semantic	inverseRelationship	false	false	9900	4650
+micro	fixture	subclass	true	false	3701000	14550
+micro	fixture	subproperty	true	false	30600	11500
+micro	fixture	individual	true	false	3182900	17550
+micro	fixture	classEquivalent	true	false	21700	10350
+micro	fixture	propertyEquivalent	true	false	116600	19550
+micro	fixture	inverse	true	false	67400	17000
+micro	fixture	domain	true	false	1553600	18550
+micro	fixture	range	true	false	280600	15650
+micro	fixture	transitive	true	false	219200	20000
+micro	fixture	chain	false	false	13900	6950
+micro	fixture	unsatisfiable	false	false	45600	9450
+micro	fixture	existential	true	false	1260200	16000
+micro	fixture	universal	false	false	2297500	11050
+micro	fixture	maxOne	false	false	219700	14050
+micro	fixture	openWorld	false	false	149900	11150
+micro	fixture	asserted	true	true	17900	11950
+micro	fixture	equivalentClassForward	true	false	21300	7500
+micro	fixture	equivalentClassReverse	true	false	12200	6550
+micro	fixture	equivalentPropertyForward	true	false	12400	7550
+micro	fixture	equivalentPropertyReverse	true	false	12100	7150
+micro	fixtureRestricted	subclass	true	false	3965900	11150
+micro	fixtureRestricted	subproperty	true	false	30600	9950
+micro	fixtureRestricted	individual	false	false	3477600	12850
+micro	fixtureRestricted	classEquivalent	true	false	28500	11400
+micro	fixtureRestricted	propertyEquivalent	false	false	164300	12600
+micro	fixtureRestricted	inverse	false	false	16700	10350
+micro	fixtureRestricted	domain	false	false	324600	12800
+micro	fixtureRestricted	range	false	false	223000	12500
+micro	fixtureRestricted	transitive	false	false	84000	10350
+micro	fixtureRestricted	chain	false	false	14600	4400
+micro	fixtureRestricted	unsatisfiable	false	false	13200	8500
+micro	fixtureRestricted	existential	false	false	3128200	9950
+micro	fixtureRestricted	universal	false	false	96900	10450
+micro	fixtureRestricted	maxOne	false	false	189400	10900
+micro	fixtureRestricted	openWorld	false	false	176200	10800
+micro	fixtureRestricted	asserted	false	false	15100	9550
+micro	fixtureRestricted	equivalentClassForward	true	false	24500	5850
+micro	fixtureRestricted	equivalentClassReverse	true	false	14200	5700
+micro	fixtureRestricted	equivalentPropertyForward	true	false	12100	6250
+micro	fixtureRestricted	equivalentPropertyReverse	true	false	11900	5900
+micro	ontology	Person	true	false	22148300	17000
+micro	ontology	SpotContract	true	false	27800	5200
+micro	ontology	Loan	true	false	17600	6100
+micro	ontology	FinancialInstrument	true	false	19300	5500
+micro	ontology	HTTPOperation	true	false	13300	5050
+micro	ontology	PersonParty	true	true	12100	5800
+micro	ontology	equivalence	true	false	14900	4500
+micro	ontology	Italy	true	false	4823800	16500
+micro	ontology	ServiceDomain	false	false	7750700	11200
+micro	ontology	ServiceOperation	true	true	23700	8050
+micro	ontology	definesRecord	false	false	11400	4500
+micro	ontology	unmapped	false	false	10300	5900
+micro	ontology	inverseRelationship	true	false	133200	15950
+micro	semantic	Person	true	false	21165600	15650
+micro	semantic	SpotContract	true	false	70300	5850
+micro	semantic	Loan	true	false	30400	6700
+micro	semantic	FinancialInstrument	true	false	34700	5550
+micro	semantic	HTTPOperation	true	false	13900	5000
+micro	semantic	PersonParty	true	true	15000	5100
+micro	semantic	equivalence	true	false	18000	4950
+micro	semantic	Italy	true	false	5221600	16950
+micro	semantic	ServiceDomain	true	false	114900	16250
+micro	semantic	ServiceOperation	true	true	19100	6900
+micro	semantic	definesRecord	true	true	14200	8250
+micro	semantic	unmapped	false	false	12900	5800
+micro	semantic	inverseRelationship	true	false	89000	14000
+mini	fixture	subclass	true	false	7964900	18100
+mini	fixture	subproperty	true	false	1273800	60550
+mini	fixture	individual	true	false	182400	17150
+mini	fixture	classEquivalent	true	false	135800	16850
+mini	fixture	propertyEquivalent	true	false	190100	15250
+mini	fixture	inverse	true	false	87400	14050
+mini	fixture	domain	true	false	726500	13850
+mini	fixture	range	true	false	708100	15650
+mini	fixture	transitive	true	false	612000	14650
+mini	fixture	chain	false	false	907700	11400
+mini	fixture	unsatisfiable	true	false	78700	45950
+mini	fixture	existential	true	false	83400	11250
+mini	fixture	universal	true	false	96694300	6000
+mini	fixture	maxOne	true	false	59900	5400
+mini	fixture	openWorld	false	false	10900	4900
+mini	fixture	asserted	true	true	18000	5800
+mini	fixture	equivalentClassForward	true	false	32500	14650
+mini	fixture	equivalentClassReverse	true	false	20700	13200
+mini	fixture	equivalentPropertyForward	true	false	20800	14350
+mini	fixture	equivalentPropertyReverse	true	false	19000	14300
+mini	fixtureRestricted	subclass	true	false	8079400	20650
+mini	fixtureRestricted	subproperty	true	false	1278800	63350
+mini	fixtureRestricted	individual	false	false	238500	11200
+mini	fixtureRestricted	classEquivalent	true	false	131700	18200
+mini	fixtureRestricted	propertyEquivalent	false	false	161300	12450
+mini	fixtureRestricted	inverse	false	false	19300	12650
+mini	fixtureRestricted	domain	false	false	217700	10900
+mini	fixtureRestricted	range	false	false	214600	10600
+mini	fixtureRestricted	transitive	false	false	430400	18050
+mini	fixtureRestricted	chain	false	false	11100	4000
+mini	fixtureRestricted	unsatisfiable	true	false	106600	51200
+mini	fixtureRestricted	existential	false	false	61853100	4250
+mini	fixtureRestricted	universal	false	false	31400	4900
+mini	fixtureRestricted	maxOne	false	false	24200	4050
+mini	fixtureRestricted	openWorld	false	false	8500	4000
+mini	fixtureRestricted	asserted	false	false	8200	3550
+mini	fixtureRestricted	equivalentClassForward	true	false	46300	13950
+mini	fixtureRestricted	equivalentClassReverse	true	false	19800	13700
+mini	fixtureRestricted	equivalentPropertyForward	true	false	27100	14050
+mini	fixtureRestricted	equivalentPropertyReverse	true	false	22600	12650
+owl	fixture	subclass	true	false	7212100	19950
+owl	fixture	subproperty	true	false	1231700	64750
+owl	fixture	individual	true	false	164500	22350
+owl	fixture	classEquivalent	true	false	158500	13650
+owl	fixture	propertyEquivalent	true	false	144300	16400
+owl	fixture	inverse	true	false	88700	12750
+owl	fixture	domain	true	false	139448000	1054350
+owl	fixture	range	true	false	1083500	1094900
+owl	fixture	transitive	true	false	1444300	1060700
+owl	fixture	chain	false	false	2333100	12550
+owl	fixture	unsatisfiable	true	false	20400	5300
+owl	fixture	existential	true	false	14200	6700
+owl	fixture	universal	true	false	11400	5850
+owl	fixture	maxOne	true	false	12100	5650
+owl	fixture	openWorld	false	false	10200	5450
+owl	fixture	asserted	true	true	10300	5900
+owl	fixture	equivalentClassForward	true	false	10800	5250
+owl	fixture	equivalentClassReverse	true	false	10000	5050
+owl	fixture	equivalentPropertyForward	true	false	56200	14450
+owl	fixture	equivalentPropertyReverse	true	false	21100	15000
+owl	fixtureRestricted	subclass	true	false	6927400	21850
+owl	fixtureRestricted	subproperty	true	false	1416600	78500
+owl	fixtureRestricted	individual	false	false	82299100	4100
+owl	fixtureRestricted	classEquivalent	true	false	106500	5000
+owl	fixtureRestricted	propertyEquivalent	false	false	1388100	4100
+owl	fixtureRestricted	inverse	false	false	8900	3550
+owl	fixtureRestricted	domain	false	false	7800	3650
+owl	fixtureRestricted	range	false	false	55700	4000
+owl	fixtureRestricted	transitive	false	false	17400	3850
+owl	fixtureRestricted	chain	false	false	13300	3650
+owl	fixtureRestricted	unsatisfiable	true	false	16400	4250
+owl	fixtureRestricted	existential	false	false	8400	3600
+owl	fixtureRestricted	universal	false	false	18000	3700
+owl	fixtureRestricted	maxOne	false	false	20600	3700
+owl	fixtureRestricted	openWorld	false	false	7300	3750
+owl	fixtureRestricted	asserted	false	false	7300	3350
+owl	fixtureRestricted	equivalentClassForward	true	false	9600	4600
+owl	fixtureRestricted	equivalentClassReverse	true	false	9000	4400
+owl	fixtureRestricted	equivalentPropertyForward	true	false	40000	13700
+owl	fixtureRestricted	equivalentPropertyReverse	true	false	26100	12250
+hermit	fixture	subclass	true		2457400	18600
+hermit	fixture	subproperty	true		1156400	269350
+hermit	fixture	individual	true		2520700	3400
+hermit	fixture	classEquivalent	true		105500	18650
+hermit	fixture	propertyEquivalent	true		3346900	3350
+hermit	fixture	inverse	true		5200	1750
+hermit	fixture	domain	true		7600	2550
+hermit	fixture	range	true		4400	1950
+hermit	fixture	transitive	true		5400	1800
+hermit	fixture	chain	true		4300	1700
+hermit	fixture	unsatisfiable	true		60800	6000
+hermit	fixture	existential	true		6700	2100
+hermit	fixture	universal	true		4300	1600
+hermit	fixture	maxOne	true		4400	1600
+hermit	fixture	openWorld	false		6300	2300
+hermit	fixture	asserted	true		4200	1600
+hermit	fixture	equivalentClassForward	true		76000	9200
+hermit	fixture	equivalentClassReverse	true		62300	9200
+hermit	fixture	equivalentPropertyForward	true		331300	213300
+hermit	fixture	equivalentPropertyReverse	true		246600	227300
+hermit	fixtureRestricted	subclass	true		2806600	17500
+hermit	fixtureRestricted	subproperty	true		2479700	307900
+hermit	fixtureRestricted	individual	false		460400	13550
+hermit	fixtureRestricted	classEquivalent	true		122300	17400
+hermit	fixtureRestricted	propertyEquivalent	false		5513700	231800
+hermit	fixtureRestricted	inverse	false		246500	221650
+hermit	fixtureRestricted	domain	false		15900	7000
+hermit	fixtureRestricted	range	false		16100	6700
+hermit	fixtureRestricted	transitive	false		1365700	379400
+hermit	fixtureRestricted	chain	false		378000	380050
+hermit	fixtureRestricted	unsatisfiable	true		91700	5200
+hermit	fixtureRestricted	existential	false		17500	7400
+hermit	fixtureRestricted	universal	false		16200	6850
+hermit	fixtureRestricted	maxOne	false		16400	7550
+hermit	fixtureRestricted	openWorld	false		14400	11100
+hermit	fixtureRestricted	asserted	false		10700	6150
+hermit	fixtureRestricted	equivalentClassForward	true		85500	9400
+hermit	fixtureRestricted	equivalentClassReverse	true		67400	10000
+hermit	fixtureRestricted	equivalentPropertyForward	true		396600	254000
+hermit	fixtureRestricted	equivalentPropertyReverse	true		304000	222200
+elk	fixture	subclass	true		7339000	31900
+elk	fixture	subproperty	false		729200	16200
+elk	fixture	individual	true		1518200	26850
+elk	fixture	classEquivalent	true		677100	23200
+elk	fixture	propertyEquivalent	true		2493400	27250
+elk	fixture	inverse	false		749400	28150
+elk	fixture	domain	true		639900	20400
+elk	fixture	range	false		596100	19150
+elk	fixture	transitive	true		729100	21300
+elk	fixture	chain	true		758400	27300
+elk	fixture	unsatisfiable	true		905500	19650
+elk	fixture	existential	true		3127000	18000
+elk	fixture	universal	false		639300	14750
+elk	fixture	maxOne	false		521900	14350
+elk	fixture	openWorld	false		494200	14100
+elk	fixture	asserted	true		547000	15350
+elk	fixture	equivalentClassForward	true		582500	17900
+elk	fixture	equivalentClassReverse	true		559000	13800
+elk	fixture	equivalentPropertyForward	false		527800	12300
+elk	fixture	equivalentPropertyReverse	false		478300	10250
+elk	fixtureRestricted	subclass	true		9141400	29950
+elk	fixtureRestricted	subproperty	false		740200	17050
+elk	fixtureRestricted	individual	false		2512300	26650
+elk	fixtureRestricted	classEquivalent	true		769000	23100
+elk	fixtureRestricted	propertyEquivalent	false		2213900	25600
+elk	fixtureRestricted	inverse	false		798700	26250
+elk	fixtureRestricted	domain	false		543100	19500
+elk	fixtureRestricted	range	false		524300	18500
+elk	fixtureRestricted	transitive	false		693200	22300
+elk	fixtureRestricted	chain	false		623000	22400
+elk	fixtureRestricted	unsatisfiable	true		964000	20600
+elk	fixtureRestricted	existential	false		561500	17800
+elk	fixtureRestricted	universal	false		546400	16300
+elk	fixtureRestricted	maxOne	false		611700	14300
+elk	fixtureRestricted	openWorld	false		520300	14950
+elk	fixtureRestricted	asserted	false		529800	16800
+elk	fixtureRestricted	equivalentClassForward	true		500100	15400
+elk	fixtureRestricted	equivalentClassReverse	true		921500	15000
+elk	fixtureRestricted	equivalentPropertyForward	false		580600	11650
+elk	fixtureRestricted	equivalentPropertyReverse	false		476700	10500
+elk	ontology	Person	true		18694600	25700
+elk	ontology	SpotContract	true		904700	11400
+elk	ontology	Loan	true		546200	12350
+elk	ontology	FinancialInstrument	true		589800	10350
+elk	ontology	HTTPOperation	true		577000	14250
+elk	ontology	PersonParty	true		515700	10550
+elk	ontology	equivalence	true		496300	9650
+elk	ontology	Italy	true		1484600	14500
+elk	ontology	ServiceDomain	false		937900	10450
+elk	ontology	ServiceOperation	true		530500	8900
+elk	ontology	definesRecord	false		10462300	16250
+elk	ontology	unmapped	false		5991000	9150
+elk	ontology	inverseRelationship	false		4544300	8350
+elk	semantic	Person	true		16618000	37950
+elk	semantic	SpotContract	true		790100	11200
+elk	semantic	Loan	true		525100	12500
+elk	semantic	FinancialInstrument	true		495400	12300
+elk	semantic	HTTPOperation	true		512400	9700
+elk	semantic	PersonParty	true		519700	10700
+elk	semantic	equivalence	true		506500	10700
+elk	semantic	Italy	true		1666900	11150
+elk	semantic	ServiceDomain	true		515000	8850
+elk	semantic	ServiceOperation	true		1299100	9250
+elk	semantic	definesRecord	true		9979600	16200
+elk	semantic	unmapped	false		4999500	10150
+elk	semantic	inverseRelationship	false		3778600	9550
+openllet	fixture	subclass	true		3056500	16800
+openllet	fixture	subproperty	true		54400	8000
+openllet	fixture	individual	true		235700	12600
+openllet	fixture	classEquivalent	true		35500	14000
+openllet	fixture	propertyEquivalent	true		64600	15650
+openllet	fixture	inverse	true		22600	14300
+openllet	fixture	domain	true		22500	11750
+openllet	fixture	range	true		18900	11900
+openllet	fixture	transitive	true		216600	25000
+openllet	fixture	chain	true		288700	25700
+openllet	fixture	unsatisfiable	true		43500	11550
+openllet	fixture	existential	true		22500	9800
+openllet	fixture	universal	true		17700	11300
+openllet	fixture	maxOne	true		18300	10500
+openllet	fixture	openWorld	false		1559900	80400
+openllet	fixture	asserted	true		27600	11150
+openllet	fixture	equivalentClassForward	true		17300	11000
+openllet	fixture	equivalentClassReverse	true		16300	9900
+openllet	fixture	equivalentPropertyForward	true		29700	6650
+openllet	fixture	equivalentPropertyReverse	true		12700	6500
+openllet	fixtureRestricted	subclass	true		2954200	17000
+openllet	fixtureRestricted	subproperty	true		45800	11600
+openllet	fixtureRestricted	individual	false		2101100	48900
+openllet	fixtureRestricted	classEquivalent	true		31600	17000
+openllet	fixtureRestricted	propertyEquivalent	false		159700	40500
+openllet	fixtureRestricted	inverse	false		49200	34550
+openllet	fixtureRestricted	domain	false		42100	32250
+openllet	fixtureRestricted	range	false		38100	35200
+openllet	fixtureRestricted	transitive	false		44200	35950
+openllet	fixtureRestricted	chain	false		39000	31850
+openllet	fixtureRestricted	unsatisfiable	true		34600	11650
+openllet	fixtureRestricted	existential	false		42800	30550
+openllet	fixtureRestricted	universal	false		42200	27850
+openllet	fixtureRestricted	maxOne	false		39800	28300
+openllet	fixtureRestricted	openWorld	false		30700	28400
+openllet	fixtureRestricted	asserted	false		31000	27200
+openllet	fixtureRestricted	equivalentClassForward	true		21100	12300
+openllet	fixtureRestricted	equivalentClassReverse	true		17900	12900
+openllet	fixtureRestricted	equivalentPropertyForward	true		19400	10050
+openllet	fixtureRestricted	equivalentPropertyReverse	true		15500	9400
+microDiscovery	ontology	Person	true	false	18123500	14250
+microDiscovery	ontology	SpotContract	true	false	21800	5050
+microDiscovery	ontology	Loan	true	false	17100	5450
+microDiscovery	ontology	FinancialInstrument	true	false	15400	5350
+microDiscovery	ontology	HTTPOperation	true	false	12800	4750
+microDiscovery	ontology	PersonParty	true	true	11900	5200
+microDiscovery	ontology	equivalence	true	false	15300	4850
+microDiscovery	ontology	Italy	true	false	3178200	14200
+microDiscovery	ontology	ServiceDomain	false	false	9981100	9450
+microDiscovery	ontology	ServiceOperation	true	true	16800	6700
+microDiscovery	ontology	definesRecord	false	false	16200	4550
+microDiscovery	ontology	unmapped	false	false	9900	4150
+microDiscovery	ontology	inverseRelationship	true	false	96000	11700
+microDiscovery	semantic	Person	true	false	41230700	17200
+microDiscovery	semantic	SpotContract	true	false	23100	4950
+microDiscovery	semantic	Loan	true	false	16200	5900
+microDiscovery	semantic	FinancialInstrument	true	false	18400	5500
+microDiscovery	semantic	HTTPOperation	true	false	18400	4950
+microDiscovery	semantic	PersonParty	true	true	11500	4650
+microDiscovery	semantic	equivalence	true	false	17900	4850
+microDiscovery	semantic	Italy	true	false	4846600	15250
+microDiscovery	semantic	ServiceDomain	true	false	146000	13400
+microDiscovery	semantic	ServiceOperation	true	true	23800	7900
+microDiscovery	semantic	definesRecord	true	true	12600	7950
+microDiscovery	semantic	unmapped	false	false	14400	5450
+microDiscovery	semantic	inverseRelationship	true	false	77300	13150
