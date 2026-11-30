@@ -16,17 +16,11 @@ schema or Java resolver is introduced by this change.
 - Version info: `0.1.0-SNAPSHOT`, matching the Maven project version.
 - Root license: Apache License 2.0, matching the root `LICENSE` and parent POM.
 
-**Pending architectural decision:** maintainers must select a permanent namespace
-under a controlled domain or persistent IRI service before publication. No existing
-Karabakom namespace convention was found. `karabakom.org` is an explicitly
-provisional convention, not a claimed production domain. The ontology IRI is
-unversioned and stable within this convention; the version IRI identifies the
-current mutable development snapshot, not an immutable release. A future namespace
-change must update both the ontology and catalog mappings together.
-
-The root contains ontology metadata and one import only. It defines no financial
-classes, properties, mappings, or instances. It imports the FIBO **version IRI**
-to pin the bundled distribution, rather than depending on a changing online release.
+The project owner confirmed the permanent namespace and release policy in
+[ADR 0010](../../docs/adr/0010-capability-centric-metamodel.md). The root imports
+the versioned FIBO production entry point, independent BIAN vocabulary and
+[Karabakom Core](../../docs/semantic-metamodel-core.md). Its SNAPSHOT version
+identifies mutable development content. Replay requires a pinned manifest and digests.
 
 ## FIBO provenance
 

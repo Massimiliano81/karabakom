@@ -1,0 +1,150 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+kcore: a owl:Ontology ;
+    owl:versionIRI <https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/> ;
+    owl:versionInfo "0.1.0-SNAPSHOT" ;
+    rdfs:label "Karabakom Core"@en ;
+    dct:description "Common identities, revisions, effective lifecycle metadata and qualified term references for semantic resource descriptions. A description carries no presumption of registration, operational readiness, authority or permission to invoke a provider."@en ;
+    dct:license <https://www.apache.org/licenses/LICENSE-2.0.txt> .
+
+kcore:SemanticResource a owl:Class ;
+    rdfs:label "semantic resource"@en ;
+    rdfs:comment "Persistent semantic identity shared across descriptions of a resource over time."@en .
+
+kcore:ResourceVersion a owl:Class ;
+    rdfs:label "resource version"@en ;
+    rdfs:comment "Independently identified revision describing one persistent semantic resource."@en .
+
+kcore:ResourceStatus a owl:Class ;
+    rdfs:label "resource status"@en ;
+    rdfs:comment "Lifecycle classification available for describing the state of a revision."@en .
+
+kcore:SemanticReference a owl:Class ;
+    rdfs:label "semantic reference"@en ;
+    rdfs:comment "Qualified citation recording a term identifier and the interpretation intended by its author."@en .
+
+kcore:OntologyTermKind a owl:Class ;
+    rdfs:label "ontology term kind"@en ;
+    rdfs:comment "Entity category intended by a particular reference to an ontology term."@en .
+
+kcore:isVersionOf a owl:ObjectProperty ;
+    rdfs:domain kcore:ResourceVersion ;
+    rdfs:range kcore:SemanticResource ;
+    rdfs:label "is version of"@en ;
+    rdfs:comment "Identifies the persistent resource described by this revision."@en .
+
+kcore:versionIdentifier a owl:DatatypeProperty ;
+    rdfs:domain kcore:ResourceVersion ;
+    rdfs:range xsd:string ;
+    rdfs:label "version identifier"@en ;
+    rdfs:comment "Publisher-assigned revision label within the history of one resource."@en .
+
+kcore:supersedesVersion a owl:ObjectProperty ;
+    rdfs:domain kcore:ResourceVersion ;
+    rdfs:range kcore:ResourceVersion ;
+    rdfs:label "supersedes version"@en ;
+    rdfs:comment "Identifies an earlier revision of the same resource replaced by this revision."@en .
+
+kcore:hasStatus a owl:ObjectProperty ;
+    rdfs:domain kcore:ResourceVersion ;
+    rdfs:range kcore:ResourceStatus ;
+    rdfs:label "has status"@en ;
+    rdfs:comment "Records the lifecycle classification asserted for this revision."@en .
+
+kcore:effectiveFrom a owl:DatatypeProperty ;
+    rdfs:domain kcore:ResourceVersion ;
+    rdfs:range xsd:dateTimeStamp ;
+    rdfs:label "effective from"@en ;
+    rdfs:comment "Inclusive instant from which the revision applies."@en .
+
+kcore:effectiveUntil a owl:DatatypeProperty ;
+    rdfs:domain kcore:ResourceVersion ;
+    rdfs:range xsd:dateTimeStamp ;
+    rdfs:label "effective until"@en ;
+    rdfs:comment "Exclusive instant at which the revision ceases to apply."@en .
+
+kcore:hasSemanticReference a owl:ObjectProperty ;
+    rdfs:range kcore:SemanticReference ;
+    rdfs:label "has semantic reference"@en ;
+    rdfs:comment "Associates a description with a qualified interpretation of an ontology term."@en .
+
+kcore:referencedTermIRI a owl:DatatypeProperty ;
+    rdfs:domain kcore:SemanticReference ;
+    rdfs:range xsd:anyURI ;
+    rdfs:label "referenced term IRI"@en ;
+    rdfs:comment "Exact absolute IRI spelling of the term being cited."@en .
+
+kcore:referencedOntologyIRI a owl:DatatypeProperty ;
+    rdfs:domain kcore:SemanticReference ;
+    rdfs:range xsd:anyURI ;
+    rdfs:label "referenced ontology IRI"@en ;
+    rdfs:comment "Stable identifier of the ontology supplying the cited declaration."@en .
+
+kcore:referencedOntologyVersionIRI a owl:DatatypeProperty ;
+    rdfs:domain kcore:SemanticReference ;
+    rdfs:range xsd:anyURI ;
+    rdfs:label "referenced ontology version IRI"@en ;
+    rdfs:comment "Declared version IRI of the ontology supplying the cited declaration."@en .
+
+kcore:referencedOntologyRelease a owl:DatatypeProperty ;
+    rdfs:domain kcore:SemanticReference ;
+    rdfs:range xsd:string ;
+    rdfs:label "referenced ontology release"@en ;
+    rdfs:comment "Release designation assigned by the source distribution."@en .
+
+kcore:referencedTermKind a owl:ObjectProperty ;
+    rdfs:domain kcore:SemanticReference ;
+    rdfs:range kcore:OntologyTermKind ;
+    rdfs:label "referenced term kind"@en ;
+    rdfs:comment "Intended entity interpretation in this specific citation."@en .
+
+kcore:sourceDocumentDigest a owl:DatatypeProperty ;
+    rdfs:domain kcore:SemanticReference ;
+    rdfs:range xsd:string ;
+    rdfs:label "source document digest"@en ;
+    rdfs:comment "Lowercase SHA-256 hexadecimal digest of the original source document bytes."@en .
+
+kcore:DRAFT a kcore:ResourceStatus ;
+    rdfs:label "draft"@en ;
+    rdfs:comment "Revision under preparation."@en .
+
+kcore:ACTIVE a kcore:ResourceStatus ;
+    rdfs:label "active"@en ;
+    rdfs:comment "Revision designated for use during its applicable interval."@en .
+
+kcore:DEPRECATED a kcore:ResourceStatus ;
+    rdfs:label "deprecated"@en ;
+    rdfs:comment "Revision retained for use with migration advised."@en .
+
+kcore:RETIRED a kcore:ResourceStatus ;
+    rdfs:label "retired"@en ;
+    rdfs:comment "Revision withdrawn from current use."@en .
+
+kcore:CLASS a kcore:OntologyTermKind ;
+    rdfs:label "class"@en ;
+    rdfs:comment "Interprets the cited term as a class."@en .
+
+kcore:OBJECT_PROPERTY a kcore:OntologyTermKind ;
+    rdfs:label "object property"@en ;
+    rdfs:comment "Interprets the cited term as an object property."@en .
+
+kcore:DATATYPE_PROPERTY a kcore:OntologyTermKind ;
+    rdfs:label "datatype property"@en ;
+    rdfs:comment "Interprets the cited term as a datatype property."@en .
+
+kcore:ANNOTATION_PROPERTY a kcore:OntologyTermKind ;
+    rdfs:label "annotation property"@en ;
+    rdfs:comment "Interprets the cited term as an annotation property."@en .
+
+kcore:NAMED_INDIVIDUAL a kcore:OntologyTermKind ;
+    rdfs:label "named individual"@en ;
+    rdfs:comment "Interprets the cited term as a named individual."@en .
+
+kcore:DATATYPE a kcore:OntologyTermKind ;
+    rdfs:label "datatype"@en ;
+    rdfs:comment "Interprets the cited term as a datatype."@en .

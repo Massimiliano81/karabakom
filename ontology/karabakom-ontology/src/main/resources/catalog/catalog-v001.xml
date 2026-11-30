@@ -3,6 +3,8 @@
     <!-- Paths are relative to this catalog, not to the working directory. -->
     <uri name="https://karabakom.org/karabakom/ontology/" uri="../ontologies/karabakom.ttl"/>
     <uri name="https://karabakom.org/karabakom/ontology/0.1.0-SNAPSHOT/" uri="../ontologies/karabakom.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/core/" uri="../ontologies/metamodel/karabakom-core.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/" uri="../ontologies/metamodel/karabakom-core.ttl"/>
     <!-- The unchanged vendor catalog maps both FIBO ontology and version IRIs. -->
     <nextCatalog catalog="../external/fibo/ontology/master/2026Q3/catalog-v001.xml"/>
     <!-- Version-pinned local OMG dependency catalogs. -->

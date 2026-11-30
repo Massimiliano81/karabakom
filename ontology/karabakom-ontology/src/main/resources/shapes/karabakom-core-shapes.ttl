@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix profile: <https://karabakom.org/karabakom/shapes/core/0.1.0-SNAPSHOT/> .
+
+profile:Resource a sh:NodeShape ;
+    sh:targetClass kcore:SemanticResource ;
+    sh:nodeKind sh:IRI .
+
+profile:ReferenceLink a sh:NodeShape ;
+    sh:targetSubjectsOf kcore:hasSemanticReference ;
+    sh:property [ sh:path kcore:hasSemanticReference ; sh:class kcore:SemanticReference ] .
+
+profile:Revision a sh:NodeShape ;
+    sh:targetClass kcore:ResourceVersion ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ; sh:class kcore:SemanticResource ] ;
+    sh:property [ sh:path kcore:versionIdentifier ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kcore:hasStatus ; sh:maxCount 1 ;
+        sh:in (kcore:DRAFT kcore:ACTIVE kcore:DEPRECATED kcore:RETIRED) ] ;
+    sh:property [ sh:path kcore:effectiveFrom ; sh:maxCount 1 ; sh:datatype xsd:dateTimeStamp ;
+        sh:lessThan kcore:effectiveUntil ] ;
+    sh:property [ sh:path kcore:effectiveUntil ; sh:maxCount 1 ; sh:datatype xsd:dateTimeStamp ] ;
+    sh:property [ sh:path kcore:supersedesVersion ; sh:class kcore:ResourceVersion ; sh:nodeKind sh:IRI ] ;
+    sh:sparql [ sh:message "A revision needs a distinct persistent identity."@en ;
+        sh:select """PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+        SELECT $this WHERE { $this k:isVersionOf $this }""" ] ;
+    sh:sparql [ sh:message "Supersession must stay within one resource history and be acyclic."@en ;
+        sh:select """PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+        SELECT $this WHERE {
+          $this k:supersedesVersion ?prior ; k:isVersionOf ?resource .
+          FILTER (EXISTS { ?prior k:supersedesVersion* $this } ||
+                  NOT EXISTS { ?prior k:isVersionOf ?resource })
+        }""" ] .
+
+profile:AbsoluteIRI a sh:NodeShape ;
+    sh:datatype xsd:anyURI ;
+    sh:pattern "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>]+$" .
+
+profile:Reference a sh:NodeShape ;
+    sh:targetClass kcore:SemanticReference ;
+    sh:property [ sh:path kcore:referencedTermIRI ; sh:minCount 1 ; sh:maxCount 1 ; sh:node profile:AbsoluteIRI ] ;
+    sh:property [ sh:path kcore:referencedTermKind ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in (kcore:CLASS kcore:OBJECT_PROPERTY kcore:DATATYPE_PROPERTY kcore:ANNOTATION_PROPERTY kcore:NAMED_INDIVIDUAL kcore:DATATYPE) ] ;
+    sh:property [ sh:path kcore:referencedOntologyIRI ; sh:maxCount 1 ; sh:node profile:AbsoluteIRI ] ;
+    sh:property [ sh:path kcore:referencedOntologyVersionIRI ; sh:maxCount 1 ; sh:node profile:AbsoluteIRI ] ;
+    sh:property [ sh:path kcore:referencedOntologyRelease ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kcore:sourceDocumentDigest ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9a-f]{64}$" ] .

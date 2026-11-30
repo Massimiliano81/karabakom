@@ -26,8 +26,8 @@ class OntologyCatalogIntegrationTest {
     @Test
     void applicationCatalogMatchesRootAndItsVersion() {
         var catalog = new OntologyCatalogLoader().load("catalog/catalog-v001.xml");
-        assertEquals(390, catalog.entries().size());
-        assertEquals(390, catalog.declarations().size());
+        assertEquals(392, catalog.entries().size());
+        assertEquals(392, catalog.declarations().size());
         assertEquals(6, catalog.sourceCatalogs().size());
         var rootEntry = catalog.find(ROOT).orElseThrow();
         var versionEntry = catalog.find(ROOT + "0.1.0-SNAPSHOT/").orElseThrow();
@@ -42,7 +42,8 @@ class OntologyCatalogIntegrationTest {
             assertTrue(model.contains(root, OWL2.versionIRI, model.createResource(versionEntry.iri())));
             assertTrue(model.contains(root, OWL.versionInfo, "0.1.0-SNAPSHOT"));
             var imported = model.listObjectsOfProperty(root, OWL.imports).toList();
-            assertEquals(2, imported.size());
+            assertEquals(3, imported.size());
+            assertTrue(imported.remove(model.createResource("https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/")));
             assertTrue(imported.remove(model.createResource("https://example.org/independent-banking/ontology/bian/0.3.0")));
             var importedEntry = catalog.find(imported.getFirst().asResource().getURI()).orElseThrow();
             assertEquals(FIBO + "AboutFIBOProd.ttl", importedEntry.resourcePath());

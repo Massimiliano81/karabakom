@@ -1,0 +1,18 @@
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <urn:fixture:core:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:resource a kcore:SemanticResource ; rdfs:comment "Synthetic example of a stable description."@en .
+ex:first a kcore:ResourceVersion ; kcore:isVersionOf ex:resource ; kcore:versionIdentifier "1" ;
+    rdfs:label "Test description" ; kcore:hasStatus kcore:ACTIVE ;
+    kcore:effectiveFrom "2025-01-01T00:00:00Z"^^xsd:dateTimeStamp ;
+    kcore:effectiveUntil "2026-01-01T00:00:00Z"^^xsd:dateTimeStamp .
+ex:second a kcore:ResourceVersion ; kcore:isVersionOf ex:resource ; kcore:versionIdentifier "2" ;
+    rdfs:label "Test description" ; kcore:hasStatus kcore:ACTIVE ; kcore:supersedesVersion ex:first ;
+    kcore:effectiveFrom "2026-01-01T00:00:00Z"^^xsd:dateTimeStamp ;
+    kcore:hasSemanticReference ex:citation .
+ex:citation a kcore:SemanticReference ; kcore:referencedTermKind kcore:OBJECT_PROPERTY ;
+    kcore:referencedTermIRI "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasLoanBalance"^^xsd:anyURI ;
+    kcore:referencedOntologyIRI "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/"^^xsd:anyURI ;
+    kcore:referencedOntologyRelease "2026Q3" .

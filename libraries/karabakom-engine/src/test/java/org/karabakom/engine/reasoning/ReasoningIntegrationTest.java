@@ -94,7 +94,7 @@ class ReasoningIntegrationTest {
                         long close;
                         try (var session = engine.open(graph,scope,ReasoningOptions.defaults())) {
                             long opened = System.nanoTime()-open;
-                            assertEquals(semantic ? 155680 : 155134, session.assertedTriples());
+                            assertEquals(semantic ? 155796 : 155250, session.assertedTriples());
                             if (pass == 1) {
                                 if (!semantic) qualifyMatcher(graph, session);
                                 integrated(graph, session, domains, semantic);

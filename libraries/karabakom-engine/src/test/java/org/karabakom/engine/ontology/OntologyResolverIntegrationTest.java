@@ -42,7 +42,8 @@ class OntologyResolverIntegrationTest {
             assertTrue(model.contains(ontology, RDF.type, OWL.Ontology));
             assertTrue(model.contains(ontology, OWL2.versionIRI, model.createResource(version.requestedIri())));
             var imports = model.listObjectsOfProperty(ontology, OWL.imports).toList();
-            assertEquals(2, imports.size());
+            assertEquals(3, imports.size());
+            assertTrue(imports.remove(model.createResource("https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/")));
             assertTrue(imports.remove(model.createResource("https://example.org/independent-banking/ontology/bian/0.3.0")));
             String importedIri = imports.getFirst().asResource().getURI();
             assertEquals(VERSION + "AboutFIBOProd/", importedIri);

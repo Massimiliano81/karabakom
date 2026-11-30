@@ -1,0 +1,19 @@
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <urn:fixture:core:> .
+ex:resource a kcore:SemanticResource .
+ex:orphan a kcore:ResourceVersion ; kcore:versionIdentifier "1" .
+ex:badStatus a kcore:ResourceVersion ; kcore:isVersionOf ex:resource ; kcore:versionIdentifier "1" ; kcore:hasStatus ex:unknown .
+ex:noTarget a kcore:SemanticReference ; kcore:referencedTermKind kcore:CLASS .
+ex:relative a kcore:SemanticReference ; kcore:referencedTermIRI "Loans/Loan"^^xsd:anyURI ; kcore:referencedTermKind kcore:CLASS .
+ex:badKind a kcore:SemanticReference ; kcore:referencedTermIRI "urn:test:x"^^xsd:anyURI ; kcore:referencedTermKind ex:Field .
+ex:interval a kcore:ResourceVersion ; kcore:isVersionOf ex:resource ; kcore:versionIdentifier "2" ;
+    kcore:effectiveFrom "2026-02-01T00:00:00Z"^^xsd:dateTimeStamp ;
+    kcore:effectiveUntil "2026-01-01T00:00:00Z"^^xsd:dateTimeStamp .
+ex:cycle a kcore:ResourceVersion ; kcore:isVersionOf ex:resource ; kcore:versionIdentifier "3" ; kcore:supersedesVersion ex:cycle .
+ex:foreign a kcore:SemanticResource .
+ex:wrongRepresentation a kcore:SemanticReference ; kcore:referencedTermIRI <urn:test:term> ; kcore:referencedTermKind kcore:CLASS .
+ex:emptyInterval a kcore:ResourceVersion ; kcore:isVersionOf ex:resource ; kcore:versionIdentifier "5" ;
+    kcore:effectiveFrom "2026-01-01T01:00:00+01:00"^^xsd:dateTimeStamp ;
+    kcore:effectiveUntil "2026-01-01T00:00:00Z"^^xsd:dateTimeStamp .
+ex:cross a kcore:ResourceVersion ; kcore:isVersionOf ex:foreign ; kcore:versionIdentifier "4" ; kcore:supersedesVersion ex:interval .

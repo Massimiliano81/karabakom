@@ -27,7 +27,7 @@ final class ShapeProfile {
     private static final String SH = "http://www.w3.org/ns/shacl#";
     static final Set<String> PREDICATES = Set.of("targetClass", "targetNode", "targetSubjectsOf",
             "targetObjectsOf", "class", "datatype", "minCount", "maxCount", "minLength", "maxLength",
-            "minInclusive", "pattern", "nodeKind", "in", "hasValue", "node", "property", "closed",
+            "minInclusive", "lessThan", "pattern", "nodeKind", "in", "hasValue", "node", "property", "closed",
             "ignoredProperties", "and", "or", "not", "message", "severity", "path", "alternativePath",
             "inversePath", "sparql", "select");
     private static final Set<String> WORDS = Set.of("prefix", "select", "where", "filter", "exists",

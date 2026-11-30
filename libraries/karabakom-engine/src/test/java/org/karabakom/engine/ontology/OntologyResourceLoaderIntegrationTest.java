@@ -25,7 +25,7 @@ class OntologyResourceLoaderIntegrationTest {
             assertTrue(model.contains(root, OWL.imports, model.createResource(
                     "https://spec.edmcouncil.org/fibo/ontology/master/2026Q3/AboutFIBOProd/")));
             assertEquals(1, model.listSubjectsWithProperty(RDF.type, OWL.Ontology).toList().size());
-            assertEquals(9, model.size(), "Only the root document must be loaded");
+            assertEquals(10, model.size(), "Only the root document must be loaded");
         } finally {
             model.close();
         }

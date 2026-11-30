@@ -57,7 +57,7 @@ Each request owns fresh data and shape graphs, parsed shapes and its provider re
 |---|---|
 | Targets | targetClass, targetNode, targetSubjectsOf, targetObjectsOf |
 | Values and cardinality | class, datatype, nodeKind, in, hasValue, minCount, maxCount |
-| Strings and ranges | minLength, maxLength, pattern, minInclusive |
+| Strings and ranges | minLength, maxLength, pattern, minInclusive, lessThan |
 | Composition | property, node, closed, ignoredProperties, and, or, not |
 | Paths | IRI, sequence, inverse and alternative |
 | Report annotations | message, severity |
