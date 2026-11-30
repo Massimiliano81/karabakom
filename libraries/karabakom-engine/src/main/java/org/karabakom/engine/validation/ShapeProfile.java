@@ -25,7 +25,7 @@ import org.karabakom.engine.ontology.OntologyResourceLoader;
  * the SPARQL 1.1 parser. No global ARQ context or function registry is changed. */
 final class ShapeProfile {
     private static final String SH = "http://www.w3.org/ns/shacl#";
-    private static final Set<String> PREDICATES = Set.of("targetClass", "targetNode", "targetSubjectsOf",
+    static final Set<String> PREDICATES = Set.of("targetClass", "targetNode", "targetSubjectsOf",
             "targetObjectsOf", "class", "datatype", "minCount", "maxCount", "minLength", "maxLength",
             "minInclusive", "pattern", "nodeKind", "in", "hasValue", "node", "property", "closed",
             "ignoredProperties", "and", "or", "not", "message", "severity", "path", "alternativePath",

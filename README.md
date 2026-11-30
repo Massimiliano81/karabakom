@@ -108,8 +108,10 @@ FIBO and BIAN serve complementary purposes: FIBO helps describe **what financial
 - Integration of a BIAN-derived OWL ontology.
 - RDF knowledge graph based on Apache Jena datasets.
 - Named graph isolation and ontology provenance.
-- SPARQL query engine supporting SELECT, ASK and CONSTRUCT queries.
+- SPARQL query engine supporting SELECT, ASK, CONSTRUCT and DESCRIBE queries.
 - Concept exploration, including class hierarchies, properties, individuals and provenance.
+- Explicit scoped OWL Micro reasoning, directional semantic matching, local SHACL validation and detached explanations.
+- A closeable Java entry point for the packaged foundational library. [Semantic Engine quickstart](docs/semantic-engine.md)
 
 ### Semantic discovery — planned or under development
 

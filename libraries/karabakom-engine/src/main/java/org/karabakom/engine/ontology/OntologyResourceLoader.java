@@ -147,10 +147,7 @@ public final class OntologyResourceLoader {
         String path = validatePath(resourcePath);
         validateLanguage(language);
         validateBase(baseIri);
-        URL resource = classLoader.getResource(path);
-        if (resource == null) {
-            throw new OntologyResourceNotFoundException("Classpath resource not found: " + path);
-        }
+        URL resource = resource(path);
         Model model = ModelFactory.createDefaultModel();
         boolean success = false;
         try {
@@ -192,6 +189,18 @@ public final class OntologyResourceLoader {
             throw new IllegalArgumentException("Resource path must name a classpath document: " + path);
         }
         return normalized;
+    }
+
+    /** Opens a local configuration resource with the same path and URL restrictions as
+     * RDF loading. The caller owns the stream and must close it after parsing. */
+    public InputStream openLocalResource(String path) throws IOException {
+        return openLocal(resource(validatePath(path)));
+    }
+
+    private URL resource(String path) {
+        URL url = classLoader.getResource(path);
+        if (url == null) throw new OntologyResourceNotFoundException("Classpath resource not found: " + path);
+        return url;
     }
 
     private static void validateLanguage(Lang language) {

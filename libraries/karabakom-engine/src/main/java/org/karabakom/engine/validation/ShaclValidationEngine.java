@@ -22,6 +22,9 @@ import static org.karabakom.engine.validation.ValidationResult.Status.*;
  * API observes deadlines after synchronous work and returns an undetermined outcome on
  * incomplete execution. It provides neither inference nor admission policy. */
 public final class ShaclValidationEngine {
+    /** Immutable SHACL predicate local names admitted by the trusted local profile.
+     * Structural checks and additional restrictions on SELECT queries also apply. */
+    public static Set<String> profilePredicates() { return ShapeProfile.PREDICATES; }
     private final java.util.function.BiFunction<org.apache.jena.shacl.Shapes, Graph, ValidationReport> validator;
 
     /** Creates a stateless entry point using the installed Jena SHACL validator. */

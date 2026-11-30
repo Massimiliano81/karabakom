@@ -158,7 +158,7 @@ public final class OntologySourceClassifier {
     }
 
     /** Rejects URL-like or traversing configuration paths instead of silently normalizing them. */
-    static void validatePath(String path, boolean directoryAllowed) {
+    public static void validatePath(String path, boolean directoryAllowed) {
         if (path == null || path.isBlank() || !path.equals(path.strip()) || path.startsWith("/")
                 || path.contains(":") || path.contains("\\") || path.contains("#") || path.contains("?")
                 || path.chars().anyMatch(Character::isISOControl)) {
