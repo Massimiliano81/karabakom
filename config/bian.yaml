@@ -1,0 +1,9 @@
+karabakom:
+  setup:
+    version: 1
+    ontologies:
+      bian:
+        edition: available-1
+        release: "14.0.0"
+        package-version: "0.5.0-rc.2"
+        vocabulary-version: "0.3.0"

@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix ex: <urn:fixture:factory:> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix a: <https://karabakom.org/karabakom/ontology/asset/> .
+@prefix c: <https://karabakom.org/karabakom/ontology/capability/> .
+@prefix d: <https://karabakom.org/karabakom/ontology/data/> .
+@prefix i: <https://karabakom.org/karabakom/ontology/interface/> .
+@prefix g: <https://karabakom.org/karabakom/ontology/governance/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:temperature a c:Capability .
+ex:policy a g:GovernancePolicy .
+ex:policy1 a k:ResourceVersion ; k:isVersionOf ex:policy ; k:versionIdentifier "1" .
+ex:maintenanceAuthority a g:AuthorityAssertion ; g:aboutRevision ex:panelOffer1 ;
+    g:issuer ex:qualityOffice ; g:actor ex:panel ; g:scope ex:plant ;
+    g:purpose ex:maintenance ; g:authorityRole ex:observationSource ; g:policyRevision ex:policy1 .
+
+ex:sampleContract a c:CapabilityContract .
+ex:sampleContract1 a k:ResourceVersion ; k:isVersionOf ex:sampleContract ; k:versionIdentifier "1" ;
+    c:hasOperationKind c:READ ; c:hasParameter ex:sampleKey, ex:sampleValue, ex:sampleTime .
+ex:sampleKey a c:ContractParameter ; rdfs:label "machine identifier" ; c:direction c:INPUT ;
+    c:minimumCardinality 1 ; c:identifierScheme ex:plantMachineKeys ; c:subjectKind ex:machine .
+ex:sampleValue a c:ContractParameter ; rdfs:label "temperature" ; c:direction c:OUTPUT ;
+    c:minimumCardinality 1 ; c:informationRole ex:temperatureValue ; c:unit ex:degreeCelsius ;
+    c:temporalBasis ex:sampleTime ; c:valueDatatype "http://www.w3.org/2001/XMLSchema#decimal"^^xsd:anyURI ;
+    k:hasSemanticReference ex:sampleFieldRef .
+ex:sampleTime a c:ContractParameter ; rdfs:label "observation time" ; c:direction c:OUTPUT ;
+    c:minimumCardinality 0 ; c:informationRole ex:sampleTime ; c:qualifiesParameter ex:sampleValue ;
+    c:valueDatatype "http://www.w3.org/2001/XMLSchema#dateTimeStamp"^^xsd:anyURI .
+ex:sampleFieldRef a k:SemanticReference ; k:referencedTermKind k:NAMED_INDIVIDUAL ;
+    k:referencedTermIRI "urn:fixture:factory:sampleField"^^xsd:anyURI .
+ex:sampleSchema a d:DataSchema .
+ex:sampleSchema1 a k:ResourceVersion ; k:isVersionOf ex:sampleSchema ; k:versionIdentifier "1" ;
+    d:observedSubject ex:machine ; d:observationGrain ex:oneMachineAtInstant ;
+    d:temporalBasis ex:sampleTime ; d:hasElement ex:sampleField .
+ex:sampleField a d:DataElement ; d:elementRole ex:temperatureValue ;
+    d:minimumOccurrences 1 ; d:fixedUnit ex:degreeCelsius .
+
+ex:meanContract a c:CapabilityContract .
+ex:meanContract1 a k:ResourceVersion ; k:isVersionOf ex:meanContract ; k:versionIdentifier "1" ;
+    c:hasOperationKind c:READ ; c:hasParameter ex:meanKey, ex:meanValue, ex:meanTime .
+ex:meanKey a c:ContractParameter ; rdfs:label "machine identifier" ; c:direction c:INPUT ;
+    c:minimumCardinality 1 ; c:identifierScheme ex:plantMachineKeys ; c:subjectKind ex:machine .
+ex:meanValue a c:ContractParameter ; rdfs:label "temperature" ; c:direction c:OUTPUT ;
+    c:minimumCardinality 1 ; c:informationRole ex:temperatureValue ; c:unit ex:degreeCelsius ;
+    c:temporalBasis ex:windowEnd ; c:valueDatatype "http://www.w3.org/2001/XMLSchema#decimal"^^xsd:anyURI ;
+    k:hasSemanticReference ex:meanFieldRef .
+ex:meanTime a c:ContractParameter ; rdfs:label "observation time" ; c:direction c:OUTPUT ;
+    c:minimumCardinality 0 ; c:informationRole ex:windowEnd ; c:qualifiesParameter ex:meanValue ;
+    c:valueDatatype "http://www.w3.org/2001/XMLSchema#dateTimeStamp"^^xsd:anyURI .
+ex:meanFieldRef a k:SemanticReference ; k:referencedTermKind k:NAMED_INDIVIDUAL ;
+    k:referencedTermIRI "urn:fixture:factory:meanField"^^xsd:anyURI .
+ex:meanSchema a d:DataSchema .
+ex:meanSchema1 a k:ResourceVersion ; k:isVersionOf ex:meanSchema ; k:versionIdentifier "1" ;
+    d:observedSubject ex:machine ; d:observationGrain ex:oneMachineHourlyMean ;
+    d:temporalBasis ex:windowEnd ; d:hasElement ex:meanField .
+ex:meanField a d:DataElement ; d:elementRole ex:temperatureValue ;
+    d:minimumOccurrences 1 ; d:fixedUnit ex:degreeCelsius .
+
+ex:description a i:InterfaceSpecification .
+ex:description1 a k:ResourceVersion ; k:isVersionOf ex:description ; k:versionIdentifier "1" ;
+    i:artifactKind "Synthetic interface descriptions" ; i:dialectVersion "1" ;
+    i:artifactLocation "urn:fixture:factory:specification"^^xsd:anyURI .
+
+ex:panel a a:Application .
+ex:panel1 a k:ResourceVersion ; k:isVersionOf ex:panel ; k:versionIdentifier "1" ; a:hasProviderRole ex:panelRole .
+ex:panelRole a a:ProviderRole .
+ex:panelOffer a c:CapabilityOffering .
+ex:panelOffer1 a k:ResourceVersion ; k:isVersionOf ex:panelOffer ; k:versionIdentifier "1" ;
+    c:providerDeclaration ex:panelRole ; c:realizesCapability ex:temperature ; c:commitsToContractRevision ex:sampleContract1 .
+ex:panelInterface a i:TechnicalInterface .
+ex:panelInterface1 a k:ResourceVersion ; k:isVersionOf ex:panelInterface ; k:versionIdentifier "1" ; i:hasOperation ex:panelRead .
+ex:panelRead a i:InterfaceOperation ; i:operationIdentifier "readTemperature" ; i:protocol i:REST ;
+    i:protocolVersion "synthetic-1" ; i:usesEndpoint ex:panelEndpoint ; i:specifiedBy ex:description1 .
+ex:panelEndpoint a i:Endpoint ; i:transport "HTTPS" ; i:accessLocation "https://panel.example/temperature"^^xsd:anyURI .
+ex:panelBinding a i:ProtocolBinding .
+ex:panelBinding1 a k:ResourceVersion ; k:isVersionOf ex:panelBinding ; k:versionIdentifier "1" ;
+    i:exposesOfferingRevision ex:panelOffer1 ; i:implementsContractRevision ex:sampleContract1 ;
+    i:usesOperation ex:panelRead ; i:interactionMode i:REQUEST_RESPONSE ; i:hasCorrespondence ex:panelKeyField, ex:panelValueField .
+ex:panelKeyField a i:ParameterCorrespondence ; i:contractSlot ex:sampleKey ;
+    i:location i:QUERY ; i:selectorNotation "field name" ; i:selector "key" .
+ex:panelValueField a i:ParameterCorrespondence ; i:contractSlot ex:sampleValue ;
+    i:location i:RESULT ; i:selectorNotation "field name" ; i:selector "value" .
+
+ex:historian a a:SoftwareService .
+ex:historian1 a k:ResourceVersion ; k:isVersionOf ex:historian ; k:versionIdentifier "1" ; a:hasProviderRole ex:historianRole .
+ex:historianRole a a:ProviderRole .
+ex:historianOffer a c:CapabilityOffering .
+ex:historianOffer1 a k:ResourceVersion ; k:isVersionOf ex:historianOffer ; k:versionIdentifier "1" ;
+    c:providerDeclaration ex:historianRole ; c:realizesCapability ex:temperature ; c:commitsToContractRevision ex:meanContract1 .
+ex:historianInterface a i:TechnicalInterface .
+ex:historianInterface1 a k:ResourceVersion ; k:isVersionOf ex:historianInterface ; k:versionIdentifier "1" ; i:hasOperation ex:historianRead .
+ex:historianRead a i:InterfaceOperation ; i:operationIdentifier "readTemperature" ; i:protocol i:MCP ;
+    i:protocolVersion "synthetic-1" ; i:usesEndpoint ex:historianEndpoint ; i:specifiedBy ex:description1 .
+ex:historianEndpoint a i:Endpoint ; i:transport "HTTPS" ; i:accessLocation "https://historian.example/temperature"^^xsd:anyURI .
+ex:historianBinding a i:ProtocolBinding .
+ex:historianBinding1 a k:ResourceVersion ; k:isVersionOf ex:historianBinding ; k:versionIdentifier "1" ;
+    i:exposesOfferingRevision ex:historianOffer1 ; i:implementsContractRevision ex:meanContract1 ;
+    i:usesOperation ex:historianRead ; i:interactionMode i:REQUEST_RESPONSE ; i:hasCorrespondence ex:historianKeyField, ex:historianValueField .
+ex:historianKeyField a i:ParameterCorrespondence ; i:contractSlot ex:meanKey ;
+    i:location i:ARGUMENT ; i:selectorNotation "field name" ; i:selector "key" .
+ex:historianValueField a i:ParameterCorrespondence ; i:contractSlot ex:meanValue ;
+    i:location i:RESULT ; i:selectorNotation "field name" ; i:selector "value" .
+
+ex:observer a a:AIAgent .
+ex:observer1 a k:ResourceVersion ; k:isVersionOf ex:observer ; k:versionIdentifier "1" ; a:hasProviderRole ex:observerRole .
+ex:observerRole a a:ProviderRole .
+ex:observerOffer a c:CapabilityOffering .
+ex:observerOffer1 a k:ResourceVersion ; k:isVersionOf ex:observerOffer ; k:versionIdentifier "1" ;
+    c:providerDeclaration ex:observerRole ; c:realizesCapability ex:temperature ; c:commitsToContractRevision ex:sampleContract1 .
+ex:observerInterface a i:TechnicalInterface .
+ex:observerInterface1 a k:ResourceVersion ; k:isVersionOf ex:observerInterface ; k:versionIdentifier "1" ; i:hasOperation ex:observerRead .
+ex:observerRead a i:InterfaceOperation ; i:operationIdentifier "readTemperature" ; i:protocol i:A2A ;
+    i:protocolVersion "synthetic-1" ; i:usesEndpoint ex:observerEndpoint ; i:specifiedBy ex:description1 .
+ex:observerEndpoint a i:Endpoint ; i:transport "HTTPS" ; i:accessLocation "https://observer.example/temperature"^^xsd:anyURI .
+ex:observerBinding a i:ProtocolBinding .
+ex:observerBinding1 a k:ResourceVersion ; k:isVersionOf ex:observerBinding ; k:versionIdentifier "1" ;
+    i:exposesOfferingRevision ex:observerOffer1 ; i:implementsContractRevision ex:sampleContract1 ;
+    i:usesOperation ex:observerRead ; i:interactionMode i:TASK ; i:hasCorrespondence ex:observerKeyField, ex:observerValueField .
+ex:observerKeyField a i:ParameterCorrespondence ; i:contractSlot ex:sampleKey ;
+    i:location i:MESSAGE_INPUT ; i:selectorNotation "field name" ; i:selector "key" .
+ex:observerValueField a i:ParameterCorrespondence ; i:contractSlot ex:sampleValue ;
+    i:location i:MESSAGE_OUTPUT ; i:selectorNotation "field name" ; i:selector "value" .

@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+PREFIX a: <https://karabakom.org/karabakom/mappings/banking/>
+PREFIX ed: <https://karabakom.org/karabakom/mappings/banking/0.1.0-SNAPSHOT/>
+PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+PREFIX m: <https://karabakom.org/karabakom/ontology/mapping/>
+PREFIX dc: <http://purl.org/dc/terms/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+PREFIX f: <urn:fixture:alignment:>
+PREFIX h: <urn:fixture:data:>
+PREFIX c: <urn:fixture:capability:>
+PREFIX old: <urn:fixture:mapping:>
+PREFIX g: <https://karabakom.org/karabakom/ontology/governance/>
+PREFIX cap: <https://karabakom.org/karabakom/ontology/capability/>
+PREFIX d: <https://karabakom.org/karabakom/ontology/data/>
+PREFIX b: <https://example.org/independent-banking/vocab/>
+
+ASK {
+  ed:principalRevision m:source/m:designation a:principalAtClose ;
+      m:target/k:hasSemanticReference ed:principalReference ; m:context ed:closing .
+  ed:closing m:informationRole a:principalAmount ; m:observedSubject a:loan ;
+      m:observationGrain a:oneLoanAtClose ; m:observationDate a:closingDateField .
+  c:closing1 cap:hasParameter c:closing1Amount . c:closing1Amount k:hasSemanticReference ed:principalReference .
+  h:close1 d:hasElement h:close1Principal ; d:observedSubject h:loan ;
+      d:observationGrain h:loanAtClose ; d:temporalBasis h:historicalClosing .
+  h:close1Date d:qualifiesElement h:close1Principal . h:close1Currency d:qualifiesElement h:close1Principal .
+  h:close1Principal k:hasSemanticReference ed:principalReference ; d:elementRole h:principalAmount .
+  h:close1Loan d:identifierScheme h:loanKeys ; d:qualifiesElement h:close1Principal .
+  h:live1 d:hasElement h:live1Principal ; d:temporalBasis h:operationalObservation .
+  h:live1Principal k:hasSemanticReference ed:principalReference .
+  h:risk1Exposure d:elementRole h:exposureIncludingPrincipalInterestFees .
+  FILTER NOT EXISTS { h:risk1Exposure k:hasSemanticReference ed:principalReference }
+  ed:domainRevision m:source/m:designation a:servicingResponsibility ; m:target/k:hasSemanticReference ed:domainReference .
+  f:analysis a cap:Capability ; k:hasSemanticReference ed:domainReference ; dc:subject ?record .
+  ?record b:describesDomain ?domain ; b:displayName "Servicing Activity Analysis" . ?domain a b:ServiceDomain .
+  FILTER NOT EXISTS { f:analysis cap:providerDeclaration|cap:commitsToContractRevision ?value }
+  h:loanKeys k:hasSemanticReference ed:schemeReference ; d:namingAuthority h:loanRegistry .
+  h:ledgerKeys k:hasSemanticReference ed:schemeReference ; d:namingAuthority h:ledgerOffice .
+  FILTER NOT EXISTS { h:loanKeys <http://www.w3.org/2002/07/owl#sameAs> h:ledgerKeys }
+  f:nextSchema k:supersedesVersion/k:supersedesVersion h:close1 .
+  old:principal1 m:target old:amount1 . old:amount1 m:ownedElement h:close1Principal ; m:ownerRevision h:close1 .
+  f:review m:reviewedRevision ed:principalRevision ; m:outcome m:APPROVED ;
+      m:evidence/g:representation f:workpaper ; m:policy/k:isVersionOf f:policy .
+  f:nextMapping k:supersedesVersion ed:principalRevision .
+  FILTER NOT EXISTS { ?r m:reviewedRevision f:nextMapping }
+}

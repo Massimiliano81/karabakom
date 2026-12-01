@@ -1,0 +1,8 @@
+karabakom:
+  setup:
+    version: 1
+    ontologies:
+      fibo: {release: "2026Q3"}
+      bian: {edition: available-1}
+    alignments:
+      banking: {edition: "0.1.0-SNAPSHOT"}

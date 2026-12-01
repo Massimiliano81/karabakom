@@ -29,6 +29,21 @@ public final class OntologySourceClassifier {
     private final List<Rule> rules;
     private final List<GraphDescriptor> additionalGraphs;
 
+    /** Combines selected source inventories while enforcing unique family and graph identities. */
+    public static OntologySourceClassifier combine(List<OntologySourceClassifier> inventories) {
+        return combine(inventories, List.of());
+    }
+
+    /** Adds explicitly selected supplementary resources under the same uniqueness
+     * and graph-role constraints as source-manifest declarations. */
+    public static OntologySourceClassifier combine(List<OntologySourceClassifier> inventories,
+            List<GraphDescriptor> attachments) {
+        var graphs = new ArrayList<GraphDescriptor>();
+        inventories.forEach(i -> graphs.addAll(i.additionalGraphs));
+        graphs.addAll(attachments);
+        return new OntologySourceClassifier(inventories.stream().flatMap(i -> i.rules.stream()).toList(), graphs);
+    }
+
     /** Returns immutable supplementary resource declarations in configuration order. */
     public List<GraphDescriptor> additionalGraphs() { return additionalGraphs; }
 

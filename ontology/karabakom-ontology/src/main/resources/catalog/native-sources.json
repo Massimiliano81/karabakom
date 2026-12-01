@@ -1,0 +1,92 @@
+{
+  "sources": [
+    {
+      "id": "karabakom-native",
+      "name": "Karabakom Native Metamodel",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/karabakom-native.ttl",
+      "catalogPath": "catalog/native.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-native",
+      "enabled": true
+    },
+    {
+      "id": "karabakom-core",
+      "name": "Karabakom Core",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/metamodel/karabakom-core.ttl",
+      "catalogPath": "catalog/metamodel.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-core",
+      "enabled": true
+    },
+    {
+      "id": "karabakom-asset",
+      "name": "Karabakom Asset",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/metamodel/karabakom-asset.ttl",
+      "catalogPath": "catalog/metamodel.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-asset",
+      "enabled": true
+    },
+    {
+      "id": "karabakom-capability",
+      "name": "Karabakom Capability",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/metamodel/karabakom-capability.ttl",
+      "catalogPath": "catalog/metamodel.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-capability",
+      "enabled": true
+    },
+    {
+      "id": "karabakom-data",
+      "name": "Karabakom Data",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/metamodel/karabakom-data.ttl",
+      "catalogPath": "catalog/metamodel.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-data",
+      "enabled": true
+    },
+    {
+      "id": "karabakom-interface",
+      "name": "Karabakom Interface",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/metamodel/karabakom-interface.ttl",
+      "catalogPath": "catalog/metamodel.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-interface",
+      "enabled": true
+    },
+    {
+      "id": "karabakom-mapping",
+      "name": "Karabakom Mapping",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/metamodel/karabakom-mapping.ttl",
+      "catalogPath": "catalog/metamodel.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-mapping",
+      "enabled": true
+    },
+    {
+      "id": "karabakom-governance",
+      "name": "Karabakom Governance",
+      "version": "0.1.0-SNAPSHOT",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "ontologies/metamodel/karabakom-governance.ttl",
+      "catalogPath": "catalog/metamodel.xml",
+      "graphIri": "urn:karabakom:graph:ontology:karabakom-governance",
+      "enabled": true
+    }
+  ]
+}

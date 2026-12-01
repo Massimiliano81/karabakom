@@ -76,7 +76,7 @@ class OntologyResolverTest {
                 <uri name="https://example.test/ontology" uri="plain.ttl"/>
                 <uri name="https://example.test/ontology/" uri="slash.ttl"/>
                 <uri name="https://example.test/ontology#part" uri="fragment.ttl"/>
-                <uri name="https://example.test/ontología" uri="unicode.ttl"/>
+                <uri name="https://example.test/ontologÃ­a" uri="unicode.ttl"/>
                 """));
         try (var resources = resources()) {
             var resolver = resolver(resources);
@@ -86,25 +86,23 @@ class OntologyResolverTest {
             assertEquals("fragment.ttl", fragment.resourcePath());
             assertEquals(IRI + "#part", fragment.requestedIri());
             assertEquals(fragment.requestedIri(), fragment.baseIri());
-            assertEquals("unicode.ttl", resolver.resolve("https://example.test/ontología").resourcePath());
+            assertEquals("unicode.ttl", resolver.resolve("https://example.test/ontologÃ­a").resourcePath());
             assertThrows(UnknownOntologyIriException.class, () -> resolver.resolve(IRI + "#other"));
         }
     }
 
     @Test
-    void delegatesPrecedenceAndXmlBaseAcrossMultipleCatalogs() throws Exception {
+    void resolvesEquivalentDeclarationsAndXmlBaseAcrossMultipleCatalogs() throws Exception {
         write("catalog.xml", catalog("""
                 <nextCatalog catalog="first.xml"/>
                 <nextCatalog catalog="second.xml"/>
                 <uri name="urn:test:root" xml:base="rdf/" uri="../winner.ttl"/>
-                <uri name="urn:test:root" uri="duplicate.ttl"/>
+                <uri name="urn:test:root" uri="winner.ttl"/>
                 """));
         write("first.xml", catalog("""
-                <uri name="urn:test:root" uri="shadowed.ttl"/>
                 <uri name="urn:test:alternative" uri="first.ttl"/>
                 """));
         write("second.xml", catalog("""
-                <uri name="urn:test:alternative" uri="second.ttl"/>
                 <uri name="urn:test:last" uri="last.ttl"/>
                 """));
         try (var resources = resources()) {

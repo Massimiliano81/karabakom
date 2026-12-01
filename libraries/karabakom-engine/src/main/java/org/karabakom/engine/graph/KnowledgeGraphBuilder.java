@@ -58,6 +58,11 @@ public final class KnowledgeGraphBuilder {
      * @throws org.karabakom.engine.exception.OntologyLoadException on document or classification failure
      */
     public KnowledgeGraph build(String rootIri) {
+        return build(rootIri, java.util.List.of());
+    }
+
+    /** Builds one atomic graph from the primary root and explicitly selected additional roots. */
+    public KnowledgeGraph build(String rootIri, java.util.List<String> additionalRoots) {
         long started = System.nanoTime();
         Instant createdAt = Instant.now();
         Dataset dataset = datasets.get();
@@ -68,7 +73,7 @@ public final class KnowledgeGraphBuilder {
             try {
                 var documents = new ArrayList<OntologyDocumentIndex.Entry>();
                 var families = new LinkedHashMap<GraphDescriptor, Integer>();
-                var summary = loader.loadInto(rootIri, document -> {
+                var summary = loader.loadSelectedInto(rootIri, additionalRoots, document -> {
                     var rule = classifier.classify(document);
                     families.merge(rule.graph(), 1, Integer::sum);
                     documents.add(new OntologyDocumentIndex.Entry(document, rule.graph(),
@@ -87,7 +92,10 @@ public final class KnowledgeGraphBuilder {
                 var union = new OntologyGraphView(dataset.asDatasetGraph().getUnionGraph());
                 long distinct;
                 try { distinct = union.size(); } finally { union.invalidate(); }
+                var activeFamilies = families.keySet().stream().map(GraphDescriptor::familyId)
+                        .collect(java.util.stream.Collectors.toSet());
                 for (var graph : classifier.additionalGraphs()) {
+                    if (!activeFamilies.contains(graph.familyId())) continue;
                     var model = loader.loadResource(graph.resourcePath().orElseThrow(), graph.graphIri());
                     try {
                         dataset.getNamedModel(graph.graphIri()).add(model);

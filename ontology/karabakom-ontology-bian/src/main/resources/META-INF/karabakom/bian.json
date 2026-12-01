@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "bian",
+  "artifact": "karabakom-ontology-bian",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/bian.xml",
+  "sources": "catalog/bian-sources.json",
+  "entries": {
+    "default": {
+      "ontologyIri": "https://example.org/independent-banking/ontology/bian",
+      "versionIri": "https://example.org/independent-banking/ontology/bian/0.3.0",
+      "selectVersion": true
+    }
+  },
+  "support": [
+    "external/bian/manifest.json",
+    "external/bian/source-manifest.json",
+    "external/bian/LICENSE",
+    "external/bian/licenses/bian-public-LICENSE",
+    "external/bian/NOTICE"
+  ],
+  "checksums": "external/bian/SHA256SUMS",
+  "license": "external/bian/LICENSE",
+  "displayName": "Independent BIAN vocabulary",
+  "coordinateManifest": "external/bian/manifest.json",
+  "coordinateFields": {
+    "release": "release",
+    "edition": "edition",
+    "vocabulary-version": "ontology_version",
+    "package-version": "package_version"
+  }
+}

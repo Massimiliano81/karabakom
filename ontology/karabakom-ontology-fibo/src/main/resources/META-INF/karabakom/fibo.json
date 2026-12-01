@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "fibo",
+  "artifact": "karabakom-ontology-fibo",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/fibo.xml",
+  "sources": "catalog/fibo-sources.json",
+  "coordinates": {
+    "release": "2026Q3"
+  },
+  "entries": {
+    "default": {
+      "ontologyIri": "https://spec.edmcouncil.org/fibo/ontology/AboutFIBOProd/",
+      "versionIri": "https://spec.edmcouncil.org/fibo/ontology/master/2026Q3/AboutFIBOProd/",
+      "selectVersion": true
+    },
+    "loans": {
+      "ontologyIri": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/",
+      "versionIri": "https://spec.edmcouncil.org/fibo/ontology/master/2026Q3/LOAN/LoansGeneral/Loans/",
+      "selectVersion": true
+    }
+  },
+  "requires": [
+    "omg"
+  ],
+  "license": "See ontology headers",
+  "displayName": "Financial Industry Business Ontology"
+}

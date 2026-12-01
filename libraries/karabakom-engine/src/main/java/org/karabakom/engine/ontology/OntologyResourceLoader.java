@@ -24,6 +24,7 @@ import org.apache.jena.riot.system.ErrorHandlerFactory;
 import org.karabakom.engine.exception.OntologyResourceException;
 import org.karabakom.engine.exception.OntologyResourceNotFoundException;
 import org.karabakom.engine.exception.UnsupportedRdfFormatException;
+import org.karabakom.engine.internal.ClasspathLocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xml.sax.InputSource;
@@ -147,7 +148,41 @@ public final class OntologyResourceLoader {
         String path = validatePath(resourcePath);
         validateLanguage(language);
         validateBase(baseIri);
-        URL resource = resource(path);
+        return parse(path, language, baseIri, resource(path));
+    }
+
+    /** Catalog mappings own their targets. A different JAR cannot supply a missing document
+     * by placing an identically named resource on the application classpath. */
+    Model loadResolved(ResolvedOntologyResource resolved) {
+        String path = validatePath(resolved.resourcePath());
+        URL actual = resource(path);
+        String catalog = resolved.sourceCatalogPath();
+        try {
+            var origins = classLoader.getResources(catalog);
+            URL origin = origins.hasMoreElements() ? origins.nextElement() : classLoader.getResource(catalog);
+            while (origins.hasMoreElements()) {
+                if (!origins.nextElement().toExternalForm().equals(origin.toExternalForm())) {
+                    throw new OntologyResourceException("Ambiguous declaring catalog: " + catalog);
+                }
+            }
+            if (origin == null) {
+                throw new OntologyResourceNotFoundException("Missing declaring catalog: " + catalog);
+            }
+            String catalogSuffix = new URI(null, null, "/" + catalog, null).toASCIIString();
+            String targetSuffix = new URI(null, null, "/" + path, null).toASCIIString();
+            String location = origin.toURI().toASCIIString();
+            String target = actual.toURI().toASCIIString();
+            if (!location.endsWith(catalogSuffix) || !target.equals(
+                    location.substring(0, location.length() - catalogSuffix.length()) + targetSuffix)) {
+                throw new OntologyResourceNotFoundException("Missing resource " + path + " in artifact owning " + catalog);
+            }
+        } catch (IOException | URISyntaxException e) {
+            throw new OntologyResourceException("Cannot resolve local target of " + catalog, e);
+        }
+        return parse(path, resolved.language().orElseGet(() -> detectLanguage(path)), resolved.baseIri(), actual);
+    }
+
+    private Model parse(String path, Lang language, String baseIri, URL resource) {
         Model model = ModelFactory.createDefaultModel();
         boolean success = false;
         try {
@@ -198,7 +233,12 @@ public final class OntologyResourceLoader {
     }
 
     private URL resource(String path) {
-        URL url = classLoader.getResource(path);
+        URL url;
+        try {
+            url = ClasspathLocation.unique(classLoader, path, OntologyResourceException::new);
+        } catch (IOException e) {
+            throw new OntologyResourceException("Cannot locate resource: " + path, e);
+        }
         if (url == null) throw new OntologyResourceNotFoundException("Classpath resource not found: " + path);
         return url;
     }

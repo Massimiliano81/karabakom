@@ -1,0 +1,96 @@
+# File-based installation
+
+An installation has an administrator-owned directory containing `karabakom.yaml` and, after acceptance, `karabakom.lock.json`. Supply this directory to every operation. The library discovers distributions on the application classpath. The configuration directory can live outside the source tree and application directory.
+
+## Initial setup and changes
+
+Start with one of the files in [config](../config). Copy it to the installation directory as `karabakom.yaml`. For example, from a source checkout in PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Path installation
+Copy-Item config/karabakom.example.yaml installation/karabakom.yaml
+```
+
+To assemble a native installation from this reactor with its locally cached build dependencies, run the following in PowerShell on Temurin 27. Start with an empty `lib` directory. Packaging in the same Maven invocation makes sibling artifacts available without installing them into the local repository.
+
+```powershell
+mvn -o -B -pl libraries/karabakom-setup -am -DskipTests package org.apache.maven.plugins:maven-dependency-plugin:3.7.0:copy-dependencies "-DincludeScope=runtime"
+New-Item -ItemType Directory -Path lib
+Copy-Item libraries/karabakom-setup/target/dependency/*.jar lib
+Copy-Item libraries/karabakom-setup/target/karabakom-setup-*.jar lib
+```
+
+Place any locally provided optional distribution JARs in the same directory. The setup commands do not contact Maven or a remote catalog.
+
+```sh
+java -cp "lib/*" org.karabakom.setup.Setup list --config-dir installation
+java -cp "lib/*" org.karabakom.setup.Setup plan --config-dir installation
+java -cp "lib/*" org.karabakom.setup.Setup validate --config-dir installation
+java -cp "lib/*" org.karabakom.setup.Setup apply --config-dir installation
+java -cp "lib/*" org.karabakom.setup.Setup show --config-dir installation
+java -cp "lib/*" org.karabakom.setup.Setup verify --config-dir installation
+```
+
+`list` reads local distribution metadata. Catalog aliases are resolution targets. The descriptor's `entries` map alone advertises administrator-selectable roots. Both `plan` and `validate` construct and check an isolated candidate graph and print the proposed JSON. `apply` additionally publishes the validated lock. `show` reads the accepted file. `verify` opens and closes the verified snapshot. Errors go to stderr with nonzero process status.
+
+Edit the YAML and explicitly apply again to accept a change. Apply writes into a temporary file beside the lock, reads the serialized candidate back and requests atomic replacement from the filesystem. An unsupported atomic move fails. A failed validation leaves the old lock in place. Correct the intent or restore the pinned resources before restarting. The protocol assumes stable local JARs during an operation and a single administering writer. It makes no power-loss durability guarantee.
+
+## YAML format 1
+
+```yaml
+karabakom:
+  setup:
+    version: 1
+    ontologies:
+      native: {enabled: true}
+      fibo: {release: "2026Q3", entry: loans}
+    profiles: [core]
+    resolution: {offline: true, resolve-dependencies: true, verify-integrity: true}
+```
+
+`version` is required. `ontologies` and `alignments` map stable distribution IDs to selection mappings. Presence requests the default entry with `enabled: true`. Native is implicit and mandatory. Other distributions need an explicit selection or a declared dependency. A disabled dependency conflicts with an enabled request that needs it. Pin values are exact strings. Quote versions and releases to preserve their type. Supported fields are `entry`, `enabled`, `artifact-version`, `release`, `package-version`, `vocabulary-version`, `edition`, and `version-iri`. Each pin must exist on the advertised distribution. Optional `resolution` fields accept only true. Optional `profiles` lists recipe keys from the selected profile manifests.
+
+| Example | Selection and prerequisites |
+| --- | --- |
+| [Native](../config/karabakom.example.yaml) | Native composition and seven universal modules. |
+| [Financial](../config/financial.yaml) | FIBO `2026Q3`, default production entry. OMG catalogs are required. OWL imports determine the loaded documents. The alternate `loans` entry limits the closure. |
+| [BIAN](../config/bian.yaml) | BIAN edition `available-1`, vocabulary `0.3.0`. The upstream manifest also identifies package `0.5.0-rc.2` and release `14.0.0`. Its three supplementary graphs retain their source roles. |
+| [Complete banking](../config/banking.yaml) | FIBO and BIAN, with the explicit banking alignment edition as a supplementary assertions graph. The native root replaces the historical aggregate root. |
+| [Manufacturing](../config/manufacturing.yaml) | Reuses the OMG Commons Classifiers entry independently. OMG also advertises Identifiers as its default entry. |
+
+No industry field is required. For the common Maven artifact version see `artifactVersion` in the inventory. Version IRIs and source releases are recorded independently. Profile prerequisites, shape paths and shape hashes come from the native validation manifest. Applying a profile checks its ontology closure and executes SHACL on the candidate ontology union. Alignment resources also undergo structural and edition-pinned reference checks.
+
+## Distribution contract
+
+Each JAR publishes a UTF-8 `META-INF/karabakom/distributions` index containing one unique descriptor path per line. Each path is `META-INF/karabakom/<id>.json`. Format 1 descriptors identify the artifact, supported entries, coordinates, catalog, classification manifest, and available provenance and license references. Coordinates can be drawn from existing JSON manifest fields. `requires` brings dependency catalogs into resolution. `prerequisites` requires explicit compatible selections. `alignment` and `profiles` point to the respective edition and recipe manifests. Duplicate IDs or ambiguous resources fail. Inventory reads advertised metadata without loading RDF into the Knowledge Graph.
+
+The existing catalog loader resolves local aliases. The engine traverses direct and transitive OWL imports and classifies reached documents. Supplementary data follows its reached family. The setup service checks declared document identities, manifest checksums where present, cited terms and source editions, and records the actual SHA-256 of every selected document. License references identify supplied metadata. Legal review remains an installation responsibility.
+
+## JSON lock format 1
+
+| Field | Contents |
+| --- | --- |
+| `lockVersion`, `configurationVersion` | Integer format versions. |
+| `intent`, `configurationDigest` | Normalized selections, pins and profile choices, and SHA-256 of that canonical object. |
+| `distributions`, `required`, `entryPoints` | Selected descriptors, automatically required distribution IDs, and native root followed by sorted additional roots. |
+| `documents` | Requested IRI to stable and version identities, imports, relative path, declaring catalog, artifact and named graph. |
+| `graphs` | Named graph IRI to family, source version, role and supplementary resource path when present. |
+| `alignmentEditions`, `profiles` | Active edition manifests and resolved validation recipes. |
+| `resources` | Classpath-relative resource path to lowercase SHA-256 of original bytes. Includes documents, traversed catalogs, classification rules and selected supporting files. |
+| `compositionIdentity` | SHA-256 of the composition fields, excluding this field, intent and its digest. |
+
+Format 1 recursively sorts JSON object keys by Java string ordering. Unordered selections and roots use sorted sets. Ordered manifest arrays preserve source order. The hash input uses Gson 2.13.1 pretty-printed UTF-8 JSON with HTML escaping disabled and no trailing newline. The generated full lock ends with LF. Verification compares the complete generated representation. YAML comments and mapping order do not affect it. No build UUID, timestamp, machine path or graph construction duration participates. The lock detects drift relative to the accepted installation. It provides no signature or issuer authentication.
+
+## Configured application startup
+
+```java
+try (var loaded = new org.karabakom.setup.Installation(directory).startup()) {
+    var engine = loaded.engine();
+    var compositionIdentity = loaded.identity();
+    // Use this verified snapshot for the lifetime of the installation process.
+}
+```
+
+A missing lock requires explicit apply. Startup checks both files and retains the engine used for verification. Changes take effect on subsequent startup. Applications can still call `SemanticEngine.open()`, `SemanticEngineConfiguration.banking()` or explicit catalog and root selection directly.
+
+The setup library depends on the engine, native resources through the engine, Gson already present through Jena, and SnakeYAML 2.7 (Apache-2.0) for bounded data-node parsing. It never constructs application objects from YAML tags. Neither production library requires a sector artifact.

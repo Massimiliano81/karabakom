@@ -29,8 +29,9 @@
     </properties>
 
     <modules>
-        <module>ontology/karabakom-ontology</module>
+        <module>ontology</module>
         <module>libraries/karabakom-engine</module>
+        <module>libraries/karabakom-setup</module>
     </modules>
 
 </project>

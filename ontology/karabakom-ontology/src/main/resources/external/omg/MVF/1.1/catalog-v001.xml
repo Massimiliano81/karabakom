@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- SPDX-License-Identifier: Apache-2.0 -->
-<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog" prefer="public">
-    <uri name="https://www.omg.org/spec/MVF/MultipleVocabularyFacility/" uri="MultipleVocabularyFacility.ttl"/>
-    <uri name="https://www.omg.org/spec/MVF/20251101/MultipleVocabularyFacility/" uri="MultipleVocabularyFacility.ttl"/>
-</catalog>

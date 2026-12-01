@@ -1,3 +1,18 @@
 # Preserve the exact downloaded bytes and their recorded SHA-256 checksums.
-ontology/karabakom-ontology/src/main/resources/external/omg/**/*.ttl -text
-ontology/karabakom-ontology/src/main/resources/external/bian/** -text
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/** -text
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/** -text
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/** -text
+
+# Keep digest-pinned alignment payload bytes reproducible across checkouts.
+ontology/karabakom-ontology-banking-alignments/src/main/resources/mappings/*.ttl text eol=lf
+
+# Reproduce the accepted shape-file bytes used by the validation manifest.
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-*-shapes.ttl text eol=lf
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-asset-shapes.ttl text eol=crlf
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-capability-shapes.ttl text eol=crlf
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-data-shapes.ttl text eol=crlf
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-interface-shapes.ttl text eol=crlf
+ontology/karabakom-ontology/src/main/resources/shapes/validation-profiles.json text eol=lf
+ontology/karabakom-ontology-banking-alignments/src/main/resources/mappings/alignment-manifest.json text eol=lf
+
+ontology/karabakom-ontology-banking-alignments/src/main/resources/shapes/*.ttl text eol=lf

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog" prefer="public">
+    <uri name="https://karabakom.org/karabakom/ontology/native/" uri="../ontologies/karabakom-native.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/native/0.1.0-SNAPSHOT/" uri="../ontologies/karabakom-native.ttl"/>
+    <nextCatalog catalog="metamodel.xml"/>
+</catalog>

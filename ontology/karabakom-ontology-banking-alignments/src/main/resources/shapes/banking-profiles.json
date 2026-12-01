@@ -1,0 +1,43 @@
+{
+  "version": "0.1.0-SNAPSHOT",
+  "resourceBase": "ontology JAR root",
+  "shapeResources": {
+    "shapes/karabakom-banking-alignment-shapes.ttl": "9ab8d0b84e7e8f5f369de4974c486cdd3e1cd4be696e23fa952fe913a06d80f9",
+    "shapes/karabakom-core-shapes.ttl": "0f458fa3acdf60ab69224597f644779c62040ebc3613f6af4022f87ea107aa99",
+    "shapes/karabakom-governance-shapes.ttl": "8b19fdd0c10eb403e7c5833ed2b046d0204330fcf4c85a666bef63c84e6126f6",
+    "shapes/karabakom-mapping-shapes.ttl": "7d856237170326cf26988caca4fc90a63c10ac781069dcf28d9680fc8f8a4640"
+  },
+  "compositions": {
+    "banking-alignment": {
+      "identity": "https://karabakom.org/karabakom/validation/banking-alignment/",
+      "version": "0.1.0-SNAPSHOT",
+      "purpose": "Inspect the accepted banking edition and its two qualified claims.",
+      "scope": "edition-specific",
+      "ontologyClosure": [
+        "https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/mapping/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/governance/0.1.0-SNAPSHOT/"
+      ],
+      "shapePaths": [
+        "shapes/karabakom-core-shapes.ttl",
+        "shapes/karabakom-mapping-shapes.ttl",
+        "shapes/karabakom-governance-shapes.ttl",
+        "shapes/karabakom-banking-alignment-shapes.ttl"
+      ],
+      "assertionContext": "Explicitly add mappings/banking.ttl. Keep local review fixtures separate.",
+      "focus": [
+        "Principal revision and context",
+        "Domain revision and context",
+        "Standalone scheme reference"
+      ],
+      "prerequisites": [
+        "mapping",
+        "governance"
+      ],
+      "independentChecks": [
+        "Verify alignment manifest, payload, source release, catalog aliases, entity declarations and byte digests."
+      ],
+      "limitation": "Only the explicitly selected asserted snapshot and targeted records are inspected."
+    }
+  }
+}

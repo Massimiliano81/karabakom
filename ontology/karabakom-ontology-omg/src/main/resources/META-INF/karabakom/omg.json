@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "omg",
+  "artifact": "karabakom-ontology-omg",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/omg.xml",
+  "sources": "catalog/omg-sources.json",
+  "coordinates": {},
+  "entries": {
+    "default": {
+      "ontologyIri": "https://www.omg.org/spec/Commons/Identifiers/",
+      "versionIri": "https://www.omg.org/spec/Commons/20221101/Identifiers/"
+    },
+    "classifiers": {
+      "ontologyIri": "https://www.omg.org/spec/Commons/Classifiers/",
+      "versionIri": "https://www.omg.org/spec/Commons/20240801/Classifiers/"
+    }
+  },
+  "support": [
+    "external/omg/LICENSES.txt",
+    "catalog/omg-dependency-audit.json"
+  ],
+  "license": "external/omg/LICENSES.txt",
+  "displayName": "OMG shared vocabularies"
+}

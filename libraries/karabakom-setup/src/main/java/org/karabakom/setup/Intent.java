@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.setup;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.nodes.*;
+
+/** Reads the small versioned installation language directly from YAML nodes. Only
+ * mappings and schema-appropriate scalars are accepted. No constructor is invoked
+ * for a tag. Normalized selections retain the administrator's exact coordinate
+ * constraints independently of which artifacts happen to be installed. */
+record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignments, List<String> profiles) {
+    record Selection(boolean enabled, String entry, Map<String, String> pins) {}
+    static final Selection DEFAULT = new Selection(true, "default", Map.of());
+
+    static Intent read(Path path) throws IOException {
+        var options = new LoaderOptions();
+        options.setCodePointLimit(65536);
+        options.setMaxAliasesForCollections(0);
+        options.setNestingDepthLimit(12);
+        try (var reader = Files.newBufferedReader(path)) {
+            var root = mapping(new Yaml(options).compose(reader), "configuration", "karabakom");
+            var product = mapping(root.get("karabakom"), "karabakom", "setup");
+            var setup = mapping(product.get("setup"), "setup", "version", "ontologies", "alignments", "profiles", "resolution");
+            if (!scalar(setup.get("version"), Tag.INT, "setup.version").equals("1"))
+                throw new IllegalArgumentException("Unsupported setup.version");
+            if (setup.containsKey("resolution")) {
+                var policy = mapping(setup.get("resolution"), "resolution", "offline", "verify-integrity", "resolve-dependencies");
+                policy.forEach((key, node) -> {
+                    if (!bool(node, key)) throw new IllegalArgumentException(key + " must be true");
+                });
+            }
+            var ontologies = selections(setup.get("ontologies"));
+            ontologies.putIfAbsent("native", DEFAULT);
+            if (!ontologies.get("native").enabled()) throw new IllegalArgumentException("Native composition is mandatory");
+            var profiles = new TreeSet<String>();
+            if (setup.containsKey("profiles")) {
+                if (!(setup.get("profiles") instanceof SequenceNode list) || !Tag.SEQ.equals(list.getTag()))
+                    throw new IllegalArgumentException("profiles must be a sequence");
+                for (var item : list.getValue()) profiles.add(scalar(item, Tag.STR, "profile"));
+            }
+            return new Intent(ontologies, selections(setup.get("alignments")), List.copyOf(profiles));
+        }
+    }
+
+    private static TreeMap<String, Selection> selections(Node node) {
+        var result = new TreeMap<String, Selection>();
+        if (node == null) return result;
+        mapping(node, "selections").forEach((id, fields) -> {
+            var values = mapping(fields, id, "enabled", "entry", "release", "edition", "vocabulary-version", "artifact-version", "package-version", "version-iri");
+            var enabled = values.remove("enabled");
+            var entry = values.remove("entry");
+            var pins = new TreeMap<String, String>();
+            values.forEach((k, v) -> pins.put(k, scalar(v, Tag.STR, id + "." + k)));
+            result.put(id, new Selection(enabled == null || bool(enabled, id), entry == null ? "default" : scalar(entry, Tag.STR, id), pins));
+        });
+        return result;
+    }
+
+    private static boolean bool(Node node, String field) {
+        return switch (scalar(node, Tag.BOOL, field)) {
+            case "true" -> true;
+            case "false" -> false;
+            default -> throw new IllegalArgumentException(field + " requires true or false");
+        };
+    }
+
+    private static String scalar(Node node, Tag tag, String field) {
+        if (node instanceof ScalarNode value && tag.equals(node.getTag()) && !value.getValue().isBlank())
+            return value.getValue();
+        throw new IllegalArgumentException("Missing or invalid " + field + " (expected " + tag.getValue() + ")");
+    }
+
+    private static Map<String, Node> mapping(Node node, String field, String... allowed) {
+        if (!(node instanceof MappingNode map) || !Tag.MAP.equals(node.getTag()))
+            throw new IllegalArgumentException(field + " must be a mapping");
+        var result = new TreeMap<String, Node>();
+        for (var pair : map.getValue()) {
+            String key = scalar(pair.getKeyNode(), Tag.STR, field);
+            if (allowed.length > 0 && !List.of(allowed).contains(key))
+                throw new IllegalArgumentException("Unknown field " + field + "." + key);
+            if (result.put(key, pair.getValueNode()) != null)
+                throw new IllegalArgumentException("Duplicate key " + field + "." + key);
+        }
+        return result;
+    }
+}

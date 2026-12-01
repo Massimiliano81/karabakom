@@ -16,8 +16,14 @@ public record SemanticEngineConfiguration(String rootIri, String catalogResource
         OntologySourceClassifier.validatePath(catalogResource, false);
         OntologySourceClassifier.validatePath(sourcesResource, false);
     }
-    /** Selects the packaged Karabakom import closure and its configured supplementary graphs. */
+    /** Selects the native composition and the seven universal ontology modules. */
     public static SemanticEngineConfiguration defaults() {
+        return new SemanticEngineConfiguration("https://karabakom.org/karabakom/ontology/native/",
+                "catalog/native.xml", "catalog/native-sources.json");
+    }
+
+    /** Selects the historical aggregate supplied by the optional banking-alignments artifact. */
+    public static SemanticEngineConfiguration banking() {
         return new SemanticEngineConfiguration("https://karabakom.org/karabakom/ontology/",
                 "catalog/catalog-v001.xml", "catalog/sources.json");
     }

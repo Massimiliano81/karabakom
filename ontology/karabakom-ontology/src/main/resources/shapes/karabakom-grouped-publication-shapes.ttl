@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix p: <https://karabakom.org/karabakom/shapes/grouped-publication/0.1.0-SNAPSHOT/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix i: <https://karabakom.org/karabakom/ontology/interface/> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+
+# For bindings explicitly submitted as repeated observations.
+p:GroupedBinding a sh:NodeShape ;
+    sh:targetSubjectsOf i:implementsContractRevision ;
+    sh:property [ sh:path i:hasContainer ; sh:minCount 1 ] ;
+    sh:sparql [ sh:message "Fields describing the same grouped slot and location need a container."@en ;
+        sh:select """PREFIX i: <https://karabakom.org/karabakom/ontology/interface/>
+        SELECT DISTINCT $this ?value WHERE {
+          $this i:hasCorrespondence ?grouped, ?value .
+          ?grouped i:withinContainer ?container ; i:contractSlot ?slot ; i:location ?place .
+          ?value i:contractSlot ?slot ; i:location ?place .
+          FILTER NOT EXISTS { ?value i:withinContainer ?assigned }
+        }""" ] .
+
+p:ObservationContainer a sh:NodeShape ;
+    sh:targetClass i:ObservationContainer ;
+    sh:property [ sh:path [ sh:inversePath i:withinContainer ] ; sh:minCount 1 ] ;
+    sh:property [ sh:path k:hasSemanticReference ; sh:minCount 1 ] .
+
+p:ObservationMember a sh:NodeShape ;
+    sh:targetSubjectsOf i:withinContainer ;
+    sh:property [ sh:path k:hasSemanticReference ; sh:minCount 1 ] .

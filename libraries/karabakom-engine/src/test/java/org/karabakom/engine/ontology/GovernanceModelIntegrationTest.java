@@ -74,7 +74,13 @@ class GovernanceModelIntegrationTest {
 
     @Test
     void aliasesExposeExactlyTheCoreAndGovernanceVocabulary() {
-        assertEquals(536, ShapeSet.load(600, "shapes/karabakom-governance-shapes.ttl").size());
+        var shapeModel = resources.load("shapes/karabakom-governance-shapes.ttl");
+        try {
+            var named = shapeModel.listSubjectsWithProperty(RDF.type,
+                    shapeModel.getResource("http://www.w3.org/ns/shacl#NodeShape")).toList();
+            assertEquals(17, named.size());
+            assertTrue(named.stream().allMatch(node -> node.isURIResource()));
+        } finally { shapeModel.close(); }
         for (var alias : List.of(NS, NS + "0.1.0-SNAPSHOT/")) {
             try (var closure = loader.load(alias)) {
                 var m = closure.model();
@@ -168,7 +174,7 @@ class GovernanceModelIntegrationTest {
                     assertEquals(entry.getValue().intValue(), rows.size(), entry.getKey());
                     switch (entry.getKey()) {
                         case "declarations" -> assertTrue(rows.stream().anyMatch(row ->
-                                row.getResource("record").getURI().equals(EX + "owner") && !row.contains("policy")));
+                                row.getResource("record").getURI().equals(EX + "owner") && !row.contains("issuer") && !row.contains("policy")));
                         case "history" -> {
                             assertEquals("urn:fixture:capability:historyOffering1", rows.getFirst().getResource("priorSubject").getURI());
                             assertEquals(EX + "policy2", rows.getFirst().getResource("nextPolicy").getURI());
@@ -201,6 +207,122 @@ class GovernanceModelIntegrationTest {
     }
 
     @Test
+    void datasetDutyAndSourceDeclarationsRetainTheirOwnContext() throws Exception {
+        for (boolean joint : List.of(false, true)) {
+            var data = descriptions(joint);
+            try {
+                addFile(data, "governance/attribution.ttl");
+                try (var exec = QueryExecutionFactory.create(query("dataset-duty"), data)) {
+                    var duties = org.apache.jena.atlas.iterator.Iter.toList(exec.execSelect());
+                    assertEquals(2, duties.size());
+                    var evidence = duties.stream().map(row -> row.getResource("evidence").getURI())
+                            .collect(Collectors.toSet());
+                    assertEquals(Set.of(EX + "closingExtract", EX + "runRecord"), evidence);
+                    for (var duty : duties) {
+                        assertEquals(EX + "archive", duty.getResource("actor").getURI());
+                        assertEquals(duty.get("actor"), duty.get("issuer"));
+                        assertEquals(EX + "stewardRole", duty.getResource("role").getURI());
+                        assertFalse(duty.contains("end"));
+                    }
+                }
+                var run = data.getResource(EX + "runRecord")
+                        .getRequiredProperty(data.getProperty(NS + "representation")).getResource();
+                assertEquals("classpath:/governance/run.ttl", run.getURI());
+                addFile(data, java.net.URI.create(run.getURI()).getPath().substring(1));
+                var report = validate(data, profiles(joint));
+                assertEquals(ValidationResult.Outcome.CONFORMANT, report.outcome(), report::toString);
+                assertTrue(report.findings().isEmpty());
+                try (var exec = QueryExecutionFactory.create(query("run-evidence"), data)) {
+                    var rows = org.apache.jena.atlas.iterator.Iter.toList(exec.execSelect());
+                    assertEquals(1, rows.size());
+                    var row = rows.getFirst();
+                    assertEquals(EX + "archiveSnapshot1", row.getResource("snapshot").getURI());
+                    assertEquals(EX + "coreGovernanceCapture1", row.getResource("shapes").getURI());
+                    assertEquals("0.1.0-SNAPSHOT", row.getLiteral("version").getString());
+                    assertEquals("COMPLETE", row.getLiteral("status").getString());
+                    assertEquals("CONFORMANT", row.getLiteral("outcome").getString());
+                    assertEquals(EX + "archiveReport1", row.getResource("report").getURI());
+                }
+                try (var exec = QueryExecutionFactory.create(query("source-purpose"), data)) {
+                    var rows = org.apache.jena.atlas.iterator.Iter.toList(exec.execSelect());
+                    assertEquals(5, rows.size());
+                    var applicable = rows.stream().filter(row -> row.getLiteral("inInterval").getBoolean()).toList();
+                    assertEquals(Set.of("closingSource", "servicingSource", "competingSource"), applicable.stream()
+                            .map(row -> row.getResource("record").getLocalName()).collect(Collectors.toSet()));
+                    assertEquals(Set.of("servicing", "closingReport"), applicable.stream()
+                            .map(row -> row.getResource("purpose").getLocalName()).collect(Collectors.toSet()));
+                    assertTrue(applicable.stream().allMatch(row -> row.getResource("scope").getURI().equals(EX + "closingLedger")));
+                    assertEquals(1, applicable.stream().filter(row -> row.contains("evidence")).count());
+                    assertTrue(rows.stream().anyMatch(row -> !row.contains("record")
+                            && row.getResource("revision").getURI().equals("urn:fixture:data:archive2")));
+                }
+                assertFalse(data.getResource(EX + "owner").hasProperty(data.getProperty(NS + "issuer")));
+                assertFalse(data.getResource(EX + "reviewAuthority").hasProperty(data.getProperty(NS + "purpose")));
+            } finally { data.close(); }
+        }
+    }
+
+    @Test
+    void authorityDimensionsCanChangeIndependently() throws Exception {
+        var data = descriptions(false);
+        try {
+            addFile(data, "governance/attribution.ttl");
+            var record = data.getResource(EX + "closingSource");
+            var replacements = Map.of("actor", EX + "operations", "issuer", EX + "dataOffice",
+                    "purpose", EX + "servicing", "scope", EX + "regionalLedger", "policyRevision", EX + "policy2");
+            var shapes = profiles(false);
+            for (var entry : replacements.entrySet()) {
+                var property = data.getProperty(NS + entry.getKey());
+                var original = record.getRequiredProperty(property);
+                record.removeAll(property).addProperty(property, data.getResource(entry.getValue()));
+                assertEquals(ValidationResult.Outcome.CONFORMANT, validate(data, shapes).outcome(), entry.getKey());
+                try (var exec = QueryExecutionFactory.create(query("source-purpose"), data)) {
+                    var row = org.apache.jena.atlas.iterator.Iter.toList(exec.execSelect()).stream()
+                            .filter(r -> record.equals(r.get("record"))).findFirst().orElseThrow();
+                    var variable = entry.getKey().equals("policyRevision") ? "policy" : entry.getKey();
+                    assertEquals(entry.getValue(), row.getResource(variable).getURI());
+                }
+                record.removeAll(property);
+                data.add(original);
+            }
+            // Only the interval changes. The same source falls outside the fixed evaluation instant.
+            record.removeAll(data.getProperty(NS + "validFrom"));
+            record.addProperty(data.getProperty(NS + "validUntil"), data.getResource(EX + "previousSource")
+                    .getRequiredProperty(data.getProperty(NS + "validUntil")).getObject());
+            assertEquals(ValidationResult.Outcome.CONFORMANT, validate(data, shapes).outcome());
+            try (var exec = QueryExecutionFactory.create(query("source-purpose"), data)) {
+                var row = org.apache.jena.atlas.iterator.Iter.toList(exec.execSelect()).stream()
+                        .filter(r -> record.equals(r.get("record"))).findFirst().orElseThrow();
+                assertFalse(row.getLiteral("inInterval").getBoolean());
+            }
+        } finally { data.close(); }
+    }
+
+    @Test
+    void participantIdentityAndAnEarlierApprovalSupplyNoSuccessorMandate() {
+        var data = descriptions(true);
+        var inferred = ModelFactory.createInfModel(ReasonerRegistry.getOWLMicroReasoner(), data);
+        try {
+            var assertion = inferred.getResource(NS + "AuthorityAssertion");
+            var actors = inferred.listSubjectsWithProperty(RDF.type, assertion).toList().stream()
+                    .flatMap(record -> record.listProperties(inferred.getProperty(NS + "actor")).toList().stream())
+                    .map(statement -> statement.getResource().getURI()).collect(Collectors.toSet());
+            assertEquals(Set.of("urn:fixture:mapping:approvalReviewer"), actors);
+            for (var predicate : List.of("capability/providerDeclaration", "mapping/ownerRevision", "data/namingAuthority")) {
+                assertTrue(inferred.contains(null, inferred.getProperty(BASE + predicate)));
+            }
+            var successor = inferred.getResource("urn:fixture:mapping:principal2");
+            assertFalse(inferred.contains(null, inferred.getProperty(NS + "aboutRevision"), successor));
+            assertFalse(inferred.contains(null, inferred.getProperty(BASE + "mapping/reviewedRevision"), successor));
+            var approval = inferred.getResource("urn:fixture:mapping:approval");
+            assertTrue(approval.hasProperty(inferred.getProperty(BASE + "mapping/outcome"),
+                    inferred.getResource(BASE + "mapping/APPROVED")));
+            assertTrue(inferred.getResource(EX + "withdrawal").hasProperty(inferred.getProperty(NS + "withdrawsAuthority"),
+                    inferred.getResource(EX + "reviewAuthority")));
+        } finally { inferred.close(); data.close(); }
+    }
+
+    @Test
     void ownershipAndClassificationConferNoAuthorityUnderOwlMicro() {
         var data = descriptions(false);
         var inferred = ModelFactory.createInfModel(ReasonerRegistry.getOWLMicroReasoner(), data);
@@ -221,7 +343,7 @@ class GovernanceModelIntegrationTest {
             var shapes = profiles(false);
             var subject = cases.getProperty(TEST + "subject");
             var edits = cases.listSubjectsWithProperty(subject).toList();
-            assertEquals(15, edits.size());
+            assertEquals(19, edits.size());
             for (var edit : edits) {
                 var m = ModelFactory.createDefaultModel();
                 try {

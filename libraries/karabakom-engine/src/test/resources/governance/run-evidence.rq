@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+PREFIX g: <https://karabakom.org/karabakom/ontology/governance/>
+PREFIX dct: <http://purl.org/dc/terms/>
+SELECT ?run ?snapshot ?shapes ?profile ?version ?provider ?providerVersion ?status ?outcome
+       ?returned ?total ?report WHERE {
+  VALUES ?run { <urn:fixture:governance:archiveRun> }
+  ?run g:dataCapture ?snapshot ; g:shapeCapture ?shapes ; g:provider ?provider ;
+       g:providerVersion ?providerVersion ; g:executionStatus ?status ; g:conformanceOutcome ?outcome ;
+       g:returnedFindings ?returned ; g:totalFindings ?total ; g:reportEvidence/g:representation ?report ;
+       g:evidence/g:representation ?selection .
+  ?selection dct:isVersionOf ?profile ; dct:identifier ?version .
+}

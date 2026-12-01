@@ -8,7 +8,7 @@ import tempfile
 WORK = Path(tempfile.gettempdir()) / "karabakom-step8"
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-RES = ROOT / "ontology/karabakom-ontology/src/main/resources"
+RES = WORK / "resources"
 DEPENDENCIES = {
     "jena": ("org.apache.jena", "jena-arq", "5.5.0"),
     "hermit": ("net.sourceforge.owlapi", "org.semanticweb.hermit", "1.4.5.519"),
@@ -29,6 +29,13 @@ def resolve(name, coordinates):
 
 
 if __name__ == "__main__":
+    for module in sorted((ROOT / "ontology").glob("karabakom-ontology*")):
+        resources = module / "src/main/resources"
+        for path in resources.rglob("*"):
+            if path.is_file():
+                dest = RES / path.relative_to(resources)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, dest)
     for name, coordinates in DEPENDENCIES.items():
         resolve(name, coordinates)
 

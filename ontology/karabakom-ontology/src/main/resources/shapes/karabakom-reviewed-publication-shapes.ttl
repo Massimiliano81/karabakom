@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix p: <https://karabakom.org/karabakom/shapes/reviewed-publication/0.1.0-SNAPSHOT/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix m: <https://karabakom.org/karabakom/ontology/mapping/> .
+
+# Select only the submitted mapping histories and the accompanying evidence.
+p:SubmittedRevision a sh:NodeShape ;
+    sh:targetClass m:MappingRevision ;
+    sh:sparql [ sh:message "Supply a review of this revision with a policy edition and an identified evidence representation."@en ;
+        sh:select """PREFIX m: <https://karabakom.org/karabakom/ontology/mapping/>
+        PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+        PREFIX g: <https://karabakom.org/karabakom/ontology/governance/>
+        SELECT $this WHERE {
+          FILTER NOT EXISTS {
+            ?review a m:MappingReview ; m:reviewedRevision $this ;
+                m:policy/k:isVersionOf/a g:GovernancePolicy ; m:evidence ?record .
+            ?record a g:EvidenceReference ; g:representation ?representation .
+          }
+        }""" ] .

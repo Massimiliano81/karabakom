@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix a: <https://karabakom.org/karabakom/mappings/banking/> .
+@prefix ed: <https://karabakom.org/karabakom/mappings/banking/0.1.0-SNAPSHOT/> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix m: <https://karabakom.org/karabakom/ontology/mapping/> .
+@prefix dc: <http://purl.org/dc/terms/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix f: <urn:fixture:alignment:> .
+@prefix h: <urn:fixture:data:> .
+@prefix c: <urn:fixture:capability:> .
+@prefix old: <urn:fixture:mapping:> .
+@prefix g: <https://karabakom.org/karabakom/ontology/governance/> .
+@prefix cap: <https://karabakom.org/karabakom/ontology/capability/> .
+@prefix d: <https://karabakom.org/karabakom/ontology/data/> .
+@prefix b: <https://example.org/independent-banking/vocab/> .
+
+f:analysis a cap:Capability ; k:hasSemanticReference ed:domainReference ;
+    dc:subject <https://example.org/independent-banking/snapshot/14.0.0/available-1/sd-003> .
+h:loanKeys k:hasSemanticReference ed:schemeReference .
+h:ledgerKeys k:hasSemanticReference ed:schemeReference .
+c:closing1Amount k:hasSemanticReference ed:principalReference .
+h:close1Principal k:hasSemanticReference ed:principalReference .
+h:live1Principal k:hasSemanticReference ed:principalReference .
+
+# Introduce a third revision after the accepted archive schema revisions.
+f:nextSchema a k:ResourceVersion ; k:isVersionOf h:archiveSchema ;
+    k:versionIdentifier "3" ; k:supersedesVersion h:close2 .
+
+f:review a m:MappingReview ; m:reviewedRevision ed:principalRevision ;
+    m:outcome m:APPROVED ; m:reviewer f:reviewer ; m:policy f:policy1 ;
+    m:reviewedAt "2026-11-30T00:00:00Z"^^xsd:dateTimeStamp ;
+    m:justification "Synthetic review of the closing amount role." ; m:evidence f:note .
+f:policy a g:GovernancePolicy .
+f:policy1 a k:ResourceVersion ; k:isVersionOf f:policy ; k:versionIdentifier "1" .
+f:note a g:EvidenceReference ; g:representation f:workpaper ; g:issuer f:reviewer ;
+    g:observedAt "2026-11-30T00:00:00Z"^^xsd:dateTimeStamp .
+f:nextMapping a m:MappingRevision ; k:isVersionOf a:principalMapping ;
+    k:versionIdentifier "synthetic-2" ; k:supersedesVersion ed:principalRevision ;
+    m:source ed:closingMeaning ; m:target ed:balanceRole ; m:relation m:RELATED ; m:context ed:closing .

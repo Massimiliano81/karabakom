@@ -6,32 +6,32 @@ Owner-approved architecture. The [Core model](semantic-metamodel-core.md) implem
 
 The root Maven reactor builds the resource JAR in `ontology/karabakom-ontology` and the Java 27 library in `libraries/karabakom-engine`. The ontology module packages the local catalog and vendor trees. The engine houses component fixtures, offline integration and end-to-end acceptance tests. Top-level service directories do not constitute registry or discovery reactor modules.
 
-At Step 13.1 the Turtle root imported the versioned FIBO production entry point and the independent BIAN 0.3.0 entry point. OMG documents enter transitively. The XML catalog maps both root identifiers and chains local vendor catalogs. OntologyResourceLoader reads local resources, OntologyResolver resolves exact catalog names, and OntologyLoader traverses sorted import IRIs with cycle and document limits. A missing required mapping fails bootstrap. Retain the local catalog as the authority even for HTTPS IRIs. Before adding future imports, qualify both ontology and version aliases, transitive closure, packaging and source classification from a standalone JAR.
+The aggregate root loads seven native modules, the FIBO production entry point and the independent BIAN entry point. OMG documents enter transitively. The XML catalog resolves ontology IRIs and version aliases to local resources. OntologyLoader follows sorted imports with cycle and document limits. Selecting a native module loads its native import closure.
 
-The 27 records in `catalog/omg-dependency-audit.json` trace imports and referrers. They document dependencies of the distribution, not a required import list for Core. `catalog/sources.json` assigned six foundational families to graphs. The five-family inventory in ADR 0001 predates BIAN. ADR 0004 adds assertion, evidence and diagnostic graphs for nine graphs in the accepted snapshot. Document provenance is indexed separately. A family graph alone cannot identify the originating document of a triple.
+The aggregate has 202 documents, 404 catalog mappings and 13 ontology families. The 16 named graphs include separate BIAN assertion, evidence and diagnostic graphs. Document provenance is indexed separately from graph membership. See the [final acceptance record](analysis/semantic-metamodel-final-acceptance.md) for the tested configuration.
 
 ADRs 0002–0003 preserve local read-only SPARQL and scoped concept exploration. ADRs 0005–0006 qualify opt-in OWL Micro reasoning and directional pairwise matching. ADRs 0007–0009 establish explicit SHACL profiles, detached explanations and a facade owning one transactional snapshot. An engine instance has no live registry update path.
 
-## Proposed partition
+## Native composition and optional sources
 
 ```mermaid
 flowchart LR
-  F[FIBO financial terms] --> S[Versioned semantic snapshot]
-  B[BIAN functional context] --> S
-  O[OMG common concepts] --> S
-  N[Native modules and static alignments] --> S
-  R[Registry descriptions] --> D[Future discovery]
-  S --> D
-  V[Publication profiles and validation evidence] --> D
-  D --> E[Candidate offerings and evidence]
+  N[Seven versioned native modules] --> G[Selected asserted graph]
+  A[Enterprise revision descriptions] --> G
+  G --> Q[Historical inspection]
+  G --> V[Explicit validation composition]
+  F[FIBO and BIAN] --> R[Banking-inclusive aggregate root]
+  N --> R
+  M[Optional alignment collection] --> X[Selected banking inspection]
+  R --> X
 ```
 
-Preserve `ontologies/karabakom.ttl` as the composition entry point. Future native documents belong under `ontologies/metamodel/karabakom-<module>.ttl` with lowercase module names from the table. Sibling resource directories `mappings/`, `shapes/` and `vocabularies/` are reserved for reviewed static alignments, validation profiles and governed code lists. Core and its validation profile are packaged in Step 13.2.
+For universal validation, select the versioned ontology roots and shape paths listed under `complete-native` in the [validation manifest](../ontology/karabakom-ontology/src/main/resources/shapes/validation-profiles.json). Resolve them through the bundled catalog. The optional banking `ontologies/karabakom.ttl` aggregate also imports FIBO and BIAN. References to external IRIs in enterprise descriptions are inert until a consumer explicitly verifies them. Static alignment assertions in `mappings/` and submission profiles in `shapes/` require separate selection.
 
-| Module | Purpose and proposed objects | Boundary | Integration and extension |
+| Module | Purpose and objects | Boundary | Integration and extension |
 |---|---|---|---|
 | Core | SemanticResource, stable identity, ResourceVersion, label, description, lifecycle and typed semantic reference | Domain and protocol independent. No provider, endpoint or approval workflow | All descriptions share identity and revision conventions. Extend lifecycle schemes with explicit transition policy. |
-| Asset | DigitalAsset, Application, SoftwareSystem, SoftwareService, AIAgent and ProviderRole identify accountable software resources | Software identity alone implies neither an offering nor authority | An asset may consume and provide in different contexts. Capability refers to its provider. Extend asset kinds without specializing discovery by consumer type. |
+| Asset | DigitalAsset, Application, SoftwareSystem, SoftwareService, AIAgent and ProviderRole identify software resources and declared provider roles | Software identity alone implies neither an offering nor authority | An asset may consume and provide in different contexts. Capability refers to its provider. Extend asset kinds without specializing discovery by consumer type. |
 | Capability | Capability describes an achievable outcome. CapabilityOffering commits a provider to a realization. CapabilityContract specifies informational and behavioral obligations | No transport fields, credentials, runtime execution or orchestration | ContractParameter distinguishes required/optional and input/output roles, semantic types, cardinality and units. Preconditions and declared effects distinguish read from change. Add contract profiles as requirements mature. |
 | Data | Dataset, DataSchema and DataElement describe observation structure, subject, grain and keys | No ingestion of customer records, balances or payloads | A dataset is a digital asset. Contract slots can cite a specific schema revision or element through Core. Distribution and access descriptions remain future work. |
 | Interface | TechnicalInterface, InterfaceOperation, Endpoint, InterfaceSpecification and ProtocolBinding describe access to an exact offering and contract revision | Technical operation names establish no business meaning | One binding model describes REST, MCP and A2A through explicit operation, version, interaction mode and slot correspondence declarations. Extend profiles independently of the outcome. |
@@ -66,17 +66,28 @@ Core precedes Asset, Mapping and Governance. Capability and Data can then load i
 
 ```mermaid
 flowchart LR
-  P[Provider asset] -->|publishes| O[Offering]
+  P[Asset revision] -->|hasProviderRole| Role
+  O[Offering revision] -->|providerDeclaration| Role
   O -->|realizes| C[Capability]
   O -->|commits to| K[Contract revision]
   K --> I[Input and output slots]
+  M[Mapping revision] -->|source endpoint| I
+  M -->|target endpoint| F[Data element in a pinned schema]
+  R[Mapping review] -->|reviewedRevision| M
+  G[Governance declaration] -->|aboutRevision| DS[Dataset revision]
+  DS -->|describedBySchemaRevision| S[Schema revision]
+  S -->|hasElement| F
   K --> A[Preconditions and effects]
   B[Protocol binding revision] -->|exposes| O
   B -->|implements| K
   B --> T[Operation and technical specification]
 ```
 
-One abstract outcome may have many providers. A provider can publish several offerings of that outcome with different guarantees. Each discoverable offering revision must identify a provider, outcome and contract revision. Multiple bindings may expose it if each satisfies that contract. A binding with weaker guarantees needs a different contract or fails eligibility. A technical schema can change without changing the business outcome.
+The [reference scenarios and competency register](semantic-metamodel-competency-questions.md#reference-scenario-evidence) also exercise this chain with enterprise-local machine-temperature descriptions. The same capability-parameterized inspection reads commitments from two isolated in-memory snapshots before and after a provider addition.
+
+The [historical offering inspection](../libraries/karabakom-engine/src/test/resources/integration/historical-offering.rq) joins these revision pins in one asserted graph. The test composes the existing module fixtures and the attributed archive declarations. Starting from the first offering revision yields three protocol rows. REST and MCP describe output correspondences. A2A lists an unsupported slot. Changing the mapped member's owner to an unresolved revision breaks the join even though a successor exists.
+
+One abstract outcome may have many providers. A provider can publish several offerings of that outcome with different guarantees. Each discoverable offering revision must identify a provider, outcome and contract revision. Multiple bindings may expose it if each satisfies that contract. A draft binding can explicitly lack a required representation. The publication profile reports that slot, and future discovery must evaluate the request against the recorded evidence. A technical schema can change without changing the business outcome.
 
 ## Identity and release compatibility
 
@@ -86,21 +97,42 @@ Native releases use Semantic Versioning. Append the release identifier and slash
 
 Give each registry publisher a collision-resistant identifier scope. Use opaque persistent resource IDs, distinct immutable revision IDs and explicit supersession links. A provider URL, tool name or label may change independently. Scope organization-local identifiers to their issuer. Keep abstract capability identity stable only while its outcome retains its meaning. Pin the offered contract revision and each binding revision independently. Record external term IRIs verbatim plus their source ontology version and document digest. Never infer a term IRI by appending a local name to a version IRI.
 
-Review additions for new entailments and shape restrictions. Require an explicit compatibility assessment for changed meanings, narrowed inputs, weakened outputs, new side effects or removed terms. Breaking changes need a successor identity or incompatible major contract release and a migration record. Match only declared, verified compatibility ranges. Revalidate mappings and offerings against changed ontology or shape releases before admission.
+Use this verified development vocabulary as the baseline. Ground additions in a demonstrated competency question, interoperability requirement or implementation result. Review additions for new entailments and shape restrictions. Require an explicit compatibility assessment for changed meanings, narrowed inputs, weakened outputs, new side effects or removed terms. Breaking changes need a successor identity or incompatible major contract release and a migration record. Match only declared, verified compatibility ranges. Revalidate mappings and offerings against changed ontology or shape releases before admission.
+
+## Describing and inspecting a provider
+
+1. Assign stable IRIs to the asset, capability, offering and contract. Give each edition its own IRI, Core version identifier and `isVersionOf` link. Attach a ProviderRole to the asset revision. Point the offering revision to that role, its capability and its exact contract revision.
+2. On the contract, identify the input and output slots with direction, minimum cardinality and semantic qualifiers. Give each schema revision its own members. Pin the dataset to that schema. Use a Core SemanticReference for a cited term and retain its kind and source edition. The [manufacturing fixture](../libraries/karabakom-engine/src/test/resources/integration/machine-temperature.ttl) shows both instantaneous readings and hourly aggregates.
+3. Identify the technical operation and protocol. Pin the binding to the offering and contract, and identify the correspondence for each represented slot. Record an explicit unsupported slot when the publisher knows it is unsupported.
+4. Use direction, context and owned endpoints to express a qualified mapping. Record a review on the exact mapping revision. Record the responsible actor and assignment issuer separately. An authority declaration identifies its actor, issuer, scope, policy edition and, when supplied, purpose, interval and evidence.
+5. Select the schema and shape paths using the [validation guide](semantic-metamodel-validation.md). Supply the asserted descriptions in the intended read scope. Bind a stable capability IRI in the [provider-slot SELECT](../libraries/karabakom-engine/src/test/resources/integration/provider-slots.rq), or inspect exact dataset, mapping and review pins with the historical offering query above. For SPARQL on an engine-owned snapshot see the [engine quickstart](semantic-engine.md).
+
+## Future platform responsibilities
+
+| Component | Responsibility |
+|---|---|
+| Domain Setup | Select ontology modules, resolve dependencies, pin a versioned composition manifest and check compatibility and licensing. |
+| Domain Pack organization | Physically separate sector resources, package the banking ontologies and support explicit cross-domain selection. This is the next roadmap phase. |
+| ABox persistence | Retain durable enterprise descriptions and immutable published revisions. Provide historical snapshots, atomic publication and recovery. |
+| Semantic Registration API and SDKs | Authenticate publishers, accept description submissions, run validation and lifecycle operations, and capture registration provenance. |
+| Semantic Registry | Manage governed resources and revisions, verify evidence and authorize publication. |
+| Runtime Registry | Track runtime instances, endpoint observations, availability, heartbeats and leases independently of semantic descriptions. |
+| Semantic Discovery | Normalize requests, enumerate candidates, match semantics, evaluate contracts, policies and authority, explain ordering and optionally filter by observed availability. |
+| Operator interface | Provide Studio for inspection, governance operations and manual registration of legacy providers. |
 
 ## Knowledge boundaries and discovery
 
 ```mermaid
 flowchart LR
   T[Immutable ontology release and static alignments] --> Q[Pinned read scope]
-  R[Mutable registry] -->|freeze revision| Q
+  R[Future enterprise registry] -->|freeze revision| Q
   H[Versioned SHACL profiles] --> V[Validation observations]
   Q --> V
-  Q --> D[Derived matches and evidence]
+  Q --> D[Future discovery decisions]
   V --> D
 ```
 
-Keep TBox axioms, external axioms, controlled vocabularies and versioned static alignments release-managed. An alignment expressing a qualified correspondence need not be a logical axiom. SHACL shapes and cross-resource publication requirements have their own versioned validation scope. Registry instances include applications, agents, datasets, contracts, offerings, bindings, organization-specific mappings and governance assertions. Publish immutable registry snapshots from mutable records in a future registry. Keep derived relationships, inferred triples and discovery evidence attributable to their input snapshot and rule version. Never write them back as asserted ontology facts.
+Keep TBox axioms, external axioms, controlled vocabularies and versioned static alignments release-managed. Native individuals such as Core ACTIVE and Mapping EXACT are designations. Provider revisions and reviews enter the integrated inspection through test-side ABox selection. The optional BIAN composition keeps BIAN reference assertions, evidence and diagnostics in their respective named graph roles. A Governance EvidenceReference in a caller-supplied graph describes evidence without changing the graph's role. An alignment expressing a qualified correspondence need not be a logical axiom. SHACL shapes and cross-resource publication requirements have their own versioned validation scope. Registry instances include applications, agents, datasets, contracts, offerings, bindings, organization-specific mappings and governance assertions. Publish immutable registry snapshots from mutable records in a future registry. Keep derived relationships, inferred triples and discovery evidence attributable to their input snapshot and rule version. Never write them back as asserted ontology facts.
 
 Retain configured graph names and role selection. Default ontology union includes ONTOLOGY only. Semantic union adds ASSERTIONS. Evidence and diagnostics require explicit selection. Release immutability applies to graph **content within a snapshot**. The configured family graph name can recur across releases. Future registry graph names, ownership and read admission need a separate decision before integration. Do not silently include registry, shapes or derived facts in existing unions.
 
@@ -129,3 +161,11 @@ sequenceDiagram
 ```
 
 The bank's existing authentication and authorization systems decide invocation at the provider. Discovery supplies descriptions only. The caller owns invocation, retries and composition, including combining a customer's loans, principal, risk class and collateral. No registry, adapter, execution, brokerage or orchestration is part of this milestone.
+
+## Release-managed alignments
+
+The [banking alignment collection](semantic-metamodel-alignments.md) ships as an optional resource set outside the native import matrix. Consumers explicitly compose it with a selected snapshot.
+
+## Validation compositions
+
+The [validation model](semantic-metamodel-validation.md) defines explicitly selected structural, joint, edition-specific and preliminary publication profiles. Each result describes a particular graph and shape capture. Source verification, review evidence, organizational decisions and request-specific eligibility have separate scopes.

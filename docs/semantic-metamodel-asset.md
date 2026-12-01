@@ -1,6 +1,6 @@
 # Native Asset model
 
-Step 13.3 describes identifiable digital resources and what a particular revision says about them. A bank can describe an application, an independently identified service inside it, and an AI agent using the same history model. A discovery client would need additional evidence to answer which of these can supply a specified outcome.
+Asset describes identifiable digital resources and what a particular revision says about them. A bank can describe an application, an independently identified service inside it, and an AI agent using the same history model. A discovery client would need additional evidence to answer which of these can supply a specified outcome.
 
 ## Vocabulary and identity
 
@@ -19,14 +19,14 @@ classDiagram
 
 | Class | What its IRI identifies |
 |---|---|
-| DigitalAsset | Persistent identity of a digital resource. This accommodates future informational assets. |
+| DigitalAsset | Persistent identity of a digital resource. Data specializes this class for datasets. |
 | SoftwareSystem | Coherent digital resource implemented in software. |
 | Application | Software system identifiable by functional purpose. Its interface can be unknown. |
 | SoftwareService | Identifiable software system performing a service, including a component embedded in another system. |
 | AIAgent | Software system capable of selecting actions towards a goal. The definition is independent of the implementation technique. |
-| ProviderRole | A declaration of provider participation scoped to one asset revision. Its IRI gives a future offering a specific declaration to cite. |
+| ProviderRole | A declaration of provider participation scoped to one asset revision. Its IRI gives an offering a specific declaration to cite. |
 
-A single identity can satisfy several classes. For example, a credit risk application can also be an agent. Both use Core revision IRIs, identifiers, lifecycle and supersession. Future offerings could cite the same role for multiple outcomes or bindings. Consumer participation needs no mandatory counterpart role here.
+A single identity can satisfy several classes. For example, a credit risk application can also be an agent. Both use Core revision IRIs, identifiers, lifecycle and supersession. Offerings can cite the same role for multiple outcomes or bindings. Consumer participation needs no mandatory counterpart role here.
 
 ## Revision declarations
 
@@ -36,7 +36,7 @@ All three properties are ordinary OWL object properties. Their subjects are desc
 |---|---|---|
 | kasset:hasComponent | Stable DigitalAsset IRI identifying a direct constituent of the described asset at this revision | Find components of a selected historical description. |
 | kasset:dependsOnAsset | Stable DigitalAsset IRI identifying a direct dependency of the described asset at this revision | Inspect declared dependencies without resolving versions or invoking services. |
-| kasset:hasProviderRole | ProviderRole IRI qualifying the described asset's participation as a provider | Follow the incoming declaration and Core identity link from a future offering's provider reference. |
+| kasset:hasProviderRole | ProviderRole IRI qualifying the described asset's participation as a provider | Follow the incoming declaration and Core identity link from an offering's provider reference. |
 
 Use the revision's Core effective interval when supplied. A target asset IRI alone selects no target revision. A later revision can omit a declaration. Under open-world semantics that omission leaves the later relationship unknown. Composition establishes neither ownership nor availability. Dependencies grant no access. Provider declarations establish no capability, authority, endpoint, permission or operational status.
 
@@ -83,10 +83,10 @@ SELECT ?asset ?revision WHERE {
 }
 ```
 
-## Reuse, composition and future integration
+## Reuse and composition
 
-The [reuse register](semantic-metamodel-ontology-reuse.md) identifies the local independent BIAN ServiceDomain, ServiceOperation and BusinessCapability as architectural responsibility, action and organizational ability respectively. A native software service identifies the software realizing some function. The bundled FIBO hasLoanBalance property supplies financial meaning, and OMG Commons Classifier represents scheme-based classification. None supplies revision-qualified software identity or provider participation. Define these locally, allow qualified Core citations where evidence exists and defer formal alignments to Step 13.9.
+The [reuse register](semantic-metamodel-ontology-reuse.md) identifies the local independent BIAN ServiceDomain, ServiceOperation and BusinessCapability as architectural responsibility, action and organizational ability respectively. A native software service identifies the software realizing some function. The bundled FIBO hasLoanBalance property supplies financial meaning, and OMG Commons Classifier represents scheme-based classification. None supplies revision-qualified software identity or provider participation. Asset defines these concepts locally. The [alignment guide](semantic-metamodel-alignments.md) describes the separately selected correspondences.
 
 The catalog maps both Asset aliases to `ontologies/metamodel/karabakom-asset.ttl`. Asset imports only the versioned Core. The composition root imports the versioned Asset; the source manifest assigns its exact path to the ONTOLOGY graph `urn:karabakom:graph:ontology:karabakom-asset`. Shapes and fixture assertions are selected separately. The [acceptance report](analysis/semantic-metamodel-asset-acceptance.md) records measured inventories.
 
-A future CapabilityOffering revision can identify a ProviderRole and follow the declaring revision to its persistent asset. Step 13.4 must define offering and contract semantics before this becomes a discoverable commitment. A future Data module can specialize DigitalAsset for datasets independently of SoftwareSystem.
+A CapabilityOffering revision identifies its ProviderRole. Following the incoming declaration to the asset revision and its Core identity link recovers the persistent asset. Data specializes DigitalAsset for datasets independently of SoftwareSystem.

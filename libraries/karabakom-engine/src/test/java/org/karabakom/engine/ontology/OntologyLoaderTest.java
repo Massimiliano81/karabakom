@@ -378,6 +378,28 @@ class OntologyLoaderTest {
         }
     }
 
+    @Test
+    void twoDocumentsCannotClaimOneOntologyIdentity() throws Exception {
+        document(ROOT, "root.ttl", "<urn:test:shared> a owl:Ontology; owl:imports <urn:test:second> .");
+        document("urn:test:second", "second.ttl", "<urn:test:shared> a owl:Ontology .");
+        try (var local = resources()) {
+            var failure = assertThrows(OntologyLoadException.class, () -> loader(local).load(ROOT));
+            assertTrue(failure.getCause().getMessage().contains("Conflicting ontology identity urn:test:shared"));
+        }
+    }
+
+    @Test
+    void catalogCannotBorrowMissingDocumentFromAnotherArtifact() throws Exception {
+        mappings.put(ROOT, "root.ttl");
+        writeCatalog();
+        Path other = Files.createDirectory(directory.resolve("other"));
+        Files.writeString(other.resolve("root.ttl"), HEADER + "<> a owl:Ontology .");
+        try (var local = new URLClassLoader(new URL[] {other.toUri().toURL(), directory.toUri().toURL()}, null)) {
+            var failure = assertThrows(OntologyLoadException.class, () -> loader(local).load(ROOT));
+            assertInstanceOf(org.karabakom.engine.exception.OntologyResourceNotFoundException.class, failure.getCause());
+        }
+    }
+
     private OntologyResolver resolver(ClassLoader resources) {
         return new OntologyResolver(new OntologyCatalogLoader(resources).load("catalog.xml"));
     }

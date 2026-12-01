@@ -13,8 +13,8 @@ import java.util.Optional;
  *
  * <p>Exact mappings in the current catalog precede all its {@code nextCatalog}
  * alternatives. Alternatives are visited in document order, recursively.
- * The first declaration of an identifier wins, even when later targets differ.
- * All declarations remain available for auditing shadowed mappings.
+ * Repeated declarations must agree on both target and declaring catalog.
+ * All equivalent declarations remain available for inspection.
  *
  * <p>Lookup performs no I/O, loads no RDF, and returns no fallback for unknown
  * identifiers. This component supplies mappings to a future ontology resolver;
@@ -31,7 +31,16 @@ public final class OntologyCatalog {
         this.declarations = List.copyOf(declarations);
         this.sourceCatalogs = List.copyOf(sourceCatalogs);
         Map<String, OntologyCatalogEntry> effective = new LinkedHashMap<>();
-        declarations.forEach(entry -> effective.putIfAbsent(entry.iri(), entry));
+        for (var entry : declarations) {
+            var previous = effective.putIfAbsent(entry.iri(), entry);
+            if (previous != null && (!previous.resourcePath().equals(entry.resourcePath())
+                    || !previous.sourceCatalogPath().equals(entry.sourceCatalogPath()))) {
+                throw new org.karabakom.engine.exception.OntologyCatalogException(
+                        "Conflicting catalog declarations for " + entry.iri() + ": "
+                        + java.util.stream.Stream.of(previous, entry)
+                                .map(e -> e.sourceCatalogPath() + " -> " + e.resourcePath()).sorted().toList());
+            }
+        }
         this.entries = Collections.unmodifiableMap(effective);
     }
 

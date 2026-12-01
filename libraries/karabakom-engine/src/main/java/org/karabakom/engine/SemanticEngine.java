@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.*;
 import org.apache.jena.rdf.model.Model;
 import org.karabakom.engine.catalog.OntologyCatalogLoader;
+import org.karabakom.engine.catalog.OntologyCatalog;
 import org.karabakom.engine.explanation.SemanticExplanationEngine;
 import org.karabakom.engine.explorer.*;
 import org.karabakom.engine.graph.*;
@@ -60,16 +61,33 @@ public final class SemanticEngine implements AutoCloseable {
      * failures retain their original exceptions. Configuration stream I/O retains its cause. */
     public static SemanticEngine open(SemanticEngineConfiguration configuration) {
         Objects.requireNonNull(configuration);
+        return openSelected(configuration.rootIri(), List.of(), List.of(configuration.catalogResource()),
+                List.of(configuration.sourcesResource()));
+    }
+
+    /** Opens the union of explicitly selected root closures. Catalog availability only supplies
+     * resolution metadata. Supplementary graphs belong to source families reached in the closure. */
+    public static SemanticEngine openSelected(String rootIri, List<String> additionalRoots,
+            List<String> catalogs, List<String> sources) {
+        return openSelected(rootIri, additionalRoots, new OntologyCatalogLoader().loadSelected(catalogs), sources, List.of());
+    }
+
+    /** Opens the selected closures with explicit supplementary graphs. Each attachment
+     * belongs to a reached family and retains its role outside the ontology union. */
+    public static SemanticEngine openSelected(String rootIri, List<String> additionalRoots,
+            OntologyCatalog catalog, List<String> sources, List<GraphDescriptor> attachments) {
         var resources = new OntologyResourceLoader();
-        var catalog = new OntologyCatalogLoader().load(configuration.catalogResource());
-        OntologySourceClassifier classifier;
-        try (var input = resources.openLocalResource(configuration.sourcesResource())) {
-            classifier = OntologySourceClassifier.fromSources(input);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Cannot read source inventory " + configuration.sourcesResource(), e);
+        var inventories = new ArrayList<OntologySourceClassifier>();
+        for (String source : new TreeSet<>(sources)) {
+            try (var input = resources.openLocalResource(source)) {
+                inventories.add(OntologySourceClassifier.fromSources(input));
+            } catch (IOException e) {
+                throw new UncheckedIOException("Cannot read source inventory " + source, e);
+            }
         }
         var loader = new OntologyLoader(new OntologyResolver(catalog), resources);
-        var graph = new KnowledgeGraphBuilder(loader, classifier).build(configuration.rootIri());
+        var graph = new KnowledgeGraphBuilder(loader, OntologySourceClassifier.combine(inventories, attachments))
+                .build(rootIri, List.copyOf(additionalRoots));
         try {
             return new SemanticEngine(graph, catalog.entries().size());
         } catch (RuntimeException | Error failure) {

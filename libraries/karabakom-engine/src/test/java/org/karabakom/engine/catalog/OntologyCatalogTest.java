@@ -14,8 +14,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
-import javax.xml.catalog.CatalogFeatures;
-import javax.xml.catalog.CatalogManager;
 import com.sun.net.httpserver.HttpServer;
 import org.apache.jena.riot.Lang;
 import org.junit.jupiter.api.Test;
@@ -95,7 +93,7 @@ class OntologyCatalogTest {
     }
 
     @Test
-    void preservesPrecedenceAndAllDuplicateDeclarations() throws Exception {
+    void rejectsConflictingDeclarationsAcrossCatalogs() throws Exception {
         write("root.xml", wrap("""
                 <nextCatalog catalog="sub/first.xml"/>
                 <uri name="%s" uri="winner.ttl"/>
@@ -114,17 +112,7 @@ class OntologyCatalogTest {
                 """));
         write("shared.xml", wrap("<uri name='https://example.test/shared' uri='shared.nt'/>"));
         try (var resources = resources()) {
-            var catalog = new OntologyCatalogLoader(resources).load("root.xml");
-            assertEquals("winner.ttl", catalog.find(IRI).orElseThrow().resourcePath());
-            assertEquals("first.ttl", catalog.find("https://example.test/alternative").orElseThrow().resourcePath());
-            assertEquals("sub/first.xml", catalog.find("https://example.test/alternative").orElseThrow().sourceCatalogPath());
-            assertEquals(3, catalog.entries().size());
-            assertEquals(7, catalog.declarations().size());
-            assertEquals(List.of("root.xml", "sub/first.xml", "shared.xml", "second.xml"), catalog.sourceCatalogs());
-            // Compare precedence with the JDK's standard implementation on safe local fixtures.
-            var standard = CatalogManager.catalog(CatalogFeatures.defaults(), directory.resolve("root.xml").toUri());
-            assertEquals(directory.resolve("winner.ttl").toUri(),
-                    URI.create(standard.matchURI(IRI)));
+            assertThrows(OntologyCatalogException.class, () -> new OntologyCatalogLoader(resources).load("root.xml"));
         }
     }
 
@@ -320,6 +308,30 @@ class OntologyCatalogTest {
         Path file = directory.resolve(path);
         Files.createDirectories(file.getParent());
         Files.writeString(file, content);
+    }
+
+    @Test
+    void independentArtifactsRejectAmbiguousLocationsAndConflictsInEitherOrder() throws Exception {
+        for (String artifact : List.of("one", "two")) {
+            write(artifact + "/" + artifact + ".xml", wrap("<uri name='" + IRI + "' uri='doc.ttl'/>"));
+            write(artifact + "/ambiguous.xml", wrap(""));
+        }
+        String diagnostic = null;
+        for (var order : List.of(List.of("one", "two"), List.of("two", "one"))) {
+            URL[] urls = {directory.resolve(order.getFirst()).toUri().toURL(),
+                    directory.resolve(order.getLast()).toUri().toURL()};
+            try (var resources = new URLClassLoader(urls, null)) {
+                var loader = new OntologyCatalogLoader(resources);
+                var conflict = assertThrows(OntologyCatalogException.class,
+                        () -> loader.loadSelected(order.stream().map(name -> name + ".xml").toList()));
+                if (diagnostic != null) assertEquals(diagnostic, conflict.getMessage());
+                diagnostic = conflict.getMessage();
+                assertTrue(diagnostic.contains(IRI));
+                assertTrue(assertThrows(OntologyCatalogException.class,
+                        () -> loader.load("ambiguous.xml")).getMessage().contains("Ambiguous"));
+                assertTrue(loader.load("one.xml").contains(IRI));
+            }
+        }
     }
 
     private URLClassLoader resources() throws Exception {

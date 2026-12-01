@@ -50,7 +50,7 @@ class SemanticEngineAcceptanceTest {
         try {
             for (int i=0; i<4; i++) {
                 long start = System.nanoTime();
-                var engine = SemanticEngine.open();
+                var engine = SemanticEngine.open(org.karabakom.engine.SemanticEngineConfiguration.banking());
                 long opened = System.nanoTime();
                 long dispose;
                 try (engine) {

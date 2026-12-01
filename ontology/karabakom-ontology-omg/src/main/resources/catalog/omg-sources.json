@@ -1,0 +1,609 @@
+{
+  "sources": [
+    {
+      "id": "omg-commons",
+      "name": "Commons Ontology Library",
+      "organization": "Object Management Group",
+      "version": "1.3",
+      "artifactRelease": "20250801",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "external/omg/Commons/1.3/",
+      "catalog": "catalog-v001.xml",
+      "officialUrl": "https://www.omg.org/spec/Commons/1.3",
+      "acquiredOn": "2026-11-27",
+      "license": "MIT",
+      "dependencies": [
+        "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+        "https://www.omg.org/spec/Commons/BusinessAuthorizations/",
+        "https://www.omg.org/spec/Commons/Classifiers/",
+        "https://www.omg.org/spec/Commons/CodesAndCodeSets/",
+        "https://www.omg.org/spec/Commons/Collections/",
+        "https://www.omg.org/spec/Commons/ContextualDesignators/",
+        "https://www.omg.org/spec/Commons/ContextualIdentifiers/",
+        "https://www.omg.org/spec/Commons/DatesAndTimes/",
+        "https://www.omg.org/spec/Commons/Designators/",
+        "https://www.omg.org/spec/Commons/Documents/",
+        "https://www.omg.org/spec/Commons/Identifiers/",
+        "https://www.omg.org/spec/Commons/Locations/",
+        "https://www.omg.org/spec/Commons/Organizations/",
+        "https://www.omg.org/spec/Commons/PartiesAndSituations/",
+        "https://www.omg.org/spec/Commons/QuantitiesAndUnits/",
+        "https://www.omg.org/spec/Commons/RegulatoryAgencies/",
+        "https://www.omg.org/spec/Commons/RolesAndCompositions/",
+        "https://www.omg.org/spec/Commons/TextDatatype/"
+      ],
+      "artifacts": [
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20250801/AnnotationVocabulary/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/AnnotationVocabulary.ttl",
+          "location": "external/omg/Commons/1.3/AnnotationVocabulary.ttl",
+          "sha256": "00de77426047dcb73c86f9b60b3f36682b84bc506e1477e45682900fdc995a2c",
+          "dependencies": [],
+          "license": "MIT",
+          "name": "Annotation Vocabulary"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/BusinessAuthorizations/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20250801/BusinessAuthorizations/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/BusinessAuthorizations.ttl",
+          "location": "external/omg/Commons/1.3/BusinessAuthorizations.ttl",
+          "sha256": "6902f92ca868afa4729e6d143af59c06305eab8398cff75c28802a0455d8778d",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/ContextualDesignators/",
+            "https://www.omg.org/spec/Commons/Organizations/",
+            "https://www.omg.org/spec/Commons/PartiesAndSituations/",
+            "https://www.omg.org/spec/Commons/RolesAndCompositions/"
+          ],
+          "license": "MIT",
+          "name": "Commons Authorizations Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/Classifiers/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20240801/Classifiers/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/Classifiers.ttl",
+          "location": "external/omg/Commons/1.3/Classifiers.ttl",
+          "sha256": "4c014ac2f5d7b1b85912ac9bd72df62ecd0c1e44ac482b95fe8c1728d7a95179",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/Collections/",
+            "https://www.omg.org/spec/Commons/Designators/"
+          ],
+          "license": "MIT",
+          "name": "Commons Classifiers Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/CodesAndCodeSets/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20221101/CodesAndCodeSets/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/CodesAndCodeSets.ttl",
+          "location": "external/omg/Commons/1.3/CodesAndCodeSets.ttl",
+          "sha256": "99b503f45f34407f6187bba25b9f1fb1120cb83bc734061a5e923bb0b82c6737",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/Collections/",
+            "https://www.omg.org/spec/Commons/Designators/"
+          ],
+          "license": "MIT",
+          "name": "Commons Codes and Code Sets Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/Collections/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20221101/Collections/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/Collections.ttl",
+          "location": "external/omg/Commons/1.3/Collections.ttl",
+          "sha256": "5348f740f6ab9ca6993402f47a342fca7bcbd891d8ffdc1bee7ee3cb20c1c0f0",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/TextDatatype/"
+          ],
+          "license": "MIT",
+          "name": "Commons Collections Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/ContextualDesignators/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20250801/ContextualDesignators/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/ContextualDesignators.ttl",
+          "location": "external/omg/Commons/1.3/ContextualDesignators.ttl",
+          "sha256": "b5fdbc28af78e9af146dc0f3bcb87d4e475441a310c192b9a9caf357038881a8",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/Collections/",
+            "https://www.omg.org/spec/Commons/DatesAndTimes/",
+            "https://www.omg.org/spec/Commons/Designators/"
+          ],
+          "license": "MIT",
+          "name": "Commons Contextual Designators Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/ContextualIdentifiers/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20221101/ContextualIdentifiers/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/ContextualIdentifiers.ttl",
+          "location": "external/omg/Commons/1.3/ContextualIdentifiers.ttl",
+          "sha256": "f17261b3e55b0997f9c331671bf3a0641bb9b097f743ac89a40d9edee55934f5",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/CodesAndCodeSets/",
+            "https://www.omg.org/spec/Commons/Collections/",
+            "https://www.omg.org/spec/Commons/ContextualDesignators/",
+            "https://www.omg.org/spec/Commons/Identifiers/"
+          ],
+          "license": "MIT",
+          "name": "Commons Contextual Identifiers Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/DatesAndTimes/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20250801/DatesAndTimes/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/DatesAndTimes.ttl",
+          "location": "external/omg/Commons/1.3/DatesAndTimes.ttl",
+          "sha256": "2c08cf631d67a8b4973443487e01ad9cf1597d85443b82636deaba56a80b6f60",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/"
+          ],
+          "license": "MIT",
+          "name": "Commons Dates and Times Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/Designators/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20250801/Designators/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/Designators.ttl",
+          "location": "external/omg/Commons/1.3/Designators.ttl",
+          "sha256": "a66287644416081e5681814b00a9670b262e79d5286c81be7f3d44e0aeb06b2d",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/TextDatatype/"
+          ],
+          "license": "MIT",
+          "name": "Commons Designators Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/Documents/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20250801/Documents/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/Documents.ttl",
+          "location": "external/omg/Commons/1.3/Documents.ttl",
+          "sha256": "ed7a3895e0b330181633c2e5af43853d0d433bb06b3d02f5905130fbc9abfff3",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/Collections/"
+          ],
+          "license": "MIT",
+          "name": "Commons Documents Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/Identifiers/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20221101/Identifiers/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/Identifiers.ttl",
+          "location": "external/omg/Commons/1.3/Identifiers.ttl",
+          "sha256": "a2934e93c6c22193a5c4267b1b4932038bc82cc9c380b8edbecb5360f7e5c34a",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/Collections/",
+            "https://www.omg.org/spec/Commons/Designators/"
+          ],
+          "license": "MIT",
+          "name": "Commons Identifiers Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/Languages/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20250801/Languages/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/Languages.ttl",
+          "location": "external/omg/Commons/1.3/Languages.ttl",
+          "sha256": "8d5338bb34e724aef2937f3493f79cda4152a5b9a006e2dcf9f3fd21415207f2",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/CodesAndCodeSets/",
+            "https://www.omg.org/spec/Commons/Collections/",
+            "https://www.omg.org/spec/Commons/ContextualDesignators/",
+            "https://www.omg.org/spec/Commons/Designators/",
+            "https://www.omg.org/spec/Commons/Identifiers/"
+          ],
+          "license": "MIT",
+          "name": "Commons Languages Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/Locations/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20250801/Locations/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/Locations.ttl",
+          "location": "external/omg/Commons/1.3/Locations.ttl",
+          "sha256": "ef7142b32ca07f51e3dde9919293a90bd8b1988ca6916994c5464350ba864dfe",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/Classifiers/",
+            "https://www.omg.org/spec/Commons/CodesAndCodeSets/",
+            "https://www.omg.org/spec/Commons/Collections/",
+            "https://www.omg.org/spec/Commons/Designators/",
+            "https://www.omg.org/spec/Commons/Identifiers/",
+            "https://www.omg.org/spec/Commons/QuantitiesAndUnits/",
+            "https://www.omg.org/spec/Commons/TextDatatype/"
+          ],
+          "license": "MIT",
+          "name": "Commons Locations Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/Organizations/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20250801/Organizations/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/Organizations.ttl",
+          "location": "external/omg/Commons/1.3/Organizations.ttl",
+          "sha256": "57fbb742129a26d5e41b2ed4a9788dea67c7f4a2af3b47e1daa368e344aa5c17",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/Classifiers/",
+            "https://www.omg.org/spec/Commons/Collections/",
+            "https://www.omg.org/spec/Commons/ContextualDesignators/",
+            "https://www.omg.org/spec/Commons/Designators/",
+            "https://www.omg.org/spec/Commons/Identifiers/",
+            "https://www.omg.org/spec/Commons/Locations/",
+            "https://www.omg.org/spec/Commons/PartiesAndSituations/",
+            "https://www.omg.org/spec/Commons/RolesAndCompositions/"
+          ],
+          "license": "MIT",
+          "name": "Commons Organizations Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/PartiesAndSituations/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20250801/PartiesAndSituations/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/PartiesAndSituations.ttl",
+          "location": "external/omg/Commons/1.3/PartiesAndSituations.ttl",
+          "sha256": "8b456c25c449a757809c1de1890f70bbfba1f39f1a75c3296814ab5e3873c679",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/Collections/",
+            "https://www.omg.org/spec/Commons/ContextualDesignators/",
+            "https://www.omg.org/spec/Commons/DatesAndTimes/",
+            "https://www.omg.org/spec/Commons/Designators/",
+            "https://www.omg.org/spec/Commons/RolesAndCompositions/"
+          ],
+          "license": "MIT",
+          "name": "Commons Parties and Situations Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/QuantitiesAndUnits/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20240801/QuantitiesAndUnits/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/QuantitiesAndUnits.ttl",
+          "location": "external/omg/Commons/1.3/QuantitiesAndUnits.ttl",
+          "sha256": "6c2d3d4024415448aac6b80e83e11046d2b246c4e4f241f37c20b4cb6737792e",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/Classifiers/",
+            "https://www.omg.org/spec/Commons/Collections/",
+            "https://www.omg.org/spec/Commons/ContextualDesignators/",
+            "https://www.omg.org/spec/Commons/Designators/",
+            "https://www.omg.org/spec/Commons/Documents/"
+          ],
+          "license": "MIT",
+          "name": "Commons Quantities and Units Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/RegistrationAuthorities/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20250801/RegistrationAuthorities/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/RegistrationAuthorities.ttl",
+          "location": "external/omg/Commons/1.3/RegistrationAuthorities.ttl",
+          "sha256": "b37cce2a0ccaf01b631805c66a27b926d4d035e35ee583d53239c13361652f7d",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/BusinessAuthorizations/",
+            "https://www.omg.org/spec/Commons/Collections/",
+            "https://www.omg.org/spec/Commons/ContextualIdentifiers/",
+            "https://www.omg.org/spec/Commons/DatesAndTimes/",
+            "https://www.omg.org/spec/Commons/Documents/",
+            "https://www.omg.org/spec/Commons/Identifiers/",
+            "https://www.omg.org/spec/Commons/Organizations/",
+            "https://www.omg.org/spec/Commons/PartiesAndSituations/",
+            "https://www.omg.org/spec/Commons/RolesAndCompositions/"
+          ],
+          "license": "MIT",
+          "name": "Commons Registration Authorities Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/RegulatoryAgencies/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20250801/RegulatoryAgencies/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/RegulatoryAgencies.ttl",
+          "location": "external/omg/Commons/1.3/RegulatoryAgencies.ttl",
+          "sha256": "6dae43aa4a1f094af12c2af17be1f440e4e4cd427810a47de2a68d356793fca6",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/BusinessAuthorizations/",
+            "https://www.omg.org/spec/Commons/ContextualDesignators/",
+            "https://www.omg.org/spec/Commons/Documents/",
+            "https://www.omg.org/spec/Commons/Identifiers/",
+            "https://www.omg.org/spec/Commons/Locations/",
+            "https://www.omg.org/spec/Commons/Organizations/",
+            "https://www.omg.org/spec/Commons/PartiesAndSituations/",
+            "https://www.omg.org/spec/Commons/RolesAndCompositions/"
+          ],
+          "license": "MIT",
+          "name": "Commons Regulatory Agencies Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/RolesAndCompositions/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20230801/RolesAndCompositions/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/RolesAndCompositions.ttl",
+          "location": "external/omg/Commons/1.3/RolesAndCompositions.ttl",
+          "sha256": "2972b40f11b2d18ee25c10668e22c0f39d3aaa8fd89b0e0a04e483853d7002eb",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/Collections/",
+            "https://www.omg.org/spec/Commons/ContextualDesignators/",
+            "https://www.omg.org/spec/Commons/DatesAndTimes/",
+            "https://www.omg.org/spec/Commons/Designators/"
+          ],
+          "license": "MIT",
+          "name": "Commons Roles and Compositions Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/SitesAndFacilities/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20250801/Facilities/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/SitesAndFacilities.ttl",
+          "location": "external/omg/Commons/1.3/SitesAndFacilities.ttl",
+          "sha256": "e648b78d55dd6c702334030acaad04f47af48f5f62de4f78bc74d9849e3b7300",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/ContextualDesignators/",
+            "https://www.omg.org/spec/Commons/ContextualIdentifiers/",
+            "https://www.omg.org/spec/Commons/Identifiers/",
+            "https://www.omg.org/spec/Commons/Locations/",
+            "https://www.omg.org/spec/Commons/Organizations/",
+            "https://www.omg.org/spec/Commons/RegulatoryAgencies/"
+          ],
+          "license": "MIT",
+          "name": "Commons Sites and Facilities Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/Commons/TextDatatype/",
+          "versionIris": [
+            "https://www.omg.org/spec/Commons/20221101/TextDatatype/"
+          ],
+          "url": "https://www.omg.org/spec/Commons/20250801/TextDatatype.ttl",
+          "location": "external/omg/Commons/1.3/TextDatatype.ttl",
+          "sha256": "45df67eaf13d30be2d31d5755ebd3afd93de47de496727ee9921c08efd03117b",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/"
+          ],
+          "license": "MIT",
+          "name": "Commons Text Datatype Ontology"
+        }
+      ],
+      "enabled": true,
+      "graphIri": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "id": "omg-mvf",
+      "name": "Multiple Vocabulary Facility",
+      "organization": "Object Management Group",
+      "version": "1.1",
+      "artifactRelease": "20251101",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "external/omg/MVF/1.1/",
+      "catalog": "catalog-v001.xml",
+      "officialUrl": "https://www.omg.org/spec/MVF/1.1",
+      "acquiredOn": "2026-11-27",
+      "license": "MIT",
+      "dependencies": [
+        "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+        "https://www.omg.org/spec/Commons/Classifiers/",
+        "https://www.omg.org/spec/Commons/Collections/",
+        "https://www.omg.org/spec/Commons/ContextualDesignators/",
+        "https://www.omg.org/spec/Commons/Designators/",
+        "https://www.omg.org/spec/Commons/Languages/",
+        "https://www.omg.org/spec/Commons/Organizations/",
+        "https://www.omg.org/spec/Commons/TextDatatype/"
+      ],
+      "artifacts": [
+        {
+          "ontologyIri": "https://www.omg.org/spec/MVF/MultipleVocabularyFacility/",
+          "versionIris": [
+            "https://www.omg.org/spec/MVF/20251101/MultipleVocabularyFacility/"
+          ],
+          "url": "https://www.omg.org/spec/MVF/20251101/MultipleVocabularyFacility.ttl",
+          "location": "external/omg/MVF/1.1/MultipleVocabularyFacility.ttl",
+          "sha256": "725c8713b348991fbd787de42a195bbafcabeb4a6cecdbd6d49b6f46af929aad",
+          "dependencies": [
+            "https://www.omg.org/spec/Commons/AnnotationVocabulary/",
+            "https://www.omg.org/spec/Commons/Classifiers/",
+            "https://www.omg.org/spec/Commons/Collections/",
+            "https://www.omg.org/spec/Commons/ContextualDesignators/",
+            "https://www.omg.org/spec/Commons/Designators/",
+            "https://www.omg.org/spec/Commons/Languages/",
+            "https://www.omg.org/spec/Commons/Organizations/",
+            "https://www.omg.org/spec/Commons/TextDatatype/"
+          ],
+          "license": "MIT",
+          "name": "Multiple Vocabulary Facility (MVF) Ontology"
+        }
+      ],
+      "enabled": true,
+      "graphIri": "urn:karabakom:graph:ontology:omg-mvf"
+    },
+    {
+      "id": "omg-lcc",
+      "name": "Languages, Countries and Codes",
+      "organization": "Object Management Group",
+      "version": "1.2",
+      "artifactRelease": "20211101",
+      "format": "TURTLE",
+      "type": "OWL",
+      "location": "external/omg/LCC/1.2/",
+      "catalog": "catalog-v001.xml",
+      "officialUrl": "https://www.omg.org/spec/LCC/1.2",
+      "acquiredOn": "2026-11-27",
+      "license": "MIT",
+      "dependencies": [
+        "https://www.omg.org/spec/LCC/Countries/CountryRepresentation/",
+        "https://www.omg.org/spec/LCC/Countries/ISO3166-1-CountryCodes/",
+        "https://www.omg.org/spec/LCC/Countries/ISO3166-2-SubdivisionCodes/",
+        "https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/"
+      ],
+      "artifacts": [
+        {
+          "ontologyIri": "https://www.omg.org/spec/LCC/Countries/CountryRepresentation/",
+          "versionIris": [
+            "https://www.omg.org/spec/LCC/20211101/Countries/CountryRepresentation/"
+          ],
+          "url": "https://www.omg.org/spec/LCC/20211101/Countries/CountryRepresentation.ttl",
+          "location": "external/omg/LCC/1.2/Countries/CountryRepresentation.ttl",
+          "sha256": "e765f2686b44102c7551bf5e7b6a4882f649c8d45ddf02a0849e033643274e87",
+          "dependencies": [
+            "https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/"
+          ],
+          "license": "MIT",
+          "name": "Country and Subdivision Representation Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/LCC/Countries/ISO3166-1-CountryCodes/",
+          "versionIris": [
+            "https://www.omg.org/spec/LCC/20211101/Countries/ISO3166-1-CountryCodes/"
+          ],
+          "url": "https://www.omg.org/spec/LCC/20211101/Countries/ISO3166-1-CountryCodes.ttl",
+          "location": "external/omg/LCC/1.2/Countries/ISO3166-1-CountryCodes.ttl",
+          "sha256": "bf1854f8e80215dc2b284f0c001070171b0f8ad85c6c21d565ee7cd7dd9853ed",
+          "dependencies": [
+            "https://www.omg.org/spec/LCC/Countries/CountryRepresentation/",
+            "https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/"
+          ],
+          "license": "MIT",
+          "name": "ISO 3166-1 Country Codes Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/LCC/Countries/ISO3166-2-SubdivisionCodes/",
+          "versionIris": [
+            "https://www.omg.org/spec/LCC/20211101/Countries/ISO3166-2-SubdivisionCodes/"
+          ],
+          "url": "https://www.omg.org/spec/LCC/20211101/Countries/ISO3166-2-SubdivisionCodes.ttl",
+          "location": "external/omg/LCC/1.2/Countries/ISO3166-2-SubdivisionCodes.ttl",
+          "sha256": "2eba428a258c068068a16f912f19a52aff9b4df1d933ea898298fc632d0ccc4a",
+          "dependencies": [
+            "https://www.omg.org/spec/LCC/Countries/CountryRepresentation/",
+            "https://www.omg.org/spec/LCC/Countries/ISO3166-1-CountryCodes/",
+            "https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/"
+          ],
+          "license": "MIT",
+          "name": "ISO 3166-2 Subdivision Codes Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/LCC/Countries/Regions/ISO3166-2-SubdivisionCodes-CA/",
+          "versionIris": [
+            "https://www.omg.org/spec/LCC/20211101/Countries/Regions/ISO3166-2-SubdivisionCodes-CA/"
+          ],
+          "url": "https://www.omg.org/spec/LCC/20211101/Countries/Regions/ISO3166-2-SubdivisionCodes-CA.ttl",
+          "location": "external/omg/LCC/1.2/Countries/Regions/ISO3166-2-SubdivisionCodes-CA.ttl",
+          "sha256": "464038160a3d6514924ffd454e79f9424e0ced8e21f678f13af0e47d64b6ad7b",
+          "dependencies": [
+            "https://www.omg.org/spec/LCC/Countries/CountryRepresentation/",
+            "https://www.omg.org/spec/LCC/Countries/ISO3166-1-CountryCodes/",
+            "https://www.omg.org/spec/LCC/Countries/ISO3166-2-SubdivisionCodes/",
+            "https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/"
+          ],
+          "license": "MIT",
+          "name": "ISO 3166-2 Subdivision Codes for Canada Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/LCC/Countries/Regions/ISO3166-2-SubdivisionCodes-GB/",
+          "versionIris": [
+            "https://www.omg.org/spec/LCC/20211101/Countries/Regions/ISO3166-2-SubdivisionCodes-GB/"
+          ],
+          "url": "https://www.omg.org/spec/LCC/20211101/Countries/Regions/ISO3166-2-SubdivisionCodes-GB.ttl",
+          "location": "external/omg/LCC/1.2/Countries/Regions/ISO3166-2-SubdivisionCodes-GB.ttl",
+          "sha256": "2b669131e0c1b6bee54e4d42c1a1292bc2eebd0169ad45e6db7cfab9e34ae3cb",
+          "dependencies": [
+            "https://www.omg.org/spec/LCC/Countries/CountryRepresentation/",
+            "https://www.omg.org/spec/LCC/Countries/ISO3166-1-CountryCodes/",
+            "https://www.omg.org/spec/LCC/Countries/ISO3166-2-SubdivisionCodes/",
+            "https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/"
+          ],
+          "license": "MIT",
+          "name": "ISO 3166-2 Subdivision Codes for United Kingdom of Great Britain and Northern Ireland (the) Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/LCC/Countries/Regions/ISO3166-2-SubdivisionCodes-MX/",
+          "versionIris": [
+            "https://www.omg.org/spec/LCC/20211101/Countries/Regions/ISO3166-2-SubdivisionCodes-MX/"
+          ],
+          "url": "https://www.omg.org/spec/LCC/20211101/Countries/Regions/ISO3166-2-SubdivisionCodes-MX.ttl",
+          "location": "external/omg/LCC/1.2/Countries/Regions/ISO3166-2-SubdivisionCodes-MX.ttl",
+          "sha256": "6e462e83f1312cb15fe061e5ed9312b7189a4b94dfbce711dce67fc199f2dd37",
+          "dependencies": [
+            "https://www.omg.org/spec/LCC/Countries/CountryRepresentation/",
+            "https://www.omg.org/spec/LCC/Countries/ISO3166-1-CountryCodes/",
+            "https://www.omg.org/spec/LCC/Countries/ISO3166-2-SubdivisionCodes/",
+            "https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/"
+          ],
+          "license": "MIT",
+          "name": "ISO 3166-2 Subdivision Codes for Mexico Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/LCC/Countries/Regions/ISO3166-2-SubdivisionCodes-US/",
+          "versionIris": [
+            "https://www.omg.org/spec/LCC/20211101/Countries/Regions/ISO3166-2-SubdivisionCodes-US/"
+          ],
+          "url": "https://www.omg.org/spec/LCC/20211101/Countries/Regions/ISO3166-2-SubdivisionCodes-US.ttl",
+          "location": "external/omg/LCC/1.2/Countries/Regions/ISO3166-2-SubdivisionCodes-US.ttl",
+          "sha256": "78a48171f8a423ff9794ba0dd7f19036666de14d3e79f505f078916e17fab17a",
+          "dependencies": [
+            "https://www.omg.org/spec/LCC/Countries/CountryRepresentation/",
+            "https://www.omg.org/spec/LCC/Countries/ISO3166-1-CountryCodes/",
+            "https://www.omg.org/spec/LCC/Countries/ISO3166-2-SubdivisionCodes/",
+            "https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/"
+          ],
+          "license": "MIT",
+          "name": "ISO 3166-2 Subdivision Codes for United States of America (the) Ontology"
+        },
+        {
+          "ontologyIri": "https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/",
+          "versionIris": [
+            "https://www.omg.org/spec/LCC/20211101/Languages/LanguageRepresentation/"
+          ],
+          "url": "https://www.omg.org/spec/LCC/20211101/Languages/LanguageRepresentation.ttl",
+          "location": "external/omg/LCC/1.2/Languages/LanguageRepresentation.ttl",
+          "sha256": "708d7bda45248b51b70a1d57e7ad579f8d4bdeee7d9bc78f64c3b15184583471",
+          "dependencies": [],
+          "license": "MIT",
+          "name": "Language Representation Ontology"
+        }
+      ],
+      "enabled": true,
+      "graphIri": "urn:karabakom:graph:ontology:omg-lcc"
+    }
+  ]
+}

@@ -1,0 +1,413 @@
+{
+  "version": "0.1.0-SNAPSHOT",
+  "resourceBase": "ontology JAR root",
+  "shapeResources": {
+    "shapes/karabakom-asset-shapes.ttl": "1ce14178e857c071513802647f2cd2453cf71d2ca2c3266f06129dbe38af92e5",
+    "shapes/karabakom-capability-shapes.ttl": "205a6e8d6009a5bccc2bfd24b0d6a8afbce57fe4dc30aa6eeb3437e8f07f540f",
+    "shapes/karabakom-core-shapes.ttl": "0f458fa3acdf60ab69224597f644779c62040ebc3613f6af4022f87ea107aa99",
+    "shapes/karabakom-cross-module-shapes.ttl": "ba98d0eb7372670a4dbe1692d58ca589428d66af1c8c0a3cd17278f72f7504f7",
+    "shapes/karabakom-data-shapes.ttl": "a46a5a795fd5dfbf27e5ad52b847125cd1606bb547a6f0bc6bf06012f920cc3f",
+    "shapes/karabakom-governance-shapes.ttl": "8b19fdd0c10eb403e7c5833ed2b046d0204330fcf4c85a666bef63c84e6126f6",
+    "shapes/karabakom-grouped-publication-shapes.ttl": "42d7598c4b4f98137198d62b5100413420af6abea2e8d252dd3c8434c4d41b29",
+    "shapes/karabakom-interface-shapes.ttl": "27ae7d2bf0d4372367f9bd904a3871d8beda99142520886f540fd24f361695f5",
+    "shapes/karabakom-mapping-shapes.ttl": "7d856237170326cf26988caca4fc90a63c10ac781069dcf28d9680fc8f8a4640",
+    "shapes/karabakom-publication-shapes.ttl": "7f64ef835c5a76333e00819003578910ff97d3bd82ab865c38710c4422728703",
+    "shapes/karabakom-reviewed-publication-shapes.ttl": "19ca5ab0e4876d14c0cf15ed1174b83e48bb77e16f7ea7cbdb755aae84292c71"
+  },
+  "compositions": {
+    "core": {
+      "identity": "https://karabakom.org/karabakom/validation/core/",
+      "version": "0.1.0-SNAPSHOT",
+      "purpose": "Validate core descriptions and their asserted participants.",
+      "scope": "structural",
+      "ontologyClosure": [
+        "https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/"
+      ],
+      "shapePaths": [
+        "shapes/karabakom-core-shapes.ttl"
+      ],
+      "assertionContext": "Resource histories and their prior editions; typed targets of reference links. AbsoluteIRI is reused as a value shape by several modules. Registry existence and content identity remain external checks.",
+      "focus": [
+        "Resource",
+        "ReferenceLink",
+        "Revision",
+        "AbsoluteIRI",
+        "Reference"
+      ],
+      "prerequisites": [],
+      "independentChecks": [
+        "Verify any cited representation independently."
+      ],
+      "limitation": "Only the explicitly selected asserted snapshot and targeted records are inspected."
+    },
+    "asset": {
+      "identity": "https://karabakom.org/karabakom/validation/asset/",
+      "version": "0.1.0-SNAPSHOT",
+      "purpose": "Validate asset descriptions and their asserted participants.",
+      "scope": "structural",
+      "ontologyClosure": [
+        "https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/"
+      ],
+      "shapePaths": [
+        "shapes/karabakom-core-shapes.ttl",
+        "shapes/karabakom-asset-shapes.ttl"
+      ],
+      "assertionContext": "Typed assets and the revisions owning declarations and provider roles. The inverse role owner plus revision identity recovers the stable asset. Classification alone supplies no offering.",
+      "focus": [
+        "Asset",
+        "Declaration",
+        "Role"
+      ],
+      "prerequisites": [
+        "core"
+      ],
+      "independentChecks": [
+        "Verify any cited representation independently."
+      ],
+      "limitation": "Only the explicitly selected asserted snapshot and targeted records are inspected."
+    },
+    "capability": {
+      "identity": "https://karabakom.org/karabakom/validation/capability/",
+      "version": "0.1.0-SNAPSHOT",
+      "purpose": "Validate capability descriptions and their asserted participants.",
+      "scope": "structural",
+      "ontologyClosure": [
+        "https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/"
+      ],
+      "shapePaths": [
+        "shapes/karabakom-core-shapes.ttl",
+        "shapes/karabakom-asset-shapes.ttl",
+        "shapes/karabakom-capability-shapes.ttl"
+      ],
+      "assertionContext": "Offerings, outcomes, contract histories, slots, effects, preconditions and provider roles with their asset owners. Qualifiers share a contract revision. Role and commitment checks do not prove availability.",
+      "focus": [
+        "Identity",
+        "OfferingHistory",
+        "Offering",
+        "Contract",
+        "Parameter",
+        "Effect",
+        "Precondition"
+      ],
+      "prerequisites": [
+        "core",
+        "asset"
+      ],
+      "independentChecks": [
+        "Verify any cited representation independently."
+      ],
+      "limitation": "Only the explicitly selected asserted snapshot and targeted records are inspected."
+    },
+    "data": {
+      "identity": "https://karabakom.org/karabakom/validation/data/",
+      "version": "0.1.0-SNAPSHOT",
+      "purpose": "Validate data descriptions and their asserted participants.",
+      "scope": "structural",
+      "ontologyClosure": [
+        "https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/data/0.1.0-SNAPSHOT/"
+      ],
+      "shapePaths": [
+        "shapes/karabakom-core-shapes.ttl",
+        "shapes/karabakom-asset-shapes.ttl",
+        "shapes/karabakom-data-shapes.ttl"
+      ],
+      "assertionContext": "Dataset and schema histories, elements, qualifiers and scheme authorities. Bounds describe one observation. The profile does not follow a technical selector or resolve a citation.",
+      "focus": [
+        "Dataset",
+        "DataSchema",
+        "DatasetRevision",
+        "SchemaRevision",
+        "Element",
+        "ScalarAssociation",
+        "Scheme"
+      ],
+      "prerequisites": [
+        "core",
+        "asset"
+      ],
+      "independentChecks": [
+        "Verify any cited representation independently."
+      ],
+      "limitation": "Only the explicitly selected asserted snapshot and targeted records are inspected."
+    },
+    "interface": {
+      "identity": "https://karabakom.org/karabakom/validation/interface/",
+      "version": "0.1.0-SNAPSHOT",
+      "purpose": "Validate interface descriptions and their asserted participants.",
+      "scope": "structural",
+      "ontologyClosure": [
+        "https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/interface/0.1.0-SNAPSHOT/"
+      ],
+      "shapePaths": [
+        "shapes/karabakom-core-shapes.ttl",
+        "shapes/karabakom-asset-shapes.ttl",
+        "shapes/karabakom-capability-shapes.ttl",
+        "shapes/karabakom-interface-shapes.ttl"
+      ],
+      "assertionContext": "Binding, offering and contract editions; owned operations, endpoints, specifications, selectors and containers. An unsupported slot is allowed. Slot ownership and technical direction are already checked.",
+      "focus": [
+        "TechnicalInterfaceHistory",
+        "InterfaceSpecificationHistory",
+        "ProtocolBindingHistory",
+        "Interface",
+        "Operation",
+        "Endpoint",
+        "Specification",
+        "Binding",
+        "Correspondence",
+        "Container",
+        "Selector",
+        "OfferingPin",
+        "ContractPin"
+      ],
+      "prerequisites": [
+        "core",
+        "asset",
+        "capability"
+      ],
+      "independentChecks": [
+        "Verify any cited representation independently."
+      ],
+      "limitation": "Only the explicitly selected asserted snapshot and targeted records are inspected."
+    },
+    "mapping": {
+      "identity": "https://karabakom.org/karabakom/validation/mapping/",
+      "version": "0.1.0-SNAPSHOT",
+      "purpose": "Validate mapping descriptions and their asserted participants.",
+      "scope": "structural",
+      "ontologyClosure": [
+        "https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/mapping/0.1.0-SNAPSHOT/"
+      ],
+      "shapePaths": [
+        "shapes/karabakom-core-shapes.ttl",
+        "shapes/karabakom-mapping-shapes.ttl"
+      ],
+      "assertionContext": "Mapping history, either local or cited endpoints, contexts and reviews including any withdrawn approval. A syntactically valid owner pin can identify the wrong revision. Standalone validation needs no external term graph.",
+      "focus": [
+        "SemanticMapping",
+        "MappingRevision",
+        "MappingEndpoint",
+        "MappingContext",
+        "MappingReview"
+      ],
+      "prerequisites": [
+        "core"
+      ],
+      "independentChecks": [
+        "Verify any cited representation independently."
+      ],
+      "limitation": "Only the explicitly selected asserted snapshot and targeted records are inspected."
+    },
+    "governance": {
+      "identity": "https://karabakom.org/karabakom/validation/governance/",
+      "version": "0.1.0-SNAPSHOT",
+      "purpose": "Validate governance descriptions and their asserted participants.",
+      "scope": "structural",
+      "ontologyClosure": [
+        "https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/governance/0.1.0-SNAPSHOT/"
+      ],
+      "shapePaths": [
+        "shapes/karabakom-core-shapes.ttl",
+        "shapes/karabakom-governance-shapes.ttl"
+      ],
+      "assertionContext": "Declarations, actors, evidence representations, policy editions, intervals, withdrawals and their exact subjects. Use participant descriptions or the accepted standalone summaries. Structural links do not establish authority for a different review.",
+      "focus": [
+        "GovernancePolicy",
+        "PolicyEdition",
+        "Subject",
+        "ActorAndScope",
+        "Issuer",
+        "Purpose",
+        "DeclarationTime",
+        "Support",
+        "ResponsibilityAssignment",
+        "AuthorityAssertion",
+        "AuthorityWithdrawal",
+        "AccessRequirement",
+        "UsageConstraint",
+        "ClassificationAssignment",
+        "EvidenceReference",
+        "FreshnessRequirement",
+        "ValidationObservation"
+      ],
+      "prerequisites": [
+        "core"
+      ],
+      "independentChecks": [
+        "Verify any cited representation independently."
+      ],
+      "limitation": "Only the explicitly selected asserted snapshot and targeted records are inspected."
+    },
+    "complete-native": {
+      "identity": "https://karabakom.org/karabakom/validation/complete-native/",
+      "version": "0.1.0-SNAPSHOT",
+      "purpose": "Validate the seven native descriptions together and resolve modeled owner links.",
+      "scope": "cross-module",
+      "ontologyClosure": [
+        "https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/data/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/interface/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/mapping/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/governance/0.1.0-SNAPSHOT/"
+      ],
+      "shapePaths": [
+        "shapes/karabakom-core-shapes.ttl",
+        "shapes/karabakom-asset-shapes.ttl",
+        "shapes/karabakom-capability-shapes.ttl",
+        "shapes/karabakom-data-shapes.ttl",
+        "shapes/karabakom-interface-shapes.ttl",
+        "shapes/karabakom-mapping-shapes.ttl",
+        "shapes/karabakom-governance-shapes.ttl",
+        "shapes/karabakom-cross-module-shapes.ttl"
+      ],
+      "assertionContext": "Assert the actual owners and members of endpoints, exact revisions, participants and relevant policy histories.",
+      "focus": [
+        "Native descriptions",
+        "Owned mapping endpoints",
+        "Stable and revision mapping endpoints"
+      ],
+      "prerequisites": [
+        "core",
+        "asset",
+        "capability",
+        "data",
+        "interface",
+        "mapping",
+        "governance"
+      ],
+      "independentChecks": [
+        "Resolve local citation IRIs against the selected historical snapshot."
+      ],
+      "limitation": "Only the explicitly selected asserted snapshot and targeted records are inspected."
+    },
+    "publication": {
+      "identity": "https://karabakom.org/karabakom/validation/publication/",
+      "version": "0.1.0-SNAPSHOT",
+      "purpose": "Inspect metadata for candidate offerings, bindings and mappings.",
+      "scope": "preliminary readiness",
+      "ontologyClosure": [
+        "https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/data/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/interface/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/mapping/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/governance/0.1.0-SNAPSHOT/"
+      ],
+      "shapePaths": [
+        "shapes/karabakom-core-shapes.ttl",
+        "shapes/karabakom-asset-shapes.ttl",
+        "shapes/karabakom-capability-shapes.ttl",
+        "shapes/karabakom-data-shapes.ttl",
+        "shapes/karabakom-interface-shapes.ttl",
+        "shapes/karabakom-mapping-shapes.ttl",
+        "shapes/karabakom-governance-shapes.ttl",
+        "shapes/karabakom-cross-module-shapes.ttl",
+        "shapes/karabakom-publication-shapes.ttl"
+      ],
+      "assertionContext": "Use the submitted material and its complete supporting description graph.",
+      "focus": [
+        "Committed contract revisions",
+        "Bindings",
+        "Mapping revisions"
+      ],
+      "prerequisites": [
+        "complete-native"
+      ],
+      "independentChecks": [
+        "Inspect semantic meaning and evidence independently."
+      ],
+      "limitation": "Only the explicitly selected asserted snapshot and targeted records are inspected."
+    },
+    "reviewed-publication": {
+      "identity": "https://karabakom.org/karabakom/validation/reviewed-publication/",
+      "version": "0.1.0-SNAPSHOT",
+      "purpose": "Inspect a submitted mapping packet for a revision-specific documented review.",
+      "scope": "preliminary readiness",
+      "ontologyClosure": [
+        "https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/data/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/interface/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/mapping/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/governance/0.1.0-SNAPSHOT/"
+      ],
+      "shapePaths": [
+        "shapes/karabakom-core-shapes.ttl",
+        "shapes/karabakom-asset-shapes.ttl",
+        "shapes/karabakom-capability-shapes.ttl",
+        "shapes/karabakom-data-shapes.ttl",
+        "shapes/karabakom-interface-shapes.ttl",
+        "shapes/karabakom-mapping-shapes.ttl",
+        "shapes/karabakom-governance-shapes.ttl",
+        "shapes/karabakom-cross-module-shapes.ttl",
+        "shapes/karabakom-publication-shapes.ttl",
+        "shapes/karabakom-reviewed-publication-shapes.ttl"
+      ],
+      "assertionContext": "Scope the packet to the submitted mapping revisions, exact reviews, policy editions and evidence descriptions. Every mapping revision in this selection is inspected.",
+      "focus": [
+        "Submitted mapping revisions"
+      ],
+      "prerequisites": [
+        "publication"
+      ],
+      "independentChecks": [
+        "Verify reviewer authority, applicability, evidence authenticity and semantic conclusions."
+      ],
+      "limitation": "Only the explicitly selected asserted snapshot and targeted records are inspected."
+    },
+    "grouped-publication": {
+      "identity": "https://karabakom.org/karabakom/validation/grouped-publication/",
+      "version": "0.1.0-SNAPSHOT",
+      "purpose": "Inspect bindings submitted as repeated observations.",
+      "scope": "preliminary readiness",
+      "ontologyClosure": [
+        "https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/data/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/interface/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/mapping/0.1.0-SNAPSHOT/",
+        "https://karabakom.org/karabakom/ontology/governance/0.1.0-SNAPSHOT/"
+      ],
+      "shapePaths": [
+        "shapes/karabakom-core-shapes.ttl",
+        "shapes/karabakom-asset-shapes.ttl",
+        "shapes/karabakom-capability-shapes.ttl",
+        "shapes/karabakom-data-shapes.ttl",
+        "shapes/karabakom-interface-shapes.ttl",
+        "shapes/karabakom-mapping-shapes.ttl",
+        "shapes/karabakom-governance-shapes.ttl",
+        "shapes/karabakom-cross-module-shapes.ttl",
+        "shapes/karabakom-publication-shapes.ttl",
+        "shapes/karabakom-grouped-publication-shapes.ttl"
+      ],
+      "assertionContext": "Supply the bindings under consideration, their declared containers, fields, contract and schema editions and local member citations.",
+      "focus": [
+        "Submitted grouped bindings",
+        "Containers",
+        "Grouped field correspondences"
+      ],
+      "prerequisites": [
+        "publication"
+      ],
+      "independentChecks": [
+        "Resolve the container schema and each field citation; inspect the expected roles and qualifier links in that schema."
+      ],
+      "limitation": "Only the explicitly selected asserted snapshot and targeted records are inspected."
+    }
+  }
+}

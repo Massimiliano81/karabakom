@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix p: <https://karabakom.org/karabakom/shapes/banking-alignment/0.1.0-SNAPSHOT/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix m: <https://karabakom.org/karabakom/ontology/mapping/> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+
+@prefix a: <https://karabakom.org/karabakom/mappings/banking/> .
+@prefix ed: <https://karabakom.org/karabakom/mappings/banking/0.1.0-SNAPSHOT/> .
+
+p:Principal a sh:NodeShape ;
+    sh:targetNode ed:principalRevision ; sh:class m:MappingRevision ;
+    sh:property [ sh:path m:source ; sh:hasValue ed:closingMeaning ] ;
+    sh:property [ sh:path m:target ; sh:hasValue ed:balanceRole ] ;
+    sh:property [ sh:path m:relation ; sh:hasValue m:RELATED ] ;
+    sh:property [ sh:path m:context ; sh:hasValue ed:closing ] .
+
+p:Closing a sh:NodeShape ;
+    sh:targetNode ed:closing ;
+    sh:property [ sh:path m:businessPurpose ; sh:hasValue a:closingReport ] ;
+    sh:property [ sh:path m:observedSubject ; sh:hasValue a:loan ] ;
+    sh:property [ sh:path m:temporalBasis ; sh:hasValue a:historicalClosing ] ;
+    sh:property [ sh:path m:observationGrain ; sh:hasValue a:oneLoanAtClose ] ;
+    sh:property [ sh:path m:informationRole ; sh:hasValue a:principalAmount ] ;
+    sh:property [ sh:path m:observationDate ; sh:hasValue a:closingDateField ] .
+
+p:Domain a sh:NodeShape ;
+    sh:targetNode ed:domainRevision ; sh:class m:MappingRevision ;
+    sh:property [ sh:path m:source ; sh:hasValue ed:function ] ;
+    sh:property [ sh:path m:target ; sh:hasValue ed:domainType ] ;
+    sh:property [ sh:path m:relation ; sh:hasValue m:RELATED ] ;
+    sh:property [ sh:path m:context ; sh:hasValue ed:landscape ] .
+
+p:Landscape a sh:NodeShape ;
+    sh:targetNode ed:landscape ;
+    sh:property [ sh:path m:businessPurpose ; sh:hasValue a:servicingAnalysis ] .
+
+p:SchemeReference a sh:NodeShape ;
+    sh:targetNode ed:schemeReference ; sh:class k:SemanticReference .

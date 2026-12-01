@@ -1,0 +1,5 @@
+karabakom:
+  setup:
+    version: 1
+    ontologies:
+      fibo: {release: "2026Q3"}

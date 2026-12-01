@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog" prefer="public">
+    <uri name="https://www.omg.org/spec/LCC/Countries/CountryRepresentation/" uri="Countries/CountryRepresentation.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/20211101/Countries/CountryRepresentation/" uri="Countries/CountryRepresentation.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/Countries/ISO3166-1-CountryCodes/" uri="Countries/ISO3166-1-CountryCodes.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/20211101/Countries/ISO3166-1-CountryCodes/" uri="Countries/ISO3166-1-CountryCodes.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/Countries/ISO3166-2-SubdivisionCodes/" uri="Countries/ISO3166-2-SubdivisionCodes.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/20211101/Countries/ISO3166-2-SubdivisionCodes/" uri="Countries/ISO3166-2-SubdivisionCodes.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/Countries/Regions/ISO3166-2-SubdivisionCodes-CA/" uri="Countries/Regions/ISO3166-2-SubdivisionCodes-CA.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/20211101/Countries/Regions/ISO3166-2-SubdivisionCodes-CA/" uri="Countries/Regions/ISO3166-2-SubdivisionCodes-CA.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/Countries/Regions/ISO3166-2-SubdivisionCodes-GB/" uri="Countries/Regions/ISO3166-2-SubdivisionCodes-GB.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/20211101/Countries/Regions/ISO3166-2-SubdivisionCodes-GB/" uri="Countries/Regions/ISO3166-2-SubdivisionCodes-GB.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/Countries/Regions/ISO3166-2-SubdivisionCodes-MX/" uri="Countries/Regions/ISO3166-2-SubdivisionCodes-MX.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/20211101/Countries/Regions/ISO3166-2-SubdivisionCodes-MX/" uri="Countries/Regions/ISO3166-2-SubdivisionCodes-MX.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/Countries/Regions/ISO3166-2-SubdivisionCodes-US/" uri="Countries/Regions/ISO3166-2-SubdivisionCodes-US.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/20211101/Countries/Regions/ISO3166-2-SubdivisionCodes-US/" uri="Countries/Regions/ISO3166-2-SubdivisionCodes-US.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/" uri="Languages/LanguageRepresentation.ttl"/>
+    <uri name="https://www.omg.org/spec/LCC/20211101/Languages/LanguageRepresentation/" uri="Languages/LanguageRepresentation.ttl"/>
+</catalog>

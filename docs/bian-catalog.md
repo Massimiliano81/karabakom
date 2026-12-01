@@ -1,6 +1,6 @@
 # BIAN catalog integration
 
-The application catalog at `catalog/catalog-v001.xml` declares the two Karabakom aliases locally and delegates in order to FIBO 2026Q3, OMG Commons 1.3, OMG MVF 1.1, OMG LCC 1.2 and BIAN. The final relative reference is `../external/bian/catalog/catalog-v001.xml`. Local declarations have priority, followed by delegates in document order. The inventory grows from 374 to 390 declarations and from five to six catalogs. All 390 keys are distinct.
+The BIAN artifact exposes `catalog/bian.xml`. Its vendor catalog also participates in the optional banking aggregate, alongside the native, FIBO and OMG catalogs.
 
 ## Resolution inventory
 

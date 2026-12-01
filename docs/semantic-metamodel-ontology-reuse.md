@@ -1,6 +1,6 @@
 # Ontology reuse register
 
-Step 13.1 design evidence. Paths in this register resolve under [the bundled external resources](../ontology/karabakom-ontology/src/main/resources/external/). Each row identifies an entity declaration in the named Turtle document. Recommendations describe the proposed use in Karabakom. Direct reuse here means referencing the existing term in its proper role. It does not introduce a native import.
+Step 13.1 design evidence. Paths in this register resolve under [the corresponding external distribution](../ontology/). Each row identifies an entity declaration in the named Turtle document. Recommendations describe the proposed use in Karabakom. Direct reuse here means referencing the existing term in its proper role. It does not introduce a native import.
 
 ## Locally verified candidates
 
@@ -50,3 +50,7 @@ These are design comparisons, with no additional ontology downloaded, integrated
 | A2A | Agent skills and message/task interactions | DEFER binding profile. An advertised skill alone establishes no compatible contract. |
 
 EXTEND remains an option only where a proposed subtype satisfies the existing class's full semantics and importing its closure is justified. None of the examined candidates requires introducing a subclass in this step.
+
+## Step 13.9 release-managed alignments
+
+The [candidate register](analysis/alignment-candidates.json) records the local declaration evidence and disposition for eleven candidates. The [banking edition](semantic-metamodel-alignments.md) implements qualified references to FIBO hasLoanBalance, independent ServiceDomain and Commons IdentificationScheme. Only the first two participate in directional RELATED claims. Classification, multilingual vocabulary and language metadata remain outside the edition.

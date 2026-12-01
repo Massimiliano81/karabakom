@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix ex: <urn:fixture:governance:> .
+@prefix g: <https://karabakom.org/karabakom/ontology/governance/> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix review: <urn:fixture:mapping:> .
+@prefix bank: <urn:fixture:capability:> .
+@prefix hist: <urn:fixture:data:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+@prefix dct: <http://purl.org/dc/terms/> .
+
+ex:archiveRun a g:ValidationObservation ; g:aboutRevision hist:archive1 ;
+    g:dataCapture ex:archiveSnapshot1 ; g:shapeCapture ex:coreGovernanceCapture1 ;
+    g:evidence ex:profileRecord ; g:reportEvidence ex:archiveReportRecord ;
+    g:provider "Apache Jena SHACL" ; g:providerVersion "5.5.0" ;
+    g:validatedAt "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp ;
+    g:executionStatus "COMPLETE" ; g:conformanceOutcome "CONFORMANT" ;
+    g:returnedFindings 0 ; g:totalFindings 0 .
+
+ex:profileRecord a g:EvidenceReference ; g:issuer ex:testProvider ;
+    g:representation ex:profileSelection1 ; g:observedAt "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp .
+ex:profileSelection1 dct:isVersionOf <https://karabakom.org/karabakom/validation/governance/> ;
+    dct:identifier "0.1.0-SNAPSHOT" .
+
+ex:archiveReportRecord a g:EvidenceReference ; g:representation ex:archiveReport1 ;
+    g:issuer ex:testProvider ; g:observedAt "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp .

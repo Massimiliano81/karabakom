@@ -112,7 +112,7 @@ class CoreModelIntegrationTest {
     @Test
     void citationResolvesOnlyAgainstSelectedOntologySnapshot() {
         var data = resources.load("core/history.ttl");
-        try (var engine = SemanticEngine.open()) {
+        try (var engine = SemanticEngine.open(org.karabakom.engine.SemanticEngineConfiguration.banking())) {
             var literal = data.getResource(EX + "citation").getRequiredProperty(
                     data.createProperty(CORE + "referencedTermIRI")).getLiteral();
             assertEquals("http://www.w3.org/2001/XMLSchema#anyURI", literal.getDatatypeURI());

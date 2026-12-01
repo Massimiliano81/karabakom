@@ -12,6 +12,11 @@ flowchart LR
     Declaration -->|policyRevision| PolicyEdition
     PolicyEdition -->|Core isVersionOf| Policy
     Review -->|Mapping reviewer| Actor
+    ResponsibilityAssignment -->|actor| Actor
+    ResponsibilityAssignment -->|optional issuer| Issuer
+    AuthorityAssertion -->|issuer| Issuer
+    AuthorityAssertion -->|optional purpose| InformationPurpose
+    AuthorityAssertion -->|scope| BusinessScope
     AuthorityAssertion -->|actor| Actor
     AuthorityAssertion -->|aboutRevision| MappingRevision
     Review -->|Mapping reviewedRevision| MappingRevision
@@ -57,7 +62,7 @@ The stable prefix `kgov` expands to `https://karabakom.org/karabakom/ontology/go
 | `securityScheme` | IRI | Designation of the security scheme required by the publisher. |
 | `requiredPermission` | IRI | Permission designation specified as an access prerequisite. |
 | `consumerCategory` | IRI | Category of consumer covered by a usage condition. |
-| `purpose` | IRI | Designated purpose of use covered by the condition. |
+| `purpose` | IRI | Information purpose covered by an authority assertion or required by a usage condition. |
 | `organization` | IRI | Organizational boundary attached to the usage condition. |
 | `classificationScheme` | IRI | Scheme within which the assigned classification has meaning. |
 | `classification` | IRI | Designation selected from the stated classification scheme. |
@@ -90,6 +95,10 @@ An actor, issuer, organization or local role is an identified IRI. A publisher c
 
 The historical Mapping example already uses distinct IRIs for approvalReviewer, closingPolicy and approvalRecord. In the composed graph, closingPolicy is the first edition of a separately named policy history. approvalRecord identifies a provenance-bearing evidence record. The approval and the authority refer to the same reviewer and principal1. The successor principal2 has its own identity. Mapping retains its own outcomes, review validity and withdrawal links. A Governance withdrawal concerns a declaration of authority. Neither the presence of a matching interval nor the existence of a review authenticates its issuer.
 
+A responsibility assignment can name its issuer, including the responsible actor itself. Historical assignments can leave the issuer unknown. Even an explicit issuer IRI is a claim whose attribution requires independent verification. Provider identity, structural ownership and naming authority supply no organizational mandate.
+
+The optional authority purpose identifies the information use for which the issuer designates the actor. Scope identifies the business or organizational boundary. Two sources can serve different purposes within one scope, and several issuers can make competing declarations. An omitted purpose leaves the intended use unknown. A UsageConstraint still requires a purpose and a policy edition.
+
 ## Access, classification and usage
 
 AccessRequirement records one scheme and one or more required permission designations, the subject and the policy edition. The principal and exposure capabilities use different permission designations. UsageConstraint describes a purpose, with optional consumer category and organization. ClassificationAssignment identifies one scheme, a value within the scheme, an issuer and a policy edition. A classification of an archive edition does not propagate to its contract, schema members or consumers. Missing declarations leave permission and prohibition unknown. Requirement IRIs contain designations only. Technical authentication bindings belong to the technical interface.
@@ -112,6 +121,16 @@ The vocabulary uses the literal enum names of the engine's detached ValidationRe
 
 Both counts are nonnegative and returned findings cannot exceed the total. A conformant report has zero findings in this representation. A non-conformant report has a positive total. The fixtures describe synthetic observations with explicit capture identifiers. The ontology does not execute the validation or establish current conformance of successor editions.
 
+### Following evidence from a declaration
+
+In the synthetic archive example, follow the assignment's `evidence` to an EvidenceReference. Its `representation` identifies the packaged [execution description](../libraries/karabakom-engine/src/test/resources/governance/run.ttl). Load that Turtle alongside the selected fixture graph, then run the [evidence inspection](../libraries/karabakom-engine/src/test/resources/governance/run-evidence.rq). It returns the data and shape capture identities, profile identity and version via a cited selection record, provider and version, status, outcome, counts and represented report. The synthetic capture and report IRIs identify examples. Resolving their bytes would require a publisher archive.
+
+For real observations, retain the exact profile selection and its manifest bytes. A mutable SNAPSHOT label alone cannot identify a historical shape set. Preserve the shape capture ID, paths and engine digest alongside the selection. ValidationResult supplies capture metadata, provider, status, outcome, returned findings, total count and optional report triples. Independent input needs a caller-supplied snapshot identity. The caller also supplies provider-version and publication metadata.
+
+A completed execution describes a provider operation. Structural conformance describes the selected graph under the selected shapes. A profile's target descriptions and a fixture population count document intended coverage. ValidationResult exposes focus nodes for findings but does not enumerate every inspected conforming node. Neither zero findings nor COMPLETE establishes inspected coverage. A producer with independent instrumentation can cite a retained intended/inspected inventory through another EvidenceReference. Complete coverage capture still requires provider instrumentation and retention.
+
+Integrity requires retrieving the cited bytes and independently checking their digest. Authenticated provenance requires verifying who issued them. Publication authorization requires the applicable publisher policy. Established source authority requires separately evaluating the issuer's mandate, purpose, scope, revision, interval, withdrawals and supporting evidence. The structural report performs none of those decisions.
+
 ## Banking example
 
 ```turtle
@@ -131,14 +150,18 @@ The complete fixture adds dated limits, evidence and a later withdrawal. Its sta
 
 Run the following SELECTs on the explicitly composed asserted graph. The files below are also the regression test inputs. The test exercises the production query guard on the ontology union and checks the projected bindings on the synthetic graph. Optional dimensions remain unbound when absent.
 
+The [dataset duty inspection](../libraries/karabakom-engine/src/test/resources/governance/dataset-duty.rq) projects actor, issuer, role, interval, scope and evidence on the archive edition. The [source inspection](../libraries/karabakom-engine/src/test/resources/governance/source-purpose.rq) reads the asserted archive declarations and the successor at midnight UTC on 20 November 2026. A start at that instant is included and an end at that instant is excluded. It retains expired rows, competing declarations, missing evidence and a successor with no assertion. Interval membership alone confers no authority. Add [the attribution fixture](../libraries/karabakom-engine/src/test/resources/governance/attribution.ttl) to the historical example for these inspections.
+
 Inspect both subject predicates and optional policy editions, including stable ownership without a policy pin. [Query source](../libraries/karabakom-engine/src/test/resources/governance/declarations.rq)
 
 ```sparql
 PREFIX g: <https://karabakom.org/karabakom/ontology/governance/>
-SELECT ?record ?targetKind ?subject ?policy WHERE {
+SELECT ?record ?targetKind ?subject ?policy ?issuer ?purpose WHERE {
   VALUES ?targetKind { g:aboutResource g:aboutRevision }
   ?record ?targetKind ?subject .
   OPTIONAL { ?record g:policyRevision ?policy }
+  OPTIONAL { ?record g:issuer ?issuer }
+  OPTIONAL { ?record g:purpose ?purpose }
 }
 ```
 
@@ -183,7 +206,7 @@ SELECT ?subject ?policy ?scheme ?permission ?classification ?purpose ?organizati
   UNION
   { ?record g:aboutRevision ?subject ; g:policyRevision ?policy ;
             g:classificationScheme ?scheme ; g:classification ?classification .
-    OPTIONAL { ?usage g:aboutRevision ?subject ; g:policyRevision ?policy ; g:purpose ?purpose .
+    OPTIONAL { ?usage a g:UsageConstraint ; g:aboutRevision ?subject ; g:policyRevision ?policy ; g:purpose ?purpose .
                OPTIONAL { ?usage g:organization ?organization } } }
 }
 ```

@@ -33,7 +33,7 @@ profile:ActorAndScope a sh:NodeShape ;
 
 profile:Issuer a sh:NodeShape ;
     sh:targetSubjectsOf kgov:issuer ;
-    sh:or ( [ sh:class kgov:AuthorityAssertion ] [ sh:class kgov:AuthorityWithdrawal ] [ sh:class kgov:ClassificationAssignment ] [ sh:class kgov:EvidenceReference ] ) ;
+    sh:or ( [ sh:class kgov:ResponsibilityAssignment ] [ sh:class kgov:AuthorityAssertion ] [ sh:class kgov:AuthorityWithdrawal ] [ sh:class kgov:ClassificationAssignment ] [ sh:class kgov:EvidenceReference ] ) ;
     sh:property [ sh:path kgov:issuer ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
 
 profile:DeclarationTime a sh:NodeShape ;
@@ -86,12 +86,17 @@ profile:AccessRequirement a sh:NodeShape ;
     sh:property [ sh:path kgov:requiredPermission ; sh:minCount 1 ; sh:nodeKind sh:IRI ] ;
     sh:property [ sh:path kgov:policyRevision ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
 
+profile:Purpose a sh:NodeShape ;
+    sh:targetSubjectsOf kgov:purpose ;
+    sh:or ( [ sh:class kgov:AuthorityAssertion ] [ sh:class kgov:UsageConstraint ] ) ;
+    sh:property [ sh:path kgov:purpose ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+
 profile:UsageConstraint a sh:NodeShape ;
     sh:targetClass kgov:UsageConstraint ;
-    sh:targetSubjectsOf kgov:purpose, kgov:consumerCategory, kgov:organization ;
+    sh:targetSubjectsOf kgov:consumerCategory, kgov:organization ;
     sh:class kgov:UsageConstraint ;
     sh:nodeKind sh:IRI ;
-    sh:property [ sh:path kgov:purpose ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
+    sh:property [ sh:path kgov:purpose ; sh:minCount 1 ] ;
     sh:property [ sh:path kgov:consumerCategory ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
     sh:property [ sh:path kgov:organization ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
     sh:property [ sh:path kgov:policyRevision ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
@@ -146,10 +151,10 @@ profile:ValidationObservation a sh:NodeShape ;
     sh:property [ sh:path kgov:returnedFindings ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
     sh:property [ sh:path kgov:totalFindings ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
     sh:property [ sh:path kgov:reportEvidence ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kgov:EvidenceReference ] ;
-    sh:or ( [ sh:property [ sh:path kgov:executionStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "COMPLETE" "RESULT_LIMIT" ) ] ; sh:not [ sh:property [ sh:path kgov:conformanceOutcome ; sh:hasValue "UNDETERMINED" ] ] ]
-            [ sh:not [ sh:property [ sh:path kgov:executionStatus ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "COMPLETE" "RESULT_LIMIT" ) ] ] ; sh:property [ sh:path kgov:conformanceOutcome ; sh:hasValue "UNDETERMINED" ] ] ) ;
-    sh:or ( [ sh:property [ sh:path kgov:totalFindings ; sh:maxCount 0 ] ] [ sh:not [ sh:property [ sh:path kgov:totalFindings ; sh:lessThan kgov:returnedFindings ] ] ] ) ;
+    sh:or ( [ sh:property [ sh:path kgov:executionStatus ; sh:in ( "COMPLETE" "RESULT_LIMIT" ) ] ; sh:not [ sh:property [ sh:path kgov:conformanceOutcome ; sh:hasValue "UNDETERMINED" ] ] ]
+            [ sh:not [ sh:property [ sh:path kgov:executionStatus ; sh:in ( "COMPLETE" "RESULT_LIMIT" ) ] ] ; sh:property [ sh:path kgov:conformanceOutcome ; sh:hasValue "UNDETERMINED" ] ] ) ;
+    sh:not [ sh:property [ sh:path kgov:totalFindings ; sh:lessThan kgov:returnedFindings ] ] ;
     sh:or ( [ sh:not [ sh:property [ sh:path kgov:conformanceOutcome ; sh:hasValue "UNDETERMINED" ] ] ] [ sh:property [ sh:path kgov:totalFindings ; sh:hasValue 0 ] ; sh:property [ sh:path kgov:reportEvidence ; sh:maxCount 0 ] ] ) ;
     sh:or ( [ sh:not [ sh:property [ sh:path kgov:conformanceOutcome ; sh:hasValue "CONFORMANT" ] ] ] [ sh:property [ sh:path kgov:totalFindings ; sh:hasValue 0 ] ] ) ;
-    sh:or ( [ sh:not [ sh:property [ sh:path kgov:conformanceOutcome ; sh:hasValue "NON_CONFORMANT" ] ] ] [ sh:property [ sh:path kgov:totalFindings ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 1 ] ] ) ;
+    sh:or ( [ sh:not [ sh:property [ sh:path kgov:conformanceOutcome ; sh:hasValue "NON_CONFORMANT" ] ] ] [ sh:property [ sh:path kgov:totalFindings ; sh:minInclusive 1 ] ] ) ;
     sh:or ( [ sh:not [ sh:property [ sh:path kgov:executionStatus ; sh:hasValue "COMPLETE" ] ] ] [ sh:not [ sh:property [ sh:path kgov:returnedFindings ; sh:lessThan kgov:totalFindings ] ] ] ) .

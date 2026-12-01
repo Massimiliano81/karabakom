@@ -1,6 +1,8 @@
 PREFIX g: <https://karabakom.org/karabakom/ontology/governance/>
-SELECT ?record ?targetKind ?subject ?policy WHERE {
+SELECT ?record ?targetKind ?subject ?policy ?issuer ?purpose WHERE {
   VALUES ?targetKind { g:aboutResource g:aboutRevision }
   ?record ?targetKind ?subject .
   OPTIONAL { ?record g:policyRevision ?policy }
+  OPTIONAL { ?record g:issuer ?issuer }
+  OPTIONAL { ?record g:purpose ?purpose }
 }

@@ -18,6 +18,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import org.karabakom.engine.exception.OntologyCatalogException;
 import org.karabakom.engine.exception.OntologyCatalogNotFoundException;
+import org.karabakom.engine.internal.ClasspathLocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.w3c.dom.Element;
@@ -86,19 +87,18 @@ public final class OntologyCatalogLoader {
      * @throws OntologyCatalogException if parsing, validation, access or cycle checks fail
      */
     public OntologyCatalog load(String resourcePath) {
-        String path = validatePath(resourcePath);
+        return loadSelected(List.of(validatePath(resourcePath)));
+    }
+
+    /** Combines explicitly named local catalogs in lexical order, visiting shared catalogs once. */
+    public OntologyCatalog loadSelected(List<String> resourcePaths) {
+        if (resourcePaths.isEmpty()) throw new IllegalArgumentException("Select at least one catalog");
         var state = new LoadState();
-        visit(path, state);
+        resourcePaths.stream().map(OntologyCatalogLoader::validatePath).distinct().sorted()
+                .forEach(path -> visit(path, state));
         var catalog = new OntologyCatalog(state.entries, new ArrayList<>(state.visited));
-        for (var entry : catalog.declarations()) {
-            var winner = catalog.entries().get(entry.iri());
-            if (!winner.resourcePath().equals(entry.resourcePath())) {
-                LOG.warn("Catalog mapping {} from {} is shadowed by {} from {}", entry.iri(),
-                        entry.sourceCatalogPath(), winner.resourcePath(), winner.sourceCatalogPath());
-            }
-        }
         LOG.debug("Loaded catalog {} with {} effective mappings from {} catalogs",
-                path, catalog.entries().size(), catalog.sourceCatalogs().size());
+                resourcePaths, catalog.entries().size(), catalog.sourceCatalogs().size());
         return catalog;
     }
 
@@ -286,7 +286,12 @@ public final class OntologyCatalogLoader {
 
     /** Rejects remote URLs before opening streams, including remote JAR backing URLs. */
     private InputStream open(String path) throws IOException {
-        URL url = classLoader.getResource(path);
+        URL url;
+        try {
+            url = ClasspathLocation.unique(classLoader, path, OntologyCatalogException::new);
+        } catch (IOException e) {
+            throw new OntologyCatalogException("Cannot locate resource: " + path, e);
+        }
         if (url == null) {
             throw new OntologyCatalogNotFoundException("Classpath catalog not found: " + path);
         }

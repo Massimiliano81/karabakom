@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+PREFIX g: <https://karabakom.org/karabakom/ontology/governance/>
+PREFIX hist: <urn:fixture:data:>
+SELECT ?revision ?assignment ?actor ?role ?issuer ?scope ?start ?end ?evidence WHERE {
+  VALUES ?revision { hist:archive1 }
+  ?assignment a g:ResponsibilityAssignment ; g:aboutRevision ?revision ;
+              g:actor ?actor ; g:responsibilityRole ?role ; g:scope ?scope .
+  OPTIONAL { ?assignment g:issuer ?issuer }
+  OPTIONAL { ?assignment g:validFrom ?start }
+  OPTIONAL { ?assignment g:validUntil ?end }
+  OPTIONAL { ?assignment g:evidence ?evidence }
+}

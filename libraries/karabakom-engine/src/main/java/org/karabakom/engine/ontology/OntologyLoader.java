@@ -112,9 +112,7 @@ public final class OntologyLoader {
     /** Delegates both syntax selection and all resource access to the existing loader. */
     private static Function<ResolvedOntologyResource, Model> reader(OntologyResourceLoader loader) {
         Objects.requireNonNull(loader);
-        return resource -> resource.language().isPresent()
-                ? loader.load(resource.resourcePath(), resource.language().orElseThrow(), resource.baseIri())
-                : loader.load(resource.resourcePath(), resource.baseIri());
+        return loader::loadResolved;
     }
 
     /**
@@ -130,7 +128,7 @@ public final class OntologyLoader {
         Model aggregate = createAggregate.get();
         boolean success = false;
         try {
-            var summary = traverse(root, ignored -> aggregate, started);
+            var summary = traverse(root, List.of(), ignored -> aggregate, started);
             var result = new OntologyLoadResult(rootIri, aggregate, summary.documents(), summary.duration());
             success = true;
             return result;
@@ -158,7 +156,14 @@ public final class OntologyLoader {
     public OntologyLoadSummary loadInto(String rootIri, Function<LoadedOntology, Model> destination) {
         Objects.requireNonNull(destination, "Destination callback must not be null");
         long started = System.nanoTime();
-        return traverse(resolveRoot(rootIri), destination, started);
+        return traverse(resolveRoot(rootIri), List.of(), destination, started);
+    }
+
+    /** Resolves several explicit roots in one traversal. Shared import IRIs are visited once. */
+    public OntologyLoadSummary loadSelectedInto(String rootIri, List<String> additionalRoots,
+            Function<LoadedOntology, Model> destination) {
+        long started = System.nanoTime();
+        return traverse(resolveRoot(rootIri), additionalRoots, destination, started);
     }
 
     /** Validates before resource allocation and preserves root-resolution diagnostics. */
@@ -176,7 +181,7 @@ public final class OntologyLoader {
     }
 
     /** Shared breadth-first traversal for aggregate and progressive loading. */
-    private OntologyLoadSummary traverse(ResolvedOntologyResource root,
+    private OntologyLoadSummary traverse(ResolvedOntologyResource root, List<String> additionalRoots,
             Function<LoadedOntology, Model> destination, long started) {
         String rootIri = root.requestedIri();
         LOG.info("Loading ontology closure rooted at {}", rootIri);
@@ -184,7 +189,14 @@ public final class OntologyLoader {
         parents.put(rootIri, null);
         var pending = new ArrayDeque<String>();
         pending.add(rootIri);
+        for (String selected : new TreeSet<>(additionalRoots)) {
+            if (!parents.containsKey(selected)) {
+                parents.put(selected, null);
+                pending.add(selected);
+            }
+        }
         var documents = new ArrayList<LoadedOntology>();
+        var identities = new HashMap<String, String>();
         while (!pending.isEmpty()) {
             String iri = pending.removeFirst();
             try {
@@ -197,6 +209,14 @@ public final class OntologyLoader {
                 Model document = readDocument.apply(resource);
                 try {
                     var metadata = describe(resource, document);
+                    for (var identity : java.util.stream.Stream.concat(metadata.ontologyIris().stream(),
+                            metadata.versionIris().stream()).toList()) {
+                        var previous = identities.putIfAbsent(identity, resource.resourcePath());
+                        if (previous != null && !previous.equals(resource.resourcePath())) {
+                            throw new IllegalArgumentException("Conflicting ontology identity " + identity
+                                    + " in " + previous + " and " + resource.resourcePath());
+                        }
+                    }
                     merge(document, Objects.requireNonNull(destination.apply(metadata), "Destination model must not be null"));
                     documents.add(metadata);
                     for (String target : metadata.directImports()) {

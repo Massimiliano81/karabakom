@@ -21,6 +21,10 @@ t:capture t:subject ex:conforms ; t:predicate g:dataCapture ; t:expected "urn:fi
 t:undetermined t:subject ex:unknown ; t:predicate g:conformanceOutcome ; t:expected "urn:fixture:governance:unknown/Or" ; t:value "CONFORMANT" .
 t:age t:subject ex:liveAge ; t:predicate g:maximumAgeSeconds ; t:expected "urn:fixture:governance:liveAge/MinCount" .
 t:invalidStatus t:subject ex:unknown ; t:predicate g:executionStatus ; t:expected "urn:fixture:governance:unknown/In" ; t:value "AUTHORISED" .
-t:untyped t:subject ex:archiveUse ; t:predicate <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ; t:expected "urn:fixture:governance:archiveUse/Class urn:fixture:governance:archiveUse/Or" .
+t:untyped t:subject ex:archiveUse ; t:predicate <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> ; t:expected "urn:fixture:governance:archiveUse/Class urn:fixture:governance:archiveUse/Or urn:fixture:governance:archiveUse/Or" .
 t:target t:subject ex:withdrawal ; t:predicate g:withdrawsAuthority ; t:expected "urn:fixture:governance:withdrawal/Class" ; t:value ex:owner .
-t:scopeKind t:subject ex:truncated ; t:predicate g:returnedFindings ; t:expected "urn:fixture:governance:truncated/Or" ; t:value 4 .
+t:excessReturned t:subject ex:truncated ; t:predicate g:returnedFindings ; t:expected "urn:fixture:governance:truncated/Not" ; t:value 4 .
+t:unsupportedIssuer t:subject ex:principalAccess ; t:predicate g:issuer ; t:value ex:committee ; t:expected "urn:fixture:governance:principalAccess/Or" .
+t:unsupportedPurpose t:subject ex:owner ; t:predicate g:purpose ; t:value ex:servicing ; t:expected "urn:fixture:governance:owner/Or" .
+t:literalPurpose t:subject ex:reviewAuthority ; t:predicate g:purpose ; t:value "closing" ; t:expected "urn:fixture:governance:reviewAuthority/NodeKind" .
+t:missingTotal t:subject ex:truncated ; t:predicate g:totalFindings ; t:expected "urn:fixture:governance:truncated/MinCount urn:fixture:governance:truncated/Not" .

@@ -5,6 +5,6 @@ SELECT ?subject ?policy ?scheme ?permission ?classification ?purpose ?organizati
   UNION
   { ?record g:aboutRevision ?subject ; g:policyRevision ?policy ;
             g:classificationScheme ?scheme ; g:classification ?classification .
-    OPTIONAL { ?usage g:aboutRevision ?subject ; g:policyRevision ?policy ; g:purpose ?purpose .
+    OPTIONAL { ?usage a g:UsageConstraint ; g:aboutRevision ?subject ; g:policyRevision ?policy ; g:purpose ?purpose .
                OPTIONAL { ?usage g:organization ?organization } } }
 }

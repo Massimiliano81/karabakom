@@ -23,7 +23,7 @@ public final class LoanExample {
 
     /** Bootstraps from local classpath resources and reuses one explicitly selected session. */
     public static void main(String[] args) {
-        try (var engine = SemanticEngine.open();
+        try (var engine = SemanticEngine.open(org.karabakom.engine.SemanticEngineConfiguration.banking());
              var session = engine.openSession(QueryScope.semanticUnion(), ReasoningOptions.defaults())) {
             demonstrate(engine, session);
         }

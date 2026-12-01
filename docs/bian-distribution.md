@@ -15,8 +15,8 @@ The pinned repository license and the standalone source-by-source review support
 Before publishing source, run the following with JDK 27 from a clean checkout of the exact candidate commit or an extraction of the exact source archive. Run it on the working tree as well before selecting files for version control. The verifier rejects any missing, extra or modified file under external/bian. Review the complete publication file list for misplaced raw sources or unrelated local changes. Use the ordinary Maven lifecycle through package or verify for artifacts, including attached sources. Direct plugin goals can bypass lifecycle checks.
 
 ```sh
-java ontology/karabakom-ontology/tools/VerifyDistribution.java ontology/karabakom-ontology/src/main/resources/external/bian
-mvn -pl ontology/karabakom-ontology clean package source:jar-no-fork
+java ontology/karabakom-ontology-bian/tools/VerifyDistribution.java ontology/karabakom-ontology-bian/src/main/resources/external/bian
+mvn -pl ontology/karabakom-ontology-bian clean package source:jar-no-fork
 ```
 
 The build checks both the source resource tree and the copied classpath tree. The validation tool is outside the JAR. Local experiments can use a separate resource directory. Consumers can read the complete approved package offline.

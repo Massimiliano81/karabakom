@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+# Bind ?capability to a stable IRI in the selected asserted snapshot.
+PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+PREFIX a: <https://karabakom.org/karabakom/ontology/asset/>
+PREFIX c: <https://karabakom.org/karabakom/ontology/capability/>
+PREFIX i: <https://karabakom.org/karabakom/ontology/interface/>
+PREFIX d: <https://karabakom.org/karabakom/ontology/data/>
+SELECT ?capability ?asset ?kind ?assetRevision ?role ?offering ?contract ?slot ?direction ?minimum
+       ?scheme ?unit ?basis ?meaning ?term ?schema ?grain ?binding ?operation ?protocol ?mode ?field ?support
+WHERE {
+  ?offering c:realizesCapability ?capability ; c:providerDeclaration ?role ; c:commitsToContractRevision ?contract .
+  ?assetRevision a:hasProviderRole ?role ; k:isVersionOf ?asset . ?asset a ?kind .
+  ?contract c:hasParameter ?slot .
+  ?slot c:direction ?direction ; c:minimumCardinality ?minimum .
+  OPTIONAL { ?slot c:identifierScheme ?scheme }
+  OPTIONAL { ?slot c:unit ?unit }
+  OPTIONAL { ?slot c:temporalBasis ?basis }
+  OPTIONAL { ?slot c:informationRole ?meaning }
+  OPTIONAL {
+    ?slot k:hasSemanticReference/k:referencedTermIRI ?term .
+    OPTIONAL { ?schema d:hasElement ?element ; d:observationGrain ?grain . FILTER(STR(?element) = STR(?term)) }
+  }
+  OPTIONAL {
+    ?binding i:exposesOfferingRevision ?offering ; i:implementsContractRevision ?contract ;
+             i:usesOperation ?operation ; i:interactionMode ?mode .
+    ?operation i:protocol ?protocol .
+  }
+  OPTIONAL { ?fieldBinding i:hasCorrespondence ?field . ?field i:contractSlot ?slot . FILTER(?fieldBinding = ?binding) }
+  BIND(IF(BOUND(?field), "represented",
+       IF(BOUND(?binding) && EXISTS { ?binding i:unsupportedSlot ?slot }, "unsupported", "unknown")) AS ?support)
+}
+ORDER BY ?asset ?kind ?assetRevision ?role ?offering ?contract ?slot ?binding ?operation ?mode ?field ?term ?schema

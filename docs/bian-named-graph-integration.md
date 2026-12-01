@@ -1,6 +1,6 @@
 # BIAN named graphs and graph roles
 
-The default bootstrap loads the 195-document Karabakom ontology closure and three additional RDF resources into one transactional dataset. The XML catalog retains its 390 ontology mappings. Supplementary resource paths are explicit classpath references and require no catalog entries.
+The optional banking bootstrap loads the 202-document Karabakom ontology closure and three additional RDF resources into one transactional dataset. The XML catalog retains its 404 ontology mappings. Supplementary resource paths are explicit classpath references and require no catalog entries.
 
 ## Source configuration
 

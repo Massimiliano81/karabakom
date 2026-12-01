@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+# Inspect declared facts in the selected native fixture graph.
+PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+PREFIX a: <https://karabakom.org/karabakom/ontology/asset/>
+PREFIX c: <https://karabakom.org/karabakom/ontology/capability/>
+PREFIX d: <https://karabakom.org/karabakom/ontology/data/>
+PREFIX i: <https://karabakom.org/karabakom/ontology/interface/>
+PREFIX m: <https://karabakom.org/karabakom/ontology/mapping/>
+PREFIX g: <https://karabakom.org/karabakom/ontology/governance/>
+SELECT ?asset ?assetRevision ?provider ?capability ?offering ?contract ?input ?output
+       ?binding ?interface ?operation ?protocol ?correspondence ?unsupported
+       ?dataset ?datasetRevision ?schema ?element ?role ?term ?mapping ?context
+       ?review ?decision ?reviewer ?policy ?duty ?responsible ?assignmentIssuer
+       ?authority ?source ?issuer ?purpose ?scope ?evidence WHERE {
+  VALUES ?offering { <urn:fixture:capability:historyOffering1> }
+  ?offering c:providerDeclaration ?provider ; c:realizesCapability ?capability ; c:commitsToContractRevision ?contract .
+  ?assetRevision a:hasProviderRole ?provider ; k:isVersionOf ?asset .
+  ?contract c:hasParameter ?input, ?output .
+  ?input c:direction c:INPUT ; c:qualifiesParameter ?output .
+  ?output c:direction c:OUTPUT .
+  ?binding i:exposesOfferingRevision ?offering ; i:implementsContractRevision ?contract ; i:usesOperation ?operation .
+  ?interfaceRevision i:hasOperation ?operation ; k:isVersionOf ?interface .
+  ?operation i:protocol ?protocol .
+  OPTIONAL { ?binding i:hasCorrespondence ?correspondence . ?correspondence i:contractSlot ?output }
+  OPTIONAL { ?binding i:unsupportedSlot ?unsupported }
+  ?mapping m:source ?from ; m:target ?to ; m:context ?context ; m:relation m:EXACT .
+  ?from m:ownedElement ?output ; m:ownerRevision ?contract .
+  ?to m:ownedElement ?element ; m:ownerRevision ?schema .
+  ?datasetRevision d:describedBySchemaRevision ?schema ; k:isVersionOf ?dataset .
+  ?schema d:hasElement ?element .
+  ?element d:elementRole ?role ; k:hasSemanticReference/k:referencedTermIRI ?term .
+  ?review m:reviewedRevision ?mapping ; m:outcome ?decision ; m:reviewer ?reviewer ; m:policy ?policy .
+  ?duty a g:ResponsibilityAssignment ; g:aboutRevision ?datasetRevision ; g:actor ?responsible ; g:issuer ?assignmentIssuer .
+  ?authority a g:AuthorityAssertion ; g:aboutRevision ?datasetRevision ; g:policyRevision ?policy ;
+             g:actor ?source ; g:issuer ?issuer ; g:purpose ?purpose ; g:scope ?scope ; g:evidence ?evidence .
+}

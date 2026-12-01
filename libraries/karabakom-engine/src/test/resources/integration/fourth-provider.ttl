@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix ex: <urn:fixture:factory:> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix a: <https://karabakom.org/karabakom/ontology/asset/> .
+@prefix c: <https://karabakom.org/karabakom/ontology/capability/> .
+@prefix i: <https://karabakom.org/karabakom/ontology/interface/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:backup a a:SoftwareService .
+ex:backup1 a k:ResourceVersion ; k:isVersionOf ex:backup ; k:versionIdentifier "1" ; a:hasProviderRole ex:backupRole .
+ex:backupRole a a:ProviderRole .
+ex:backupOffer a c:CapabilityOffering .
+ex:backupOffer1 a k:ResourceVersion ; k:isVersionOf ex:backupOffer ; k:versionIdentifier "1" ;
+    c:providerDeclaration ex:backupRole ; c:realizesCapability ex:temperature ; c:commitsToContractRevision ex:sampleContract1 .
+ex:backupInterface a i:TechnicalInterface .
+ex:backupInterface1 a k:ResourceVersion ; k:isVersionOf ex:backupInterface ; k:versionIdentifier "1" ; i:hasOperation ex:backupRead .
+ex:backupRead a i:InterfaceOperation ; i:operationIdentifier "readTemperature" ; i:protocol i:REST ;
+    i:protocolVersion "synthetic-1" ; i:usesEndpoint ex:backupEndpoint ; i:specifiedBy ex:description1 .
+ex:backupEndpoint a i:Endpoint ; i:transport "HTTPS" ; i:accessLocation "https://backup.example/temperature"^^xsd:anyURI .
+ex:backupBinding a i:ProtocolBinding .
+ex:backupBinding1 a k:ResourceVersion ; k:isVersionOf ex:backupBinding ; k:versionIdentifier "1" ;
+    i:exposesOfferingRevision ex:backupOffer1 ; i:implementsContractRevision ex:sampleContract1 ;
+    i:usesOperation ex:backupRead ; i:interactionMode i:REQUEST_RESPONSE ; i:hasCorrespondence ex:backupKeyField ;
+    i:unsupportedSlot ex:sampleValue .
+ex:backupKeyField a i:ParameterCorrespondence ; i:contractSlot ex:sampleKey ;
+    i:location i:QUERY ; i:selectorNotation "field name" ; i:selector "key" .

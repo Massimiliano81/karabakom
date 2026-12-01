@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+PREFIX g: <https://karabakom.org/karabakom/ontology/governance/>
+PREFIX hist: <urn:fixture:data:>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+# The selected asserted fixture graph includes the archive successor for comparison.
+SELECT ?revision ?at ?record ?actor ?issuer ?purpose ?scope ?role ?policy ?evidence
+       ?start ?end ?inInterval ?withdrawal WHERE {
+  VALUES ?revision { hist:archive1 hist:archive2 }
+  VALUES ?at { "2026-11-20T00:00:00Z"^^xsd:dateTimeStamp }
+  OPTIONAL {
+    ?record a g:AuthorityAssertion ; g:aboutRevision ?revision ; g:actor ?actor ;
+            g:issuer ?issuer ; g:authorityRole ?role ; g:scope ?scope ; g:policyRevision ?policy .
+    OPTIONAL { ?record g:purpose ?purpose }
+    OPTIONAL { ?record g:evidence ?evidence }
+    OPTIONAL { ?record g:validFrom ?start }
+    OPTIONAL { ?record g:validUntil ?end }
+    OPTIONAL { ?withdrawal g:withdrawsAuthority ?record }
+  }
+  BIND(BOUND(?record) && (!BOUND(?start) || ?start <= ?at) && (!BOUND(?end) || ?at < ?end) AS ?inInterval)
+}

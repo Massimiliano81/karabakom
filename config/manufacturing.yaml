@@ -1,0 +1,7 @@
+karabakom:
+  setup:
+    version: 1
+    ontologies:
+      omg:
+        entry: classifiers
+        version-iri: "https://www.omg.org/spec/Commons/20240801/Classifiers/"

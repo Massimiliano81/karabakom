@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix p: <https://karabakom.org/karabakom/shapes/cross-module/0.1.0-SNAPSHOT/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix m: <https://karabakom.org/karabakom/ontology/mapping/> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+
+# With all native owners present, check the exact revision in the claim.
+p:OwnedEndpoint a sh:NodeShape ;
+    sh:targetSubjectsOf m:ownedElement ;
+    sh:property [ sh:path m:ownerRevision ; sh:class k:ResourceVersion ] ;
+    sh:sparql [ sh:message "The member must belong to the pinned native owner revision."@en ;
+        sh:select """PREFIX m: <https://karabakom.org/karabakom/ontology/mapping/>
+        PREFIX k: <https://karabakom.org/karabakom/ontology/core/>
+        PREFIX c: <https://karabakom.org/karabakom/ontology/capability/>
+        PREFIX i: <https://karabakom.org/karabakom/ontology/interface/>
+        PREFIX d: <https://karabakom.org/karabakom/ontology/data/>
+        SELECT $this WHERE {
+          $this m:ownedElement ?member ; m:ownerRevision ?owner .
+          FILTER (
+            (EXISTS { ?owner k:isVersionOf/a d:DataSchema } || EXISTS { ?member a d:DataElement }) &&
+              NOT EXISTS { ?owner d:hasElement ?member } ||
+            EXISTS { ?member a c:ContractParameter } && NOT EXISTS { ?owner c:hasParameter ?member } ||
+            EXISTS { ?owner k:isVersionOf/a c:CapabilityContract } &&
+              NOT EXISTS { ?owner c:hasParameter|c:hasPrecondition|c:hasEffect ?member } ||
+            EXISTS { ?owner k:isVersionOf/a i:ProtocolBinding } &&
+              NOT EXISTS { ?owner i:hasCorrespondence|i:hasContainer ?member } ||
+            EXISTS { ?member a i:ParameterCorrespondence } && NOT EXISTS { ?owner i:hasCorrespondence ?member } ||
+            EXISTS { ?member a i:ObservationContainer } && NOT EXISTS { ?owner i:hasContainer ?member } ||
+            (EXISTS { ?owner k:isVersionOf/a i:TechnicalInterface } || EXISTS { ?member a i:InterfaceOperation }) &&
+              NOT EXISTS { ?owner i:hasOperation ?member }
+          )
+        }""" ] .
+
+p:RevisionEndpoint a sh:NodeShape ;
+    sh:targetSubjectsOf m:resourceRevision ;
+    sh:property [ sh:path m:resourceRevision ; sh:class k:ResourceVersion ] .
+
+p:ResourceEndpoint a sh:NodeShape ;
+    sh:targetSubjectsOf m:stableResource ;
+    sh:property [ sh:path m:stableResource ; sh:class k:SemanticResource ] .

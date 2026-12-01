@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "native",
+  "artifact": "karabakom-ontology",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/native.xml",
+  "sources": "catalog/native-sources.json",
+  "coordinates": {
+    "vocabulary-version": "0.1.0-SNAPSHOT"
+  },
+  "entries": {
+    "default": {
+      "ontologyIri": "https://karabakom.org/karabakom/ontology/native/",
+      "versionIri": "https://karabakom.org/karabakom/ontology/native/0.1.0-SNAPSHOT/"
+    }
+  },
+  "profiles": "shapes/validation-profiles.json",
+  "license": "Apache-2.0",
+  "displayName": "Karabakom Universal Metamodel"
+}

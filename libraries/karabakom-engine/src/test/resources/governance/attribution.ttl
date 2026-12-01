@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix ex: <urn:fixture:governance:> .
+@prefix g: <https://karabakom.org/karabakom/ontology/governance/> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix review: <urn:fixture:mapping:> .
+@prefix bank: <urn:fixture:capability:> .
+@prefix hist: <urn:fixture:data:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:archiveDuty a g:ResponsibilityAssignment ; g:aboutRevision hist:archive1 ;
+    g:actor ex:archive ; g:issuer ex:archive ; g:responsibilityRole ex:stewardRole ;
+    g:scope ex:closingLedger ; g:validFrom "2026-11-20T00:00:00Z"^^xsd:dateTimeStamp ;
+    g:evidence ex:closingExtract .
+
+ex:closingSource a g:AuthorityAssertion ; g:aboutRevision hist:archive1 ;
+    g:actor ex:archive ; g:issuer ex:committee ; g:authorityRole ex:source ;
+    g:scope ex:closingLedger ; g:purpose ex:closingReport ; g:policyRevision review:closingPolicy ;
+    g:validFrom "2026-11-20T00:00:00Z"^^xsd:dateTimeStamp ; g:evidence ex:closingExtract .
+
+ex:servicingSource a g:AuthorityAssertion ; g:aboutRevision hist:archive1 ;
+    g:actor ex:operations ; g:issuer ex:committee ; g:authorityRole ex:source ;
+    g:scope ex:closingLedger ; g:purpose ex:servicing ; g:policyRevision review:closingPolicy .
+
+ex:competingSource a g:AuthorityAssertion ; g:aboutRevision hist:archive1 ;
+    g:actor ex:lending ; g:issuer ex:dataOffice ; g:authorityRole ex:source ;
+    g:scope ex:closingLedger ; g:purpose ex:closingReport ; g:policyRevision ex:policy2 .
+
+ex:previousSource a g:AuthorityAssertion ; g:aboutRevision hist:archive1 ;
+    g:actor ex:archive ; g:issuer ex:committee ; g:authorityRole ex:source ;
+    g:scope ex:regionalLedger ; g:purpose ex:closingReport ; g:policyRevision review:closingPolicy ;
+    g:validUntil "2026-11-20T00:00:00Z"^^xsd:dateTimeStamp .
+
+# The evidence record identifies a retrievable synthetic execution description.
+ex:archiveDuty g:evidence ex:runRecord .
+ex:runRecord a g:EvidenceReference ; g:representation <classpath:/governance/run.ttl> ;
+    g:issuer ex:testProvider ; g:observedAt "2026-11-20T12:00:00Z"^^xsd:dateTimeStamp .

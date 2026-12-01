@@ -4,6 +4,8 @@ The foundational Java library opens one immutable, local Karabakom KnowledgeGrap
 
 ## Quickstart
 
+For administrator-managed startup, the [file-based installation guide](domain-setup.md) describes the setup library, configuration directory and verified bootstrap API.
+
 With the locally built engine, ontology and runtime dependencies on the classpath:
 
 ```java
@@ -12,14 +14,14 @@ import org.karabakom.engine.query.*;
 import org.karabakom.engine.reasoning.*;
 
 try (var engine = SemanticEngine.open()) {
-    var person = engine.concepts().findConcept(
-            "https://spec.edmcouncil.org/fibo/ontology/FND/AgentsAndPeople/People/Person").orElseThrow();
+    var resource = engine.concepts().findConcept(
+            "https://karabakom.org/karabakom/ontology/core/Resource").orElseThrow();
     try (var answer = engine.sparql().execute("ASK { ?s ?p ?o }")) {
         System.out.println(((AskQueryResult) answer).answer());
     }
     try (var session = engine.openSession(QueryScope.ontologyUnion(), ReasoningOptions.defaults())) {
         var classes = session.getSuperClasses(
-                org.apache.jena.graph.NodeFactory.createURI(person.iri()), EnumerationOptions.defaults());
+                org.apache.jena.graph.NodeFactory.createURI(resource.iri()), EnumerationOptions.defaults());
         var explanations = engine.explanations();
         System.out.println(explanations.render(explanations.explain(classes)).text());
     }
@@ -50,7 +52,7 @@ boolean isClosed()
 void close()
 ```
 
-`SemanticEngineConfiguration(String rootIri, String catalogResource, String sourcesResource)` accepts an absolute ontology identifier and two relative local classpath paths. Its `defaults()` selects the root `https://karabakom.org/karabakom/ontology/`, `catalog/catalog-v001.xml` and `catalog/sources.json`. The defining class loaders must perform trusted local lookups. Catalogs translate ontology identifiers to local documents. The sources inventory assigns family names and graph roles. Configuration resolution uses the same local file and local-JAR checks as the loaders.
+`SemanticEngineConfiguration(String rootIri, String catalogResource, String sourcesResource)` accepts an absolute ontology identifier and two relative local classpath paths. Its `defaults()` selects the root `https://karabakom.org/karabakom/ontology/native/`, `catalog/native.xml` and `catalog/native-sources.json`. The defining class loaders must perform trusted local lookups. Catalogs translate ontology identifiers to local documents. The sources inventory assigns family names and graph roles. Configuration resolution uses the same local file and local-JAR checks as the loaders.
 
 Per-operation policies use the existing query, explorer, reasoning, matching and validation records. The returned explanation component uses its standard limits. Consumers requiring different output limits can construct SemanticExplanationEngine with its existing Options and use the same detached results.
 

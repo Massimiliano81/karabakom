@@ -120,7 +120,7 @@ kgov:consumerCategory a owl:ObjectProperty ;
 
 kgov:purpose a owl:ObjectProperty ;
     rdfs:label "purpose"@en ;
-    rdfs:comment "Designated purpose of use covered by the condition."@en .
+    rdfs:comment "Information purpose covered by an authority assertion or required by a usage condition."@en .
 
 kgov:organization a owl:ObjectProperty ;
     rdfs:label "organization"@en ;

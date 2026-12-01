@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "banking",
+  "artifact": "karabakom-ontology-banking-alignments",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "coordinates": {
+    "edition": "0.1.0-SNAPSHOT"
+  },
+  "entries": {},
+  "prerequisites": [
+    "fibo",
+    "bian"
+  ],
+  "alignment": "mappings/alignment-manifest.json",
+  "license": "Apache-2.0",
+  "displayName": "Banking alignment collection"
+}

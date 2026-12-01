@@ -1,14 +1,8 @@
 # Karabakom
 
-**Semantic Core for Financial Ecosystems**
+Karabakom is an independent, domain-agnostic, Apache-2.0 semantic platform for describing the capabilities of applications, services and AI agents. Its Java engine loads locally packaged ontologies, queries selected graphs and validates versioned resource descriptions. The universal metamodel has seven modules. The default engine opens the native metamodel. Consumers can add FIBO, BIAN and banking alignments through separate Maven dependencies.
 
-Connecting financial data, applications and AI agents through semantics.
-
-Karabakom is an independent, open-source Java project designed to provide a common semantic foundation for financial systems. It brings together financial ontologies, banking industry models and knowledge graph technologies to enable applications and AI agents to discover and understand data, APIs and business capabilities across heterogeneous environments.
-
-> Agent-first, not agent-only.
-
-Karabakom is under active development. Its initial focus is **semantic discovery**, rather than service orchestration or execution.
+The [metamodel guide](docs/semantic-metamodel.md) explains how to describe and inspect a provider commitment. The [final acceptance record](docs/analysis/semantic-metamodel-final-acceptance.md) records the verified baseline for future Registry and Discovery development.
 
 ## Table of contents
 
@@ -55,36 +49,34 @@ Karabakom is not intended to become another core banking platform, API gateway o
 | Agent-first, not agent-only | Designed for runtime discovery by AI agents, while remaining accessible to conventional applications and developers. |
 | Standards-based | Builds on established financial and Semantic Web standards where applicable. |
 | Meaning before implementation | Describes what a capability means independently of its technical interface. |
-| Protocol independence | Aims to represent APIs and agent capabilities through a common semantic model, independently of their access protocol. |
+| Protocol independence | Represents REST, MCP and A2A bindings against the same offering and contract identities. |
 | Explainable discovery | Matches should expose their semantic rationale, provenance and relevant constraints. |
 | Non-invasive integration | Existing systems retain responsibility for business execution, authentication, authorization and data access. |
 | Open and extensible | Supports evolving ontologies, domain-specific mappings and additional providers without requiring a single proprietary financial model. |
 
 ## Architecture
 
-The following diagram illustrates the target architecture of the first semantic discovery milestone. It includes components that are still planned or under development.
+Applications can open the native engine directly or start a configured installation from an accepted composition lock. See the [installation guide](docs/domain-setup.md).
 
 ```mermaid
-flowchart TB
-    A[AI Agents] --> D[Semantic Discovery API]
-    B[Applications and Developers] --> D
-    subgraph K[Karabakom Semantic Core]
-        D --> M[Semantic Matching and Discovery]
-        M --> R[Semantic Capability Registry]
-        M --> G[Knowledge Graph]
-        R --> G
-        G --> F[FIBO - Financial Concepts]
-        G --> I[BIAN - Banking Capabilities]
-        G --> C[Karabakom Vocabulary and Mappings]
-    end
-    O[OpenAPI Contracts] -.-> R
-    P[Agent Capability Descriptors] -.-> R
-    A -. Direct invocation .-> S[Existing Financial Services]
-    B -. Direct invocation .-> S
-    S -. Capability metadata .-> R
+flowchart LR
+    N[Seven native ontology modules] --> S[Selected native schema]
+    A[Enterprise descriptions in test snapshots] --> G[Asserted graph]
+    S --> G
+    G --> Q[SPARQL inspection]
+    G --> V[SHACL validation]
+    P[Selected shape recipe] --> V
+    N --> R[Banking-inclusive aggregate root closure]
+    F[FIBO and BIAN roots] --> R
+    R --> E[Explicit historical banking snapshot]
+    Y[Administrator YAML] --> T[Setup library]
+    D[Local distribution metadata] --> T
+    T --> L[Accepted JSON lock]
+    L --> B[Verified configured startup]
+    B --> G
 ```
 
-Karabakom is designed to return capability metadata, technical contracts, required inputs, outputs, constraints and the rationale behind a match. The calling application or agent remains responsible for invoking the selected provider directly using the institution's existing security and integration mechanisms.
+The future Discovery service will use resource descriptions to evaluate a request. Callers remain responsible for provider invocation and access control.
 
 ### Semantic foundations
 
@@ -92,7 +84,7 @@ Karabakom is designed to return capability metadata, technical contracts, requir
 | --- | --- |
 | [FIBO](https://spec.edmcouncil.org/fibo/) — Financial Industry Business Ontology | Provides a vocabulary for financial entities, instruments, contracts, parties and related business concepts. |
 | [BIAN](https://bian.org/) — Banking Industry Architecture Network | Provides an industry reference model for banking service domains and business capabilities. Karabakom uses an OWL representation derived from BIAN artifacts. |
-| Karabakom vocabulary and semantic mappings | Intended to connect financial concepts, banking capabilities and provider-specific technical descriptions. |
+| Karabakom vocabulary and semantic mappings | Describes provider commitments, data, technical bindings, qualified mapping revisions and governance declarations. |
 | RDF, OWL and SPARQL | Provide the foundation for knowledge representation, graph exploration and querying. |
 | SHACL | Provides a standards-based foundation for validating graph structures and semantic metadata. |
 
@@ -102,6 +94,7 @@ FIBO and BIAN serve complementary purposes: FIBO helps describe **what financial
 
 ### Semantic foundation — implemented
 
+- Seven native ontology modules, twelve SHACL recipes, optional banking alignments and executable banking and manufacturing scenarios.
 - Ontology source configuration and catalog-based resolution.
 - Recursive ontology loading and import resolution.
 - Integration of FIBO and its supporting ontologies.
@@ -115,9 +108,7 @@ FIBO and BIAN serve complementary purposes: FIBO helps describe **what financial
 
 ### Semantic discovery — planned or under development
 
-- Protocol-independent representation of data, APIs and agent capabilities.
-- Semantic mappings between financial concepts, banking capabilities and provider-specific interfaces.
-- Capability registration and metadata validation.
+- Authenticated registration, durable enterprise ABox publication and operational governance.
 - OpenAPI contract ingestion and semantic annotation.
 - Explainable capability matching and discovery.
 - REST-based discovery interface.
@@ -145,7 +136,7 @@ Karabakom would use banking capability descriptions and financial concept mappin
 
 Different applications use names such as `outstandingPrincipal`, `remainingCapital` or `loanBalance` for related financial values.
 
-Validated semantic mappings can establish whether these fields refer to equivalent concepts or differ in meaning, scope or calculation. Similar names alone are not sufficient to establish equivalence.
+Inspect the declared mapping direction, observation grain, temporal basis, review and supporting evidence before relying on a correspondence. Similar names alone are not sufficient to establish equivalence.
 
 ### Enable runtime agent discovery
 
@@ -167,7 +158,7 @@ A newly registered provider should become discoverable without changing the agen
 
 ### Prerequisites
 
-- A JDK compatible with the project's Maven configuration.
+- Eclipse Adoptium Temurin JDK 27.
 - Apache Maven.
 - Git.
 
@@ -189,14 +180,20 @@ The core module locations are:
 
 ```text
 karabakom/
-├── libraries/
-│   └── karabakom-engine/       # Semantic engine
-├── ontology/
-│   └── karabakom-ontology/     # Ontologies, catalogs and semantic resources
-└── pom.xml                    # Parent Maven configuration
+  config/
+  libraries/karabakom-engine/
+  libraries/karabakom-setup/
+  ontology/
+    pom.xml
+    karabakom-ontology/
+    karabakom-ontology-fibo/
+    karabakom-ontology-bian/
+    karabakom-ontology-omg/
+    karabakom-ontology-banking-alignments/
+  pom.xml
 ```
 
-The repository is evolving; additional modules and documentation may be introduced as the semantic discovery layer is developed.
+See the [ontology selection and migration guide](ontology/karabakom-ontology/README.md) for catalog names, import dependencies and packaged consumer checks.
 
 ## Technology stack
 
@@ -219,8 +216,11 @@ The repository is evolving; additional modules and documentation may be introduc
 - [x] SPARQL query engine
 - [x] Concept explorer
 - [x] BIAN ontology integration
-- [ ] Karabakom semantic capability model
-- [ ] Financial concept and banking capability mappings
+- [x] Universal semantic metamodel and reference scenarios
+- [x] Optional release-managed banking alignment collection
+- [x] Physically separate and organize sector-specific ontology resources
+- [x] File-based Domain Setup
+- [ ] Banking Domain Pack organization
 - [ ] Capability registry and OpenAPI ingestion
 - [ ] Semantic matching and explainable discovery
 - [ ] Semantic discovery REST API
@@ -261,7 +261,3 @@ Karabakom builds upon the work of the Semantic Web and financial industry standa
 - The World Wide Web Consortium (W3C).
 
 Karabakom is an independent project. It is not an official implementation of, endorsed by, or affiliated with any of these organizations.
-
----
-
-**Karabakom — Connecting financial data, applications and AI agents through semantics.**

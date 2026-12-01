@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix p: <https://karabakom.org/karabakom/shapes/publication/0.1.0-SNAPSHOT/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix c: <https://karabakom.org/karabakom/ontology/capability/> .
+@prefix i: <https://karabakom.org/karabakom/ontology/interface/> .
+@prefix m: <https://karabakom.org/karabakom/ontology/mapping/> .
+
+p:CommittedContract a sh:NodeShape ;
+    sh:targetObjectsOf c:commitsToContractRevision ;
+    sh:property [ sh:path c:hasOperationKind ; sh:minCount 1 ] .
+
+p:Binding a sh:NodeShape ;
+    sh:targetSubjectsOf i:implementsContractRevision ;
+    sh:sparql [ sh:message "A mandatory contract slot lacks a declared representation on this binding."@en ;
+        sh:select """PREFIX i: <https://karabakom.org/karabakom/ontology/interface/>
+        PREFIX c: <https://karabakom.org/karabakom/ontology/capability/>
+        SELECT DISTINCT $this ?value WHERE {
+          $this i:implementsContractRevision/c:hasParameter ?value .
+          ?value c:minimumCardinality ?minimum .
+          FILTER (?minimum && NOT EXISTS { $this i:hasCorrespondence/i:contractSlot ?value })
+        }""" ] .
+
+p:Mapping a sh:NodeShape ;
+    sh:targetClass m:MappingRevision ;
+    sh:property [ sh:path m:context ; sh:minCount 1 ] .
