@@ -79,6 +79,6 @@ The engine introduces no persistent union, inferred dataset, session registry or
 
 ## Consumer boundaries
 
-A future registry can retain its own asset identities and lifecycle and request validation when relevant. A mapping consumer can store explicit mappings and evidence without treating a matcher observation as a new asserted triple. A discovery consumer can choose its authorized selection, candidate generation, policy and independent explanation. Each should retain build and shape identities, scope, original statuses and partial evidence. Authentication, authorization, persistence and admission remain application responsibilities.
+The registry retains its own asset identities and lifecycle and requests engine validation against its selected publication base. A mapping consumer can store explicit mappings and evidence without treating a matcher observation as a new asserted triple. A discovery consumer can choose its authorized selection, candidate generation, policy and independent explanation. Each should retain build and shape identities, scope, original statuses and partial evidence. Authentication, authorization, persistence and admission remain application responsibilities.
 
 The [public API guide](../semantic-engine.md) provides the quickstart and exact facade signatures. The [acceptance report](../analysis/semantic-engine-acceptance.md) records measurements, artifacts, evidence and remaining limitations.

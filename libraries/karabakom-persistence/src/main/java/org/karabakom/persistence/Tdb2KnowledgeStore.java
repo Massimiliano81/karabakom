@@ -24,7 +24,8 @@ import org.karabakom.setup.Installation;
  * writer, so neither the expected base nor the validated assertions can change before
  * publication. Readers copy a selected view while holding one backend read transaction.
  * The application directory marker doubles as the process ownership lock. */
-public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, RegistrationInbox {
+public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, RegistrationInbox, RegistryJournal {
+    private static final com.google.gson.Gson JSON = new com.google.gson.Gson();
     private static final String INTERNAL = "urn:karabakom:storage:";
     private static final String INBOX = INTERNAL + "registration-inbox";
     private static final String GRAPH = "urn:karabakom:enterprise:";
@@ -297,6 +298,309 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
         });
     }
 
+    private Resource workflow(UUID id) { return inbox().getResource(INBOX + ":workflow:" + id); }
+
+    private Optional<Decision> decision(UUID id) {
+        var row = workflow(id).getProperty(field("latest"));
+        if (row == null) return Optional.empty();
+        return Optional.of(JSON.fromJson(row.getResource().getRequiredProperty(field("decision"))
+                .getString(), Decision.class));
+    }
+
+    @Override public Optional<Decision> latest(UUID id) { return transaction(false, () -> decision(id)); }
+
+    @Override public List<UUID> list(Optional<UUID> after, java.util.function.Predicate<Pending> visible) {
+        return transaction(false, () -> {
+            var page = new TreeSet<UUID>();
+            var receipts = inbox().listResourcesWithProperty(field("received"));
+            long started = System.nanoTime();
+            try {
+                for (int scanned = 0; receipts.hasNext(); scanned++) {
+                    if (scanned >= 10000 || System.nanoTime() - started > 2_000_000_000L)
+                        throw new IllegalArgumentException("RATE_LIMITED");
+                    var receipt = receipts.next();
+                    UUID id = UUID.fromString(receipt.getURI().substring(INBOX.length() + 1));
+                    if (after.isPresent() && id.compareTo(after.get()) <= 0 ||
+                            page.size() == 16 && id.compareTo(page.last()) >= 0) continue;
+                    if (visible.test(readPending(id).orElseThrow())) {
+                        page.add(id);
+                        if (page.size() > 16) page.pollLast();
+                    }
+                }
+            } finally { receipts.close(); }
+            return List.copyOf(page);
+        });
+    }
+
+    @Override public Inspection inspect(UUID registration) {
+        return transaction(false, () -> {
+            var latest = decision(registration);
+            var approval = latest.filter(d -> "APPROVED".equals(d.state()));
+            if (latest.filter(d -> "PUBLISHED".equals(d.state())).isPresent())
+                approval = Optional.of(referencedDecision(latest.get()));
+            var validation = latest.filter(d -> "VALIDATED".equals(d.state()));
+            if (approval.isPresent()) validation = Optional.of(referencedDecision(approval.get()));
+            return new Inspection(head(), latest, validation, approval, recent(registration,8));
+        });
+    }
+
+    private Decision referencedDecision(Decision decision) {
+        var id = UUID.fromString(decision.evidence().split(" ",2)[0]);
+        return JSON.fromJson(value(event(id),"decision"), Decision.class);
+    }
+
+    private List<Decision> recent(UUID registration, int limit) {
+        var decisions = new ArrayList<Decision>();
+        var row = workflow(registration).getProperty(field("lastEvent"));
+        while (row != null && decisions.size() < limit) {
+            var event = row.getResource();
+            decisions.add(JSON.fromJson(value(event, "decision"), Decision.class));
+            row = event.getProperty(field("previous"));
+        }
+        return List.copyOf(decisions);
+    }
+
+    @Override public Decision withdraw(UUID registration, UUID base, String packetGraph, String offering, String actor, String policy,
+            String reason, Runnable authorize) {
+        return transaction(true, () -> {
+            requireBase(base);
+            var outcome = decision(registration).orElseThrow();
+            var snapshot = load(base);
+            if (!"PUBLISHED".equals(outcome.state()) || packetGraph == null || !snapshot.active().contains(packetGraph))
+                throw new IllegalStateException("PLAN_MISMATCH");
+            var active = new TreeSet<>(snapshot.active());
+            var packet = dataset.getNamedModel(packetGraph);
+            if (packet.size() > 512 || !packet.listSubjects().toSet().equals(Set.of(packet.getResource(offering))))
+                throw new IllegalArgumentException("WITHDRAWAL_REQUIRES_INDEPENDENT_PACKET");
+            active.remove(packetGraph);
+            long count = 0;
+            for (String graph : active) {
+                var contents = dataset.getNamedModel(graph);
+                count += contents.size();
+                if (count > ValidationOptions.defaults().maxDataTriples()) throw new IllegalArgumentException("EXCESSIVE_COMPLEXITY");
+                var statements = contents.listStatements();
+                try {
+                    while (statements.hasNext()) {
+                        var object = statements.next().getObject();
+                        if (object.isURIResource() && offering.equals(object.asResource().getURI()) ||
+                                object.isLiteral() && offering.equals(object.asLiteral().getLexicalForm()))
+                            throw new IllegalArgumentException("REQUIRED_CURRENT_DEPENDENCY");
+                    }
+                } finally { statements.close(); }
+            }
+            var empty = ModelFactory.createDefaultModel();
+            try { validateCandidate(empty, union(active, snapshot.references())); }
+            finally { empty.close(); }
+            var result = publish(base, active, snapshot.references());
+            var event = new Decision(UUID.randomUUID(), registration, "WITHDRAWN", base, result.id(), outcome.plan(),
+                    actor, policy, reason + " " + offering, Instant.now().toString());
+            link(event);
+            authorize.run();
+            return event;
+        });
+    }
+
+    private Decision append(UUID registration, String state, UUID base, UUID snapshot, String plan, String actor,
+            String policy, String evidence, Runnable authorize) {
+        var stored = new Decision(UUID.randomUUID(), registration, state, base, snapshot, plan, actor, policy,
+                evidence, Instant.now().toString());
+        var event = link(stored);
+        workflow(registration).removeAll(field("latest")).addProperty(field("latest"), event);
+        authorize.run();
+        return stored;
+    }
+
+    private Resource link(Decision decision) {
+        var workflow = workflow(decision.registration());
+        var event = event(decision.id());
+        var prior = workflow.getProperty(field("lastEvent"));
+        if (prior != null) event.addProperty(field("previous"), prior.getResource());
+        event.addProperty(field("decision"), JSON.toJson(decision));
+        workflow.removeAll(field("lastEvent")).addProperty(field("lastEvent"), event);
+        return event;
+    }
+
+    @Override public void recordDenial(UUID correlation, UUID target, String actor, String operation, String policy) {
+        transaction(true, () -> {
+            // A denied lookup never resolves the target and cannot create a workflow for that identifier.
+            var event = inbox().getResource(INBOX + ":denial:" + UUID.randomUUID());
+            event.addProperty(field("diagnostic"),"RESOURCE_DENIED").addProperty(field("actor"),actor)
+                    .addProperty(field("operation"),operation).addProperty(field("policy"),policy)
+                    .addProperty(field("correlation"),correlation.toString()).addProperty(field("time"),Instant.now().toString());
+            if (target != null) event.addProperty(field("requestedRegistration"),target.toString());
+            return event.getURI();
+        });
+    }
+
+    @Override public void recordFailure(UUID registration, UUID base, String actor, String policy,
+            String operation, String diagnostic) {
+        transaction(true, () -> {
+            readPending(registration).orElseThrow();
+            var plan = decision(registration).map(Decision::plan).orElse("");
+            return link(new Decision(UUID.randomUUID(), registration, operation + "_FAILED", base, null,
+                    plan, actor, policy, diagnostic, Instant.now().toString())).getURI();
+        });
+    }
+
+    private Optional<Decision> openWorkflow(UUID id, UUID base) {
+        requireBase(base);
+        readPending(id).orElseThrow();
+        var last = decision(id);
+        if (last.isPresent() && Set.of("PUBLISHED","REJECTED").contains(last.get().state()))
+            throw new IllegalStateException("TERMINAL_REGISTRATION");
+        return last;
+    }
+
+    // A provider cannot recycle a version label under a second revision IRI, even after withdrawal.
+    private void checkRevisionKeys(Model candidate) {
+        String core = "https://karabakom.org/karabakom/ontology/core/";
+        var of = candidate.getProperty(core + "isVersionOf");
+        var version = candidate.getProperty(core + "versionIdentifier");
+        var keys = new HashMap<List<String>,Resource>();
+        for (var link : candidate.listStatements(null, of, (RDFNode)null).toList()) {
+            var revision = link.getSubject();
+            var label = revision.getProperty(version);
+            if (label == null || !label.getObject().isLiteral() || !link.getObject().isURIResource())
+                throw new IllegalArgumentException("SEMANTIC_ADMISSION_FAILED");
+            var key = List.of(link.getResource().getURI(), label.getString());
+            if (keys.putIfAbsent(key, revision) != null) throw new IllegalArgumentException("IMMUTABLE_REVISION_CONFLICT");
+            var matches = dataset.asDatasetGraph().find(org.apache.jena.graph.Node.ANY, org.apache.jena.graph.Node.ANY,
+                    of.asNode(), link.getObject().asNode());
+            try {
+                for (int count = 0; matches.hasNext(); count++) {
+                    if (count >= 1024) throw new IllegalArgumentException("EXCESSIVE_COMPLEXITY");
+                    var quad = matches.next();
+                    if (quad.getSubject().equals(revision.asNode())) continue;
+                    if (dataset.asDatasetGraph().contains(quad.getGraph(),quad.getSubject(),version.asNode(),label.getObject().asNode()))
+                        throw new IllegalArgumentException("IMMUTABLE_REVISION_CONFLICT");
+                }
+            } finally { org.apache.jena.atlas.iterator.Iter.close(matches); }
+        }
+    }
+
+    private static String effectDigest(Map<String,Model> definitions) {
+        try {
+            var hash = java.security.MessageDigest.getInstance("SHA-256");
+            for (var entry : new TreeMap<>(definitions).entrySet()) {
+                descriptor(entry.getKey());
+                var lines = new TreeSet<String>();
+                var triples = entry.getValue().getGraph().find();
+                try {
+                    triples.forEachRemaining(t -> lines.add(org.apache.jena.riot.out.NodeFmtLib.strNT(t.getSubject())
+                            + " " + org.apache.jena.riot.out.NodeFmtLib.strNT(t.getPredicate()) + " "
+                            + org.apache.jena.riot.out.NodeFmtLib.strNT(t.getObject()) + " <" + entry.getKey() + "> .\n"));
+                } finally { triples.close(); }
+                lines.forEach(line -> hash.update(line.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            }
+            return HexFormat.of().formatHex(hash.digest());
+        } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
+    private Resource event(UUID id) { return inbox().getResource(INBOX + ":decision:" + id); }
+
+    /** Select additional historical definitions only for exact revision predicates. A legacy
+     * multi-subject packet cannot be selected automatically on behalf of one revision. */
+    private Set<String> requiredPins(Snapshot snapshot, Model candidate) {
+        var pins = new TreeSet<>(snapshot.references());
+        String ontology = "https://karabakom.org/karabakom/ontology/";
+        for (String predicate : List.of("core/supersedesVersion","capability/commitsToContractRevision",
+                "interface/implementsContractRevision","mapping/resourceRevision","mapping/ownerRevision")) {
+            for (var target : candidate.listObjectsOfProperty(candidate.getProperty(ontology + predicate)).toSet()) {
+                if (!target.isURIResource() || candidate.contains(target.asResource(),null,(RDFNode)null)) continue;
+                var matches = dataset.asDatasetGraph().find(org.apache.jena.graph.Node.ANY,target.asNode(),
+                        org.apache.jena.graph.Node.ANY,org.apache.jena.graph.Node.ANY);
+                try {
+                    while (matches.hasNext()) {
+                        String graph = matches.next().getGraph().getURI();
+                        if (!graph.startsWith(GRAPH)) continue;
+                        if (!snapshot.active().contains(graph) && !pins.contains(graph)) {
+                            var definition = dataset.getNamedModel(graph);
+                            if (definition.size() > 512 || definition.listSubjects().toSet().size() != 1)
+                                throw new IllegalArgumentException("AMBIGUOUS_HISTORICAL_PIN");
+                            pins.add(graph);
+                        }
+                        break;
+                    }
+                } finally { org.apache.jena.atlas.iterator.Iter.close(matches); }
+            }
+        }
+        return pins;
+    }
+
+    @Override public Decision validate(UUID id, UUID base, String plan, String actor, String policy, String description,
+            Model proposed, Map<String,Model> additions, Runnable authorize) {
+        return transaction(true, () -> {
+            var previous = openWorkflow(id, base);
+            var snapshot = load(base);
+            checkRevisionKeys(proposed);
+            var pins = requiredPins(snapshot, proposed);
+            var report = validateCandidate(proposed, union(snapshot.active(), pins));
+            previous.filter(decision -> decision.state().equals("APPROVED")).ifPresent(approval ->
+                    link(new Decision(UUID.randomUUID(),id,"APPROVAL_INVALIDATED",base,null,approval.plan(),actor,
+                            policy,"REVALIDATED " + approval.id(),Instant.now().toString())));
+            var validated = append(id, "VALIDATED", base, null, plan, actor, policy,
+                    description + " pins=" + pins + " " + report.outcome() + " " + report.shapeDigest() + " " + report.shapePaths(), authorize);
+            event(validated.id()).addProperty(field("effectDigest"),effectDigest(additions));
+            for (String pin : pins) event(validated.id()).addProperty(field("reference"),pin);
+            return validated;
+        });
+    }
+
+    private Decision requirePlan(UUID id, UUID base, String plan, String policy, String state) {
+        var prior = openWorkflow(id, base).orElseThrow(() -> new IllegalStateException("PLAN_REQUIRED"));
+        if (!prior.state().equals(state) || !prior.plan().equals(plan) || !prior.policy().equals(policy)
+                || !prior.base().equals(base)) throw new IllegalStateException("PLAN_MISMATCH");
+        return prior;
+    }
+
+    @Override public Decision approve(UUID id, UUID base, String plan, String actor, String policy, Runnable authorize) {
+        return transaction(true, () -> {
+            var validation = requirePlan(id, base, plan, policy, "VALIDATED");
+            var approval = append(id, "APPROVED", base, null, plan, actor, policy, validation.id().toString(), authorize);
+            event(approval.id()).addProperty(field("effectDigest"), value(event(validation.id()),"effectDigest"));
+            for (String pin : members(event(validation.id()),"reference"))
+                event(approval.id()).addProperty(field("reference"),pin);
+            return approval;
+        });
+    }
+
+    @Override public Decision reject(UUID id, UUID base, String actor, String policy, Runnable authorize) {
+        return transaction(true, () -> {
+            openWorkflow(id, base);
+            return append(id, "REJECTED", base, null, "", actor, policy, "OPERATOR_REJECTION", authorize);
+        });
+    }
+
+    @Override public Decision publishApproved(UUID id, UUID base, String plan, String actor, String policy,
+            Map<String,Model> definitions, Runnable authorize) {
+        var inputs = Map.copyOf(definitions);
+        return transaction(true, () -> {
+            var previous = decision(id);
+            if (previous.isPresent() && previous.get().state().equals("PUBLISHED")) {
+                authorize.run();
+                if (!plan.equals(previous.get().plan())) throw new IllegalStateException("PLAN_MISMATCH");
+                return previous.get();
+            }
+            var approval = requirePlan(id, base, plan, policy, "APPROVED");
+            var snapshot = load(base);
+            var active = new TreeSet<>(snapshot.active());
+            active.addAll(inputs.keySet());
+            var pins = members(event(approval.id()),"reference");
+            inputs.forEach(this::define);
+            var staged = new TreeMap<String,Model>();
+            inputs.keySet().forEach(name -> staged.put(name,dataset.getNamedModel(name)));
+            if (!value(event(approval.id()),"effectDigest").equals(effectDigest(staged)))
+                throw new IllegalStateException("PLAN_MISMATCH");
+            var empty = ModelFactory.createDefaultModel();
+            try { validateCandidate(empty, union(active, pins)); }
+            finally { empty.close(); }
+            var result = active.equals(snapshot.active()) && pins.equals(snapshot.references())
+                    ? snapshot : publish(base, active, pins);
+            return append(id, "PUBLISHED", base, result.id(), plan, actor, policy,
+                    approval.id() + (result.id().equals(base) ? " NO_OP" : " PUBLISHED"), authorize);
+        });
+    }
+
     private Model inbox() { return dataset.getNamedModel(INBOX); }
 
     private Resource key(String issuer, String provider, String key) {
@@ -333,10 +637,14 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
     }
 
     @Override public Set<String> existing(UUID base, Set<String> affected, Model assertions) {
+        return existingGraphs(base,affected,assertions).keySet();
+    }
+
+    @Override public Map<String,String> existingGraphs(UUID base, Set<String> affected, Model assertions) {
         return transaction(false, () -> {
             requireBase(base);
             var ids = List.copyOf(affected);
-            var existing = new HashSet<String>();
+            var existing = new HashMap<String,String>();
             for (int start = 0; start < ids.size(); start += 64) {
                 var chunk = ids.subList(start, Math.min(start + 64, ids.size()));
                 // Serialize RDF terms with Jena. Only the server supplies query syntax.
@@ -366,12 +674,12 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
                                 if (!proposed.isEmpty()) throw new IllegalArgumentException("IMMUTABLE_REVISION_CONFLICT");
                             } finally { committed.close(); }
                         }
-                        existing.add(iri);
+                        existing.put(iri,graph);
                         break;
                     }
                 } finally { org.apache.jena.atlas.iterator.Iter.close(iter); }
             }
-            return Set.copyOf(existing);
+            return Map.copyOf(existing);
         });
     }
 
@@ -395,6 +703,29 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
         return count;
     }
 
+    private ValidationResult validateCandidate(Model assertions, Set<String> names) {
+        var proposed = ModelFactory.createDefaultModel();
+        try {
+            proposed.add(assertions);
+            for (String name : names) {
+                var graph = dataset.getNamedModel(name);
+                if (proposed.size() + graph.size() > ValidationOptions.defaults().maxDataTriples())
+                    throw new IllegalArgumentException("EXCESSIVE_COMPLEXITY");
+                proposed.add(graph);
+            }
+            var descriptor = new GraphDescriptor("registration", "urn:karabakom:intake:validation",
+                    Optional.empty(), GraphRole.ASSERTIONS, Optional.empty());
+            ValidationResult report;
+            try (var engine = configuration.ontology().engine().withAssertions(Map.of(descriptor, proposed))) {
+                report = engine.validate(QueryScope.semanticUnion(), configuration.shapes(), ValidationOptions.defaults());
+                if (report.status() != ValidationResult.Status.COMPLETE || report.outcome() != ValidationResult.Outcome.CONFORMANT)
+                    throw new IllegalArgumentException("SEMANTIC_ADMISSION_FAILED");
+            }
+            EnterpriseReferences.verify(configuration.ontology().engine(), proposed);
+            return report;
+        } finally { proposed.close(); }
+    }
+
     @Override public Result admit(Packet packet, Model assertions, Runnable reauthorize) {
         return transaction(true, () -> {
             var slot = key(packet.issuer(), packet.provider(), packet.key());
@@ -411,25 +742,8 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
             requireBase(packet.base());
             if (!metadata().composition().equals(packet.composition())) throw new IllegalArgumentException("COMPOSITION_MISMATCH");
             var snapshot = load(packet.base());
-            var names = union(snapshot.active(), snapshot.references());
-            var proposed = ModelFactory.createDefaultModel();
-            try {
-                proposed.add(assertions);
-                for (String name : names) {
-                    var graph = dataset.getNamedModel(name);
-                    if (proposed.size() + graph.size() > ValidationOptions.defaults().maxDataTriples())
-                        throw new IllegalArgumentException("EXCESSIVE_COMPLEXITY");
-                    proposed.add(graph);
-                }
-                var descriptor = new GraphDescriptor("registration", "urn:karabakom:intake:validation",
-                        Optional.empty(), GraphRole.ASSERTIONS, Optional.empty());
-                try (var engine = configuration.ontology().engine().withAssertions(Map.of(descriptor, proposed))) {
-                    var report = engine.validate(QueryScope.semanticUnion(), configuration.shapes(), ValidationOptions.defaults());
-                    if (report.status() != ValidationResult.Status.COMPLETE || report.outcome() != ValidationResult.Outcome.CONFORMANT)
-                        throw new IllegalArgumentException("SEMANTIC_ADMISSION_FAILED");
-                }
-                EnterpriseReferences.verify(configuration.ontology().engine(), proposed);
-            } finally { proposed.close(); }
+            var names = union(snapshot.active(), requiredPins(snapshot,assertions));
+            validateCandidate(assertions, names);
             var accepted = new Pending(UUID.randomUUID(), Instant.now(), "ADMITTED", "CONFORMANT", "AUTHORIZED", packet);
             var r = inbox().getResource(INBOX + ":" + accepted.id());
             r.addProperty(field("status"), accepted.status()).addProperty(field("validation"), accepted.validation())

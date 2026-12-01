@@ -290,3 +290,26 @@ class NativeScenario {
               (installation / "db").rglob("*") if p.is_file()), flush=True)
         if options.retain_stores is not None:
             shutil.copytree(installation, options.retain_stores / mode)
+        registry_copy = directory / ("registry-" + mode)
+        shutil.copytree(installation, registry_copy)
+        registry_cp = [artifact(ROOT / "libraries/karabakom-registry"), artifact(registration), artifact(security), nimbus, *jars]
+        if mode == "banking":
+            # Extend only the registry rehearsal copy. Preserve the accepted nine original receipts.
+            extra = ["closing", "operational"]
+            yaml_file = registry_copy / "karabakom.yaml"
+            text = yaml_file.read_text().replace("  registration:", "".join(
+                "        " + client + ":" + grant.replace("native", client) for client in extra) + "  registration:")
+            yaml_file.write_text(text)
+            run(registry_cp, HERE / "RegistrationCheck.java", "--extend", registry_copy, *extra)
+            submitters.extend(extra)
+        run(registry_cp, HERE / "RegistryCheck.java", registry_copy, "publish", *submitters)
+        transfer = [java, "-Xmx3g", "-cp", os.pathsep.join(map(str, registry_cp)),
+                    ROOT / "tools/storage/org/karabakom/tools/StoreTransfer.java"]
+        db = registry_copy / "db"
+        archive = directory / (mode + "-registry.nq")
+        digest = subprocess.check_output([*transfer, "export", db, archive], text=True).strip()
+        db.rename(registry_copy / "cold-original")
+        subprocess.run([*transfer, "restore", db, archive, digest], check=True)
+        subprocess.run([*transfer, "verify", db, archive, digest], check=True)
+        run(registry_cp, HERE / "RegistryCheck.java", registry_copy, "reopen", *submitters)
+        assert (registry_copy / "karabakom.lock.json").read_bytes() == accepted

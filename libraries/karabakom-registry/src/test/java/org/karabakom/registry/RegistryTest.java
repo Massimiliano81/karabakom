@@ -1,0 +1,489 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.registry;
+
+import java.net.URI;
+import java.net.http.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.time.Instant;
+import com.nimbusds.jwt.*;
+import com.nimbusds.jose.*;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.*;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
+import org.karabakom.registration.*;
+import org.karabakom.persistence.*;
+import org.karabakom.security.ResourceServer.Operation;
+import org.karabakom.setup.Installation;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Drives the public registration and registry assembly with fresh credentials. A second
+ * equivalent intake exercises stale approval and no-op publication under separate decisions. */
+class RegistryTest {
+    @TempDir Path directory;
+    private static final String ROOT = "https://karabakom.org/karabakom/ontology/";
+    private static final String ASSET = "urn:fixture:native:asset", REV = ASSET+":v1";
+    private static final String GRAPH = "<urn:registration:assertions> .\n";
+    private static final String TYPE = "<http://www.w3.org/1999/02/22-rdf-syntax-ns#type>";
+    private static String quad(String s, String p, String o) { return "<"+s+"> "+p+" "+o+" "+GRAPH; }
+    private static final String BODY = quad(ASSET, TYPE, "<"+ROOT+"asset/Application>")
+            + quad(REV, TYPE, "<"+ROOT+"core/ResourceVersion>")
+            + quad(REV, "<"+ROOT+"core/isVersionOf>", "<"+ASSET+">")
+            + quad(REV, "<"+ROOT+"core/versionIdentifier>", "\"1\"");
+    private static final String YAML = """
+                karabakom:
+                  setup: {version: 1}
+                  persistence: {version: 1, type: tdb2, directory: db}
+                  security:
+                    version: 1
+                    authentication: {type: oauth2-jwt, issuer-uri: https://issuer.example, audience: test, principal-claim: client_id, jwks-file: keys.json}
+                    authorization:
+                      operators:
+                        reviewer: {permissions: ['registry:read','registry:approve','registry:validate','registry:publish','registry:reject'], resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']}
+                      providers:
+                        native: {principal: native, enabled: true, permissions: ['registration:submit','registration:read','registration:context:read'], allowed-resource-namespaces: ['urn:fixture:native:']}
+                        other: {principal: other, enabled: true, permissions: ['registration:read'], allowed-resource-namespaces: ['urn:fixture:other:']}
+                  registration:
+                    version: 1
+                    assignments: {'urn:fixture:native:asset': native, 'urn:fixture:native:asset:v1': native, 'urn:fixture:native:asset:v2': native, 'urn:fixture:other:asset': other, 'urn:fixture:nativeX:new': native}
+                """;
+    private String issue(RSAKey key, String client, String scope) throws Exception {
+        return issue(key, client, scope, "https://issuer.example","test",Instant.now());
+    }
+
+    private String issue(RSAKey key, String client, String scope, String issuer, String audience, Instant now) throws Exception {
+        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).type(new JOSEObjectType("at+jwt"))
+                .keyID(key.getKeyID()).build(), new JWTClaimsSet.Builder().issuer(issuer)
+                .audience(audience).subject(client).claim("client_id",client).claim("gty","client_credentials")
+                .claim("scope",scope).issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
+        jwt.sign(new RSASSASigner(key));
+        return jwt.serialize();
+    }
+
+
+    @Test void governedPublicationAndRecovery() throws Exception {
+        run(false,false);
+    }
+
+    @Test void explicitlyEnabledAutomaticApplication() throws Exception {
+        run(true,true);
+    }
+
+    @Test void explicitlyDisabledRuleRequiresManualApproval() throws Exception {
+        run(false,true);
+    }
+
+    private static byte[] description(String domain, String body) {
+        String prefixes = "@prefix ex: <urn:fixture:" + domain + ":> .\n"
+                + "@prefix k: <" + ROOT + "core/> . @prefix a: <" + ROOT + "asset/> . "
+                + "@prefix c: <" + ROOT + "capability/> . ";
+        var dataset = org.apache.jena.query.DatasetFactory.create();
+        try {
+            var model = dataset.getNamedModel("urn:registration:assertions");
+            org.apache.jena.riot.RDFParser.fromString(prefixes + body, org.apache.jena.riot.Lang.TTL).parse(model);
+            var bytes = new java.io.ByteArrayOutputStream();
+            org.apache.jena.riot.RDFDataMgr.write(bytes,dataset,org.apache.jena.riot.Lang.NQUADS);
+            return bytes.toByteArray();
+        } finally { dataset.close(); }
+    }
+
+    @Test void fourthProviderAndOfferingWithdrawalPreserveExactHistory() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        var providers = new StringBuilder();
+        var assignments = new StringBuilder();
+        var resources = new ArrayList<String>();
+        for (String domain : List.of("one","two","three","four")) {
+            String prefix = "urn:fixture:" + domain + ":";
+            providers.append("        " + domain + ": {principal: " + domain + ", enabled: true, permissions: ['registration:submit'], allowed-resource-namespaces: ['" + prefix + "']}\n");
+            for (String local : List.of("app","app1","role","cap","offer","offer1","offer2","offer3","contract","contract1","contract2","slot","slot2")) {
+                resources.add("'" + prefix + local + "'");
+                assignments.append("      '" + prefix + local + "': " + domain + "\n");
+            }
+        }
+        String permissions = "registry:read registry:validate registry:approve registry:publish registry:withdraw";
+        String yaml = YAML.substring(0,YAML.indexOf("      operators:")) + "      providers:\n" + providers
+                + "      operators:\n        reviewer: {permissions: ['" + permissions.replace(" ","','")
+                + "'], resources: [" + String.join(",",resources) + "]}\n  registration:\n    version: 1\n    assignments:\n" + assignments;
+        Files.writeString(directory.resolve("karabakom.yaml"),yaml);
+        var installation = new Installation(directory);
+        installation.apply();
+        String composition;
+        try (var store = Tdb2KnowledgeStore.create(installation)) { composition = store.current().metadata().composition(); }
+        var snapshots = new ArrayList<UUID>();
+        var correlation = UUID.randomUUID();
+        try (var service = RegistrationService.open(directory)) {
+            var registry = service.attach(SemanticRegistry::new);
+            var operator = service.authenticate(issue(key,"reviewer",permissions),correlation);
+            UUID fourth = null;
+            for (String domain : List.of("one","two","three","four","four")) {
+                boolean successor = snapshots.size() == 4;
+                String body = successor ? """
+                        ex:contract2 a k:ResourceVersion ; k:isVersionOf ex:contract ; k:versionIdentifier "2" ;
+                            k:supersedesVersion ex:contract1 ; c:hasOperationKind c:READ ; c:hasParameter ex:slot2 .
+                        ex:slot2 a c:ContractParameter ; <http://www.w3.org/2000/01/rdf-schema#label> "updated output" ; c:direction c:OUTPUT ; c:minimumCardinality 0 .
+                        ex:offer2 a k:ResourceVersion ; k:isVersionOf ex:offer ; k:versionIdentifier "2" ;
+                            k:supersedesVersion ex:offer1 ; c:providerDeclaration ex:role ; c:realizesCapability ex:cap ;
+                            c:commitsToContractRevision ex:contract2 .
+                        """ : """
+                        ex:app a a:Application . ex:role a a:ProviderRole .
+                        ex:app1 a k:ResourceVersion ; k:isVersionOf ex:app ; k:versionIdentifier "1" ; a:hasProviderRole ex:role .
+                        ex:cap a c:Capability . ex:contract a c:CapabilityContract . ex:offer a c:CapabilityOffering .
+                        ex:contract1 a k:ResourceVersion ; k:isVersionOf ex:contract ; k:versionIdentifier "1" ;
+                            c:hasOperationKind c:READ ; c:hasParameter ex:slot .
+                        ex:slot a c:ContractParameter ; <http://www.w3.org/2000/01/rdf-schema#label> "output" ; c:direction c:OUTPUT ; c:minimumCardinality 0 .
+                        ex:offer1 a k:ResourceVersion ; k:isVersionOf ex:offer ; k:versionIdentifier "1" ;
+                            c:providerDeclaration ex:role ; c:realizesCapability ex:cap ; c:commitsToContractRevision ex:contract1 .
+                        """;
+                var provider = service.authenticate(issue(key,domain,"registration:submit"),correlation);
+                var id = service.submit(provider,"1",composition,successor ? "next" : "first",description(domain,body),correlation)
+                        .receipt().registrationId();
+                var valid = (RegistryJournal.Decision)registry.execute(operator,Operation.VALIDATE,id,null,correlation);
+                registry.execute(operator,Operation.APPROVE,id,valid.plan(),correlation);
+                var outcome = (RegistryJournal.Decision)registry.execute(operator,Operation.PUBLISH,id,valid.plan(),correlation);
+                snapshots.add(outcome.snapshot());
+                if (snapshots.size() == 4) fourth = id;
+                if (successor) {
+                    UUID original = fourth;
+                    assertThrows(IllegalArgumentException.class, () -> registry.withdraw(operator,original,
+                            "urn:fixture:four:offer1","dependency test",correlation));
+                    assertThrows(SecurityException.class, () -> registry.withdraw(provider,id,
+                            "urn:fixture:four:offer2","unauthorized",correlation));
+                    registry.withdraw(operator,id,"urn:fixture:four:offer2","retired",correlation);
+                    var removed = (RegistryJournal.Decision)registry.withdraw(operator,original,"urn:fixture:four:offer1","retired",correlation);
+                    snapshots.add(removed.snapshot());
+                    String pinned = """
+                            ex:offer3 a k:ResourceVersion ; k:isVersionOf ex:offer ; k:versionIdentifier "3" ;
+                                k:supersedesVersion ex:offer1 ; c:providerDeclaration ex:role ; c:realizesCapability ex:cap ;
+                                c:commitsToContractRevision ex:contract1 .
+                            """;
+                    assertThrows(IllegalArgumentException.class, () -> service.submit(provider,"1",composition,"broken",
+                            description(domain,pinned.replace("supersedesVersion ex:offer1","supersedesVersion ex:missing")),correlation));
+                    var later = service.submit(provider,"1",composition,"historical",description(domain,pinned),correlation).receipt().registrationId();
+                    var plan = (RegistryJournal.Decision)registry.execute(operator,Operation.VALIDATE,later,null,correlation);
+                    registry.execute(operator,Operation.APPROVE,later,plan.plan(),correlation);
+                    registry.execute(operator,Operation.PUBLISH,later,plan.plan(),correlation);
+                }
+            }
+        }
+        var query = Files.readString(Path.of("../../libraries/karabakom-engine/src/test/resources/integration/provider-slots.rq"));
+        try (var store = Tdb2KnowledgeStore.open(installation)) {
+            assertEquals(1,store.current().references().size());
+            for (var entry : Map.of(snapshots.get(2),3,snapshots.get(3),4,snapshots.get(4),4,snapshots.get(5),3,store.current().id(),4).entrySet()) {
+                try (var view = store.view(entry.getKey(),false);
+                     var result = view.sparql().execute(query,org.karabakom.engine.query.QueryScope.semanticUnion(),
+                             org.karabakom.engine.query.QueryOptions.defaults())) {
+                    var rows = ((org.karabakom.engine.query.SelectQueryResult)result).rows();
+                    assertEquals(entry.getValue().longValue(),rows.stream().map(row -> row.get("asset")).distinct().count());
+                    var contracts = rows.stream().filter(row -> row.get("asset").getURI().equals("urn:fixture:four:app"))
+                            .map(row -> row.get("contract").getURI()).collect(java.util.stream.Collectors.toSet());
+                    var firstContract = "urn:fixture:four:contract1";
+                    if (entry.getKey().equals(snapshots.get(4)))
+                        assertEquals(Set.of(firstContract,"urn:fixture:four:contract2"),contracts);
+                    else if (entry.getValue() == 4) assertEquals(Set.of(firstContract),contracts);
+                    else assertTrue(contracts.isEmpty());
+                }
+            }
+        }
+    }
+
+    @Test void restartRechecksProviderAndPolicyBeforePublication() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        var yaml = directory.resolve("karabakom.yaml");
+        Files.writeString(yaml,YAML);
+        var installation = new Installation(directory);
+        installation.apply();
+        EnterpriseKnowledgeStore.Snapshot original;
+        try (var store = Tdb2KnowledgeStore.create(installation)) { original = store.current(); }
+        UUID id;
+        String plan;
+        UUID corr = UUID.randomUUID();
+        String grants = "registry:read registry:approve registry:publish registry:validate";
+        try (var service = RegistrationService.open(directory)) {
+            var provider = service.authenticate(issue(key,"native","registration:submit"),corr);
+            var caller = service.authenticate(issue(key,"reviewer",grants),corr);
+            var registry = service.attach(SemanticRegistry::new);
+            id = service.submit(provider,"1",original.metadata().composition(),"key",BODY.getBytes(StandardCharsets.UTF_8),corr)
+                    .receipt().registrationId();
+            plan = ((RegistryJournal.Decision)registry.execute(caller,Operation.VALIDATE,id,null,corr)).plan();
+            registry.execute(caller,Operation.APPROVE,id,plan,corr);
+        }
+        for (String config : List.of(YAML.replace("principal: native, enabled: true","principal: native, enabled: false"),
+                YAML.replace("principal: native,", "principal: remapped,"),
+                YAML.replace("'urn:fixture:native:asset:v1': native,", ""),
+                YAML.replace("'registry:reject'", "'registry:withdraw'"))) {
+            Files.writeString(yaml,config);
+            try (var service = RegistrationService.open(directory)) {
+                var caller = service.authenticate(issue(key,"reviewer",grants),corr);
+                var registry = service.attach(SemanticRegistry::new);
+                assertThrows(RuntimeException.class, () -> registry.execute(caller,Operation.PUBLISH,id,plan,corr));
+            }
+            try (var store = Tdb2KnowledgeStore.open(installation)) {
+                assertEquals(original.id(),store.current().id());
+                assertEquals("APPROVED",((RegistryJournal)store).latest(id).orElseThrow().state());
+            }
+        }
+    }
+
+    @Test void tlsManagementUsesSeparateGrantsAndProtectsExistence() throws Exception {
+        var password=directory.resolve("password");
+        Files.writeString(password,UUID.randomUUID().toString());
+        var serverKeys=directory.resolve("server.p12");
+        var keytool=Path.of(System.getProperty("java.home"),"bin","keytool").toString();
+        int generated=new ProcessBuilder(keytool,"-genkeypair","-alias","server","-keyalg","RSA","-keysize","2048",
+                "-storetype","PKCS12","-keystore",serverKeys.toString(),"-storepass:file",password.toString(),
+                "-dname","CN=localhost","-ext","SAN=dns:localhost","-validity","2").inheritIO().start().waitFor();
+        assertEquals(0,generated);
+        var keys=java.security.KeyStore.getInstance(serverKeys.toFile(),Files.readString(password).toCharArray());
+        var anchors=java.security.KeyStore.getInstance("PKCS12");
+        anchors.load(null,null);
+        anchors.setCertificateEntry("test-server",keys.getCertificate("server"));
+        var trust=javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
+        trust.init(anchors);
+        var tls=javax.net.ssl.SSLContext.getInstance("TLS");
+        tls.init(null,trust.getTrustManagers(),null);
+        var client = HttpClient.newBuilder().sslContext(tls).build();
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        Files.writeString(directory.resolve("karabakom.yaml"),YAML.replace("      operators:", "      operators:\n        restricted: {permissions: ['registry:read'], resources: ['" + ASSET + "']}"));
+        var installation = new Installation(directory);
+        installation.apply();
+        String composition;
+        try (var store = Tdb2KnowledgeStore.create(installation)) { composition = store.current().metadata().composition(); }
+        UUID id;
+        try (var admission = RegistrationService.open(directory)) {
+            var correlation = UUID.randomUUID();
+            var provider = admission.authenticate(issue(key,"native","registration:submit"),correlation);
+            id = admission.submit(provider,"1",composition,"test",BODY.getBytes(StandardCharsets.UTF_8),correlation).receipt().registrationId();
+        }
+        int port;
+        try (var socket = new java.net.ServerSocket(0,1,java.net.InetAddress.getLoopbackAddress())) { port = socket.getLocalPort(); }
+        var launch = new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java").toString(),
+                "-cp",System.getProperty("java.class.path"),SemanticRegistry.class.getName(),directory.toString(),""+port,"https");
+        launch.environment().put("KARABAKOM_TLS_BIND","127.0.0.1");
+        launch.environment().put("KARABAKOM_TLS_KEYSTORE",serverKeys.toString());
+        launch.environment().put("KARABAKOM_TLS_PASSWORD_FILE",password.toString());
+        var process = launch.inheritIO().start();
+        try {
+            var uri = URI.create("https://localhost:"+port+"/api/v1/registry/registrations");
+            HttpResponse<String> denied = null;
+            for (int attempt=0; attempt<300 && process.isAlive(); attempt++) {
+                try {
+                    denied = client.send(HttpRequest.newBuilder(uri).header("Authorization","Bearer invalid").build(),HttpResponse.BodyHandlers.ofString());
+                    break;
+                } catch (java.io.IOException starting) { Thread.sleep(100); }
+            }
+            assertNotNull(denied);
+            assertEquals(401,denied.statusCode());
+            var restricted = issue(key,"restricted","registry:read");
+            var list = client.send(HttpRequest.newBuilder(uri).header("Authorization","Bearer "+restricted).build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(200,list.statusCode());
+            assertEquals("[]",list.body());
+            var detail = URI.create(uri+"/"+id);
+            var missing = client.send(HttpRequest.newBuilder(detail).header("Authorization","Bearer "+restricted).build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(404,missing.statusCode());
+            assertFalse(missing.body().contains(ASSET));
+            var reader = issue(key,"reviewer","registry:read");
+            var visible = client.send(HttpRequest.newBuilder(detail).header("Authorization","Bearer "+reader).build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(200,visible.statusCode());
+            assertTrue(visible.body().contains(ASSET));
+            var forbidden = client.send(HttpRequest.newBuilder(URI.create(detail+"/publish")).header("Authorization","Bearer "+reader)
+                    .POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(403,forbidden.statusCode());
+            var manipulation = client.send(HttpRequest.newBuilder(URI.create(detail+"/state")).header("Authorization","Bearer "+reader)
+                    .POST(HttpRequest.BodyPublishers.ofString("PUBLISHED")).build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(404,manipulation.statusCode());
+        } finally {
+            process.destroy();
+            if (!process.waitFor(15,java.util.concurrent.TimeUnit.SECONDS)) { process.destroyForcibly(); process.waitFor(); }
+        }
+    }
+
+    @Test void equivalentDefinitionsInLegacyPacketProduceNoOp() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        Files.writeString(directory.resolve("karabakom.yaml"),YAML);
+        var installation = new Installation(directory);
+        installation.apply();
+        EnterpriseKnowledgeStore.Snapshot published;
+        var bytes = BODY.getBytes(StandardCharsets.UTF_8);
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            var packet = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+            try {
+                new SubmissionPolicy().parse(bytes,packet);
+                String legacy = "urn:karabakom:enterprise:assertions:legacy";
+                published = store.commit(store.current().id(),Map.of(legacy,packet),Set.of(legacy),Set.of()).snapshot();
+            } finally { packet.close(); }
+        }
+        try (var service = RegistrationService.open(directory)) {
+            var corr = UUID.randomUUID();
+            var provider = service.authenticate(issue(key,"native","registration:submit"),corr);
+            var caller = service.authenticate(issue(key,"reviewer","registry:validate registry:approve registry:publish"),corr);
+            var registry = service.attach(SemanticRegistry::new);
+            var id = service.submit(provider,"1",published.metadata().composition(),"legacy",bytes,corr).receipt().registrationId();
+            var valid = (RegistryJournal.Decision)registry.execute(caller,Operation.VALIDATE,id,null,corr);
+            registry.execute(caller,Operation.APPROVE,id,valid.plan(),corr);
+            var noop = (RegistryJournal.Decision)registry.execute(caller,Operation.PUBLISH,id,valid.plan(),corr);
+            assertEquals(published.id(),noop.snapshot());
+        }
+    }
+
+    @Test void corruptRetainedBytesCannotEnterAPlan() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        Files.writeString(directory.resolve("karabakom.yaml"),YAML);
+        var installation = new Installation(directory);
+        installation.apply();
+        UUID id;
+        var corr = UUID.randomUUID();
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            var head = store.current();
+            var model = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+            try {
+                byte[] original = BODY.getBytes(StandardCharsets.UTF_8);
+                new SubmissionPolicy().parse(original,model);
+                var packet = new RegistrationInbox.Packet("https://issuer.example","native","native","native","1",
+                        head.metadata().composition(),"key","fixture","0".repeat(64),Base64.getEncoder().encodeToString(original),
+                        corr,head.id());
+                id = ((RegistrationInbox)store).admit(packet,model,() -> {}).pending().id();
+            } finally { model.close(); }
+        }
+        try (var service = RegistrationService.open(directory)) {
+            var registry = service.attach(SemanticRegistry::new);
+            var caller = service.authenticate(issue(key,"reviewer","registry:validate"),corr);
+            var failure = assertThrows(IllegalArgumentException.class, () -> registry.execute(caller,Operation.VALIDATE,id,null,corr));
+            assertEquals("PAYLOAD_INTEGRITY",failure.getMessage());
+        }
+        try (var store = Tdb2KnowledgeStore.open(installation)) {
+            var inspected = ((RegistryJournal)store).inspect(id);
+            assertTrue(inspected.latest().isEmpty());
+            assertEquals("PAYLOAD_INTEGRITY",inspected.recent().getFirst().evidence());
+            assertTrue(store.current().active().isEmpty());
+        }
+    }
+
+    @Test void incompatibleConcurrentPublicationsPreserveOneDefinition() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        Files.writeString(directory.resolve("karabakom.yaml"),YAML);
+        var installation = new Installation(directory);
+        installation.apply();
+        String composition;
+        try (var store = Tdb2KnowledgeStore.create(installation)) { composition = store.current().metadata().composition(); }
+        var correlation = UUID.randomUUID();
+        try (var service = RegistrationService.open(directory)) {
+            var provider = service.authenticate(issue(key,"native","registration:submit"),correlation);
+            var caller = service.authenticate(issue(key,"reviewer","registry:approve registry:publish registry:validate"),correlation);
+            var registry = service.attach(SemanticRegistry::new);
+            var plans = new ArrayList<RegistryJournal.Decision>();
+            for (String label : List.of("first","second")) {
+                var bytes = (BODY + quad(ASSET,"<http://www.w3.org/2000/01/rdf-schema#label>","\"" + label + "\"")).getBytes(StandardCharsets.UTF_8);
+                var id = service.submit(provider,"1",composition,label,bytes,correlation).receipt().registrationId();
+                var plan = (RegistryJournal.Decision)registry.execute(caller,Operation.VALIDATE,id,null,correlation);
+                registry.execute(caller,Operation.APPROVE,id,plan.plan(),correlation);
+                plans.add(plan);
+            }
+            try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+                var futures = plans.stream().map(plan -> pool.submit(() -> {
+                    try {
+                        registry.execute(caller,Operation.PUBLISH,plan.registration(),plan.plan(),correlation);
+                        return true;
+                    } catch (IllegalArgumentException conflict) {
+                        assertEquals("IMMUTABLE_REVISION_CONFLICT",conflict.getMessage());
+                        return false;
+                    }
+                })).toList();
+                assertNotEquals(futures.getFirst().get(),futures.getLast().get());
+            }
+        }
+        try (var store = Tdb2KnowledgeStore.open(installation)) { assertEquals(2,store.snapshots().size()); }
+    }
+
+    private void run(boolean automatic, boolean configured) throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        var yaml = directory.resolve("karabakom.yaml");
+        String config = YAML.replace("resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']",
+                "resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1','urn:fixture:native:asset:v2']").replace("    assignments:", "    max-pending: " + (automatic ? 7 : 3) + "\n    assignments:");
+        Files.writeString(yaml,config);
+        var installation = new Installation(directory);
+        installation.apply();
+        String composition;
+        try (var store = Tdb2KnowledgeStore.create(installation)) { composition = store.current().metadata().composition(); }
+        if (configured) Files.writeString(yaml,config.replace("      operators:", "      automatic-application-v1: {enabled: " + automatic + ", provider: native, composition: '" +
+                composition + "', resources: ['" + ASSET + "','" + REV + "']}\n      operators:"));
+        var corr = UUID.randomUUID();
+        UUID first;
+        UUID second;
+        String reviewed;
+        var scope = "registry:read registry:approve registry:validate registry:publish registry:reject";
+        try (var service = RegistrationService.open(directory)) {
+            var provider = service.authenticate(issue(key,"native","registration:submit registration:read "+scope),corr);
+            var caller = service.authenticate(issue(key,"reviewer",scope),corr);
+            var registry = service.attach(SemanticRegistry::new);
+            first = service.submit(provider,"1",composition,"first",BODY.getBytes(StandardCharsets.UTF_8),corr).receipt().registrationId();
+            second = service.submit(provider,"1",composition,"second",BODY.getBytes(StandardCharsets.UTF_8),corr).receipt().registrationId();
+            assertThrows(SecurityException.class, () -> registry.execute(provider,Operation.APPROVE,first,"x",corr));
+            assertThrows(SecurityException.class, () -> registry.execute(provider,Operation.READ,null,null,corr));
+            assertEquals(Set.of(first,second),new HashSet<>((List<?>)registry.execute(caller,Operation.READ,null,null,corr)));
+            var rejected = service.submit(provider,"1",composition,"rejected",BODY.getBytes(StandardCharsets.UTF_8),corr).receipt().registrationId();
+            registry.execute(caller,Operation.REJECT,rejected,null,corr);
+            assertThrows(IllegalStateException.class, () -> registry.execute(caller,Operation.VALIDATE,rejected,null,corr));
+            var check = (RegistryJournal.Decision)registry.execute(caller,Operation.VALIDATE,first,null,corr);
+            var next = (RegistryJournal.Decision)registry.execute(caller,Operation.VALIDATE,second,null,corr);
+            reviewed = check.plan();
+            if (automatic) {
+                assertEquals("system:automatic-application-v1",check.actor());
+                var outsideScope = service.submit(provider,"1",composition,"outside-scope",
+                        BODY.replace(REV,ASSET+":v2").getBytes(StandardCharsets.UTF_8),corr).receipt().registrationId();
+                assertEquals("VALIDATED",((RegistryJournal.Decision)registry.execute(caller,Operation.VALIDATE,
+                        outsideScope,null,corr)).state());
+                var declaration = (BODY + quad(ASSET,TYPE,"<"+ROOT+"governance/GovernancePolicy>")).getBytes(StandardCharsets.UTF_8);
+                var privileged = service.submit(provider,"1",composition,"policy",declaration,corr).receipt().registrationId();
+                assertThrows(SecurityException.class, () -> registry.execute(caller,Operation.VALIDATE,privileged,null,corr));
+                var review = (BODY + quad(ASSET,TYPE,"<"+ROOT+"mapping/ReviewOutcome>")).getBytes(StandardCharsets.UTF_8);
+                var mapping = service.submit(provider,"1",composition,"mapping",review,corr).receipt().registrationId();
+                var prohibited = assertThrows(IllegalArgumentException.class, () -> registry.execute(caller,Operation.VALIDATE,mapping,null,corr));
+                assertEquals("PROHIBITED_ASSERTION",prohibited.getMessage());
+                var extra = (BODY + quad(ASSET,"<http://www.w3.org/2000/01/rdf-schema#label>","\"other\"")).getBytes(StandardCharsets.UTF_8);
+                var outside = service.submit(provider,"1",composition,"unclassified",extra,corr).receipt().registrationId();
+                var decision = (RegistryJournal.Decision)registry.execute(caller,Operation.VALIDATE,outside,null,corr);
+                assertEquals("VALIDATED",decision.state());
+                assertThrows(IllegalStateException.class, () -> registry.execute(caller,Operation.PUBLISH,outside,decision.plan(),corr));
+            }
+            else {
+                assertThrows(IllegalStateException.class, () -> registry.execute(caller,Operation.PUBLISH,first,reviewed,corr));
+                assertThrows(IllegalStateException.class, () -> registry.execute(caller,Operation.APPROVE,second,reviewed,corr));
+                registry.execute(caller,Operation.APPROVE,first,reviewed,corr);
+                registry.execute(caller,Operation.APPROVE,second,next.plan(),corr);
+            }
+            Object published;
+            try (var executor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+                var one = executor.submit(() -> registry.execute(caller,Operation.PUBLISH,first,reviewed,corr));
+                var two = executor.submit(() -> registry.execute(caller,Operation.PUBLISH,first,reviewed,corr));
+                published = one.get();
+                assertEquals(published,two.get());
+            }
+            assertEquals(published,registry.execute(caller,Operation.PUBLISH,first,reviewed,corr));
+            assertThrows(IllegalStateException.class, () -> registry.execute(caller,Operation.PUBLISH,second,next.plan(),corr));
+            var full = assertThrows(IllegalStateException.class, () -> service.submit(provider,"1",composition,
+                    "capacity",BODY.getBytes(StandardCharsets.UTF_8),corr));
+            assertEquals("INBOX_CAPACITY",full.getMessage());
+            assertEquals("PUBLISHED",service.status(provider,first,corr).orElseThrow().status());
+            assertEquals("ADMITTED",service.submit(provider,"1",composition,"first",BODY.getBytes(StandardCharsets.UTF_8),corr).receipt().status());
+        }
+        try (var service = RegistrationService.open(directory)) {
+            var caller = service.authenticate(issue(key,"reviewer",scope),corr);
+            var registry = service.attach(SemanticRegistry::new);
+            var last = (RegistryJournal.Decision)registry.execute(caller,Operation.PUBLISH,first,reviewed,corr);
+            var valid = (RegistryJournal.Decision)registry.execute(caller,Operation.VALIDATE,second,null,corr);
+            registry.execute(caller,Operation.APPROVE,second,valid.plan(),corr);
+            var noop = (RegistryJournal.Decision)registry.execute(caller,Operation.PUBLISH,second,valid.plan(),corr);
+            assertEquals(last.snapshot(),noop.snapshot());
+        }
+    }
+}

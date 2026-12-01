@@ -57,7 +57,7 @@ For every resource-specific authorize call the target must match a configured na
 
 The registration adapter calls the operation-level provider check before reading a submission. Context inspection requires the context grant. Receipt inspection also compares the stored issuer and owner. For submission, the adapter rejects blank nodes, derives affected identities from RDF subjects and predicate-specific object roles, then calls the resource-specific authorization method for each identity.
 
-The future Semantic Registry must recheck owners and independent publication authority against the actual commit base. SHACL success, a Governance declaration and an accepted receipt cannot approve publication. Runtime Registry needs a separate instance identity. Discovery needs visibility decisions independent of ontology selection. Studio human login and administrator roles need their own identity profile.
+The Semantic Registry checks exact assignments, current provider grants and independent operator jurisdiction at the reviewed publication base. SHACL success, a Governance declaration and an accepted receipt cannot approve publication. Runtime Registry needs a separate instance identity. Discovery needs visibility decisions independent of ontology selection. Studio human login and administrator roles need their own identity profile.
 
 ## Audit and transport
 
@@ -80,3 +80,5 @@ Other production adapters must require HTTPS, validate peer certificates, bound 
 Nimbus is Apache-2.0 licensed. Its optional cryptographic providers are unnecessary for RS256 on Temurin. Security's setup dependency excludes the engine and Gson. The existing packaged setup CLI still uses its full dependencies. The [architecture decision and threat model](adr/0019-provider-security.md) describes the trust assumptions.
 
 The [registration API](registration-api.md) binds each protected request to this verifier, its startup policy and the accepted installation.
+
+The [governed registry](semantic-registry.md) describes the HTTPS management launcher, operator grants, durable decisions and snapshot publication on this installation.

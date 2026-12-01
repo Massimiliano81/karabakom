@@ -69,3 +69,5 @@ Run `mvn -o -B clean verify` on Temurin 27, then `python tests/packaging/verify.
 
 
 The persistence harness also creates independent manufacturing and limited-insurance stores, then commits both sets of provider descriptions under a combined composition. The tests supplement the compact inspection fixtures with the interface and schema fields required by complete-native validation. [Enterprise persistence](enterprise-persistence.md)
+
+The registry verification consumer admits and publishes the synthetic native, loan, policy, claim, equipment and observation descriptions under the same workflow. The combined installation assigns the insurance and manufacturing packets to separate provider clients. Each run compares the union of published registry graphs with the admitted RDF and replays its outcomes after cold reload. [Registry workflow](semantic-registry.md)

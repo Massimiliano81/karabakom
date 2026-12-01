@@ -1,0 +1,111 @@
+openapi: 3.1.0
+info: {title: Karabakom Registry Management, version: '1'}
+servers:
+  - url: https://{host}:{port}
+    variables:
+      host: {default: localhost}
+      port: {default: '8443'}
+security: [{machineBearer: []}]
+paths:
+  /api/v1/registry/registrations:
+    get:
+      operationId: listRegistrations
+      description: Requires registry:read. Filters by the complete resource scope of each immutable submission.
+      parameters:
+        - {name: After-Registration, in: header, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Up to sixteen authorized registration identifiers.
+          content: {application/json: {schema: {type: array, maxItems: 16, items: {type: string, format: uuid}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/registrations/{id}:
+    get:
+      operationId: readRegistration
+      description: Requires registry:read over all affected resources. STALE marks historical evidence whose context has changed.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Scoped intake, submitted N-Quads, current workflow and recent decisions.
+          content: {application/json: {schema: {type: object}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/registrations/{id}/validate:
+    post:
+      operationId: validateRegistration
+      description: Requires registry:validate. A conformant plan can receive a separate system decision under the configured initial-application policy.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Durable registry decision.
+          content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/registrations/{id}/approve:
+    post:
+      operationId: approveRegistration
+      description: Requires registry:approve and the exact fingerprint of a current validated plan.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: Publication-Plan, in: header, required: true, schema: {type: string, pattern: "^[0-9a-f]{64}$"}}
+      responses:
+        '200':
+          description: Durable registry decision.
+          content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/registrations/{id}/reject:
+    post:
+      operationId: rejectRegistration
+      description: Requires registry:reject over the complete unpublished submission.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Durable registry decision.
+          content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/registrations/{id}/publish:
+    post:
+      operationId: publishRegistration
+      description: Requires registry:publish and an applicable approval, or the exact plan of an already committed outcome.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: Publication-Plan, in: header, required: true, schema: {type: string, pattern: "^[0-9a-f]{64}$"}}
+      responses:
+        '200':
+          description: Durable registry decision.
+          content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/registrations/{id}/withdraw:
+    post:
+      operationId: withdrawRegistration
+      description: Requires registry:withdraw over the registration scope and the exact member offering revision. Current dependencies can prevent withdrawal.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: Withdrawal-Reason, in: header, required: true, schema: {type: string, minLength: 1, maxLength: 160}}
+        - {name: Withdrawal-Offering, in: header, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Durable registry decision.
+          content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    machineBearer: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    Decision:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        registration: {type: string, format: uuid}
+        state: {type: string}
+        base: {type: string, format: uuid}
+        snapshot: {type: string, format: uuid}
+        plan: {type: string}
+        actor: {type: string}
+        policy: {type: string}
+        evidence: {type: string}
+        time: {type: string, format: date-time}
+  responses:
+    Error:
+      description: Authentication, jurisdiction, lifecycle, workload or validation diagnostic.
+      content: {application/json: {schema: {type: object, required: [code], properties: {code: {type: string}}}}}

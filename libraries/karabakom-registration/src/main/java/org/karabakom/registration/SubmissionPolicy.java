@@ -17,7 +17,7 @@ import org.karabakom.engine.ontology.OntologyResourceLoader;
  * modules. External input is an in-memory N-Quads stream with absolute names. Each
  * request owns its model. Effects include subjects and ownership-sensitive relationship endpoints.
  * Only explicit read-only references and designation predicates can omit an object grant. */
-final class SubmissionPolicy {
+public final class SubmissionPolicy {
     static final int MAX_BYTES = 131072, MAX_QUADS = 512;
     static final String MEDIA = "application/n-quads";
     static final String ROOT = "https://karabakom.org/karabakom/ontology/";
@@ -35,7 +35,8 @@ final class SubmissionPolicy {
     private final Set<String> classes = new HashSet<>(), relations = new HashSet<>(),
             properties = new HashSet<>(), individuals = new HashSet<>();
 
-    SubmissionPolicy() {
+    /** Load the closed instance vocabulary from packaged native modules. */
+    public SubmissionPolicy() {
         var loader = new OntologyResourceLoader();
         for (String module : List.of("core","asset","capability","data","governance","interface","mapping")) {
             var model = loader.load("ontologies/metamodel/karabakom-" + module + ".ttl");
@@ -51,7 +52,8 @@ final class SubmissionPolicy {
         }
     }
 
-    Set<String> parse(byte[] bytes, Model model) {
+    /** Parse a bounded payload into a fresh caller-owned model and return its complete ownership scope. */
+    public Set<String> parse(byte[] bytes, Model model) {
         if (bytes.length > MAX_BYTES) throw new IllegalArgumentException("BODY_TOO_LARGE");
         try {
             var utf8 = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();

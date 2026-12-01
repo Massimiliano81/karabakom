@@ -12,7 +12,21 @@ import static org.karabakom.setup.Intent.*;
  * reader so a malformed policy also fails installation inspection. These values
  * describe administrative intent and contain neither credentials nor authenticated
  * identities. Parsed collections are immutable and may be shared across requests. */
-public record ProviderPolicy(String issuer, String audience, int skewSeconds, Path jwks, Map<String, Grant> providers) {
+public record ProviderPolicy(String issuer, String audience, int skewSeconds, Path jwks, Map<String, Grant> providers,
+        Map<String, Operator> operators, Optional<Automatic> automatic) {
+    /** Version-one automatic policy permits only an initial application and its first revision. */
+    public record Automatic(boolean enabled, String provider, String composition, Set<String> resources) {
+        public Automatic { resources = Set.copyOf(resources); }
+    }
+    /** Grants to a machine reviewer for exact resources and operation names. */
+    public record Operator(Set<String> permissions, Set<String> resources) {
+        public Operator { permissions = Set.copyOf(permissions); resources = Set.copyOf(resources); }
+    }
+
+    /** Existing provider-only configurations use the manual, deny-by-default registry. */
+    public ProviderPolicy(String issuer, String audience, int skewSeconds, Path jwks, Map<String, Grant> providers) {
+        this(issuer, audience, skewSeconds, jwks, providers, Map.of(), Optional.empty());
+    }
     /** Explicit local grants indexed by the authenticated client within the installation issuer. */
     public record Grant(String provider, boolean enabled, Set<String> permissions, Set<String> namespaces) {
         /** Freeze administrator grants. */
@@ -20,7 +34,7 @@ public record ProviderPolicy(String issuer, String audience, int skewSeconds, Pa
     }
 
     /** Freeze the principal index. */
-    public ProviderPolicy { providers = Map.copyOf(providers); }
+    public ProviderPolicy { providers = Map.copyOf(providers); operators = Map.copyOf(operators); }
 
     /** Read a protected installation, rejecting absent security configuration. */
     public static ProviderPolicy require(Path yaml) throws IOException {
@@ -53,7 +67,7 @@ public record ProviderPolicy(String issuer, String audience, int skewSeconds, Pa
         if (!file.matches("[A-Za-z0-9_-]+[.]json")) throw new IllegalArgumentException("Expected local JWKS filename");
         String audience = field(auth,"audience");
         if (!audience.matches("[!-~]{1,256}")) throw new IllegalArgumentException("Invalid audience");
-        var acl = mapping(policy.get("authorization"), "authorization", "providers");
+        var acl = mapping(policy.get("authorization"), "authorization", "providers", "operators", "automatic-application-v1");
         Map<String, Grant> providers = new HashMap<>();
         Set<String> allocated = new HashSet<>();
         mapping(acl.get("providers"), "providers").forEach((id, config) -> {
@@ -73,7 +87,35 @@ public record ProviderPolicy(String issuer, String audience, int skewSeconds, Pa
             if (providers.put(principal, new Grant(id, bool(grant.get("enabled"), "enabled"), permissions, namespaces)) != null)
                 throw new IllegalArgumentException("Ambiguous principal mapping");
         });
-        return new ProviderPolicy(issuer, audience, Integer.parseInt(skew), yaml.toAbsolutePath().resolveSibling(file), providers);
+        Map<String,Operator> operators = new HashMap<>();
+        if (acl.containsKey("operators")) mapping(acl.get("operators"), "operators").forEach((client, config) -> {
+            if (!identifier(client) || providers.containsKey(client)) throw new IllegalArgumentException("Ambiguous operator");
+            var grant = mapping(config, "operator", "permissions", "resources");
+            var permissions = strings(grant, "permissions");
+            if (!Set.of("registry:read", "registry:validate", "registry:approve", "registry:publish",
+                    "registry:reject", "registry:withdraw", "registry:declaration").containsAll(permissions)) throw new IllegalArgumentException("Unknown registry permission");
+            var resources = exactResources(grant);
+            operators.put(client, new Operator(permissions, resources));
+        });
+        Optional<Automatic> automatic = Optional.empty();
+        if (acl.containsKey("automatic-application-v1")) {
+            var rule = mapping(acl.get("automatic-application-v1"), "automatic-application-v1",
+                    "enabled", "provider", "composition", "resources");
+            String provider = field(rule, "provider");
+            String composition = field(rule, "composition");
+            if (!identifier(provider) || !composition.matches("[a-f0-9]{64}"))
+                throw new IllegalArgumentException("Invalid automatic approval policy");
+            automatic = Optional.of(new Automatic(bool(rule.get("enabled"), "enabled"), provider, composition,
+                    exactResources(rule)));
+        }
+        return new ProviderPolicy(issuer, audience, Integer.parseInt(skew), yaml.toAbsolutePath().resolveSibling(file), providers, operators, automatic);
+    }
+
+    private static Set<String> exactResources(Map<String,Node> config) {
+        var resources = strings(config, "resources");
+        if (resources.isEmpty() || resources.stream().anyMatch(id -> !id.matches("urn:[A-Za-z0-9:_-]+") || id.length() > 512))
+            throw new IllegalArgumentException("Invalid registry resource scope");
+        return resources;
     }
 
     private static boolean identifier(String value) { return value.matches("[A-Za-z0-9_-]{1,128}"); }

@@ -27,10 +27,21 @@ public final class RegistrationHttp {
     private long window = System.nanoTime();
     private int requests;
 
-    private RegistrationHttp(RegistrationService service) { this.service = service; }
+    private final RegistrationService.Management management;
+    private RegistrationHttp(RegistrationService service, RegistrationService.Management management) {
+        this.service = service;
+        this.management = management;
+    }
 
     /** Start in a dedicated JVM. Supply the installation, port and explicit deployment mode. */
     public static void main(String[] args) throws IOException {
+        start(args, null);
+    }
+
+    /** Start the shared listener with optional management routes restricted to direct TLS. */
+    public static void start(String[] args, RegistrationService.ManagementFactory factory) throws IOException {
+        if (factory != null && (args.length != 3 || !"https".equals(args[2])))
+            throw new IllegalArgumentException("Registry management requires HTTPS");
         if (args.length != 3 || !Set.of("local-reference","trusted-loopback-proxy","https").contains(args[2]))
             throw new IllegalArgumentException("Expected installation directory, port and explicit transport mode");
         int port = Integer.parseInt(args[1]);
@@ -63,7 +74,7 @@ public final class RegistrationHttp {
                 server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port),16);
             }
             server.setExecutor(workers);
-            server.createContext("/", new RegistrationHttp(service)::handle);
+            server.createContext("/", new RegistrationHttp(service, factory == null ? null : service.attach(factory))::handle);
             server.start();
             var active = server;
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -137,7 +148,26 @@ public final class RegistrationHttp {
                 String method = exchange.getRequestMethod();
                 if (exchange.getRequestURI().getRawQuery() != null || path.contains("%"))
                     throw new IllegalArgumentException("MALFORMED_REQUEST");
-                if (path.equals(COLLECTION)) {
+                if (management != null && path.equals("/api/v1/registry/registrations")) {
+                    method(exchange, method, "GET");
+                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        var result = management.execute(principal, Operation.READ, null, header(exchange,"After-Registration"), correlation);
+                        reply(exchange, 200, result, correlation, "REGISTRY_LIST", null);
+                    } finally { admission.release(); }
+                } else if (management != null && path.matches("/api/v1/registry/registrations/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(/(validate|approve|reject|publish|withdraw))?")) {
+                    var parts = path.split("/");
+                    var operation = parts.length == 6 ? Operation.READ : Operation.valueOf(parts[6].toUpperCase(Locale.ROOT));
+                    method(exchange, method, operation == Operation.READ ? "GET" : "POST");
+                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        var id = UUID.fromString(parts[5]);
+                        var result = operation == Operation.WITHDRAW
+                                ? management.withdraw(principal, id, header(exchange,"Withdrawal-Offering"), header(exchange,"Withdrawal-Reason"), correlation)
+                                : management.execute(principal, operation, id, header(exchange,"Publication-Plan"), correlation);
+                        reply(exchange, 200, result, correlation, operation.name(), id);
+                    } finally { admission.release(); }
+                } else if (path.equals(COLLECTION)) {
                     method(exchange, method, "POST");
                     service.provider(principal, Operation.CREATE, correlation);
                     if (!SubmissionPolicy.MEDIA.equalsIgnoreCase(header(exchange, "Content-Type")) ||
@@ -166,7 +196,7 @@ public final class RegistrationHttp {
                     case "RESOURCE_DENIED","UNKNOWN_OWNERSHIP","INSUFFICIENT_PERMISSION" -> 403;
                     case "UNSUPPORTED_MEDIA_TYPE" -> 415;
                     case "BODY_TOO_LARGE","EXCESSIVE_COMPLEXITY" -> 413;
-                    case "COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT" -> 409;
+                    case "TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT" -> 409;
                     case "RATE_LIMITED" -> 429;
                     case "INBOX_CAPACITY" -> 507;
                     case "METHOD_NOT_ALLOWED" -> 405;

@@ -85,7 +85,7 @@ Back up the complete store directory. A Step 17 binary checks its exact graph in
 
 The store checks the expected head in its writer transaction. The index, immutable original bytes (Base64), security metadata, intake decision, reference snapshot, timestamp and UUID share one commit. A matching retry returns its original receipt after fresh authentication and submit authorization even when the head has advanced. An incompatible fingerprint returns 409. Concurrent submissions for one prospective identity under different keys can both remain pending. Intake grants neither ownership nor priority at publication.
 
-Security audit records and request outcomes share a server-generated correlation UUID. Logging uses the deployment's SLF4J sink. Receipts have TDB2 durability. The original payload and verified issuer, subject and client are restricted to trusted in-process consumers. `RegistrationInbox.pending(UUID)` supplies the stored packet for a future registry. The registry must recheck provider policy, current assignments, conflicts, revision definitions, governance and SHACL against its real publication base and link its outcome transactionally to the published snapshot. This version exposes no public transitions out of ADMITTED.
+Security audit records and request outcomes share a server-generated correlation UUID. Logging uses the deployment's SLF4J sink. Receipts have TDB2 durability. Authorized provider retries return the original ADMITTED receipt. A receipt status read projects ADMITTED, VALIDATED, APPROVED, STALE, REJECTED or PUBLISHED. The scoped registry management detail includes the submitted description for review. The verified submitter identity remains private to the trusted process. [Registry management](semantic-registry.md)
 
 ## Transport and diagnostics
 
@@ -105,3 +105,5 @@ The JDK listener limits connections to 32, headers to 32 and header bytes to 122
 | 507 | INBOX_CAPACITY |
 
 The packaged consumer builds the native and sector descriptions from accepted synthetic fixtures. Banking cites the packaged principal, scheme and functional-context references. Insurance retains upstream and local designations. Manufacturing retains temporal semantics and REST, MCP and A2A bindings. The combined installation submits two separately authorized descriptions. [Packaged consumer](../tests/packaging/RegistrationCheck.java) · [Banking description](../tests/packaging/banking-registration.ttl)
+
+The [governed registry](semantic-registry.md) describes the HTTPS management launcher, operator grants, durable decisions and snapshot publication on this installation.

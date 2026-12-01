@@ -49,7 +49,9 @@ public final class ResourceServer {
     /** Operations selected by trusted service code after inspecting the write or read target. */
     public enum Operation {
         CREATE("registration:submit"), MODIFY("registration:submit"), REVISE("registration:submit"),
-        READ_RECEIPT("registration:read"), READ_CONTEXT("registration:context:read");
+        READ_RECEIPT("registration:read"), READ_CONTEXT("registration:context:read"),
+        READ("registry:read"), VALIDATE("registry:validate"), APPROVE("registry:approve"),
+        PUBLISH("registry:publish"), REJECT("registry:reject"), WITHDRAW("registry:withdraw"), DECLARATION("registry:declaration");
         private final String permission;
         Operation(String permission) { this.permission = permission; }
     }
@@ -178,8 +180,69 @@ public final class ResourceServer {
         return decision(principal, operation, correlation, permission(principal, operation), null);
     }
 
+    /** Confirm that this instance authenticated a still-live principal, independently of local grants. */
+    public boolean authenticatedContext(Principal principal) {
+        return principal != null && principal.verifier() == this && clock.instant().isBefore(principal.expires);
+    }
+
+    /** Check the current verifier, token lifetime, signed scope and exact administrative jurisdiction. */
+    public void govern(Principal caller, Operation operation, Set<String> resources, UUID correlation) {
+        boolean valid = authenticatedContext(caller);
+        var grant = valid ? policy.operators().get(caller.client) : null;
+        boolean allowed = grant != null && operation.permission.startsWith("registry:")
+                && caller.scopes.contains(operation.permission) && grant.permissions().contains(operation.permission)
+                && grant.resources().containsAll(resources);
+        audit(correlation, allowed ? "AUTHORIZED" : "RESOURCE_DENIED", valid ? caller : null, null, operation);
+        if (!allowed) throw new SecurityException("RESOURCE_DENIED");
+    }
+
+    /** Stable representation of active local grants for conservative approval invalidation. */
+    public String registryPolicyIdentity(Map<String,String> owners) {
+        var facts = new ArrayList<List<String>>();
+        facts.add(List.of("issuer", policy.issuer(), policy.audience()));
+        new TreeMap<>(policy.providers()).forEach((client, grant) -> {
+            facts.add(List.of("provider", client, grant.provider(), Boolean.toString(grant.enabled())));
+            facts.add(List.copyOf(new TreeSet<>(grant.permissions())));
+            facts.add(List.copyOf(new TreeSet<>(grant.namespaces())));
+        });
+        new TreeMap<>(policy.operators()).forEach((client, grant) -> {
+            facts.add(List.of("operator", client));
+            facts.add(List.copyOf(new TreeSet<>(grant.permissions())));
+            facts.add(List.copyOf(new TreeSet<>(grant.resources())));
+        });
+        policy.automatic().ifPresent(rule -> {
+            facts.add(List.of("automatic-application-v1", Boolean.toString(rule.enabled()), rule.provider(), rule.composition()));
+            facts.add(List.copyOf(new TreeSet<>(rule.resources())));
+        });
+        new TreeMap<>(owners).forEach((resource, provider) -> facts.add(List.of("owner", resource, provider)));
+        var canonical = new StringBuilder("manual-additions-v1:");
+        for (var fact : facts) {
+            canonical.append(fact.size()).append(':');
+            for (String value : fact) canonical.append(value.length()).append(':').append(value);
+        }
+        try {
+            return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(canonical.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
+    /** Check administrative scope for the fixed, conformant initial-application approval rule. */
+    public boolean permitsAutomaticApplication(String provider, String composition, Set<String> affected) {
+        return policy.automatic().filter(rule -> rule.enabled() && rule.provider().equals(provider)
+                && rule.composition().equals(composition) && rule.resources().containsAll(affected)).isPresent();
+    }
+
+    /** Recheck a historical intake client against the active startup policy without reviving its token. */
+    public void requireSubmitter(String issuer, String client, String provider, Set<String> affected) {
+        var grant = policy.providers().get(client);
+        if (!policy.issuer().equals(issuer) || grant == null || !grant.enabled() || !grant.provider().equals(provider)
+                || !grant.permissions().contains("registration:submit") || affected.stream().anyMatch(
+                    id -> grant.namespaces().stream().noneMatch(id::startsWith)))
+            throw new SecurityException("RESOURCE_DENIED");
+    }
+
     private String permission(Principal principal, Operation operation) {
-        if (principal == null || principal.verifier() != this || !clock.instant().isBefore(principal.expires)) {
+        if (!authenticatedContext(principal)) {
             return "INVALID_CONTEXT";
         }
         var grant = policy.providers().get(principal.client);

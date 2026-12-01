@@ -35,6 +35,36 @@ class StoreTest {
         return m;
     }
 
+    @Test void registryRollbackPreservesApprovalAndHead() throws Exception {
+        var installation = install();
+        UUID id;
+        UUID base;
+        var definition = ModelFactory.createDefaultModel();
+        definition.createResource("urn:test:item").addProperty(RDFS.label,"synthetic");
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            var snapshot = store.current();
+            base = snapshot.id();
+            var inbox = (RegistrationInbox)store;
+            var journal = (RegistryJournal)store;
+            var packet = new RegistrationInbox.Packet("issuer","client","subject","provider","1",
+                    snapshot.metadata().composition(),"key","fingerprint","digest","",UUID.randomUUID(),base);
+            id = inbox.admit(packet,definition,() -> {}).pending().id();
+            journal.validate(id,base,"plan","reviewer","policy","fixture",definition,Map.of(GRAPH,definition),() -> {});
+            var approval = journal.approve(id,base,"plan","reviewer","policy",() -> {});
+            assertThrows(IllegalStateException.class, () -> journal.publishApproved(id,base,"plan","publisher","policy",
+                    Map.of(GRAPH+"-changed",definition),() -> {}));
+            assertThrows(SecurityException.class, () -> journal.publishApproved(id,base,"plan","publisher","policy",
+                    Map.of(GRAPH,definition),() -> { throw new SecurityException("expired after staging"); }));
+            assertEquals(approval,journal.latest(id).orElseThrow());
+            assertEquals(2,journal.inspect(id).recent().size());
+            assertEquals(base,store.current().id());
+        } finally { definition.close(); }
+        try (var store = Tdb2KnowledgeStore.open(installation)) {
+            assertEquals(base,store.current().id());
+            assertEquals("APPROVED",((RegistryJournal)store).latest(id).orElseThrow().state());
+        }
+    }
+
     @Test void immutableDefinitionsAndRollbackSurviveReopen() throws Exception {
         var installation = install();
         EnterpriseKnowledgeStore.Snapshot accepted;

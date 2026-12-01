@@ -25,6 +25,7 @@ public final class RegistrationService implements AutoCloseable {
     private final RegistrationInbox inbox;
     private final Map<String,String> owners;
     private final SubmissionPolicy policy;
+    private final String registryPolicy;
     private final JsonObject context;
 
     /** Safe receipt projection. Raw bytes and principal metadata remain internal. */
@@ -67,8 +68,35 @@ public final class RegistrationService implements AutoCloseable {
         this.store = store;
         this.inbox = (RegistrationInbox)store;
         this.owners = owners;
+        this.registryPolicy = publicationPolicyIdentity(security, owners);
         this.policy = policy;
         this.context = context;
+    }
+
+    /** Bind administrative grants to the pinned validator implementation and its processing limits.
+     * Each plan separately binds the installation lock, including the selected profile resources. */
+    public static String publicationPolicyIdentity(ResourceServer verifier, Map<String,String> owners) {
+        String context = String.join("\n", verifier.registryPolicyIdentity(owners), org.apache.jena.Jena.VERSION,
+                org.karabakom.engine.validation.ValidationOptions.defaults().toString());
+        return sha256(context.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Trusted assembly hook. The registration process retains sole ownership of the store. */
+    public Management attach(ManagementFactory factory) {
+        return factory.create(security, store, owners);
+    }
+
+    /** Construct a management adapter over the same verified installation and startup grants. */
+    public interface ManagementFactory {
+        Management create(ResourceServer verifier, EnterpriseKnowledgeStore store, Map<String,String> owners);
+    }
+
+    /** Dispatch a bounded management request after transport authentication. */
+    public interface Management {
+        /** Handle a targeted resource withdrawal with its explicit rationale. */
+        Object withdraw(ResourceServer.Principal principal, UUID registration, String offering, String reason, UUID correlation);
+        /** Dispatch registration inspection and plan-bound actions. */
+        Object execute(ResourceServer.Principal principal, Operation operation, UUID registration, String plan, UUID correlation);
     }
 
     /** Authenticate one bearer credential without retaining it. */
@@ -91,7 +119,11 @@ public final class RegistrationService implements AutoCloseable {
     public Optional<Receipt> status(ResourceServer.Principal principal, UUID id, UUID correlation) {
         String provider = provider(principal, Operation.READ_RECEIPT, correlation);
         return inbox.pending(id).filter(p -> p.packet().provider().equals(provider) &&
-                p.packet().issuer().equals(principal.issuer())).map(RegistrationService::receipt);
+                p.packet().issuer().equals(principal.issuer())).map(p -> {
+            var original = receipt(p);
+            String state = ((RegistryJournal)store).inspect(id).state(registryPolicy);
+            return new Receipt(id,state,provider,original.composition(),original.digest(),original.received(),original.location());
+        });
     }
 
     /** Admit a complete immutable description against one inspected base snapshot. */

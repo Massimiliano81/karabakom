@@ -102,3 +102,5 @@ For a Jena 5.5 to 6.3 upgrade use the [offline reload and recovery procedure](pl
 The packaged acceptance runner records startup, writes, reads, RDF sizes and logical file lengths in temporary directories on the executing host. Logical file lengths can include sparse or preallocated space. They do not measure occupied filesystem blocks.
 
 The [registration inbox](registration-api.md) shares the TDB2 owner and write transactions. Pending packet storage sits outside snapshot graph membership.
+
+The [governed registry](semantic-registry.md) describes the HTTPS management launcher, operator grants, durable decisions and snapshot publication on this installation.

@@ -27,7 +27,7 @@ class RegistrationCheck {
         var integration = Path.of("libraries/karabakom-engine/src/test/resources/integration");
         var packets = Path.of("tests/packaging");
         var files = new ArrayList<Path>();
-        if (domain.equals("banking")) files.add(packets.resolve("banking-registration.ttl"));
+        if (Set.of("banking","closing","operational").contains(domain)) files.add(packets.resolve("banking-registration.ttl"));
         else {
             if (!domain.equals("insurance")) files.add(integration.resolve("machine-temperature.ttl"));
             if (Set.of("manufacturing","insurance").contains(domain)) {
@@ -38,6 +38,15 @@ class RegistrationCheck {
         var dataset = DatasetFactory.create();
         try {
             for (var file : files) RDFDataMgr.read(model,file.toUri().toString());
+            if (Set.of("closing","operational").contains(domain)) {
+                boolean historical = domain.equals("closing");
+                String root = "https://karabakom.org/karabakom/ontology/";
+                var protocol = model.getProperty(root + "interface/protocol");
+                model.getResource("urn:fixture:banking:read").removeAll(protocol)
+                        .addProperty(protocol,model.getResource(root + "interface/" + (historical ? "MCP" : "A2A")));
+                model.getResource("urn:fixture:banking:value").addProperty(model.getProperty(root + "capability/temporalBasis"),
+                        model.getResource("urn:fixture:banking:" + (historical ? "historicalClosing" : "operational")));
+            }
             dataset.addNamedModel("urn:registration:assertions",model);
             var output = new ByteArrayOutputStream();
             RDFDataMgr.write(output,dataset,Lang.NQUADS);
@@ -62,13 +71,14 @@ class RegistrationCheck {
             System.exit(0);
         }
         boolean replay = args[0].equals("--replay");
-        if (replay) args = Arrays.copyOfRange(args,1,args.length);
+        boolean extend = args[0].equals("--extend");
+        if (replay || extend) args = Arrays.copyOfRange(args,1,args.length);
         Path directory = Path.of(args[0]);
         var installation = new Installation(directory);
         var config = directory.resolve("karabakom.yaml");
         var domains = List.of(Arrays.copyOfRange(args,1,args.length));
         var bodies = new LinkedHashMap<String,String>();
-        var owners = new StringBuilder("  registration:\n    version: 1\n    assignments:\n");
+        var owners = new StringBuilder(extend ? "" : "  registration:\n    version: 1\n    assignments:\n");
         for (String domain : domains) {
             if (replay) continue;
             var ids = new TreeSet<String>();

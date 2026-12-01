@@ -27,7 +27,7 @@ flowchart LR
 
 GovernancePolicy specializes Core SemanticResource. An edition is an ordinary Core ResourceVersion with an exact owner, version identifier, optional lifecycle and Core effective interval. A policyRevision pin must identify an edition of a GovernancePolicy. Reusing a policy IRI in a new statement never advances an older pin. Stable subjects and exact editions have separate predicates. Each scoped declaration uses exactly one of them.
 
-The seven subclasses of GovernanceDeclaration describe individually identified statements. Evidence records and withdrawals likewise have their own IRIs. These records have no implicit successor. Issue a fresh identifier for a changed responsibility, scope, subject, decision context or evidence description. Keep the old declaration and interval available. Only policy histories require a Core revision series in this model. A future Registry must preserve old graph snapshots and representation identifiers.
+The seven subclasses of GovernanceDeclaration describe individually identified statements. Evidence records and withdrawals likewise have their own IRIs. These records have no implicit successor. Issue a fresh identifier for a changed responsibility, scope, subject, decision context or evidence description. Keep the old declaration and interval available. Only policy histories require a Core revision series in this model. The registry retains old graph snapshots and immutable revision definitions.
 
 ## Vocabulary
 
@@ -235,4 +235,4 @@ Catalog aliases resolve to the bundled module and its ONTOLOGY named graph. Shap
 
 PROV-O activities and agents and OMG Commons classification and designation concepts are possible references for later alignment review. This increment needs narrower resource-edition and report-capture semantics. It adds no vendor classes, imports or equivalence axioms. Local role, scheme, purpose, audience and security designations belong to the publisher.
 
-A future Registry can store the immutable graph and evidence captures. A future Discovery consumer can present missing policy, disputed ownership, historical observations and unknown validity as separate facts. Evidence authentication, delegated authorization, freshness computation, conflict selection, admission and policy evaluation require separately qualified systems.
+Registry decisions link the exact plan, base, shape evidence and resulting snapshot. Independent validation captures retain their own evidence requirements. A future Discovery consumer can present missing policy, disputed ownership, historical observations and unknown validity as separate facts. Evidence authentication, delegated authorization, freshness computation, conflict selection, admission and policy evaluation require separately qualified systems.

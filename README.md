@@ -109,9 +109,10 @@ FIBO and BIAN serve complementary purposes: FIBO helps describe **what financial
 - Explicit scoped OWL Micro reasoning, directional semantic matching, local SHACL validation and detached explanations.
 - A closeable Java entry point for the packaged foundational library. [Semantic Engine quickstart](docs/semantic-engine.md)
 
+Authenticated providers can submit semantic descriptions for scoped operator review and transactional publication. [Governed Semantic Registry](docs/semantic-registry.md)
+
 ### Semantic discovery — planned or under development
 
-- Authenticated registration and operational governance.
 - OpenAPI contract ingestion and semantic annotation.
 - Explainable capability matching and discovery.
 - REST-based discovery interface.
@@ -189,6 +190,7 @@ karabakom/
   libraries/karabakom-persistence/
   libraries/karabakom-security/
   libraries/karabakom-registration/
+  libraries/karabakom-registry/
   ontology/
     pom.xml
     karabakom-ontology/
@@ -238,7 +240,8 @@ The [multi-domain pack inventory](docs/multi-domain-packs.md) records the indust
 - [x] [Step 18.1 — Multi-Domain Security Foundation](docs/provider-security.md)
 - [x] [Step 18.2 — Secure Semantic Registration API](docs/registration-api.md) (accepted local intake)
 - [x] [Step 18.3 — Security remediation and platform hardening](docs/analysis/platform-hardening-verification.md)
-- [ ] Step 19 — Semantic Registry
+- [x] [Step 19 — Governed Semantic Registry](docs/semantic-registry.md)
+- [ ] Step 20 — Provider SDK
 - [ ] OpenAPI ingestion
 - [ ] Semantic matching and explainable discovery
 - [ ] Semantic discovery REST API
