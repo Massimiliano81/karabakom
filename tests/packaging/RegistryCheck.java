@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import java.nio.file.*;
-import java.time.Instant;
 import java.util.*;
-import com.nimbusds.jwt.*;
 import com.nimbusds.jose.*;
-import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.jwk.*;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import org.karabakom.registry.SemanticRegistry;
@@ -18,14 +15,7 @@ import org.karabakom.persistence.*;
  * authenticates a fresh client. Replays compare durable outcomes with the exact previous head. */
 class RegistryCheck {
     private static String token(RSAKey key, String client, String scope) throws Exception {
-        var now = Instant.now();
-        var claims = new JWTClaimsSet.Builder().issuer("https://identity.example.org/machines").audience("karabakom")
-                .subject(client).claim("client_id",client).claim("gty","client_credentials").claim("scope",scope)
-                .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build();
-        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).type(new JOSEObjectType("at+jwt"))
-                .keyID(key.getKeyID()).build(),claims);
-        jwt.sign(new RSASSASigner(key));
-        return jwt.serialize();
+        return RegistrationCheck.token(key,client,client,scope);
     }
 
     private static void denied(Runnable action) {
@@ -36,6 +26,29 @@ class RegistryCheck {
     public static void main(String[] args) throws Exception {
         var dir = Path.of(args[0]);
         var installation = new Installation(dir);
+        if (args[1].equals("initialize-sdk")) {
+            installation.apply();
+            try (var store = Tdb2KnowledgeStore.create(installation)) { store.current(); }
+            return;
+        }
+        if (args[1].equals("inspect-sdk")) {
+            var query = Files.readString(Path.of("libraries/karabakom-engine/src/test/resources/integration/provider-slots.rq"));
+            try (var store = Tdb2KnowledgeStore.open(installation)) {
+                var history = store.snapshots();
+                for (int count : List.of(3,4)) {
+                    var snapshot = history.get(4 - count); // Store history is newest first.
+                    try (var view = store.view(snapshot.id(),false);
+                         var result = view.sparql().execute(query,org.karabakom.engine.query.QueryScope.semanticUnion(),
+                                 org.karabakom.engine.query.QueryOptions.defaults())) {
+                        var rows = ((org.karabakom.engine.query.SelectQueryResult)result).rows();
+                        if (rows.stream().map(row -> row.get("asset")).distinct().count()!=count)
+                            throw new AssertionError("Unexpected provider count at "+snapshot.id());
+                        System.out.println("SDK inspection "+count+" providers at "+snapshot.id());
+                    }
+                }
+            }
+            return;
+        }
         var ids = new LinkedHashMap<String,UUID>();
         UUID initial;
         try (var store = Tdb2KnowledgeStore.open(installation)) {
@@ -59,6 +72,26 @@ class RegistryCheck {
         try (var service = RegistrationService.open(dir)) {
             var registry = service.attach(SemanticRegistry::new);
             var caller = service.authenticate(token(key,"reviewer",permissions),correlation);
+            if (args[1].startsWith("stage-")) {
+                for (var entry : ids.entrySet()) {
+                    var id = entry.getValue();
+                    if (args[1].equals("stage-reject")) {
+                        registry.execute(caller,Operation.REJECT,id,null,correlation);
+                        continue;
+                    }
+                    var provider = service.authenticate(token(key,entry.getKey()+"-client","registry:approve"),correlation);
+                    denied(() -> registry.execute(provider,Operation.APPROVE,id,"x",correlation));
+                    var decision = (RegistryJournal.Decision)registry.execute(caller,Operation.VALIDATE,id,null,correlation);
+                    boolean automatic = entry.getKey().equals("auto");
+                    if (!(automatic ? "APPROVED" : "VALIDATED").equals(decision.state()))
+                        throw new AssertionError("Unexpected governance decision "+decision.state());
+                    if (args[1].equals("stage-publish")) {
+                        if (!automatic) registry.execute(caller,Operation.APPROVE,id,decision.plan(),correlation);
+                        registry.execute(caller,Operation.PUBLISH,id,decision.plan(),correlation);
+                    }
+                }
+                return;
+            }
             String previousPlan = null;
             for (var entry : ids.entrySet()) {
                 var id = entry.getValue();

@@ -1,5 +1,7 @@
 # Registration deployment and recovery
 
+External Java providers use a pinned installation composition, their own credential source and an HTTPS trust store. Keep durable prepared envelopes with each provider application so ambiguous intake can be retried after restart. [Provider SDK deployment settings](provider-sdk.md)
+
 ## Direct HTTPS
 
 Use a dedicated Temurin 27 process and the registration runtime classpath. Include the ontology distribution JARs selected by the installation lock. Issue a certificate for the DNS name or IP used by clients. Supply its full chain and exactly one private key in a PKCS12 keystore. Protect the keystore and its UTF-8 password file with service-account-only permissions. Provision trust anchors to clients independently. The server verifies that the leaf is within its validity interval and has a DNS or IP subject alternative name. The client verifies the chain and hostname. Certificate and policy rotation require a process restart.

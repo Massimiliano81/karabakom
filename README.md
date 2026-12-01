@@ -60,6 +60,9 @@ Applications can open the native engine directly or start a configured installat
 
 ```mermaid
 flowchart LR
+    SDK[Java Provider SDK] -->|Client Credentials| IDP[External identity provider]
+    SDK -->|HTTPS registration v1| I[Authorized registration inbox]
+    I -->|Validated and approved plan| PDB
     N[Seven native ontology modules] --> S[Selected native schema]
     A[Enterprise definitions] --> PDB[Transactional TDB2 store]
     PDB -->|Selected immutable snapshot| G[Asserted graph]
@@ -110,6 +113,8 @@ FIBO and BIAN serve complementary purposes: FIBO helps describe **what financial
 - A closeable Java entry point for the packaged foundational library. [Semantic Engine quickstart](docs/semantic-engine.md)
 
 Authenticated providers can submit semantic descriptions for scoped operator review and transactional publication. [Governed Semantic Registry](docs/semantic-registry.md)
+
+External Java providers can author a description, submit it over HTTPS and recover its durable receipt after restart. [Java Provider SDK](docs/provider-sdk.md)
 
 ### Semantic discovery — planned or under development
 
@@ -191,6 +196,8 @@ karabakom/
   libraries/karabakom-security/
   libraries/karabakom-registration/
   libraries/karabakom-registry/
+  libraries/karabakom-provider-sdk/
+  examples/provider-sdk/
   ontology/
     pom.xml
     karabakom-ontology/
@@ -241,7 +248,8 @@ The [multi-domain pack inventory](docs/multi-domain-packs.md) records the indust
 - [x] [Step 18.2 — Secure Semantic Registration API](docs/registration-api.md) (accepted local intake)
 - [x] [Step 18.3 — Security remediation and platform hardening](docs/analysis/platform-hardening-verification.md)
 - [x] [Step 19 — Governed Semantic Registry](docs/semantic-registry.md)
-- [ ] Step 20 — Provider SDK
+- [x] [Step 20 — Java Provider SDK](docs/provider-sdk.md) ([verification report](docs/analysis/provider-sdk-verification.md))
+- [ ] Step 21 — Runtime Registry
 - [ ] OpenAPI ingestion
 - [ ] Semantic matching and explainable discovery
 - [ ] Semantic discovery REST API

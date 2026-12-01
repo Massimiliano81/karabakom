@@ -31,14 +31,89 @@ def run(paths, main, *args):
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--retain-stores", type=Path, help="copy the five closed synthetic installations to a new directory")
+parser.add_argument("--sdk-native-only", action="store_true", help="run just the standalone native onboarding rehearsal")
 options = parser.parse_args()
 if options.retain_stores is not None:
     options.retain_stores.mkdir()
 
+
+def native_sdk_scenario(directory, registry_cp):
+    installation = directory / "sdk-onboarding"
+    installation.mkdir()
+    config = installation / "karabakom.yaml"
+    config.write_text("karabakom:\n  setup: {version: 1}\n  persistence: {version: 1, type: tdb2, directory: db}\n")
+    operator = HERE / "RegistryCheck.java"
+    registration = HERE / "RegistrationCheck.java"
+    run(registry_cp, operator, installation, "initialize-sdk")
+    composition = json.loads((installation / "karabakom.lock.json").read_text())["compositionIdentity"]
+    security = (ROOT / "config/security.example.yaml").read_text().split("  security:", 1)[1]
+    prefix, grant = security.split("        native:", 1)
+    providers = ["auto", "one", "two", "three", "four"]
+    owners = {}
+    for domain in providers:
+        resources = ["app", "app1"]
+        if domain != "auto":
+            resources += ["cap", "contract", "contract1", "offer", "offer1", "role", "slot"]
+        owners.update({f"urn:fixture:{domain}:{name}": domain for name in resources})
+        run(os.environ["SDK_CHECK_CP"].split(os.pathsep), ROOT / "examples/provider-sdk/RegisterProvider.java",
+            "--write-native", domain, str(domain != "auto").lower(), composition, installation / (domain + ".nq"))
+    grants = "  security:" + prefix + "".join("        " + d + ":" + grant.replace("native", d) for d in providers)
+    grants += "        reader:" + grant.replace("native", "reader").replace('"registration:submit", ', '')
+    grants += "      operators:\n        reviewer:\n          permissions: ['registry:validate','registry:approve','registry:publish','registry:reject']\n"
+    grants += "          resources: " + json.dumps(list(owners)) + "\n"
+    grants += ("      automatic-application-v1: {enabled: true, provider: auto, composition: '" + composition +
+               "', resources: ['urn:fixture:auto:app','urn:fixture:auto:app1']}\n")
+    with config.open("a") as out:
+        out.write(grants + "  registration:\n    version: 1\n    max-pending: 5\n    assignments:\n")
+        for resource, domain in owners.items():
+            out.write(f"      '{resource}': {domain}\n")
+    run(registry_cp, registration, "--stage", installation, "auto")
+    run(registry_cp, operator, installation, "stage-validate", "auto")
+    run(registry_cp, registration, "--sdk-approved", installation, "auto")
+    for group in [providers[1:4], providers[4:]]:
+        run(registry_cp, registration, "--stage", installation, *group)
+        run(registry_cp, operator, installation, "stage-publish", *group)
+        run(registry_cp, registration, "--sdk-published", installation, *group)
+    run(registry_cp, operator, installation, "inspect-sdk")
+    run(registry_cp, registration, "--sdk-stale", installation, "auto")
+    run(registry_cp, operator, installation, "stage-reject", "auto")
+    run(registry_cp, registration, "--sdk-rejected", installation, "auto")
+    config.write_text(config.read_text().replace("principal: one-client\n          enabled: true",
+                                                "principal: one-client\n          enabled: false"))
+    run(registry_cp, registration, "--disabled-replay", installation, "one")
+
 with tempfile.TemporaryDirectory() as work:
     directory = Path(work)
+    # Disposable listener identity and a separate public trust store for the SDK consumer.
+    password = directory / "tls-password"
+    password.write_text(os.urandom(24).hex())
+    store = directory / "listener.p12"
+    trust = directory / "trust.jks"
+    cert = directory / "listener.cer"
+    keytool = java.with_name("keytool")
+    for args, target in [
+        (["-genkeypair", "-keyalg", "RSA", "-dname", "CN=localhost",
+          "-ext", "SAN=ip:127.0.0.1", "-validity", "2"], store),
+        (["-exportcert", "-file", cert], store),
+        (["-importcert", "-noprompt", "-file", cert], trust),
+    ]:
+        subprocess.run([keytool, *args, "-alias", "listener", "-keystore", target,
+                        "-storetype", "JKS" if target == trust else "PKCS12", "-storepass:file", password], check=True)
+    sdk = ROOT / "libraries/karabakom-provider-sdk"
+    gson = next(p for p in runtime if p.name.startswith("gson-"))
+    os.environ.update(KARABAKOM_TLS_KEYSTORE=str(store), KARABAKOM_TLS_PASSWORD_FILE=str(password),
+                      SDK_CHECK_TRUST=str(trust), SDK_CHECK_CP=os.pathsep.join(map(str, [artifact(sdk), gson])))
     native = ROOT / "ontology/karabakom-ontology"
     base = [artifact(ENGINE), artifact(native)]
+    if options.sdk_native_only:
+        registry = ROOT / "libraries/karabakom-registry"
+        report = next((registry / "target/surefire-reports").glob("TEST-*.xml"))
+        resolved = ET.parse(report).find(".//property[@name='java.class.path']").get("value")
+        deps = [Path(p) for p in resolved.split(os.pathsep) if Path(p).suffix == ".jar" and
+                not Path(p).name.startswith(("karabakom-", "junit-", "opentest4j-", "apiguardian-"))]
+        native_sdk_scenario(directory, [*base, *(artifact(ROOT / "libraries" / ("karabakom-" + name))
+                            for name in ("setup", "security", "registration", "registry", "persistence")), *deps])
+        raise SystemExit(0)
     packaged = {}
     for module in native.parent.glob("karabakom-ontology*"):
         source = module / "src/main/resources"
@@ -293,6 +368,8 @@ class NativeScenario {
         registry_copy = directory / ("registry-" + mode)
         shutil.copytree(installation, registry_copy)
         registry_cp = [artifact(ROOT / "libraries/karabakom-registry"), artifact(registration), artifact(security), nimbus, *jars]
+        if mode == "karabakom.example":
+            native_sdk_scenario(directory, registry_cp)
         if mode == "banking":
             # Extend only the registry rehearsal copy. Preserve the accepted nine original receipts.
             extra = ["closing", "operational"]
@@ -312,4 +389,5 @@ class NativeScenario {
         subprocess.run([*transfer, "restore", db, archive, digest], check=True)
         subprocess.run([*transfer, "verify", db, archive, digest], check=True)
         run(registry_cp, HERE / "RegistryCheck.java", registry_copy, "reopen", *submitters)
+        run(registry_cp, HERE / "RegistrationCheck.java", "--sdk-published", registry_copy, *submitters)
         assert (registry_copy / "karabakom.lock.json").read_bytes() == accepted

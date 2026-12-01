@@ -75,10 +75,13 @@ Other production adapters must require HTTPS, validate peer certificates, bound 
 | Setup | Existing engine, YAML and Gson dependencies for installation |
 | Engine | Native ontology, Jena ARQ/SHACL, SLF4J |
 | Persistence | Setup and Jena TDB2 |
+| Provider SDK | Standard Java TLS and HTTP, Gson and its annotation dependency |
 | Ontology artifacts | Existing ontology relationships |
 
 Nimbus is Apache-2.0 licensed. Its optional cryptographic providers are unnecessary for RS256 on Temurin. Security's setup dependency excludes the engine and Gson. The existing packaged setup CLI still uses its full dependencies. The [architecture decision and threat model](adr/0019-provider-security.md) describes the trust assumptions.
 
 The [registration API](registration-api.md) binds each protected request to this verifier, its startup policy and the accepted installation.
+
+Machine applications can use the Java Provider SDK with their existing credential source or a trusted HTTPS Client Credentials endpoint. The administrator supplies the provider mapping, local grants and exact resource assignments before onboarding. [Provider integration guide](provider-sdk.md)
 
 The [governed registry](semantic-registry.md) describes the HTTPS management launcher, operator grants, durable decisions and snapshot publication on this installation.

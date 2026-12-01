@@ -38,6 +38,7 @@
         <module>libraries/karabakom-security</module>
         <module>libraries/karabakom-registration</module>
         <module>libraries/karabakom-registry</module>
+        <module>libraries/karabakom-provider-sdk</module>
     </modules>
 
 </project>

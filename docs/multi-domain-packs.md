@@ -1,5 +1,7 @@
 # Manufacturing and insurance domain packs
 
+The Java provider rehearsal registers the insurance and manufacturing descriptions separately and together in a combined installation. Both provider processes use the same SDK classpath. [Multi-domain provider examples](provider-sdk.md#execute-the-examples)
+
 Both recipes use format 1 administrator intent and artifact version `0.1.0-SNAPSHOT`. Copy the relevant YAML to the installation directory as `karabakom.yaml`. Use the existing Setup CLI to list the installed distributions, plan, apply and verify. Startup recomputes the lock against local resources. Adding a JAR makes its descriptor discoverable. Selection determines which graphs enter the dataset. [Installation guide](domain-setup.md)
 
 ## Manufacturing 1.0.0
