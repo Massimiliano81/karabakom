@@ -93,6 +93,9 @@ public final class ResourceServer {
         this.keys = new VerificationKeys(policy.jwks());
     }
 
+    /** Check local verification material before opening a protected network listener. */
+    public void requireVerificationKeys() throws IOException { keys.requireAvailable(clock.instant()); }
+
     /** Verify a compact access token. Correlation IDs are opaque and service-generated.
      * Failure diagnostics are sent only to the internal audit sink. */
     public Principal authenticate(String token, UUID correlation) {
@@ -157,9 +160,27 @@ public final class ResourceServer {
      * An unresolved lookup must stop the adapter before invocation. Returns the local
      * provider on success. Never derive operation or owner from submitted RDF. */
     public Optional<String> authorize(Principal principal, Operation operation, String resource, Ownership owner, UUID correlation) {
+        String code = permission(principal, operation);
+        if (!"AUTHORIZED".equals(code)) {
+            return decision(principal, operation, correlation, code, null);
+        }
+        var grant = policy.providers().get(principal.client);
+        if (resource == null || resource.length() > 512 || !resource.matches("urn:[a-z0-9][a-z0-9-]{0,30}[a-z0-9]:(?:[A-Za-z0-9_-]+:)*[A-Za-z0-9_-]+")
+                || grant.namespaces().stream().noneMatch(resource::startsWith)) code = "INVALID_RESOURCE_SCOPE";
+        else if (!matchesOwnership(operation, owner, grant.provider())) code = "OWNERSHIP_DENIED";
+        else code = "AUTHORIZED";
+        return decision(principal, operation, correlation, code, resource);
+    }
+
+    /** Resolve an operation grant for service entry or provider-scoped reads.
+     * Resource-changing operations additionally require authorize for each affected identity. */
+    public Optional<String> provider(Principal principal, Operation operation, UUID correlation) {
+        return decision(principal, operation, correlation, permission(principal, operation), null);
+    }
+
+    private String permission(Principal principal, Operation operation) {
         if (principal == null || principal.verifier() != this || !clock.instant().isBefore(principal.expires)) {
-            audit(correlation, "INVALID_CONTEXT", null, null, operation);
-            return Optional.empty();
+            return "INVALID_CONTEXT";
         }
         var grant = policy.providers().get(principal.client);
         String code;
@@ -167,10 +188,13 @@ public final class ResourceServer {
         else if (!grant.enabled()) code = "DISABLED_PROVIDER";
         else if (operation == null || !principal.scopes.contains(operation.permission) ||
                 !grant.permissions().contains(operation.permission)) code = "INSUFFICIENT_PERMISSION";
-        else if (resource == null || resource.length() > 512 || !resource.matches("urn:[a-z0-9][a-z0-9-]{0,30}[a-z0-9]:(?:[A-Za-z0-9_-]+:)*[A-Za-z0-9_-]+")
-                || grant.namespaces().stream().noneMatch(resource::startsWith)) code = "INVALID_RESOURCE_SCOPE";
-        else if (!matchesOwnership(operation, owner, grant.provider())) code = "OWNERSHIP_DENIED";
         else code = "AUTHORIZED";
+        return code;
+    }
+
+    private Optional<String> decision(Principal principal, Operation operation, UUID correlation, String code, String resource) {
+        if ("INVALID_CONTEXT".equals(code)) principal = null;
+        var grant = principal == null ? null : policy.providers().get(principal.client);
         String provider = grant == null ? null : grant.provider();
         emit(correlation, code, principal, provider, operation, "AUTHORIZED".equals(code) ? resource : null);
         return "AUTHORIZED".equals(code) ? Optional.of(provider) : Optional.empty();

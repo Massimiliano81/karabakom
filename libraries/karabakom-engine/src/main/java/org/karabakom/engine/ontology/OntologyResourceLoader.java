@@ -14,7 +14,11 @@ import java.util.Locale;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.parsers.SAXParserFactory;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.TransformerException;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
 
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.ModelFactory;
@@ -46,7 +50,7 @@ import org.xml.sax.helpers.DefaultHandler;
  * and custom network-backed class loaders are outside this contract.
  *
  * <p>Parsing receives streams rather than locations. RDF/XML is buffered and
- * checked with a hardened JDK XML parser before the same bytes reach Jena. All
+ * checked with a hardened JDK XML parser before Jena receives RDF/XML. All
  * DOCTYPE declarations are rejected, including internal DTDs, to prevent external
  * entity or DTD access independently of Jena's XML parser configuration. This
  * requires additional memory proportional to the XML document size. No global
@@ -191,8 +195,7 @@ public final class OntologyResourceLoader {
                 InputStream rdf = input;
                 if (Lang.RDFXML.equals(language)) {
                     byte[] bytes = input.readAllBytes();
-                    validateXml(bytes);
-                    rdf = new ByteArrayInputStream(bytes);
+                    rdf = new ByteArrayInputStream(validatedXml(bytes));
                 }
                 RDFParser.create().source(rdf).lang(language).base(baseIri)
                         .checking(true).errorHandler(ErrorHandlerFactory.errorHandlerStrict)
@@ -201,7 +204,7 @@ public final class OntologyResourceLoader {
             LOG.debug("Loaded RDF resource {} as {} ({} statements)", path, language, model.size());
             success = true;
             return model;
-        } catch (IOException | SAXException | ParserConfigurationException | RuntimeException e) {
+        } catch (IOException | SAXException | ParserConfigurationException | TransformerException | RuntimeException e) {
             throw new OntologyResourceException("Failed to load RDF resource: " + path, e);
         } finally {
             if (!success) {
@@ -312,9 +315,9 @@ public final class OntologyResourceLoader {
      * Validates XML bytes without DTDs, external entities, schemas or XInclude.
      * Unsupported security settings fail the load rather than weakening policy.
      */
-    private static void validateXml(byte[] bytes)
-            throws ParserConfigurationException, SAXException, IOException {
-        SAXParserFactory factory = SAXParserFactory.newDefaultInstance();
+    private static byte[] validatedXml(byte[] bytes)
+            throws ParserConfigurationException, SAXException, IOException, TransformerException {
+        var factory = DocumentBuilderFactory.newDefaultInstance();
         factory.setNamespaceAware(true);
         factory.setXIncludeAware(false);
         factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -322,9 +325,9 @@ public final class OntologyResourceLoader {
         factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
         factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
         factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
-        var reader = factory.newSAXParser().getXMLReader();
-        reader.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-        reader.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+        factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+        var reader = factory.newDocumentBuilder();
         reader.setEntityResolver((publicId, systemId) -> {
             throw new SAXException("External XML resources are forbidden");
         });
@@ -339,6 +342,24 @@ public final class OntologyResourceLoader {
                 throw e;
             }
         });
-        reader.parse(new InputSource(new ByteArrayInputStream(bytes)));
+        var document = reader.parse(new InputSource(new ByteArrayInputStream(bytes)));
+        var root = document.getDocumentElement();
+        String xsi = XMLConstants.W3C_XML_SCHEMA_INSTANCE_NS_URI;
+        // Schema location hints on the RDF wrapper have no RDF meaning. Ignore only
+        // these attributes, preserving strict Jena diagnostics for everything else.
+        if (!org.apache.jena.vocabulary.RDF.getURI().equals(root.getNamespaceURI())
+                || !"RDF".equals(root.getLocalName())
+                || !(root.hasAttributeNS(xsi,"schemaLocation") || root.hasAttributeNS(xsi,"noNamespaceSchemaLocation"))) {
+            return bytes;
+        }
+        root.removeAttributeNS(xsi,"schemaLocation");
+        root.removeAttributeNS(xsi,"noNamespaceSchemaLocation");
+        var transformer = TransformerFactory.newDefaultInstance();
+        transformer.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING,true);
+        transformer.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD,"");
+        transformer.setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET,"");
+        var output = new java.io.ByteArrayOutputStream();
+        transformer.newTransformer().transform(new DOMSource(document),new StreamResult(output));
+        return output.toByteArray();
     }
 }

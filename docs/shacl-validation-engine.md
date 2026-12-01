@@ -1,6 +1,6 @@
 # SHACL validation engine
 
-`org.karabakom.engine.validation` validates an explicit asserted data graph against an explicit shape capture. Apache Jena SHACL 5.5.0 supplies the decision. A caller can validate independent application data without building the ontology closure.
+`org.karabakom.engine.validation` validates an explicit asserted data graph against an explicit shape capture. Apache Jena SHACL 6.3.0 supplies the decision. A caller can validate independent application data without building the ontology closure.
 
 ## Public API
 

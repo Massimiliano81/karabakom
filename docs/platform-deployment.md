@@ -1,0 +1,84 @@
+# Registration deployment and recovery
+
+## Direct HTTPS
+
+Use a dedicated Temurin 27 process and the registration runtime classpath. Include the ontology distribution JARs selected by the installation lock. Issue a certificate for the DNS name or IP used by clients. Supply its full chain and exactly one private key in a PKCS12 keystore. Protect the keystore and its UTF-8 password file with service-account-only permissions. Provision trust anchors to clients independently. The server verifies that the leaf is within its validity interval and has a DNS or IP subject alternative name. The client verifies the chain and hostname. Certificate and policy rotation require a process restart.
+
+```powershell
+$env:KARABAKOM_TLS_KEYSTORE = 'C:\karabakom\tls\registration.p12'
+$env:KARABAKOM_TLS_PASSWORD_FILE = 'C:\karabakom\tls\keystore-password'
+$env:KARABAKOM_TLS_BIND = '127.0.0.1'
+java -Xmx3g -XX:+ExitOnOutOfMemoryError -cp $env:KARABAKOM_CLASSPATH org.karabakom.registration.RegistrationHttp C:\karabakom\installation 8443 https
+```
+
+With a certificate for localhost and the issuing CA in the client trust store, the following request uses loopback TLS. Provision the short-lived token privately and disable command tracing. Supply the intended interface address for a network deployment and restrict that port to authorized networks. The process opens one listener. Plaintext HTTP modes bind to 127.0.0.1 regardless of the TLS bind variable.
+
+```powershell
+$headers = @{ Authorization = "Bearer $env:KARABAKOM_TOKEN" }
+# Install the issuing CA in the client trust store before this request.
+Invoke-RestMethod https://localhost:8443/api/v1/registration-context -Headers $headers
+```
+
+TLS 1.2 and 1.3 are enabled. Forwarded headers have no effect on security decisions. The JWT verifier retains the configured issuer, audience, local public JWKS and local grants. A stolen bearer can be replayed until expiry. Direct TLS needs no upstream proxy. The optional trusted-loopback-proxy mode requires a separate deployment assessment including the backend host isolation, certificate policy and network ACLs.
+
+## Workload and storage controls
+
+The JVM limits each HTTP request to 12,288 header bytes, 32 headers and 131,072 body bytes. The JWT verifier accepts at most 8,192 token characters. The listener limits connections to 32. Eight workers share a bounded queue and two permits cover all intake body reads, parsing, validation and durable writes. The process admits up to 120 requests per minute across callers before authentication. Admission allows the assertions and governance graph names, 512 quads, 8,192 characters per line, 2,048 characters per literal and 16 semantic reference subjects. Aggregate SHACL data and shape defaults are 200,000 and 10,000 triples. The server validates synchronously. A socket deadline can close the connection while work is still running. Permits remain held until the handler actually exits.
+
+Set `karabakom.registration.max-pending` from 1 to 1,000,000 (default 10,000). A full inbox returns HTTP 507 for a new key. An authorized matching retry can still read its receipt. TDB2 counts older receipts on the first new write, then commits the receipt and count atomically. Capacity covers all providers sharing the installation. There is no public receipt deletion or eviction. A cap on entries limits logical growth. Indexes, journals, snapshots, backups and filesystem allocation need a separate disk budget.
+
+Place configuration, keys and data under separate ACLs. Put the database on a local volume with a hard quota and free-space alerts. Reserve space for transaction journals and recovery, and alert before quota exhaustion. Monitor disk usage, remaining inbox capacity, latency, HTTP 429/507/503 rates, heap, process RSS, CPU and restarts. Configure an SLF4J audit sink with bounded rotation and restricted access. Keep Authorization headers and payloads out of traces.
+
+For a Linux service manager, these example settings cap process memory and CPU and bound restart frequency. Size heap and headroom using the target composition. Use equivalent OS job limits on Windows. The reference regression runs exercise the Java limits. Operators must verify their own cgroup or job limits, disk quotas, supervision and firewall.
+
+```ini
+[Unit]
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+MemoryMax=5G
+CPUQuota=200%
+TasksMax=128
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+```
+
+At an ingress gateway apply connection, body, header and read deadlines before forwarding and constrain unauthenticated traffic and per-source rates. Shared rate limiting permits one caller to consume the budget. The in-process validation deadlines are cooperative. For a stalled JVM, stop ingress, allow the writer to finish or abort, recover exclusively and check durable receipts before retrying. Load-test and rehearse restart under the operator's own limits before production approval.
+
+## Store upgrade and recovery
+
+Schedule downtime for a clean shutdown, cold backup, export, reload, verification and cutover. Stop all writers. Copy the full store directory, configuration, lock, selected artifact set and old runtime to protected backup storage. Retain the untouched backup. Work from a second cold copy. Allow space for both stores, the archive and TDB2 temporary files. Protect archives like the database because they contain original pending descriptions and authenticated submitter metadata.
+
+Run the included trusted administrator tool with the old persistence runtime to export and verify the whole dataset. Run the new runtime to restore into an **absent** directory and verify it again. The source launcher is included in the repository. The archive path must also be new at export. Preserve its SHA-256 separately. The tool takes the format-1 ownership lock and a standard TDB2 transaction.
+
+```powershell
+$tool = 'tools/storage/org/karabakom/tools/StoreTransfer.java'
+$digest = java -cp $env:OLD_PERSISTENCE_CLASSPATH $tool export C:\backup\working-copy\db C:\transfer\store.nq
+if ($LASTEXITCODE -ne 0) { throw 'Export failed' }
+java -cp $env:OLD_PERSISTENCE_CLASSPATH $tool verify C:\backup\working-copy\db C:\transfer\store.nq $digest
+if ($LASTEXITCODE -ne 0) { throw 'Source comparison failed' }
+java -cp $env:NEW_PERSISTENCE_CLASSPATH $tool restore C:\new-installation\db C:\transfer\store.nq $digest
+if ($LASTEXITCODE -ne 0) { throw 'Restore failed' }
+java -cp $env:NEW_PERSISTENCE_CLASSPATH $tool verify C:\new-installation\db C:\transfer\store.nq $digest
+if ($LASTEXITCODE -ne 0) { throw 'Destination comparison failed' }
+```
+
+The archive includes snapshot and inbox metadata, the idempotency index, original payload bytes encoded by the inbox, and all immutable enterprise graphs. Verification checks archive integrity and whole-dataset RDF isomorphism, including blank nodes shared across graphs. Verification requires sufficient memory for the trusted archive. Keep the same lock, ontology bytes, configuration, assignments and key policies. Open the restored copy with the new application and check the recorded store, head, parent chain, graph membership, pinned revisions and pending receipt identities before changing the service path. Exercise a controlled retry and write on a disposable rehearsal copy first. Failed destinations remain isolated for investigation.
+
+Apache recommends reloading TDB2 data across the Jena 6 transition, particularly for decimal handling. Direct reads on synthetic copies do not qualify arbitrary existing stores for an in-place binary upgrade. Roll back by stopping the new owner and restoring the complete cold backup with the previous binaries. New writes after cutover require reconciliation before rollback. Binary downgrade and crash/power-loss recovery across versions have no qualification here. [Jena release notes](https://github.com/apache/jena/blob/jena-6.3.0/CHANGES.txt)
+
+### Reproducing the synthetic upgrade rehearsal
+
+Use separate disposable reactors for the accepted old sources and the upgraded sources. Build each offline after populating its Maven cache. In the old scratch reactor use the current packaging verifier's `--retain-stores` option to keep the five freshly created, cleanly closed installations in a new directory. That option only copies stores after the existing packaged checks. From the upgraded checkout run the two phases with their respective reactor roots.
+
+```powershell
+# In the disposable old reactor, using the verifier with --retain-stores support
+python tests/packaging/verify.py --retain-stores C:\rehearsal\originals
+# In the upgraded reactor, with JAVA_HOME set to Temurin 27
+python tests/packaging/verify-upgrade.py export C:\rehearsal\old-reactor C:\rehearsal\originals C:\rehearsal\archives
+python tests/packaging/verify-upgrade.py qualify (Get-Location).Path C:\rehearsal\originals C:\rehearsal\archives
+```
+
+The qualifier derives the external JARs from the verified reactor and includes only the ontology JARs in each installation lock. Direct-open diagnostics and logical reloads each operate on disposable data. The runner compares graphs and history, authenticates idempotent retries, checks a rolled-back intake, and verifies new writes and receipt isolation across process restarts. The manual production transfer uses the separately protected archive digest and its approved runtime classpaths.

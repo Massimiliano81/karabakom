@@ -1,6 +1,6 @@
 # Scoped reasoning engine
 
-Step 8.2 provides on-demand ground entailment in the existing Java library. A session uses Apache Jena 5.5.0 OWL Micro over the exact asserted graph selection. The caller chooses the scope explicitly. Opening an ordinary KnowledgeGraph performs no reasoning work.
+Step 8.2 provides on-demand ground entailment in the existing Java library. A session uses Apache Jena 6.3.0 OWL Micro over the exact asserted graph selection. The caller chooses the scope explicitly. Opening an ordinary KnowledgeGraph performs no reasoning work.
 
 ```java
 var engine = new ReasoningEngine();

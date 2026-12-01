@@ -4,6 +4,7 @@ package org.karabakom.setup;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.*;
+import java.util.Map;
 import org.karabakom.engine.SemanticEngine;
 
 /** File-based installation service. Each operation reads fresh intent from its
@@ -66,6 +67,12 @@ public final class Installation {
         return startup(verifyIntent(intent, accepted), accepted);
     }
 
+    /** Exact resource owners or prospective owners assigned by the local administrator.
+     * Pending intake never modifies this startup policy. */
+    public Map<String,String> registrationAssignments() throws IOException {
+        return Intent.configuration(yaml).assignments();
+    }
+
     /** Reads storage and ontology intent together, then verifies the accepted composition.
      * The caller owns the returned engine. This operation never touches the storage directory. */
     public ConfiguredStorage configuredStorage() throws IOException {
@@ -74,12 +81,19 @@ public final class Installation {
         String accepted = show();
         var composition = verifyIntent(config.intent(), accepted);
         var loaded = startup(composition, accepted);
-        try { return new ConfiguredStorage(path, loaded, composition.enterpriseShapes()); }
+        try { return new ConfiguredStorage(path, loaded, composition.enterpriseShapes(), config.maxPending()); }
         catch (IOException | RuntimeException | Error failure) { loaded.close(); throw failure; }
     }
 
+    static final int DEFAULT_MAX_PENDING = 10_000;
+
     /** Filesystem location paired with the verified ontology handle for the same configuration read. */
-    public record ConfiguredStorage(Path directory, Loaded ontology, org.karabakom.engine.validation.ShapeSet shapes) {}
+    public record ConfiguredStorage(Path directory, Loaded ontology, org.karabakom.engine.validation.ShapeSet shapes, int maxPending) {
+        /** Retains the default bounded inbox for callers constructing a storage configuration directly. */
+        public ConfiguredStorage(Path directory, Loaded ontology, org.karabakom.engine.validation.ShapeSet shapes) {
+            this(directory, ontology, shapes, DEFAULT_MAX_PENDING);
+        }
+    }
 
     private Composition verifyIntent(Intent intent, String accepted) throws IOException {
         var metadata = JsonParser.parseString(accepted).getAsJsonObject();

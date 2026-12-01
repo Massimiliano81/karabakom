@@ -188,6 +188,7 @@ karabakom/
   libraries/karabakom-setup/
   libraries/karabakom-persistence/
   libraries/karabakom-security/
+  libraries/karabakom-registration/
   ontology/
     pom.xml
     karabakom-ontology/
@@ -213,7 +214,7 @@ The [multi-domain pack inventory](docs/multi-domain-packs.md) records the indust
 | --- | --- |
 | Java | Core implementation |
 | Apache Maven | Multi-module build and dependency management |
-| [Apache Jena](https://jena.apache.org/) | RDF datasets, knowledge graphs, SPARQL and SHACL tooling |
+| [Apache Jena](https://jena.apache.org/) | 6.3.0 RDF datasets, SPARQL and SHACL, with TDB2 and upstream Thrift 0.25.0 |
 | [RDF](https://www.w3.org/RDF/) / [OWL](https://www.w3.org/OWL/) | Semantic knowledge representation |
 | [SPARQL](https://www.w3.org/TR/sparql11-overview/) | Knowledge graph querying |
 | [SHACL](https://www.w3.org/TR/shacl/) | RDF graph validation |
@@ -235,8 +236,10 @@ The [multi-domain pack inventory](docs/multi-domain-packs.md) records the indust
 - [x] [Banking Domain Pack](docs/banking-domain-pack.md)
 - [x] [Enterprise ABox persistence](docs/enterprise-persistence.md)
 - [x] [Step 18.1 — Multi-Domain Security Foundation](docs/provider-security.md)
-- [ ] Step 18.2 — Secure Semantic Registration API
-- [ ] Capability registry and OpenAPI ingestion
+- [x] [Step 18.2 — Secure Semantic Registration API](docs/registration-api.md) (accepted local intake)
+- [x] [Step 18.3 — Security remediation and platform hardening](docs/analysis/platform-hardening-verification.md)
+- [ ] Step 19 — Semantic Registry
+- [ ] OpenAPI ingestion
 - [ ] Semantic matching and explainable discovery
 - [ ] Semantic discovery REST API
 - [ ] Multi-provider banking proof of concept

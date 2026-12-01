@@ -9,8 +9,8 @@ flowchart LR
   A -->|Request principal| P[ResourceServer.authorize]
   Policy[Administrator YAML] --> P
   Facts[Trusted service lookup at base snapshot] --> P
-  P -->|Authorized provider for one operation| Adapter[Future service adapter]
-  Adapter -->|Separate publication decision| Store[Enterprise Knowledge Store]
+  P -->|Authorized provider for one operation| Adapter[Registration service]
+  Adapter -->|Pending intake| Inbox[Registration inbox]
 ```
 
 ## Provision a machine provider
@@ -53,9 +53,9 @@ Create one verifier per active installation. Pass its principal explicitly. Prin
 | READ_RECEIPT | registration:read | Receipt owned by mapped provider |
 | READ_CONTEXT | registration:context:read | Resource owned by mapped provider |
 
-For every operation the target must match a configured namespace. Version 1 admits a conservative subset of absolute URNs. Compare exact ASCII spelling, including colon boundaries. Use a lowercase alphanumeric or hyphenated namespace identifier, followed by colon-separated alphanumeric, underscore or hyphen components. Percent escapes, path notation, query strings, fragments and alternate Unicode spellings are rejected. The adapter may reject RDF write targets outside this profile. It must preserve RDF identity without decoding, canonicalizing or substituting another URI. A revision needs the owner of the resource whose history it extends. An unresolved lookup returns a denial; only an authoritative absence may produce `Absent.CONFIRMED`.
+For every resource-specific authorize call the target must match a configured namespace. Version 1 admits a conservative subset of absolute URNs. Compare exact ASCII spelling, including colon boundaries. Use a lowercase alphanumeric or hyphenated namespace identifier, followed by colon-separated alphanumeric, underscore or hyphen components. Percent escapes, path notation, query strings, fragments and alternate Unicode spellings are rejected. The adapter may reject RDF write targets outside this profile. It must preserve RDF identity without decoding, canonicalizing or substituting another URI. A revision needs the owner of the resource whose history it extends. An unresolved lookup returns a denial; only an authoritative absence may produce `Absent.CONFIRMED`.
 
-Step 18.2 must extract all affected subjects, including changes expressed through blank nodes and associated revision records, and authorize every target before accepting a description. A third-party object reference alone contributes no write target or permission. Avoid leaking another provider's receipt or disclosing whether a denied resource exists. Apply generic external errors. Keep server operation selection, ownership lookup and correlation generation within trusted adapter code.
+The registration adapter calls the operation-level provider check before reading a submission. Context inspection requires the context grant. Receipt inspection also compares the stored issuer and owner. For submission, the adapter rejects blank nodes, derives affected identities from RDF subjects and predicate-specific object roles, then calls the resource-specific authorization method for each identity.
 
 The future Semantic Registry must recheck owners and independent publication authority against the actual commit base. SHACL success, a Governance declaration and an accepted receipt cannot approve publication. Runtime Registry needs a separate instance identity. Discovery needs visibility decisions independent of ontology selection. Studio human login and administrator roles need their own identity profile.
 
@@ -63,16 +63,20 @@ The future Semantic Registry must recheck owners and independent publication aut
 
 The default SLF4J audit logger emits named fields. The overload accepting a synchronous event consumer allows a service to route redacted records to its own sink. Consumers must be thread-safe. Records carry a UUID, timestamp, correlation where supplied, decision code and available verified identifiers. Resource identifiers appear only for authorized operations. Authentication failures omit claims entirely. Audit sink failures can fail the request. Default SLF4J delivery depends on the application's logging provider and configuration. Operators own retention, access, integrity, monitoring and durability.
 
-Future production adapters must require HTTPS, validate peer certificates, bound requests and timeouts, rate-limit expensive work, and trust only explicitly configured reverse proxies. Never log the Authorization header, full token, credentials or sensitive RDF payloads. Treat bearer-token theft as replay until expiry. Sender constraints, mTLS, introspection and continuous revocation require additional controls.
+The direct registration listener uses TLS 1.2 or 1.3. Its JWT trust configuration remains independent of the server key. [Secure deployment](platform-deployment.md)
+
+Other production adapters must require HTTPS, validate peer certificates, bound requests and timeouts, rate-limit expensive work, and trust only explicitly configured reverse proxies. Never log the Authorization header, full token, credentials or sensitive RDF payloads. Treat bearer-token theft as replay until expiry. Sender constraints, mTLS, introspection and continuous revocation require additional controls.
 
 ## Dependency boundaries
 
 | Consumer | Production dependencies relevant here |
 | --- | --- |
-| Security | Setup policy reader, SnakeYAML 2.7, SLF4J API 2.0.17, Nimbus JOSE + JWT 10.9.1 |
+| Security | Setup policy reader, SnakeYAML 2.7, SLF4J API 2.0.20, Nimbus JOSE + JWT 10.9.1 |
 | Setup | Existing engine, YAML and Gson dependencies for installation |
 | Engine | Native ontology, Jena ARQ/SHACL, SLF4J |
 | Persistence | Setup and Jena TDB2 |
 | Ontology artifacts | Existing ontology relationships |
 
 Nimbus is Apache-2.0 licensed. Its optional cryptographic providers are unnecessary for RS256 on Temurin. Security's setup dependency excludes the engine and Gson. The existing packaged setup CLI still uses its full dependencies. The [architecture decision and threat model](adr/0019-provider-security.md) describes the trust assumptions.
+
+The [registration API](registration-api.md) binds each protected request to this verifier, its startup policy and the accepted installation.

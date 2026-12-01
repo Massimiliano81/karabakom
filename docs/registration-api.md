@@ -1,0 +1,107 @@
+# Registration API v1
+
+The registration service accepts pending semantic descriptions for one verified installation. A successful receipt records intake against an enterprise snapshot. Publication, discovery eligibility and runtime availability require separate decisions. The contract applies to a REST service, MCP server, A2A agent or other digital asset using the same universal vocabulary. [OpenAPI contract](registration-v1.yaml)
+
+```mermaid
+flowchart LR
+  Client -->|TLS 1.2 or 1.3| HTTP[RegistrationHttp]
+  HTTP --> Service[RegistrationService]
+  Service --> Security[ResourceServer]
+  Service --> Policy[SubmissionPolicy and exact assignments]
+  Service --> Inbox[RegistrationInbox]
+  Inbox --> Validation[Selected installation and SHACL]
+  Inbox --> TDB[TDB2 owner]
+  TDB --> Pending[Private inbox graph]
+  TDB --> Published[Snapshot graph membership]
+```
+
+## Installation and startup
+
+Use Temurin 27 in a dedicated process. Prepare the accepted lock and existing TDB2 store following the setup and persistence guides. Configure an enabled local provider, external issuer and public verification keys in the same installation. Assign exact stable, revision and owned component identities under the provider's allowed namespace. Restart the process to activate policy changes. An empty assignment table denies resource creation. [Security configuration example](../config/security.example.yaml)
+
+```yaml
+  # Inside karabakom, alongside setup, persistence and security
+  registration:
+    version: 1
+    max-pending: 10000
+    assignments:
+      'urn:fixture:native:asset': native
+      'urn:fixture:native:asset:v1': native
+```
+
+Run with the registration JAR, its Maven runtime dependencies and the ontology distributions selected by the lock on the classpath. The second argument is the TCP port. Select local-reference for local tests or trusted-loopback-proxy to declare the deployment behind a same-host HTTPS terminator. These plaintext modes bind exclusively to IPv4 loopback. Select https for the direct TLS listener. [Certificate configuration and secure startup](platform-deployment.md) Startup verifies the JWKS and opens the store before binding. Process shutdown stops the listener and releases the store.
+
+```powershell
+java -cp $env:KARABAKOM_CLASSPATH org.karabakom.registration.RegistrationHttp C:\karabakom\installation 8090 local-reference
+```
+
+When using the legacy proxy mode, the operator must terminate HTTPS on the same trusted host, enforce its own quotas and timeouts, and protect the plaintext hop from untrusted local processes. The application ignores forwarded headers. Bearer credentials can be replayed until expiry. The reference process has no sender constraint or issuer-side introspection. Never put tokens, live business data or credentials in a description.
+
+## HTTP operations
+
+Obtain the exact composition from the context operation. PowerShell examples assume an authorized test token and the illustrated assignments.
+
+```powershell
+$api = 'http://127.0.0.1:8090'
+$auth = @{Authorization = "Bearer $env:KARABAKOM_TOKEN"}
+$context = Invoke-RestMethod "$api/api/v1/registration-context" -Headers $auth
+$submit = $auth + @{'Registration-Version'='1'; 'Ontology-Composition'=$context.composition; 'Idempotency-Key'='asset-v1'}
+$receipt = Invoke-RestMethod "$api/api/v1/registrations" -Method Post -Headers $submit -ContentType 'application/n-quads' -InFile 'asset.nq'
+Invoke-RestMethod ($api + $receipt.location) -Headers $auth
+```
+
+Example contents of `asset.nq`
+
+```nquads
+<urn:fixture:native:asset> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://karabakom.org/karabakom/ontology/asset/Application> <urn:registration:assertions> .
+<urn:fixture:native:asset:v1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://karabakom.org/karabakom/ontology/core/ResourceVersion> <urn:registration:assertions> .
+<urn:fixture:native:asset:v1> <https://karabakom.org/karabakom/ontology/core/isVersionOf> <urn:fixture:native:asset> <urn:registration:assertions> .
+<urn:fixture:native:asset:v1> <https://karabakom.org/karabakom/ontology/core/versionIdentifier> "1" <urn:registration:assertions> .
+```
+
+| Operation | Exact permission | Success |
+|---|---|---|
+| POST /api/v1/registrations | registration:submit | 202 on commit, 200 on matching provider-scoped retry, both with Location |
+| GET /api/v1/registrations/{registrationId} | registration:read | 200 for a receipt owned by the authenticated issuer and local provider |
+| GET /api/v1/registration-context | registration:context:read | Version, composition, selected entry points, release coordinates, format and limits |
+
+The security library verifies the token before dispatch. It intersects local grants and signed scopes and rechecks context lifetime. Receipt lookup uses stored provider identity. Foreign and missing receipts receive the same 404. The public receipt exposes registrationId, status, provider, composition, digest, received and location.
+
+## Semantic admission
+
+Version 1 accepts UTF-8 N-Quads. The line-oriented format preserves graph names and avoids nested collections, base directives and prefix expansion. Use absolute IRIs and explicit node identities. Graph labels are limited to `urn:registration:assertions` and `urn:registration:governance`. Each subject belongs to one graph. Original bytes retain these boundaries while verification uses their union. The parser receives a byte stream and a fixed language. Submitted URLs are never opened.
+
+The request ceiling is 131072 bytes, 512 quad occurrences including duplicates, 16 semantic references, two graphs, 8192 UTF-16 units per line, 512 per subject IRI, 1024 per object IRI and 2048 per literal. The admission vocabulary comprises instance typing with packaged native classes, native object and datatype properties, and literal labels. It rejects blank nodes, embedded triples, schema and shape declarations, extensions to native predicates and arbitrary literal datatypes. SemanticReference records can cite terms in other selected releases. Local designations are allowed on a positive set of qualifying predicates such as unit and identifier scheme. Arbitrary external predicates cannot declare new semantics.
+
+Submit a bounded description containing a revision and its stable resource. Subjects are affected identities. Non-designation relationship endpoints outside the packet also require exact assignments unless the predicate is a supported read-only reference, such as dependsOnAsset, supersedesVersion, hasSemanticReference or a pinned contract link. Trusted SHACL profiles check structural links. Governance, review and mapping statements carry descriptive meaning only. All affected identities must satisfy administrator assignment, operation and namespace checks. Unassigned and shared identities fail closed. For an existing committed subject, submitted outgoing statements must equal its stored definition. Historic definitions participate in conflict detection. A successor needs its own revision identity and authorization for the stable identity.
+
+Admission uses the inspected head's active membership and explicit historical pins, selected ontology and trusted shapes. It checks external semantic references with the persistence verifier. Validation is synchronous. Engine time budgets are cooperative and cannot interrupt an expensive provider call. The HTTP process bounds parallel work. Operators still need workload-specific testing and process resource limits.
+
+## Inbox and replay
+
+A POST fingerprints the ASCII fields `submit`, version, composition, canonical media type and lowercase SHA-256 payload digest joined by LF, then hashes that sequence with SHA-256. A changed byte, including whitespace, produces a distinct request fingerprint. Equal bytes establish request replay only. The key index is scoped to issuer, local provider and submission operation.
+
+Back up the complete store directory. A Step 17 binary checks its exact graph inventory and cannot open a store after the new inbox graph is first written. Use the registration-aware build for reopening that directory.
+
+The store checks the expected head in its writer transaction. The index, immutable original bytes (Base64), security metadata, intake decision, reference snapshot, timestamp and UUID share one commit. A matching retry returns its original receipt after fresh authentication and submit authorization even when the head has advanced. An incompatible fingerprint returns 409. Concurrent submissions for one prospective identity under different keys can both remain pending. Intake grants neither ownership nor priority at publication.
+
+Security audit records and request outcomes share a server-generated correlation UUID. Logging uses the deployment's SLF4J sink. Receipts have TDB2 durability. The original payload and verified issuer, subject and client are restricted to trusted in-process consumers. `RegistrationInbox.pending(UUID)` supplies the stored packet for a future registry. The registry must recheck provider policy, current assignments, conflicts, revision definitions, governance and SHACL against its real publication base and link its outcome transactionally to the published snapshot. This version exposes no public transitions out of ADMITTED.
+
+## Transport and diagnostics
+
+The JDK listener limits connections to 32, headers to 32 and header bytes to 12288. It allows eight workers with a 32-entry queue, two simultaneous intake operations and 120 requests per minute across the process. Request and response deadlines are 15 and 120 seconds, with a ten-second idle limit. Connection-level limits can close the socket before application dispatch. Application responses include X-Request-Id and Cache-Control: no-store. There is no cookie authentication or CORS grant.
+
+| HTTP | Application diagnostic |
+|---|---|
+| 400 | MALFORMED_REQUEST, MALFORMED_RDF, UNSUPPORTED_VERSION |
+| 401 | INVALID_AUTHENTICATION |
+| 403 | INSUFFICIENT_PERMISSION, RESOURCE_DENIED, UNKNOWN_OWNERSHIP |
+| 404, 405 | NOT_FOUND, METHOD_NOT_ALLOWED |
+| 409 | COMPOSITION_MISMATCH, STALE_SNAPSHOT, IMMUTABLE_REVISION_CONFLICT, IDEMPOTENCY_CONFLICT |
+| 413, 415 | BODY_TOO_LARGE, EXCESSIVE_COMPLEXITY, UNSUPPORTED_MEDIA_TYPE |
+| 422 | PROHIBITED_ASSERTION, SEMANTIC_ADMISSION_FAILED |
+| 429 | RATE_LIMITED |
+| 503 | PERSISTENCE_FAILURE, SERVICE_SHUTDOWN |
+| 507 | INBOX_CAPACITY |
+
+The packaged consumer builds the native and sector descriptions from accepted synthetic fixtures. Banking cites the packaged principal, scheme and functional-context references. Insurance retains upstream and local designations. Manufacturing retains temporal semantics and REST, MCP and A2A bindings. The combined installation submits two separately authorized descriptions. [Packaged consumer](../tests/packaging/RegistrationCheck.java) · [Banking description](../tests/packaging/banking-registration.ttl)

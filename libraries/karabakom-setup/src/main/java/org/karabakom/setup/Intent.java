@@ -17,7 +17,7 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
     record Selection(boolean enabled, String entry, Map<String, String> pins) {}
     static final Selection DEFAULT = new Selection(true, "default", Map.of());
 
-    record Configuration(Intent intent, Optional<Path> directory, Optional<ProviderPolicy> security) {}
+    record Configuration(Intent intent, Optional<Path> directory, Optional<ProviderPolicy> security, Map<String,String> assignments, int maxPending) {}
 
     static Intent read(Path path) throws IOException { return configuration(path).intent(); }
 
@@ -28,7 +28,7 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
         options.setNestingDepthLimit(12);
         try (var reader = Files.newBufferedReader(path)) {
             var root = mapping(new Yaml(options).compose(reader), "configuration", "karabakom");
-            var product = mapping(root.get("karabakom"), "karabakom", "setup", "persistence", "security");
+            var product = mapping(root.get("karabakom"), "karabakom", "setup", "persistence", "security", "registration");
             Optional<Path> directory = Optional.empty();
             if (product.containsKey("persistence")) {
                 var storage = mapping(product.get("persistence"), "persistence", "version", "type", "directory");
@@ -57,8 +57,26 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
                     throw new IllegalArgumentException("profiles must be a sequence");
                 for (var item : list.getValue()) profiles.add(scalar(item, Tag.STR, "profile"));
             }
+            int maxPending = Installation.DEFAULT_MAX_PENDING;
+            var assignments = new TreeMap<String,String>();
+            if (product.containsKey("registration")) {
+                var registration = mapping(product.get("registration"), "registration", "version", "assignments", "max-pending");
+                if (!"1".equals(scalar(registration.get("version"), Tag.INT, "registration.version")))
+                    throw new IllegalArgumentException("Unsupported registration.version");
+                if (registration.containsKey("max-pending")) {
+                    maxPending = Integer.parseInt(scalar(registration.get("max-pending"), Tag.INT, "registration.max-pending"));
+                    if (maxPending < 1 || maxPending > 1_000_000)
+                        throw new IllegalArgumentException("Invalid registration.max-pending");
+                }
+                mapping(registration.get("assignments"), "assignments").forEach((iri, owner) -> {
+                    String provider = scalar(owner, Tag.STR, "owner");
+                    if (!iri.startsWith("urn:") || !provider.matches("[A-Za-z0-9_-]{1,128}"))
+                        throw new IllegalArgumentException("Invalid registration assignment");
+                    assignments.put(iri, provider);
+                });
+            }
             return new Configuration(new Intent(ontologies, selections(setup.get("alignments")), List.copyOf(profiles)), directory,
-                    Optional.ofNullable(product.get("security")).map(node -> ProviderPolicy.parse(node, path)));
+                    Optional.ofNullable(product.get("security")).map(node -> ProviderPolicy.parse(node, path)), Map.copyOf(assignments), maxPending);
         }
     }
 

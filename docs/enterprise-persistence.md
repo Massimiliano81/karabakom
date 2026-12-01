@@ -57,9 +57,9 @@ void main() throws Exception {
 
 | Consumer | Direct production dependencies |
 |---|---|
-| Engine | Native ontology JAR, Jena ARQ and SHACL 5.5.0, SLF4J |
-| Setup | Engine, SnakeYAML 2.7, Gson 2.13.1 |
-| Persistence | Setup, Jena TDB2 5.5.0 |
+| Engine | Native ontology JAR, Jena ARQ and SHACL 6.3.0, SLF4J |
+| Setup | Engine, SnakeYAML 2.7, Gson 2.15.0 |
+| Persistence | Setup, Jena TDB2 6.3.0 |
 
 The TDB2 dependency resolves through `jena-dboe-storage → jena-dboe-trans-data` to the transaction, base and index modules. The root POM supplies the common Jena version. Sector artifacts enter the installation classpath independently. Run the Maven dependency plugin's `tree -Dscope=runtime` goal to inspect the full transitive tree.
 
@@ -97,6 +97,8 @@ The internal index is absent from every semantic view. Ontology union excludes e
 
 Use one owning application process per database directory on a filesystem that supports reliable exclusive locks. Independent read transactions can overlap one writer. Validation holds the writer for its duration. Each combined view copies the selected ontology composition and enterprise membership into memory. Validation adds another bounded working set. Opening a store verifies its lineage, so startup cost increases with history. Per-snapshot membership costs grow with the number of named packets. Definitions and backend indexes consume disk as the history grows.
 
-Stop the owner cleanly before taking a filesystem backup. Preserve the entire directory, administrator configuration, exact lock and matching packaged artifacts. Restore into an independent location, then verify the matching composition and inspect snapshots before use. Retain the source backup until verification finishes. Format 1 provides no pruning, live backup, automatic migration or distributed coordination. A future migration can explicitly validate a copy against a newly accepted composition and record provenance linking old and new stores. Controlled rollback and clean independent-process restart tests give no power-loss or disaster-recovery certification. ACL-denial tests depend on filesystem privileges. The suite uses deterministic path obstructions and ownership conflicts instead.
+For a Jena 5.5 to 6.3 upgrade use the [offline reload and recovery procedure](platform-deployment.md#store-upgrade-and-recovery). Stop the owner cleanly before taking a filesystem backup. Preserve the entire directory, administrator configuration, exact lock and matching packaged artifacts. Restore into an independent location, then verify the matching composition and inspect snapshots before use. Retain the source backup until verification finishes. Format 1 provides no pruning, live backup, automatic migration or distributed coordination. A future migration can explicitly validate a copy against a newly accepted composition and record provenance linking old and new stores. Controlled rollback and clean independent-process restart tests give no power-loss or disaster-recovery certification. ACL-denial tests depend on filesystem privileges. The suite uses deterministic path obstructions and ownership conflicts instead.
 
 The packaged acceptance runner records startup, writes, reads, RDF sizes and logical file lengths in temporary directories on the executing host. Logical file lengths can include sparse or preallocated space. They do not measure occupied filesystem blocks.
+
+The [registration inbox](registration-api.md) shares the TDB2 owner and write transactions. Pending packet storage sits outside snapshot graph membership.

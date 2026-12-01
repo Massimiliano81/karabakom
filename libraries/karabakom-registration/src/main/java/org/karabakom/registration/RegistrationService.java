@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.registration;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.security.*;
+import java.util.*;
+import org.apache.jena.rdf.model.ModelFactory;
+import org.apache.jena.riot.RiotException;
+import org.karabakom.persistence.*;
+import org.karabakom.security.ResourceServer;
+import org.karabakom.security.ResourceServer.Operation;
+import org.karabakom.setup.Installation;
+
+/** Transport-independent service for an explicitly opened, administrator-owned installation.
+ * The verified caller and original byte array are bound to a private request copy. Local
+ * assignments are immutable until restart. The store compares the inspected snapshot in
+ * its write transaction and the verifier checks principal lifetime again before commit. */
+public final class RegistrationService implements AutoCloseable {
+    private final ResourceServer security;
+    private final EnterpriseKnowledgeStore store;
+    private final RegistrationInbox inbox;
+    private final Map<String,String> owners;
+    private final SubmissionPolicy policy;
+    private final JsonObject context;
+
+    /** Safe receipt projection. Raw bytes and principal metadata remain internal. */
+    public record Receipt(UUID registrationId, String status, String provider, String composition,
+            String digest, String received, String location) {}
+    /** Result of an initial submit or an authenticated retry. */
+    public record Submission(boolean created, Receipt receipt) {}
+
+    /** Open an existing verified installation without creating or publishing knowledge. */
+    public static RegistrationService open(Path directory) throws IOException {
+        var installation = new Installation(directory);
+        var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+        security.requireVerificationKeys();
+        var owners = installation.registrationAssignments();
+        var policy = new SubmissionPolicy();
+        var lock = JsonParser.parseString(installation.show()).getAsJsonObject();
+        var context = new JsonObject();
+        context.addProperty("contractVersion", "1");
+        context.addProperty("composition", lock.get("compositionIdentity").getAsString());
+        context.add("entryPoints", lock.get("entryPoints").deepCopy());
+        var releases = new JsonObject();
+        lock.getAsJsonObject("distributions").entrySet().forEach(entry ->
+                releases.add(entry.getKey(), entry.getValue().getAsJsonObject().get("coordinates").deepCopy()));
+        context.add("coordinates", releases);
+        context.addProperty("mediaType", SubmissionPolicy.MEDIA);
+        context.addProperty("maxBytes", SubmissionPolicy.MAX_BYTES);
+        context.addProperty("maxQuads", SubmissionPolicy.MAX_QUADS);
+        context.addProperty("description", "Closed named-graph description with explicit resource types and a resource revision");
+        var store = Tdb2KnowledgeStore.open(installation);
+        try {
+            if (!store.current().metadata().composition().equals(context.get("composition").getAsString()))
+                throw new IllegalStateException("COMPOSITION_MISMATCH");
+            return new RegistrationService(security, store, owners, policy, context);
+        } catch (RuntimeException | Error failure) { store.close(); throw failure; }
+    }
+
+    private RegistrationService(ResourceServer security, EnterpriseKnowledgeStore store, Map<String,String> owners,
+            SubmissionPolicy policy, JsonObject context) {
+        this.security = security;
+        this.store = store;
+        this.inbox = (RegistrationInbox)store;
+        this.owners = owners;
+        this.policy = policy;
+        this.context = context;
+    }
+
+    /** Authenticate one bearer credential without retaining it. */
+    public ResourceServer.Principal authenticate(String token, UUID correlation) {
+        return security.authenticate(token, correlation);
+    }
+
+    String provider(ResourceServer.Principal principal, Operation operation, UUID correlation) {
+        return security.provider(principal, operation, correlation).orElseThrow(() -> new SecurityException("INSUFFICIENT_PERMISSION"));
+    }
+
+    /** Inspect the safe installation-specific contract after checking current permissions. */
+    public JsonObject context(ResourceServer.Principal principal, UUID correlation) {
+        provider(principal, Operation.READ_CONTEXT, correlation);
+        store.current();
+        return context.deepCopy();
+    }
+
+    /** Return the same absence result for a missing receipt or another provider's receipt. */
+    public Optional<Receipt> status(ResourceServer.Principal principal, UUID id, UUID correlation) {
+        String provider = provider(principal, Operation.READ_RECEIPT, correlation);
+        return inbox.pending(id).filter(p -> p.packet().provider().equals(provider) &&
+                p.packet().issuer().equals(principal.issuer())).map(RegistrationService::receipt);
+    }
+
+    /** Admit a complete immutable description against one inspected base snapshot. */
+    public Submission submit(ResourceServer.Principal principal, String version, String composition, String key,
+            byte[] input, UUID correlation) {
+        String provider = provider(principal, Operation.CREATE, correlation);
+        if (!"1".equals(version)) throw new IllegalArgumentException("UNSUPPORTED_VERSION");
+        if (key == null || !key.matches("[A-Za-z0-9_-]{1,96}")) throw new IllegalArgumentException("MALFORMED_REQUEST");
+        var base = store.current();
+        if (!base.metadata().composition().equals(composition)) throw new IllegalArgumentException("COMPOSITION_MISMATCH");
+        if (input.length > SubmissionPolicy.MAX_BYTES) throw new IllegalArgumentException("BODY_TOO_LARGE");
+        byte[] bytes = input.clone();
+        String digest = sha256(bytes);
+        String fingerprint = sha256(String.join("\n", "submit", version, composition, SubmissionPolicy.MEDIA, digest)
+                .getBytes(StandardCharsets.US_ASCII));
+        var previous = inbox.retry(principal.issuer(), provider, key);
+        if (previous.isPresent()) {
+            if (!previous.get().packet().fingerprint().equals(fingerprint)) throw new IllegalArgumentException("IDEMPOTENCY_CONFLICT");
+            return new Submission(false, receipt(previous.get()));
+        }
+        var assertions = ModelFactory.createDefaultModel();
+        try {
+            Set<String> affected;
+            try { affected = policy.parse(bytes, assertions); }
+            catch (RiotException invalid) { throw new IllegalArgumentException("MALFORMED_RDF"); }
+            for (String id : affected) {
+                var assigned = owners.get(id);
+                if (assigned == null) throw new SecurityException("UNKNOWN_OWNERSHIP");
+                if (!assigned.equals(provider)) throw new SecurityException("RESOURCE_DENIED");
+            }
+            var committed = inbox.existing(base.id(), affected, assertions);
+            for (String id : affected) {
+                boolean existing = committed.contains(id);
+                security.authorize(principal, existing ? Operation.REVISE : Operation.CREATE, id,
+                        existing ? new ResourceServer.Owned(owners.get(id)) : ResourceServer.Absent.CONFIRMED, correlation)
+                        .orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
+            }
+            var packet = new RegistrationInbox.Packet(principal.issuer(), principal.client(), principal.subject(), provider,
+                    version, composition, key, fingerprint, digest, Base64.getEncoder().encodeToString(bytes), correlation, base.id());
+            var result = inbox.admit(packet, assertions, () -> provider(principal, Operation.CREATE, correlation));
+            return new Submission(result.created(), receipt(result.pending()));
+        } finally { assertions.close(); }
+    }
+
+    private static String sha256(byte[] input) {
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(input)); }
+        catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
+    private static Receipt receipt(RegistrationInbox.Pending pending) {
+        return new Receipt(pending.id(), pending.status(), pending.packet().provider(), pending.packet().composition(),
+                pending.packet().digest(), pending.received().toString(), "/api/v1/registrations/" + pending.id());
+    }
+
+    /** Wait for in-flight store transactions and release the one process owner. */
+    @Override public void close() throws IOException { store.close(); }
+}

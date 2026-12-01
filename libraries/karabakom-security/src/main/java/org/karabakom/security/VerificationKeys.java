@@ -34,6 +34,17 @@ final class VerificationKeys {
         return key;
     }
 
+    synchronized void requireAvailable(Instant now) throws java.io.IOException {
+        try {
+            keys = read();
+            if (keys.isEmpty()) throw new IllegalArgumentException();
+            refresh = now.plusSeconds(30);
+        } catch (Exception invalid) {
+            keys = Map.of();
+            throw new java.io.IOException("No usable local verification keys");
+        }
+    }
+
     private Map<String,RSAKey> read() throws Exception {
         if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) throw new IllegalArgumentException();
         byte[] bytes;

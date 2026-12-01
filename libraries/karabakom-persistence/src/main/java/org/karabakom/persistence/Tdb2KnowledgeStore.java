@@ -24,8 +24,9 @@ import org.karabakom.setup.Installation;
  * writer, so neither the expected base nor the validated assertions can change before
  * publication. Readers copy a selected view while holding one backend read transaction.
  * The application directory marker doubles as the process ownership lock. */
-public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore {
+public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, RegistrationInbox {
     private static final String INTERNAL = "urn:karabakom:storage:";
+    private static final String INBOX = INTERNAL + "registration-inbox";
     private static final String GRAPH = "urn:karabakom:enterprise:";
     private static final String ROOT = INTERNAL + "store";
     private static final String MARKER = "Karabakom TDB2 store 1\n";
@@ -206,6 +207,7 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore {
         }
         var stored = new HashSet<String>();
         dataset.listNames().forEachRemaining(stored::add);
+        if (stored.contains(INBOX)) graphs.add(INBOX);
         if (index().size() != statements || !stored.equals(graphs) || !dataset.getDefaultModel().isEmpty())
             throw new IllegalStateException("Unexpected stored graphs or metadata outside the committed lineage");
     }
@@ -292,6 +294,156 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore {
                 beforeCommit.run();
                 return new Commit(snapshot, report);
             }
+        });
+    }
+
+    private Model inbox() { return dataset.getNamedModel(INBOX); }
+
+    private Resource key(String issuer, String provider, String key) {
+        try {
+            var bytes = (issuer + "\n" + provider + "\n" + key).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return inbox().getResource(INBOX + ":key:" + HexFormat.of().formatHex(
+                    java.security.MessageDigest.getInstance("SHA-256").digest(bytes)));
+        } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
+    private Optional<Pending> readPending(UUID id) {
+        var r = inbox().getResource(INBOX + ":" + id);
+        if (!r.hasProperty(field("received"))) return Optional.empty();
+        var packet = new Packet(value(r,"issuer"), value(r,"client"), value(r,"subject"), value(r,"provider"),
+                value(r,"version"), value(r,"composition"), value(r,"key"), value(r,"fingerprint"), value(r,"digest"),
+                value(r,"payload"), UUID.fromString(value(r,"correlation")), UUID.fromString(value(r,"base")));
+        return Optional.of(new Pending(id, Instant.parse(value(r,"received")), value(r,"status"),
+                value(r,"validation"), value(r,"authorization"), packet));
+    }
+
+    @Override public Optional<Pending> pending(UUID id) { return transaction(false, () -> readPending(id)); }
+
+    private Optional<Pending> lookup(Resource key) {
+        if (!key.hasProperty(field("registration"))) return Optional.empty();
+        return Optional.of(readPending(UUID.fromString(value(key,"registration"))).orElseThrow());
+    }
+
+    @Override public Optional<Pending> retry(String issuer, String provider, String key) {
+        return transaction(false, () -> lookup(key(issuer, provider, key)));
+    }
+
+    private void requireBase(UUID base) {
+        if (!head().equals(base)) throw new ConcurrentModificationException("STALE_SNAPSHOT");
+    }
+
+    @Override public Set<String> existing(UUID base, Set<String> affected, Model assertions) {
+        return transaction(false, () -> {
+            requireBase(base);
+            var ids = List.copyOf(affected);
+            var existing = new HashSet<String>();
+            for (int start = 0; start < ids.size(); start += 64) {
+                var chunk = ids.subList(start, Math.min(start + 64, ids.size()));
+                // Serialize RDF terms with Jena. Only the server supplies query syntax.
+                String terms = chunk.stream().map(iri -> org.apache.jena.riot.out.NodeFmtLib.strNT(
+                        org.apache.jena.graph.NodeFactory.createURI(iri))).collect(java.util.stream.Collectors.joining(" "));
+                try (var result = configuration.ontology().engine().sparql().execute(
+                        "ASK { VALUES ?s { " + terms + " } ?s ?p ?o }", QueryScope.semanticUnion(),
+                        org.karabakom.engine.query.QueryOptions.defaults())) {
+                    if (((org.karabakom.engine.query.AskQueryResult)result).answer())
+                        throw new IllegalArgumentException("PROHIBITED_ASSERTION");
+                }
+            }
+            for (String iri : ids) {
+                var subject = assertions.getResource(iri);
+                var iter = dataset.asDatasetGraph().find(org.apache.jena.graph.Node.ANY, subject.asNode(),
+                        org.apache.jena.graph.Node.ANY, org.apache.jena.graph.Node.ANY);
+                try {
+                    while (iter.hasNext()) {
+                        var graph = iter.next().getGraph().getURI();
+                        if (!graph.startsWith(GRAPH)) continue;
+                        if (assertions.contains(subject,null,(RDFNode)null)) {
+                            var committed = dataset.getNamedModel(graph).listStatements(subject, null, (RDFNode)null);
+                            var proposed = assertions.listStatements(subject, null, (RDFNode)null).toSet();
+                            try {
+                                while (committed.hasNext())
+                                    if (!proposed.remove(committed.next())) throw new IllegalArgumentException("IMMUTABLE_REVISION_CONFLICT");
+                                if (!proposed.isEmpty()) throw new IllegalArgumentException("IMMUTABLE_REVISION_CONFLICT");
+                            } finally { committed.close(); }
+                        }
+                        existing.add(iri);
+                        break;
+                    }
+                } finally { org.apache.jena.atlas.iterator.Iter.close(iter); }
+            }
+            return Set.copyOf(existing);
+        });
+    }
+
+    /** Step 18.2 stores predate the counter. Count under the single writer and stop
+     * as soon as the configured ceiling is reached. A committed new receipt and its
+     * counter always share one transaction. Replays consume no additional slots. */
+    private long pendingCount(Resource ledger) {
+        if (ledger.hasProperty(field("count"))) {
+            long count = ledger.getRequiredProperty(field("count")).getLong();
+            if (count < 0) throw new IllegalStateException("Invalid inbox count");
+            return count;
+        }
+        long count = 0;
+        var receipts = inbox().listResourcesWithProperty(field("received"));
+        try {
+            while (count < configuration.maxPending() && receipts.hasNext()) {
+                receipts.next();
+                count++;
+            }
+        } finally { receipts.close(); }
+        return count;
+    }
+
+    @Override public Result admit(Packet packet, Model assertions, Runnable reauthorize) {
+        return transaction(true, () -> {
+            var slot = key(packet.issuer(), packet.provider(), packet.key());
+            var previous = lookup(slot);
+            if (previous.isPresent()) {
+                reauthorize.run();
+                if (!previous.get().packet().fingerprint().equals(packet.fingerprint()))
+                    throw new IllegalArgumentException("IDEMPOTENCY_CONFLICT");
+                return new Result(previous.get(), false);
+            }
+            var ledger = inbox().getResource(INBOX);
+            long count = pendingCount(ledger);
+            if (count >= configuration.maxPending()) throw new IllegalStateException("INBOX_CAPACITY");
+            requireBase(packet.base());
+            if (!metadata().composition().equals(packet.composition())) throw new IllegalArgumentException("COMPOSITION_MISMATCH");
+            var snapshot = load(packet.base());
+            var names = union(snapshot.active(), snapshot.references());
+            var proposed = ModelFactory.createDefaultModel();
+            try {
+                proposed.add(assertions);
+                for (String name : names) {
+                    var graph = dataset.getNamedModel(name);
+                    if (proposed.size() + graph.size() > ValidationOptions.defaults().maxDataTriples())
+                        throw new IllegalArgumentException("EXCESSIVE_COMPLEXITY");
+                    proposed.add(graph);
+                }
+                var descriptor = new GraphDescriptor("registration", "urn:karabakom:intake:validation",
+                        Optional.empty(), GraphRole.ASSERTIONS, Optional.empty());
+                try (var engine = configuration.ontology().engine().withAssertions(Map.of(descriptor, proposed))) {
+                    var report = engine.validate(QueryScope.semanticUnion(), configuration.shapes(), ValidationOptions.defaults());
+                    if (report.status() != ValidationResult.Status.COMPLETE || report.outcome() != ValidationResult.Outcome.CONFORMANT)
+                        throw new IllegalArgumentException("SEMANTIC_ADMISSION_FAILED");
+                }
+                EnterpriseReferences.verify(configuration.ontology().engine(), proposed);
+            } finally { proposed.close(); }
+            var accepted = new Pending(UUID.randomUUID(), Instant.now(), "ADMITTED", "CONFORMANT", "AUTHORIZED", packet);
+            var r = inbox().getResource(INBOX + ":" + accepted.id());
+            r.addProperty(field("status"), accepted.status()).addProperty(field("validation"), accepted.validation())
+                    .addProperty(field("authorization"), accepted.authorization()).addProperty(field("received"), accepted.received().toString()).addProperty(field("issuer"), packet.issuer())
+                    .addProperty(field("client"), packet.client()).addProperty(field("subject"), packet.subject())
+                    .addProperty(field("provider"), packet.provider()).addProperty(field("version"), packet.version())
+                    .addProperty(field("composition"), packet.composition()).addProperty(field("key"), packet.key())
+                    .addProperty(field("fingerprint"), packet.fingerprint()).addProperty(field("digest"), packet.digest())
+                    .addProperty(field("payload"), packet.payloadBase64()).addProperty(field("base"), packet.base().toString())
+                    .addProperty(field("correlation"), packet.correlation().toString());
+            slot.addProperty(field("registration"), accepted.id().toString());
+            ledger.removeAll(field("count")).addLiteral(field("count"), count + 1);
+            reauthorize.run();
+            return new Result(accepted, true);
         });
     }
 

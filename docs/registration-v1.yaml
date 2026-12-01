@@ -1,0 +1,83 @@
+openapi: 3.1.0
+info:
+  title: Karabakom Registration
+  version: '1'
+security: [{machineBearer: []}]
+paths:
+  /api/v1/registrations:
+    post:
+      operationId: submit
+      description: Requires registration:submit on both the signed token and the enabled local grant.
+      parameters:
+        - {in: header, name: Registration-Version, required: true, schema: {type: string, const: '1'}}
+        - {in: header, name: Ontology-Composition, required: true, schema: {type: string}}
+        - {in: header, name: Idempotency-Key, required: true, schema: {type: string, pattern: '^[A-Za-z0-9_-]{1,96}$'}}
+      requestBody:
+        required: true
+        content:
+          application/n-quads:
+            schema: {type: string, maxLength: 131072, description: UTF-8 with at most 131072 bytes and 512 quads.}
+      responses:
+        '507': {description: Pending registration capacity reached, content: {application/json: {schema: {type: object, properties: {code: {const: INBOX_CAPACITY}}}}}}
+        '202': {$ref: '#/components/responses/Receipt'}
+        '200': {$ref: '#/components/responses/Receipt'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registrations/{registrationId}:
+    get:
+      operationId: status
+      description: Requires registration:read and trusted receipt ownership.
+      parameters:
+        - {in: path, name: registrationId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {$ref: '#/components/responses/Receipt'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registration-context:
+    get:
+      operationId: context
+      description: Requires registration:context:read.
+      responses:
+        '200':
+          description: Installation-specific contract and selected ontology releases
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [contractVersion, composition, entryPoints, coordinates, mediaType, maxBytes, maxQuads, description]
+                properties:
+                  contractVersion: {type: string, const: '1'}
+                  composition: {type: string}
+                  entryPoints: {type: array, items: {type: string, format: uri}}
+                  coordinates: {type: object, additionalProperties: {type: object, additionalProperties: {type: string}}}
+                  mediaType: {type: string, const: application/n-quads}
+                  maxBytes: {type: integer}
+                  maxQuads: {type: integer}
+                  description: {type: string}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    machineBearer: {type: http, scheme: bearer, bearerFormat: JWT}
+  responses:
+    Receipt:
+      description: Durable pending receipt
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [registrationId, status, provider, composition, digest, received, location]
+            properties:
+              registrationId: {type: string, format: uuid}
+              status: {type: string, const: ADMITTED}
+              provider: {type: string}
+              composition: {type: string}
+              digest: {type: string, pattern: '^[0-9a-f]{64}$'}
+              received: {type: string, format: date-time}
+              location: {type: string, format: uri-reference}
+    Error:
+      description: Bounded application diagnostic
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code]
+            properties:
+              code: {type: string}

@@ -1,6 +1,6 @@
 # Semantic Engine
 
-The foundational Java library opens one immutable, local Karabakom KnowledgeGraph. A consumer chooses a query, an exploration, a prepared reasoning session, a comparison, a validation, or a historical explanation. The facade lives in `org.karabakom.engine`. Its components use Jena 5.5.0 on JDK 27.
+The foundational Java library opens one immutable, local Karabakom KnowledgeGraph. A consumer chooses a query, an exploration, a prepared reasoning session, a comparison, a validation, or a historical explanation. The facade lives in `org.karabakom.engine`. Its components use Jena 6.3.0 on JDK 27.
 
 ## Quickstart
 

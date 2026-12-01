@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix ex: <urn:fixture:banking:> .
+@prefix ed: <https://karabakom.org/karabakom/mappings/banking/0.1.0-SNAPSHOT/> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix a: <https://karabakom.org/karabakom/ontology/asset/> .
+@prefix c: <https://karabakom.org/karabakom/ontology/capability/> .
+@prefix i: <https://karabakom.org/karabakom/ontology/interface/> .
+@prefix g: <https://karabakom.org/karabakom/ontology/governance/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:service a a:Application .
+ex:service1 a k:ResourceVersion ; k:isVersionOf ex:service ; k:versionIdentifier "1" ; a:hasProviderRole ex:role .
+ex:role a a:ProviderRole .
+ex:principal a c:Capability ; k:hasSemanticReference ed:domainReference .
+ex:offering a c:CapabilityOffering .
+ex:offering1 a k:ResourceVersion ; k:isVersionOf ex:offering ; k:versionIdentifier "1" ;
+    c:providerDeclaration ex:role ; c:realizesCapability ex:principal ; c:commitsToContractRevision ex:contract1 .
+ex:contract a c:CapabilityContract .
+ex:contract1 a k:ResourceVersion ; k:isVersionOf ex:contract ; k:versionIdentifier "1" ;
+    c:hasOperationKind c:READ ; c:hasParameter ex:key, ex:value .
+ex:key a c:ContractParameter ; c:direction c:INPUT ; c:minimumCardinality 1 ;
+    c:identifierScheme ex:loanKeys ; rdfs:label "loan identifier" ; k:hasSemanticReference ed:schemeReference .
+ex:value a c:ContractParameter ; c:direction c:OUTPUT ; c:minimumCardinality 1 ;
+    rdfs:label "loan principal" ; k:hasSemanticReference ed:principalReference .
+ex:interface a i:TechnicalInterface .
+ex:interface1 a k:ResourceVersion ; k:isVersionOf ex:interface ; k:versionIdentifier "1" ; i:hasOperation ex:read .
+ex:read a i:InterfaceOperation ; i:operationIdentifier "read-principal" ; i:protocol i:REST ;
+    i:protocolVersion "1" ; i:specifiedBy ex:spec1 ; i:usesEndpoint ex:endpoint .
+ex:endpoint a i:Endpoint ; i:transport "HTTPS" ; i:accessLocation "https://provider.example/"^^xsd:anyURI .
+ex:spec a i:InterfaceSpecification .
+ex:spec1 a k:ResourceVersion ; k:isVersionOf ex:spec ; k:versionIdentifier "1" ;
+    i:artifactKind "Synthetic API description" ; i:dialectVersion "1" ; i:artifactLocation "urn:fixture:specification"^^xsd:anyURI .
+ex:binding a i:ProtocolBinding .
+ex:binding1 a k:ResourceVersion ; k:isVersionOf ex:binding ; k:versionIdentifier "1" ; i:usesOperation ex:read ;
+    i:exposesOfferingRevision ex:offering1 ; i:implementsContractRevision ex:contract1 ; i:interactionMode i:REQUEST_RESPONSE ;
+    i:hasCorrespondence ex:field .
+ex:field a i:ParameterCorrespondence ; i:contractSlot ex:value ; i:location i:RESULT ;
+    i:selectorNotation "field name" ; i:selector "principal" .
+ex:policy a g:GovernancePolicy .
+ex:policy1 a k:ResourceVersion ; k:isVersionOf ex:policy ; k:versionIdentifier "1" .
+ex:declaration a g:AuthorityAssertion ; g:aboutRevision ex:offering1 ; g:issuer ex:office ; g:actor ex:service ;
+    g:scope ex:loans ; g:purpose ex:inquiry ; g:authorityRole ex:informationSource ; g:policyRevision ex:policy1 .

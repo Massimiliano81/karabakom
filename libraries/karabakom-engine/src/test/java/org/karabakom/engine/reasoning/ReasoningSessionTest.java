@@ -60,7 +60,7 @@ class ReasoningSessionTest {
             assertEquals(NOT_ESTABLISHED, session.entails(claim("A",OWL.equivalentClass.asNode(),"B")).status());
             assertEquals(NOT_ESTABLISHED, session.entails(claim("x",RDF.type.asNode(),"Unknown")).status());
             assertEquals(graph.statistics().snapshotId(), session.context().snapshotId());
-            assertEquals("5.5.0", session.context().version());
+            assertEquals("6.3.0", session.context().version());
         }
     }
 

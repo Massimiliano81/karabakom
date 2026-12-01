@@ -1,4 +1,6 @@
 """Run after the offline reactor verify, using the same JDK and its resolved libraries."""
+import argparse
+import shutil
 import os
 import json
 from pathlib import Path
@@ -26,6 +28,12 @@ def artifact(module):
 def run(paths, main, *args):
     subprocess.run([java, "-Xmx3g", "-cp", os.pathsep.join(map(str, paths)), main, *args], check=True)
 
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--retain-stores", type=Path, help="copy the five closed synthetic installations to a new directory")
+options = parser.parse_args()
+if options.retain_stores is not None:
+    options.retain_stores.mkdir()
 
 with tempfile.TemporaryDirectory() as work:
     directory = Path(work)
@@ -265,8 +273,20 @@ class NativeScenario {
         run([artifact(security), artifact(setup), yaml, slf4j, nimbus], HERE / "SecurityCheck.java", config, *domains)
         cli([base[1], *(artifact(native.with_name(native.name + "-" + family)) for family in cases[mode][0])], "verify", installation)
         assert lock.read_bytes() == accepted
+        registration = ROOT / "libraries/karabakom-registration"
+        submitters = list(domains)
+        if mode == "karabakom.example":
+            with config.open("a") as out:
+                for domain in ["second", "third", "fourth"]:
+                    out.write("        " + domain + ":" + grant.replace("native", domain))
+                    submitters.append(domain)
+        run([artifact(registration), artifact(security), nimbus, *jars],
+            HERE / "RegistrationCheck.java", installation, *submitters)
+        assert lock.read_bytes() == accepted
         restart = time.perf_counter()
         run(jars[::-1], consumer, installation, "reopen", *args)
         print("PERSIST", mode, "reopenProcessMs", round(1000 * (time.perf_counter() - restart)), flush=True)
         print("PERSIST", mode, "storeBytes", sum(p.stat().st_size for p in
               (installation / "db").rglob("*") if p.is_file()), flush=True)
+        if options.retain_stores is not None:
+            shutil.copytree(installation, options.retain_stores / mode)
