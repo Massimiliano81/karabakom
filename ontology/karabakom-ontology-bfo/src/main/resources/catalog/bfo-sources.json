@@ -1,0 +1,31 @@
+{
+  "sources": [
+    {
+      "id": "bfo",
+      "name": "BFO 2020",
+      "organization": "BFO 2020",
+      "version": "2020",
+      "location": "external/bfo/",
+      "catalogPath": "catalog/bfo.xml",
+      "graphIri": "urn:karabakom:graph:ontology:bfo",
+      "artifacts": [
+        {
+          "ontologyIri": "http://purl.obolibrary.org/obo/bfo.owl",
+          "versionIris": [
+            "http://purl.obolibrary.org/obo/bfo/2020/bfo.owl"
+          ],
+          "url": "https://raw.githubusercontent.com/iofoundry/ontology/237af4fc7c66e3801faa4c65876b4327b62a5029/cache/bfo/2020/bfo.rdf",
+          "originalFormat": "xml",
+          "dependencies": [],
+          "license": "CC BY 4.0",
+          "name": "bfo.rdf",
+          "originalLocation": "external/bfo/bfo.rdf",
+          "originalSha256": "88ff27e1762d223a214744335a9b3f44242f354594ce92391d67227e9f9e3323",
+          "maturity": [],
+          "location": "external/bfo/bfo.ttl",
+          "sha256": "003e012ef284a2cfcd704e2b36b78487009439b94df82039e6794e70c6e9fa07"
+        }
+      ]
+    }
+  ]
+}

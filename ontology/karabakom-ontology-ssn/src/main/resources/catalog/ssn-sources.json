@@ -1,0 +1,39 @@
+{
+  "sources": [
+    {
+      "id": "ssn",
+      "name": "W3C and OGC",
+      "organization": "W3C and OGC",
+      "version": "2017-10-19",
+      "location": "external/ssn/",
+      "catalogPath": "catalog/ssn.xml",
+      "graphIri": "urn:karabakom:graph:ontology:ssn",
+      "artifacts": [
+        {
+          "ontologyIri": "http://www.w3.org/ns/ssn/",
+          "versionIris": [],
+          "url": "https://raw.githubusercontent.com/w3c/sdw/de09c8175fba1b29b7860189aa60fa2eca146d8a/ssn/integrated/ssn.ttl",
+          "originalFormat": "turtle",
+          "dependencies": [
+            "http://www.w3.org/ns/sosa/"
+          ],
+          "license": "W3C Software and Document Notice 2015 and OGC Software License",
+          "name": "ssn.ttl",
+          "location": "external/ssn/ssn.ttl",
+          "sha256": "681aae7747345bfca4c16a21e85d19e6f766cd6a434b1ddc97f912b32155ec35"
+        },
+        {
+          "ontologyIri": "http://www.w3.org/ns/sosa/",
+          "versionIris": [],
+          "url": "https://raw.githubusercontent.com/w3c/sdw/de09c8175fba1b29b7860189aa60fa2eca146d8a/ssn/integrated/sosa.ttl",
+          "originalFormat": "turtle",
+          "dependencies": [],
+          "license": "W3C Software and Document Notice 2015 and OGC Software License",
+          "name": "sosa.ttl",
+          "location": "external/ssn/sosa.ttl",
+          "sha256": "f6f3ae96a839e0584ddf07609f7480fa7c6481601cd8a5de852c2192b082d929"
+        }
+      ]
+    }
+  ]
+}

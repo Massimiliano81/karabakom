@@ -1,0 +1,81 @@
+{
+  "sources": [
+    {
+      "id": "saref4inma",
+      "name": "ETSI saref4inma",
+      "organization": "ETSI",
+      "version": "2.1.1",
+      "location": "external/saref/saref4inma.ttl",
+      "catalogPath": "catalog/saref.xml",
+      "graphIri": "urn:karabakom:graph:ontology:saref4inma",
+      "artifacts": [
+        {
+          "ontologyIri": "https://saref.etsi.org/saref4inma/",
+          "versionIris": [
+            "https://saref.etsi.org/saref4inma/v2.1.1/"
+          ],
+          "url": "https://saref.etsi.org/saref4inma/v2.1.1/saref4inma.ttl",
+          "originalFormat": "turtle",
+          "dependencies": [
+            "https://saref.etsi.org/core/v4.1.1/",
+            "https://saref.etsi.org/saref4bldg/v2.1.1/"
+          ],
+          "license": "BSD-3-Clause",
+          "name": "saref4inma.ttl",
+          "location": "external/saref/saref4inma.ttl",
+          "sha256": "b4b07d9d492c675f3019c23a12c2cea37004d9778e11a19628afc1e175d12788"
+        }
+      ]
+    },
+    {
+      "id": "saref-core",
+      "name": "ETSI core",
+      "organization": "ETSI",
+      "version": "4.1.1",
+      "location": "external/saref/core.ttl",
+      "catalogPath": "catalog/saref.xml",
+      "graphIri": "urn:karabakom:graph:ontology:saref-core",
+      "artifacts": [
+        {
+          "ontologyIri": "https://saref.etsi.org/core/",
+          "versionIris": [
+            "https://saref.etsi.org/core/v4.1.1/"
+          ],
+          "url": "https://saref.etsi.org/core/v4.1.1/saref.ttl",
+          "originalFormat": "turtle",
+          "dependencies": [],
+          "license": "BSD-3-Clause",
+          "name": "core.ttl",
+          "location": "external/saref/core.ttl",
+          "sha256": "28189acd8cfb49bf6b7e5709275a1162d943576f643b2cffdccfe20cc00ad701"
+        }
+      ]
+    },
+    {
+      "id": "saref4bldg",
+      "name": "ETSI saref4bldg",
+      "organization": "ETSI",
+      "version": "2.1.1",
+      "location": "external/saref/saref4bldg.ttl",
+      "catalogPath": "catalog/saref.xml",
+      "graphIri": "urn:karabakom:graph:ontology:saref4bldg",
+      "artifacts": [
+        {
+          "ontologyIri": "https://saref.etsi.org/saref4bldg/",
+          "versionIris": [
+            "https://saref.etsi.org/saref4bldg/v2.1.1/"
+          ],
+          "url": "https://saref.etsi.org/saref4bldg/v2.1.1/saref4bldg.ttl",
+          "originalFormat": "turtle",
+          "dependencies": [
+            "https://saref.etsi.org/core/v4.1.1/"
+          ],
+          "license": "BSD-3-Clause",
+          "name": "saref4bldg.ttl",
+          "location": "external/saref/saref4bldg.ttl",
+          "sha256": "589fdf212e82886bac714a484495e0513156d5195e5108395c2d22b3bd404d53"
+        }
+      ]
+    }
+  ]
+}

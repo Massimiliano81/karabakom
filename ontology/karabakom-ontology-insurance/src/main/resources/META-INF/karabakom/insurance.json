@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "insurance",
+  "artifact": "karabakom-ontology-insurance",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/insurance.xml",
+  "sources": "catalog/insurance-sources.json",
+  "coordinates": {
+    "release": "0.1.0"
+  },
+  "entries": {
+    "default": {
+      "ontologyIri": "https://gov.tesseract.academy/def/insurance"
+    },
+    "iro-core": {
+      "ontologyIri": "https://gov.tesseract.academy/def/insurance"
+    }
+  },
+  "license": "CC BY 4.0",
+  "displayName": "Fabio Rovai",
+  "support": [
+    "external/insurance/LICENSE"
+  ],
+  "checksums": "external/insurance/SHA256SUMS"
+}

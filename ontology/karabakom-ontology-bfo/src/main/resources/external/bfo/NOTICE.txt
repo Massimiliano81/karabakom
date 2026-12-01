@@ -1,0 +1,3 @@
+BFO 2020, BFO authors listed in bfo.rdf. https://github.com/bfo-ontology/bfo-2020
+Creative Commons Attribution 4.0 International https://creativecommons.org/licenses/by/4.0/
+Turtle serialization derived from the unmodified IOF release copy.

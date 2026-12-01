@@ -1,0 +1,8 @@
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog" prefer="public">
+  <uri name="https://spec.industrialontologies.org/ontology/202502/core/Core/" uri="../external/iof/Core.ttl"/>
+  <uri name="https://spec.industrialontologies.org/ontology/202502/core/meta/AnnotationVocabulary/" uri="../external/iof/AnnotationVocabulary.ttl"/>
+  <uri name="https://spec.industrialontologies.org/ontology/202502/supplychain/SupplyChain/" uri="../external/iof/SupplyChain.ttl"/>
+  <uri name="https://spec.industrialontologies.org/ontology/core/Core/" uri="../external/iof/Core.ttl"/>
+  <uri name="https://spec.industrialontologies.org/ontology/core/meta/AnnotationVocabulary/" uri="../external/iof/AnnotationVocabulary.ttl"/>
+  <uri name="https://spec.industrialontologies.org/ontology/supplychain/SupplyChain/" uri="../external/iof/SupplyChain.ttl"/>
+</catalog>

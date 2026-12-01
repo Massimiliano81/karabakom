@@ -1,0 +1,26 @@
+{
+  "sources": [
+    {
+      "id": "insurance",
+      "name": "Fabio Rovai",
+      "organization": "Fabio Rovai",
+      "version": "0.1.0",
+      "location": "external/insurance/",
+      "catalogPath": "catalog/insurance.xml",
+      "graphIri": "urn:karabakom:graph:ontology:insurance",
+      "artifacts": [
+        {
+          "ontologyIri": "https://gov.tesseract.academy/def/insurance",
+          "versionIris": [],
+          "url": "https://raw.githubusercontent.com/fabio-rovai/insurance-register-ontology/164854d4ef1a0e3db3a0b652a490f599386c74a8/ontology/iro-core.ttl",
+          "originalFormat": "turtle",
+          "dependencies": [],
+          "license": "CC BY 4.0",
+          "name": "iro-core.ttl",
+          "location": "external/insurance/iro-core.ttl",
+          "sha256": "9ab7ca5c43667f305fe3fe4599b744f97455ed2e39c015ac1339bd95bed2975c"
+        }
+      ]
+    }
+  ]
+}

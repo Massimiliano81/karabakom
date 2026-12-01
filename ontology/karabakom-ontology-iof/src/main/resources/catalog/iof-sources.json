@@ -1,0 +1,74 @@
+{
+  "sources": [
+    {
+      "id": "iof",
+      "name": "Industrial Ontologies Foundry",
+      "organization": "Industrial Ontologies Foundry",
+      "version": "202502",
+      "location": "external/iof/",
+      "catalogPath": "catalog/iof.xml",
+      "graphIri": "urn:karabakom:graph:ontology:iof",
+      "artifacts": [
+        {
+          "ontologyIri": "https://spec.industrialontologies.org/ontology/supplychain/SupplyChain/",
+          "versionIris": [
+            "https://spec.industrialontologies.org/ontology/202502/supplychain/SupplyChain/"
+          ],
+          "url": "https://raw.githubusercontent.com/iofoundry/ontology/237af4fc7c66e3801faa4c65876b4327b62a5029/supplychain/SupplyChain.rdf",
+          "originalFormat": "xml",
+          "dependencies": [
+            "https://spec.industrialontologies.org/ontology/202502/core/Core/"
+          ],
+          "license": "MIT",
+          "name": "SupplyChain.rdf",
+          "originalLocation": "external/iof/SupplyChain.rdf",
+          "originalSha256": "e2539c91d9375295ec00a0cf48d0d44c2bc9c318adb4d85b44f837aff86975e5",
+          "maturity": [
+            "https://spec.industrialontologies.org/ontology/individual/Released"
+          ],
+          "location": "external/iof/SupplyChain.ttl",
+          "sha256": "705e70e124c1537eb53d393d3375e0a9626d6ce3f6a162eaf1bc45a4fa9f174c"
+        },
+        {
+          "ontologyIri": "https://spec.industrialontologies.org/ontology/core/Core/",
+          "versionIris": [
+            "https://spec.industrialontologies.org/ontology/202502/core/Core/"
+          ],
+          "url": "https://raw.githubusercontent.com/iofoundry/ontology/237af4fc7c66e3801faa4c65876b4327b62a5029/core/Core.rdf",
+          "originalFormat": "xml",
+          "dependencies": [
+            "http://purl.obolibrary.org/obo/bfo/2020/bfo.owl",
+            "https://spec.industrialontologies.org/ontology/202502/core/meta/AnnotationVocabulary/"
+          ],
+          "license": "MIT",
+          "name": "Core.rdf",
+          "originalLocation": "external/iof/Core.rdf",
+          "originalSha256": "b5023c97e1343d6bf965e82d530a68dba5ee6094c643e4465da59312c3882454",
+          "maturity": [
+            "https://spec.industrialontologies.org/ontology/individual/Released"
+          ],
+          "location": "external/iof/Core.ttl",
+          "sha256": "cda4601f472d7d73ce7e4d17540c126f742452ada09402b93987613688eba55d"
+        },
+        {
+          "ontologyIri": "https://spec.industrialontologies.org/ontology/core/meta/AnnotationVocabulary/",
+          "versionIris": [
+            "https://spec.industrialontologies.org/ontology/202502/core/meta/AnnotationVocabulary/"
+          ],
+          "url": "https://raw.githubusercontent.com/iofoundry/ontology/237af4fc7c66e3801faa4c65876b4327b62a5029/core/meta/AnnotationVocabulary.rdf",
+          "originalFormat": "xml",
+          "dependencies": [],
+          "license": "MIT",
+          "name": "AnnotationVocabulary.rdf",
+          "originalLocation": "external/iof/AnnotationVocabulary.rdf",
+          "originalSha256": "1276c372c4284231a8da58835f276408b8e9b51f008c119fb1ff413c1e67047b",
+          "maturity": [
+            "https://spec.industrialontologies.org/ontology/individual/Released"
+          ],
+          "location": "external/iof/AnnotationVocabulary.ttl",
+          "sha256": "fad932d9db793eb40a835a1bc40984ec4efbff580aaee01c95852a7703f02185"
+        }
+      ]
+    }
+  ]
+}

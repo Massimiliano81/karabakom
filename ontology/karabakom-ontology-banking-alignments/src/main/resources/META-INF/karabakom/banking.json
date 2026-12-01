@@ -11,6 +11,7 @@
     "fibo",
     "bian"
   ],
+  "profiles": "shapes/banking-profiles.json",
   "alignment": "mappings/alignment-manifest.json",
   "license": "Apache-2.0",
   "displayName": "Banking alignment collection"

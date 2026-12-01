@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "id": "iof",
+  "artifact": "karabakom-ontology-iof",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/iof.xml",
+  "sources": "catalog/iof-sources.json",
+  "coordinates": {
+    "release": "202502"
+  },
+  "entries": {
+    "default": {
+      "ontologyIri": "https://spec.industrialontologies.org/ontology/supplychain/SupplyChain/",
+      "versionIri": "https://spec.industrialontologies.org/ontology/202502/supplychain/SupplyChain/"
+    },
+    "supplychain": {
+      "ontologyIri": "https://spec.industrialontologies.org/ontology/supplychain/SupplyChain/",
+      "versionIri": "https://spec.industrialontologies.org/ontology/202502/supplychain/SupplyChain/"
+    },
+    "core": {
+      "ontologyIri": "https://spec.industrialontologies.org/ontology/core/Core/",
+      "versionIri": "https://spec.industrialontologies.org/ontology/202502/core/Core/"
+    },
+    "annotationvocabulary": {
+      "ontologyIri": "https://spec.industrialontologies.org/ontology/core/meta/AnnotationVocabulary/",
+      "versionIri": "https://spec.industrialontologies.org/ontology/202502/core/meta/AnnotationVocabulary/"
+    }
+  },
+  "license": "MIT",
+  "displayName": "Industrial Ontologies Foundry",
+  "support": [
+    "external/iof/LICENSE",
+    "external/iof/SupplyChain.rdf",
+    "external/iof/Core.rdf",
+    "external/iof/AnnotationVocabulary.rdf"
+  ],
+  "checksums": "external/iof/SHA256SUMS",
+  "requires": [
+    "bfo"
+  ]
+}

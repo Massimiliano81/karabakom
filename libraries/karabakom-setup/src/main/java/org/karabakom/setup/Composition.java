@@ -36,10 +36,13 @@ final class Composition {
         intent.ontologies().forEach((id, s) -> select(id, s, false));
         intent.alignments().forEach((id, s) -> select(id, s, true));
         for (String id : explicit) require(id);
-        for (var d : selected.values()) prepare(d);
+        var recipes = new JsonObject();
+        for (var d : selected.values()) prepare(d, recipes);
         if (!roots.remove(nativeConfig.rootIri())) throw new IllegalArgumentException("Expected native entry point");
-        for (String profile : intent.profiles())
-            if (!profiles.containsKey(profile)) throw new IllegalArgumentException("Unknown profile " + profile);
+        for (String profile : intent.profiles()) {
+            if (!recipes.has(profile)) throw new IllegalArgumentException("Unknown profile " + profile);
+            includeProfile(profile, recipes, new HashSet<>());
+        }
     }
 
     private Distribution distribution(String id) {
@@ -99,7 +102,7 @@ final class Composition {
         return JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject();
     }
 
-    private void prepare(Distribution d) throws IOException {
+    private void prepare(Distribution d, JsonObject recipes) throws IOException {
         pin("META-INF/karabakom/" + d.id() + ".json");
         if (d.support() != null) for (String path : d.support()) pin(path);
         if (d.catalog() != null) {
@@ -119,10 +122,16 @@ final class Composition {
         }
         if (d.profiles() != null) {
             var m = manifest(d.profiles());
-            m.getAsJsonObject("shapeResources").entrySet().forEach(e -> shapePins.put(e.getKey(), e.getValue().getAsString()));
-            var recipes = m.getAsJsonObject("compositions");
-            for (String id : intent.profiles()) {
-                if (recipes.has(id)) includeProfile(id, recipes, new HashSet<>());
+            for (var entry : m.getAsJsonObject("shapeResources").entrySet()) {
+                var hash = entry.getValue().getAsString();
+                var previous = shapePins.putIfAbsent(entry.getKey(), hash);
+                if (previous != null && !previous.equals(hash))
+                    throw new IOException("Conflicting shape pin " + entry.getKey());
+            }
+            for (var entry : m.getAsJsonObject("compositions").entrySet()) {
+                if (recipes.has(entry.getKey()) && !recipes.get(entry.getKey()).equals(entry.getValue()))
+                    throw new IOException("Ambiguous profile " + entry.getKey());
+                recipes.add(entry.getKey(), entry.getValue());
             }
         }
         if (d.alignment() != null) {
@@ -144,9 +153,7 @@ final class Composition {
         if (!visiting.add(id)) throw new IOException("Cyclic profile dependency " + id);
         var recipe = recipes.getAsJsonObject(id);
         if (recipe == null) throw new IOException("Missing profile prerequisite " + id);
-        var previous = profiles.putIfAbsent(id, recipe);
-        if (previous != null && !previous.equals(recipe)) throw new IOException("Ambiguous profile " + id);
-        if (previous == null)
+        if (profiles.putIfAbsent(id, recipe) == null)
             for (var dependency : recipe.getAsJsonArray("prerequisites"))
                 includeProfile(dependency.getAsString(), recipes, visiting);
         visiting.remove(id);
@@ -222,7 +229,10 @@ final class Composition {
             for (var iri : profile.getAsJsonArray("ontologyClosure"))
                 if (!identities.contains(iri.getAsString())) throw new IOException("Missing profile ontology " + iri);
             var shapes = shapes(profile.getAsJsonArray("shapePaths"));
-            var result = engine.validate(QueryScope.ontologyUnion(), shapes, ValidationOptions.defaults());
+            // Edition-specific shapes target assertions supplied by the selected edition.
+            var scope = "edition-specific".equals(profile.get("scope").getAsString())
+                    ? QueryScope.semanticUnion() : QueryScope.ontologyUnion();
+            var result = engine.validate(scope, shapes, ValidationOptions.defaults());
             conformant(result, profile.get("identity").getAsString());
         }
     }

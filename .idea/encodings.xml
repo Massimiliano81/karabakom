@@ -9,12 +9,22 @@
     <file url="file://$PROJECT_DIR$/libraries/karabakom-setup/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-banking-alignments/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-banking-alignments/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-bfo/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-bfo/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-bian/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-bian/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-fibo/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-fibo/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-insurance/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-insurance/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-iof/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-iof/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-omg/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-omg/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-saref/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-saref/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-ssn/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-ssn/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/src/main/java" charset="UTF-8" />

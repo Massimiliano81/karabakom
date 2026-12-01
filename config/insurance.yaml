@@ -1,0 +1,9 @@
+# org.karabakom.insurance 1.0.0
+karabakom:
+  setup:
+    version: 1
+    ontologies:
+      native: {vocabulary-version: "0.1.0-SNAPSHOT"}
+      fibo: {release: "2026Q3"}
+      insurance: {entry: iro-core, release: "0.1.0"}
+    profiles: [core]

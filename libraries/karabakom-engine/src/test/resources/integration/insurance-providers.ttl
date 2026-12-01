@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix ex: <urn:fixture:insurance:> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix a: <https://karabakom.org/karabakom/ontology/asset/> .
+@prefix c: <https://karabakom.org/karabakom/ontology/capability/> .
+@prefix d: <https://karabakom.org/karabakom/ontology/data/> .
+@prefix i: <https://karabakom.org/karabakom/ontology/interface/> .
+@prefix g: <https://karabakom.org/karabakom/ontology/governance/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:service a a:Application .
+ex:service1 a k:ResourceVersion ; k:isVersionOf ex:service ; k:versionIdentifier "1" ; a:hasProviderRole ex:role .
+ex:role a a:ProviderRole .
+
+ex:policy a c:Capability .
+ex:policyOffering a c:CapabilityOffering .
+ex:policyOffer1 a k:ResourceVersion ; k:isVersionOf ex:policyOffering ; k:versionIdentifier "1" ;
+    c:providerDeclaration ex:role ; c:realizesCapability ex:policy ; c:commitsToContractRevision ex:policyContract1 .
+ex:policyContract a c:CapabilityContract .
+ex:policyContract1 a k:ResourceVersion ; k:isVersionOf ex:policyContract ; k:versionIdentifier "1" ;
+    c:hasOperationKind c:READ ; c:hasParameter ex:policyKey, ex:policyResult .
+ex:policyKey a c:ContractParameter ; c:direction c:INPUT ; c:minimumCardinality 1 ; c:identifierScheme ex:policyNumber .
+ex:policyResult a c:ContractParameter ; c:direction c:OUTPUT ; c:minimumCardinality 1 ; k:hasSemanticReference ex:policyReference .
+ex:policyReference a k:SemanticReference ; k:referencedTermKind k:CLASS ;
+    k:referencedOntologyIRI "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Guaranty/"^^xsd:anyURI ; k:referencedOntologyRelease "2026Q3" ;
+    k:referencedTermIRI "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Guaranty/InsurancePolicy"^^xsd:anyURI .
+ex:policyBinding a i:ProtocolBinding .
+ex:policyBinding1 a k:ResourceVersion ; k:isVersionOf ex:policyBinding ; k:versionIdentifier "1" ;
+    i:exposesOfferingRevision ex:policyOffer1 ; i:implementsContractRevision ex:policyContract1 ;
+    i:usesOperation ex:policyRead ; i:interactionMode i:REQUEST_RESPONSE ; i:hasCorrespondence ex:policyField .
+ex:policyRead a i:InterfaceOperation ; i:protocol i:REST ; i:operationIdentifier "read-policy" .
+ex:policyField a i:ParameterCorrespondence ; i:contractSlot ex:policyResult ; i:location i:RESULT ;
+    i:selectorNotation "field name" ; i:selector "result" .
+
+ex:coverage a c:Capability .
+ex:coverageOffering a c:CapabilityOffering .
+ex:coverageOffer1 a k:ResourceVersion ; k:isVersionOf ex:coverageOffering ; k:versionIdentifier "1" ;
+    c:providerDeclaration ex:role ; c:realizesCapability ex:coverage ; c:commitsToContractRevision ex:coverageContract1 .
+ex:coverageContract a c:CapabilityContract .
+ex:coverageContract1 a k:ResourceVersion ; k:isVersionOf ex:coverageContract ; k:versionIdentifier "1" ;
+    c:hasOperationKind c:READ ; c:hasParameter ex:coverageKey, ex:coverageResult .
+ex:coverageKey a c:ContractParameter ; c:direction c:INPUT ; c:minimumCardinality 1 ; c:identifierScheme ex:coverageCode .
+ex:coverageResult a c:ContractParameter ; c:direction c:OUTPUT ; c:minimumCardinality 1 ; k:hasSemanticReference ex:coverageReference .
+ex:coverageReference a k:SemanticReference ; k:referencedTermKind k:NAMED_INDIVIDUAL ;
+    k:referencedTermIRI "urn:fixture:insurance:coverageDefinition"^^xsd:anyURI .
+ex:coverageBinding a i:ProtocolBinding .
+ex:coverageBinding1 a k:ResourceVersion ; k:isVersionOf ex:coverageBinding ; k:versionIdentifier "1" ;
+    i:exposesOfferingRevision ex:coverageOffer1 ; i:implementsContractRevision ex:coverageContract1 ;
+    i:usesOperation ex:coverageRead ; i:interactionMode i:REQUEST_RESPONSE ; i:hasCorrespondence ex:coverageField .
+ex:coverageRead a i:InterfaceOperation ; i:protocol i:REST ; i:operationIdentifier "read-coverage" .
+ex:coverageField a i:ParameterCorrespondence ; i:contractSlot ex:coverageResult ; i:location i:RESULT ;
+    i:selectorNotation "field name" ; i:selector "result" .
+ex:coverageDefinition a d:DataElement ; rdfs:label "Enterprise-local applicable coverage description" .
+
+ex:claimStatus a c:Capability .
+ex:claimStatusOffering a c:CapabilityOffering .
+ex:claimStatusOffer1 a k:ResourceVersion ; k:isVersionOf ex:claimStatusOffering ; k:versionIdentifier "1" ;
+    c:providerDeclaration ex:role ; c:realizesCapability ex:claimStatus ; c:commitsToContractRevision ex:claimStatusContract1 .
+ex:claimStatusContract a c:CapabilityContract .
+ex:claimStatusContract1 a k:ResourceVersion ; k:isVersionOf ex:claimStatusContract ; k:versionIdentifier "1" ;
+    c:hasOperationKind c:READ ; c:hasParameter ex:claimStatusKey, ex:claimStatusResult .
+ex:claimStatusKey a c:ContractParameter ; c:direction c:INPUT ; c:minimumCardinality 1 ; c:identifierScheme ex:claimNumber .
+ex:claimStatusResult a c:ContractParameter ; c:direction c:OUTPUT ; c:minimumCardinality 1 ; k:hasSemanticReference ex:claimStatusReference .
+ex:claimStatusReference a k:SemanticReference ; k:referencedTermKind k:NAMED_INDIVIDUAL ;
+    k:referencedTermIRI "urn:fixture:insurance:claimStatusDefinition"^^xsd:anyURI .
+ex:claimStatusBinding a i:ProtocolBinding .
+ex:claimStatusBinding1 a k:ResourceVersion ; k:isVersionOf ex:claimStatusBinding ; k:versionIdentifier "1" ;
+    i:exposesOfferingRevision ex:claimStatusOffer1 ; i:implementsContractRevision ex:claimStatusContract1 ;
+    i:usesOperation ex:claimStatusRead ; i:interactionMode i:REQUEST_RESPONSE ; i:hasCorrespondence ex:claimStatusField .
+ex:claimStatusRead a i:InterfaceOperation ; i:protocol i:REST ; i:operationIdentifier "read-claimStatus" .
+ex:claimStatusField a i:ParameterCorrespondence ; i:contractSlot ex:claimStatusResult ; i:location i:RESULT ;
+    i:selectorNotation "field name" ; i:selector "result" .
+ex:claimStatusDefinition a d:DataElement ; rdfs:label "Enterprise-local claim handling status code" .
+
+ex:undertaking a c:Capability .
+ex:undertakingOffering a c:CapabilityOffering .
+ex:undertakingOffer1 a k:ResourceVersion ; k:isVersionOf ex:undertakingOffering ; k:versionIdentifier "1" ;
+    c:providerDeclaration ex:role ; c:realizesCapability ex:undertaking ; c:commitsToContractRevision ex:undertakingContract1 .
+ex:undertakingContract a c:CapabilityContract .
+ex:undertakingContract1 a k:ResourceVersion ; k:isVersionOf ex:undertakingContract ; k:versionIdentifier "1" ;
+    c:hasOperationKind c:READ ; c:hasParameter ex:undertakingKey, ex:undertakingResult .
+ex:undertakingKey a c:ContractParameter ; c:direction c:INPUT ; c:minimumCardinality 1 ; c:identifierScheme ex:registerIdentifier .
+ex:undertakingResult a c:ContractParameter ; c:direction c:OUTPUT ; c:minimumCardinality 1 ; k:hasSemanticReference ex:undertakingReference .
+ex:undertakingReference a k:SemanticReference ; k:referencedTermKind k:CLASS ;
+    k:referencedOntologyIRI "https://gov.tesseract.academy/def/insurance"^^xsd:anyURI ; k:referencedOntologyRelease "0.1.0" ;
+    k:referencedTermIRI "https://gov.tesseract.academy/def/insurance#InsuranceUndertaking"^^xsd:anyURI .
+ex:undertakingBinding a i:ProtocolBinding .
+ex:undertakingBinding1 a k:ResourceVersion ; k:isVersionOf ex:undertakingBinding ; k:versionIdentifier "1" ;
+    i:exposesOfferingRevision ex:undertakingOffer1 ; i:implementsContractRevision ex:undertakingContract1 ;
+    i:usesOperation ex:undertakingRead ; i:interactionMode i:REQUEST_RESPONSE ; i:hasCorrespondence ex:undertakingField .
+ex:undertakingRead a i:InterfaceOperation ; i:protocol i:REST ; i:operationIdentifier "read-undertaking" .
+ex:undertakingField a i:ParameterCorrespondence ; i:contractSlot ex:undertakingResult ; i:location i:RESULT ;
+    i:selectorNotation "field name" ; i:selector "result" .
+
+# Synthetic declaration scoped to the undertaking offering revision.
+ex:registerPolicy a g:GovernancePolicy .
+ex:registerPolicy1 a k:ResourceVersion ; k:isVersionOf ex:registerPolicy ; k:versionIdentifier "1" .
+ex:registerDeclaration a g:AuthorityAssertion ; g:aboutRevision ex:undertakingOffer1 ;
+    g:issuer ex:recordsOffice ; g:actor ex:service ; g:scope ex:syntheticRegister ;
+    g:purpose ex:registerInquiry ; g:authorityRole ex:informationSource ; g:policyRevision ex:registerPolicy1 .

@@ -1,0 +1,8 @@
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog" prefer="public">
+  <uri name="https://saref.etsi.org/core/" uri="../external/saref/core.ttl"/>
+  <uri name="https://saref.etsi.org/core/v4.1.1/" uri="../external/saref/core.ttl"/>
+  <uri name="https://saref.etsi.org/saref4bldg/" uri="../external/saref/saref4bldg.ttl"/>
+  <uri name="https://saref.etsi.org/saref4bldg/v2.1.1/" uri="../external/saref/saref4bldg.ttl"/>
+  <uri name="https://saref.etsi.org/saref4inma/" uri="../external/saref/saref4inma.ttl"/>
+  <uri name="https://saref.etsi.org/saref4inma/v2.1.1/" uri="../external/saref/saref4inma.ttl"/>
+</catalog>

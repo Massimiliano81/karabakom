@@ -24,6 +24,8 @@ The [candidate register](analysis/alignment-candidates.json) identifies each nat
 
 The [manifest](../ontology/karabakom-ontology-banking-alignments/src/main/resources/mappings/alignment-manifest.json) pins the three implemented source representations and the selected payload. Core sourceDocumentDigest records the observed octets for each citation. Existing license and copyright declarations stay with the source documents. Retain the bundled notices when handling them. A digest is technical evidence of which bytes were used. A MappingReview separately identifies the exact revision, reviewer, evidence and outcome. Governance EvidenceReference can identify a workpaper representation and issuer. Authority scope and policy revision require their own evidence. The package has no review declarations. Editorial rejection in the register supplies no MappingReview.
 
+The [Banking Domain Pack](banking-domain-pack.md) selects this edition and its banking-alignment validation recipe through the ordinary installation YAML.
+
 ## Inspecting a banking graph
 
 In the following excerpt `ed:` denotes the collection edition, `m:` Mapping, `k:` Core and `h:` the synthetic Data fixture. A consuming graph may cite the same term from different fields.

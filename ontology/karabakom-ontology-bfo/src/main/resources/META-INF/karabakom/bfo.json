@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "bfo",
+  "artifact": "karabakom-ontology-bfo",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/bfo.xml",
+  "sources": "catalog/bfo-sources.json",
+  "coordinates": {
+    "release": "2020"
+  },
+  "entries": {
+    "default": {
+      "ontologyIri": "http://purl.obolibrary.org/obo/bfo.owl",
+      "versionIri": "http://purl.obolibrary.org/obo/bfo/2020/bfo.owl"
+    },
+    "bfo": {
+      "ontologyIri": "http://purl.obolibrary.org/obo/bfo.owl",
+      "versionIri": "http://purl.obolibrary.org/obo/bfo/2020/bfo.owl"
+    }
+  },
+  "license": "CC BY 4.0",
+  "displayName": "BFO 2020",
+  "support": [
+    "external/bfo/NOTICE.txt",
+    "external/bfo/bfo.rdf"
+  ],
+  "checksums": "external/bfo/SHA256SUMS"
+}

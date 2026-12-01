@@ -1,7 +1,10 @@
+# org.karabakom.manufacturing 1.0.0
 karabakom:
   setup:
     version: 1
     ontologies:
-      omg:
-        entry: classifiers
-        version-iri: "https://www.omg.org/spec/Commons/20240801/Classifiers/"
+      native: {vocabulary-version: "0.1.0-SNAPSHOT"}
+      iof: {entry: supplychain, release: "202502"}
+      saref: {entry: saref4inma, release: "2.1.1"}
+      ssn: {entry: ssn, release: "2017-10-19"}
+    profiles: [core]

@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix ex: <urn:fixture:manufacturing:> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix a: <https://karabakom.org/karabakom/ontology/asset/> .
+@prefix c: <https://karabakom.org/karabakom/ontology/capability/> .
+@prefix d: <https://karabakom.org/karabakom/ontology/data/> .
+@prefix i: <https://karabakom.org/karabakom/ontology/interface/> .
+@prefix g: <https://karabakom.org/karabakom/ontology/governance/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:service a a:Application .
+ex:service1 a k:ResourceVersion ; k:isVersionOf ex:service ; k:versionIdentifier "1" ; a:hasProviderRole ex:role .
+ex:role a a:ProviderRole .
+
+ex:machine a c:Capability .
+ex:machineOffering a c:CapabilityOffering .
+ex:machineOffer1 a k:ResourceVersion ; k:isVersionOf ex:machineOffering ; k:versionIdentifier "1" ;
+    c:providerDeclaration ex:role ; c:realizesCapability ex:machine ; c:commitsToContractRevision ex:machineContract1 .
+ex:machineContract a c:CapabilityContract .
+ex:machineContract1 a k:ResourceVersion ; k:isVersionOf ex:machineContract ; k:versionIdentifier "1" ;
+    c:hasOperationKind c:READ ; c:hasParameter ex:machineKey, ex:machineResult .
+ex:machineKey a c:ContractParameter ; c:direction c:INPUT ; c:minimumCardinality 1 ; c:identifierScheme ex:plantMachineKey .
+ex:machineResult a c:ContractParameter ; c:direction c:OUTPUT ; c:minimumCardinality 1 ; k:hasSemanticReference ex:machineReference .
+ex:machineReference a k:SemanticReference ; k:referencedTermKind k:CLASS ;
+    k:referencedOntologyIRI "https://saref.etsi.org/saref4inma/"^^xsd:anyURI ; k:referencedOntologyRelease "2.1.1" ;
+    k:referencedTermIRI "https://saref.etsi.org/saref4inma/ProductionEquipment"^^xsd:anyURI .
+ex:machineBinding a i:ProtocolBinding .
+ex:machineBinding1 a k:ResourceVersion ; k:isVersionOf ex:machineBinding ; k:versionIdentifier "1" ;
+    i:exposesOfferingRevision ex:machineOffer1 ; i:implementsContractRevision ex:machineContract1 ;
+    i:usesOperation ex:machineRead ; i:interactionMode i:REQUEST_RESPONSE ; i:hasCorrespondence ex:machineField .
+ex:machineRead a i:InterfaceOperation ; i:protocol i:REST ; i:operationIdentifier "read-machine" .
+ex:machineField a i:ParameterCorrespondence ; i:contractSlot ex:machineResult ; i:location i:RESULT ;
+    i:selectorNotation "field name" ; i:selector "result" .
+
+ex:batch a c:Capability .
+ex:batchOffering a c:CapabilityOffering .
+ex:batchOffer1 a k:ResourceVersion ; k:isVersionOf ex:batchOffering ; k:versionIdentifier "1" ;
+    c:providerDeclaration ex:role ; c:realizesCapability ex:batch ; c:commitsToContractRevision ex:batchContract1 .
+ex:batchContract a c:CapabilityContract .
+ex:batchContract1 a k:ResourceVersion ; k:isVersionOf ex:batchContract ; k:versionIdentifier "1" ;
+    c:hasOperationKind c:READ ; c:hasParameter ex:batchKey, ex:batchResult .
+ex:batchKey a c:ContractParameter ; c:direction c:INPUT ; c:minimumCardinality 1 ; c:identifierScheme ex:lotNumber .
+ex:batchResult a c:ContractParameter ; c:direction c:OUTPUT ; c:minimumCardinality 1 ; k:hasSemanticReference ex:batchReference .
+ex:batchReference a k:SemanticReference ; k:referencedTermKind k:CLASS ;
+    k:referencedOntologyIRI "https://saref.etsi.org/saref4inma/"^^xsd:anyURI ; k:referencedOntologyRelease "2.1.1" ;
+    k:referencedTermIRI "https://saref.etsi.org/saref4inma/ItemBatch"^^xsd:anyURI .
+ex:batchBinding a i:ProtocolBinding .
+ex:batchBinding1 a k:ResourceVersion ; k:isVersionOf ex:batchBinding ; k:versionIdentifier "1" ;
+    i:exposesOfferingRevision ex:batchOffer1 ; i:implementsContractRevision ex:batchContract1 ;
+    i:usesOperation ex:batchRead ; i:interactionMode i:REQUEST_RESPONSE ; i:hasCorrespondence ex:batchField .
+ex:batchRead a i:InterfaceOperation ; i:protocol i:REST ; i:operationIdentifier "read-batch" .
+ex:batchField a i:ParameterCorrespondence ; i:contractSlot ex:batchResult ; i:location i:RESULT ;
+    i:selectorNotation "field name" ; i:selector "result" .
+
+@prefix factory: <urn:fixture:factory:> .
+factory:oneMachineAtInstant k:hasSemanticReference ex:observationReference .
+ex:observationReference a k:SemanticReference ; k:referencedTermKind k:CLASS ; k:referencedOntologyIRI "http://www.w3.org/ns/sosa/"^^xsd:anyURI ; k:referencedOntologyRelease "2017-10-19" ;
+    k:referencedTermIRI "http://www.w3.org/ns/sosa/Observation"^^xsd:anyURI .
+
+factory:machine k:hasSemanticReference ex:featureReference .
+ex:featureReference a k:SemanticReference ; k:referencedTermKind k:CLASS ;
+    k:referencedOntologyIRI "http://www.w3.org/ns/sosa/"^^xsd:anyURI ; k:referencedOntologyRelease "2017-10-19" ;
+    k:referencedTermIRI "http://www.w3.org/ns/sosa/FeatureOfInterest"^^xsd:anyURI .
+ex:batchKey k:hasSemanticReference ex:identifierReference .
+ex:identifierReference a k:SemanticReference ; k:referencedTermKind k:CLASS ;
+    k:referencedOntologyIRI "https://spec.industrialontologies.org/ontology/core/Core/"^^xsd:anyURI ;
+    k:referencedOntologyRelease "202502" ;
+    k:referencedTermIRI "https://spec.industrialontologies.org/ontology/construct/Identifier"^^xsd:anyURI .
+
+# A batch lookup may also describe cargo carrying the batch.
+ex:batchContract1 c:hasParameter ex:cargoResult .
+ex:cargoResult a c:ContractParameter ; c:direction c:OUTPUT ; c:minimumCardinality 0 ;
+    k:hasSemanticReference ex:cargoReference .
+ex:cargoReference a k:SemanticReference ; k:referencedTermKind k:CLASS ;
+    k:referencedOntologyIRI "https://spec.industrialontologies.org/ontology/supplychain/SupplyChain/"^^xsd:anyURI ;
+    k:referencedOntologyRelease "202502" ;
+    k:referencedTermIRI "https://spec.industrialontologies.org/ontology/construct/Cargo"^^xsd:anyURI .
+ex:batchBinding1 i:hasCorrespondence ex:cargoField .
+ex:cargoField a i:ParameterCorrespondence ; i:contractSlot ex:cargoResult ; i:location i:RESULT ;
+    i:selectorNotation "field name" ; i:selector "cargo" .

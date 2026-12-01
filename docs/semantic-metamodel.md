@@ -107,12 +107,12 @@ Use this verified development vocabulary as the baseline. Ground additions in a 
 4. Use direction, context and owned endpoints to express a qualified mapping. Record a review on the exact mapping revision. Record the responsible actor and assignment issuer separately. An authority declaration identifies its actor, issuer, scope, policy edition and, when supplied, purpose, interval and evidence.
 5. Select the schema and shape paths using the [validation guide](semantic-metamodel-validation.md). Supply the asserted descriptions in the intended read scope. Bind a stable capability IRI in the [provider-slot SELECT](../libraries/karabakom-engine/src/test/resources/integration/provider-slots.rq), or inspect exact dataset, mapping and review pins with the historical offering query above. For SPARQL on an engine-owned snapshot see the [engine quickstart](semantic-engine.md).
 
+The [Banking Domain Pack](banking-domain-pack.md) uses File-Based Domain Setup to compose the independently packaged distributions.
+
 ## Future platform responsibilities
 
 | Component | Responsibility |
 |---|---|
-| Domain Setup | Select ontology modules, resolve dependencies, pin a versioned composition manifest and check compatibility and licensing. |
-| Domain Pack organization | Physically separate sector resources, package the banking ontologies and support explicit cross-domain selection. This is the next roadmap phase. |
 | ABox persistence | Retain durable enterprise descriptions and immutable published revisions. Provide historical snapshots, atomic publication and recovery. |
 | Semantic Registration API and SDKs | Authenticate publishers, accept description submissions, run validation and lifecycle operations, and capture registration provenance. |
 | Semantic Registry | Manage governed resources and revisions, verify evidence and authorize publication. |

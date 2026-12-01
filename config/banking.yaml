@@ -1,8 +1,12 @@
+# Karabakom Banking Domain Pack | org.karabakom.banking | version 1.0.0
+# Recommended offline composition for inspecting banking provider declarations.
 karabakom:
   setup:
     version: 1
     ontologies:
+      native: {vocabulary-version: "0.1.0-SNAPSHOT"}
       fibo: {release: "2026Q3"}
-      bian: {edition: available-1}
+      bian: {release: "14.0.0", edition: available-1, package-version: "0.5.0-rc.2", vocabulary-version: "0.3.0"}
     alignments:
       banking: {edition: "0.1.0-SNAPSHOT"}
+    profiles: [banking-alignment]

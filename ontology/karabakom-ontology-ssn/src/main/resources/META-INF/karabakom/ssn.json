@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "ssn",
+  "artifact": "karabakom-ontology-ssn",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/ssn.xml",
+  "sources": "catalog/ssn-sources.json",
+  "coordinates": {
+    "release": "2017-10-19"
+  },
+  "entries": {
+    "default": {
+      "ontologyIri": "http://www.w3.org/ns/ssn/"
+    },
+    "ssn": {
+      "ontologyIri": "http://www.w3.org/ns/ssn/"
+    },
+    "sosa": {
+      "ontologyIri": "http://www.w3.org/ns/sosa/"
+    }
+  },
+  "license": "W3C Software and Document Notice 2015 and OGC Software License",
+  "displayName": "W3C and OGC",
+  "support": [
+    "external/ssn/NOTICE.txt"
+  ],
+  "checksums": "external/ssn/SHA256SUMS"
+}

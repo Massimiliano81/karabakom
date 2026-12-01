@@ -1,0 +1,4 @@
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog" prefer="public">
+  <uri name="http://www.w3.org/ns/sosa/" uri="../external/ssn/sosa.ttl"/>
+  <uri name="http://www.w3.org/ns/ssn/" uri="../external/ssn/ssn.ttl"/>
+</catalog>

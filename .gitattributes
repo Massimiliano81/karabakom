@@ -16,3 +16,19 @@ ontology/karabakom-ontology/src/main/resources/shapes/validation-profiles.json t
 ontology/karabakom-ontology-banking-alignments/src/main/resources/mappings/alignment-manifest.json text eol=lf
 
 ontology/karabakom-ontology-banking-alignments/src/main/resources/shapes/*.ttl text eol=lf
+
+ontology/karabakom-ontology-bfo/src/main/resources/external/bfo/** -text
+ontology/karabakom-ontology-iof/src/main/resources/external/iof/** -text
+ontology/karabakom-ontology-saref/src/main/resources/external/saref/** -text
+ontology/karabakom-ontology-ssn/src/main/resources/external/ssn/** -text
+ontology/karabakom-ontology-insurance/src/main/resources/external/insurance/** -text
+ontology/karabakom-ontology-bfo/src/main/resources/catalog/* text eol=lf
+ontology/karabakom-ontology-bfo/src/main/resources/META-INF/karabakom/* text eol=lf
+ontology/karabakom-ontology-iof/src/main/resources/catalog/* text eol=lf
+ontology/karabakom-ontology-iof/src/main/resources/META-INF/karabakom/* text eol=lf
+ontology/karabakom-ontology-saref/src/main/resources/catalog/* text eol=lf
+ontology/karabakom-ontology-saref/src/main/resources/META-INF/karabakom/* text eol=lf
+ontology/karabakom-ontology-ssn/src/main/resources/catalog/* text eol=lf
+ontology/karabakom-ontology-ssn/src/main/resources/META-INF/karabakom/* text eol=lf
+ontology/karabakom-ontology-insurance/src/main/resources/catalog/* text eol=lf
+ontology/karabakom-ontology-insurance/src/main/resources/META-INF/karabakom/* text eol=lf

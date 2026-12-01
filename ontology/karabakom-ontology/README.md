@@ -1,6 +1,6 @@
 # Selecting ontology distributions
 
-All five resource JARs use group `org.karabakom` and the reactor version.
+The ten resource JARs use group `org.karabakom` and the reactor version.
 `karabakom-engine` depends on `karabakom-ontology`. The native composition IRI is
 `https://karabakom.org/karabakom/ontology/native/`. Its seven version-pinned imports
 describe Core, Asset, Capability, Data, Interface, Mapping and Governance.
@@ -12,6 +12,11 @@ describe Core, Asset, Capability, Data, Interface, Mapping and Governance.
 | -bian | None | catalog/bian.xml | catalog/bian-sources.json |
 | -omg | None | catalog/omg.xml | catalog/omg-sources.json |
 | -banking-alignments | Native, FIBO, BIAN | catalog/catalog-v001.xml | catalog/sources.json (combined compatibility inventory) |
+| -bfo | None | catalog/bfo.xml | catalog/bfo-sources.json |
+| -iof | BFO | catalog/iof.xml | catalog/iof-sources.json |
+| -saref | None | catalog/saref.xml | catalog/saref-sources.json |
+| -ssn | None | catalog/ssn.xml | catalog/ssn-sources.json |
+| -insurance | None | catalog/insurance.xml | catalog/insurance-sources.json |
 
 `SemanticEngine.open()` previously opened the banking aggregate. Consumers that use
 financial concepts or the BIAN supplementary graphs should add
@@ -54,3 +59,5 @@ pins and external citations remain in the optional mapping collection.
 Run the offline Java 27 reactor with `mvn -o -B clean verify`, followed by
 `python tests/packaging/verify.py` with the same `JAVA_HOME`. The latter runs
 independent consumers against built JARs in both classpath orders.
+
+The [industrial and insurance distribution inventory](../../docs/multi-domain-packs.md) lists the optional catalogs, release pins, entry points and shared dependencies for those installations.

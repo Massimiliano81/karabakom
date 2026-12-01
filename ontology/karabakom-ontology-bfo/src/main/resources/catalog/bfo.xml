@@ -1,0 +1,4 @@
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog" prefer="public">
+  <uri name="http://purl.obolibrary.org/obo/bfo.owl" uri="../external/bfo/bfo.ttl"/>
+  <uri name="http://purl.obolibrary.org/obo/bfo/2020/bfo.owl" uri="../external/bfo/bfo.ttl"/>
+</catalog>

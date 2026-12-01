@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "id": "saref",
+  "artifact": "karabakom-ontology-saref",
+  "artifactVersion": "0.1.0-SNAPSHOT",
+  "catalog": "catalog/saref.xml",
+  "sources": "catalog/saref-sources.json",
+  "coordinates": {
+    "release": "2.1.1"
+  },
+  "entries": {
+    "default": {
+      "ontologyIri": "https://saref.etsi.org/saref4inma/",
+      "versionIri": "https://saref.etsi.org/saref4inma/v2.1.1/"
+    },
+    "saref4inma": {
+      "ontologyIri": "https://saref.etsi.org/saref4inma/",
+      "versionIri": "https://saref.etsi.org/saref4inma/v2.1.1/"
+    },
+    "core": {
+      "ontologyIri": "https://saref.etsi.org/core/",
+      "versionIri": "https://saref.etsi.org/core/v4.1.1/"
+    },
+    "saref4bldg": {
+      "ontologyIri": "https://saref.etsi.org/saref4bldg/",
+      "versionIri": "https://saref.etsi.org/saref4bldg/v2.1.1/"
+    }
+  },
+  "license": "BSD-3-Clause",
+  "displayName": "ETSI",
+  "support": [
+    "external/saref/LICENSE-saref-core",
+    "external/saref/LICENSE-saref4bldg",
+    "external/saref/LICENSE-saref4inma"
+  ],
+  "checksums": "external/saref/SHA256SUMS"
+}

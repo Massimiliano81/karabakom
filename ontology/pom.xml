@@ -21,5 +21,10 @@
         <module>karabakom-ontology-bian</module>
         <module>karabakom-ontology-omg</module>
         <module>karabakom-ontology-banking-alignments</module>
+        <module>karabakom-ontology-bfo</module>
+        <module>karabakom-ontology-iof</module>
+        <module>karabakom-ontology-saref</module>
+        <module>karabakom-ontology-ssn</module>
+        <module>karabakom-ontology-insurance</module>
     </modules>
 </project>

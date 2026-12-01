@@ -1,0 +1,3 @@
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog" prefer="public">
+  <uri name="https://gov.tesseract.academy/def/insurance" uri="../external/insurance/iro-core.ttl"/>
+</catalog>

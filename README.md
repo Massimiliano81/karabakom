@@ -1,6 +1,6 @@
 # Karabakom
 
-Karabakom is an independent, domain-agnostic, Apache-2.0 semantic platform for describing the capabilities of applications, services and AI agents. Its Java engine loads locally packaged ontologies, queries selected graphs and validates versioned resource descriptions. The universal metamodel has seven modules. The default engine opens the native metamodel. Consumers can add FIBO, BIAN and banking alignments through separate Maven dependencies.
+Karabakom is an independent, domain-agnostic, Apache-2.0 semantic platform for describing the capabilities of applications, services and AI agents. Its Java engine loads locally packaged ontologies, queries selected graphs and validates versioned resource descriptions. The universal metamodel has seven modules. The default engine opens the native metamodel. Administrators can select banking, manufacturing and limited insurance compositions from separate ontology distributions.
 
 The [metamodel guide](docs/semantic-metamodel.md) explains how to describe and inspect a provider commitment. The [final acceptance record](docs/analysis/semantic-metamodel-final-acceptance.md) records the verified baseline for future Registry and Discovery development.
 
@@ -69,6 +69,7 @@ flowchart LR
     N --> R[Banking-inclusive aggregate root closure]
     F[FIBO and BIAN roots] --> R
     R --> E[Explicit historical banking snapshot]
+    K[Banking, manufacturing and insurance recipes] --> Y
     Y[Administrator YAML] --> T[Setup library]
     D[Local distribution metadata] --> T
     T --> L[Accepted JSON lock]
@@ -190,10 +191,17 @@ karabakom/
     karabakom-ontology-bian/
     karabakom-ontology-omg/
     karabakom-ontology-banking-alignments/
+    karabakom-ontology-bfo/
+    karabakom-ontology-iof/
+    karabakom-ontology-saref/
+    karabakom-ontology-ssn/
+    karabakom-ontology-insurance/
   pom.xml
 ```
 
 See the [ontology selection and migration guide](ontology/karabakom-ontology/README.md) for catalog names, import dependencies and packaged consumer checks.
+
+The [multi-domain pack inventory](docs/multi-domain-packs.md) records the industrial import closure and the limits of insurance coverage.
 
 ## Technology stack
 
@@ -220,14 +228,15 @@ See the [ontology selection and migration guide](ontology/karabakom-ontology/REA
 - [x] Optional release-managed banking alignment collection
 - [x] Physically separate and organize sector-specific ontology resources
 - [x] File-based Domain Setup
-- [ ] Banking Domain Pack organization
+- [x] [Banking Domain Pack](docs/banking-domain-pack.md)
+- [ ] ABox Persistence
 - [ ] Capability registry and OpenAPI ingestion
 - [ ] Semantic matching and explainable discovery
 - [ ] Semantic discovery REST API
 - [ ] Multi-provider banking proof of concept
 - [ ] MCP interface and A2A descriptor integration
 
-The first major milestone is a proof of concept in which an AI agent discovers and invokes capabilities exposed by multiple simulated banking applications without prior knowledge of their specific APIs. Registering an additional compatible provider should not require changes to the agent's code or prompt.
+The first major milestone is a proof of concept in which an AI agent discovers capabilities exposed by multiple simulated banking applications without prior knowledge of their specific APIs. Registering an additional compatible provider should not require changes to the agent's code or prompt.
 
 The roadmap is indicative and may evolve as the project matures.
 

@@ -20,7 +20,7 @@ Copy-Item libraries/karabakom-setup/target/dependency/*.jar lib
 Copy-Item libraries/karabakom-setup/target/karabakom-setup-*.jar lib
 ```
 
-Place any locally provided optional distribution JARs in the same directory. The setup commands do not contact Maven or a remote catalog.
+Place the optional distribution JARs in the same directory. With the full reactor built, copy the JARs from the corresponding ontology modules under `target/`. For manufacturing, include `iof`, `bfo`, `saref` and `ssn`. For limited insurance, include `insurance`, `fibo` and `omg`. Use the matching recipe from `config/` as the installation YAML. The setup commands do not contact Maven or a remote catalog.
 
 ```sh
 java -cp "lib/*" org.karabakom.setup.Setup list --config-dir installation
@@ -56,9 +56,11 @@ karabakom:
 | [Financial](../config/financial.yaml) | FIBO `2026Q3`, default production entry. OMG catalogs are required. OWL imports determine the loaded documents. The alternate `loans` entry limits the closure. |
 | [BIAN](../config/bian.yaml) | BIAN edition `available-1`, vocabulary `0.3.0`. The upstream manifest also identifies package `0.5.0-rc.2` and release `14.0.0`. Its three supplementary graphs retain their source roles. |
 | [Complete banking](../config/banking.yaml) | FIBO and BIAN, with the explicit banking alignment edition as a supplementary assertions graph. The native root replaces the historical aggregate root. |
-| [Manufacturing](../config/manufacturing.yaml) | Reuses the OMG Commons Classifiers entry independently. OMG also advertises Identifiers as its default entry. |
+| [Manufacturing](../config/manufacturing.yaml) | IOF Supply Chain, SAREF4INMA and SSN, including their required dependencies. |
+| [Limited insurance](../config/insurance.yaml) | FIBO production closure and IRO register core. |
+| [Classifier regression](../config/omg-classifiers.yaml) | Reuses the OMG Commons Classifiers entry independently. OMG also advertises Identifiers as its default entry. |
 
-No industry field is required. For the common Maven artifact version see `artifactVersion` in the inventory. Version IRIs and source releases are recorded independently. Profile prerequisites, shape paths and shape hashes come from the native validation manifest. Applying a profile checks its ontology closure and executes SHACL on the candidate ontology union. Alignment resources also undergo structural and edition-pinned reference checks.
+No industry field is required. For the common Maven artifact version see `artifactVersion` in the inventory. Version IRIs and source releases are recorded independently. Profile prerequisites, shape paths and hashes come from the selected distribution manifests. The [Banking Domain Pack](banking-domain-pack.md) selects the edition-specific banking-alignment recipe, which includes the mapping, governance and core prerequisites. Applying a profile checks its ontology closure and executes SHACL on the candidate ontology union for native recipes. Edition-specific recipes inspect the semantic union, including assertions. Alignment resources also undergo structural and edition-pinned reference checks.
 
 ## Distribution contract
 

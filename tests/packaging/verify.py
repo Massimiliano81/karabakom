@@ -92,7 +92,15 @@ class NativeScenario {
     setup_cp = ET.parse(setup_report).find(".//property[@name='java.class.path']").get("value")
     yaml = next(Path(p) for p in setup_cp.split(os.pathsep) if Path(p).name.startswith("snakeyaml-"))
     cases = {"karabakom.example": ([], 8, 8, 829), "financial": (["fibo", "omg"], 194, 12, 155484),
-             "bian": (["bian"], 16, 12, 10266), "manufacturing": (["omg"], 13, 9, 1364),
+             "bian": (["bian"], 16, 12, 10266), "omg-classifiers": (["omg"], 13, 9, 1364),
+             "manufacturing": (["iof", "bfo", "saref", "ssn"], 17, 14, 13743),
+             "insurance": (["fibo", "omg", "insurance"], 195, 13, 155595),
+             "bfo": (["bfo"], 9, 9, 2209),
+             "ssn": (["ssn"], 10, 9, 1642),
+             "saref": (["saref"], 11, 11, 4733),
+             "iof": (["iof", "bfo"], 12, 10, 9026),
+             "iro": (["insurance"], 9, 9, 940),
+             "cross-domain": (["iof", "bfo", "saref", "ssn", "insurance", "fibo", "omg"], 204, 19, 168509),
              "banking": (["fibo", "bian", "omg", "banking-alignments"], 202, 17, 164985)}
     subprocess.run([java.with_name("javac"), "-cp", os.pathsep.join(map(str, [*base, *runtime])),
                     "-d", directory, HERE / "CompositionCheck.java",
@@ -100,12 +108,24 @@ class NativeScenario {
     for mode, (families, documents, graphs, quads) in cases.items():
         installation = directory / ("setup-" + mode)
         installation.mkdir()
-        (installation / "karabakom.yaml").write_bytes((ROOT / "config" / (mode + ".yaml")).read_bytes())
+        config = ROOT / "config" / (mode + ".yaml")
+        desired = installation / "karabakom.yaml"
+        if config.exists():
+            desired.write_bytes(config.read_bytes())
+        else:
+            roots = (["iof", "saref", "ssn", "insurance", "fibo"] if mode == "cross-domain"
+                     else ["insurance" if mode == "iro" else mode])
+            desired.write_text("karabakom:\n  setup:\n    version: 1\n    ontologies:\n"
+                               + "".join("      " + root + ": {}\n" for root in roots))
         jars = [artifact(setup), *base,
                 *(artifact(native.with_name(native.name + "-" + family)) for family in families)]
         for order, action in [(jars, "apply"), (jars[::-1], "verify")]:
             run([directory, *order, yaml, *runtime], HERE / "SetupCheck.java", installation, action,
-                str(documents), str(graphs), str(quads))
+                str(documents), str(graphs), str(quads), ENGINE / "src/test/resources", mode)
+        if mode == "banking":
+            lock = json.loads((installation / "karabakom.lock.json").read_bytes())
+            assert set(lock["profiles"]) == {"banking-alignment", "core", "governance", "mapping"}
+            assert lock["required"] == ["omg"]
 
     def cli(jars, command, folder, diagnostic=None):
         cp = [artifact(setup), base[0], *jars, yaml, *runtime]
@@ -123,6 +143,18 @@ class NativeScenario {
     original = (first / "karabakom.lock.json").read_bytes()
     all_distributions = [artifact(module) for module in native.parent.glob("karabakom-ontology*")]
     cli(all_distributions, "verify", first)
+    banking = directory / "setup-banking"
+    cli(all_distributions, "verify", banking)
+    recommended = json.loads((banking / "karabakom.lock.json").read_bytes())
+    # Omitting redundant coordinate pins changes intent, while resolving the same installed releases.
+    equivalent = directory / "equivalent-banking"
+    equivalent.mkdir()
+    (equivalent / "karabakom.yaml").write_text(
+        "karabakom: {setup: {version: 1, profiles: [banking-alignment], alignments: {banking: {}}, "
+        "ontologies: {bian: {}, fibo: {}}}}")
+    alternate = json.loads(cli(all_distributions, "plan", equivalent))
+    assert alternate["compositionIdentity"] == recommended["compositionIdentity"]
+    assert alternate["configurationDigest"] != recommended["configurationDigest"]
     mixed = directory / "mixed"
     mixed.mkdir()
     desired = mixed / "karabakom.yaml"
@@ -136,10 +168,34 @@ class NativeScenario {
     cli(all_distributions, "apply", mixed, "available 14.0.0")
     desired.write_text('karabakom: {setup: {version: 1, ontologies: {fibo: {}, omg: {enabled: false}}}}')
     cli(all_distributions, "apply", mixed, "Disabled dependency omg")
+    desired.write_text("karabakom: {setup: {version: 1, ontologies: {ssn: {entry: absent}}}}")
+    cli(all_distributions, "plan", mixed, "Unsupported entry ssn.absent")
+    desired.write_text("karabakom: {setup: {version: 1, ontologies: {iof: {}}}}")
+    cli([jar for jar in all_distributions if "-bfo-" not in jar.name], "plan", mixed, "Missing local distribution bfo")
+    # IOF imports the BFO version IRI, so a different edition with the same stable
+    # IRI must fail even when its resource JAR and stable catalog entry are present.
+    bfo = artifact(native.with_name(native.name + "-bfo"))
+    version_iri = b"http://purl.obolibrary.org/obo/bfo/2020/bfo.owl"
+    for label, target, transform, diagnostic in [
+        ("other-edition", "catalog/bfo.xml", lambda b: b.replace(version_iri, version_iri + b"-other"),
+         "No local catalog mapping"),
+        ("broken-target", "catalog/bfo.xml", lambda b: b.replace(b"/bfo.ttl", b"/missing.ttl"), "missing.ttl"),
+        ("changed-payload", "external/bfo/bfo.ttl", lambda b: b + b" ", "SHA-256 mismatch"),
+        ("unclassified", "catalog/bfo-sources.json", lambda b: b.replace(b'external/bfo/', b'external/other/'),
+         "Expected one source family")
+    ]:
+        broken = directory / (label + ".jar")
+        with zipfile.ZipFile(bfo) as source, zipfile.ZipFile(broken, "w") as archive:
+            for entry in source.infolist():
+                data = source.read(entry)
+                archive.writestr(entry, transform(data) if entry.filename == target else data)
+        cli([broken if jar == bfo else jar for jar in all_distributions], "plan", mixed, diagnostic)
     root_path = "ontologies/karabakom-native.ttl"
     for label, path, change, error in [
         ("edited", root_path, lambda b: b + b"\n", "differs from accepted"),
         ("identity", root_path, lambda b: b.replace(b"ontology/native/", b"ontology/other/"), "Wrong ontology identity"),
+        ("duplicate-identity", root_path, lambda b: b + b"\n<https://karabakom.org/karabakom/ontology/core/> "
+         b"a <http://www.w3.org/2002/07/owl#Ontology> .\n", "Conflicting ontology identity"),
         ("metadata", "catalog/native-sources.json", lambda _: None, "native-sources.json"),
         ("catalog", "catalog/native.xml", lambda b: b.replace(b"</catalog>",
          b'<uri name="https://karabakom.org/karabakom/ontology/native/" uri="metamodel.xml"/></catalog>'),
@@ -156,6 +212,7 @@ class NativeScenario {
         cli([changed], "verify", first, error)
     with (first / "karabakom.yaml").open("a") as out:
         out.write("    profiles: [complete-native]\n")
+    cli([base[1]], "verify", first, "YAML differs from accepted intent")
     cli([corrupt], "apply", first, "SHA-256 mismatch")
     assert (first / "karabakom.lock.json").read_bytes() == original
     fibo = artifact(native.with_name(native.name + "-fibo"))

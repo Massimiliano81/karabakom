@@ -85,3 +85,9 @@ The executable checks below use the [composition tests](../libraries/karabakom-e
 Interface validation reports incomplete required input descriptions, inconsistent offering/contract pins and slots belonging to another contract. Complete-native validation checks cross-module ownership. Reference resolution can fail independently for a wrong schema member or external term. Reviewed-publication reports missing required review evidence in its selected packet. Governance rejects an otherwise resolved policy revision whose owner is a dataset.
 
 The observations also include missing approval, a targeted approval withdrawal, expired or absent authority, explicit lack of slot support and unknown correspondence. A single-machine sample and an hourly machine mean can both conform while describing different facts. A future discovery policy must decide whether an explicit difference excludes a candidate. E02 still needs a distribution identity linked to a dataset revision, access path and coverage interval to answer the full question. B03 and B04 lack complete customer-risk and collateral scenarios. These broader business questions are outside the minimum semantic inspection milestone.
+
+The [Banking Domain Pack coverage audit](banking-domain-pack.md#remaining-business-questions) identifies the enterprise descriptions and future evaluation needed for E02, B03 and B04.
+
+## Multi-domain inspections
+
+The packaged consumer runs the existing provider-slot query over synthetic machine, batch, policy, coverage, claim-status and undertaking declarations. The [pack inventory](multi-domain-packs.md) records their vocabulary sources and local designations.
