@@ -35,7 +35,7 @@ public record GraphDescriptor(String familyId, String graphIri, Optional<String>
         }
         Objects.requireNonNull(version);
         Objects.requireNonNull(role);
-        if ((role == GraphRole.ONTOLOGY) == resourcePath.isPresent()) {
+        if (role == GraphRole.ONTOLOGY && resourcePath.isPresent()) {
             throw new IllegalArgumentException("Only supplementary graphs require an explicit resource path");
         }
         resourcePath.ifPresent(path -> OntologySourceClassifier.validatePath(path, false));

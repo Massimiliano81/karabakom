@@ -61,7 +61,8 @@ Applications can open the native engine directly or start a configured installat
 ```mermaid
 flowchart LR
     N[Seven native ontology modules] --> S[Selected native schema]
-    A[Enterprise descriptions in test snapshots] --> G[Asserted graph]
+    A[Enterprise definitions] --> PDB[Transactional TDB2 store]
+    PDB -->|Selected immutable snapshot| G[Asserted graph]
     S --> G
     G --> Q[SPARQL inspection]
     G --> V[SHACL validation]
@@ -75,6 +76,7 @@ flowchart LR
     T --> L[Accepted JSON lock]
     L --> B[Verified configured startup]
     B --> G
+    B -->|Exact composition identity| PDB
 ```
 
 The future Discovery service will use resource descriptions to evaluate a request. Callers remain responsible for provider invocation and access control.
@@ -109,7 +111,7 @@ FIBO and BIAN serve complementary purposes: FIBO helps describe **what financial
 
 ### Semantic discovery — planned or under development
 
-- Authenticated registration, durable enterprise ABox publication and operational governance.
+- Authenticated registration and operational governance.
 - OpenAPI contract ingestion and semantic annotation.
 - Explainable capability matching and discovery.
 - REST-based discovery interface.
@@ -184,6 +186,7 @@ karabakom/
   config/
   libraries/karabakom-engine/
   libraries/karabakom-setup/
+  libraries/karabakom-persistence/
   ontology/
     pom.xml
     karabakom-ontology/
@@ -229,7 +232,8 @@ The [multi-domain pack inventory](docs/multi-domain-packs.md) records the indust
 - [x] Physically separate and organize sector-specific ontology resources
 - [x] File-based Domain Setup
 - [x] [Banking Domain Pack](docs/banking-domain-pack.md)
-- [ ] ABox Persistence
+- [x] [Enterprise ABox persistence](docs/enterprise-persistence.md)
+- [ ] Semantic Registration API
 - [ ] Capability registry and OpenAPI ingestion
 - [ ] Semantic matching and explainable discovery
 - [ ] Semantic discovery REST API

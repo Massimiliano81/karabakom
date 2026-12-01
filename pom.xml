@@ -23,6 +23,7 @@
     </licenses>
 
     <properties>
+        <jena.version>5.5.0</jena.version>
         <java.version>27</java.version>
         <maven.compiler.release>27</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -32,6 +33,7 @@
         <module>ontology</module>
         <module>libraries/karabakom-engine</module>
         <module>libraries/karabakom-setup</module>
+        <module>libraries/karabakom-persistence</module>
     </modules>
 
 </project>

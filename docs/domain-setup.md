@@ -2,6 +2,8 @@
 
 An installation has an administrator-owned directory containing `karabakom.yaml` and, after acceptance, `karabakom.lock.json`. Supply this directory to every operation. The library discovers distributions on the application classpath. The configuration directory can live outside the source tree and application directory.
 
+The optional sibling section `karabakom.persistence` configures the embedded store. Setup reads it without opening a database. Only an explicit storage create or open operation accesses the directory. [Persistence configuration and bootstrap](enterprise-persistence.md)
+
 ## Initial setup and changes
 
 Start with one of the files in [config](../config). Copy it to the installation directory as `karabakom.yaml`. For example, from a source checkout in PowerShell:

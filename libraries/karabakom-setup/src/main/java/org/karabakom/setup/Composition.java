@@ -30,19 +30,33 @@ final class Composition {
     private final Map<String, String> shapePins = new TreeMap<>();
     private final SemanticEngineConfiguration nativeConfig = SemanticEngineConfiguration.defaults();
 
+    private final JsonObject recipes = new JsonObject();
+
     Composition(Intent intent) throws IOException {
         this.intent = intent;
         available = discover();
         intent.ontologies().forEach((id, s) -> select(id, s, false));
         intent.alignments().forEach((id, s) -> select(id, s, true));
         for (String id : explicit) require(id);
-        var recipes = new JsonObject();
         for (var d : selected.values()) prepare(d, recipes);
         if (!roots.remove(nativeConfig.rootIri())) throw new IllegalArgumentException("Expected native entry point");
         for (String profile : intent.profiles()) {
             if (!recipes.has(profile)) throw new IllegalArgumentException("Unknown profile " + profile);
             includeProfile(profile, recipes, new HashSet<>());
         }
+    }
+
+    org.karabakom.engine.validation.ShapeSet enterpriseShapes() throws IOException {
+        var paths = new TreeSet<String>();
+        var recipesToApply = new ArrayList<>(profiles.values());
+        recipesToApply.add(recipes.getAsJsonObject("complete-native"));
+        for (var recipe : recipesToApply)
+            recipe.getAsJsonArray("shapePaths").forEach(value -> paths.add(value.getAsString()));
+        for (var edition : alignments.values())
+            edition.getAsJsonArray("profiles").forEach(value -> paths.add(value.getAsString()));
+        var array = new JsonArray();
+        paths.forEach(array::add);
+        return shapes(array);
     }
 
     private Distribution distribution(String id) {

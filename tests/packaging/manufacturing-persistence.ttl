@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# Additional definition fields needed to commit the compact inspection fixtures.
+@prefix ex: <urn:fixture:manufacturing:> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix i: <https://karabakom.org/karabakom/ontology/interface/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:interface a i:TechnicalInterface .
+ex:interface1 a k:ResourceVersion ; k:isVersionOf ex:interface ; k:versionIdentifier "1" ;
+    i:hasOperation ex:machineRead, ex:batchRead .
+ex:spec a i:InterfaceSpecification .
+ex:spec1 a k:ResourceVersion ; k:isVersionOf ex:spec ; k:versionIdentifier "1" ;
+    i:artifactKind "Synthetic API description" ; i:dialectVersion "1" ;
+    i:artifactLocation "urn:fixture:specification"^^xsd:anyURI .
+ex:endpoint a i:Endpoint ; i:transport "HTTPS" ; i:accessLocation "https://provider.example/"^^xsd:anyURI .
+ex:machineRead i:specifiedBy ex:spec1 ; i:usesEndpoint ex:endpoint ; i:protocolVersion "1" .
+ex:machineKey rdfs:label "machine identifier" .
+ex:machineResult rdfs:label "machine description" .
+ex:batchRead i:specifiedBy ex:spec1 ; i:usesEndpoint ex:endpoint ; i:protocolVersion "1" .
+ex:batchKey rdfs:label "batch identifier" .
+ex:batchResult rdfs:label "batch description" .
+ex:cargoResult rdfs:label "cargo description" .
+
+ex:service k:hasSemanticReference ex:systemReference .
+ex:systemReference a k:SemanticReference ; k:referencedTermKind k:CLASS ;
+    k:referencedOntologyIRI "http://www.w3.org/ns/ssn/"^^xsd:anyURI ;
+    k:referencedOntologyRelease "2017-10-19" ;
+    k:referencedTermIRI "http://www.w3.org/ns/ssn/System"^^xsd:anyURI .

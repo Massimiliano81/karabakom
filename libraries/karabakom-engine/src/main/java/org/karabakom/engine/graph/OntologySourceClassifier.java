@@ -95,6 +95,7 @@ public final class OntologySourceClassifier {
             }
         }
         for (var graph : additionalGraphs) {
+            if (graph.resourcePath().isEmpty()) throw new OntologyClassificationException("Missing packaged graph path " + graph);
             if (!graphs.add(graph.graphIri())) {
                 throw new OntologyClassificationException("Duplicate graph IRI: " + graph.graphIri());
             }

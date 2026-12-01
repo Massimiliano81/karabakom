@@ -96,6 +96,12 @@ public final class SemanticEngine implements AutoCloseable {
         }
     }
 
+    /** Creates an independently closeable read view with additional detached assertion or evidence graphs.
+     * The caller stabilizes input models during the copy. Existing graph names cannot be reused. */
+    public SemanticEngine withAssertions(Map<GraphDescriptor, Model> assertions) {
+        return new SemanticEngine(graph.withAssertions(assertions), catalogMappings);
+    }
+
     /** Borrows the asserted offline query component. RDF query results belong to the caller. */
     public SparqlQueryEngine sparql() { requireOpen(); return sparql; }
 

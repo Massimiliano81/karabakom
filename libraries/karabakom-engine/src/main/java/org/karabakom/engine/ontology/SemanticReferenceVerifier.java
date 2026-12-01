@@ -51,9 +51,15 @@ public final class SemanticReferenceVerifier {
             var header = source.getResource(ontology);
             require(header.hasProperty(RDF.type, OWL.Ontology)
                     && header.hasProperty(OWL2.versionIRI, source.getResource(version)), reference, "ontology/version");
-            require(TYPES.containsKey(kind) && source.getResource(pin.get("term")).hasProperty(RDF.type, TYPES.get(kind)),
-                    reference, "term declaration");
+            verifyDeclaration(source, reference, kind, pin.get("term"));
         } finally { source.close(); }
+    }
+
+    /** Checks the exact OWL term kind in the declaring document for a selected citation. */
+    public static void verifyDeclaration(org.apache.jena.rdf.model.Model source, Resource reference,
+            String kind, String term) {
+        require(TYPES.containsKey(kind) && source.getResource(term).hasProperty(RDF.type, TYPES.get(kind)),
+                reference, "term declaration");
     }
 
     private static void require(boolean valid, Resource reference, String field) {

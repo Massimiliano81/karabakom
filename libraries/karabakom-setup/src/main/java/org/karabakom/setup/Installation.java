@@ -62,15 +62,38 @@ public final class Installation {
     /** Opens the accepted snapshot, failing closed on stale intent or resources. */
     public Loaded startup() throws IOException {
         String accepted = show();
-        var metadata = JsonParser.parseString(accepted).getAsJsonObject();
         var intent = Intent.read(yaml);
+        return startup(verifyIntent(intent, accepted), accepted);
+    }
+
+    /** Reads storage and ontology intent together, then verifies the accepted composition.
+     * The caller owns the returned engine. This operation never touches the storage directory. */
+    public ConfiguredStorage configuredStorage() throws IOException {
+        var config = Intent.configuration(yaml);
+        Path path = config.directory().orElseThrow(() -> new IOException("Missing persistence configuration in " + yaml));
+        String accepted = show();
+        var composition = verifyIntent(config.intent(), accepted);
+        var loaded = startup(composition, accepted);
+        try { return new ConfiguredStorage(path, loaded, composition.enterpriseShapes()); }
+        catch (IOException | RuntimeException | Error failure) { loaded.close(); throw failure; }
+    }
+
+    /** Filesystem location paired with the verified ontology handle for the same configuration read. */
+    public record ConfiguredStorage(Path directory, Loaded ontology, org.karabakom.engine.validation.ShapeSet shapes) {}
+
+    private Composition verifyIntent(Intent intent, String accepted) throws IOException {
+        var metadata = JsonParser.parseString(accepted).getAsJsonObject();
         if (!metadata.has("configurationDigest") || !metadata.get("configurationDigest").getAsString()
                 .equals(Composition.identity(Inventory.JSON.toJsonTree(intent))))
             throw new IOException("YAML differs from accepted intent. Apply the desired configuration first.");
-        var loaded = new Composition(intent).open();
+        return new Composition(intent);
+    }
+
+    private Loaded startup(Composition composition, String accepted) throws IOException {
+        var loaded = composition.open();
         if (accepted.equals(loaded.lockJson())) return loaded;
         loaded.close();
-        var pinned = metadata.getAsJsonObject("resources");
+        var pinned = JsonParser.parseString(accepted).getAsJsonObject().getAsJsonObject("resources");
         var current = JsonParser.parseString(loaded.lockJson()).getAsJsonObject().getAsJsonObject("resources");
         if (pinned != null) {
             for (var entry : pinned.entrySet())

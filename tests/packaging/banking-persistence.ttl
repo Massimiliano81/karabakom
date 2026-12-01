@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# Additional definition fields needed to commit the compact inspection fixtures.
+@prefix ex: <urn:fixture:banking:> .
+@prefix d: <https://karabakom.org/karabakom/ontology/data/> .
+
+<urn:fixture:alignment:nextSchema> d:observedSubject ex:loan ; d:observationGrain ex:loanAtClose ;
+    d:hasElement ex:nextPrincipal .
+ex:nextPrincipal a d:DataElement ; d:elementRole ex:principal ; d:minimumOccurrences 1 .

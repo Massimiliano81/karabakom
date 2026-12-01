@@ -17,14 +17,28 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
     record Selection(boolean enabled, String entry, Map<String, String> pins) {}
     static final Selection DEFAULT = new Selection(true, "default", Map.of());
 
-    static Intent read(Path path) throws IOException {
+    record Configuration(Intent intent, Optional<Path> directory) {}
+
+    static Intent read(Path path) throws IOException { return configuration(path).intent(); }
+
+    static Configuration configuration(Path path) throws IOException {
         var options = new LoaderOptions();
         options.setCodePointLimit(65536);
         options.setMaxAliasesForCollections(0);
         options.setNestingDepthLimit(12);
         try (var reader = Files.newBufferedReader(path)) {
             var root = mapping(new Yaml(options).compose(reader), "configuration", "karabakom");
-            var product = mapping(root.get("karabakom"), "karabakom", "setup");
+            var product = mapping(root.get("karabakom"), "karabakom", "setup", "persistence");
+            Optional<Path> directory = Optional.empty();
+            if (product.containsKey("persistence")) {
+                var storage = mapping(product.get("persistence"), "persistence", "version", "type", "directory");
+                if (!scalar(storage.get("version"), Tag.INT, "persistence.version").equals("1"))
+                    throw new IllegalArgumentException("Unsupported persistence.version");
+                if (!scalar(storage.get("type"), Tag.STR, "persistence.type").equals("tdb2"))
+                    throw new IllegalArgumentException("Unsupported persistence.type");
+                directory = Optional.of(path.toAbsolutePath().resolveSibling(
+                        scalar(storage.get("directory"), Tag.STR, "persistence.directory")).normalize());
+            }
             var setup = mapping(product.get("setup"), "setup", "version", "ontologies", "alignments", "profiles", "resolution");
             if (!scalar(setup.get("version"), Tag.INT, "setup.version").equals("1"))
                 throw new IllegalArgumentException("Unsupported setup.version");
@@ -43,7 +57,7 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
                     throw new IllegalArgumentException("profiles must be a sequence");
                 for (var item : list.getValue()) profiles.add(scalar(item, Tag.STR, "profile"));
             }
-            return new Intent(ontologies, selections(setup.get("alignments")), List.copyOf(profiles));
+            return new Configuration(new Intent(ontologies, selections(setup.get("alignments")), List.copyOf(profiles)), directory);
         }
     }
 

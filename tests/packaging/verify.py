@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -222,3 +223,32 @@ class NativeScenario {
     (first / "karabakom.yaml").write_text("karabakom: {setup: {version: 1, alignments: {banking: {}}}}")
     cli([base[1], align], "apply", first, "requires explicit selections")
     assert (first / "karabakom.lock.json").read_bytes() == original
+
+    (first / "karabakom.yaml").write_bytes((ROOT / "config/karabakom.example.yaml").read_bytes())
+    persistence = ROOT / "libraries/karabakom-persistence"
+    report = next((persistence / "target/surefire-reports").glob("TEST-*.xml"))
+    resolved = ET.parse(report).find(".//property[@name='java.class.path']").get("value")
+    backend = [Path(p) for p in resolved.split(os.pathsep)
+               if Path(p).name.startswith(("jena-tdb2-", "jena-dboe-"))]
+    for mode in ["karabakom.example", "manufacturing", "insurance", "cross-domain", "banking"]:
+        installation = directory / ("setup-" + mode)
+        config = installation / "karabakom.yaml"
+        with config.open("a") as out:
+            out.write("\n  persistence: {version: 1, type: tdb2, directory: db}\n")
+        jars = [artifact(persistence), artifact(setup), *base, *backend, yaml, *runtime,
+                *(artifact(native.with_name(native.name + "-" + family)) for family in cases[mode][0])]
+        consumer = HERE / "PersistenceCheck.java"
+        args = [mode, ENGINE / "src/test/resources"]
+        run(jars, consumer, installation, "create", *args)
+        mismatch = directory / ("mismatch-" + mode)
+        mismatch.mkdir()
+        (mismatch / "karabakom.yaml").write_text(
+            "karabakom:\n  setup: {version: 1, profiles: [core]}\n"
+            f"  persistence: {{version: 1, type: tdb2, directory: ../{installation.name}/db}}\n")
+        cli([base[1]], "apply", mismatch)
+        run(jars, consumer, mismatch, "mismatch", *args)
+        restart = time.perf_counter()
+        run(jars[::-1], consumer, installation, "reopen", *args)
+        print("PERSIST", mode, "reopenProcessMs", round(1000 * (time.perf_counter() - restart)), flush=True)
+        print("PERSIST", mode, "storeBytes", sum(p.stat().st_size for p in
+              (installation / "db").rglob("*") if p.is_file()), flush=True)

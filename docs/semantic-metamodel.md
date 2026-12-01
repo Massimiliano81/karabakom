@@ -109,11 +109,11 @@ Use this verified development vocabulary as the baseline. Ground additions in a 
 
 The [Banking Domain Pack](banking-domain-pack.md) uses File-Based Domain Setup to compose the independently packaged distributions.
 
-## Future platform responsibilities
+## Platform responsibilities
 
 | Component | Responsibility |
 |---|---|
-| ABox persistence | Retain durable enterprise descriptions and immutable published revisions. Provide historical snapshots, atomic publication and recovery. |
+| [Implemented ABox persistence](enterprise-persistence.md) | Retain durable enterprise descriptions and immutable published revisions. Provide historical snapshots, atomic publication and recovery. |
 | Semantic Registration API and SDKs | Authenticate publishers, accept description submissions, run validation and lifecycle operations, and capture registration provenance. |
 | Semantic Registry | Manage governed resources and revisions, verify evidence and authorize publication. |
 | Runtime Registry | Track runtime instances, endpoint observations, availability, heartbeats and leases independently of semantic descriptions. |
@@ -125,16 +125,16 @@ The [Banking Domain Pack](banking-domain-pack.md) uses File-Based Domain Setup t
 ```mermaid
 flowchart LR
   T[Immutable ontology release and static alignments] --> Q[Pinned read scope]
-  R[Future enterprise registry] -->|freeze revision| Q
+  R[Enterprise knowledge store] -->|select committed snapshot| Q
   H[Versioned SHACL profiles] --> V[Validation observations]
   Q --> V
   Q --> D[Future discovery decisions]
   V --> D
 ```
 
-Keep TBox axioms, external axioms, controlled vocabularies and versioned static alignments release-managed. Native individuals such as Core ACTIVE and Mapping EXACT are designations. Provider revisions and reviews enter the integrated inspection through test-side ABox selection. The optional BIAN composition keeps BIAN reference assertions, evidence and diagnostics in their respective named graph roles. A Governance EvidenceReference in a caller-supplied graph describes evidence without changing the graph's role. An alignment expressing a qualified correspondence need not be a logical axiom. SHACL shapes and cross-resource publication requirements have their own versioned validation scope. Registry instances include applications, agents, datasets, contracts, offerings, bindings, organization-specific mappings and governance assertions. Publish immutable registry snapshots from mutable records in a future registry. Keep derived relationships, inferred triples and discovery evidence attributable to their input snapshot and rule version. Never write them back as asserted ontology facts.
+Keep TBox axioms, external axioms, controlled vocabularies and versioned static alignments release-managed. Native individuals such as Core ACTIVE and Mapping EXACT are designations. Provider revisions and reviews enter a persistent inspection through selected enterprise snapshot membership. The optional BIAN composition keeps BIAN reference assertions, evidence and diagnostics in their respective named graph roles. A Governance EvidenceReference in a caller-supplied graph describes evidence without changing the graph's role. An alignment expressing a qualified correspondence need not be a logical axiom. SHACL shapes and cross-resource publication requirements have their own versioned validation scope. Registry instances include applications, agents, datasets, contracts, offerings, bindings, organization-specific mappings and governance assertions. Publish immutable registry snapshots from mutable records in a future registry. Keep derived relationships, inferred triples and discovery evidence attributable to their input snapshot and rule version. Never write them back as asserted ontology facts.
 
-Retain configured graph names and role selection. Default ontology union includes ONTOLOGY only. Semantic union adds ASSERTIONS. Evidence and diagnostics require explicit selection. Release immutability applies to graph **content within a snapshot**. The configured family graph name can recur across releases. Future registry graph names, ownership and read admission need a separate decision before integration. Do not silently include registry, shapes or derived facts in existing unions.
+Retain configured graph names and role selection. Default ontology union includes ONTOLOGY only. Semantic union adds ASSERTIONS. Evidence and diagnostics require explicit selection. Release immutability applies to graph **content within a snapshot**. The configured family graph name can recur across releases. The persistence module assigns enterprise packet names and verifies graph ownership. Registry admission remains a future responsibility. Do not silently include registry, shapes or derived facts in existing unions.
 
 OWL uses an open world. An absent input declaration leaves its existence unknown. A cardinality axiom can constrain possible interpretations even when the description supplies no named value. OWL consistency therefore cannot establish operational completeness. Use explicit trusted SHACL shapes on a detached asserted selection for required named relationships, cardinalities, value kinds and cross-resource constraints. Capture profile, selection, completion, conformance and focus coverage separately. Require positive coverage and complete checks for the chosen publication profile. Publication is a policy decision. A published resource can still fail a particular discovery request.
 

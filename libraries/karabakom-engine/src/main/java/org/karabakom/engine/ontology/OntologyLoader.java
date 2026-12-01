@@ -274,7 +274,7 @@ public final class OntologyLoader {
     }
 
     /** Standardizes blank nodes apart per document, retaining repeated nodes within it. */
-    private static void merge(Model source, Model target) {
+    public static void merge(Model source, Model target) {
         var blanks = new HashMap<Node, Node>();
         var triples = source.getGraph().find();
         try {

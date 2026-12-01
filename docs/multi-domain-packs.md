@@ -67,3 +67,5 @@ Run `mvn -o -B clean verify` on Temurin 27, then `python tests/packaging/verify.
 
 [Packaged acceptance results](multi-domain-verification.md)
 
+
+The persistence harness also creates independent manufacturing and limited-insurance stores, then commits both sets of provider descriptions under a combined composition. The tests supplement the compact inspection fixtures with the interface and schema fields required by complete-native validation. [Enterprise persistence](enterprise-persistence.md)
