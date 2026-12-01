@@ -247,6 +247,24 @@ class NativeScenario {
             f"  persistence: {{version: 1, type: tdb2, directory: ../{installation.name}/db}}\n")
         cli([base[1]], "apply", mismatch)
         run(jars, consumer, mismatch, "mismatch", *args)
+        # Activate provider policy after committing, then reopen the same pinned snapshots.
+        example = (ROOT / "config/security.example.yaml").read_text().split("  security:", 1)[1]
+        prefix, grant = example.split("        native:", 1)
+        domains = {"karabakom.example": ["native"], "cross-domain": ["manufacturing", "insurance"]}.get(mode, [mode])
+        lock = installation / "karabakom.lock.json"
+        accepted = lock.read_bytes()
+        with config.open("a") as out:
+            out.write("  security:" + prefix)
+            for domain in domains:
+                out.write("        " + domain + ":" + grant.replace("native", domain))
+        security = ROOT / "libraries/karabakom-security"
+        security_report = next((security / "target/surefire-reports").glob("TEST-*.xml"))
+        tested = ET.parse(security_report).find(".//property[@name='java.class.path']").get("value")
+        nimbus = next(Path(p) for p in tested.split(os.pathsep) if Path(p).name.startswith("nimbus-jose-jwt-"))
+        slf4j = next(p for p in runtime if p.name.startswith("slf4j-api-"))
+        run([artifact(security), artifact(setup), yaml, slf4j, nimbus], HERE / "SecurityCheck.java", config, *domains)
+        cli([base[1], *(artifact(native.with_name(native.name + "-" + family)) for family in cases[mode][0])], "verify", installation)
+        assert lock.read_bytes() == accepted
         restart = time.perf_counter()
         run(jars[::-1], consumer, installation, "reopen", *args)
         print("PERSIST", mode, "reopenProcessMs", round(1000 * (time.perf_counter() - restart)), flush=True)

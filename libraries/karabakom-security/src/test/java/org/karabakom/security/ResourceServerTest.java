@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.security;
+
+import com.nimbusds.jose.*;
+import com.nimbusds.jose.crypto.*;
+import com.nimbusds.jose.jwk.*;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import com.nimbusds.jwt.*;
+import java.nio.file.*;
+import java.time.*;
+import java.util.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.karabakom.setup.ProviderPolicy;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.karabakom.security.ResourceServer.Operation.*;
+
+/** Exercises real JWS verification with ephemeral process-local keys. The clock
+ * and temporary installation isolate expiry, refresh and policy activation from
+ * wall time and network availability. Each case starts with a fresh verifier. */
+class ResourceServerTest {
+    static final Instant START = Instant.ofEpochSecond(1800000000);
+    static final String ISSUER = "https://identity.example.org/machines";
+    static final String ID = "urn:fixture:native:x";
+    static final UUID REQUEST = UUID.randomUUID();
+    static RSAKey first, next;
+    @TempDir Path temp;
+    Path yaml, keys;
+    String config;
+    ResourceServer server;
+    Instant now = START;
+    List<ResourceServer.AuditEvent> events = new ArrayList<>();
+    static RSAKey generate(String kid) throws Exception {
+        return new RSAKeyGenerator(2048).keyID(kid).algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+    }
+    @BeforeAll static void credentials() throws Exception { first = generate("first"); next = generate("next"); }
+
+    @BeforeEach void setup() throws Exception {
+        config = Files.readString(Path.of("../../config/security.example.yaml"));
+        yaml = temp.resolve("karabakom.yaml");
+        keys = temp.resolve("public-keys.json");
+        Files.writeString(yaml, config);
+        publish(first);
+        server = restart();
+    }
+
+    ResourceServer restart() throws Exception {
+        return new ResourceServer(ProviderPolicy.require(yaml), new Clock() {
+            public ZoneId getZone() { return ZoneOffset.UTC; }
+            public Clock withZone(ZoneId zone) { return Clock.fixed(now, zone); }
+            public Instant instant() { return now; }
+        }, events::add);
+    }
+
+    void publish(RSAKey key) throws Exception { Files.writeString(keys, new JWKSet(key.toPublicJWK()).toString()); }
+    Map<String,Object> claims() {
+        return new HashMap<>(Map.of("iss",ISSUER,"aud","karabakom","sub","machine","gty","client_credentials",
+                "client_id","native-client","exp",START.getEpochSecond()+300,"iat",START.getEpochSecond(),
+                "scope","registration:submit registration:read"));
+    }
+
+    String sign(RSAKey key, Map<String,Object> claims, JWSHeader header) throws Exception {
+        var jws = new JWSObject(header, new Payload(claims));
+        jws.sign(new RSASSASigner(key));
+        return jws.serialize();
+    }
+    JWSHeader.Builder header(RSAKey key) {
+        return new JWSHeader.Builder(JWSAlgorithm.RS256).type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID());
+    }
+    String token(RSAKey key, Map<String,Object> claims) throws Exception { return sign(key, claims, header(key).build()); }
+    ResourceServer.Principal authenticate() throws Exception { return server.authenticate(token(first,claims()),REQUEST); }
+    void rejected(String jwt) { assertThrows(SecurityException.class, () -> server.authenticate(jwt, REQUEST)); }
+
+    @ParameterizedTest @ValueSource(strings={"iss","aud","iat","exp","client_id","sub","gty"})
+    void mandatory(String name) throws Exception {
+        var c = claims(); c.remove(name); rejected(token(first,c));
+    }
+
+    @ParameterizedTest @ValueSource(strings={"iss","aud","iat","exp","client_id","sub","gty","scope","nbf"})
+    void typedClaims(String name) throws Exception {
+        var c = claims(); c.put(name, List.of(17)); rejected(token(first,c));
+    }
+
+    @Test void timeAndTrust() throws Exception {
+        for (var pair : Map.of("iss","https://other.example","aud","other","iat",START.getEpochSecond()+1,
+                "exp",START.getEpochSecond(),"nbf",START.getEpochSecond()+1,"gty","password").entrySet()) {
+            var c = claims(); c.put(pair.getKey(),pair.getValue()); rejected(token(first,c));
+        }
+        var c = claims(); c.put("exp",START.getEpochSecond()+901); rejected(token(first,c));
+    }
+
+    @Test void joseBoundary() throws Exception {
+        rejected(null); rejected(""); rejected("a.b.c"); rejected("x".repeat(8193));
+        rejected(new PlainJWT(new JWTClaimsSet.Builder().subject("none").build()).serialize());
+        rejected(sign(next, claims(),header(first).build()));
+        rejected(sign(first,claims(),header(first).type(new JOSEObjectType("JWT")).build()));
+        rejected(sign(first,claims(),header(first).jwk(next.toPublicJWK()).build()));
+        rejected(sign(first,claims(),header(first).jwkURL(java.net.URI.create("https://example.invalid")).build()));
+        rejected(sign(first,claims(),header(first).x509CertURL(java.net.URI.create("https://example.invalid")).build()));
+        rejected(sign(first,claims(),new JWSHeader.Builder(JWSAlgorithm.RS384).type(new JOSEObjectType("at+jwt")).keyID("first").build()));
+        var symmetric = new JWSObject(new JWSHeader.Builder(JWSAlgorithm.HS256).keyID("first")
+                .type(new JOSEObjectType("at+jwt")).build(), new Payload(claims()));
+        symmetric.sign(new MACSigner(first.toRSAPublicKey().getEncoded())); rejected(symmetric.serialize());
+    }
+
+    @Test void rotationAndOutage() throws Exception {
+        var old = token(first,claims()); var replacement = token(next,claims());
+        server.authenticate(old,REQUEST); publish(next);
+        for (int i=0;i<20;i++) rejected(replacement);
+        server.authenticate(old,REQUEST);
+        now = now.plusSeconds(30); server.authenticate(replacement,REQUEST); rejected(old);
+        Files.delete(keys); now = now.plusSeconds(29); server.authenticate(replacement,REQUEST);
+        now = now.plusSeconds(1); rejected(replacement); publish(next); rejected(replacement);
+        now = now.plusSeconds(30); server.authenticate(replacement,REQUEST);
+    }
+
+    @Test void invalidKeySets() throws Exception {
+        String key = first.toPublicJWK().toJSONString();
+        for (String invalid : List.of("bad"," ".repeat(65537),"{\"keys\":["+key+","+key+"]}",
+                "{\"keys\":[{\"kty\":\"oct\",\"k\":\"AQAB\"}]}",new JWKSet(first).toString(false))) {
+            Files.writeString(keys,invalid); server = restart(); rejected(token(first,claims()));
+        }
+    }
+
+    @Test void ownershipAndLifecycle() throws Exception {
+        var p = authenticate(); var mine = new ResourceServer.Owned("native"); var foreign = new ResourceServer.Owned("other");
+        assertEquals(Optional.of("native"),server.authorize(p,CREATE,ID,ResourceServer.Absent.CONFIRMED,REQUEST));
+        for (var op : List.of(MODIFY,REVISE,READ_RECEIPT)) {
+            assertTrue(server.authorize(p,op,ID,mine,REQUEST).isPresent());
+            assertTrue(server.authorize(p,op,ID,foreign,REQUEST).isEmpty());
+            assertTrue(server.authorize(p,op,ID,null,REQUEST).isEmpty());
+        }
+        assertTrue(server.authorize(p,CREATE,ID,null,REQUEST).isEmpty());
+        assertTrue(server.authorize(p,CREATE,ID,mine,REQUEST).isEmpty());
+        for (String id : List.of("urn:fixture:native-evil:x",ID+"%2f",ID+"/../x",ID+"\nsecret","urn:fixture:native:"))
+            assertTrue(server.authorize(p,MODIFY,id,mine,REQUEST).isEmpty());
+        assertTrue(server.authorize(p,READ_CONTEXT,ID,mine,REQUEST).isEmpty());
+        now = now.plusSeconds(300); assertTrue(server.authorize(p,MODIFY,ID,mine,REQUEST).isEmpty());
+    }
+
+    @Test void localRevocationAndUnmappedIdentities() throws Exception {
+        var jwt = token(first,claims()); var p = server.authenticate(jwt,REQUEST);
+        Files.writeString(yaml, config.replace("enabled: true","enabled: false"));
+        server = restart(); assertTrue(server.authorize(p,CREATE,ID,ResourceServer.Absent.CONFIRMED,REQUEST).isEmpty());
+        assertTrue(server.authorize(server.authenticate(jwt,REQUEST),CREATE,ID,ResourceServer.Absent.CONFIRMED,REQUEST).isEmpty());
+        assertEquals("DISABLED_PROVIDER",events.getLast().code());
+        Files.writeString(yaml, config.replace("\"registration:submit\", ","")); server = restart();
+        assertTrue(server.authorize(server.authenticate(jwt,REQUEST),CREATE,ID,ResourceServer.Absent.CONFIRMED,REQUEST).isEmpty());
+        var c = claims(); c.put("client_id","agent"); c.put("provider","native");
+        var agent = server.authenticate(token(first,c),REQUEST);
+        assertTrue(server.authorize(agent,CREATE,ID,ResourceServer.Absent.CONFIRMED,REQUEST).isEmpty());
+        assertEquals("UNKNOWN_PROVIDER",events.getLast().code());
+    }
+
+    @Test void parallelPrincipalsStayIsolated() throws Exception {
+        server = new ResourceServer(ProviderPolicy.require(yaml), Clock.fixed(START,ZoneOffset.UTC), event -> {});
+        String permitted = token(first,claims());
+        var c = claims();
+        c.put("client_id","unprovisioned");
+        String unknown = token(first,c);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(4)) {
+            var results = new ArrayList<java.util.concurrent.Future<Boolean>>();
+            for (int i = 0; i < 32; i++) {
+                boolean expected = i % 2 == 0;
+                results.add(pool.submit(() -> {
+                    var p = server.authenticate(expected ? permitted : unknown, UUID.randomUUID());
+                    return expected == server.authorize(p,CREATE,ID,ResourceServer.Absent.CONFIRMED,REQUEST).isPresent();
+                }));
+            }
+            for (var result : results) assertTrue(result.get());
+        }
+    }
+
+    @Test void exactPermissionAndThirdPartyReference() throws Exception {
+        var c = claims();
+        c.put("scope", "registration:submit-extra");
+        var p = server.authenticate(token(first,c),REQUEST);
+        assertTrue(server.authorize(p,CREATE,ID,ResourceServer.Absent.CONFIRMED,REQUEST).isEmpty());
+        // Trusted adapter has classified one statement's subject as affected and its object as a reference.
+        String subject = ID;
+        String object = "urn:fixture:insurance:policy";
+        p = authenticate();
+        assertTrue(server.authorize(p,CREATE,subject,ResourceServer.Absent.CONFIRMED,REQUEST).isPresent());
+        assertTrue(server.authorize(p,MODIFY,object,new ResourceServer.Owned("insurance"),REQUEST).isEmpty());
+    }
+
+    @Test void issuerBindingAndRequestIsolation() throws Exception {
+        var principal = authenticate();
+        Files.writeString(yaml, config.replace(ISSUER, "https://second.example.org/machines"));
+        var second = restart();
+        var c = claims();
+        c.put("iss", "https://second.example.org/machines");
+        var token = token(first,c);
+        var other = second.authenticate(token,REQUEST);
+        assertEquals(principal.client(),other.client());
+        assertNotEquals(principal.issuer(),other.issuer());
+        rejected(token);
+        assertTrue(server.authorize(other,CREATE,ID,ResourceServer.Absent.CONFIRMED,REQUEST).isEmpty());
+        assertTrue(second.authorize(principal,CREATE,ID,ResourceServer.Absent.CONFIRMED,REQUEST).isEmpty());
+    }
+
+    @Test void boundedSkewAndAudienceList() throws Exception {
+        Files.writeString(yaml, config.replace("      audience:", "      clock-skew-seconds: 10\n      audience:"));
+        server = restart();
+        var c = claims();
+        c.put("nbf", START.getEpochSecond()+10);
+        c.put("aud", List.of("other","karabakom"));
+        server.authenticate(token(first,c),REQUEST);
+        c.put("nbf", START.getEpochSecond()+11);
+        rejected(token(first,c));
+    }
+
+    @Test void auditRedaction() throws Exception {
+        var jwt = token(first,claims()); var p = server.authenticate(jwt,REQUEST);
+        server.authorize(p,MODIFY,"secret\nforged",new ResourceServer.Owned("secret"),REQUEST);
+        rejected("secret\nforged");
+        assertNull(events.getLast().client()); assertEquals(REQUEST,events.getLast().correlation());
+        assertFalse(events.toString().contains(jwt)); assertFalse(events.toString().contains("secret"));
+    }
+
+    @Test void invalidConfiguration() throws Exception {
+        for (var altered : List.of("karabakom: {setup: {version: 1}}",config.replace("version: 1\n","version: 2\n"),
+                config.replace("type: oauth2-jwt","type: oauth2-jwt\n      type: oauth2-jwt"),
+                config.replace("type: oauth2-jwt","password: secret"),config.replace("issuer-uri: https","issuer-uri: http"),
+                config.replace("karabakom\n","''\n"),config.replace("public-keys.json","https://example.invalid/jwks"),
+                config.replace("native-client","!!java/object native-client"),
+                config + config.substring(config.indexOf("        native:")).replace("native:", "other:"),
+                config + config.substring(config.indexOf("        native:")).replaceFirst("native:", "other:").replace("native-client","other-client"))) {
+            Files.writeString(yaml,altered);
+            assertThrows(IllegalArgumentException.class, () -> ResourceServer.open(yaml,events::add));
+            assertEquals("INVALID_CONFIGURATION",events.getLast().code());
+        }
+    }
+}

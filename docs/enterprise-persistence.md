@@ -1,6 +1,6 @@
 # Enterprise ABox persistence
 
-The embedded store holds descriptions of assets, capabilities, contracts, schemas, bindings, mappings and governance declarations. Supply synthetic descriptions or authorized enterprise definitions. Business records, telemetry, runtime instances and health observations belong outside this store. The trusted Java caller owns admission of submitted RDF. Named graph ownership identifies provenance and enforces immutable definitions. Authentication, authority decisions and discovery eligibility belong to future consumers.
+The embedded store holds descriptions of assets, capabilities, contracts, schemas, bindings, mappings and governance declarations. Supply synthetic descriptions or authorized enterprise definitions. Business records, telemetry, runtime instances and health observations belong outside this store. The trusted Java caller owns admission of submitted RDF. Named graph ownership identifies provenance and enforces immutable definitions. Future service consumers must authenticate callers and enforce provider and resource authorization before invoking these trusted local APIs. See the [provider security contract](provider-security.md).
 
 ## Installation
 

@@ -98,3 +98,5 @@ try (var loaded = new org.karabakom.setup.Installation(directory).startup()) {
 A missing lock requires explicit apply. Startup checks both files and retains the engine used for verification. Changes take effect on subsequent startup. Applications can still call `SemanticEngine.open()`, `SemanticEngineConfiguration.banking()` or explicit catalog and root selection directly.
 
 The setup library depends on the engine, native resources through the engine, Gson already present through Jena, and SnakeYAML 2.7 (Apache-2.0) for bounded data-node parsing. It never constructs application objects from YAML tags. Neither production library requires a sector artifact.
+
+The optional version 1 [provider security policy](provider-security.md) configures protected consumers independently of installation intent and lock bytes.

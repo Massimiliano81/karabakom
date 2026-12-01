@@ -1,0 +1,17 @@
+karabakom:
+  setup: {version: 1}
+  security:
+    version: 1
+    authentication:
+      type: oauth2-jwt
+      issuer-uri: https://identity.example.org/machines
+      audience: karabakom
+      principal-claim: client_id
+      jwks-file: public-keys.json
+    authorization:
+      providers:
+        native:
+          principal: native-client
+          enabled: true
+          permissions: ["registration:submit", "registration:read", "registration:context:read"]
+          allowed-resource-namespaces: ["urn:fixture:native:"]

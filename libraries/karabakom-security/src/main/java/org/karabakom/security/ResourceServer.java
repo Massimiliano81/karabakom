@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.security;
+
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.crypto.RSASSAVerifier;
+import com.nimbusds.jwt.SignedJWT;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.*;
+import java.util.*;
+import java.util.function.Consumer;
+import org.karabakom.setup.ProviderPolicy;
+import org.slf4j.LoggerFactory;
+
+/** Resource-server boundary for a single externally administered machine issuer.
+ * One instance owns a startup policy and a bounded verification-key cache. Pass
+ * authenticated principals explicitly across trusted application calls. Concurrent
+ * requests share no identity state. Local Java callers supplying operation and
+ * authoritative ownership facts belong to the trusted computing base. */
+public final class ResourceServer {
+    private final ProviderPolicy policy;
+    private final Clock clock;
+    private final VerificationKeys keys;
+    private final Consumer<AuditEvent> sink;
+
+    /** Verified identity and token scope. Only this verifier can issue a usable
+     * instance. No token, signature or unverified claim is retained. */
+    public final class Principal {
+        private ResourceServer verifier() { return ResourceServer.this; }
+        private final String subject, client;
+        private final Instant expires;
+        private final Set<String> scopes;
+        private Principal(String subject, String client, Instant expires, Set<String> scopes) {
+            this.subject = subject;
+            this.client = client;
+            this.expires = expires;
+            this.scopes = Set.copyOf(scopes);
+        }
+        /** Exact authenticated issuer. */
+        public String issuer() { return policy.issuer(); }
+        /** Issuer-qualified subject when paired with issuer(). */
+        public String subject() { return subject; }
+        /** Signed machine client identifier. */
+        public String client() { return client; }
+        /** Exact signed token scopes. */
+        public Set<String> scopes() { return scopes; }
+    }
+
+    /** Operations selected by trusted service code after inspecting the write or read target. */
+    public enum Operation {
+        CREATE("registration:submit"), MODIFY("registration:submit"), REVISE("registration:submit"),
+        READ_RECEIPT("registration:read"), READ_CONTEXT("registration:context:read");
+        private final String permission;
+        Operation(String permission) { this.permission = permission; }
+    }
+
+    /** A fact obtained from authoritative storage at the operation base snapshot. */
+    public sealed interface Ownership permits Absent, Owned {}
+    /** Storage positively confirmed the resource does not exist. */
+    public enum Absent implements Ownership { CONFIRMED }
+    /** Storage found the stable provider owning this resource or registration receipt. */
+    public record Owned(String provider) implements Ownership {}
+
+    /** Redacted internal event. Identifiers are taken only from verified or administrative values. */
+    public record AuditEvent(UUID event, Instant timestamp, UUID correlation, String code, String issuer,
+                             String client, String provider, Operation operation, String resource) {}
+
+    /** Load mandatory startup policy. A failed configuration emits a redacted audit event. */
+    public static ResourceServer open(Path yaml) throws IOException {
+        return open(yaml, event -> LoggerFactory.getLogger("org.karabakom.security.audit").atInfo()
+                .addKeyValue("event", event.event()).addKeyValue("timestamp", event.timestamp())
+                .addKeyValue("correlation", event.correlation()).addKeyValue("code", event.code())
+                .addKeyValue("issuer", event.issuer()).addKeyValue("client", event.client())
+                .addKeyValue("provider", event.provider()).addKeyValue("operation", event.operation())
+                .addKeyValue("resource", event.resource()).log("Provider security decision"));
+    }
+
+    /** Supply a trusted thread-safe synchronous audit sink. Delivery errors propagate to the caller. */
+    public static ResourceServer open(Path yaml, Consumer<AuditEvent> sink) throws IOException {
+        Objects.requireNonNull(sink);
+        try {
+            return new ResourceServer(ProviderPolicy.require(yaml), Clock.systemUTC(), sink);
+        } catch (IOException | RuntimeException invalid) {
+            sink.accept(new AuditEvent(UUID.randomUUID(), Instant.now(), null, "INVALID_CONFIGURATION", null, null, null, null, null));
+            throw invalid;
+        }
+    }
+
+    ResourceServer(ProviderPolicy policy, Clock clock, Consumer<AuditEvent> sink) {
+        this.sink = sink;
+        this.policy = policy;
+        this.clock = clock;
+        this.keys = new VerificationKeys(policy.jwks());
+    }
+
+    /** Verify a compact access token. Correlation IDs are opaque and service-generated.
+     * Failure diagnostics are sent only to the internal audit sink. */
+    public Principal authenticate(String token, UUID correlation) {
+        Principal principal;
+        try {
+            if (token == null || token.length() > 8192 || !token.matches("[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+"))
+                throw new IllegalArgumentException();
+            var jwt = SignedJWT.parse(token);
+            var header = jwt.getHeader();
+            if (!header.getIncludedParams().equals(Set.of("typ","alg","kid")) ||
+                    !JWSAlgorithm.RS256.equals(header.getAlgorithm()) || header.getType() == null ||
+                    !"at+jwt".equalsIgnoreCase(header.getType().toString()) ||
+                    !identifier(header.getKeyID())) throw new IllegalArgumentException();
+            var now = clock.instant();
+            var key = keys.resolve(header.getKeyID(), now);
+            if (!jwt.verify(new RSASSAVerifier(key))) throw new IllegalArgumentException();
+            principal = validateClaims(jwt.getPayload().toJSONObject(), now);
+        } catch (Exception invalid) {
+            String code = invalid instanceof SecurityException && Set.of("INVALID_ISSUER","INVALID_AUDIENCE","KEY_UNAVAILABLE")
+                    .contains(Objects.toString(invalid.getMessage(),"")) ? invalid.getMessage() : "INVALID_TOKEN";
+            audit(correlation, code, null, null, null);
+            throw new SecurityException("Authentication denied");
+        }
+        audit(correlation, "AUTHENTICATED", principal, null, null);
+        return principal;
+    }
+
+    private Principal validateClaims(Map<String, Object> claims, Instant now) {
+        if (!policy.issuer().equals(claims.get("iss"))) throw new SecurityException("INVALID_ISSUER");
+        var aud = claims.get("aud");
+        if (!(policy.audience().equals(aud) || aud instanceof List<?> list && list.stream().allMatch(String.class::isInstance)
+                && list.contains(policy.audience()))) throw new SecurityException("INVALID_AUDIENCE");
+        var issued = date(claims.get("iat"));
+        var expires = date(claims.get("exp"));
+        Instant latestStart = now.plusSeconds(policy.skewSeconds());
+        if (issued.isAfter(latestStart) || !expires.isAfter(now) || !expires.isAfter(issued)
+                || expires.isAfter(issued.plusSeconds(900))
+                || claims.containsKey("nbf") && date(claims.get("nbf")).isAfter(latestStart))
+            throw new IllegalArgumentException();
+        if (!"client_credentials".equals(claims.get("gty")) || !identifier(claims.get("client_id"))
+                || !identifier(claims.get("sub"))) throw new IllegalArgumentException();
+        Object rawScope = claims.getOrDefault("scope", "");
+        if (!(rawScope instanceof String scope))
+            throw new IllegalArgumentException();
+        var scopes = scope.isEmpty() ? List.<String>of() : List.of(scope.split(" ", -1));
+        if (scopes.stream().anyMatch(s -> !s.matches("[A-Za-z0-9:_-]+"))) throw new IllegalArgumentException();
+        return new Principal((String)claims.get("sub"), (String)claims.get("client_id"), expires,
+                Set.copyOf(scopes));
+    }
+
+    private static boolean identifier(Object value) {
+        return value instanceof String s && s.matches("[A-Za-z0-9_-]{1,128}");
+    }
+
+    private static Instant date(Object value) {
+        if (!(value instanceof Long || value instanceof Integer)) throw new IllegalArgumentException();
+        return Instant.ofEpochSecond(((Number)value).longValue());
+    }
+
+    /** Authorize one affected identifier. CREATE requires trusted confirmation of absence.
+     * Every other operation requires the authoritative owner of the resource or receipt.
+     * An unresolved lookup must stop the adapter before invocation. Returns the local
+     * provider on success. Never derive operation or owner from submitted RDF. */
+    public Optional<String> authorize(Principal principal, Operation operation, String resource, Ownership owner, UUID correlation) {
+        if (principal == null || principal.verifier() != this || !clock.instant().isBefore(principal.expires)) {
+            audit(correlation, "INVALID_CONTEXT", null, null, operation);
+            return Optional.empty();
+        }
+        var grant = policy.providers().get(principal.client);
+        String code;
+        if (grant == null) code = "UNKNOWN_PROVIDER";
+        else if (!grant.enabled()) code = "DISABLED_PROVIDER";
+        else if (operation == null || !principal.scopes.contains(operation.permission) ||
+                !grant.permissions().contains(operation.permission)) code = "INSUFFICIENT_PERMISSION";
+        else if (resource == null || resource.length() > 512 || !resource.matches("urn:[a-z0-9][a-z0-9-]{0,30}[a-z0-9]:(?:[A-Za-z0-9_-]+:)*[A-Za-z0-9_-]+")
+                || grant.namespaces().stream().noneMatch(resource::startsWith)) code = "INVALID_RESOURCE_SCOPE";
+        else if (!matchesOwnership(operation, owner, grant.provider())) code = "OWNERSHIP_DENIED";
+        else code = "AUTHORIZED";
+        String provider = grant == null ? null : grant.provider();
+        emit(correlation, code, principal, provider, operation, "AUTHORIZED".equals(code) ? resource : null);
+        return "AUTHORIZED".equals(code) ? Optional.of(provider) : Optional.empty();
+    }
+
+    private static boolean matchesOwnership(Operation operation, Ownership owner, String provider) {
+        if (operation == Operation.CREATE) return owner == Absent.CONFIRMED;
+        return owner instanceof Owned existing && provider.equals(existing.provider());
+    }
+
+    private void audit(UUID correlation, String code, Principal principal, String provider, Operation operation) {
+        emit(correlation, code, principal, provider, operation, null);
+    }
+
+    private void emit(UUID correlation, String code, Principal principal, String provider, Operation operation, String resource) {
+        sink.accept(new AuditEvent(UUID.randomUUID(), clock.instant(), correlation, code,
+                principal == null ? null : principal.issuer(), principal == null ? null : principal.client,
+                provider, operation, resource));
+    }
+}

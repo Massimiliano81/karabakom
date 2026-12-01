@@ -187,6 +187,7 @@ karabakom/
   libraries/karabakom-engine/
   libraries/karabakom-setup/
   libraries/karabakom-persistence/
+  libraries/karabakom-security/
   ontology/
     pom.xml
     karabakom-ontology/
@@ -233,7 +234,8 @@ The [multi-domain pack inventory](docs/multi-domain-packs.md) records the indust
 - [x] File-based Domain Setup
 - [x] [Banking Domain Pack](docs/banking-domain-pack.md)
 - [x] [Enterprise ABox persistence](docs/enterprise-persistence.md)
-- [ ] Semantic Registration API
+- [x] [Step 18.1 — Multi-Domain Security Foundation](docs/provider-security.md)
+- [ ] Step 18.2 — Secure Semantic Registration API
 - [ ] Capability registry and OpenAPI ingestion
 - [ ] Semantic matching and explainable discovery
 - [ ] Semantic discovery REST API

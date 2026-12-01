@@ -34,6 +34,7 @@
         <module>libraries/karabakom-engine</module>
         <module>libraries/karabakom-setup</module>
         <module>libraries/karabakom-persistence</module>
+        <module>libraries/karabakom-security</module>
     </modules>
 
 </project>

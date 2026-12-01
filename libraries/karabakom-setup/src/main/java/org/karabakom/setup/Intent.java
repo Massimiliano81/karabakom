@@ -17,7 +17,7 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
     record Selection(boolean enabled, String entry, Map<String, String> pins) {}
     static final Selection DEFAULT = new Selection(true, "default", Map.of());
 
-    record Configuration(Intent intent, Optional<Path> directory) {}
+    record Configuration(Intent intent, Optional<Path> directory, Optional<ProviderPolicy> security) {}
 
     static Intent read(Path path) throws IOException { return configuration(path).intent(); }
 
@@ -28,7 +28,7 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
         options.setNestingDepthLimit(12);
         try (var reader = Files.newBufferedReader(path)) {
             var root = mapping(new Yaml(options).compose(reader), "configuration", "karabakom");
-            var product = mapping(root.get("karabakom"), "karabakom", "setup", "persistence");
+            var product = mapping(root.get("karabakom"), "karabakom", "setup", "persistence", "security");
             Optional<Path> directory = Optional.empty();
             if (product.containsKey("persistence")) {
                 var storage = mapping(product.get("persistence"), "persistence", "version", "type", "directory");
@@ -57,7 +57,8 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
                     throw new IllegalArgumentException("profiles must be a sequence");
                 for (var item : list.getValue()) profiles.add(scalar(item, Tag.STR, "profile"));
             }
-            return new Configuration(new Intent(ontologies, selections(setup.get("alignments")), List.copyOf(profiles)), directory);
+            return new Configuration(new Intent(ontologies, selections(setup.get("alignments")), List.copyOf(profiles)), directory,
+                    Optional.ofNullable(product.get("security")).map(node -> ProviderPolicy.parse(node, path)));
         }
     }
 
@@ -75,7 +76,7 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
         return result;
     }
 
-    private static boolean bool(Node node, String field) {
+    static boolean bool(Node node, String field) {
         return switch (scalar(node, Tag.BOOL, field)) {
             case "true" -> true;
             case "false" -> false;
@@ -83,13 +84,13 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
         };
     }
 
-    private static String scalar(Node node, Tag tag, String field) {
+    static String scalar(Node node, Tag tag, String field) {
         if (node instanceof ScalarNode value && tag.equals(node.getTag()) && !value.getValue().isBlank())
             return value.getValue();
         throw new IllegalArgumentException("Missing or invalid " + field + " (expected " + tag.getValue() + ")");
     }
 
-    private static Map<String, Node> mapping(Node node, String field, String... allowed) {
+    static Map<String, Node> mapping(Node node, String field, String... allowed) {
         if (!(node instanceof MappingNode map) || !Tag.MAP.equals(node.getTag()))
             throw new IllegalArgumentException(field + " must be a mapping");
         var result = new TreeMap<String, Node>();
