@@ -39,6 +39,8 @@ for mode in ["karabakom.example", "banking", "manufacturing", "insurance", "cros
     lock = json.loads((source / "karabakom.lock.json").read_bytes())
     modules = [args.reactor / "libraries" / ("karabakom-" + name)
                for name in ["registration", "security", "setup", "persistence", "engine"]]
+    if (args.reactor / "libraries/karabakom-duration").is_dir():
+        modules.append(args.reactor / "libraries/karabakom-duration")
     report = next((modules[0] / "target/surefire-reports").glob("TEST-*.xml"))
     tested = ET.parse(report).find(".//property[@name='java.class.path']").get("value")
     external = [p for p in tested.split(os.pathsep) if Path(p).suffix == ".jar" and

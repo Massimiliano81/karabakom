@@ -14,7 +14,7 @@ import org.karabakom.engine.validation.ValidationResult;
  * submission and own each independently closeable read view. All methods except close
  * require an open handle. Concurrent callers must supply the snapshot they inspected. */
 public interface EnterpriseKnowledgeStore extends AutoCloseable {
-    /** Persistent identities shared by every snapshot in this store. */
+    /** Persistent store identity and the ontology composition applicable to this snapshot. */
     record Metadata(UUID store, String composition, int format) {}
     /** Exact active and historical graph membership as committed by one writer. */
     record Snapshot(UUID id, Optional<UUID> parent, Instant created, Metadata metadata,

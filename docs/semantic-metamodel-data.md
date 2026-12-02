@@ -73,3 +73,9 @@ Select the Core, Asset and Data shape files together and include the native Data
 Identity shapes follow incoming isVersionOf links, catching revisions that lack all Data predicates. Declarations target subjects using Data properties as well as typed elements and pinned revisions. Core checks revision identifiers and qualified references. Asset and Core class targets recognize Dataset through the asserted subclass chain. Data checks pin ownership, nonempty observation structure, element role, ownership and bounds, and qualifier scope and multiplicity. Schema and dataset identities may exist before their first revision. An isolated node lacking any identifying type or predicate cannot be recognized as a submission by SHACL.
 
 A successful validation applies to the selected metadata snapshot. Durable retention of historical declarations requires future persistence guarantees. Neither validation nor a citation establishes payload validity, freshness, permission, data authority or semantic compatibility. Changes to scheme meaning or naming authority require a new designation to keep prior descriptions interpretable.
+
+## Fixed elapsed aggregation windows
+
+In Data edition 0.2.0-SNAPSHOT, an observation schema revision can declare one `data:aggregationDuration`. A five-minute window is written as `"PT5M"^^xsd:dayTimeDuration`. A schema with no window declaration remains valid. No observation category or aggregation function follows from presence or absence. An independently mandatory mean or sum must be supported by the observation's semantic designation.
+
+The Data shape checks the revision owner, literal datatype, cardinality, lexical form, strict positivity and bounds. Each integral component has at most eight digits. Fractional seconds have at most nine. A fixed elapsed day equals 24 hours throughout the year. [ADR 0020](adr/0020-observation-aggregation-duration.md)

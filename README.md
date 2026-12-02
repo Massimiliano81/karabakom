@@ -33,10 +33,10 @@ Karabakom explores a different approach: making financial capabilities discovera
 
 Karabakom aims to establish a shared, machine-readable semantic layer connecting:
 
-- **Financial concepts** — what data and business entities mean.
-- **Banking capabilities** — what financial applications and services do.
-- **Technical interfaces** — how those capabilities can be accessed.
-- **AI agents** — how autonomous and assisted systems can discover relevant capabilities at runtime.
+- **Financial concepts** â€” what data and business entities mean.
+- **Banking capabilities** â€” what financial applications and services do.
+- **Technical interfaces** â€” how those capabilities can be accessed.
+- **AI agents** â€” how autonomous and assisted systems can discover relevant capabilities at runtime.
 
 The long-term goal is to support more interoperable and discoverable financial ecosystems without requiring institutions to replace their existing applications, data models or integration infrastructure.
 
@@ -62,6 +62,13 @@ Applications can open the native engine directly or start a configured installat
 flowchart LR
     SDK[Java Provider SDK] -->|Client Credentials| IDP[External identity provider]
     SDK -->|HTTPS registration v1| I[Authorized registration inbox]
+    SDK -->|HTTPS runtime v1| RT[Provider-scoped leases in memory]
+    Client[Authorized consumer] -->|HTTPS semantic request| Discovery[Semantic Discovery]
+    PDB -->|Granted current and pinned facts| Discovery
+    RT -->|Exact lease observation| Discovery
+    Discovery -->|Contract and binding| Client
+    Client -->|Direct invocation with provider authorization| Provider[Provider endpoint]
+    PDB -->|Current published revision pins| RT
     I -->|Validated and approved plan| PDB
     N[Seven native ontology modules] --> S[Selected native schema]
     A[Enterprise definitions] --> PDB[Transactional TDB2 store]
@@ -88,8 +95,8 @@ The future Discovery service will use resource descriptions to evaluate a reques
 
 | Foundation | Role in Karabakom |
 | --- | --- |
-| [FIBO](https://spec.edmcouncil.org/fibo/) — Financial Industry Business Ontology | Provides a vocabulary for financial entities, instruments, contracts, parties and related business concepts. |
-| [BIAN](https://bian.org/) — Banking Industry Architecture Network | Provides an industry reference model for banking service domains and business capabilities. Karabakom uses an OWL representation derived from BIAN artifacts. |
+| [FIBO](https://spec.edmcouncil.org/fibo/) â€” Financial Industry Business Ontology | Provides a vocabulary for financial entities, instruments, contracts, parties and related business concepts. |
+| [BIAN](https://bian.org/) â€” Banking Industry Architecture Network | Provides an industry reference model for banking service domains and business capabilities. Karabakom uses an OWL representation derived from BIAN artifacts. |
 | Karabakom vocabulary and semantic mappings | Describes provider commitments, data, technical bindings, qualified mapping revisions and governance declarations. |
 | RDF, OWL and SPARQL | Provide the foundation for knowledge representation, graph exploration and querying. |
 | SHACL | Provides a standards-based foundation for validating graph structures and semantic metadata. |
@@ -98,7 +105,7 @@ FIBO and BIAN serve complementary purposes: FIBO helps describe **what financial
 
 ## Features and project status
 
-### Semantic foundation — implemented
+### Semantic foundation â€” implemented
 
 - Seven native ontology modules, twelve SHACL recipes, optional banking alignments and executable banking and manufacturing scenarios.
 - Ontology source configuration and catalog-based resolution.
@@ -116,14 +123,11 @@ Authenticated providers can submit semantic descriptions for scoped operator rev
 
 External Java providers can author a description, submit it over HTTPS and recover its durable receipt after restart. [Java Provider SDK](docs/provider-sdk.md)
 
-### Semantic discovery — planned or under development
+Published providers can register replicas and renew server-issued leases through the same HTTPS service. Availability identifies an exact published snapshot and expires independently of semantic history. [Runtime Registry](docs/runtime-registry.md)
 
-- OpenAPI contract ingestion and semantic annotation.
-- Explainable capability matching and discovery.
-- REST-based discovery interface.
-- Future Model Context Protocol (MCP) exposure and support for Agent2Agent (A2A) capability descriptors.
+### Semantic discovery
 
-Service invocation, message brokering and workflow orchestration are outside the scope of the initial discovery milestone.
+The HTTPS discovery operation evaluates published capabilities and exact contracts under explicit consumer grants. It returns established, conditional and incompatible outcomes with revision-scoped evidence. A separately authorized client can use the discovered binding to contact the provider. The registry supports authenticated mapping review. A consumer can use an independently approved directional EXACT mapping between typed selectors, including an exact contract parameter or schema element and a version-qualified ontology citation. Broader contract qualification remains open. [Discovery guide](docs/semantic-discovery.md)
 
 ## Use cases
 
@@ -196,6 +200,8 @@ karabakom/
   libraries/karabakom-security/
   libraries/karabakom-registration/
   libraries/karabakom-registry/
+  libraries/karabakom-runtime/
+  libraries/karabakom-discovery/
   libraries/karabakom-provider-sdk/
   examples/provider-sdk/
   ontology/
@@ -244,12 +250,19 @@ The [multi-domain pack inventory](docs/multi-domain-packs.md) records the indust
 - [x] File-based Domain Setup
 - [x] [Banking Domain Pack](docs/banking-domain-pack.md)
 - [x] [Enterprise ABox persistence](docs/enterprise-persistence.md)
-- [x] [Step 18.1 — Multi-Domain Security Foundation](docs/provider-security.md)
-- [x] [Step 18.2 — Secure Semantic Registration API](docs/registration-api.md) (accepted local intake)
-- [x] [Step 18.3 — Security remediation and platform hardening](docs/analysis/platform-hardening-verification.md)
-- [x] [Step 19 — Governed Semantic Registry](docs/semantic-registry.md)
-- [x] [Step 20 — Java Provider SDK](docs/provider-sdk.md) ([verification report](docs/analysis/provider-sdk-verification.md))
-- [ ] Step 21 — Runtime Registry
+- [x] [Step 18.1 â€” Multi-Domain Security Foundation](docs/provider-security.md)
+- [x] [Step 18.2 â€” Secure Semantic Registration API](docs/registration-api.md) (accepted local intake)
+- [x] [Step 18.3 â€” Security remediation and platform hardening](docs/analysis/platform-hardening-verification.md)
+- [x] [Step 19 â€” Governed Semantic Registry](docs/semantic-registry.md)
+- [x] [Step 20 â€” Java Provider SDK](docs/provider-sdk.md) ([verification report](docs/analysis/provider-sdk-verification.md))
+- [x] [Step 21 â€” Runtime Registry](docs/runtime-registry.md) ([verification report](docs/analysis/runtime-registry-verification.md))
+- [ ] [Step 22 â€” Semantic Discovery](docs/semantic-discovery.md). Governed discovery and direct REST invocation have executable evidence. Milestone qualification remains open. [Corrective verification](docs/analysis/semantic-discovery-completion-verification.md) [Step 22.2 status](docs/analysis/semantic-discovery-governance-completion-verification.md)
+  - [x] [Step 22.3 â€” Authenticated Semantic Review](docs/analysis/semantic-review-verification.md)
+  - [x] Step 22.4 â€” Governed Mapping Compatibility. [Original verification](docs/analysis/governed-mapping-compatibility-verification.md) Â· [Step 22.4.1 â€” Authenticated Mapping Selector Coverage](docs/analysis/authenticated-mapping-selector-verification.md)
+  - [x] Step 22.5 â€” Grouped Contract & Historical Schema Compatibility ([verification](docs/analysis/grouped-contract-compatibility-verification.md))
+  - [x] Step 22.6 — Aggregation Interval Metamodel Extension ([verification](docs/analysis/aggregation-duration-verification.md))
+  - [x] Step 22.7 — Governance & Authority Qualification ([verification](docs/analysis/governance-authority-qualification-verification.md))
+  - [ ] Step 22.8 — Multi-Domain Final Acceptance
 - [ ] OpenAPI ingestion
 - [ ] Semantic matching and explainable discovery
 - [ ] Semantic discovery REST API

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.karabakom</groupId>
+        <artifactId>karabakom-ontology-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>karabakom-ontology</artifactId>
+    <version>0.2.0-SNAPSHOT</version>
+    <build>
+        <resources>
+            <resource>
+                <directory>../karabakom-ontology/src/main/resources</directory>
+                <excludes>
+                    <exclude>ontologies/metamodel/karabakom-data.ttl</exclude>
+                    <exclude>ontologies/karabakom-native.ttl</exclude>
+                    <exclude>catalog/native.xml</exclude>
+                    <exclude>catalog/metamodel.xml</exclude>
+                    <exclude>catalog/native-sources.json</exclude>
+                    <exclude>META-INF/karabakom/native.json</exclude>
+                    <exclude>shapes/karabakom-data-shapes.ttl</exclude>
+                    <exclude>shapes/validation-profiles.json</exclude>
+                </excludes>
+            </resource>
+            <resource>
+                <directory>../karabakom-ontology/src/main/resources</directory>
+                <targetPath>history/0.1.0-SNAPSHOT</targetPath>
+                <includes>
+                    <include>ontologies/metamodel/karabakom-data.ttl</include>
+                    <include>ontologies/karabakom-native.ttl</include>
+                </includes>
+            </resource>
+            <resource><directory>src/main/resources</directory></resource>
+        </resources>
+    </build>
+</project>

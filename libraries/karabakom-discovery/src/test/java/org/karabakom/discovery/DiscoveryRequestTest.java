@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.discovery;
+
+import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Exercises the closed versioned transport grammar including duplicate-key and query rejection. */
+class DiscoveryRequestTest {
+    private final String base = "{\"composition\":\"" + "a".repeat(64) + "\",\"capability\":\"urn:fixture:temperature\"";
+    private DiscoveryService.Request parse(String text) {
+        return DiscoveryHttp.parse(text.getBytes(StandardCharsets.UTF_8));
+    }
+    @Test void defaultsAndBounds() {
+        assertEquals(16,parse(base+"}").maxResults());
+        assertEquals(32,parse(base+",\"maxResults\":32}").maxResults());
+        assertThrows(IllegalArgumentException.class,() -> parse(base+",\"maxResults\":33}"));
+    }
+    @Test void rejectsAmbiguousAndExecutableRequests() {
+        for (String suffix : new String[]{",\"capability\":\"urn:test:again\"}",",\"sparql\":\"ASK {}\"}","} {}",
+                ",\"maxResults\":\"1\"}",",\"maxResults\":1.5}"})
+            assertThrows(IllegalArgumentException.class,() -> parse(base+suffix));
+        assertThrows(IllegalArgumentException.class,() -> parse(base.replace("urn:fixture:temperature","SELECT * WHERE {}")+"}"));
+    }
+}

@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.runtime;
+
+import java.time.*;
+import java.util.*;
+import java.util.function.BiConsumer;
+import java.util.function.LongSupplier;
+import org.karabakom.security.ResourceServer.RuntimeEvent;
+import org.karabakom.setup.RuntimePolicy;
+
+/** Bounded single-owner lease table. One monitor serializes capacity, generation and
+ * deadline decisions. An insertion reclaims expired slots before capacity checks.
+ * Idle retention is bounded by the configured capacity and ends on close. */
+public final class MemoryRuntimeStore implements RuntimeStore {
+    private record Key(String provider,String id) {}
+    private record Entry(Lease lease,long deadline) {}
+    private final Map<Key,Entry> entries = new HashMap<>();
+    private final RuntimePolicy policy;
+    private final Clock clock;
+    private final LongSupplier ticker;
+    private final BiConsumer<RuntimeEvent,String> audit;
+    private boolean closed;
+
+    /** Use server wall time for diagnostics and monotonic elapsed time for enforcement. */
+    public MemoryRuntimeStore(RuntimePolicy policy) { this(policy,Clock.systemUTC(),System::nanoTime); }
+
+    MemoryRuntimeStore(RuntimePolicy policy,Clock clock,LongSupplier ticker) {
+        this(policy,clock,ticker,(event,provider) -> {});
+    }
+
+    MemoryRuntimeStore(RuntimePolicy policy,Clock clock,LongSupplier ticker,
+            BiConsumer<RuntimeEvent,String> audit) {
+        this.audit = audit;
+        this.policy = policy;
+        this.clock = clock;
+        this.ticker = ticker;
+    }
+
+    @Override public synchronized Lease register(String provider, RuntimeInstance instance, UUID snapshot) {
+        checkOpen();
+        var key = new Key(provider,instance.instanceId());
+        boolean alreadyRecorded = entries.containsKey(key);
+        expire();
+        if (instance.instanceId().length() > policy.identifierLength() || instance.offerings().size() > policy.offerings()
+                || instance.bindings().size() > policy.bindings()) throw new IllegalArgumentException("RUNTIME_LIMIT");
+        var previous = entries.get(key);
+        if (previous != null) {
+            if (!previous.lease.instance().equals(instance)) {
+                audit.accept(RuntimeEvent.CONFLICT,provider);
+                throw new IllegalStateException("INSTANCE_CONFLICT");
+            }
+            var lease = previous.lease;
+            var checked = new Lease(provider,instance,lease.generation(),lease.registered(),lease.heartbeat(),lease.expires(),snapshot);
+            audit.accept(RuntimeEvent.REPLAYED,provider);
+            entries.put(key,new Entry(checked,previous.deadline));
+            return checked;
+        }
+        if (entries.size() >= policy.capacity() || entries.keySet().stream().filter(k -> k.provider.equals(provider)).count()
+                >= policy.perProvider()) {
+            audit.accept(RuntimeEvent.CAPACITY,provider);
+            throw new IllegalStateException("RUNTIME_CAPACITY");
+        }
+        audit.accept(alreadyRecorded ? RuntimeEvent.REPLACED : RuntimeEvent.REGISTERED,provider);
+        var now = clock.instant();
+        return put(key,new Lease(provider,instance,UUID.randomUUID(),now,now,now.plusSeconds(policy.leaseSeconds()),snapshot));
+    }
+
+    private Lease put(Key key,Lease lease) {
+        entries.put(key,new Entry(lease,ticker.getAsLong() + Duration.ofSeconds(policy.leaseSeconds()).toNanos()));
+        return lease;
+    }
+
+    @Override public synchronized Lease get(String provider,String id) {
+        checkOpen();
+        var key = new Key(provider,id);
+        var entry = entries.get(key);
+        if (entry == null) throw new NoSuchElementException();
+        if (ticker.getAsLong() - entry.deadline >= 0) {
+            audit.accept(RuntimeEvent.EXPIRED,provider);
+            entries.remove(key);
+            throw new IllegalStateException("EXPIRED_LEASE");
+        }
+        return entry.lease;
+    }
+
+    @Override public synchronized Lease renew(String provider,String id,UUID generation,UUID snapshot) {
+        var existing = get(provider,id);
+        fence(existing,generation);
+        var now = clock.instant();
+        return put(new Key(provider,id),new Lease(provider,existing.instance(),generation,existing.registered(),now,
+                now.plusSeconds(policy.leaseSeconds()),snapshot));
+    }
+
+    @Override public synchronized void remove(String provider,String id,UUID generation) {
+        checkOpen();
+        var key = new Key(provider,id);
+        var existing = entries.get(key);
+        if (existing != null) {
+            fence(existing.lease,generation);
+            audit.accept(RuntimeEvent.DEREGISTERED,provider);
+            entries.remove(key);
+        }
+    }
+
+    /** Check the same monotonic deadline again after a publication read, without reclaiming a slot. */
+    synchronized boolean active(Lease lease) {
+        checkOpen();
+        var entry = entries.get(new Key(lease.provider(), lease.instance().instanceId()));
+        return entry != null && entry.lease.equals(lease) && ticker.getAsLong() - entry.deadline < 0;
+    }
+
+    private void fence(Lease existing,UUID generation) {
+        if (!existing.generation().equals(generation)) {
+            audit.accept(RuntimeEvent.STALE_GENERATION,existing.provider());
+            throw new IllegalStateException("STALE_GENERATION");
+        }
+    }
+
+    @Override public synchronized List<Lease> candidates(String provider,String asset,String offering,String binding) {
+        checkOpen();
+        long now = ticker.getAsLong();
+        return entries.values().stream().filter(entry -> now - entry.deadline < 0).map(Entry::lease).filter(l -> l.provider().equals(provider)
+                && l.instance().asset().equals(asset) && (offering == null || l.instance().offerings().contains(offering))
+                && (binding == null || l.instance().bindings().contains(binding))).sorted(Comparator.comparing(l -> l.instance().instanceId())).toList();
+    }
+
+    @Override public synchronized int expire() {
+        checkOpen();
+        long now = ticker.getAsLong();
+        int before = entries.size();
+        entries.values().removeIf(entry -> now - entry.deadline >= 0);
+        if (before != entries.size()) audit.accept(RuntimeEvent.EXPIRED,null);
+        return before - entries.size();
+    }
+
+    private void checkOpen() {
+        if (closed) throw new IllegalStateException("SERVICE_SHUTDOWN");
+    }
+
+    @Override public synchronized void close() {
+        entries.clear();
+        closed = true;
+    }
+}

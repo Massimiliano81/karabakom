@@ -61,7 +61,7 @@ void main() throws Exception {
 | Setup | Engine, SnakeYAML 2.7, Gson 2.15.0 |
 | Persistence | Setup, Jena TDB2 6.3.0 |
 
-The TDB2 dependency resolves through `jena-dboe-storage → jena-dboe-trans-data` to the transaction, base and index modules. The root POM supplies the common Jena version. Sector artifacts enter the installation classpath independently. Run the Maven dependency plugin's `tree -Dscope=runtime` goal to inspect the full transitive tree.
+The TDB2 dependency resolves through `jena-dboe-storage â†’ jena-dboe-trans-data` to the transaction, base and index modules. The root POM supplies the common Jena version. Sector artifacts enter the installation classpath independently. Run the Maven dependency plugin's `tree -Dscope=runtime` goal to inspect the full transitive tree.
 
 The existing builder owns one in-memory dataset per engine. It classifies loaded documents by source family, attaches packaged reference, evidence and diagnostic graphs, then commits the build in one write transaction. Reads use scoped transactions. Query results and selected inference inputs detach from the dataset. Storage reuses these boundaries, the configured document index, validation manifest, strict resource loader and SPARQL executor.
 
@@ -104,3 +104,26 @@ The packaged acceptance runner records startup, writes, reads, RDF sizes and log
 The [registration inbox](registration-api.md) shares the TDB2 owner and write transactions. Pending packet storage sits outside snapshot graph membership.
 
 The [governed registry](semantic-registry.md) describes the HTTPS management launcher, operator grants, durable decisions and snapshot publication on this installation.
+
+Review records, scoped retry responses and publication outcomes reside in the private registration inbox graph. Published review assertions occupy immutable governance graphs in semantic snapshot membership. Cold export includes both. Preserve the active administrator configuration with the archive because effective review decisions depend on its issuer, ownership assignments and reviewer grants. After a verified reload into a fresh store, inspect the original receipt and exact revision under the restored policy and compare the history, digest, semantic head and effective outcome. The packaged review qualification repeats this inspection in independent processes.
+
+
+The governed mapping qualification separately exports the closed approved and revoked states, restores each into a fresh store, and repeats the same Discovery request in a new JVM. The approved restore must return the original review identifier, digest, publication and semantic snapshot. Restored revocation must preserve history and remove the match. The synthetic consumer has explicit catalog permission so that missing runtime leases after restart do not prevent verification of semantic eligibility.
+
+Mapping review records keep the original receipt and payload digest across cold export and verified reload. The extended profile adds a versioned semantic binding digest to the private issuance record. Reading an older record uses its original payload binding without backfilling the journal. Immutable snapshot membership, publication identities and revocation targets survive restore. Runtime leases start empty.
+
+## Adopting the duration edition
+
+Stop the old installation and retain a complete cold backup, original binaries, keys, YAML and lock. Export a separate cold copy using the existing StoreTransfer export operation and record the archive SHA-256. Set up a fresh installation with the same authorization policy and the corresponding 0.2.0-SNAPSHOT distribution selection. Use Setup apply and verify to create its own lock. The configured database directory must be absent.
+
+With the destination's verified application and ontology classpath, run:
+
+```
+java -cp <destination-classpath> tools/storage/org/karabakom/tools/DurationEditionTransfer.java <new-installation> <archive.nq> <export-sha256>
+```
+
+This offline operation checks the archive digest and whole-dataset isomorphism before changing the copied store. It requires a recognized source/destination composition pair from the packaged upgrade inventory. It creates a new head with the previous membership and records the original composition for historical snapshots. No definitions, receipts or review decisions are issued by transfer. Current mapping approval requires a new proposal in the current composition and independent authenticated review. Reopen the original installation and original store for rollback. Writes made after cutover belong to the new store.
+
+## Durable business authority
+
+TDB2 retains the original assertion packet, private issuance record, exact jurisdiction, authenticated principal, policy identity and composition. Publishing and invalidating an endorsement each advance the semantic head and record that snapshot in the same writer transaction. The target retains its issuance and publication history after invalidation. Cold export and restore copy this evidence with the existing store. Runtime leases must be established again after restart. Current operator grants control historical inspection.

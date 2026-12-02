@@ -32,3 +32,7 @@ ontology/karabakom-ontology-ssn/src/main/resources/catalog/* text eol=lf
 ontology/karabakom-ontology-ssn/src/main/resources/META-INF/karabakom/* text eol=lf
 ontology/karabakom-ontology-insurance/src/main/resources/catalog/* text eol=lf
 ontology/karabakom-ontology-insurance/src/main/resources/META-INF/karabakom/* text eol=lf
+
+# Keep selected-edition bytes stable for profile and installation digests.
+ontology/edition-0.2/src/main/resources/** text eol=lf
+ontology/banking-edition-0.2/src/main/resources/** text eol=lf

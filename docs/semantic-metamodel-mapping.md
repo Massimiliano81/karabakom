@@ -15,7 +15,7 @@ flowchart LR
     Revocation -->|withdrawsApproval| Review
 ```
 
-A publisher allocates a stable identity for a single editorial commitment, for example the historical principal output of a contract mapped to the closing schema maintained for that purpose. A successor edition of that contract or schema can continue the commitment. Each change to either endpoint, direction, relation or context requires a fresh MappingRevision and version identifier. Allocate an independent history for a reverse claim or a claim maintained for a different purpose. Use Core isVersionOf, versionIdentifier and supersedesVersion. The registry must eventually preserve published graph snapshots and referenced endpoint and context descriptions as immutable content. Correcting a shared description in place would alter the interpretation of earlier claims.
+A publisher allocates a stable identity for a single editorial commitment, for example the historical principal output of a contract mapped to the closing schema maintained for that purpose. A successor edition of that contract or schema can continue the commitment. Each change to either endpoint, direction, relation or context requires a fresh MappingRevision and version identifier. Allocate an independent history for a reverse claim or a claim maintained for a different purpose. Use Core isVersionOf, versionIdentifier and supersedesVersion. The registry preserves published graph snapshots and verifies the immutable endpoint and context descriptions when it binds a review. Correcting a shared description in place would alter the interpretation of earlier claims.
 
 ## Vocabulary
 
@@ -74,15 +74,17 @@ For native or external ontology terms, point to an identified Core SemanticRefer
 
 ## Direction and scope
 
-| Relation IRI (prefixed) | Source-to-target claim | Supporting material and implications for future consumers |
+| Relation IRI (prefixed) | Source-to-target claim | Supporting material and implications for consumers |
 |---|---|---|
-| kmap:EXACT | Same specified meaning at the stated role and scope | Compare both definitions, subject, grain, identifiers, currency and temporal basis. Any future substitution decision also needs applicable review and policy. |
+| kmap:EXACT | Same specified meaning at the stated role and scope | Compare both definitions, subject, grain, identifiers, currency and temporal basis. Discovery requires applicable independent review and policy for directional substitution. |
 | kmap:CLOSE | Similar meanings with a material qualification | Record the remaining difference, such as the points at which two records are measured. A consumer needs that distinction. |
 | kmap:BROADER | Source is more general than target | Document the narrower target condition. A source value alone cannot demonstrate the target condition. |
 | kmap:NARROWER | Source is more specific than target | Document the restriction on the source. Coverage of all target cases remains open. |
 | kmap:RELATED | Identified semantic association | Explain the association. It supplies no basis for value substitution. |
 
 Every row applies only to the described scope. The target of skos:broadMatch is broader than the source, so that direction corresponds to native NARROWER. The target of skos:narrowMatch is narrower, corresponding to native BROADER. SKOS predicates relate concepts and come with logical semantics. Native relation values qualify a revision, including claims about technical individuals. Even EXACT supplies no symmetry, inverse, transitivity, OWL equivalence, subclass or subproperty inference. Two separately reviewed links through one intermediate meaning cannot establish a third mapping. DERIVED is deferred until the derivation, its inputs and its assumptions can be identified precisely.
+
+The Discovery service consumes authenticated reviews of exact directed mappings with typed selectors in a named business purpose. Other relation types remain descriptive. The registry binds exact authorized definitions for citation, stable-resource, revision and owned-element selectors. [Discovery relation and selector support](semantic-discovery.md#governed-directional-substitution)
 
 An identified context requires a businessPurpose. Its remaining dimensions are optional single IRI designations. Each supplied dimension qualifies the same claim. Missing context or a missing dimension records insufficient information. This release has no unrestricted-scope marker. Purpose, subject, role, identifier scheme, authority, unit, date field, grain, time basis and organization are inspectable. Explanations of the financial interpretation and the reviewer's reasoning remain descriptive. Revision validity uses Core effectiveFrom (inclusive) and effectiveUntil (exclusive). Source and target revision and release pins reside on their own endpoints. The model supplies no executable context predicates.
 
@@ -155,4 +157,4 @@ Select Mapping and Core TBoxes, the asserted descriptions and both versioned pro
 
 The stable and development aliases resolve through catalog-v001.xml to one bundled Turtle file. sources.json assigns it the ONTOLOGY graph urn:karabakom:graph:ontology:karabakom-mapping. The full composition imports its version IRI. Shape graphs and test assertions stay outside the ontology union.
 
-FIBO supplies a financial relationship, independent BIAN supplies an architectural ServiceDomain class, and OMG Commons supplies IdentificationScheme. OMG MVF distinguishes meanings from vocabulary expressions and provides a reuse reference for future terminology work. None supplies this registry's version-specific review identity. RDF and OWL supply term declarations and Core subclass classification. SKOS and PROV-O add no import. The [alignment collection](semantic-metamodel-alignments.md) records separately selected descriptive correspondences. Registry persistence, approval authorization, evidence authentication, context comparison, discovery and transformation execution remain downstream responsibilities.
+FIBO supplies a financial relationship, independent BIAN supplies an architectural ServiceDomain class, and OMG Commons supplies IdentificationScheme. OMG MVF distinguishes meanings from vocabulary expressions and provides a reuse reference for future terminology work. None supplies this registry's version-specific review identity. RDF and OWL supply term declarations and Core subclass classification. SKOS and PROV-O add no import. The [alignment collection](semantic-metamodel-alignments.md) records separately selected descriptive correspondences. The registry authenticates and persists reviews. Discovery compares the authorized context and consumes effective approvals. Transformation execution remains outside Discovery.

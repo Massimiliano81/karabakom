@@ -14,6 +14,7 @@ import org.apache.jena.system.Txn;
 import org.apache.jena.tdb2.TDB2Factory;
 import org.apache.jena.tdb2.sys.TDBInternal;
 import org.karabakom.engine.SemanticEngine;
+import org.karabakom.engine.explorer.SemanticMatchRequest;
 import org.karabakom.engine.graph.*;
 import org.karabakom.engine.query.QueryScope;
 import org.karabakom.engine.validation.*;
@@ -24,7 +25,7 @@ import org.karabakom.setup.Installation;
  * writer, so neither the expected base nor the validated assertions can change before
  * publication. Readers copy a selected view while holding one backend read transaction.
  * The application directory marker doubles as the process ownership lock. */
-public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, RegistrationInbox, RegistryJournal {
+public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, RegistrationInbox, RegistryJournal, PublishedMembership, PublishedDescription {
     private static final com.google.gson.Gson JSON = new com.google.gson.Gson();
     private static final String INTERNAL = "urn:karabakom:storage:";
     private static final String INBOX = INTERNAL + "registration-inbox";
@@ -150,8 +151,16 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
     private Snapshot load(UUID id) {
         var r = index().getResource(INTERNAL + id);
         if (!r.hasProperty(field("created"))) throw new IllegalArgumentException("Unknown snapshot " + id);
+        var context = metadata();
+        if (root().hasProperty(field("previousComposition"))) {
+            if (r.hasProperty(field("composition"))) {
+                if (!context.composition().equals(value(r,"composition"))) throw new IllegalStateException("Invalid snapshot composition");
+            } else {
+                context = new Metadata(context.store(),value(root(),"previousComposition"),context.format());
+            }
+        }
         return new Snapshot(id, r.hasProperty(field("parent")) ? Optional.of(UUID.fromString(value(r, "parent")))
-                : Optional.empty(), Instant.parse(value(r, "created")), metadata(), members(r, "active"), members(r, "reference"));
+                : Optional.empty(), Instant.parse(value(r, "created")), context, members(r, "active"), members(r, "reference"));
     }
 
     private UUID head() { return UUID.fromString(value(root(), "current")); }
@@ -160,6 +169,7 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
         UUID id = UUID.randomUUID();
         var r = index().getResource(INTERNAL + id);
         r.addProperty(field("created"), Instant.now().toString());
+        if (root().hasProperty(field("previousComposition"))) r.addProperty(field("composition"),metadata().composition());
         if (parent != null) r.addProperty(field("parent"), parent.toString());
         for (String name : active) r.addProperty(field("active"), name);
         for (String name : references) r.addProperty(field("reference"), name);
@@ -173,6 +183,125 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
             if (closed) throw new IllegalStateException("Store is closed");
             return write ? Txn.calculateWrite(dataset, work) : Txn.calculateRead(dataset, work);
         } finally { lifecycle.readLock().unlock(); }
+    }
+
+    @Override public org.karabakom.engine.explorer.SemanticMatchResult compareOutputClasses(String offered,String required,long deadlineNanos) {
+        lifecycle.readLock().lock();
+        try {
+            if (closed) throw new IllegalStateException("Store is closed");
+            long remaining = deadlineNanos - System.nanoTime();
+            if (remaining < 1_000_000L) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+            var budget = java.time.Duration.ofNanos(remaining);
+            var engine = configuration.ontology().engine();
+            var scope = QueryScope.ontologyUnion();
+            var explorer = new org.karabakom.engine.explorer.ExplorerOptions(scope,List.of("en"),
+                    new org.karabakom.engine.query.QueryOptions(budget,128,128,8192),8,256);
+            var request = new SemanticMatchRequest(org.apache.jena.graph.NodeFactory.createURI(offered),
+                    org.apache.jena.graph.NodeFactory.createURI(required),SemanticMatchRequest.Kind.CLASS,
+                    SemanticMatchRequest.Objective.DIRECTIONAL,new SemanticMatchRequest.Options(
+                    SemanticMatchRequest.Strategy.REASONING_ON_DEMAND,explorer,1,2));
+            try (var session = engine.openSession(scope,new org.karabakom.engine.reasoning.ReasoningOptions(200000,budget,budget))) {
+                var match = engine.match(request,session);
+                if (System.nanoTime()-deadlineNanos>=0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+                return match;
+            }
+        } finally { lifecycle.readLock().unlock(); }
+    }
+
+    @Override public Description describe(Set<String> subjects, int maximumTriples, long deadlineNanos) {
+        var requested = Set.copyOf(subjects);
+        if (requested.size() > 256 || maximumTriples < 1 || maximumTriples > 8192)
+            throw new IllegalArgumentException("DISCOVERY_LIMIT");
+        return transaction(false, () -> {
+            var snapshot = load(head());
+            var model = ModelFactory.createDefaultModel();
+            var references = ModelFactory.createDefaultModel();
+            try {
+                for (String subject : requested) {
+                    var matches = dataset.asDatasetGraph().find(org.apache.jena.graph.Node.ANY,
+                            org.apache.jena.graph.NodeFactory.createURI(subject),org.apache.jena.graph.Node.ANY,org.apache.jena.graph.Node.ANY);
+                    try {
+                        while (matches.hasNext()) {
+                            if (System.nanoTime() - deadlineNanos >= 0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+                            var quad = matches.next();
+                            if (!quad.getGraph().isURI()) continue;
+                            String name = quad.getGraph().getURI();
+                            if (snapshot.active().contains(name)) model.getGraph().add(quad.asTriple());
+                            else if (snapshot.references().contains(name)) references.getGraph().add(quad.asTriple());
+                            if (model.size()+references.size() > maximumTriples) throw new IllegalStateException("DISCOVERY_LIMIT");
+                        }
+                    } finally { org.apache.jena.atlas.iterator.Iter.close(matches); }
+                }
+                // Declarations point toward their subjects. A subject-only projection could miss
+                // a mandatory declaration outside the consumer grant. Retain only the affected
+                // target, never the hidden declaration identity or its asserted purpose.
+                var targets = new HashSet<>(requested);
+                String root = "https://karabakom.org/karabakom/ontology/";
+                for (var projected : List.of(model,references)) {
+                    projected.listObjectsOfProperty(projected.getProperty(root+"core/isVersionOf")).forEachRemaining(node -> {
+                        if (node.isURIResource()) targets.add(node.asResource().getURI());
+                    });
+                }
+                var withheld = new HashSet<String>();
+                int inspected = 0;
+                for (String target : targets) for (String predicate : List.of("governance/aboutRevision","governance/aboutResource",
+                        "governance/withdrawsAuthority")) {
+                    if (System.nanoTime()-deadlineNanos>=0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+                    var links = dataset.asDatasetGraph().find(org.apache.jena.graph.Node.ANY,
+                            org.apache.jena.graph.Node.ANY,org.apache.jena.graph.NodeFactory.createURI(root+predicate),
+                            org.apache.jena.graph.NodeFactory.createURI(target));
+                    try {
+                        while (links.hasNext()) {
+                            if (System.nanoTime()-deadlineNanos>=0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+                            var q = links.next();
+                            if (!q.getGraph().isURI() || !snapshot.active().contains(q.getGraph().getURI())) continue;
+                            if (++inspected>maximumTriples) throw new IllegalStateException("DISCOVERY_LIMIT");
+                            if (!q.getSubject().isURI() || !requested.contains(q.getSubject().getURI())) withheld.add(target);
+                        }
+                    } finally { org.apache.jena.atlas.iterator.Iter.close(links); }
+                }
+                return new Description(snapshot.id(),snapshot.metadata().composition(),model,references,withheld);
+            } catch (RuntimeException | Error failure) {
+                references.close();
+                model.close();
+                throw failure;
+            }
+        });
+    }
+
+    @Override public PublishedFacts publishedFacts(Set<String> subjects) {
+        var requested = Set.copyOf(subjects);
+        return transaction(false, () -> {
+            var snapshot = load(head());
+            var facts = new HashMap<String,Map<String,Set<String>>>();
+            var stable = new HashSet<String>();
+            var related = new HashSet<String>();
+            String root = "https://karabakom.org/karabakom/ontology/";
+            for (String subject : requested) {
+                var values = activeFacts(snapshot,subject);
+                facts.put(subject,values);
+                related.addAll(values.getOrDefault(root+"capability/commitsToContractRevision",Set.of()));
+                related.addAll(values.getOrDefault(root+"capability/providerDeclaration",Set.of()));
+            }
+            for (String subject : related) facts.computeIfAbsent(subject,key -> activeFacts(snapshot,key));
+            for (var values : facts.values()) stable.addAll(values.getOrDefault(root+"core/isVersionOf",Set.of()));
+            for (String subject : stable) facts.computeIfAbsent(subject, key -> activeFacts(snapshot,key));
+            return new PublishedFacts(snapshot.id(),snapshot.metadata().composition(),Map.copyOf(facts));
+        });
+    }
+
+    private Map<String,Set<String>> activeFacts(Snapshot snapshot,String subject) {
+        var values = new HashMap<String,Set<String>>();
+        var matches = dataset.asDatasetGraph().find(org.apache.jena.graph.Node.ANY,
+                org.apache.jena.graph.NodeFactory.createURI(subject),org.apache.jena.graph.Node.ANY,org.apache.jena.graph.Node.ANY);
+        try {
+            matches.forEachRemaining(quad -> {
+                if (quad.getGraph().isURI() && snapshot.active().contains(quad.getGraph().getURI()) && quad.getObject().isURI())
+                    values.computeIfAbsent(quad.getPredicate().getURI(),key -> new HashSet<>()).add(quad.getObject().getURI());
+            });
+        } finally { org.apache.jena.atlas.iterator.Iter.close(matches); }
+        values.replaceAll((key,targets) -> Set.copyOf(targets));
+        return Map.copyOf(values);
     }
 
     @Override public Snapshot current() { return transaction(false, () -> load(head())); }
@@ -198,12 +327,14 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
     private void checkInventory(List<Snapshot> history) {
         var graphs = new HashSet<String>();
         graphs.add(INTERNAL + "index");
-        long statements = 4;
+        long statements = root().hasProperty(field("previousComposition")) ? 5 : 4;
         for (var item : history) {
             if (!Collections.disjoint(item.active(), item.references()))
                 throw new IllegalStateException("Ambiguous snapshot membership " + item.id());
             graphs.addAll(item.active());
             graphs.addAll(item.references());
+            if (root().hasProperty(field("previousComposition"))
+                    && index().getResource(INTERNAL + item.id()).hasProperty(field("composition"))) statements++;
             statements += 1L + (item.parent().isPresent() ? 1 : 0) + item.active().size() + item.references().size();
         }
         var stored = new HashSet<String>();
@@ -599,6 +730,174 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
             return append(id, "PUBLISHED", base, result.id(), plan, actor, policy,
                     approval.id() + (result.id().equals(base) ? " NO_OP" : " PUBLISHED"), authorize);
         });
+    }
+
+    private Resource reviewRecord(UUID id) { return inbox().getResource(INBOX + ":review:" + id); }
+
+    private ReviewState reviewState(Resource record) {
+        if (!record.hasProperty(field("review"))) throw new NoSuchElementException();
+        var review = JSON.fromJson(value(record,"review"), Review.class);
+        return new ReviewState(review, record.hasProperty(field("publishedReview"))
+                ? UUID.fromString(value(record,"publishedReview")) : null,
+                record.hasProperty(field("publisher")) ? value(record,"publisher") : null);
+    }
+
+    @Override public List<ReviewState> reviews(UUID base, String revision) {
+        return transaction(false, () -> {
+            requireBase(base);
+            return inbox().listResourcesWithProperty(field("reviewRevision"), revision).toList().stream()
+                    .map(this::reviewState).sorted(Comparator.comparing(s -> s.review().id())).toList();
+        });
+    }
+
+    private <T> T decisionRetry(Resource retry, String fingerprint,Class<T> type) {
+        if (!retry.hasProperty(field("fingerprint"))) return null;
+        if (!value(retry,"fingerprint").equals(fingerprint)) throw new IllegalStateException("IDEMPOTENCY_CONFLICT");
+        return JSON.fromJson(value(retry,"response"),type);
+    }
+
+    private <T> T rememberDecision(Resource retry, String fingerprint,T state, Runnable authorize) {
+        retry.addProperty(field("fingerprint"),fingerprint).addProperty(field("response"),JSON.toJson(state));
+        authorize.run();
+        return state;
+    }
+
+    private Resource authorityRecord(UUID id) { return inbox().getResource(INBOX+":authority:"+id); }
+
+    private AuthorityState authorityState(Resource record) {
+        if (!record.hasProperty(field("attestation"))) throw new NoSuchElementException();
+        return new AuthorityState(JSON.fromJson(value(record,"attestation"),Attestation.class),
+                record.hasProperty(field("publication")) ? UUID.fromString(value(record,"publication")) : null,
+                record.hasProperty(field("publisher")) ? value(record,"publisher") : null,
+                record.hasProperty(field("invalidation")) ? UUID.fromString(value(record,"invalidation")) : null,
+                record.hasProperty(field("invalidator")) ? value(record,"invalidator") : null);
+    }
+
+    @Override public List<AuthorityState> authorityHistory(UUID base,String assertion) {
+        return transaction(false,() -> {
+            requireBase(base);
+            return inbox().listResourcesWithProperty(field("authorityAssertion"),assertion).toList().stream()
+                    .map(this::authorityState).sorted(Comparator.comparing(s -> s.attestation().id())).toList();
+        });
+    }
+
+    @Override public AuthorityState issueAuthority(Attestation attestation,String key,String fingerprint,Runnable authorize) {
+        return transaction(true,() -> {
+            authorize.run();
+            var retry=inbox().getResource(INBOX+":authority-issue:"+key);
+            var replay=decisionRetry(retry,fingerprint,AuthorityState.class);
+            if (replay!=null) return replay;
+            requireBase(attestation.base());
+            if (inbox().listResourcesWithProperty(field("authorityAssertion"),attestation.assertion()).toList().size()>=128)
+                throw new IllegalStateException("INBOX_CAPACITY");
+            var record=authorityRecord(attestation.id());
+            record.addProperty(field("attestation"),JSON.toJson(attestation))
+                    .addProperty(field("authorityAssertion"),attestation.assertion());
+            return rememberDecision(retry,fingerprint,authorityState(record),authorize);
+        });
+    }
+
+    @Override public AuthorityState transitionAuthority(UUID base,UUID id,boolean invalidate,String actor,String key,
+                                                       String fingerprint,Runnable authorize) {
+        return transaction(true,() -> {
+            authorize.run();
+            var retry=inbox().getResource(INBOX+":authority-transition:"+key);
+            var replay=decisionRetry(retry,fingerprint,AuthorityState.class);
+            if (replay!=null) return replay;
+            requireBase(base);
+            var record=authorityRecord(id);
+            var state=authorityState(record);
+            if (invalidate ? state.publication()==null || state.invalidation()!=null
+                    : state.publication()!=null || !base.equals(state.attestation().base()))
+                throw new IllegalStateException("STALE_SNAPSHOT");
+            var snapshot=load(base);
+            var next=publish(base,snapshot.active(),snapshot.references());
+            record.addProperty(field(invalidate ? "invalidation" : "publication"),next.id().toString())
+                    .addProperty(field(invalidate ? "invalidator" : "publisher"),actor);
+            return rememberDecision(retry,fingerprint,authorityState(record),authorize);
+        });
+    }
+
+    @Override public boolean uniquelyOwned(UUID base,String element,String owner,String predicate) {
+        return transaction(false, () -> {
+            requireBase(base);
+            var snapshot = load(base);
+            var matches = dataset.asDatasetGraph().find(org.apache.jena.graph.Node.ANY,org.apache.jena.graph.Node.ANY,
+                    org.apache.jena.graph.NodeFactory.createURI(predicate),org.apache.jena.graph.NodeFactory.createURI(element));
+            boolean found = false;
+            int inspected = 0;
+            try {
+                while (matches.hasNext()) {
+                    if (++inspected > 256) return false;
+                    var row = matches.next();
+                    String graph = row.getGraph().getURI();
+                    if (!snapshot.active().contains(graph) && !snapshot.references().contains(graph)) continue;
+                    if (!row.getSubject().isURI() || !owner.equals(row.getSubject().getURI())) return false;
+                    found = true;
+                }
+                return found;
+            } finally { org.apache.jena.atlas.iterator.Iter.close(matches); }
+        });
+    }
+
+    @Override public ReviewState issueReview(Review review, String key, String fingerprint, Runnable authorize) {
+        return transaction(true, () -> {
+            var retry = inbox().getResource(INBOX + ":issue:" + key);
+            authorize.run();
+            var replay = decisionRetry(retry,fingerprint,ReviewState.class);
+            if (replay != null) return replay;
+            requireBase(review.base());
+            if (inbox().listResourcesWithProperty(field("reviewRevision"),review.revision()).toList().size() >= 128)
+                throw new IllegalStateException("INBOX_CAPACITY");
+            var record = reviewRecord(review.id());
+            record.addProperty(field("review"),JSON.toJson(review)).addProperty(field("reviewRevision"),review.revision());
+            return rememberDecision(retry,fingerprint,reviewState(record),authorize);
+        });
+    }
+
+    @Override public ReviewState publishReview(UUID id, UUID base, String key, String fingerprint, String actor,
+            Runnable authorize) {
+        return transaction(true, () -> {
+            var retry = inbox().getResource(INBOX + ":publish:" + key);
+            authorize.run();
+            var replay = decisionRetry(retry,fingerprint,ReviewState.class);
+            if (replay != null) return replay;
+            requireBase(base);
+            var record = reviewRecord(id);
+            var state = reviewState(record);
+            if (state.published() != null || !state.review().base().equals(base)) throw new IllegalStateException("STALE_SNAPSHOT");
+            var snapshot = load(base);
+            var active = new TreeSet<>(snapshot.active());
+            String graph = GRAPH + "governance:review-" + id;
+            var model = reviewAssertions(state.review());
+            try {
+                define(graph,model);
+                active.add(graph);
+                validateCandidate(model,union(snapshot.active(),snapshot.references()));
+                var result = publish(base,active,snapshot.references());
+                record.addProperty(field("publishedReview"),result.id().toString()).addProperty(field("publisher"),actor);
+                return rememberDecision(retry,fingerprint,reviewState(record),authorize);
+            } finally { model.close(); }
+        });
+    }
+
+    private static Model reviewAssertions(Review review) {
+        String m = "https://karabakom.org/karabakom/ontology/mapping/";
+        String prefix = "urn:karabakom:review:";
+        var model = ModelFactory.createDefaultModel();
+        var r = model.createResource(prefix + review.id(),model.createResource(m + "MappingReview"));
+        var timestamp = org.apache.jena.datatypes.xsd.XSDDatatype.XSDdateTimeStamp;
+        r.addProperty(model.createProperty(m+"reviewedRevision"),model.createResource(review.revision()))
+                .addProperty(model.createProperty(m+"outcome"),model.createResource(m+review.decision()))
+                .addProperty(model.createProperty(m+"reviewer"),model.createResource(review.reviewerIri()))
+                .addProperty(model.createProperty(m+"policy"),model.createResource(review.scope().policy()))
+                .addProperty(model.createProperty(m+"justification"),review.reason())
+                .addProperty(model.createProperty(m+"reviewedAt"),review.issued(),timestamp)
+                .addProperty(model.createProperty(m+"validFrom"),review.from(),timestamp)
+                .addProperty(model.createProperty(m+"validUntil"),review.until(),timestamp);
+        review.evidence().forEach(e -> r.addProperty(model.createProperty(m+"evidence"),model.createResource(e)));
+        if (review.target()!=null) r.addProperty(model.createProperty(m+"withdrawsApproval"),model.createResource(prefix+review.target()));
+        return model;
     }
 
     private Model inbox() { return dataset.getNamedModel(INBOX); }

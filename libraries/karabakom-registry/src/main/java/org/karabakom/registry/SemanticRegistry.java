@@ -16,22 +16,15 @@ import org.karabakom.security.ResourceServer.Operation;
  * binds approvals to that effect and to restart-activated administrative policy. The store
  * checks the head and preceding decision again under its writer. Only additive publication
  * is supported. Provider declarations cannot establish governance jurisdiction. */
-public final class SemanticRegistry implements RegistrationService.Management {
-    private static final String MAPPING = "https://karabakom.org/karabakom/ontology/mapping/";
-    private static final Set<String> MAPPING_DESCRIPTION = Set.of("source","target","relation","context",
-            "stableResource","resourceRevision","ownedElement","ownerRevision","designation","endpointRole",
-            "businessPurpose","observedSubject","informationRole","identifierScheme","namingAuthority","unit",
-            "observationDate","observationGrain","temporalBasis","organization");
-    private static final Set<String> MAPPING_TERMS = Set.of("SemanticMapping","MappingRevision","MappingEndpoint",
-            "MappingContext","MappingRelation","EXACT","CLOSE","BROADER","NARROWER","RELATED");
+public final class SemanticRegistry implements RegistrationService.Management, EffectiveMappingReviews, EffectiveAuthority {
     private static final String GOVERNANCE = "https://karabakom.org/karabakom/ontology/governance/";
     private static final Set<String> DECLARATION_TERMS = Set.of("GovernancePolicy","GovernanceDeclaration",
             "ResponsibilityAssignment","AuthorityAssertion","AccessRequirement","UsageConstraint",
-            "ClassificationAssignment","FreshnessRequirement");
+            "ClassificationAssignment","FreshnessRequirement","EvidenceReference");
     private static final Set<String> DECLARATION_FIELDS = Set.of("aboutResource","aboutRevision","policyRevision",
             "actor","issuer","scope","responsibilityRole","authorityRole","securityScheme","requiredPermission",
             "consumerCategory","purpose","organization","classificationScheme","classification","representation",
-            "declaredAt","validFrom","validUntil","maximumAgeSeconds");
+            "declaredAt","validFrom","validUntil","maximumAgeSeconds","evidence","observedAt","sourceRevision","sha256","mediaType");
     private final ResourceServer security;
     private final EnterpriseKnowledgeStore store;
     private final RegistryJournal journal;
@@ -39,6 +32,8 @@ public final class SemanticRegistry implements RegistrationService.Management {
     private final Map<String,String> owners;
     private final SubmissionPolicy grammar = new SubmissionPolicy();
     private final String policy;
+    private final MappingReviews reviews;
+    private final AuthorityAttestations attestations;
 
     /** Assemble within the trusted process that owns the open enterprise store. */
     public SemanticRegistry(ResourceServer security, EnterpriseKnowledgeStore store, Map<String,String> owners) {
@@ -48,6 +43,36 @@ public final class SemanticRegistry implements RegistrationService.Management {
         this.inbox = (RegistrationInbox)store;
         this.owners = Map.copyOf(owners);
         this.policy = RegistrationService.publicationPolicyIdentity(security, owners);
+        this.attestations=new AuthorityAttestations(store,security,this.owners,policy,grammar);
+        this.reviews = new MappingReviews(security,store,this.owners,policy,grammar);
+    }
+
+    /** Resolve authenticated review evidence for an exact mapping revision. */
+    @Override public synchronized EffectiveMappingReviews.Result lookup(ResourceServer.Principal caller, String revision,
+            String context) {
+        return reviews.lookup(caller,revision,context);
+    }
+
+    /** Read the shared decision history at the caller's captured head and evaluation instant. */
+    @Override public java.util.Optional<EffectiveMappingReviews.Approval> approval(ResourceServer.Principal caller,
+            String revision, String context, UUID snapshot, java.time.Instant at, UUID correlation) {
+        return reviews.approval(caller,revision,context,snapshot,at,correlation);
+    }
+
+    /** Inspect, issue or publish a semantic decision on the embedded registry owner. */
+    @Override public synchronized Object review(ResourceServer.Principal caller, String action,
+            Map<String,String> fields, UUID correlation) {
+        return reviews.execute(caller,action,fields,correlation);
+    }
+
+    /** Project only authenticated, published evidence under the consumer's current grants. */
+    @Override public EffectiveAuthority.Result authority(ResourceServer.Principal caller,UUID snapshot,String assertion,String requiredIssuer,UUID correlation) {
+        return attestations.effective(caller,snapshot,assertion,requiredIssuer,correlation);
+    }
+
+    /** Inspect, endorse, publish or invalidate an immutable provider declaration. */
+    @Override public synchronized Object authority(ResourceServer.Principal caller,String action,Map<String,String> fields,UUID correlation) {
+        return attestations.execute(caller,action,fields,correlation);
     }
 
     /** Launch the existing bounded HTTPS listener with the registry management extension. */
@@ -174,13 +199,12 @@ public final class SemanticRegistry implements RegistrationService.Management {
         }
         // The declaration grant permits publication as an assertion only. Mapping review
         // and validation evidence have no supported issuance path through this adapter.
+        SubmissionPolicy.requireMappingProposal(model);
         boolean declaration = false;
         for (var row : model.listStatements().toList()) {
             String predicate = row.getPredicate().getURI();
             String object = row.getObject().isURIResource() ? row.getResource().getURI() : "";
-            if (predicate.startsWith(MAPPING) && !MAPPING_DESCRIPTION.contains(predicate.substring(MAPPING.length()))
-                    || object.startsWith(MAPPING) && !MAPPING_TERMS.contains(object.substring(MAPPING.length()))
-                    || predicate.startsWith(GOVERNANCE) && !DECLARATION_FIELDS.contains(predicate.substring(GOVERNANCE.length()))
+            if (predicate.startsWith(GOVERNANCE) && !DECLARATION_FIELDS.contains(predicate.substring(GOVERNANCE.length()))
                     || object.startsWith(GOVERNANCE) && !DECLARATION_TERMS.contains(object.substring(GOVERNANCE.length())))
                 throw new IllegalArgumentException("PROHIBITED_ASSERTION");
             declaration |= predicate.startsWith(GOVERNANCE) || object.startsWith(GOVERNANCE);
@@ -209,7 +233,7 @@ public final class SemanticRegistry implements RegistrationService.Management {
         return caller.issuer() + " " + caller.client() + " " + caller.subject();
     }
 
-    private static String graphFor(String iri) {
+    static String graphFor(String iri) {
         return "urn:karabakom:enterprise:assertions:r-" + digest(iri.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -241,7 +265,7 @@ public final class SemanticRegistry implements RegistrationService.Management {
             String owner, List<String> scope, List<String> definitions, Map<String,String> existing,
             List<String> addedGraphs, Map<String,List<String>> revisions, Map<String,List<String>> successors, String policy) {}
 
-    private static String digest(byte[] bytes) {
+    static String digest(byte[] bytes) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); }
         catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }

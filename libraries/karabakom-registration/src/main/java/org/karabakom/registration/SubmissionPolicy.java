@@ -32,15 +32,34 @@ public final class SubmissionPolicy {
             "governance/purpose","governance/authorityRole","governance/responsibilityRole","governance/scope",
             "governance/requiredPermission","governance/securityScheme","governance/classification",
             "governance/classificationScheme","governance/consumerCategory","governance/representation");
-    private final Set<String> classes = new HashSet<>(), relations = new HashSet<>(),
+    private static final String MAPPING = "https://karabakom.org/karabakom/ontology/mapping/";
+    private static final Set<String> MAPPING_DESCRIPTION = Set.of("source","target","relation","context",
+            "stableResource","resourceRevision","ownedElement","ownerRevision","designation","endpointRole",
+            "businessPurpose","observedSubject","informationRole","identifierScheme","namingAuthority","unit",
+            "observationDate","observationGrain","temporalBasis","organization");
+    private static final Set<String> MAPPING_TERMS = Set.of("SemanticMapping","MappingRevision","MappingEndpoint",
+            "MappingContext","MappingRelation","EXACT","CLOSE","BROADER","NARROWER","RELATED");
+    private static final Set<String> classes = new HashSet<>(), relations = new HashSet<>(),
             properties = new HashSet<>(), individuals = new HashSet<>();
 
-    /** Load the closed instance vocabulary from packaged native modules. */
-    public SubmissionPolicy() {
+    /** Whether the object identifies a semantic qualifier without importing its definition. */
+    public static boolean designationPredicate(String predicate) {
+        return predicate.startsWith(ROOT) && DESIGNATIONS.contains(predicate.substring(ROOT.length()));
+    }
+
+    private static final Set<String> stableTypes;
+    static {
+        var stable=new HashSet<String>();
+        stable.add(ROOT+"core/SemanticResource");
+        var parents=new HashMap<String,Set<String>>();
         var loader = new OntologyResourceLoader();
         for (String module : List.of("core","asset","capability","data","governance","interface","mapping")) {
             var model = loader.load("ontologies/metamodel/karabakom-" + module + ".ttl");
             try {
+                for (var row : model.listStatements(null,RDFS.subClassOf,(RDFNode)null).toList()) {
+                    if (row.getSubject().isURIResource() && row.getObject().isURIResource())
+                        parents.computeIfAbsent(row.getResource().getURI(),ignored -> new HashSet<>()).add(row.getSubject().getURI());
+                }
                 for (var row : model.listStatements(null, RDF.type, (RDFNode)null).toList()) {
                     String id = row.getSubject().getURI();
                     if (OWL.Class.equals(row.getObject())) classes.add(id);
@@ -50,7 +69,16 @@ public final class SubmissionPolicy {
                 }
             } finally { model.close(); }
         }
+        var pending=new ArrayDeque<>(stable);
+        while (!pending.isEmpty()) {
+            for (String subtype : parents.getOrDefault(pending.remove(),Set.of()))
+                if (stable.add(subtype)) pending.add(subtype);
+        }
+        stableTypes=Set.copyOf(stable);
     }
+
+    /** Check the admitted native hierarchy without choosing a revision of the resource. */
+    public static boolean stableType(String type) { return stableTypes.contains(type); }
 
     /** Parse a bounded payload into a fresh caller-owned model and return its complete ownership scope. */
     public Set<String> parse(byte[] bytes, Model model) {
@@ -84,6 +112,10 @@ public final class SubmissionPolicy {
                     if (!o.isURI() || !classes.contains(o.getURI())) throw prohibited();
                 } else if (relations.contains(p.getURI())) {
                     if (!o.isURI()) throw prohibited();
+                } else if (properties.contains(p.getURI()) && (ROOT+"data/aggregationDuration").equals(p.getURI())) {
+                    if (!o.isLiteral() || !org.karabakom.data.AggregationDuration.DATATYPE.equals(o.getLiteralDatatypeURI()))
+                        throw prohibited();
+                    org.karabakom.data.AggregationDuration.parse(o.getLiteralLexicalForm());
                 } else if (properties.contains(p.getURI()) || RDFS.label.asNode().equals(p)) {
                     if (!o.isLiteral() || o.getLiteralLexicalForm().length() > 2048 ||
                             !o.getLiteralLanguage().isEmpty() && !RDFS.label.asNode().equals(p) ||
@@ -116,13 +148,24 @@ public final class SubmissionPolicy {
                             ROOT+"capability/commitsToContractRevision",ROOT+"interface/implementsContractRevision")
                             .contains(row.getPredicate().getURI())
                     && !individuals.contains(row.getResource().getURI()) && !subjects.containsKey(row.getResource().asNode())
-                    && !(row.getResource().getURI().startsWith("urn:") && row.getPredicate().getURI().startsWith(ROOT)
-                    && DESIGNATIONS.contains(row.getPredicate().getURI().substring(ROOT.length())))) {
+                    && !(row.getResource().getURI().startsWith("urn:") && designationPredicate(row.getPredicate().getURI()))) {
                 if (!row.getResource().getURI().startsWith("urn:")) throw prohibited();
                 affected.add(row.getResource().getURI());
             }
         }
         return Collections.unmodifiableSet(affected);
+    }
+
+    /** Check the provider mapping vocabulary at intake and again before publication.
+     * Retained submissions can still be parsed for authorized inspection and rejection. */
+    public static void requireMappingProposal(Model assertions) {
+        for (var statement : assertions.listStatements().toList()) {
+            String predicate = statement.getPredicate().getURI();
+            String object = statement.getObject().isURIResource() ? statement.getResource().getURI() : "";
+            if (predicate.startsWith(MAPPING) && !MAPPING_DESCRIPTION.contains(predicate.substring(MAPPING.length()))
+                    || object.startsWith(MAPPING) && !MAPPING_TERMS.contains(object.substring(MAPPING.length())))
+                throw prohibited();
+        }
     }
 
     private static IllegalArgumentException prohibited() { return new IllegalArgumentException("PROHIBITED_ASSERTION"); }

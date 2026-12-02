@@ -83,6 +83,37 @@ class ResourceServerTest {
         var c = claims(); c.put(name, List.of(17)); rejected(token(first,c));
     }
 
+    @Test void consumerAuthorizationUsesIndependentExactResources() throws Exception {
+        var c = claims();
+        c.put("client_id","consumer");
+        c.put("scope","discovery:read");
+        String jwt = token(first,c);
+        var original = server.authenticate(jwt,REQUEST);
+        assertThrows(SecurityException.class, () -> server.discoveryResources(original,REQUEST));
+        String grants = """
+                      consumers:
+                        consumer:
+                          enabled: true
+                          permissions: ["discovery:read"]
+                          resources: ["urn:fixture:native:x"]
+                """;
+        Files.writeString(yaml, config + grants);
+        server = restart();
+        assertThrows(SecurityException.class, () -> server.discoveryResources(original,REQUEST));
+        var authorized = server.authenticate(jwt,REQUEST);
+        assertEquals(Set.of(ID),server.discoveryResources(authorized,REQUEST));
+        assertTrue(server.provider(authorized,CREATE,REQUEST).isEmpty());
+        c.put("scope","registration:read");
+        var wrongScope = server.authenticate(token(first,c),REQUEST);
+        assertThrows(SecurityException.class, () -> server.discoveryResources(wrongScope,REQUEST));
+        for (String invalid : List.of(grants.replace("true","false"),grants.replace("\"discovery:read\"",""))) {
+            Files.writeString(yaml,config + invalid);
+            server = restart();
+            var denied = server.authenticate(jwt,REQUEST);
+            assertThrows(SecurityException.class, () -> server.discoveryResources(denied,REQUEST));
+        }
+    }
+
     @Test void timeAndTrust() throws Exception {
         for (var pair : Map.of("iss","https://other.example","aud","other","iat",START.getEpochSecond()+1,
                 "exp",START.getEpochSecond(),"nbf",START.getEpochSecond()+1,"gty","password").entrySet()) {

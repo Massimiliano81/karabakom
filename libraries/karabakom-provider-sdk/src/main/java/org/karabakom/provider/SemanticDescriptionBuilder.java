@@ -73,9 +73,21 @@ public final class SemanticDescriptionBuilder {
         return this;
     }
 
+    /** Declare the fixed elapsed window of one immutable Data schema revision. Retains the
+     * lexical form, including fractional seconds. Scope and immutability are checked at publication. */
+    public SemanticDescriptionBuilder aggregationDuration(String schemaRevision, String lexical) {
+        return literal(Graph.ASSERTIONS,schemaRevision,"data/aggregationDuration",lexical,"dayTimeDuration");
+    }
+
     /** Add an explicit native datatype property with a supported XSD local datatype name. */
     public SemanticDescriptionBuilder literal(Graph graph, String subject, String property, String value, String datatype) {
+        if (property.equals("data/aggregationDuration") != datatype.equals("dayTimeDuration"))
+            throw new IllegalArgumentException("Unsupported typed literal");
         boolean valid = switch (datatype) {
+            case "dayTimeDuration" -> {
+                org.karabakom.data.AggregationDuration.parse(value);
+                yield true;
+            }
             case "string" -> true;
             case "integer" -> value.matches("[+-]?[0-9]+");
             case "nonNegativeInteger" -> value.matches("[+]?[0-9]+");

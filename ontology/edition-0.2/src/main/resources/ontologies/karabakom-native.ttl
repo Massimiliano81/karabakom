@@ -1,0 +1,14 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://karabakom.org/karabakom/ontology/native/>
+    a owl:Ontology ;
+    owl:versionIRI <https://karabakom.org/karabakom/ontology/native/0.2.0-SNAPSHOT/> ;
+    rdfs:label "Karabakom Native Metamodel"@en ;
+    owl:imports <https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/data/0.2.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/interface/0.1.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/mapping/0.1.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/governance/0.1.0-SNAPSHOT/> .

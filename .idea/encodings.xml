@@ -3,6 +3,10 @@
   <component name="Encoding">
     <file url="file://$APPLICATION_HOME_DIR$/src/main/java" charset="UTF-8" />
     <file url="file://$APPLICATION_HOME_DIR$/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/libraries/karabakom-discovery/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/libraries/karabakom-discovery/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/libraries/karabakom-duration/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/libraries/karabakom-duration/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-engine/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-engine/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-persistence/src/main/java" charset="UTF-8" />
@@ -13,16 +17,24 @@
     <file url="file://$PROJECT_DIR$/libraries/karabakom-registration/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-registry/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-registry/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/libraries/karabakom-runtime/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/libraries/karabakom-runtime/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-security/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-security/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-setup/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-setup/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/banking-edition-0.2/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/banking-edition-0.2/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/edition-0.2/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/edition-0.2/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-banking-alignments/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-banking-alignments/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-bfo/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-bfo/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-bian/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-bian/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-duration/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-duration/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-fibo/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-fibo/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/karabakom-ontology-insurance/src/main/java" charset="UTF-8" />

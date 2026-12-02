@@ -50,10 +50,30 @@ public final class ResourceServer {
     public enum Operation {
         CREATE("registration:submit"), MODIFY("registration:submit"), REVISE("registration:submit"),
         READ_RECEIPT("registration:read"), READ_CONTEXT("registration:context:read"),
-        READ("registry:read"), VALIDATE("registry:validate"), APPROVE("registry:approve"),
-        PUBLISH("registry:publish"), REJECT("registry:reject"), WITHDRAW("registry:withdraw"), DECLARATION("registry:declaration");
+        REGISTER_INSTANCE("runtime:register"), HEARTBEAT("runtime:heartbeat"), DEREGISTER("runtime:deregister"),
+        READ_INSTANCE("runtime:read"), READ("registry:read"), VALIDATE("registry:validate"), APPROVE("registry:approve"),
+        PUBLISH("registry:publish"), REJECT("registry:reject"), WITHDRAW("registry:withdraw"), DECLARATION("registry:declaration"),
+        AUTHORITY_READ("registry:authority:read"), AUTHORITY_ISSUE("registry:authority:issue"),
+        AUTHORITY_PUBLISH("registry:authority:publish"), AUTHORITY_INVALIDATE("registry:authority:invalidate");
         private final String permission;
         Operation(String permission) { this.permission = permission; }
+    }
+
+    /** Process-local operational events. Expiration can be aggregated across multiple records. */
+    public enum RuntimeEvent { REGISTERED, REPLACED, REPLAYED, CONFLICT, EXPIRED, DEREGISTERED, STALE_GENERATION,
+        INELIGIBLE, CAPACITY, RENEWAL_DENIED }
+
+    private final EnumMap<RuntimeEvent,Long> runtimeAuditTimes = new EnumMap<>(RuntimeEvent.class);
+
+    /** Deliver at most one lifecycle sample per code per second to the security sink.
+     * Operational samples have no effect on semantic governance history. */
+    public synchronized void runtimeEvent(RuntimeEvent event,String provider) {
+        long now = System.nanoTime();
+        Long last = runtimeAuditTimes.get(event);
+        if (last == null || now-last >= 1_000_000_000L) {
+            runtimeAuditTimes.put(event,now);
+            emit(UUID.randomUUID(),"RUNTIME_"+event.name(),null,provider,null,null);
+        }
     }
 
     /** A fact obtained from authoritative storage at the operation base snapshot. */
@@ -101,6 +121,11 @@ public final class ResourceServer {
     /** Verify a compact access token. Correlation IDs are opaque and service-generated.
      * Failure diagnostics are sent only to the internal audit sink. */
     public Principal authenticate(String token, UUID correlation) {
+        return authenticate(token,correlation,true);
+    }
+
+    /** Authenticate a bounded operational request, optionally suppressing a high-frequency success event. */
+    public Principal authenticate(String token, UUID correlation, boolean auditSuccess) {
         Principal principal;
         try {
             if (token == null || token.length() > 8192 || !token.matches("[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+"))
@@ -121,7 +146,7 @@ public final class ResourceServer {
             audit(correlation, code, null, null, null);
             throw new SecurityException("Authentication denied");
         }
-        audit(correlation, "AUTHENTICATED", principal, null, null);
+        if (auditSuccess) audit(correlation, "AUTHENTICATED", principal, null, null);
         return principal;
     }
 
@@ -196,6 +221,56 @@ public final class ResourceServer {
         if (!allowed) throw new SecurityException("RESOURCE_DENIED");
     }
 
+    /** Recheck a retained business attestation under the issuer and exact local resource grants active now. */
+    public boolean eligibleAuthorityIssuer(String issuer,String client,Set<String> resources) {
+        var operator=policy.operators().get(client);
+        return policy.issuer().equals(issuer) && operator!=null && !policy.providers().containsKey(client)
+                && operator.permissions().contains(Operation.AUTHORITY_ISSUE.permission)
+                && operator.resources().containsAll(resources);
+    }
+
+    /** Require a live reviewer and exact local and signed permission before resolving private state. */
+    public ProviderPolicy.Jurisdiction reviewScope(Principal caller, String permission, String revision) {
+        var reviewer = authenticatedContext(caller) ? policy.reviewers().get(caller.client) : null;
+        if (reviewer == null || !reviewer.enabled() || !caller.scopes.contains(permission)
+                || !reviewer.permissions().contains(permission) || !reviewer.revisions().containsKey(revision))
+            throw new SecurityException("RESOURCE_DENIED");
+        return reviewer.revisions().get(revision);
+    }
+
+    /** Recheck a durable issuer-qualified decision against current independence and restart-activated policy. */
+    public boolean eligibleReviewer(String issuer, String client, String subject, String permission,
+            ProviderPolicy.Jurisdiction scope, String proposerIssuer, String proposerClient, String proposerSubject) {
+        var reviewer = policy.reviewers().get(client);
+        var provider = policy.providers().get(client);
+        return policy.issuer().equals(issuer) && reviewer != null && reviewer.enabled()
+                && reviewer.permissions().contains(permission) && scope.equals(reviewer.revisions().get(scope.revision()))
+                && (provider == null || !scope.owner().equals(provider.provider()))
+                && !(issuer.equals(proposerIssuer) && (client.equals(proposerClient) || subject.equals(proposerSubject)));
+    }
+
+    /** Return the exact discovery jurisdiction of a live consumer. The authenticated client can
+     * also have a provider role, but its provider namespaces never contribute discovery rights. */
+    public Set<String> discoveryResources(Principal caller, UUID correlation) {
+        return discoveryResources(caller,false,correlation);
+    }
+
+    /** Catalog access additionally requires the explicit administrative availability override. */
+    public Set<String> discoveryResources(Principal caller, boolean includeUnavailable, UUID correlation) {
+        return discoveryGrant(caller,includeUnavailable,correlation).resources();
+    }
+
+    /** Return the authenticated consumer's startup grant, including locally attested usage attributes. */
+    public ProviderPolicy.ConsumerGrant discoveryGrant(Principal caller, boolean includeUnavailable, UUID correlation) {
+        boolean valid = authenticatedContext(caller);
+        var grant = valid ? policy.consumers().get(caller.client) : null;
+        boolean allowed = grant != null && grant.enabled() && caller.scopes.contains("discovery:read")
+                && grant.permissions().contains("discovery:read") && (!includeUnavailable || grant.allowUnavailable());
+        audit(correlation, allowed ? "DISCOVERY_AUTHORIZED" : "DISCOVERY_DENIED", valid ? caller : null, null, null);
+        if (!allowed) throw new SecurityException("RESOURCE_DENIED");
+        return grant;
+    }
+
     /** Stable representation of active local grants for conservative approval invalidation. */
     public String registryPolicyIdentity(Map<String,String> owners) {
         var facts = new ArrayList<List<String>>();
@@ -259,7 +334,9 @@ public final class ResourceServer {
         if ("INVALID_CONTEXT".equals(code)) principal = null;
         var grant = principal == null ? null : policy.providers().get(principal.client);
         String provider = grant == null ? null : grant.provider();
-        emit(correlation, code, principal, provider, operation, "AUTHORIZED".equals(code) ? resource : null);
+        if (operation != Operation.HEARTBEAT) {
+            emit(correlation, code, principal, provider, operation, "AUTHORIZED".equals(code) ? resource : null);
+        } else if (!"AUTHORIZED".equals(code)) runtimeEvent(RuntimeEvent.RENEWAL_DENIED,provider);
         return "AUTHORIZED".equals(code) ? Optional.of(provider) : Optional.empty();
     }
 

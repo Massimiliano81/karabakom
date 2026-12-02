@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog" prefer="public">
+    <uri name="https://karabakom.org/karabakom/ontology/core/" uri="../ontologies/metamodel/karabakom-core.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/" uri="../ontologies/metamodel/karabakom-core.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/asset/" uri="../ontologies/metamodel/karabakom-asset.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/" uri="../ontologies/metamodel/karabakom-asset.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/capability/" uri="../ontologies/metamodel/karabakom-capability.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/capability/0.1.0-SNAPSHOT/" uri="../ontologies/metamodel/karabakom-capability.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/data/" uri="../ontologies/metamodel/karabakom-data.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/data/0.1.0-SNAPSHOT/" uri="../history/0.1.0-SNAPSHOT/ontologies/metamodel/karabakom-data.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/data/0.2.0-SNAPSHOT/" uri="../ontologies/metamodel/karabakom-data.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/interface/" uri="../ontologies/metamodel/karabakom-interface.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/interface/0.1.0-SNAPSHOT/" uri="../ontologies/metamodel/karabakom-interface.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/mapping/" uri="../ontologies/metamodel/karabakom-mapping.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/mapping/0.1.0-SNAPSHOT/" uri="../ontologies/metamodel/karabakom-mapping.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/governance/" uri="../ontologies/metamodel/karabakom-governance.ttl"/>
+    <uri name="https://karabakom.org/karabakom/ontology/governance/0.1.0-SNAPSHOT/" uri="../ontologies/metamodel/karabakom-governance.ttl"/>
+</catalog>

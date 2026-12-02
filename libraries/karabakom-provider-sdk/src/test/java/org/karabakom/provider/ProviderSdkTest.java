@@ -32,6 +32,18 @@ class ProviderSdkTest {
     static volatile Handler handler;
     static final AtomicInteger hits = new AtomicInteger();
 
+    @Test void aggregationWindowKeepsProviderLexicalEvidence() {
+        var builder=new SemanticDescriptionBuilder().type(ASSERTIONS,"urn:test:schema","data/DataSchema")
+                .type(ASSERTIONS,"urn:test:rev","core/ResourceVersion")
+                .link(ASSERTIONS,"urn:test:rev","core/isVersionOf","urn:test:schema");
+        builder.aggregationDuration("urn:test:rev","PT60M");
+        assertThrows(IllegalArgumentException.class,() -> builder.literal(ASSERTIONS,"urn:test:rev",
+                "data/aggregationDuration","PT60M","string"));
+        assertThrows(IllegalArgumentException.class,() -> builder.literal(ASSERTIONS,"urn:test:rev",
+                "data/aggregationDuration","PT0S","dayTimeDuration"));
+        assertTrue(new String(builder.prepare(COMPOSITION,"duration").payload(),StandardCharsets.UTF_8).contains("PT60M"));
+    }
+
     @BeforeAll static void start() throws Exception {
         Path keys = directory.resolve("test.p12"), password = directory.resolve("password");
         Files.writeString(password,UUID.randomUUID().toString());
@@ -94,10 +106,61 @@ class ProviderSdkTest {
         return json.toString();
     }
 
+    @Test void runtimeReceiptsAndRejectionsRemainBounded() throws Exception {
+        var instance = new ProviderClient.Instance("replica",COMPOSITION,"urn:test:asset1",Set.of(),Set.of());
+        var json = new JsonObject();
+        json.add("instance",Wire.JSON.toJsonTree(instance));
+        json.addProperty("provider","test");
+        json.addProperty("state","ACTIVE");
+        json.addProperty("snapshot",UUID.randomUUID().toString());
+        json.addProperty("expires",Instant.now().plusSeconds(90).toString());
+        json.addProperty("registered",Instant.now().toString());
+        json.addProperty("heartbeat",Instant.now().toString());
+        json.addProperty("heartbeatSeconds",30);
+        json.addProperty("generation",UUID.randomUUID().toString());
+        try (var client = client()) {
+            handler = e -> reply(e,200,json.toString());
+            var lease = client.registerInstance(instance);
+            assertFalse(lease.toString().contains(lease.generation().toString()));
+            json.addProperty("generation",UUID.randomUUID().toString());
+            assertEquals("INVALID_RESPONSE",assertThrows(ProviderException.class,()->client.heartbeat(lease)).code());
+            json.addProperty("state","EXPIRED");
+            assertEquals("INVALID_RESPONSE",assertThrows(ProviderException.class,()->client.registerInstance(instance)).code());
+            hits.set(0);
+            handler = e -> reply(e,403,"private server diagnostic");
+            assertEquals(403,assertThrows(ProviderException.class,()->client.heartbeat(lease)).status());
+            assertEquals(1,hits.get());
+            handler = e -> reply(e,401,"sensitive-token");
+            var denied = assertThrows(ProviderException.class,()->client.registerInstance(instance));
+            assertEquals(401,denied.status());
+            assertFalse(denied.toString().contains("sensitive-token"));
+            assertEquals(3,hits.get());
+        }
+    }
+
+    @Test void runtimeRequestsStopAtTransportDeadline() throws Exception {
+        var instance = new ProviderClient.Instance("replica",COMPOSITION,"urn:test:asset1",Set.of(),Set.of());
+        try (var socket = new java.net.ServerSocket(0,1,InetAddress.getLoopbackAddress())) {
+            var stalled = new ProviderConfiguration(URI.create("https://127.0.0.1:"+socket.getLocalPort()),COMPOSITION,
+                    Duration.ofMillis(120),Duration.ofSeconds(2),Duration.ofSeconds(3),1);
+            try (var client = new ProviderClient(stalled,(old,budget)->"token")) {
+                assertThrows(ProviderException.class,() -> client.registerInstance(instance));
+            }
+        }
+        var config = new ProviderConfiguration(origin,COMPOSITION,Duration.ofSeconds(1),
+                Duration.ofMillis(150),Duration.ofSeconds(1),1);
+        handler = e -> { Thread.sleep(500); reply(e,200,"{}"); };
+        var lease = new ProviderClient.Lease(new ProviderClient.RuntimeStatus(instance,"provider",
+                Instant.now().plusSeconds(90),UUID.randomUUID()),UUID.randomUUID(),30);
+        try (var client = new ProviderClient(config,(old,budget)->"token")) {
+            assertThrows(ProviderException.class,() -> client.heartbeat(lease));
+        }
+    }
+
     @Test void boundedEnvelopeAndEscaping() {
-        String text = new String(application().label(ASSERTIONS,"urn:test:app","\"\\\r\n\t😀","it")
+        String text = new String(application().label(ASSERTIONS,"urn:test:app","\"\\\r\n\tÃ°Å¸Ëœâ‚¬","it")
                 .prepare(COMPOSITION,"label").payload(),StandardCharsets.UTF_8);
-        assertTrue(text.contains("\"\\\"\\\\\\r\\n\\t😀\"@it"));
+        assertTrue(text.contains("\"\\\"\\\\\\r\\n\\tÃ°Å¸Ëœâ‚¬\"@it"));
         assertThrows(IllegalArgumentException.class, () -> application().type(ASSERTIONS,"relative","asset/Application"));
         assertThrows(IllegalArgumentException.class, () -> application().type(GOVERNANCE,"urn:test:app","asset/Application"));
         assertThrows(IllegalArgumentException.class, () -> application().link(ASSERTIONS,"urn:test:rev","core/isVersionOf","urn:test:other"));

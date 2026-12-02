@@ -1,0 +1,152 @@
+# SPDX-License-Identifier: Apache-2.0
+openapi: 3.1.0
+info:
+  title: Karabakom Runtime Registry
+  version: '1'
+security:
+  - bearer: []
+paths:
+  /api/v1/runtime/instances:
+    post:
+      operationId: registerInstance
+      description: Requires runtime:register in both signed scopes and local provider grants.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Instance'
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lease'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/runtime/instances/{id}:
+    parameters:
+      - $ref: '#/components/parameters/InstanceId'
+    get:
+      operationId: readInstance
+      description: Requires runtime:read in both signed scopes and local provider grants.
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: deregisterInstance
+      description: Requires runtime:deregister in both signed scopes and local provider grants.
+      parameters:
+        - $ref: '#/components/parameters/Generation'
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removal'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/runtime/instances/{id}/heartbeat:
+    parameters:
+      - $ref: '#/components/parameters/InstanceId'
+    put:
+      operationId: heartbeatInstance
+      description: Requires runtime:heartbeat in both signed scopes and local provider grants.
+      parameters:
+        - $ref: '#/components/parameters/Generation'
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lease'
+        default:
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    InstanceId:
+      in: path
+      name: id
+      required: true
+      schema:
+        $ref: '#/components/schemas/Id'
+    Generation:
+      in: header
+      name: Runtime-Lease
+      required: true
+      schema: {type: string, format: uuid}
+  responses:
+    Error:
+      description: Bounded diagnostic. See the runtime guide for status and retry semantics.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code]
+            properties:
+              code: {type: string}
+  schemas:
+    Id:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{1,128}$'
+    Reference:
+      type: string
+      maxLength: 512
+      pattern: '^urn:[a-z0-9][a-z0-9-]{0,30}[a-z0-9]:(?:[A-Za-z0-9_-]+:)*[A-Za-z0-9_-]+$'
+    Instance:
+      type: object
+      additionalProperties: false
+      required: [instanceId, composition, asset]
+      properties:
+        instanceId: {$ref: '#/components/schemas/Id'}
+        composition: {type: string, pattern: '^[0-9a-f]{64}$'}
+        asset: {$ref: '#/components/schemas/Reference'}
+        offerings:
+          type: array
+          maxItems: 128
+          uniqueItems: true
+          items: {$ref: '#/components/schemas/Reference'}
+        bindings:
+          type: array
+          maxItems: 256
+          uniqueItems: true
+          items: {$ref: '#/components/schemas/Reference'}
+    Status:
+      type: object
+      required: [instance, provider, snapshot, expires, state]
+      properties:
+        instance: {$ref: '#/components/schemas/Instance'}
+        provider: {type: string}
+        snapshot: {type: string, format: uuid}
+        expires: {type: string, format: date-time}
+        state: {const: ACTIVE}
+    Lease:
+      allOf:
+        - $ref: '#/components/schemas/Status'
+        - type: object
+          required: [generation, registered, heartbeat, heartbeatSeconds]
+          properties:
+            generation: {type: string, format: uuid}
+            registered: {type: string, format: date-time}
+            heartbeat: {type: string, format: date-time}
+            heartbeatSeconds: {type: integer, minimum: 1, maximum: 3599}
+    Removal:
+      type: object
+      required: [instanceId, state]
+      properties:
+        instanceId: {$ref: '#/components/schemas/Id'}
+        state: {const: DEREGISTERED}

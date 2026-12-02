@@ -158,7 +158,22 @@ class RegistryCheck {
                         } catch (IllegalArgumentException unsafe) {
                             if (!"REQUIRED_CURRENT_DEPENDENCY".equals(unsafe.getMessage())) throw unsafe;
                         }
-                        registry.withdraw(caller,id,successor,"retired synthetic offering",correlation);
+                        var operational = service.authenticate(token(key,"native-client","runtime:register runtime:heartbeat"),correlation);
+                        var runtimePolicy = installation.runtimePolicy().orElseThrow();
+                        var attached = new org.karabakom.runtime.RuntimeRegistry[1];
+                        service.attach((verifier,store,owners) -> {
+                            attached[0] = new org.karabakom.runtime.RuntimeRegistry((PublishedMembership)store,verifier,owners,runtimePolicy);
+                            return registry;
+                        });
+                        try (var runtime = attached[0]) {
+                            String asset = "urn:fixture:native:intake:factory:panel1";
+                            var instance = new org.karabakom.runtime.RuntimeInstance("withdrawal",composition,asset,Set.of(successor),Set.of());
+                            var lease = runtime.register(operational,instance,correlation);
+                            if (runtime.lookup("native",asset,successor,null).size()!=1) throw new AssertionError("Missing published lease");
+                            registry.withdraw(caller,id,successor,"retired synthetic offering",correlation);
+                            denied(() -> runtime.renew(operational,"withdrawal",lease.generation(),correlation));
+                            if (!runtime.lookup("native",asset,successor,null).isEmpty()) throw new AssertionError("Withdrawn lease returned");
+                        }
                     }
                     var inspect = (Map<?,?>)registry.execute(caller,Operation.READ,id,null,correlation);
                     var withdrawal = (RegistryJournal.Decision)((List<?>)inspect.get("decisions")).getFirst();

@@ -1,0 +1,765 @@
+openapi: 3.1.0
+info:
+  title: Karabakom Semantic Discovery
+  version: '1.0'
+paths:
+  /api/v1/discovery/search:
+    post:
+      operationId: search
+      summary: Discover authorized published capabilities by capability identity or required
+        output
+      security:
+      - bearer: []
+      description: Requires discovery:read, an enabled local consumer and explicit resource
+        grants. Inputs plus outputs may contain at most 16 fields. Installation limits can be
+        lower.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Search'
+      responses:
+        '200':
+          description: Authorized compatible, conditional and rejected results sharing a single
+            result budget.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+        '400':
+          description: Malformed or ambiguous JSON or invalid reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Invalid or missing authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Missing consumer or catalog permission
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '405':
+          description: Method rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Composition mismatch or snapshot changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: Request, criteria, candidate or representation limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: Unsupported media type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Unsupported criterion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Admission limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Unavailable dependency or cooperative deadline
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Search:
+      type: object
+      additionalProperties: false
+      properties:
+        composition:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        capability:
+          type: string
+          pattern: ^urn:[A-Za-z0-9:_-]+$
+          maxLength: 512
+        capabilityMappingRevision:
+          type: string
+          maxLength: 512
+          description: Exact mapping revision from realized capability to requested capability.
+        capabilityMappingContext:
+          type: string
+          maxLength: 512
+        inputs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Field'
+          maxItems: 16
+        outputs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Field'
+            not: {required: [offeredClass]}
+          maxItems: 16
+        includeUnbound:
+          type: boolean
+          default: false
+          description: Include catalog offerings without a visible binding. Requires includeUnavailable and local catalog permission.
+        includeUnavailable:
+          type: boolean
+          default: false
+        preferredProtocol:
+          type: string
+          enum: [REST, MCP, A2A]
+          description: Preferred within an outcome category before stable identity tie-breaks.
+        protocols:
+          type: array
+          items:
+            type: string
+            enum:
+            - REST
+            - MCP
+            - A2A
+          maxItems: 3
+          uniqueItems: true
+        maxResults:
+          type: integer
+          minimum: 1
+          maximum: 32
+          default: 16
+        requiredOutputClass:
+          type: string
+          maxLength: 512
+          pattern: ^https?://[A-Za-z0-9._:/#%-]+$
+        purpose:
+          type: string
+          pattern: ^urn:[A-Za-z0-9:_-]+$
+          maxLength: 512
+        requiredPolicyRevision:
+          description: Exact policy edition required on applicable usage constraints.
+          type: string
+          pattern: ^urn:[A-Za-z0-9:_-]+$
+          maxLength: 512
+        requiredAuthorityRole:
+          type: string
+          pattern: ^urn:[A-Za-z0-9:_-]+$
+          maxLength: 512
+        requiredAuthorityScope:
+          type: string
+          pattern: ^urn:[A-Za-z0-9:_-]+$
+          maxLength: 512
+        requiredAuthorityActor:
+          type: string
+          pattern: ^urn:[A-Za-z0-9:_-]+$
+          maxLength: 512
+        requiredAuthorityIssuer:
+          type: string
+          pattern: ^urn:[A-Za-z0-9:_-]+$
+          maxLength: 512
+        requiredAuthorityDeclaration:
+          type: string
+          pattern: ^urn:[A-Za-z0-9:_-]+$
+          maxLength: 512
+      required:
+      - composition
+      dependentRequired:
+        requiredAuthorityRole: [purpose, requiredAuthorityScope]
+        requiredAuthorityScope: [purpose, requiredAuthorityRole]
+        requiredAuthorityActor: [requiredAuthorityRole]
+        requiredAuthorityIssuer: [requiredAuthorityRole]
+        capabilityMappingRevision: [capability, capabilityMappingContext]
+        capabilityMappingContext: [capability, capabilityMappingRevision]
+      allOf:
+      - if:
+          required: [includeUnbound]
+          properties: {includeUnbound: {const: true}}
+        then:
+          required: [includeUnavailable]
+          properties: {includeUnavailable: {const: true}}
+      anyOf:
+      - required:
+        - capability
+      - required:
+        - outputs
+        properties:
+          outputs:
+            minItems: 1
+    Field:
+      type: object
+      additionalProperties: false
+      properties:
+        offeredClass:
+          type: string
+          maxLength: 512
+          description: Ontology class of this available input occurrence.
+        meaning:
+          type: string
+          maxLength: 512
+        identifierScheme:
+          type: string
+          maxLength: 512
+        temporalBasis:
+          type: string
+          maxLength: 512
+        datatype:
+          type: string
+          maxLength: 512
+        unit:
+          type: string
+          maxLength: 512
+        subjectKind:
+          type: string
+          maxLength: 512
+        dataset:
+          type: string
+          maxLength: 512
+        schema:
+          type: string
+          maxLength: 512
+        element:
+          type: string
+          maxLength: 512
+        grain:
+          type: string
+          maxLength: 512
+        aggregationDuration:
+          type: string
+          maxLength: 52
+          description: Positive fixed elapsed observation window. Exact seconds and up to nine fractional digits.
+          examples: [PT30M, PT1H]
+        interval:
+          type: string
+          maxLength: 512
+        container:
+          type: string
+          maxLength: 512
+          description: Exact binding-owned observation container for an output member.
+        collectionSlot:
+          type: string
+          maxLength: 512
+        minimumValues:
+          type: integer
+          minimum: 0
+          maximum: 65535
+          default: 1
+        minimumCollections: {type: integer, minimum: 1, maximum: 65535, default: 1}
+        minimumObservations: {type: integer, minimum: 0, maximum: 65535, default: 0}
+        maximumValues: {type: integer, minimum: 0}
+        relativeSelector:
+          type: string
+          maxLength: 512
+          description: Exact JSON Pointer within one observation, with up to sixteen nonempty path segments.
+        mappingSelector:
+          enum: [designation, citation, stableResource, resourceRevision, ownedElement]
+          default: designation
+          description: Kind of the consumer-side endpoint selected by the authenticated review.
+        mappingOwnerRevision:
+          type: string
+          maxLength: 512
+        mappingRole:
+          type: string
+          maxLength: 512
+        mappingRevision:
+          type: string
+          maxLength: 512
+        mappingContext:
+          type: string
+          maxLength: 512
+      anyOf:
+      - required:
+        - offeredClass
+      - required:
+        - meaning
+      - required:
+        - identifierScheme
+      - required:
+        - schema
+        - element
+      allOf:
+      - if: {required: [mappingSelector], properties: {mappingSelector: {const: ownedElement}}}
+        then: {required: [mappingOwnerRevision]}
+        else: {not: {required: [mappingOwnerRevision]}}
+      dependentRequired:
+        collectionSlot: [schema, element]
+        container: [collectionSlot, schema, element]
+        minimumCollections: [collectionSlot, schema, element]
+        minimumObservations: [collectionSlot, schema, element]
+        maximumValues: [collectionSlot, schema, element]
+        minimumValues: [collectionSlot, schema, element]
+        relativeSelector: [collectionSlot, schema, element]
+        mappingSelector: [meaning, mappingContext, mappingRevision]
+        mappingRole: [meaning, mappingContext, mappingRevision]
+        mappingOwnerRevision: [meaning, mappingContext, mappingRevision, mappingSelector]
+        mappingRevision: [meaning, mappingContext]
+        mappingContext: [meaning, mappingRevision]
+        dataset:
+        - schema
+        - element
+        schema:
+        - element
+        element:
+        - schema
+        grain:
+        - schema
+        - element
+        interval:
+        - schema
+        - element
+    Response:
+      type: object
+      additionalProperties: false
+      properties:
+        composition:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        snapshot:
+          type: string
+          format: uuid
+        evaluatedAt:
+          type: string
+          format: date-time
+        conditional:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConditionalCandidate'
+          maxItems: 32
+        truncated:
+          type: boolean
+        compatible:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+          maxItems: 32
+        rejected:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+          maxItems: 32
+      required:
+      - composition
+      - snapshot
+      - evaluatedAt
+      - conditional
+      - truncated
+      - compatible
+      - rejected
+    TechnicalBinding:
+      type: object
+      additionalProperties: false
+      properties:
+        operation:
+          type: string
+        protocol:
+          type: string
+        operationIdentifier:
+          type: string
+        method:
+          type: string
+        routeTemplate:
+          type: string
+        endpoint:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/Correspondence'
+          maxItems: 32
+        unsupportedSlots:
+          type: array
+          items:
+            type: string
+            maxLength: 512
+          maxItems: 256
+        inputMediaType:
+          type: string
+          maxLength: 512
+        outputMediaType:
+          type: string
+          maxLength: 512
+      required:
+      - operation
+      - fields
+      - unsupportedSlots
+    Correspondence:
+      type: object
+      additionalProperties: false
+      properties:
+        correspondence:
+          type: string
+        slot:
+          type: string
+        location:
+          type: string
+        notation:
+          type: string
+        selector:
+          type: string
+        grouped:
+          type: boolean
+        container:
+          $ref: '#/components/schemas/Container'
+      required:
+      - correspondence
+      - slot
+    Finding:
+      type: object
+      additionalProperties: false
+      properties:
+        slot:
+          type: string
+          maxLength: 512
+        code:
+          type: string
+      required:
+      - code
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+      required:
+      - code
+    ClassEvidence:
+      type: object
+      additionalProperties: false
+      properties:
+        slot:
+          type: string
+        reference:
+          type: string
+        offered:
+          type: string
+        required:
+          type: string
+        relation:
+          type: string
+        origin:
+          type: string
+      required:
+      - slot
+      - reference
+      - offered
+      - required
+      - relation
+      - origin
+    Candidate:
+      type: object
+      additionalProperties: false
+      properties:
+        provider:
+          type: string
+        asset:
+          type: string
+        offering:
+          type: string
+        capability:
+          type: string
+        contract:
+          type: string
+        binding:
+          type: string
+        evidence:
+          type: string
+        limitation:
+          type: string
+        availability:
+          type: string
+          enum: [ACTIVE, NO_ACTIVE_INSTANCE, UNKNOWN]
+        technical:
+          $ref: '#/components/schemas/TechnicalBinding'
+        contractEvidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Finding'
+          maxItems: 80
+        ontology:
+          $ref: '#/components/schemas/ClassEvidence'
+        outcome:
+          $ref: '#/components/schemas/Outcome'
+        semanticOutcome:
+          $ref: '#/components/schemas/Outcome'
+        bindingOutcome:
+          $ref: '#/components/schemas/Outcome'
+        governance:
+          $ref: '#/components/schemas/Governance'
+        contractAssessment:
+          $ref: '#/components/schemas/Assessment'
+      required:
+      - provider
+      - asset
+      - offering
+      - capability
+      - contract
+      - evidence
+      - availability
+      - contractEvidence
+      - outcome
+      - semanticOutcome
+      - bindingOutcome
+      - contractAssessment
+      - governance
+    Outcome:
+      type: string
+      enum:
+      - ESTABLISHED
+      - CONDITIONAL
+      - INSUFFICIENT_EVIDENCE
+      - UNSUPPORTED
+      - INCOMPATIBLE
+    Assessment:
+      type: object
+      additionalProperties: false
+      properties:
+        outcome:
+          $ref: '#/components/schemas/Outcome'
+        conditions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Condition'
+          maxItems: 80
+      required:
+      - outcome
+      - conditions
+    Condition:
+      type: object
+      additionalProperties: false
+      properties:
+        slot:
+          type: string
+          maxLength: 512
+        requestIndex:
+          type: integer
+          minimum: -1
+        outcome:
+          $ref: '#/components/schemas/Outcome'
+        code:
+          type: string
+          maxLength: 512
+        duration:
+          type: object
+          additionalProperties: false
+          required: [requested]
+          properties:
+            requested: {type: string}
+            declared: {type: string}
+            observationGrain: {type: string}
+            temporalBasis: {type: string}
+        member:
+          type: object
+          additionalProperties: false
+          required: [container, correspondence, selector, minimum, allocatedThrough, slotMinimum]
+          properties:
+            container: {type: string}
+            correspondence: {type: string}
+            selector: {type: string}
+            minimum: {type: integer}
+            allocatedThrough: {type: integer}
+            slotMinimum: {type: integer}
+            slotMaximum: {type: integer}
+            memberMaximum: {type: integer}
+        mapping:
+          $ref: '#/components/schemas/MappingWitness'
+        data:
+          $ref: '#/components/schemas/DataPin'
+      required:
+      - requestIndex
+      - outcome
+      - code
+    MappingWitness:
+      type: object
+      additionalProperties: false
+      required: [position, requested, offered, source, target, approval]
+      properties:
+        position: {enum: [INPUT, OUTPUT, CAPABILITY]}
+        requested: {type: string}
+        offered: {type: string}
+        source: {$ref: '#/components/schemas/EndpointSelector'}
+        target: {$ref: '#/components/schemas/EndpointSelector'}
+        approval: {$ref: '#/components/schemas/ReviewApproval'}
+    EndpointSelector:
+      type: object
+      additionalProperties: false
+      required: [endpoint, kind, value]
+      properties:
+        endpoint: {type: string}
+        kind: {enum: [designation, citation, stableResource, resourceRevision, ownedElement]}
+        value: {type: string}
+        ownerRevision: {type: string}
+        role: {type: string}
+        citation:
+          type: object
+          additionalProperties: false
+          properties:
+            term: {type: string}
+            termKind: {type: string}
+            ontology: {type: string}
+            version: {type: string}
+            release: {type: string}
+            documentDigest: {type: string}
+    ReviewApproval:
+      type: object
+      additionalProperties: false
+      required: [mapping, revision, context, relation, digest, composition, snapshot, review, reviewer, policy, evidence, from, until, publication]
+      properties:
+        mapping: {type: string}
+        revision: {type: string}
+        context: {type: string}
+        relation: {type: string}
+        digest: {type: string}
+        composition: {type: string}
+        snapshot: {type: string, format: uuid}
+        review: {type: string}
+        reviewer: {type: string}
+        policy: {type: string}
+        from: {type: string, format: date-time}
+        until: {type: string, format: date-time}
+        publication: {type: string, format: uuid}
+        evidence: {type: array, items: {type: string}}
+    DataPin:
+      type: object
+      additionalProperties: false
+      properties:
+        dataset:
+          type: string
+          maxLength: 512
+        schema:
+          type: string
+          maxLength: 512
+        element:
+          type: string
+          maxLength: 512
+        grain:
+          type: string
+          maxLength: 512
+        interval:
+          type: string
+          maxLength: 512
+      required:
+      - schema
+      - element
+    Governance:
+      type: object
+      additionalProperties: false
+      properties:
+        outcome:
+          $ref: '#/components/schemas/Outcome'
+        code:
+          type: string
+          maxLength: 512
+        evidence:
+          type: array
+          items:
+            type: string
+            maxLength: 512
+        conditions:
+          type: array
+          items:
+            type: object
+            properties:
+              declaration: {type: string}
+              resource: {type: string}
+              revision: {type: string}
+              purpose: {type: string}
+              policyRevision: {type: string}
+              organization: {type: string}
+              consumerCategory: {type: string}
+              validFrom: {type: string, format: date-time}
+              validUntil: {type: string, format: date-time}
+              effectiveFrom: {type: string, format: date-time}
+              effectiveUntil: {type: string, format: date-time}
+            required: [declaration, purpose, policyRevision]
+        responsibilities:
+          type: array
+          items:
+            type: object
+            properties:
+              declaration: {type: string}
+              actor: {type: string}
+              role: {type: string}
+              scope: {type: string}
+              subject: {type: string}
+            required: [declaration, actor, role, scope, subject]
+        attestation:
+          type: object
+          additionalProperties: false
+          properties:
+            status: {const: AUTHORITY_ATTESTED}
+            attestation: {type: string, format: uuid}
+            issuer: {type: string}
+            publication: {type: string, format: uuid}
+            declaration: {type: string}
+            actor: {type: string}
+            role: {type: string}
+            scope: {type: string}
+            purpose: {type: string}
+            policyRevision: {type: string}
+            subject: {type: string}
+            validFrom: {type: string, format: date-time}
+            validUntil: {type: string, format: date-time}
+            supportingEvidence: {type: array, items: {type: string}}
+          required: [status, attestation, issuer, publication, declaration, actor, role, scope, purpose, policyRevision, subject, supportingEvidence]
+        providerAccess:
+          type: array
+          items:
+            $ref: '#/components/schemas/Access'
+          maxItems: 256
+      required:
+      - code
+      - outcome
+      - evidence
+      - providerAccess
+    Access:
+      type: object
+      additionalProperties: false
+      properties:
+        declaration:
+          type: string
+          maxLength: 512
+        scheme:
+          type: string
+          maxLength: 512
+        permission:
+          type: string
+          maxLength: 512
+        policyRevision:
+          type: string
+          maxLength: 512
+      required:
+      - declaration
+      - scheme
+      - permission
+      - policyRevision
+    Container:
+      type: object
+      additionalProperties: false
+      properties:
+        identity: {type: string}
+        location: {type: string}
+        notation: {type: string}
+        selector: {type: string}
+      required: [identity, location]
+    ConditionalCandidate:
+      $ref: '#/components/schemas/Candidate'

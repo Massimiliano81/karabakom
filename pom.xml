@@ -32,12 +32,15 @@
 
     <modules>
         <module>ontology</module>
+        <module>libraries/karabakom-duration</module>
         <module>libraries/karabakom-engine</module>
         <module>libraries/karabakom-setup</module>
         <module>libraries/karabakom-persistence</module>
         <module>libraries/karabakom-security</module>
         <module>libraries/karabakom-registration</module>
         <module>libraries/karabakom-registry</module>
+        <module>libraries/karabakom-runtime</module>
+        <module>libraries/karabakom-discovery</module>
         <module>libraries/karabakom-provider-sdk</module>
     </modules>
 

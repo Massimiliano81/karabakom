@@ -86,3 +86,11 @@ python tests/packaging/verify-upgrade.py qualify (Get-Location).Path C:\rehearsa
 The qualifier derives the external JARs from the verified reactor and includes only the ontology JARs in each installation lock. Direct-open diagnostics and logical reloads each operate on disposable data. The runner compares graphs and history, authenticates idempotent retries, checks a rolled-back intake, and verifies new writes and receipt isolation across process restarts. The manual production transfer uses the separately protected archive digest and its approved runtime classpaths.
 
 The [governed registry](semantic-registry.md) describes the HTTPS management launcher, operator grants, durable decisions and snapshot publication on this installation.
+
+## Runtime Registry
+
+Start `org.karabakom.runtime.RuntimeHttp` with the installation directory, port and literal `https` to attach runtime routes to the direct TLS listener. The process owns the database directory and the in-memory leases. [Runtime configuration and API](runtime-registry.md)
+
+## Semantic Discovery
+
+The optional discovery launcher attaches published capability and contract search, runtime and governance routes to the same TLS listener and persistence owner. Search has a separate concurrency and minute budget. [Discovery configuration](semantic-discovery.md)

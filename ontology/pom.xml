@@ -17,6 +17,8 @@
     <packaging>pom</packaging>
     <modules>
         <module>karabakom-ontology</module>
+        <module>edition-0.2</module>
+        <module>banking-edition-0.2</module>
         <module>karabakom-ontology-fibo</module>
         <module>karabakom-ontology-bian</module>
         <module>karabakom-ontology-omg</module>

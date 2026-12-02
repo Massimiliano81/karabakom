@@ -30,9 +30,16 @@ public final class StoreTransfer {
         boolean export = operation.equals("export");
         if ((!export && !restore && !operation.equals("verify")) || args.length != (export ? 3 : 4))
             throw new IllegalArgumentException("Invalid transfer arguments");
+        transfer(Path.of(args[1]), Path.of(args[2]), export ? null : args[3], restore, export, null);
+    }
 
-        Path directory = Path.of(args[1]);
-        Path archive = Path.of(args[2]);
+    /** Restore exclusively into a fresh configured directory after verifying the destination installation. */
+    static void upgrade(Path directory, Path archive, String digest, String target) throws Exception {
+        transfer(directory, archive, digest, true, false, target);
+    }
+
+    private static void transfer(Path directory, Path archive, String digest, boolean restore,
+            boolean export, String target) throws Exception {
         Path marker = directory.resolve("karabakom.store");
         Path data = directory.resolve("database");
         if (restore) {
@@ -58,11 +65,22 @@ public final class StoreTransfer {
                         if (restore) {
                             Txn.executeWrite(database, () -> {
                                 RDFDataMgr.read(database, input, Lang.NQUADS);
-                                checkDigest(args[3], hash);
+                                checkDigest(digest, hash);
                             });
                         } else {
-                            verify(database, input, args[3], hash);
+                            verify(database, input, digest, hash);
                         }
+                    }
+                    if (target != null) {
+                        try (var input = new DigestInputStream(Files.newInputStream(archive), hash)) {
+                            verify(database, input, digest, hash);
+                        }
+                        var editions = new java.util.Properties();
+                        try (var input = StoreTransfer.class.getResourceAsStream("/META-INF/karabakom/aggregation-duration-upgrades.properties")) {
+                            if (input == null) throw new IOException("Missing duration edition upgrade inventory");
+                            editions.load(input);
+                        }
+                        Txn.executeWrite(database, () -> adoptDurationEdition(database, editions, target));
                     }
                 }
             } finally { database.close(); }
@@ -73,6 +91,38 @@ public final class StoreTransfer {
                 channel.force(true);
             }
         }
+    }
+
+    /** Establish the new edition only in the verified, freshly restored destination. Old
+     * snapshot records keep their original bytes. The new head inherits membership from
+     * the previous head, and its own composition distinguishes it from the historical lineage. */
+    private static void adoptDurationEdition(Dataset database, java.util.Properties editions, String target) {
+        String ns = "urn:karabakom:storage:";
+        var index = database.getNamedModel(ns + "index");
+        var root = index.getResource(ns + "store");
+        var composition = index.getProperty(ns + "composition");
+        var previous = index.getProperty(ns + "previousComposition");
+        var current = index.getProperty(ns + "current");
+        var bindings = root.listProperties(composition).toList();
+        if (bindings.size() != 1 || root.hasProperty(previous))
+            throw new IllegalStateException("Expected an original store composition");
+        String source = bindings.getFirst().getString();
+        if (!target.equals(editions.getProperty(source)))
+            throw new IllegalStateException("Unqualified composition transition");
+        String parent = root.getRequiredProperty(current).getString();
+        var original = index.getResource(ns + java.util.UUID.fromString(parent));
+        original.getRequiredProperty(index.getProperty(ns + "created"));
+        var id = java.util.UUID.randomUUID();
+        var head = index.getResource(ns + id);
+        head.addProperty(index.getProperty(ns + "parent"), parent)
+                .addProperty(index.getProperty(ns + "created"), java.time.Instant.now().toString())
+                .addProperty(composition, target);
+        for (String name : java.util.List.of("active", "reference")) {
+            var property = index.getProperty(ns + name);
+            for (var member : original.listProperties(property).toList()) head.addProperty(property, member.getObject());
+        }
+        root.removeAll(current).addProperty(current, id.toString());
+        root.removeAll(composition).addProperty(composition, target).addProperty(previous, source);
     }
 
     private static void verify(Dataset database, InputStream input, String digest, MessageDigest hash) throws IOException {

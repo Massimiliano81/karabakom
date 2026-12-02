@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix kdata: <https://karabakom.org/karabakom/ontology/data/> .
+@prefix kcore: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix kasset: <https://karabakom.org/karabakom/ontology/asset/> .
+
+kdata: a owl:Ontology ;
+    owl:versionIRI <https://karabakom.org/karabakom/ontology/data/0.2.0-SNAPSHOT/> ;
+    owl:versionInfo "0.2.0-SNAPSHOT" ;
+    rdfs:label "Karabakom Data"@en ;
+    owl:imports <https://karabakom.org/karabakom/ontology/core/0.1.0-SNAPSHOT/>,
+        <https://karabakom.org/karabakom/ontology/asset/0.1.0-SNAPSHOT/> ;
+    dct:description "Dataset histories and independently versioned logical structures for collections of observations."@en ;
+    dct:license <https://www.apache.org/licenses/LICENSE-2.0.txt> .
+
+kdata:Dataset a owl:Class ;
+    rdfs:subClassOf kasset:DigitalAsset ;
+    rdfs:label "dataset"@en ;
+    rdfs:comment "Persistent digital asset describing a collection of observations."@en .
+
+kdata:DataSchema a owl:Class ;
+    rdfs:subClassOf kcore:SemanticResource ;
+    rdfs:label "data schema"@en ;
+    rdfs:comment "Independently managed identity of a logical information structure."@en .
+
+kdata:DataElement a owl:Class ;
+    rdfs:label "data element"@en ;
+    rdfs:comment "Identified definition of one member of an observation in a specific schema revision."@en .
+
+kdata:describedBySchemaRevision a owl:ObjectProperty ;
+    rdfs:label "described by schema revision"@en ;
+    rdfs:comment "Pins the structure of a dataset revision to one exact schema revision."@en .
+
+kdata:hasElement a owl:ObjectProperty ;
+    rdfs:label "has element"@en ;
+    rdfs:comment "Includes a revision-owned element in the structure of each observation."@en .
+
+kdata:observedSubject a owl:ObjectProperty ;
+    rdfs:label "observed subject"@en ;
+    rdfs:comment "Identifies the kind of entity described by each observation of this schema revision."@en .
+
+kdata:observationGrain a owl:ObjectProperty ;
+    rdfs:label "observation grain"@en ;
+    rdfs:comment "Identifies what a single observation represents within the dataset collection."@en .
+
+kdata:temporalBasis a owl:ObjectProperty ;
+    rdfs:label "temporal basis"@en ;
+    rdfs:comment "Identifies the interpretation of observation time in this schema revision."@en .
+
+kdata:elementRole a owl:ObjectProperty ;
+    rdfs:label "element role"@en ;
+    rdfs:comment "Identifies the meaning of a member value relative to the observed subject."@en .
+
+kdata:identifierScheme a owl:ObjectProperty ;
+    rdfs:label "identifier scheme"@en ;
+    rdfs:comment "Names the scheme used to interpret identifier values of an element."@en .
+
+kdata:namingAuthority a owl:ObjectProperty ;
+    rdfs:label "naming authority"@en ;
+    rdfs:comment "Identifies the authority responsible for assigning identifiers in this scheme."@en .
+
+kdata:fixedUnit a owl:ObjectProperty ;
+    rdfs:label "fixed unit"@en ;
+    rdfs:comment "Identifies a fixed unit or currency for values of this element."@en .
+
+kdata:qualifiesElement a owl:ObjectProperty ;
+    rdfs:label "qualifies element"@en ;
+    rdfs:comment "Relates a contextual element to a distinct value element within the same occurrence of an observation."@en .
+
+kdata:logicalDatatype a owl:DatatypeProperty ;
+    rdfs:label "logical datatype"@en ;
+    rdfs:comment "Names the logical datatype of an individual element value by its absolute IRI."@en .
+
+kdata:minimumOccurrences a owl:DatatypeProperty ;
+    rdfs:label "minimum occurrences"@en ;
+    rdfs:comment "Least number of values required for this element in one observation."@en .
+
+kdata:maximumOccurrences a owl:DatatypeProperty ;
+    rdfs:label "maximum occurrences"@en ;
+    rdfs:comment "Declared finite upper bound on values of this element in one observation."@en .
+
+kdata:aggregationDuration a owl:DatatypeProperty ;
+    rdfs:domain kcore:ResourceVersion ;
+    rdfs:label "aggregation duration"@en ;
+    rdfs:comment "Positive fixed elapsed duration of the aggregation window represented by one observation of this exact data schema revision. The Data validation profile requires an xsd:dayTimeDuration literal."@en .

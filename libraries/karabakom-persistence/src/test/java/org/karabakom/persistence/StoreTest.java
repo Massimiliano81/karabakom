@@ -35,6 +35,34 @@ class StoreTest {
         return m;
     }
 
+    @Test void authorityPublicationAndInvalidationRollBackWithTheSemanticHead() throws Exception {
+        var installation=install();
+        RegistryJournal.AuthorityState invalidated;
+        try (var store=Tdb2KnowledgeStore.create(installation)) {
+            var journal=(RegistryJournal)store;
+            var head=store.current();
+            var decision=new RegistryJournal.Attestation(UUID.randomUUID(),UUID.randomUUID(),"urn:test:authority","digest",
+                    head.metadata().composition(),head.id(),"policy","issuer","client","subject","2026-12-01T00:00:00Z",
+                    Set.of("urn:test:authority"));
+            var pending=journal.issueAuthority(decision,"issue","body",() -> {});
+            assertNull(pending.publication());
+            var checks=new java.util.concurrent.atomic.AtomicInteger();
+            assertThrows(SecurityException.class,() -> journal.transitionAuthority(head.id(),decision.id(),false,"publisher","pub","body",() -> {
+                if (checks.incrementAndGet()==2) throw new SecurityException();
+            }));
+            assertEquals(head,store.current());
+            assertEquals(List.of(pending),journal.authorityHistory(head.id(),decision.assertion()));
+            var published=journal.transitionAuthority(head.id(),decision.id(),false,"publisher","pub","body",() -> {});
+            assertEquals(published,journal.transitionAuthority(head.id(),decision.id(),false,"publisher","pub","body",() -> {}));
+            assertThrows(ConcurrentModificationException.class,() -> journal.transitionAuthority(head.id(),decision.id(),true,"officer","inv","body",() -> {}));
+            invalidated=journal.transitionAuthority(published.publication(),decision.id(),true,"officer","inv","body",() -> {});
+        }
+        try (var reopened=Tdb2KnowledgeStore.open(installation)) {
+            assertEquals(invalidated.invalidation(),reopened.current().id());
+            assertEquals(List.of(invalidated),((RegistryJournal)reopened).authorityHistory(invalidated.invalidation(),"urn:test:authority"));
+        }
+    }
+
     @Test void registryRollbackPreservesApprovalAndHead() throws Exception {
         var installation = install();
         UUID id;
@@ -89,6 +117,49 @@ class StoreTest {
             assertEquals(accepted, reopened.current());
             assertEquals(3, reopened.snapshots().size());
         }
+    }
+
+    @Test void conflictingSubjectOriginsCannotEnterPublishedMembership() throws Exception {
+        var installation=install();
+        var first=ModelFactory.createDefaultModel();
+        var second=ModelFactory.createDefaultModel();
+        String id="urn:test:split";
+        first.createResource(id).addProperty(RDFS.label,"first description");
+        second.createResource(id).addProperty(RDFS.label,"second description");
+        var graphs=Map.of(GRAPH,first,GRAPH+"2",second);
+        try (var store=Tdb2KnowledgeStore.create(installation)) {
+            var head=store.current().id();
+            var failure=assertThrows(IllegalArgumentException.class,() -> store.commit(head,graphs,graphs.keySet(),Set.of()));
+            assertTrue(failure.getMessage().contains("Subject already defined in another packet"));
+            assertEquals(head,store.current().id());
+        } finally { first.close(); second.close(); }
+    }
+
+    @Test void discoveryReadsOnlyGrantedCurrentFactsAndPreservesTheStore() throws Exception {
+        var installation = install();
+        var graph = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var subject = graph.createResource("urn:test:visible");
+            subject.addProperty(RDFS.label,"published");
+            graph.createResource("urn:test:hidden").addProperty(RDFS.label,"private");
+            var snapshot = store.commit(store.current().id(),Map.of(GRAPH,graph),Set.of(GRAPH),Set.of()).snapshot();
+            try (var observed = store.describe(Set.of(subject.getURI()),8,System.nanoTime()+1_000_000_000L)) {
+                assertEquals(snapshot.id(),observed.snapshot());
+                assertEquals(1,observed.model().size());
+                assertTrue(observed.model().contains(subject,RDFS.label,"published"));
+                var successor = store.commit(snapshot.id(),Map.of(),Set.of(),Set.of(GRAPH)).snapshot();
+                try (var current = store.describe(Set.of(subject.getURI()),8,System.nanoTime()+1_000_000_000L)) {
+                    assertTrue(current.model().isEmpty());
+                    assertEquals(successor.id(),current.snapshot());
+                }
+                assertEquals(1,observed.model().size());
+            }
+            var before = store.current();
+            String asset = "https://karabakom.org/karabakom/ontology/asset/";
+            var result = store.compareOutputClasses(asset+"Application",asset+"DigitalAsset",System.nanoTime()+3_000_000_000L);
+            assertEquals(org.karabakom.engine.explorer.SemanticMatchResult.Assessment.ESTABLISHED,result.forward());
+            assertEquals(before,store.current());
+        } finally { graph.close(); }
     }
 
     @Test void exceptionAfterHeadUpdateAbortsEveryWrite() throws Exception {

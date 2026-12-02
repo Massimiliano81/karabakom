@@ -13,6 +13,63 @@ public interface RegistryJournal {
     record Decision(UUID id, UUID registration, String state, UUID base, UUID snapshot, String plan,
             String actor, String policy, String evidence, String time) {}
 
+    /** Server-issued decision and authenticated binding to the original published proposal. */
+    record Review(UUID id, UUID registration, String revision, String digest, String relation,
+            org.karabakom.setup.ProviderPolicy.Jurisdiction scope, String composition, UUID base, String policyDigest,
+            String issuer, String client, String subject, String decision, String reason, List<String> evidence,
+            String issued, String from, String until, UUID target, String bindingDigest) {
+        public Review { evidence = List.copyOf(evidence); }
+        /** Original receipt-only binding used by designation reviews. */
+        public Review(UUID id, UUID registration, String revision, String digest, String relation,
+                org.karabakom.setup.ProviderPolicy.Jurisdiction scope, String composition, UUID base, String policyDigest,
+                String issuer, String client, String subject, String decision, String reason, List<String> evidence,
+                String issued, String from, String until, UUID target) {
+            this(id,registration,revision,digest,relation,scope,composition,base,policyDigest,issuer,client,subject,
+                    decision,reason,evidence,issued,from,until,target,null);
+        }
+        /** Stable public reviewer designation used in the authenticated publication graph. */
+        public String reviewerIri() {
+            return "urn:karabakom:reviewer:" + UUID.nameUUIDFromBytes((issuer+" "+client+" "+subject)
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+    }
+
+    /** Immutable decision together with the separately recorded publication outcome. */
+    record ReviewState(Review review, UUID published, String publisher) {}
+
+    /** Check the unique explicit membership edge across current and explicitly pinned
+     * historical graphs. Conflicting owner identities are never disclosed. */
+    default boolean uniquelyOwned(UUID base,String element,String owner,String predicate) { return false; }
+
+    /** Private endorsement of an exact published provider assertion. Principal fields stay inside
+     * the registry. The original registration digest binds its actor, purpose, scope and evidence. */
+    record Attestation(UUID id,UUID registration,String assertion,String digest,String composition,UUID base,
+                       String policy,String issuer,String client,String subject,String issued,Set<String> jurisdiction) {
+        public Attestation { jurisdiction=Set.copyOf(jurisdiction); }
+    }
+
+    /** Immutable issuance and the snapshots at which publication and targeted invalidation became effective. */
+    record AuthorityState(Attestation attestation,UUID publication,String publisher,UUID invalidation,String invalidator) {}
+
+    /** Read bounded history for an exact declaration at the expected current head. */
+    List<AuthorityState> authorityHistory(UUID base,String assertion);
+
+    /** Persist an authenticated endorsement pending independent publication. */
+    AuthorityState issueAuthority(Attestation attestation,String key,String fingerprint,Runnable authorize);
+
+    /** Publish or invalidate the exact endorsement atomically with a new semantic head. */
+    AuthorityState transitionAuthority(UUID base,UUID id,boolean invalidate,String actor,String key,String fingerprint,Runnable authorize);
+
+    /** Read the private issuance index for one exact revision at an expected head. */
+    List<ReviewState> reviews(UUID base, String revision);
+
+    /** Stage an immutable decision or replay the original authorized request. */
+    ReviewState issueReview(Review review, String retry, String fingerprint, Runnable authorize);
+
+    /** Validate and publish one pending review in the same transaction as its outcome. */
+    ReviewState publishReview(UUID id, UUID base, String retry, String fingerprint, String actor,
+            Runnable authorize);
+
     /** Read the most recent decision without projecting the payload into enterprise knowledge. */
     Optional<Decision> latest(UUID registration);
 

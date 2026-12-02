@@ -85,6 +85,17 @@ public final class Installation {
         catch (IOException | RuntimeException | Error failure) { loaded.close(); throw failure; }
     }
 
+    /** Runtime service policy, present only in explicitly configured installations. */
+    public java.util.Optional<RuntimePolicy> runtimePolicy() throws IOException {
+        return Intent.configuration(yaml).runtime();
+    }
+
+    /** Return the explicit discovery activation flag from installation intent. */
+    public boolean discoveryEnabled() throws IOException { return discoveryPolicy().filter(DiscoveryPolicy::enabled).isPresent(); }
+
+    /** Return the startup budgets for the optional consumer listener extension. */
+    public java.util.Optional<DiscoveryPolicy> discoveryPolicy() throws IOException { return Intent.configuration(yaml).discovery(); }
+
     static final int DEFAULT_MAX_PENDING = 10_000;
 
     /** Filesystem location paired with the verified ontology handle for the same configuration read. */

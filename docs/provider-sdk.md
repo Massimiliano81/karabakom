@@ -10,7 +10,7 @@ An enterprise application can submit a description at an explicit point in its s
 </dependency>
 ```
 
-For a local Maven consumer, install the parent and SDK with `mvn -o -B -pl libraries/karabakom-provider-sdk -am install` from the reactor. The SDK uses the standard Java HTTP and TLS clients, Gson 2.15.0 and its Maven dependency error_prone_annotations 2.50.0. Providers can run without any Karabakom server library, Jena, TDB2 or ontology distribution.
+For a local Maven consumer, install the parent and SDK with `mvn -o -B -pl libraries/karabakom-provider-sdk -am install` from the reactor. The SDK uses the standard Java HTTP and TLS clients, the shared karabakom-duration validator, Gson 2.15.0 and its Maven dependency error_prone_annotations 2.50.0. Providers can run without any Karabakom server library, Jena, TDB2 or ontology distribution.
 
 ## Provision a provider
 
@@ -80,4 +80,8 @@ java -cp $env:SDK_CLASSPATH examples/provider-sdk/RegisterProvider.java $env:REG
 | Combined | Separate insurance and manufacturing machine clients submit independent packets to the same installation. |
 | Fourth provider | Three providers publish first. A fourth uses the same client. The existing provider-slots query reads the previous and current snapshots. |
 
-The packaging controller prepares sector N-Quads from the accepted fixture files before launching the consumer. Domain knowledge belongs to the provider description and the installation. TDB2 retains its single-owner limit, all retained receipts consume inbox capacity, and withdrawal requires a separately stored offering revision. SHACL focus-node coverage is unmeasured. Production deployment needs customer-specific qualification. Ongoing instance availability belongs to the future Runtime Registry phase.
+The packaging controller prepares sector N-Quads from the accepted fixture files before launching the consumer. Domain knowledge belongs to the provider description and the installation. TDB2 retains its single-owner limit, all retained receipts consume inbox capacity, and withdrawal requires a separately stored offering revision. SHACL focus-node coverage is unmeasured. Production deployment needs customer-specific qualification. For already published resources, create a `ProviderClient.Instance` with exact revision pins, call `registerInstance`, retain the lease and call `heartbeat` at the recommended interval. Call `deregister` before closing the client. The application owns the renewal loop. [Runtime lease contract](runtime-registry.md)
+
+## Declaring an observation window
+
+Call `builder.aggregationDuration(schemaRevision, "PT60M")` while authoring a Data schema for native edition 0.2.0-SNAPSHOT. The builder emits the original lexical form as an XSD dayTimeDuration. Package the dependency-free `karabakom-duration` JAR alongside the SDK and Gson. A different duration requires an immutable successor schema revision.

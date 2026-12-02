@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.discovery;
+
+import com.google.gson.Strictness;
+import com.google.gson.stream.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.*;
+import org.karabakom.persistence.PublishedMembership;
+import org.karabakom.persistence.PublishedDescription;
+import org.karabakom.registration.*;
+import org.karabakom.registry.SemanticRegistry;
+import org.karabakom.runtime.*;
+import org.karabakom.security.ResourceServer.Principal;
+import org.karabakom.setup.*;
+
+/** TLS-only search adapter sharing the listener, verifier and exact live registry used
+ * for provider heartbeats. Construction is restricted to enabled installations. JSON
+ * keys and types are closed; unsupported criteria cannot disappear during decoding. */
+public final class DiscoveryHttp extends RuntimeHttp implements RegistrationService.DiscoveryRoutes {
+    private final DiscoveryService discovery;
+    private final DiscoveryPolicy limits;
+    @Override public int concurrency() { return limits.concurrency(); }
+    @Override public int discoveryBytes() { return limits.requestBytes(); }
+
+    private DiscoveryHttp(RuntimeRegistry runtime, RuntimePolicy policy, DiscoveryService discovery, DiscoveryPolicy limits) {
+        super(runtime,policy);
+        this.discovery = discovery;
+        this.limits = limits;
+    }
+
+    /** Start the combined installation service using its existing HTTPS credentials. */
+    public static void main(String[] args) throws IOException {
+        if (args.length != 3 || !"https".equals(args[2])) throw new IllegalArgumentException("Expected installation, port and https");
+        var installation = new Installation(Path.of(args[0]));
+        RegistrationHttp.start(args,SemanticRegistry::new,routes(installation));
+    }
+
+    /** Assemble the read-only discovery and runtime adapters on the HTTPS owner's existing store. */
+    public static RegistrationService.RuntimeFactory routes(Installation installation) throws IOException {
+        var limits = installation.discoveryPolicy().filter(DiscoveryPolicy::enabled)
+                .orElseThrow(() -> new IllegalArgumentException("DISCOVERY_DISABLED"));
+        var policy = installation.runtimePolicy().filter(RuntimePolicy::enabled).orElseThrow();
+        return (security,store,owners) -> {
+            var membership = (PublishedMembership)store;
+            var registry = new RuntimeRegistry(membership,security,owners,policy);
+            return new DiscoveryHttp(registry,policy,new DiscoveryService((PublishedDescription)store,security,registry,owners,limits),limits);
+        };
+    }
+
+    @Override public Object search(Principal caller,byte[] body,UUID correlation) {
+        var response = discovery.search(caller,parse(body),correlation);
+        if (new com.google.gson.Gson().toJson(response).getBytes(StandardCharsets.UTF_8).length > limits.explanationBytes())
+            throw new IllegalStateException("DISCOVERY_LIMIT");
+        return response;
+    }
+
+    static DiscoveryService.Request parse(byte[] bytes) {
+        String composition = null, capability = null, requiredOutputClass = null;
+        String purpose=null, authority=null, policyRevision=null, role=null, scope=null, actor=null, issuer=null, preferredProtocol=null;
+        boolean includeUnavailable = false, includeUnbound = false;
+        var protocols = new HashSet<String>();
+        int maximum = 16;
+        List<ContractCompatibility.Field> inputs = List.of(), outputs = List.of();
+        var seen = new HashSet<String>();
+        String capabilityRevision=null,capabilityContext=null;
+        try (var reader = new JsonReader(new InputStreamReader(new ByteArrayInputStream(bytes),StandardCharsets.UTF_8.newDecoder()))) {
+            reader.setStrictness(Strictness.STRICT);
+            reader.beginObject();
+            while (reader.hasNext()) {
+                String name = reader.nextName();
+                if (!seen.add(name)) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                switch (name) {
+                    case "composition", "capability" -> {
+                        if (reader.peek() != JsonToken.STRING) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                        if (name.equals("composition")) composition = reader.nextString();
+                        else capability = reader.nextString();
+                    }
+                    case "capabilityMappingRevision","capabilityMappingContext" -> {
+                        if (reader.peek()!=JsonToken.STRING) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                        if (name.equals("capabilityMappingRevision")) capabilityRevision=reader.nextString();
+                        else capabilityContext=reader.nextString();
+                    }
+                    case "purpose","requiredPolicyRevision","requiredAuthorityRole","requiredAuthorityScope","requiredAuthorityActor","requiredAuthorityIssuer","requiredAuthorityDeclaration" -> {
+                        if (reader.peek()!=JsonToken.STRING) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                        if (name.equals("purpose")) purpose=reader.nextString();
+                        else if (name.equals("requiredPolicyRevision")) policyRevision=reader.nextString();
+                        else if (name.equals("requiredAuthorityRole")) role=reader.nextString();
+                        else if (name.equals("requiredAuthorityScope")) scope=reader.nextString();
+                        else if (name.equals("requiredAuthorityActor")) actor=reader.nextString();
+                        else if (name.equals("requiredAuthorityIssuer")) issuer=reader.nextString();
+                        else authority=reader.nextString();
+                    }
+                    case "requiredOutputClass" -> {
+                        if (reader.peek()!=JsonToken.STRING) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                        requiredOutputClass = reader.nextString();
+                    }
+                    case "includeUnavailable","includeUnbound" -> {
+                        if (reader.peek()!=JsonToken.BOOLEAN) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                        if (name.equals("includeUnavailable")) includeUnavailable = reader.nextBoolean();
+                        else includeUnbound = reader.nextBoolean();
+                    }
+                    case "preferredProtocol" -> {
+                        if (reader.peek()!=JsonToken.STRING) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                        preferredProtocol = reader.nextString();
+                    }
+                    case "protocols" -> {
+                        reader.beginArray();
+                        while (reader.hasNext()) {
+                            if (reader.peek()!=JsonToken.STRING || protocols.size()>=3 || !protocols.add(reader.nextString()))
+                                throw new IllegalArgumentException("MALFORMED_REQUEST");
+                        }
+                        reader.endArray();
+                    }
+                    case "inputs" -> inputs = fields(reader);
+                    case "outputs" -> outputs = fields(reader);
+                    case "maxResults" -> {
+                        if (reader.peek() != JsonToken.NUMBER) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                        maximum = Integer.parseInt(reader.nextString());
+                    }
+                    default -> throw new IllegalArgumentException("UNSUPPORTED_CRITERION");
+                }
+            }
+            reader.endObject();
+            if (reader.peek() != JsonToken.END_DOCUMENT) throw new IllegalArgumentException("MALFORMED_REQUEST");
+        } catch (IOException | IllegalStateException | NumberFormatException invalid) {
+            throw new IllegalArgumentException("MALFORMED_REQUEST");
+        }
+        return new DiscoveryService.Request(composition,capability,maximum,inputs,outputs,protocols,includeUnavailable,requiredOutputClass,new UsageEligibility.Requirement(purpose,authority,policyRevision,role,scope,actor,issuer),preferredProtocol,includeUnbound,
+                capabilityRevision==null && capabilityContext==null ? null : new ContractCompatibility.MappingPin(capabilityRevision,capabilityContext));
+    }
+
+    private static List<ContractCompatibility.Field> fields(JsonReader reader) throws IOException {
+        var fields = new ArrayList<ContractCompatibility.Field>();
+        reader.beginArray();
+        while (reader.hasNext()) {
+            if (fields.size()>=16) throw new IllegalArgumentException("DISCOVERY_LIMIT");
+            var values = new HashMap<String,String>();
+            reader.beginObject();
+            while (reader.hasNext()) {
+                String name = reader.nextName();
+                if (!Set.of("meaning","identifierScheme","temporalBasis","datatype","unit","subjectKind","offeredClass","dataset","schema","element","grain","interval","aggregationDuration","mappingRevision","mappingContext","mappingSelector","mappingOwnerRevision","mappingRole","container","collectionSlot","minimumValues","relativeSelector","minimumCollections","minimumObservations","maximumValues").contains(name))
+                    throw new IllegalArgumentException("UNSUPPORTED_CRITERION");
+                if (reader.peek()!=(Set.of("minimumValues","minimumCollections","minimumObservations","maximumValues").contains(name) ? JsonToken.NUMBER : JsonToken.STRING) || values.put(name,reader.nextString())!=null)
+                    throw new IllegalArgumentException("MALFORMED_REQUEST");
+            }
+            reader.endObject();
+            fields.add(new ContractCompatibility.Field(values.get("meaning"),values.get("identifierScheme"),
+                    values.get("temporalBasis"),values.get("datatype"),values.get("unit"),values.get("subjectKind"),
+                    Collections.disjoint(values.keySet(),Set.of("dataset","schema","element","grain","interval")) ? null :
+                    new ContractCompatibility.DataPin(values.get("dataset"),values.get("schema"),values.get("element"),values.get("grain"),values.get("interval")),
+                    Collections.disjoint(values.keySet(),Set.of("mappingRevision","mappingContext","mappingSelector","mappingOwnerRevision","mappingRole")) ? null :
+                    new ContractCompatibility.MappingPin(values.get("mappingRevision"),values.get("mappingContext"),values.get("mappingSelector"),values.get("mappingOwnerRevision"),values.get("mappingRole")),values.get("offeredClass"),
+                    Collections.disjoint(values.keySet(),Set.of("container","collectionSlot","minimumValues","relativeSelector","minimumCollections","minimumObservations","maximumValues")) ? null :
+                    new ContractCompatibility.Member(values.get("container"),values.get("collectionSlot"),
+                            Integer.parseInt(values.getOrDefault("minimumValues","1")),values.get("relativeSelector"),
+                            Integer.parseInt(values.getOrDefault("minimumCollections","1")),Integer.parseInt(values.getOrDefault("minimumObservations","0")),
+                            values.containsKey("maximumValues") ? Integer.valueOf(values.get("maximumValues")) : null),values.get("aggregationDuration")));
+        }
+        reader.endArray();
+        return fields;
+    }
+}

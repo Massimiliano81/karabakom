@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: Apache-2.0
+import java.nio.file.*;
+import java.util.*;
+import com.nimbusds.jose.*;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.*;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import com.nimbusds.jwt.*;
+
+/** Disposable machine issuer for the qualification installation. Tokens travel only on the
+ * parent's private pipe. Only the public verification key is written to the installation. */
+class ProofCredentials {
+    public static void main(String[] args) throws Exception {
+        var key=new RSAKeyGenerator(2048).keyID("qualification").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(Path.of(args[0]),new JWKSet(key.toPublicJWK()).toString());
+        for (int i=1;i<args.length;i+=2) {
+            var now=java.time.Instant.now();
+            var claims=new JWTClaimsSet.Builder().issuer("https://issuer.example").audience("discovery")
+                    .subject(args[i]).claim("client_id",args[i]).claim("gty","client_credentials").claim("scope",args[i+1])
+                    .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build();
+            var jwt=new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).type(new JOSEObjectType("at+jwt"))
+                    .keyID(key.getKeyID()).build(),claims);
+            jwt.sign(new RSASSASigner(key));
+            System.out.println(jwt.serialize());
+        }
+    }
+}

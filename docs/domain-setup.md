@@ -100,3 +100,15 @@ A missing lock requires explicit apply. Startup checks both files and retains th
 The setup library depends on the engine, native resources through the engine, Gson already present through Jena, and SnakeYAML 2.7 (Apache-2.0) for bounded data-node parsing. It never constructs application objects from YAML tags. Neither production library requires a sector artifact.
 
 The optional version 1 [provider security policy](provider-security.md) configures protected consumers independently of installation intent and lock bytes.
+
+## Runtime availability
+
+The versioned runtime section configures lease duration, heartbeat expectations, memory capacity and HTTPS workload budgets independently of ontology selection. A deployment can activate runtime after accepting its existing lock. [Runtime configuration and availability](runtime-registry.md)
+
+## Semantic Discovery
+
+Enable the optional discovery service after accepting the ontology lock. Consumer grants and search limits take effect at process startup. [Discovery policy and limits](semantic-discovery.md)
+
+## Selecting the duration edition
+
+Use the native artifact `karabakom-ontology-0.2.0-SNAPSHOT.jar` in place of its 0.1.0-SNAPSHOT counterpart and select `native: {vocabulary-version: "0.2.0-SNAPSHOT"}` in a new installation. Banking also needs `karabakom-ontology-banking-alignments-0.2.0-SNAPSHOT.jar`. Keep the alignment edition pin at 0.1.0-SNAPSHOT. Run Setup apply and verify. Keep the original artifacts, YAML and lock together for the original installation. [ADR 0020](adr/0020-observation-aggregation-duration.md)

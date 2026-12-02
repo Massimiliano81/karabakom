@@ -85,3 +85,47 @@ The [registration API](registration-api.md) binds each protected request to this
 Machine applications can use the Java Provider SDK with their existing credential source or a trusted HTTPS Client Credentials endpoint. The administrator supplies the provider mapping, local grants and exact resource assignments before onboarding. [Provider integration guide](provider-sdk.md)
 
 The [governed registry](semantic-registry.md) describes the HTTPS management launcher, operator grants, durable decisions and snapshot publication on this installation.
+
+## Runtime Registry
+
+Assign the signed scopes and local permissions `runtime:register`, `runtime:heartbeat`, `runtime:read` and `runtime:deregister` separately. Startup policy establishes namespace and exact assignments. Processes with the same credential share provider authority. [Runtime configuration and API](runtime-registry.md)
+
+## Semantic Discovery
+
+Discovery consumers use a separate exact-resource grant under the existing issuer. A client with provider credentials requires an explicit consumer grant to search. [Discovery configuration](semantic-discovery.md)
+
+## Semantic reviewers
+
+Under `security.authorization.reviewers`, the key is the signed client identifier at the configured issuer. The local enabled flag and exact permission intersect with a live token scope. Read grants cover the proposal bytes, reviewer identities, evidence, and decision history for the complete jurisdiction. Assign this role only to principals entitled to that material. The following fragment grants inspection and approval for one directed revision.
+
+```yaml
+reviewers:
+  independent:
+    enabled: true
+    permissions: ['mapping:review:read', 'mapping:review:approve']
+    revisions:
+      'urn:demo:first:map1':
+        mapping: 'urn:demo:first:map'
+        owner: first
+        source: 'urn:demo:first:left'
+        source-role: absent
+        target: 'urn:demo:first:right'
+        target-role: absent
+        context: 'urn:demo:first:context'
+        policy: 'urn:demo:first:reviewPolicy'
+```
+
+Each revision key identifies one exact jurisdiction. Both endpoint roles are required in configuration. Use `absent` only for an endpoint with no explicit role in the immutable proposal. Resource grants use exact URNs. Administrators assign ownership for the mapping, revision, context and both endpoints. Issuance excludes the proposing client or subject at its issuer and any client assigned to the owning provider. Distinct signed identities alone cannot prove organizational independence. A separate operator grant controls publication. Changes activate on restart. Review effectiveness rechecks local authority and policy. Upstream revocation of a previously issued JWT is not observed immediately.
+
+
+### Discovery access to public review evidence
+
+A consumer with signed and locally granted `discovery:read` may receive a public approval witness for an exact mapping revision. Configure `mapping-review-revisions` under that consumer with up to sixteen explicitly listed revision IRIs already included in `resources`. Grant the associated mapping, context, designations, endpoints, policy, public reviewer IRI and supporting evidence individually. The revision grant covers disclosure of a surviving approval identifier. Omission disables review projection. This grant confers no review-history inspection, review issuance, publication or provider invocation rights. Restart activates changed grants.
+
+The optional `dependencies` list on a reviewer revision jurisdiction grants read access to exact definition and qualifier URNs for that mapping. Its limit is 64. Configure the same required resources on the publishing operator and on consumers allowed to see the approval. The registry checks those grants before returning protected definition lines or approval evidence. A jurisdiction without dependencies continues to support the original designation profile.
+
+## Business authority attestations
+
+The authority endpoints accept machine JWTs on the registry listener. Configure the exact operator permissions `registry:authority:read`, `registry:authority:issue`, `registry:authority:publish` and `registry:authority:invalidate` individually. Each operation also needs its signed scope. The jurisdiction includes the immutable assertion, its governed subject, actor, declared issuer, role, business scope, purpose, policy edition, evidence records and their identified references. Publication requires a principal independent of the issuing principal and original provider. The publisher rechecks the local mandate and validity. Consumers qualify an endorsement only under its original composition and active administrative policy.
+
+POST to `/api/v1/registry/authority-attestations/inspect` with the assertion and registration receipt. Before first issuance, inspection returns the snapshot, composition and original digest. After issuance the projected history includes the original digest and composition. Supply these values with the expected current head and an idempotency key. Publication and invalidation also name the server-assigned attestation UUID. For a later invalidation use the current semantic head. The [packaged lifecycle](../tests/packaging/discovery/qualify.py) authenticates each request and exercises the unchanged consumer query.

@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.persistence;
+
+import java.util.Set;
+import java.util.UUID;
+import org.apache.jena.rdf.model.Model;
+
+/** Detached, bounded description of explicitly requested enterprise subjects. One read
+ * transaction selects the current head and filters named graphs by its active membership.
+ * Values retain their RDF term kinds. Trusted callers control projection and must close
+ * the model after evaluation. Historical reference definitions are detached separately for resolving immutable pins. */
+public interface PublishedDescription {
+    /** One snapshot observation. Closing releases the detached active and reference models. */
+    record Description(UUID snapshot, String composition, Model model, Model references,
+                       Set<String> withheldPolicyTargets) implements AutoCloseable {
+        public Description { withheldPolicyTargets = Set.copyOf(withheldPolicyTargets); }
+        /** Backwards-compatible projection without authoritative policy coverage. */
+        public Description(UUID snapshot, String composition, Model model) {
+            this(snapshot,composition,model,org.apache.jena.rdf.model.ModelFactory.createDefaultModel(),
+                    model.listSubjects().toList().stream().filter(r -> r.isURIResource()).map(r -> r.getURI()).collect(java.util.stream.Collectors.toSet()));
+        }
+        @Override public void close() { try { model.close(); } finally { references.close(); } }
+    }
+
+    /** Compare two named output classes in the immutable installed ontology. The returned
+     * witness concerns the ontology only. Consumers must separately verify citation and
+     * contract applicability. The elapsed budget includes preparation of the reasoner. */
+    org.karabakom.engine.explorer.SemanticMatchResult compareOutputClasses(String offered,String required,long deadlineNanos);
+
+    /** Inspect exact subjects within a cooperative deadline and finite triple budget. */
+    Description describe(Set<String> subjects, int maximumTriples, long deadlineNanos);
+}

@@ -88,6 +88,182 @@ paths:
           description: Durable registry decision.
           content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/mapping-reviews/inspect:
+    post:
+      operationId: inspectMappingReview
+      description: Read the original published proposal, current outcome and authorized review history. Requires mapping:review:read in the exact revision jurisdiction. Extended inspection requires explicit access to the selected definitions and their applicable dependencies.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revision, registration]
+              properties:
+                revision: {type: string, format: uri}
+                registration: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Snapshot, composition, scope, verified binding digest, original packet lines, applicable dependency triples, outcome and visible history.
+          content: {application/json: {schema: {type: object}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/mapping-reviews/issue:
+    post:
+      operationId: issueMappingReview
+      description: Issue a pending decision. Requires the matching approval, rejection or revocation permission. The evidence field names one supporting record.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revision, registration, snapshot, digest, context, composition, policy, key, decision, reason, evidence, from, until]
+              properties:
+                revision: {type: string, format: uri}
+                registration: {type: string, format: uuid}
+                snapshot: {type: string, format: uuid}
+                digest: {type: string, pattern: '^(v2-)?[0-9a-f]{64}$'}
+                context: {type: string, format: uri}
+                composition: {type: string, pattern: '^[0-9a-f]{64}$'}
+                policy: {type: string, format: uri}
+                key: {type: string, pattern: '^[A-Za-z0-9._-]{1,128}$'}
+                decision: {type: string, enum: [APPROVED, REJECTED, REVOKED]}
+                reason: {type: string, minLength: 1, maxLength: 512}
+                evidence: {type: string, pattern: '^urn:[A-Za-z0-9:_-]{1,500}$'}
+                from: {type: string, format: date-time}
+                until: {type: string, format: date-time}
+                target: {type: string, format: uuid}
+              if: {properties: {decision: {const: REVOKED}}}
+              then: {required: [target]}
+              else: {not: {required: [target]}}
+      responses:
+        '200':
+          description: Private issuance record. The original response is replayed for an authorized duplicate.
+          content: {application/json: {schema: {type: object}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/mapping-reviews/publish:
+    post:
+      operationId: publishMappingReview
+      description: Publish a pending decision. Requires registry:publish over the mapping, revision, endpoints, context, applicable policy, explicit endpoint roles and the dependency resources in the review jurisdiction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revision, registration, snapshot, digest, context, composition, policy, key, review]
+              properties:
+                revision: {type: string, format: uri}
+                registration: {type: string, format: uuid}
+                snapshot: {type: string, format: uuid}
+                digest: {type: string, pattern: '^(v2-)?[0-9a-f]{64}$'}
+                context: {type: string, format: uri}
+                composition: {type: string, pattern: '^[0-9a-f]{64}$'}
+                policy: {type: string, format: uri}
+                key: {type: string, pattern: '^[A-Za-z0-9._-]{1,128}$'}
+                review: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Review UUID and resulting published snapshot UUID.
+          content: {application/json: {schema: {type: object}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/authority-attestations/inspect:
+    post:
+      operationId: inspectAuthorityAttestation
+      description: Requires registry:authority:read on the bound declaration jurisdiction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [assertion, registration]
+              properties:
+                assertion: {type: string}
+                registration: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Authorized authority history or recorded transition.
+          content: {application/json: {schema: {type: object}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/authority-attestations/issue:
+    post:
+      operationId: issueAuthorityAttestation
+      description: Requires registry:authority:issue on the bound declaration jurisdiction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [assertion, registration, snapshot, digest, composition, key]
+              properties:
+                assertion: {type: string}
+                registration: {type: string, format: uuid}
+                snapshot: {type: string, format: uuid}
+                digest: {type: string}
+                composition: {type: string}
+                key: {type: string, maxLength: 128}
+      responses:
+        '200':
+          description: Authorized authority history or recorded transition.
+          content: {application/json: {schema: {type: object}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/authority-attestations/publish:
+    post:
+      operationId: publishAuthorityAttestation
+      description: Requires registry:authority:publish on the bound declaration jurisdiction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [assertion, registration, snapshot, digest, composition, key, attestation]
+              properties:
+                assertion: {type: string}
+                registration: {type: string, format: uuid}
+                snapshot: {type: string, format: uuid}
+                digest: {type: string}
+                composition: {type: string}
+                key: {type: string, maxLength: 128}
+                attestation: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Authorized authority history or recorded transition.
+          content: {application/json: {schema: {type: object}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/authority-attestations/invalidate:
+    post:
+      operationId: invalidateAuthorityAttestation
+      description: Requires registry:authority:invalidate on the bound declaration jurisdiction.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [assertion, registration, snapshot, digest, composition, key, attestation]
+              properties:
+                assertion: {type: string}
+                registration: {type: string, format: uuid}
+                snapshot: {type: string, format: uuid}
+                digest: {type: string}
+                composition: {type: string}
+                key: {type: string, maxLength: 128}
+                attestation: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Authorized authority history or recorded transition.
+          content: {application/json: {schema: {type: object}}}
+        default: {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
     machineBearer: {type: http, scheme: bearer, bearerFormat: JWT}

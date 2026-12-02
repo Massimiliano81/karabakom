@@ -86,6 +86,36 @@ public final class RegistrationService implements AutoCloseable {
         return factory.create(security, store, owners);
     }
 
+    /** Attach a runtime adapter to the same process-owned persistence and security context. */
+    RuntimeRoutes attach(RuntimeFactory factory) { return factory.create(security,store,owners); }
+
+    /** Trusted assembly callback invoked only for direct HTTPS deployments. */
+    public interface RuntimeFactory {
+        RuntimeRoutes create(ResourceServer verifier, EnterpriseKnowledgeStore store, Map<String,String> owners);
+    }
+
+    /** Authenticated operational extension of the shared bounded listener. */
+    public interface RuntimeRoutes extends AutoCloseable {
+        /** Maximum registration envelope size. */
+        int requestBytes();
+        /** Reject when the runtime workload budget is exhausted. */
+        boolean admit(String method,boolean newWindow);
+        /** Dispatch one bounded request. */
+        Object execute(ResourceServer.Principal caller,String method,String path,String generation,byte[] body,UUID correlation);
+        @Override void close();
+    }
+
+    /** Optional consumer search extension on the same HTTPS assembly. Requests have a
+     * separate concurrency and rate budget. Implementations authorize resource visibility. */
+    public interface DiscoveryRoutes {
+        /** Maximum simultaneous discovery handlers. */
+        int concurrency();
+        /** Maximum UTF-8 bytes accepted by the structured request decoder. */
+        int discoveryBytes();
+        /** Search authorized published descriptions using a bounded structured request. */
+        Object search(ResourceServer.Principal caller, byte[] body, UUID correlation);
+    }
+
     /** Construct a management adapter over the same verified installation and startup grants. */
     public interface ManagementFactory {
         Management create(ResourceServer verifier, EnterpriseKnowledgeStore store, Map<String,String> owners);
@@ -93,6 +123,14 @@ public final class RegistrationService implements AutoCloseable {
 
     /** Dispatch a bounded management request after transport authentication. */
     public interface Management {
+        /** Dispatch authenticated semantic review requests when installed by the registry. */
+        default Object review(ResourceServer.Principal principal, String action, Map<String,String> request, UUID correlation) {
+            throw new java.util.NoSuchElementException();
+        }
+        /** Dispatch authenticated authority operations within the registry owner. */
+        default Object authority(ResourceServer.Principal principal,String action,Map<String,String> request,UUID correlation) {
+            throw new java.util.NoSuchElementException();
+        }
         /** Handle a targeted resource withdrawal with its explicit rationale. */
         Object withdraw(ResourceServer.Principal principal, UUID registration, String offering, String reason, UUID correlation);
         /** Dispatch registration inspection and plan-bound actions. */
@@ -102,6 +140,10 @@ public final class RegistrationService implements AutoCloseable {
     /** Authenticate one bearer credential without retaining it. */
     public ResourceServer.Principal authenticate(String token, UUID correlation) {
         return security.authenticate(token, correlation);
+    }
+
+    ResourceServer.Principal authenticate(String token, UUID correlation, boolean auditSuccess) {
+        return security.authenticate(token,correlation,auditSuccess);
     }
 
     String provider(ResourceServer.Principal principal, Operation operation, UUID correlation) {
@@ -154,6 +196,7 @@ public final class RegistrationService implements AutoCloseable {
                 if (assigned == null) throw new SecurityException("UNKNOWN_OWNERSHIP");
                 if (!assigned.equals(provider)) throw new SecurityException("RESOURCE_DENIED");
             }
+            SubmissionPolicy.requireMappingProposal(assertions);
             var committed = inbox.existing(base.id(), affected, assertions);
             for (String id : affected) {
                 boolean existing = committed.contains(id);

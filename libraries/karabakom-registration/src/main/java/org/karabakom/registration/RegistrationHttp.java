@@ -26,9 +26,15 @@ public final class RegistrationHttp {
     private final Semaphore admission = new Semaphore(2);
     private long window = System.nanoTime();
     private int requests;
+    private int discoveryRequests;
+    private final Semaphore discoveryAdmission;
 
     private final RegistrationService.Management management;
-    private RegistrationHttp(RegistrationService service, RegistrationService.Management management) {
+    private final RegistrationService.RuntimeRoutes runtime;
+    private final Semaphore runtimeAdmission = new Semaphore(2);
+    private RegistrationHttp(RegistrationService service, RegistrationService.Management management, RegistrationService.RuntimeRoutes runtime) {
+        discoveryAdmission = new Semaphore(runtime instanceof RegistrationService.DiscoveryRoutes discovery ? discovery.concurrency() : 0);
+        this.runtime = runtime;
         this.service = service;
         this.management = management;
     }
@@ -40,7 +46,13 @@ public final class RegistrationHttp {
 
     /** Start the shared listener with optional management routes restricted to direct TLS. */
     public static void start(String[] args, RegistrationService.ManagementFactory factory) throws IOException {
-        if (factory != null && (args.length != 3 || !"https".equals(args[2])))
+        start(args,factory,null);
+    }
+
+    /** Compose optional governed runtime operations inside the existing TLS service. */
+    public static void start(String[] args, RegistrationService.ManagementFactory factory,
+            RegistrationService.RuntimeFactory runtimeFactory) throws IOException {
+        if ((factory != null || runtimeFactory != null) && (args.length != 3 || !"https".equals(args[2])))
             throw new IllegalArgumentException("Registry management requires HTTPS");
         if (args.length != 3 || !Set.of("local-reference","trusted-loopback-proxy","https").contains(args[2]))
             throw new IllegalArgumentException("Expected installation directory, port and explicit transport mode");
@@ -55,6 +67,7 @@ public final class RegistrationHttp {
         var service = RegistrationService.open(Path.of(args[0]));
         var workers = new ThreadPoolExecutor(8,8,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(32));
         HttpServer server = null;
+        RegistrationService.RuntimeRoutes routes = null;
         try {
             if (args[2].equals("https")) {
                 SSLContext context = tlsContext();
@@ -74,18 +87,22 @@ public final class RegistrationHttp {
                 server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port),16);
             }
             server.setExecutor(workers);
-            server.createContext("/", new RegistrationHttp(service, factory == null ? null : service.attach(factory))::handle);
+            routes = runtimeFactory == null ? null : service.attach(runtimeFactory);
+            var activeRoutes = routes;
+            server.createContext("/", new RegistrationHttp(service, factory == null ? null : service.attach(factory),routes)::handle);
             server.start();
             var active = server;
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
                 active.stop(2);
                 workers.shutdownNow();
+                if (activeRoutes != null) activeRoutes.close();
                 try { service.close(); } catch (IOException closed) { throw new UncheckedIOException(closed); }
             }));
         } catch (IOException | RuntimeException | Error failure) {
             try { if (server != null) server.stop(0); }
             finally {
                 workers.shutdownNow();
+                if (routes != null) routes.close();
                 service.close();
             }
             throw failure;
@@ -119,12 +136,16 @@ public final class RegistrationHttp {
         finally { Arrays.fill(password,'\0'); }
     }
 
-    private synchronized boolean allow() {
+    private synchronized boolean allow(boolean operational,boolean discovery,String method) {
         long now = System.nanoTime();
-        if (now - window >= TimeUnit.MINUTES.toNanos(1)) {
+        boolean newWindow = now - window >= TimeUnit.MINUTES.toNanos(1);
+        if (newWindow) {
             window = now;
             requests = 0;
+            discoveryRequests = 0;
         }
+        if (runtime != null && !runtime.admit(operational ? method : null,newWindow)) return false;
+        if (discovery && ++discoveryRequests > 10) return false;
         if (requests >= 120) return false;
         requests++;
         return true;
@@ -137,18 +158,77 @@ public final class RegistrationHttp {
         return values.getFirst();
     }
 
+    private static Map<String,String> reviewFields(byte[] body) {
+        try (var reader = new com.google.gson.stream.JsonReader(new java.io.InputStreamReader(
+                new java.io.ByteArrayInputStream(body),java.nio.charset.StandardCharsets.UTF_8.newDecoder()))) {
+            reader.setStrictness(com.google.gson.Strictness.STRICT);
+            var fields = new TreeMap<String,String>();
+            reader.beginObject();
+            while (reader.hasNext()) {
+                var name = reader.nextName();
+                if (reader.peek() != com.google.gson.stream.JsonToken.STRING || fields.put(name,reader.nextString()) != null)
+                    throw new IllegalArgumentException();
+            }
+            reader.endObject();
+            if (reader.peek() != com.google.gson.stream.JsonToken.END_DOCUMENT) throw new IllegalArgumentException();
+            return fields;
+        } catch (IOException | RuntimeException invalid) { throw new IllegalArgumentException("MALFORMED_REQUEST"); }
+    }
+
     private void handle(HttpExchange exchange) throws IOException {
         UUID correlation = UUID.randomUUID();
         try (exchange) {
             try {
-                if (!allow()) throw new IllegalArgumentException("RATE_LIMITED");
-                var auth = header(exchange, "Authorization");
-                var principal = service.authenticate(auth != null && auth.startsWith("Bearer ") ? auth.substring(7) : null, correlation);
                 String path = exchange.getRequestURI().getRawPath();
                 String method = exchange.getRequestMethod();
+                boolean operational = runtime != null && path.startsWith("/api/v1/runtime/");
+                boolean discovery = runtime instanceof RegistrationService.DiscoveryRoutes && path.equals("/api/v1/discovery/search");
+                if (!allow(operational,discovery,method)) throw new IllegalArgumentException("RATE_LIMITED");
+                var auth = header(exchange, "Authorization");
+                var principal = service.authenticate(auth != null && auth.startsWith("Bearer ") ? auth.substring(7) : null, correlation, !(operational && "PUT".equals(method)));
                 if (exchange.getRequestURI().getRawQuery() != null || path.contains("%"))
                     throw new IllegalArgumentException("MALFORMED_REQUEST");
-                if (management != null && path.equals("/api/v1/registry/registrations")) {
+                if (discovery) {
+                    method(exchange,method,"POST");
+                    if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type")) || header(exchange,"Content-Encoding") != null)
+                        throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
+                    if (!discoveryAdmission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        var routes = (RegistrationService.DiscoveryRoutes)runtime;
+                        int limit = routes.discoveryBytes();
+                        var body = exchange.getRequestBody().readNBytes(limit+1);
+                        if (body.length > limit) throw new IllegalArgumentException("BODY_TOO_LARGE");
+                        var response = routes.search(principal,body,correlation);
+                        reply(exchange,200,response,correlation,"DISCOVERY_SEARCH",null);
+                    } finally { discoveryAdmission.release(); }
+                } else if (operational) {
+                    if (!runtimeAdmission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        boolean registration = method.equals("POST");
+                        if (registration && !"application/json".equalsIgnoreCase(header(exchange,"Content-Type"))
+                                || header(exchange,"Content-Encoding") != null) throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
+                        int limit = registration ? runtime.requestBytes() : 0;
+                        byte[] bytes = exchange.getRequestBody().readNBytes(limit+1);
+                        if (bytes.length > limit) throw new IllegalArgumentException("BODY_TOO_LARGE");
+                        var response = runtime.execute(principal,method,path,header(exchange,"Runtime-Lease"),bytes,correlation);
+                        reply(exchange,200,response,correlation,"RUNTIME_"+method,null);
+                    } finally { runtimeAdmission.release(); }
+                } else if (management != null && path.matches("/api/v1/registry/(mapping-reviews/(inspect|issue|publish)|authority-attestations/(inspect|issue|publish|invalidate))")) {
+                    method(exchange,method,"POST");
+                    if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type")) || header(exchange,"Content-Encoding") != null)
+                        throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
+                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        byte[] body = exchange.getRequestBody().readNBytes(8193);
+                        if (body.length > 8192) throw new IllegalArgumentException("BODY_TOO_LARGE");
+                        var fields = reviewFields(body);
+                        String action=path.substring(path.lastIndexOf('/')+1);
+                        boolean authority=path.startsWith("/api/v1/registry/authority-attestations/");
+                        var result=authority ? management.authority(principal,action,fields,correlation)
+                                : management.review(principal,action,fields,correlation);
+                        reply(exchange,200,result,correlation,authority ? "AUTHORITY_ATTESTATION" : "MAPPING_REVIEW",null);
+                    } finally { admission.release(); }
+                } else if (management != null && path.equals("/api/v1/registry/registrations")) {
                     method(exchange, method, "GET");
                     if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
                     try {
@@ -195,13 +275,18 @@ public final class RegistrationHttp {
                     case "Authentication denied" -> 401;
                     case "RESOURCE_DENIED","UNKNOWN_OWNERSHIP","INSUFFICIENT_PERMISSION" -> 403;
                     case "UNSUPPORTED_MEDIA_TYPE" -> 415;
-                    case "BODY_TOO_LARGE","EXCESSIVE_COMPLEXITY" -> 413;
+                    case "DISCOVERY_LIMIT","BODY_TOO_LARGE","EXCESSIVE_COMPLEXITY" -> 413;
                     case "TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT" -> 409;
                     case "RATE_LIMITED" -> 429;
+                    case "RUNTIME_CAPACITY" -> 507;
+                    case "STALE_GENERATION","INSTANCE_CONFLICT","EXPIRED_LEASE" -> 409;
+                    case "INVALID_INSTANCE","INVALID_REFERENCE","INVALID_METADATA","INVALID_GENERATION","ENDPOINT_OVERRIDE","RUNTIME_LIMIT" -> 400;
+                    case "UNPUBLISHED_ASSET","UNPUBLISHED_OFFERING","UNSUPPORTED_BINDING","UNPUBLISHED_REVISION" -> 422;
+                    case "DISCOVERY_TIMEOUT","SERVICE_SHUTDOWN" -> 503;
                     case "INBOX_CAPACITY" -> 507;
                     case "METHOD_NOT_ALLOWED" -> 405;
                     case "UNSUPPORTED_VERSION","MALFORMED_REQUEST","MALFORMED_RDF" -> 400;
-                    case "PROHIBITED_ASSERTION","SEMANTIC_ADMISSION_FAILED" -> 422;
+                    case "UNSUPPORTED_CRITERION","AGGREGATION_DURATION_UNSUPPORTED","PROHIBITED_ASSERTION","SEMANTIC_ADMISSION_FAILED" -> 422;
                     case "Store is closed" -> 503;
                     default -> {
                         if (failure instanceof NoSuchElementException) { code = "NOT_FOUND"; yield 404; }
@@ -226,9 +311,17 @@ public final class RegistrationHttp {
         }
     }
 
+    private static long lastLimitAudit;
+    private static synchronized boolean sampleLimitAudit() {
+        long now = System.nanoTime();
+        if (lastLimitAudit != 0 && now-lastLimitAudit < TimeUnit.SECONDS.toNanos(1)) return false;
+        lastLimitAudit = now;
+        return true;
+    }
+
     private static void reply(HttpExchange exchange, int status, Object body, UUID correlation, String code, UUID registration)
             throws IOException {
-        LoggerFactory.getLogger("org.karabakom.security.audit").atInfo().addKeyValue("correlation",correlation)
+        if (!"RUNTIME_PUT".equals(code) && (!"RATE_LIMITED".equals(code) || sampleLimitAudit())) LoggerFactory.getLogger("org.karabakom.security.audit").atInfo().addKeyValue("correlation",correlation)
                 .addKeyValue("code",code).addKeyValue("registration",registration).log("Registration decision");
         var bytes = JSON.toJson(body).getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type","application/json");

@@ -1,5 +1,7 @@
 """Run after the offline reactor verify, using the same JDK and its resolved libraries."""
 import argparse
+import re
+import sys
 import shutil
 import os
 import json
@@ -37,6 +39,11 @@ if options.retain_stores is not None:
     options.retain_stores.mkdir()
 
 
+def runtime_grant(grant):
+    return grant.replace('"registration:context:read"]',
+                         '"registration:context:read", "runtime:register", "runtime:heartbeat", "runtime:deregister", "runtime:read"]')
+
+
 def native_sdk_scenario(directory, registry_cp):
     installation = directory / "sdk-onboarding"
     installation.mkdir()
@@ -57,6 +64,7 @@ def native_sdk_scenario(directory, registry_cp):
         owners.update({f"urn:fixture:{domain}:{name}": domain for name in resources})
         run(os.environ["SDK_CHECK_CP"].split(os.pathsep), ROOT / "examples/provider-sdk/RegisterProvider.java",
             "--write-native", domain, str(domain != "auto").lower(), composition, installation / (domain + ".nq"))
+    grant = runtime_grant(grant)
     grants = "  security:" + prefix + "".join("        " + d + ":" + grant.replace("native", d) for d in providers)
     grants += "        reader:" + grant.replace("native", "reader").replace('"registration:submit", ', '')
     grants += "      operators:\n        reviewer:\n          permissions: ['registry:validate','registry:approve','registry:publish','registry:reject']\n"
@@ -64,6 +72,7 @@ def native_sdk_scenario(directory, registry_cp):
     grants += ("      automatic-application-v1: {enabled: true, provider: auto, composition: '" + composition +
                "', resources: ['urn:fixture:auto:app','urn:fixture:auto:app1']}\n")
     with config.open("a") as out:
+        out.write("  runtime: {version: 1, enabled: true, registrations-per-minute: 30, heartbeats-per-minute: 60}\n")
         out.write(grants + "  registration:\n    version: 1\n    max-pending: 5\n    assignments:\n")
         for resource, domain in owners.items():
             out.write(f"      '{resource}': {domain}\n")
@@ -102,9 +111,9 @@ with tempfile.TemporaryDirectory() as work:
     sdk = ROOT / "libraries/karabakom-provider-sdk"
     gson = next(p for p in runtime if p.name.startswith("gson-"))
     os.environ.update(KARABAKOM_TLS_KEYSTORE=str(store), KARABAKOM_TLS_PASSWORD_FILE=str(password),
-                      SDK_CHECK_TRUST=str(trust), SDK_CHECK_CP=os.pathsep.join(map(str, [artifact(sdk), gson])))
+                      SDK_CHECK_TRUST=str(trust), SDK_CHECK_CP=os.pathsep.join(map(str, [artifact(sdk), artifact(ROOT / "libraries/karabakom-duration"), gson])))
     native = ROOT / "ontology/karabakom-ontology"
-    base = [artifact(ENGINE), artifact(native)]
+    base = [artifact(ENGINE), artifact(native), artifact(ROOT / "libraries/karabakom-duration")]
     if options.sdk_native_only:
         registry = ROOT / "libraries/karabakom-registry"
         report = next((registry / "target/surefire-reports").glob("TEST-*.xml"))
@@ -112,9 +121,11 @@ with tempfile.TemporaryDirectory() as work:
         deps = [Path(p) for p in resolved.split(os.pathsep) if Path(p).suffix == ".jar" and
                 not Path(p).name.startswith(("karabakom-", "junit-", "opentest4j-", "apiguardian-"))]
         native_sdk_scenario(directory, [*base, *(artifact(ROOT / "libraries" / ("karabakom-" + name))
-                            for name in ("setup", "security", "registration", "registry", "persistence")), *deps])
+                            for name in ("setup", "security", "registration", "registry", "runtime", "persistence")), *deps])
         raise SystemExit(0)
     packaged = {}
+    duration_edition = next((ROOT/"ontology/edition-0.2/target").glob("*.jar"))
+    run([base[0], duration_edition, base[2], *runtime], HERE/"DurationEditionCheck.java")
     for module in native.parent.glob("karabakom-ontology*"):
         source = module / "src/main/resources"
         with zipfile.ZipFile(artifact(module)) as jar:
@@ -206,6 +217,23 @@ class NativeScenario {
         for order, action in [(jars, "apply"), (jars[::-1], "verify")]:
             run([directory, *order, yaml, *runtime], HERE / "SetupCheck.java", installation, action,
                 str(documents), str(graphs), str(quads), ENGINE / "src/test/resources", mode)
+        # Apply the same desired sector selection to a separate edition and verify its lock
+        # in a fresh JVM. Original installation files remain available for the recovery cases.
+        upgraded=directory/("duration-"+mode)
+        upgraded.mkdir()
+        (upgraded/"karabakom.yaml").write_text(desired.read_text().replace('native: {vocabulary-version: "0.1',
+                                                                          'native: {vocabulary-version: "0.2'))
+        replacements={artifact(native):duration_edition,artifact(native.with_name(native.name+"-banking-alignments")):
+                      next((ROOT/"ontology/banking-edition-0.2/target").glob("*.jar"))}
+        edition_jars=[replacements.get(jar,jar) for jar in jars]
+        setup_command=[java,"-cp",os.pathsep.join(map(str,[*edition_jars,yaml,*runtime])),"org.karabakom.setup.Setup"]
+        subprocess.run([*setup_command,"apply","--config-dir",upgraded],check=True,stdout=subprocess.DEVNULL)
+        identity=subprocess.check_output([*setup_command,"verify","--config-dir",upgraded],text=True).strip()
+        previous=json.loads((installation/"karabakom.lock.json").read_bytes())["compositionIdentity"]
+        with zipfile.ZipFile(duration_edition) as archive:
+            transitions=archive.read("META-INF/karabakom/aggregation-duration-upgrades.properties").decode().splitlines()
+        assert previous+"="+identity in transitions
+        print("DURATION_COMPOSITION",mode,previous,identity,flush=True)
         if mode == "banking":
             lock = json.loads((installation / "karabakom.lock.json").read_bytes())
             assert set(lock["profiles"]) == {"banking-alignment", "core", "governance", "mapping"}
@@ -367,9 +395,10 @@ class NativeScenario {
             shutil.copytree(installation, options.retain_stores / mode)
         registry_copy = directory / ("registry-" + mode)
         shutil.copytree(installation, registry_copy)
-        registry_cp = [artifact(ROOT / "libraries/karabakom-registry"), artifact(registration), artifact(security), nimbus, *jars]
+        registry_cp = [artifact(ROOT / "libraries/karabakom-discovery"), artifact(ROOT / "libraries/karabakom-runtime"), artifact(ROOT / "libraries/karabakom-registry"), artifact(registration), artifact(security), nimbus, *jars]
         if mode == "karabakom.example":
             native_sdk_scenario(directory, registry_cp)
+            run(registry_cp, HERE / "DiscoveryCatalogCheck.java", directory / "discovery-catalog")
         if mode == "banking":
             # Extend only the registry rehearsal copy. Preserve the accepted nine original receipts.
             extra = ["closing", "operational"]
@@ -379,6 +408,34 @@ class NativeScenario {
             yaml_file.write_text(text)
             run(registry_cp, HERE / "RegistrationCheck.java", "--extend", registry_copy, *extra)
             submitters.extend(extra)
+        yaml_file = registry_copy / "karabakom.yaml"
+        yaml_file.write_text(runtime_grant(yaml_file.read_text()).replace(
+            "  registration:", "  runtime: {version: 1, enabled: true, registrations-per-minute: 30, heartbeats-per-minute: 60}\n  registration:"))
+        # Exact projections are configured independently of the provider namespace grants.
+        domain = {"karabakom.example": "native", "cross-domain": "insurance"}.get(mode, mode)
+        segment = "factory" if domain == "native" else domain
+        names = {
+            "banking": ["principal", "service1", "role", "offering1", "contract1", "binding1", "read",
+                        "field", "endpoint", "value", "key", "loanKeys", "loanCurrency", "asOf"],
+            "insurance": ["policy", "service1", "role", "policyOffer1", "policyContract1", "policyBinding1"],
+            "manufacturing": ["machine", "service1", "role", "machineOffer1", "machineContract1", "machineBinding1"],
+            "native": ["temperature", "sampleContract1", "meanContract1"] +
+                      [actor + suffix for actor in ["panel", "historian", "observer"]
+                       for suffix in ["1", "Role", "Offer1", "Binding1"]]
+        }[domain]
+        resources = [f"urn:fixture:{domain}:intake:{segment}:{name}" for name in names]
+        consumer_acl = ("      consumers:\n        investigator:\n          enabled: true\n"
+                        "          permissions: ['discovery:read']\n          resources: " + json.dumps(resources) + "\n")
+        for sector in set(domains) & {"native","manufacturing","insurance"}:
+            segment = "factory" if sector == "native" else sector
+            prefix = f"urn:fixture:{sector}:intake:{segment}:"
+            scope = sorted(set(re.findall(r"^      '(urn:[^']+)': "+sector+r"$", yaml_file.read_text(), re.M)))
+            scope = [identity for identity in scope if identity.startswith(prefix)]
+            assert scope
+            consumer_acl += (f"        {sector}-catalog:\n          enabled: true\n          allow-unavailable: true\n"
+                             "          permissions: ['discovery:read']\n          resources: "+json.dumps(scope)+"\n")
+        yaml_file.write_text(yaml_file.read_text().replace("      providers:", consumer_acl + "      providers:")
+                             .replace("  runtime:", "  discovery: {version: 1, enabled: true}\n  runtime:"))
         run(registry_cp, HERE / "RegistryCheck.java", registry_copy, "publish", *submitters)
         transfer = [java, "-Xmx3g", "-cp", os.pathsep.join(map(str, registry_cp)),
                     ROOT / "tools/storage/org/karabakom/tools/StoreTransfer.java"]
@@ -390,4 +447,10 @@ class NativeScenario {
         subprocess.run([*transfer, "verify", db, archive, digest], check=True)
         run(registry_cp, HERE / "RegistryCheck.java", registry_copy, "reopen", *submitters)
         run(registry_cp, HERE / "RegistrationCheck.java", "--sdk-published", registry_copy, *submitters)
+        if mode == "karabakom.example":
+            pins = directory / "runtime-pins"
+            shutil.copytree(registry_copy, pins, ignore=shutil.ignore_patterns("cold-original"))
+            run(registry_cp, HERE / "RuntimePinsCheck.java", pins)
         assert (registry_copy / "karabakom.lock.json").read_bytes() == accepted
+
+subprocess.run([sys.executable, HERE / "discovery/qualify.py"], cwd=ROOT, check=True)

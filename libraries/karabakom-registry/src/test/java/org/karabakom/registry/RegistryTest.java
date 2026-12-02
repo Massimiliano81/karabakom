@@ -64,6 +64,15 @@ class RegistryTest {
     }
 
 
+    @Test void reviewIntervalIncludesOnlyItsLowerBoundary() {
+        var start = Instant.parse("2026-01-01T00:00:00Z");
+        var end = start.plusSeconds(5);
+        assertFalse(MappingReviews.within(start.toString(),end.toString(),start.minusNanos(1)));
+        assertTrue(MappingReviews.within(start.toString(),end.toString(),start));
+        assertTrue(MappingReviews.within(start.toString(),end.toString(),end.minusNanos(1)));
+        assertFalse(MappingReviews.within(start.toString(),end.toString(),end));
+    }
+
     @Test void governedPublicationAndRecovery() throws Exception {
         run(false,false);
     }
@@ -446,9 +455,12 @@ class RegistryTest {
                 var privileged = service.submit(provider,"1",composition,"policy",declaration,corr).receipt().registrationId();
                 assertThrows(SecurityException.class, () -> registry.execute(caller,Operation.VALIDATE,privileged,null,corr));
                 var review = (BODY + quad(ASSET,TYPE,"<"+ROOT+"mapping/ReviewOutcome>")).getBytes(StandardCharsets.UTF_8);
-                var mapping = service.submit(provider,"1",composition,"mapping",review,corr).receipt().registrationId();
-                var prohibited = assertThrows(IllegalArgumentException.class, () -> registry.execute(caller,Operation.VALIDATE,mapping,null,corr));
+                var prohibited = assertThrows(IllegalArgumentException.class,
+                        () -> service.submit(provider,"1",composition,"mapping",review,corr));
                 assertEquals("PROHIBITED_ASSERTION",prohibited.getMessage());
+                // Rejected intake consumes no receipt. Fill the remaining inbox slot
+                // with a valid packet so the capacity assertion below still exercises the boundary.
+                assertTrue(service.submit(provider,"1",composition,"after-denial",BODY.getBytes(StandardCharsets.UTF_8),corr).created());
                 var extra = (BODY + quad(ASSET,"<http://www.w3.org/2000/01/rdf-schema#label>","\"other\"")).getBytes(StandardCharsets.UTF_8);
                 var outside = service.submit(provider,"1",composition,"unclassified",extra,corr).receipt().registrationId();
                 var decision = (RegistryJournal.Decision)registry.execute(caller,Operation.VALIDATE,outside,null,corr);
