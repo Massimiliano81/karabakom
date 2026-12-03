@@ -12,6 +12,7 @@ import java.security.cert.X509Certificate;
 import javax.net.ssl.*;
 import java.util.*;
 import java.util.concurrent.*;
+import org.karabakom.security.ResourceServer;
 import org.karabakom.security.ResourceServer.Operation;
 import org.slf4j.LoggerFactory;
 
@@ -60,12 +61,37 @@ public final class RegistrationHttp {
     @FunctionalInterface
     public interface Companion {
         /** Receives the installation TLS identity and verifier shared with the primary connector. */
-        Runnable start(SSLContext tls, org.karabakom.security.ResourceServer verifier) throws IOException;
+        Runnable start(SSLContext tls, ResourceServer verifier) throws IOException;
+    }
+
+    /** Executes discovery through the live route with shared rate, concurrency and size limits.
+     * Callers supply a verifier-bound principal and an opaque server-generated correlation ID.
+     * The returned JSON contains only the authorized REST representation. */
+    @FunctionalInterface
+    public interface DiscoverySearch {
+        /** Run one bounded request under the authenticated caller's exact jurisdiction. */
+        String search(ResourceServer.Principal principal, byte[] arguments, UUID correlation);
+    }
+
+    /** Starts a companion that requires the primary listener's discovery workload budget. */
+    @FunctionalInterface
+    public interface DiscoveryCompanion {
+        /** Bind the protocol adapter to the active TLS identity, verifier and admitted search. */
+        Runnable start(SSLContext tls, ResourceServer verifier, DiscoverySearch search)
+                throws IOException;
     }
 
     /** Start the combined service and stop the optional companion before releasing shared state. */
     public static void start(String[] args, RegistrationService.ManagementFactory factory,
             RegistrationService.RuntimeFactory runtimeFactory, Companion companion) throws IOException {
+        startDiscovery(args, factory, runtimeFactory, companion == null ? null
+                : (identity, verifier, search) -> companion.start(identity, verifier));
+    }
+
+    /** Start the installation with an optional discovery-aware companion. Both transports
+     * enter the same workload controls and application routes for consumer searches. */
+    public static void startDiscovery(String[] args, RegistrationService.ManagementFactory factory,
+            RegistrationService.RuntimeFactory runtimeFactory, DiscoveryCompanion companion) throws IOException {
         if ((companion != null || factory != null || runtimeFactory != null) && (args.length != 3 || !"https".equals(args[2])))
             throw new IllegalArgumentException("Registry management requires HTTPS");
         if (args.length != 3 || !Set.of("local-reference","trusted-loopback-proxy","https").contains(args[2]))
@@ -108,8 +134,9 @@ public final class RegistrationHttp {
             server.setExecutor(workers);
             routes = runtimeFactory == null ? null : service.attach(runtimeFactory);
             var activeRoutes = routes;
-            server.createContext("/", new RegistrationHttp(service, factory == null ? null : service.attach(factory),routes)::handle);
-            if (companion != null) stopCompanion = companion.start(identity, service.verifier());
+            var primary = new RegistrationHttp(service, factory == null ? null : service.attach(factory), routes);
+            server.createContext("/", primary::handle);
+            if (companion != null) stopCompanion = companion.start(identity, service.verifier(), primary::companionSearch);
             var secondary = stopCompanion;
             // A bound, never-started JDK listener can retain its socket after stop(0).
             // Acquire the primary port only after the companion has completed startup.
@@ -205,6 +232,31 @@ public final class RegistrationHttp {
         } catch (IOException | RuntimeException invalid) { throw new IllegalArgumentException("MALFORMED_REQUEST"); }
     }
 
+    private String companionSearch(ResourceServer.Principal caller, byte[] arguments,
+            UUID correlation) {
+        if (!allow(false, true, "POST")) throw new IllegalArgumentException("RATE_LIMITED");
+        try {
+            return JSON.toJson(boundedSearch(caller, new ByteArrayInputStream(arguments), correlation));
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        }
+    }
+
+    private Object boundedSearch(ResourceServer.Principal principal, InputStream input,
+            UUID correlation) throws IOException {
+        if (!(runtime instanceof RegistrationService.DiscoveryRoutes routes))
+            throw new IllegalStateException("DISCOVERY_DISABLED");
+        if (!discoveryAdmission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+        try {
+            int limit = routes.discoveryBytes();
+            byte[] body = input.readNBytes(limit + 1);
+            if (body.length > limit) throw new IllegalArgumentException("BODY_TOO_LARGE");
+            return routes.search(principal, body, correlation);
+        } finally {
+            discoveryAdmission.release();
+        }
+    }
+
     private void handle(HttpExchange exchange) throws IOException {
         UUID correlation = UUID.randomUUID();
         try (exchange) {
@@ -222,15 +274,8 @@ public final class RegistrationHttp {
                     method(exchange,method,"POST");
                     if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type")) || header(exchange,"Content-Encoding") != null)
                         throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
-                    if (!discoveryAdmission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
-                    try {
-                        var routes = (RegistrationService.DiscoveryRoutes)runtime;
-                        int limit = routes.discoveryBytes();
-                        var body = exchange.getRequestBody().readNBytes(limit+1);
-                        if (body.length > limit) throw new IllegalArgumentException("BODY_TOO_LARGE");
-                        var response = routes.search(principal,body,correlation);
-                        reply(exchange,200,response,correlation,"DISCOVERY_SEARCH",null);
-                    } finally { discoveryAdmission.release(); }
+                    var response = boundedSearch(principal, exchange.getRequestBody(), correlation);
+                    reply(exchange,200,response,correlation,"DISCOVERY_SEARCH",null);
                 } else if (operational) {
                     if (!runtimeAdmission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
                     try {

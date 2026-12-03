@@ -29,7 +29,7 @@ public final class McpApplication {
         }
         if (policy.enabled() && policy.port() == Integer.parseInt(args[1]))
             throw new IllegalArgumentException("MCP and REST require separate ports");
-        RegistrationHttp.start(args, SemanticRegistry::new, DiscoveryHttp.routes(installation),
-                policy.enabled() ? (tls, verifier) -> McpListener.start(policy, tls, verifier)::close : null);
+        RegistrationHttp.startDiscovery(args, SemanticRegistry::new, DiscoveryHttp.routes(installation),
+                policy.enabled() ? (tls, verifier, search) -> McpListener.start(policy, tls, verifier, search)::close : null);
     }
 }

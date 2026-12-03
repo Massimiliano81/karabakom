@@ -96,7 +96,12 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    SemanticReference:
+      type: string
+      maxLength: 512
+      pattern: '^(?:urn:|https?://)[A-Za-z0-9._:/#%-]+$'
     Search:
+      description: Inputs and outputs together admit up to 16 criteria. Installation byte, criterion and result budgets can be lower.
       type: object
       additionalProperties: false
       properties:
@@ -108,12 +113,10 @@ components:
           pattern: ^urn:[A-Za-z0-9:_-]+$
           maxLength: 512
         capabilityMappingRevision:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
           description: Exact mapping revision from realized capability to requested capability.
         capabilityMappingContext:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         inputs:
           type: array
           items:
@@ -213,54 +216,40 @@ components:
       additionalProperties: false
       properties:
         offeredClass:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
           description: Ontology class of this available input occurrence.
         meaning:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         identifierScheme:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         temporalBasis:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         datatype:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         unit:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         subjectKind:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         dataset:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         schema:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         element:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         grain:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         aggregationDuration:
           type: string
           maxLength: 52
           description: Positive fixed elapsed observation window. Exact seconds and up to nine fractional digits.
           examples: [PT30M, PT1H]
         interval:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         container:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
           description: Exact binding-owned observation container for an output member.
         collectionSlot:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         minimumValues:
           type: integer
           minimum: 0
@@ -268,7 +257,7 @@ components:
           default: 1
         minimumCollections: {type: integer, minimum: 1, maximum: 65535, default: 1}
         minimumObservations: {type: integer, minimum: 0, maximum: 65535, default: 0}
-        maximumValues: {type: integer, minimum: 0}
+        maximumValues: {type: integer, minimum: 0, maximum: 2147483647, description: Must cover the requested minimumValues.}
         relativeSelector:
           type: string
           maxLength: 512
@@ -278,17 +267,13 @@ components:
           default: designation
           description: Kind of the consumer-side endpoint selected by the authenticated review.
         mappingOwnerRevision:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         mappingRole:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         mappingRevision:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
         mappingContext:
-          type: string
-          maxLength: 512
+          $ref: '#/components/schemas/SemanticReference'
       anyOf:
       - required:
         - offeredClass
@@ -300,6 +285,7 @@ components:
         - schema
         - element
       allOf:
+      - not: {required: [offeredClass, collectionSlot]}
       - if: {required: [mappingSelector], properties: {mappingSelector: {const: ownedElement}}}
         then: {required: [mappingOwnerRevision]}
         else: {not: {required: [mappingOwnerRevision]}}
@@ -496,7 +482,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Finding'
-          maxItems: 80
+          description: The shared execution and serialized explanation budgets bound this evidence list.
         ontology:
           $ref: '#/components/schemas/ClassEvidence'
         outcome:
@@ -541,7 +527,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Condition'
-          maxItems: 80
+          description: The shared execution and serialized explanation budgets bound this evidence list.
       required:
       - outcome
       - conditions

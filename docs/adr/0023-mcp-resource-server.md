@@ -12,6 +12,6 @@ An independent authorization server issues access tokens. The installation admin
 
 ## Consequences
 
-The default installation opens only REST. Existing REST clients retain their original validation contract. Configuration changes to grants take effect on restart. The two transports share store and registry ownership. Protocol admission permits discovery of the empty MCP catalog. Subsequent tools must enforce operation-specific visibility using the shared service. A delegated-user profile would require a separately defined subject and client mapping.
+The default installation opens only REST. Existing REST clients retain their original validation contract. Configuration changes to grants take effect on restart. The two transports share store and registry ownership. Protocol admission permits discovery of the MCP tool catalog. Each tool must enforce operation-specific visibility using the shared service. The catalog was empty when this decision was adopted. [Step 23.4 search qualification](../analysis/mcp-semantic-discovery-acceptance.md) records its first operational tool. A delegated-user profile would require a separately defined subject and client mapping.
 
 See the [qualification record](../analysis/mcp-authentication-authorization-acceptance.md) and [operating guide](../semantic-discovery.md#combined-https-runtime).

@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.mcp;
 
+import io.modelcontextprotocol.common.McpTransportContext;
+import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapper;
+import io.modelcontextprotocol.modern.McpSchema.CacheScope;
 import io.modelcontextprotocol.modern.server.McpServer;
 import io.modelcontextprotocol.modern.server.transport.HttpServletMcpTransport;
-import jakarta.servlet.DispatcherType;
-import io.modelcontextprotocol.common.McpTransportContext;
-import io.modelcontextprotocol.modern.McpSchema.CacheScope;
-import io.modelcontextprotocol.modern.server.McpRequestContext;
-import io.modelcontextprotocol.modern.server.feature.*;
 import io.modelcontextprotocol.server.transport.DefaultServerTransportSecurityValidator;
-import org.karabakom.security.ResourceServer;
-import java.util.Map;
+import jakarta.servlet.DispatcherType;
 import java.io.IOException;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import javax.net.ssl.SSLContext;
 import org.eclipse.jetty.ee11.servlet.FilterHolder;
@@ -22,35 +20,42 @@ import org.eclipse.jetty.ee11.servlet.ServletHolder;
 import org.eclipse.jetty.server.*;
 import org.eclipse.jetty.util.ssl.SslContextFactory;
 import org.eclipse.jetty.util.thread.QueuedThreadPool;
+import org.karabakom.registration.RegistrationHttp.DiscoverySearch;
+import org.karabakom.security.ResourceServer;
 import org.karabakom.setup.McpPolicy;
+import tools.jackson.core.StreamReadConstraints;
+import tools.jackson.core.StreamReadFeature;
+import tools.jackson.core.json.JsonFactory;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Hosts a stateless SDK endpoint under the shared installation verifier. The outer
  * filter authenticates each dispatch before the SDK extracts a consumer context.
- * The catalog contains no semantic tools and holds no application state. */
+ * The sole tool searches through the shared, bounded discovery route. */
 final class McpListener implements AutoCloseable {
     private final Server server;
 
     private McpListener(Server server) { this.server = server; }
 
-    static McpListener start(McpPolicy policy, SSLContext tls, ResourceServer verifier) throws IOException {
+    static McpListener start(McpPolicy policy, SSLContext tls, ResourceServer verifier, DiscoverySearch search) throws IOException {
         if (!policy.enabled()) throw new IllegalArgumentException("MCP disabled");
         var admission = new McpAdmission(policy, verifier);
         verifier.requireVerificationKeys();
         var server = httpsServer(policy, tls);
         try {
-            var sdk = McpServer.builder()
+            var json = JsonFactory.builder().streamReadConstraints(StreamReadConstraints.builder()
+                    .maxNestingDepth(64).build()).build();
+            var mapper = new JacksonMcpJsonMapper(JsonMapper.builder(json)
+                    .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                    .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build());
+            var sdk = McpServer.builder().jsonMapper(mapper)
                     .serverInfo(io.modelcontextprotocol.modern.McpSchema.Implementation.builder("karabakom", "0.1.0-SNAPSHOT").build())
                     .discoverCache(0, CacheScope.PRIVATE)
-                    .feature(ToolsFeature.ofSync(new McpSyncToolRepository() {
-                        public ToolsPage list(McpRequestContext ctx, String cursor) {
-                            return new ToolsPage(List.of(), null, 0L, CacheScope.PRIVATE);
-                        }
-                        public McpSyncTool find(McpRequestContext ctx, String name) { return null; }
-                    }))
+                    .feature(SemanticSearch.feature(search, mapper))
                     .supportedVersions(List.of("2026-07-28")).build();
-            var servlet = HttpServletMcpTransport.builder(sdk).endpoint(policy.endpoint())
+            var servlet = HttpServletMcpTransport.builder(sdk).jsonMapper(mapper).endpoint(policy.endpoint())
                     .contextExtractor(req -> McpTransportContext.create(Map.of(McpAdmission.CONSUMER,
-                            req.getAttribute(McpAdmission.CONSUMER))))
+                            req.getAttribute(McpAdmission.CONSUMER), McpAdmission.CORRELATION, req.getAttribute(McpAdmission.CORRELATION))))
                     .httpHeaderValidator(DefaultServerTransportSecurityValidator.builder()
                             .allowedHost(policy.resourceUri().getRawAuthority())
                             .allowedOrigin("https://" + policy.resourceUri().getRawAuthority()).build())

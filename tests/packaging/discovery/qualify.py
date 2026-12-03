@@ -193,7 +193,7 @@ def role_environment():
     return {key: value for key, value in os.environ.items() if key.upper() in keep}
 
 
-def run(work, gold_set=False, native_review=False, sector=None, duration=False, new_edition=False, authority=False):
+def run(work, gold_set=False, native_review=False, sector=None, duration=False, new_edition=False, authority=False, parity=None):
     providers = ["first", "original", "closing", "balance", "customer"] if gold_set else PROVIDERS
     if duration or authority:
         providers = ["A","B","C","D"]
@@ -394,9 +394,16 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         clients["localRead"]=" ".join(review_permissions)
         clients.update(independent=" ".join(review_permissions), outside=" ".join(review_permissions))
         clients["first"] += " " + " ".join(review_permissions)
-    values = subprocess.check_output([JAVA,"-cp",cp,HERE/"ProofCredentials.java",installation/"keys.json",
+    values = subprocess.check_output([JAVA,*([f"-Dqualification.mcpResource={parity.resource}"] if parity else []),
+                                      "-cp",cp,HERE/"ProofCredentials.java",installation/"keys.json",
                                       *(v for pair in clients.items() for v in pair)],text=True).splitlines()
-    tokens = dict(zip(clients,values,strict=True))
+    credentials = iter(values)
+    tokens = {}
+    for actor, scope in clients.items():
+        tokens[actor] = next(credentials)
+        if parity and scope == "discovery:read":
+            parity.tokens[actor] = next(credentials)
+    assert next(credentials, None) is None
     config = (ROOT/("config/"+(sector if sector and sector!="cross-domain" else "karabakom.example")+".yaml" if native_review or duration or authority else "config/banking.yaml")).read_text()+"\n  persistence: {version: 1, type: tdb2, directory: db}\n"
     if duration:
         config=config.replace('native: {vocabulary-version: "0.1','native: {vocabulary-version: "0.2')
@@ -480,6 +487,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                          **{"consumer-category":"urn:demo:first:category"})
         config += "        "+actor+": "+json.dumps(grant)+"\n"
     config += "  registration:\n    version: 1\n    assignments:\n"+"".join("      '"+k+"': "+v+"\n" for k,v in sorted(assignments.items()))
+    if parity:
+        config += parity.configuration()
     (installation/"karabakom.yaml").write_text(config)
     composition = subprocess.check_output([JAVA,"-cp",cp,HERE/"QualificationStore.java",installation],text=True).strip()
     request = work/"request.json"
@@ -500,7 +509,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.load_verify_locations(cafile=str(discovery_ca))
     def start_server(directory, classpath=None):
-        child=subprocess.Popen([JAVA,"-Xmx3g","-cp",classpath or cp,HERE/"MappingRaceServer.java",directory,str(port),"https"],
+        launcher = parity.launcher(duration) if parity else ["-cp", classpath or cp, HERE/"MappingRaceServer.java"]
+        child=subprocess.Popen([JAVA,"-Xmx3g",*launcher,directory,str(port),"https"],
                 stdin=subprocess.PIPE,env={**role_environment(),"KARABAKOM_TLS_KEYSTORE":str(keystore),
                                           "KARABAKOM_TLS_PASSWORD_FILE":str(password)})
         for attempt in range(600):
@@ -531,7 +541,10 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 time.sleep(3)
                 continue
             assert status==expected, (status,data[:300])
-            return json.loads(data),time.perf_counter_ns()-start
+            result = json.loads(data)
+            if parity and status == 200:
+                parity.compare(context, actor, json.loads(payload), result)
+            return result,time.perf_counter_ns()-start
         raise AssertionError("Discovery budget did not reopen")
     def observe(phase,state=None):
         response,elapsed=mapped_search()
@@ -686,7 +699,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                             observationGrain=SEM+"aggregatePerStream",temporalBasis=SEM+basis)
                 if grouped:
                     assert conditions[0]["data"]["schema"]=="urn:demo:B:schema1" and conditions[0]["member"]["container"]=="urn:demo:B:rows"
-                    if sector is None:
+                    if sector is None and not parity:
                         concealed,_=mapped_search(json.dumps(query).encode(),"limited")
                         assert not concealed["compatible"] and "PT1H" not in json.dumps(concealed)
                         legacy=copy.deepcopy(query)
@@ -743,6 +756,10 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             submit_window("B",successor.replace(b'#dayTimeDuration>',b'#string>'),"untyped-window",422)
             receipt=submit_window("B",successor,"successor-window",202)["registrationId"]
             govern(port,context,tokens["reviewer"],receipt)
+            if parity:
+                check_window("PT60M", "C")
+                check_window("PT30M", "B", grouped=True)
+                return
             attempted=successor.replace(b'"PT1H"',b'"PT2H"')
             assert submit_window("B",attempted,"immutable-window",409)["code"]=="IMMUTABLE_REVISION_CONFLICT"
             invalid_query={"composition":composition,"outputs":[{"meaning":SEM+measure,"aggregationDuration":"P1M"}]}
@@ -1073,6 +1090,9 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 assert witness["supportingEvidence"]==["urn:demo:A:mandate"]
                 assert witness["validFrom"]=="2026-01-01T00:00:00Z" and witness["validUntil"]=="2100-01-01T00:00:00Z"
                 assert witness["subject"]==("urn:demo:A:offering" if sector in ("manufacturing","cross-domain") else "urn:demo:A:offering1")
+                if parity:
+                    print("PARITY_AUTHORITY_ATTESTED", witness["declaration"], witness["publication"], flush=True)
+                    return
                 limited=check(query,set(),"limited")
                 assert witness["issuer"] not in json.dumps(limited) and witness["attestation"] not in json.dumps(limited)
                 for changed in ({"requiredAuthorityActor":SEM+"other"},{"requiredAuthorityRole":SEM+"other"},

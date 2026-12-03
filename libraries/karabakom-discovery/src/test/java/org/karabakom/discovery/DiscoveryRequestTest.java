@@ -16,6 +16,15 @@ class DiscoveryRequestTest {
         assertEquals(32,parse(base+",\"maxResults\":32}").maxResults());
         assertThrows(IllegalArgumentException.class,() -> parse(base+",\"maxResults\":33}"));
     }
+    @Test void combinedFieldBudgetIncludesBothDirections() {
+        String field = "{\"meaning\":\"urn:fixture:value\"}";
+        String eight = String.join(",", java.util.Collections.nCopies(8, field));
+        String request = base + ",\"inputs\":[" + eight + "],\"outputs\":[" + eight;
+        assertEquals(8, parse(request + "]}").outputs().size());
+        var invalid = assertThrows(IllegalArgumentException.class, () -> parse(request + "," + field + "]}"));
+        assertEquals("DISCOVERY_LIMIT", invalid.getMessage());
+    }
+
     @Test void rejectsAmbiguousAndExecutableRequests() {
         for (String suffix : new String[]{",\"capability\":\"urn:test:again\"}",",\"sparql\":\"ASK {}\"}","} {}",
                 ",\"maxResults\":\"1\"}",",\"maxResults\":1.5}"})

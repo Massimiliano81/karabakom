@@ -20,7 +20,10 @@ import org.karabakom.setup.*;
  * successive snapshot memberships using the accepted inspection fixtures. A separate
  * consumer identity searches using the same semantic request and startup policy at
  * both heads. Each independent provider principal registers its own live pins in the real registry.
- * Publication uses the trusted snapshot writer. TLS and governed admission have separate rehearsals. */
+ * Publication uses the trusted snapshot writer. With a setup YAML supplied as the
+ * second argument, the fixture prepares a four-provider store, exact owner assignments
+ * and reference-only schema membership for the independent packaged protocol client.
+ * The prepared store has no live runtime leases. */
 class DiscoveryCatalogCheck {
     private static final String NS = "urn:fixture:factory:";
     private static final UUID CORRELATION = UUID.randomUUID();
@@ -120,6 +123,14 @@ class DiscoveryCatalogCheck {
             for (String client : List.of("catalog","limited","withoutSchema","withoutBinding"))
                 yaml += "        "+client+": {enabled: true, permissions: ['discovery:read'], allow-unavailable: true, resources: "
                         +new Gson().toJson(client.equals("catalog") ? grants : client.equals("limited") ? limited : client.equals("withoutBinding") ? withoutBinding : withoutSchema)+"}\n";
+            // The HTTPS parity client reuses this published catalog on each requested composition.
+            boolean prepare = args.length == 2;
+            if (prepare) {
+                yaml = Files.readString(Path.of(args[1])) + yaml.substring(yaml.indexOf("  persistence:"));
+                yaml += "  registration:\n    version: 1\n    assignments:\n";
+                for (var entry : owners.entrySet())
+                    yaml += "      '" + entry.getKey() + "': " + entry.getValue() + "\n";
+            }
             var config = directory.resolve("karabakom.yaml");
             Files.writeString(config,yaml);
             var installation = new Installation(directory);
@@ -143,6 +154,10 @@ class DiscoveryCatalogCheck {
                     initial=store.commit(store.current().id(),Map.of(graph,first,schemaGraph,oldSchema),
                             Set.of(graph,schemaGraph),Set.of()).snapshot();
                 } finally { oldSchema.close(); }
+                if (prepare) {
+                    store.commit(initial.id(), Map.of(graph + "4", fourth), Set.of(graph, graph + "4"), Set.of(schemaGraph));
+                    return;
+                }
                 String composition = initial.metadata().composition();
                 var request = new DiscoveryService.Request(composition,NS+"temperature",16,List.of(),List.of(),Set.of(),true,null);
                 var three = discovery.search(catalog,request,CORRELATION);

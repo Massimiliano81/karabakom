@@ -1,6 +1,6 @@
 # Semantic Discovery
 
-The optional discovery launcher shares the existing HTTPS listener, startup verifier, runtime registry and TDB2 owner. It evaluates exact published contracts for authorized consumers and reports compatibility, governance, binding and availability separately. Step 22 acceptance is outstanding.
+The optional discovery launcher shares the existing HTTPS listener, startup verifier, runtime registry and TDB2 owner. It evaluates exact published contracts for authorized consumers and reports compatibility, governance, binding and availability separately. The combined launcher also exposes this operation to authorized MCP clients.
 
 ## Consumer access
 
@@ -114,7 +114,7 @@ def banking_request(composition):
     }
 ```
 
-Submit the body over authenticated HTTPS. Read the established tuple's contract assessment, technical correspondences, provider access declaration and runtime observation. The demonstration client accepts a single GET query parameter with declared UTF-8 percent encoding and one JSON result selector. Its trust store authenticates the synthetic invocation realm. It sends its independently issued invocation credential directly to the permitted destination. A provider without a supported adapter requires a separate integration decision. The executable evidence uses a deterministic consumer. LLM, MCP and A2A execution remain unqualified.
+Submit the body over authenticated HTTPS. Read the established tuple's contract assessment, technical correspondences, provider access declaration and runtime observation. The demonstration client accepts a single GET query parameter with declared UTF-8 percent encoding and one JSON result selector. Its trust store authenticates the synthetic invocation realm. It sends its independently issued invocation credential directly to the permitted destination. A provider without a supported adapter requires a separate integration decision. The executable evidence uses a deterministic consumer. The packaged invocation demonstration covers its REST provider adapter. Native MCP search can discover published REST, MCP and A2A bindings.
 
 To exercise the reviewed banking output, the harness derives the following request from the direct banking example. Its serialized bytes are held constant throughout the approval and revocation sequence.
 
@@ -217,3 +217,11 @@ curl --user catalog-reader https://identity.example.org/token \
 ```
 
 Send the resulting access token in the HTTPS Authorization Bearer header on each protocol POST. See [ADR 0023](adr/0023-mcp-resource-server.md) and the [qualified profile, limits and HTTP outcomes](analysis/mcp-authentication-authorization-acceptance.md).
+
+## Search through MCP
+
+After authenticated `server/discover`, call `tools/list` for the installed schemas. The single tool is `semantic_search`. Send the same JSON object used by REST search as `params.arguments` in a `tools/call` request with `params.name` set to `semantic_search`. Use the protocol version and client metadata required by MCP 2026-07-28. Get a distinct token for each resource when comparing transports. The verified consumer, its local grant and the optional catalog permission govern the result.
+
+Both schemas come from the versioned discovery contract. Provide the installation's `composition` and a capability or a nonempty output requirement. Use semantic identifiers and pinned references from the installation. `preferredProtocol` orders authorized candidates within each outcome, independently of the transport used to search. Read `result.structuredContent` for the complete authorized projection. Its companion text block contains the same JSON. An empty set of candidates is a successful search. Provider descriptions and endpoint literals are data supplied by the catalog. Search performs no provider invocation. [Discovery contract](discovery-v1.yaml)
+
+Use UTF-8 JSON. MCP limits the entire request envelope and the shared service separately limits the encoded arguments. Both adapters share the discovery admission counter, concurrency slots and deadline. At protocol admission, handle HTTP 401, 403, 413, 429 and 503 before inspecting the tool result. On a valid protocol response, check the JSON-RPC error and `result.isError` before using structured content. For example, `RATE_LIMITED` from the shared discovery budget warrants a later retry. The private, zero-lifetime catalog and no-store HTTP responses support independent authorization on every call. [Parity evidence and error mapping](analysis/mcp-semantic-discovery-acceptance.md)

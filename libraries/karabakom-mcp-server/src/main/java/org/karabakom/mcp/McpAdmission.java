@@ -18,6 +18,7 @@ import tools.jackson.databind.ObjectMapper;
  * are JVM-local. Only administratively provisioned consumers can allocate a
  * counter. Failures before SDK dispatch produce redacted HTTP responses. */
 final class McpAdmission implements Filter {
+    static final String CORRELATION = "org.karabakom.mcp.correlation";
     static final String CONSUMER = "org.karabakom.mcp.consumer";
     private final McpPolicy policy;
     private final ResourceServer verifier;
@@ -90,13 +91,28 @@ final class McpAdmission implements Filter {
             if (!"POST".equals(req.getMethod())) { method(res, "POST"); return; }
             if (req.getContentLengthLong() > policy.requestBytes()) { res.setStatus(413); return; }
             if (!acceptsJson(req)) { res.setStatus(406); return; }
+            if (req.getHeader("Content-Encoding") != null) { res.setStatus(415); return; }
+            String encoding = req.getCharacterEncoding();
+            if (encoding != null && !"UTF-8".equalsIgnoreCase(encoding)) { res.setStatus(415); return; }
+            byte[] body = req.getInputStream().readNBytes(policy.requestBytes() + 1);
+            if (body.length > policy.requestBytes()) { res.setStatus(413); return; }
+            try {
+                StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(body));
+            } catch (java.nio.charset.CharacterCodingException malformed) {
+                res.setStatus(400);
+                return;
+            }
+            req.setAttribute(CORRELATION, correlation);
             req.setAttribute(CONSUMER, principal);
             try {
-                var bounded = new JsonResponse(res);
-                chain.doFilter(req, bounded);
+                // Only tool calls can carry both textual and structured discovery results.
+                int budget = "tools/call".equals(req.getHeader("Mcp-Method")) ? 256 * 1024 : 65536;
+                var bounded = new JsonResponse(res, budget);
+                chain.doFilter(new Utf8Request(req, body), bounded);
                 bounded.finish();
             } finally {
                 req.removeAttribute(CONSUMER);
+                req.removeAttribute(CORRELATION);
             }
         } catch (RuntimeException | ServletException failure) {
             if (!res.isCommitted()) {
@@ -185,26 +201,53 @@ final class McpAdmission implements Filter {
         res.setStatus(405);
     }
 
-    /** The synchronous empty catalog produces JSON through the SDK writer. Buffer a
+    /** Replay the validated, bounded entity to the synchronous SDK transport. */
+    private static final class Utf8Request extends HttpServletRequestWrapper {
+        private final ByteArrayInputStream body;
+
+        Utf8Request(HttpServletRequest request, byte[] bytes) {
+            super(request);
+            body = new ByteArrayInputStream(bytes);
+        }
+
+        @Override public String getCharacterEncoding() { return StandardCharsets.UTF_8.name(); }
+        @Override public ServletInputStream getInputStream() {
+            return new ServletInputStream() {
+                @Override public int read() { return body.read(); }
+                @Override public int read(byte[] out, int off, int len) { return body.read(out, off, len); }
+                @Override public boolean isFinished() { return body.available() == 0; }
+                @Override public boolean isReady() { return true; }
+                @Override public void setReadListener(ReadListener listener) {
+                    throw new IllegalStateException("Synchronous transport");
+                }
+            };
+        }
+    }
+
+    /** The SDK serializes structured results and their textual compatibility copies. Buffer a
      * bounded response so serialization failure cannot commit a partial success. */
     private static final class JsonResponse extends HttpServletResponseWrapper {
+        private final int maxBytes;
         private final StringBuilder body = new StringBuilder();
         private final PrintWriter writer = new PrintWriter(new Writer() {
             @Override public void write(char[] chars, int off, int len) {
-                if (len > 65536 - body.length()) throw new IllegalStateException();
+                if (len > maxBytes - body.length()) throw new IllegalStateException();
                 body.append(chars, off, len);
             }
             @Override public void flush() {}
             @Override public void close() {}
         });
 
-        JsonResponse(HttpServletResponse response) { super(response); }
+        JsonResponse(HttpServletResponse response, int maxBytes) {
+            super(response);
+            this.maxBytes = maxBytes;
+        }
         @Override public PrintWriter getWriter() { return writer; }
         @Override public void sendError(int status, String message) { setStatus(status); }
         @Override public void sendError(int status) { setStatus(status); }
         void finish() throws IOException {
             byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
-            if (bytes.length > 65536) { setStatus(503); return; }
+            if (bytes.length > maxBytes) { setStatus(503); return; }
             setContentLength(bytes.length);
             super.getOutputStream().write(bytes);
         }

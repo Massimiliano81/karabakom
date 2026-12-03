@@ -109,13 +109,16 @@ class McpFoundationTest {
         }
     }
 
+    private static final org.karabakom.registration.RegistrationHttp.DiscoverySearch UNREACHABLE =
+            (caller, body, correlation) -> { throw new AssertionError("Anonymous search executed"); };
+
     @Test void gateAndCleanup() throws Exception {
         var config = policy(freePort());
-        assertThrows(NullPointerException.class, () -> McpListener.start(config, null, verifier));
+        assertThrows(NullPointerException.class, () -> McpListener.start(config, null, verifier, UNREACHABLE));
         for (int attempt = 0; attempt < 2; attempt++) {
-            try (var stalled = new Socket(); var listener = McpListener.start(config, identity, verifier)) {
+            try (var stalled = new Socket(); var listener = McpListener.start(config, identity, verifier, UNREACHABLE)) {
                 stalled.connect(new InetSocketAddress(config.bind(), config.port()));
-                assertThrows(IOException.class, () -> McpListener.start(config, identity, verifier));
+                assertThrows(IOException.class, () -> McpListener.start(config, identity, verifier, UNREACHABLE));
                 var request = HttpRequest.newBuilder(uri(config)).GET().build();
                 assertEquals(401, client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode());
                 assertEquals(401, send(config, VERSION, "server/discover", "{}").statusCode());
@@ -195,6 +198,98 @@ class McpFoundationTest {
             assertEquals(401, send(config, VERSION, "tools/list", "{}").statusCode());
         } finally {
             release.countDown();
+            server.setStopTimeout(0);
+            server.stop();
+            server.destroy();
+        }
+    }
+
+    @Test void toolDispatchPreservesIdentityAndStrictJson() throws Exception {
+        var config = policy(freePort());
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var correlation = new java.util.concurrent.atomic.AtomicReference<UUID>();
+        try (var listener = McpListener.start(config, identity, verifier, (caller, bytes, id) -> {
+            assertEquals("machine", caller.client());
+            assertNotNull(id);
+            correlation.set(id);
+            calls.incrementAndGet();
+            throw new IllegalStateException("private-fixture-detail");
+        })) {
+            String args = "{\"composition\":\"" + "a".repeat(64) + "\",\"capability\":\"urn:fixture:search\"}";
+            String prefix = """
+                    {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"semantic_search","_meta":{
+                    "io.modelcontextprotocol/protocolVersion":"2026-07-28",
+                    "io.modelcontextprotocol/clientInfo":{"name":"test","version":"1"},
+                    "io.modelcontextprotocol/clientCapabilities":{}},"arguments":
+                    """;
+            String token = credential(config, "machine");
+            var builder = HttpRequest.newBuilder(uri(config)).header("Authorization", "Bearer " + token)
+                    .header("Content-Type","application/json").header("Mcp-Method","tools/call")
+                    .header("Mcp-Name","semantic_search").header("MCP-Protocol-Version",VERSION);
+            for (String invalid : java.util.List.of("{}", args.replace("\"urn:fixture:search\"", "null"),
+                    args.replace("\"capability\":", "\"consumer\":\"reader\",\"capability\":"),
+                    args.replace("\"capability\":", "\"outputs\":[{\"meaning\":123}],\"capability\":"))) {
+                var response = client.send(builder.POST(HttpRequest.BodyPublishers.ofString(prefix + invalid + "}}")).build(),
+                        HttpResponse.BodyHandlers.ofString());
+                assertEquals(200, response.statusCode(), response.body());
+                assertTrue(response.body().contains("SCHEMA_MISMATCH"), response.body());
+            }
+            byte[] invalidUtf8 = (prefix + args + "}}").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            invalidUtf8[prefix.indexOf("test")] = (byte) 0xff;
+            var badEncoding = client.send(builder.POST(HttpRequest.BodyPublishers.ofByteArray(invalidUtf8)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(400, badEncoding.statusCode());
+            var alternate = client.send(builder.copy().setHeader("Content-Type", "application/json;charset=UTF-16")
+                    .POST(HttpRequest.BodyPublishers.ofString(prefix + args + "}}", java.nio.charset.StandardCharsets.UTF_16))
+                    .build(), HttpResponse.BodyHandlers.ofString());
+            assertEquals(415, alternate.statusCode());
+            String duplicate = args.replace("\"capability\":", "\"capability\":\"urn:other\",\"capability\":");
+            var malformed = client.send(builder.POST(HttpRequest.BodyPublishers.ofString(prefix + duplicate + "}}")).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(400, malformed.statusCode(), malformed.body());
+            assertEquals(0, calls.get());
+            var failed = client.send(builder.POST(HttpRequest.BodyPublishers.ofString(prefix + args + "}}")).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, failed.statusCode(), failed.body());
+            assertTrue(failed.body().contains("DISCOVERY_UNAVAILABLE"), failed.body());
+            assertFalse(failed.body().contains("private-fixture-detail"));
+            assertNotNull(correlation.get());
+            assertEquals(1, calls.get());
+        }
+    }
+
+    @Test void responseBudgetCountsSerializedUtf8BeforeCommit() throws Exception {
+        var config = policy(freePort());
+        var server = McpListener.httpsServer(config, identity);
+        var context = new ServletContextHandler();
+        context.setContextPath("/");
+        context.addFilter(new org.eclipse.jetty.ee11.servlet.FilterHolder(new McpAdmission(config, verifier)),
+                "/*", java.util.EnumSet.allOf(jakarta.servlet.DispatcherType.class));
+        // Exercise the post-serialization boundary independently of semantic test data.
+        context.addServlet(new ServletHolder(new jakarta.servlet.http.HttpServlet() {
+            @Override protected void doPost(jakarta.servlet.http.HttpServletRequest req,
+                    jakarta.servlet.http.HttpServletResponse res) throws IOException {
+                res.getWriter().write("\u00e9".repeat(Integer.parseInt(req.getHeader("Test-Count"))));
+            }
+        }), config.endpoint());
+        server.setHandler(context);
+        try {
+            server.start();
+            var builder = HttpRequest.newBuilder(uri(config))
+                    .header("Authorization", "Bearer " + credential(config, "machine"))
+                    .POST(HttpRequest.BodyPublishers.noBody());
+            for (String method : java.util.List.of("tools/list", "tools/call")) {
+                int limit = method.equals("tools/call") ? 262144 : 65536;
+                builder.setHeader("Mcp-Method", method);
+                for (int extra = 0; extra <= 1; extra++) {
+                    var request = builder.setHeader("Test-Count", Integer.toString(limit / 2 + extra)).build();
+                    var response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
+                    assertEquals(extra == 0 ? 200 : 503, response.statusCode());
+                    assertEquals(extra == 0 ? limit : 0, response.body().length);
+                }
+            }
+        } finally {
+            server.setStopTimeout(0);
             server.stop();
             server.destroy();
         }
