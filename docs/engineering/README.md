@@ -20,3 +20,7 @@ Start with the task and its affected contracts. Read the relevant standard, then
 Contributors must identify the applicable requirements, verify the result and disclose gaps. Reviewers must check scope, evidence and consistency with accepted decisions. When a contract, procedure or decision changes, update its owning document and review incoming guidance in the same change. Link to the owner wherever another document needs the rule.
 
 If instructions disagree, identify the owners above and compare the affected claim with the local implementation. Correct stale operational guidance. If behavior diverges from a supported contract, report the discrepancy and seek a maintainer decision before relying on it. A proposed exception must identify its scope, rationale, risk, compensating evidence and review or expiry condition. Record maintainer approval before applying it. Preserve the decision history when a rule is superseded. [Adoption decision](../adr/0021-agentic-engineering-governance.md)
+
+## Governance validation
+
+The [evaluation scenarios](governance-validation.md) exercise the routing and evidence rules. The [AEG.6 validation record](../analysis/agentic-governance-validation.md) identifies the baseline, observed agent decisions and limits of the evaluation.

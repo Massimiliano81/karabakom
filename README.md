@@ -291,7 +291,7 @@ This permanent engineering workstream runs independently of the functional miles
 - [x] AEG.3 — Agent Skills
 - [x] AEG.4 — AGENTS.md and Skill Routing
 - [x] AEG.5 — Contributor Guidance and Agent Interoperability
-- [ ] AEG.6 — Governance Validation
+- [x] AEG.6 — [Governance Validation](docs/analysis/agentic-governance-validation.md)
 - [ ] AEG.7 — Operational Evaluation
 - [ ] AEG.8 — Automated Quality Gates
 
