@@ -165,7 +165,7 @@ public final class ResourceServer {
     }
 
     /** Fixed redacted adapter events. No request text enters the audit code. */
-    public enum AdmissionEvent { MISSING_TOKEN, MALFORMED_AUTHORIZATION, SCOPE_DENIED, RATE_LIMITED }
+    public enum AdmissionEvent { MISSING_TOKEN, MALFORMED_AUTHORIZATION, SCOPE_DENIED, LOCAL_GRANT_DENIED, RATE_LIMITED }
 
     /** Emit a request admission event correlated with verifier and discovery decisions. */
     public void admissionEvent(UUID correlation, AdmissionEvent event, Principal caller) {
@@ -317,12 +317,35 @@ public final class ResourceServer {
 
     /** Return the authenticated consumer's startup grant, including locally attested usage attributes. */
     public ProviderPolicy.ConsumerGrant discoveryGrant(Principal caller, boolean includeUnavailable, UUID correlation) {
+        return consumerGrant(caller, "discovery:read", includeUnavailable, correlation);
+    }
+
+    /** Test one verified operation for private catalog selection without accessing resources. */
+    public boolean permitsConsumer(Principal caller, String permission) {
+        return caller != null && caller.scopes.contains(permission) && hasLocalConsumerPermission(caller, permission);
+    }
+
+    /**
+     * Determines whether the verified identity has an enabled local operation grant.
+     * The MCP transport uses this local decision to distinguish a missing token scope
+     * from a local denial when constructing a challenge. Execution also requires
+     * the corresponding signed scope through permitsConsumer or consumerGrant.
+     */
+    public boolean hasLocalConsumerPermission(Principal caller, String permission) {
+        if (!ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission) || !authenticatedContext(caller)) return false;
+        var grant = policy.consumers().get(caller.client);
+        return grant != null && grant.enabled() && grant.permissions().contains(permission);
+    }
+
+    /** Require the same signed and locally assigned permission at application dispatch. */
+    public ProviderPolicy.ConsumerGrant consumerGrant(Principal caller, String permission, boolean includeUnavailable, UUID correlation) {
+        if (!ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission)) throw new IllegalArgumentException("Invalid consumer operation");
         boolean valid = authenticatedContext(caller);
         var grant = valid ? policy.consumers().get(caller.client) : null;
         if (valid && grant == null) audit(correlation, "UNKNOWN_CONSUMER", caller, null, null);
-        boolean allowed = grant != null && grant.enabled() && caller.scopes.contains("discovery:read")
-                && grant.permissions().contains("discovery:read") && (!includeUnavailable || grant.allowUnavailable());
-        audit(correlation, allowed ? "DISCOVERY_AUTHORIZED" : "DISCOVERY_DENIED", valid ? caller : null, null, null);
+        boolean allowed = permitsConsumer(caller, permission) && (!includeUnavailable || grant.allowUnavailable());
+        audit(correlation, permission.substring(0, permission.indexOf(':')).toUpperCase(java.util.Locale.ROOT)
+                + (allowed ? "_AUTHORIZED" : "_DENIED"), valid ? caller : null, null, null);
         if (!allowed) throw new SecurityException("RESOURCE_DENIED");
         return grant;
     }

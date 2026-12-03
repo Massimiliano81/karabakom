@@ -1,0 +1,241 @@
+{
+  "components": {
+    "schemas": {
+      "ConceptInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "LABEL",
+              "EXACT",
+              "SUPERCLASSES",
+              "SUBCLASSES",
+              "EQUIVALENT_CLASSES"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u1680\\u2000-\\u2006\\u2008-\\u200A\\u2028\\u2029\\u205F\\u3000]"
+          },
+          "module": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "OWL_CLASS",
+              "RDFS_CLASS",
+              "RDF_PROPERTY",
+              "OBJECT_PROPERTY",
+              "DATATYPE_PROPERTY",
+              "ANNOTATION_PROPERTY",
+              "NAMED_INDIVIDUAL",
+              "CLASS_MEMBER",
+              "ONTOLOGY",
+              "SKOS_CONCEPT",
+              "CONCEPT_SCHEME",
+              "DATATYPE",
+              "OTHER"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "pattern": "^(?:[A-Za-z]{2,8}(?:-[A-Za-z]{3}){0,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|[0-9]{3}))?(?:-(?:[0-9][A-Za-z0-9]{3}|[A-Za-z0-9]{5,8}))*(?:-[A-WY-Za-wy-z](?:-[A-Za-z0-9]{2,8})+)*(?:-[xX](?:-[A-Za-z0-9]{1,8})+)?|[xX](?:-[A-Za-z0-9]{1,8})+|[iI]-(?:[aA][mM][iI]|[bB][nN][nN]|[dD][eE][fF][aA][uU][lL][tT]|[eE][nN][oO][cC][hH][iI][aA][nN]|[hH][aA][kK]|[kK][lL][iI][nN][gG][oO][nN]|[lL][uU][xX]|[mM][iI][nN][gG][oO]|[nN][aA][vV][aA][jJ][oO]|[pP][wW][nN]|[tT][aA][oO]|[tT][aA][yY]|[tT][sS][uU])|[eE][nN]-[gG][bB]-[oO][eE][dD]|[sS][gG][nN]-(?:[bB][eE]-(?:[fF][rR]|[nN][lL])|[cC][hH]-[dD][eE]))(?![\\s\\S])"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4096
+          }
+        },
+        "required": [
+          "mode",
+          "value"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "const": "EXACT"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "offset": {
+                  "const": 0
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "not": {
+                    "const": "LABEL"
+                  }
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "type": false,
+                "language": false,
+                "value": {
+                  "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ConceptOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "composition": {
+            "type": "string"
+          },
+          "concepts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "iri": {
+                  "type": "string"
+                },
+                "types": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "annotations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "role": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      },
+                      "language": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "role",
+                      "value",
+                      "language"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "iri",
+                "types",
+                "annotations"
+              ]
+            }
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "composition",
+          "concepts",
+          "related",
+          "hasMore"
+        ]
+      },
+      "DetailInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "OFFERING",
+              "CONTRACT",
+              "BINDING"
+            ]
+          },
+          "iri": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "kind",
+          "iri"
+        ]
+      },
+      "DetailOutput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "composition": {
+            "type": "string"
+          },
+          "snapshot": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "OFFERING",
+              "CONTRACT",
+              "BINDING"
+            ]
+          },
+          "iri": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "contract": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "composition",
+          "snapshot",
+          "kind",
+          "iri",
+          "parameters"
+        ]
+      }
+    }
+  }
+}

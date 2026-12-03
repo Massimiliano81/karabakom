@@ -71,6 +71,10 @@ public final class RegistrationHttp {
     public interface DiscoverySearch {
         /** Run one bounded request under the authenticated caller's exact jurisdiction. */
         String search(ResourceServer.Principal principal, byte[] arguments, UUID correlation);
+        /** Inspect a concept or a published revision. */
+        default String explore(String operation, ResourceServer.Principal principal, byte[] arguments, UUID correlation) {
+            throw new UnsupportedOperationException();
+        }
     }
 
     /** Starts a companion that requires the primary listener's discovery workload budget. */
@@ -136,7 +140,14 @@ public final class RegistrationHttp {
             var activeRoutes = routes;
             var primary = new RegistrationHttp(service, factory == null ? null : service.attach(factory), routes);
             server.createContext("/", primary::handle);
-            if (companion != null) stopCompanion = companion.start(identity, service.verifier(), primary::companionSearch);
+            if (companion != null) stopCompanion = companion.start(identity, service.verifier(), new DiscoverySearch() {
+                public String search(ResourceServer.Principal caller, byte[] body, UUID id) {
+                    return primary.companionSearch(null, caller, body, id);
+                }
+                public String explore(String operation, ResourceServer.Principal caller, byte[] body, UUID id) {
+                    return primary.companionSearch(Objects.requireNonNull(operation), caller, body, id);
+                }
+            });
             var secondary = stopCompanion;
             // A bound, never-started JDK listener can retain its socket after stop(0).
             // Acquire the primary port only after the companion has completed startup.
@@ -232,17 +243,17 @@ public final class RegistrationHttp {
         } catch (IOException | RuntimeException invalid) { throw new IllegalArgumentException("MALFORMED_REQUEST"); }
     }
 
-    private String companionSearch(ResourceServer.Principal caller, byte[] arguments,
+    private String companionSearch(String operation, ResourceServer.Principal caller, byte[] arguments,
             UUID correlation) {
         if (!allow(false, true, "POST")) throw new IllegalArgumentException("RATE_LIMITED");
         try {
-            return JSON.toJson(boundedSearch(caller, new ByteArrayInputStream(arguments), correlation));
+            return JSON.toJson(boundedSearch(operation, caller, new ByteArrayInputStream(arguments), correlation));
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }
     }
 
-    private Object boundedSearch(ResourceServer.Principal principal, InputStream input,
+    private Object boundedSearch(String operation, ResourceServer.Principal principal, InputStream input,
             UUID correlation) throws IOException {
         if (!(runtime instanceof RegistrationService.DiscoveryRoutes routes))
             throw new IllegalStateException("DISCOVERY_DISABLED");
@@ -251,7 +262,7 @@ public final class RegistrationHttp {
             int limit = routes.discoveryBytes();
             byte[] body = input.readNBytes(limit + 1);
             if (body.length > limit) throw new IllegalArgumentException("BODY_TOO_LARGE");
-            return routes.search(principal, body, correlation);
+            return operation == null ? routes.search(principal, body, correlation) : routes.explore(operation, principal, body, correlation);
         } finally {
             discoveryAdmission.release();
         }
@@ -274,7 +285,7 @@ public final class RegistrationHttp {
                     method(exchange,method,"POST");
                     if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type")) || header(exchange,"Content-Encoding") != null)
                         throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
-                    var response = boundedSearch(principal, exchange.getRequestBody(), correlation);
+                    var response = boundedSearch(null, principal, exchange.getRequestBody(), correlation);
                     reply(exchange,200,response,correlation,"DISCOVERY_SEARCH",null);
                 } else if (operational) {
                     if (!runtimeAdmission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");

@@ -1,6 +1,8 @@
 # Native MCP Discovery Server — Step 23.1 architecture and protocol design
 
-**Step 23.4 implementation.** The production catalog now exposes `semantic_search`. The REST and MCP adapters dispatch to the same installed `DiscoveryHttp` routes with a verified consumer, shared workload admission and a single runtime registry. The tool bundles its schemas from the versioned REST contract. [Implementation and parity qualification](mcp-semantic-discovery-acceptance.md)
+**Step 23.5 implementation.** The private catalog selects search, concept lookup and current resource description by verified operation permission. All three share the existing workload admission, store lifecycle and runtime registry. [Exploration decision](../adr/0024-semantic-exploration.md) and [qualification record](mcp-semantic-exploration-acceptance.md)
+
+**Step 23.4 implementation.** The Step 23.4 catalog exposed `semantic_search`. The REST and MCP adapters dispatch to the same installed `DiscoveryHttp` routes with a verified consumer, shared workload admission and a single runtime registry. The tool bundles its schemas from the versioned REST contract. [Implementation and parity qualification](mcp-semantic-discovery-acceptance.md)
 
 **Implementation update for Step 23.3.** ADR 0023 resolves the resource identity, issuer profile, scope and protocol admission decisions below. The operator sets the external resource URI. The installation has one verifier and issuer. MCP requires a singleton audience and a separately provisioned consumer grant. See [ADR 0023](../adr/0023-mcp-resource-server.md) and the [implementation and qualification record](mcp-authentication-authorization-acceptance.md). The design assessment below records the earlier decision state.
 

@@ -185,6 +185,16 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
         } finally { lifecycle.readLock().unlock(); }
     }
 
+    @Override public org.karabakom.engine.explorer.OntologyLookup.Result concepts(
+            org.karabakom.engine.explorer.OntologyLookup.Request request, java.time.Duration budget) {
+        lifecycle.readLock().lock();
+        try {
+            if (closed) throw new IllegalStateException("Store is closed");
+            var ontology = configuration.ontology();
+            return org.karabakom.engine.explorer.OntologyLookup.read(ontology.engine(), ontology.identity(), request, budget);
+        } finally { lifecycle.readLock().unlock(); }
+    }
+
     @Override public org.karabakom.engine.explorer.SemanticMatchResult compareOutputClasses(String offered,String required,long deadlineNanos) {
         lifecycle.readLock().lock();
         try {

@@ -95,7 +95,7 @@
         <resources>
             <resource>
                 <directory>${project.basedir}/../../docs</directory>
-                <includes><include>discovery-v1.yaml</include></includes>
+                <includes><include>discovery-v1.yaml</include><include>exploration-v1.yaml</include></includes>
             </resource>
         </resources>
         <plugins>

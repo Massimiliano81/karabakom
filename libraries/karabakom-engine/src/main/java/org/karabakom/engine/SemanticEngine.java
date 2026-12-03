@@ -146,6 +146,13 @@ public final class SemanticEngine implements AutoCloseable {
     /** Returns the detached explanation service. Historical results from any build remain usable after closure. */
     public SemanticExplanationEngine explanations() { return explanation; }
 
+    /** Checks an exact installed ontology graph name from the immutable descriptor inventory. */
+    public boolean hasOntologyGraph(String iri) {
+        requireOpen();
+        return graph.graphs().stream().anyMatch(g -> g.role() == org.karabakom.engine.graph.GraphRole.ONTOLOGY
+                && g.graphIri().equals(iri));
+    }
+
     /** Explicit inventory scan. Reads the semantic and all-graph distinct unions using
      * existing scoped read transactions. Reuses all other committed builder statistics. */
     public Statistics statistics() {

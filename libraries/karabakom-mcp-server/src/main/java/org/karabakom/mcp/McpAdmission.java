@@ -20,6 +20,13 @@ import tools.jackson.databind.ObjectMapper;
 final class McpAdmission implements Filter {
     static final String CORRELATION = "org.karabakom.mcp.correlation";
     static final String CONSUMER = "org.karabakom.mcp.consumer";
+    static final String STEP_UP = "org.karabakom.mcp.stepUp";
+
+    /** Request-confined outcome set only by SDK resolution of a validated tool call. */
+    static final class ScopeChallenge {
+        String required;
+    }
+
     private final McpPolicy policy;
     private final ResourceServer verifier;
     private final ResourceServer.MachineResource resource;
@@ -35,9 +42,9 @@ final class McpAdmission implements Filter {
         resource = verifier.machineResource(policy.resourceUri());
         authority = policy.resourceUri().getRawAuthority();
         metadataPath = "/.well-known/oauth-protected-resource" + policy.endpoint();
-        challenge = "Bearer resource_metadata=\"https://" + authority + metadataPath + "\", scope=\"discovery:read\"";
+        challenge = "Bearer resource_metadata=\"https://" + authority + metadataPath + "\"";
         metadata = new ObjectMapper().writeValueAsString(Map.of("resource", policy.resourceUri().toASCIIString(),
-                "authorization_servers", List.of(resource.issuer()), "scopes_supported", List.of("discovery:read"),
+                "authorization_servers", List.of(resource.issuer()),
                 "bearer_methods_supported", List.of("header")));
     }
 
@@ -102,6 +109,8 @@ final class McpAdmission implements Filter {
                 res.setStatus(400);
                 return;
             }
+            var stepUp = new ScopeChallenge();
+            req.setAttribute(STEP_UP, stepUp);
             req.setAttribute(CORRELATION, correlation);
             req.setAttribute(CONSUMER, principal);
             try {
@@ -109,8 +118,14 @@ final class McpAdmission implements Filter {
                 int budget = "tools/call".equals(req.getHeader("Mcp-Method")) ? 256 * 1024 : 65536;
                 var bounded = new JsonResponse(res, budget);
                 chain.doFilter(new Utf8Request(req, body), bounded);
-                bounded.finish();
+                if (stepUp.required == null) {
+                    bounded.finish();
+                } else {
+                    res.setContentLength(0);
+                    reject(res, 403, "insufficient_scope", stepUp.required);
+                }
             } finally {
+                req.removeAttribute(STEP_UP);
                 req.removeAttribute(CONSUMER);
                 req.removeAttribute(CORRELATION);
             }
@@ -125,17 +140,22 @@ final class McpAdmission implements Filter {
     }
 
     private ResourceServer.Principal authorize(HttpServletRequest req, HttpServletResponse res, UUID correlation) {
+        String operation = null;
+        if (only(req, "Mcp-Method", "tools/call") && Collections.list(req.getHeaders("Mcp-Name")).size() == 1) {
+            String name = io.modelcontextprotocol.modern.server.transport.McpHeaderDecoder.decodeValue(req.getHeader("Mcp-Name").strip());
+            if (name != null) operation = SemanticTools.permission(name);
+        }
         var headers = req.getHeaders("Authorization");
         if (!headers.hasMoreElements()) {
             verifier.admissionEvent(correlation, AdmissionEvent.MISSING_TOKEN, null);
-            reject(res, 401, "");
+            reject(res, 401, "", operation);
             return null;
         }
         String header = headers.nextElement();
         if (headers.hasMoreElements() || header.length() > 8199 ||
                 !header.matches("(?i:Bearer) +[A-Za-z0-9._~+/-]+=*")) {
             verifier.admissionEvent(correlation, AdmissionEvent.MALFORMED_AUTHORIZATION, null);
-            reject(res, 400, "invalid_request");
+            reject(res, 400, "invalid_request", null);
             return null;
         }
         ResourceServer.Principal caller;
@@ -145,16 +165,24 @@ final class McpAdmission implements Filter {
             res.setStatus(503);
             return null;
         } catch (SecurityException invalid) {
-            reject(res, 401, "invalid_token");
+            reject(res, 401, "invalid_token", null);
             return null;
         }
-        if (!caller.scopes().contains("discovery:read")) {
-            verifier.admissionEvent(correlation, AdmissionEvent.SCOPE_DENIED, caller);
-            reject(res, 403, "insufficient_scope");
+        var supported = org.karabakom.setup.ProviderPolicy.CONSUMER_PERMISSIONS;
+        var effective = supported.stream().filter(p -> verifier.permitsConsumer(caller, p)).findFirst();
+        if (effective.isEmpty()) {
+            if (operation != null && verifier.hasLocalConsumerPermission(caller, operation)) {
+                verifier.admissionEvent(correlation, AdmissionEvent.SCOPE_DENIED, caller);
+                reject(res, 403, "insufficient_scope", operation);
+            } else {
+                verifier.admissionEvent(correlation, Collections.disjoint(caller.scopes(), supported)
+                        ? AdmissionEvent.SCOPE_DENIED : AdmissionEvent.LOCAL_GRANT_DENIED, caller);
+                res.setStatus(403);
+            }
             return null;
         }
         try {
-            verifier.discoveryGrant(caller, false, correlation);
+            verifier.consumerGrant(caller, effective.get(), false, correlation);
         } catch (SecurityException denied) {
             res.setStatus(403);
             return null;
@@ -191,8 +219,9 @@ final class McpAdmission implements Filter {
         return Collections.list(req.getHeaders(name)).equals(List.of(expected));
     }
 
-    private void reject(HttpServletResponse res, int status, String error) {
-        res.setHeader("WWW-Authenticate", challenge + (error.isEmpty() ? "" : ", error=\"" + error + "\""));
+    private void reject(HttpServletResponse res, int status, String error, String scope) {
+        res.setHeader("WWW-Authenticate", challenge + (error.isEmpty() ? "" : ", error=\"" + error + "\"")
+                + (scope == null ? "" : ", scope=\"" + scope + "\""));
         res.setStatus(status);
     }
 

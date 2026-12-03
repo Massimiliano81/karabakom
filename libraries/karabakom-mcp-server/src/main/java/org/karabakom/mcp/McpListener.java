@@ -31,7 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Hosts a stateless SDK endpoint under the shared installation verifier. The outer
  * filter authenticates each dispatch before the SDK extracts a consumer context.
- * The sole tool searches through the shared, bounded discovery route. */
+ * Tool dispatch shares the installation workload controls. */
 final class McpListener implements AutoCloseable {
     private final Server server;
 
@@ -51,11 +51,12 @@ final class McpListener implements AutoCloseable {
             var sdk = McpServer.builder().jsonMapper(mapper)
                     .serverInfo(io.modelcontextprotocol.modern.McpSchema.Implementation.builder("karabakom", "0.1.0-SNAPSHOT").build())
                     .discoverCache(0, CacheScope.PRIVATE)
-                    .feature(SemanticSearch.feature(search, mapper))
+                    .feature(SemanticTools.feature(search, mapper, verifier))
                     .supportedVersions(List.of("2026-07-28")).build();
             var servlet = HttpServletMcpTransport.builder(sdk).jsonMapper(mapper).endpoint(policy.endpoint())
                     .contextExtractor(req -> McpTransportContext.create(Map.of(McpAdmission.CONSUMER,
-                            req.getAttribute(McpAdmission.CONSUMER), McpAdmission.CORRELATION, req.getAttribute(McpAdmission.CORRELATION))))
+                            req.getAttribute(McpAdmission.CONSUMER), McpAdmission.STEP_UP, req.getAttribute(McpAdmission.STEP_UP),
+                            McpAdmission.CORRELATION, req.getAttribute(McpAdmission.CORRELATION))))
                     .httpHeaderValidator(DefaultServerTransportSecurityValidator.builder()
                             .allowedHost(policy.resourceUri().getRawAuthority())
                             .allowedOrigin("https://" + policy.resourceUri().getRawAuthority()).build())

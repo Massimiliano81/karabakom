@@ -43,6 +43,15 @@ class ConceptExplorerTest {
     @BeforeEach void create() { graph = ExplorerTestGraph.create(); query = new SparqlQueryEngine(graph); explorer = new ConceptExplorer(query); }
     @AfterEach void close() { graph.close(); }
 
+    @Test void lexicalLanguageSelectionPrecedesPaginationAndNamedEquivalencesRemainAsserted() {
+        var search = new ConceptSearchOptions(Set.of(ConceptSearchOptions.Field.LABEL),
+                Set.of(ConceptType.OWL_CLASS), true, new PageRequest(1, 0));
+        assertEquals("urn:test:A", explorer.search("Persona", search, DEFAULT, Optional.of("it")).items().getFirst().iri());
+        assertTrue(explorer.search("Persona", search, DEFAULT, Optional.of("de")).items().isEmpty());
+        assertEquals(List.of("urn:test:Equivalent"), explorer.getEquivalentClasses("urn:test:A", PAGE, DEFAULT).items());
+        assertTrue(explorer.getEquivalentClasses("urn:test:Equivalent", PAGE, DEFAULT).items().isEmpty());
+    }
+
     @ParameterizedTest
     @CsvSource({"A,OWL_CLASS", "A,RDFS_CLASS", "rdfProperty,RDF_PROPERTY", "object,OBJECT_PROPERTY", "data,DATATYPE_PROPERTY",
             "custom,ANNOTATION_PROPERTY", "Individual,NAMED_INDIVIDUAL", "Individual,CLASS_MEMBER", "ImplicitIndividual,CLASS_MEMBER",

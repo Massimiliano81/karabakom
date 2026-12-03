@@ -33,6 +33,10 @@ ROOT = Path(__file__).resolve().parents[2]
 TARGET = ROOT / "libraries/karabakom-mcp-server/target"
 JAVA = Path(os.environ["JAVA_HOME"]) / "bin/java"
 KEYTOOL = JAVA.with_name("keytool")
+# Launch disposable fixture processes with the host paths they need to find the JVM and temporary files.
+PROCESS_ENV = {key: os.environ[key] for key in ("JAVA_HOME", "PATH", "SystemRoot", "COMSPEC", "PATHEXT",
+                                               "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "LOCALAPPDATA")
+               if key in os.environ}
 CP = os.pathsep.join(map(str, [next(TARGET.glob("karabakom-mcp-server-*.jar")), TARGET / "lib/*"]))
 COMMAND = [JAVA, "-cp", CP, ROOT / "tests/packaging/McpFoundationCheck.java"]
 VERSION = "2026-07-28"
@@ -69,12 +73,24 @@ def test_issuer(directory, server_tls, resource, clients, archived=False):
     (directory / "public-keys.json").write_text(json.dumps({"keys": [jwk]}))
     grants = {name: {resource: {"discovery:read"}, "karabakom": {"discovery:read"}}
               for name in ("catalog", "limited", "withoutSchema", "mapped", "concealed")}
+    grants["catalog"][resource].add("concepts:read describe:read discovery:read")
+    grants["limited"][resource].add("describe:read")
+    grants["mapped"][resource].add("describe:read")
+    grants["withoutBinding"] = {resource: {"describe:read"}}
+    grants["withoutSchema"][resource].add("concepts:read")
     grants["independent"] = {"karabakom": {"mapping:review:read mapping:review:approve mapping:review:revoke"}}
     grants["reviewer"] = {"karabakom": {"registry:publish", "registry:validate registry:approve registry:publish registry:withdraw"}}
     grants["first"] = {"karabakom": {"registration:submit"}}
     grants["panel"] = {"karabakom": {"runtime:register"}}
     grants.update({"reader": {resource: {"discovery:read", "discovery:read:all"}},
               "native-client": {resource: {"discovery:read"}, "karabakom": {"registration:context:read"}}})
+
+    defaults = {"reader": "discovery:read", "catalog": "discovery:read", "limited": "discovery:read",
+                "conceptReader": "concepts:read", "detailReader": "describe:read",
+                "pairReader": "concepts:read describe:read", "allReader": "concepts:read describe:read discovery:read"}
+    for name in ("conceptReader", "detailReader", "pairReader", "allReader"):
+        grants[name] = {resource: {defaults[name]}}
+    grants["pairReader"][resource].add("concepts:read")
 
     class Issuer(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):
@@ -106,19 +122,20 @@ def test_issuer(directory, server_tls, resource, clients, archived=False):
             size = int(self.headers.get("Content-Length", "0"))
             if size > 1024 or self.headers.get_content_type() != "application/x-www-form-urlencoded":
                 return self.reply({"error": "invalid_request"}, 400)
-            params = parse_qs(self.rfile.read(size).decode())
-            required = {"grant_type", "scope"}
-            if set(params) not in (required, required | {"resource"}) or any(len(v) != 1 for v in params.values()):
+            params = parse_qs(self.rfile.read(size).decode(), keep_blank_values=True)
+            required = {"grant_type"}
+            if not required <= set(params) <= {"grant_type", "resource", "scope"} or any(len(v) != 1 for v in params.values()):
                 return self.reply({"error": "invalid_request"}, 400)
             if params["grant_type"] != ["client_credentials"]:
                 return self.reply({"error": "unsupported_grant_type"}, 400)
             # REST retains its installation-wide default audience. Only MCP uses a resource indicator.
             if "resource" in params and params["resource"] != [resource]:
                 return self.reply({"error": "invalid_target"}, 400)
-            audience, scope = params.get("resource", ["karabakom"])[0], params["scope"][0]
+            audience, scope = params.get("resource", ["karabakom"])[0], params.get("scope", [defaults.get(client) if "resource" in params else None])[0]
             if audience not in grants[client]:
                 return self.reply({"error": "invalid_target"}, 400)
-            if scope not in grants[client][audience]:
+            approved = grants[client][audience]
+            if not scope or not any(set(scope.split(" ")) == set(allowed.split(" ")) for allowed in approved):
                 return self.reply({"error": "invalid_scope"}, 400)
             now = int(time.time())
             if archived and "resource" not in params:
@@ -157,7 +174,9 @@ def request(tls, url, method="GET", headers=None, body=None):
 
 def acquire(tls, endpoint, clients, name, resource, scope):
     headers = {"Authorization": basic(name, clients[name]), "Content-Type": "application/x-www-form-urlencoded"}
-    fields = {"grant_type": "client_credentials", "scope": scope}
+    fields = {"grant_type": "client_credentials"}
+    if scope is not None:
+        fields["scope"] = scope
     if resource is not None:
         fields["resource"] = resource
     form = urlencode(fields)
@@ -176,13 +195,13 @@ def rpc_body(method, tool=None, arguments=None):
     return body
 
 
-def protocol(tls, resource, method, token=None, tool=None, arguments=None):
+def protocol(tls, resource, method, token=None, tool=None, arguments=None, name_header=None):
     headers = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json",
                "Mcp-Method": method, "MCP-Protocol-Version": VERSION}
     if token:
         headers["Authorization"] = "Bearer " + token
     if tool is not None:
-        headers["Mcp-Name"] = tool
+        headers["Mcp-Name"] = name_header or tool
     body = rpc_body(method, tool, arguments)
     return request(tls, resource, "POST", headers, json.dumps(body))
 
@@ -204,20 +223,47 @@ def authorization_endpoint(tls, resource, issuer):
     assert code == 200
     document = json.loads(data)
     assert document["resource"] == resource and document["authorization_servers"] == [issuer]
-    assert document["scopes_supported"] == ["discovery:read"]
+    assert "scopes_supported" not in document and "scope" not in initial
     assert document["bearer_methods_supported"] == ["header"]
     code, _, data = request(tls, document["authorization_servers"][0] + "/.well-known/oauth-authorization-server")
     assert code == 200
     authorization = json.loads(data)
     assert authorization["issuer"] == issuer
     endpoint = authorization["token_endpoint"]
-    scope = initial.get("scope", " ".join(document["scopes_supported"]))
-    assert scope == "discovery:read" and urlsplit(endpoint).netloc == urlsplit(issuer).netloc
+    scope = initial.get("scope") or " ".join(document.get("scopes_supported", [])) or None
+    assert urlsplit(endpoint).netloc == urlsplit(issuer).netloc
     return endpoint, scope
 
 
 def protected_client(tls, resource, issuer, clients, provider_token, rest_url, jwks):
     endpoint, scope = authorization_endpoint(tls, resource, issuer)
+    def bootstrap(name, expected):
+        url, requested = authorization_endpoint(tls, resource, issuer)
+        bearer = acquire(tls, url, clients, name, resource, requested)
+        assert protocol(tls, resource, "server/discover", bearer)[0] == 200
+        code, _, data = protocol(tls, resource, "tools/list", bearer)
+        assert code == 200 and {tool["name"] for tool in json.loads(data)["result"]["tools"]} == expected
+
+    for name, visible in (("reader", {"semantic_search"}), ("conceptReader", {"semantic_concepts"}),
+                          ("detailReader", {"semantic_describe"}), ("pairReader", {"semantic_concepts", "semantic_describe"}),
+                          ("allReader", {"semantic_search", "semantic_concepts", "semantic_describe"})):
+        bootstrap(name, visible)
+    partial = acquire(tls, endpoint, clients, "pairReader", resource, "concepts:read")
+    code, headers, _ = protocol(tls, resource, "tools/call", partial, "semantic_describe")
+    needed = challenge(headers)
+    assert code == 403 and needed["error"] == "insufficient_scope" and needed["scope"] == "describe:read"
+    encoded = "=?base64?" + base64.b64encode(b"semantic_describe").decode() + "?="
+    code, headers, _ = protocol(tls, resource, "tools/call", partial, "semantic_describe", name_header=encoded)
+    assert code == 403 and challenge(headers)["scope"] == "describe:read"
+    code, _, _ = protocol(tls, resource, "tools/call", partial, "semantic_concepts", name_header="semantic_describe")
+    assert code == 400
+    assert needed["resource_metadata"].endswith("/.well-known/oauth-protected-resource/catalog/mcp")
+    code, headers, _ = protocol(tls, resource, "server/discover", "invalid")
+    assert code == 401 and challenge(headers)["error"] == "invalid_token"
+    form = urlencode({"grant_type": "client_credentials", "resource": resource, "scope": "concepts:read describe:read discovery:read"})
+    code, _, reply = request(tls, endpoint, "POST", {"Authorization": basic("reader", clients["reader"]),
+                             "Content-Type": "application/x-www-form-urlencoded"}, form)
+    assert code == 400 and json.loads(reply)["error"] == "invalid_scope"
     token = acquire(tls, endpoint, clients, "reader", resource, scope)
     for method in ("server/discover", "tools/list"):
         code, headers, data = protocol(tls, resource, method, token)
@@ -230,15 +276,20 @@ def protected_client(tls, resource, issuer, clients, provider_token, rest_url, j
             assert VERSION in data.decode() and "karabakom" in data.decode()
     code, _, data = protocol(tls, resource, "tools/call", token, tool="semantic_describe")
     assert code in (200, 400) and json.loads(data)["error"]["code"] == -32602
-    assert protocol(tls, resource, "tools/call", tool="semantic_search")[0] == 401
+    code, headers, _ = protocol(tls, resource, "tools/call", tool="semantic_search")
+    assert code == 401 and challenge(headers)["scope"] == "discovery:read"
     code, headers, _ = protocol(tls, resource, "server/discover", provider_token)
     assert code == 401 and challenge(headers)["error"] == "invalid_token"
     assert request(tls, rest_url, headers={"Authorization": "Bearer " + token})[0] == 401
     wrong_scope = acquire(tls, endpoint, clients, "reader", resource, "discovery:read:all")
     code, headers, _ = protocol(tls, resource, "server/discover", wrong_scope)
     assert code == 403
-    params = challenge(headers)
-    assert params["scope"] == "discovery:read" and params["error"] == "insufficient_scope"
+    assert "WWW-Authenticate" not in headers
+    code, headers, _ = protocol(tls, resource, "tools/call", wrong_scope, "semantic_search")
+    assert code == 403 and challenge(headers)["scope"] == "discovery:read"
+    disabled = acquire(tls, endpoint, clients, "concealed", resource, "discovery:read")
+    code, headers, _ = protocol(tls, resource, "tools/list", disabled)
+    assert code == 403 and "WWW-Authenticate" not in headers
     provider = acquire(tls, endpoint, clients, "native-client", resource, "discovery:read")
     code, headers, _ = protocol(tls, resource, "tools/list", provider)
     assert code == 403 and "insufficient_scope" not in headers.get("WWW-Authenticate", "")
@@ -309,12 +360,17 @@ def verify(directory, tls, issuer, clients, rest, mcp, resource, env):
           enabled: true
           permissions: ["discovery:read"]
           resources: ["urn:fixture:native:x"]
+        conceptReader: {enabled: true, permissions: ["concepts:read"], resources: ["urn:fixture:native:x"]}
+        concealed: {enabled: false, permissions: ["discovery:read"], resources: ["urn:fixture:native:x"]}
+        detailReader: {enabled: true, permissions: ["describe:read"], resources: ["urn:fixture:native:x"]}
+        pairReader: {enabled: true, permissions: ["concepts:read","describe:read"], resources: ["urn:fixture:native:x"]}
+        allReader: {enabled: true, permissions: ["concepts:read","describe:read","discovery:read"], resources: ["urn:fixture:native:x"]}
   persistence: {version: 1, type: tdb2, directory: db}
   runtime: {version: 1, enabled: true}
   discovery: {version: 1, enabled: true}
 """
     config.write_text(base)
-    subprocess.run([*COMMAND, directory], check=True, timeout=90)
+    subprocess.run([*COMMAND, directory], env=PROCESS_ENV, check=True, timeout=90)
     args = [*COMMAND, directory, str(rest), "https"]
     for enabled in (False, True):
         closed(mcp if enabled else 8444)
@@ -349,7 +405,7 @@ def verify(directory, tls, issuer, clients, rest, mcp, resource, env):
                 closed(8444)
         if enabled:
             audit = (directory / "runtime.log").read_text(errors="replace")
-            for event in ("AUTHENTICATED", "INVALID_AUDIENCE", "DISCOVERY_AUTHORIZED", "DISCOVERY_DENIED", "SCOPE_DENIED", "RATE_LIMITED"):
+            for event in ("AUTHENTICATED", "INVALID_AUDIENCE", "DISCOVERY_AUTHORIZED", "LOCAL_GRANT_DENIED", "SCOPE_DENIED", "RATE_LIMITED"):
                 assert event in audit, event
             for value in [*clients.values(), *private_values]:
                 assert value not in audit, "credential present in process log"
@@ -548,6 +604,87 @@ def fixture_cases(profile, api):
         assert any(c.get("binding") is None for c in bound["conditional"])
 
 
+def exploration_cases(profile, api):
+    scope = "concepts:read describe:read discovery:read"
+    token = api.token("catalog", api.resource, scope)
+    status, _, data = protocol(api.tls, api.resource, "tools/list", token)
+    catalog = {tool["name"]: tool for tool in json.loads(data)["result"]["tools"]}
+    assert status == 200 and set(catalog) == {"semantic_search", "semantic_describe", "semantic_concepts"}
+
+    def call(name, args, bearer=token, error=None):
+        for attempt in range(3):
+            status, _, raw = protocol(api.tls, api.resource, "tools/call", bearer, name, args)
+            if status == 429:
+                time.sleep(61)
+                continue
+            assert status == 200, (status, raw[:200])
+            result = json.loads(raw)["result"]
+            text = result["content"][0]["text"]
+            if result.get("isError") and text == "RATE_LIMITED":
+                time.sleep(61)
+                continue
+            if error:
+                assert result["isError"] and text == error, (name, text)
+                return
+            assert not result.get("isError"), (name, text)
+            Draft202012Validator(catalog[name]["inputSchema"]).validate(args)
+            value = result["structuredContent"]
+            Draft202012Validator(catalog[name]["outputSchema"]).validate(value)
+            assert json.loads(text) == value
+            print("EXPLORATION", profile, name, json.dumps(args), json.dumps(value, ensure_ascii=True), flush=True)
+            return value
+        raise AssertionError("Exploration capacity did not reopen")
+
+    concepts = "semantic_concepts"
+    if profile == "native":
+        schema = Draft202012Validator(catalog[concepts]["inputSchema"])
+        for args in ({"value": ""}, {"value": " "}, {"value": "\u2003"}, {"language": "bad_tag"},
+                     {"language": "en-0-abc"}, {"language": "en-"}, {"language": None}, {"limit": 0}, {"offset": 4097},
+                     {"type": "CLASS"}, {"module": None}, {"unknown": True}, {"value": 42}):
+            assert not schema.is_valid({"mode": "LABEL", "value": "term", **args})
+        for language in ("sv", "zh-Hant-TW", "x-private", "i-klingon", "sgn-BE-FR"):
+            assert schema.is_valid({"mode": "LABEL", "value": "\u00c5land", "language": language})
+        for module in ({}, {"module": "urn:test:uninstalled"}):
+            status, _, raw = protocol(api.tls, api.resource, "tools/call", token, concepts,
+                                      {"mode": "LABEL", "value": "term", "language": "bad_tag", **module})
+            assert status == 200 and json.loads(raw)["result"]["isError"]
+        scope_only = api.token("withoutSchema", api.resource, "concepts:read")
+        status, headers, _ = protocol(api.tls, api.resource, "tools/call", scope_only, concepts,
+                                      {"mode": "LABEL", "value": "asset"})
+        assert status == 403 and "insufficient_scope" not in headers.get("WWW-Authenticate", "")
+        for name, args in ((concepts, {"mode": "EXACT", "value": "urn:test:unknown"}),
+                           ("semantic_describe", {"kind": "CONTRACT", "iri": "urn:test:unknown"})):
+            status, _, raw = protocol(api.tls, api.resource, "tools/call", token, name, {**args, "consumer": "forged"})
+            assert status == 200 and "SCHEMA_MISMATCH" in json.loads(raw)["result"]["content"][0]["text"]
+    found = call(concepts, {"mode": "LABEL", "value": "software system", "language": "en", "type": "OWL_CLASS"})
+    iri = found["concepts"][0]["iri"]
+    batch = call(concepts, {"mode": "EXACT", "value": "https://saref.etsi.org/saref4inma/ItemBatch",
+                            "module": "urn:karabakom:graph:ontology:saref4inma"})
+    assert bool(batch["concepts"]) == (profile in {"manufacturing", "cross-domain"})
+    assert call(concepts, {"mode": "EXACT", "value": "urn:fixture:factory:panel:Offer1"})["concepts"] == []
+    if profile == "banking":
+        label = "\u00c5land"
+        page = call(concepts, {"mode": "LABEL", "value": label, "language": "sv",
+                               "module": "urn:karabakom:graph:ontology:omg-lcc", "limit": 1})
+        assert any(a["value"] == label and a["language"] == "sv" for a in page["concepts"][0]["annotations"])
+    result = call("semantic_search", {"composition": found["composition"], **pinned_contract("urn:fixture:factory:"),
+                                     "requiredOutputClass": iri, "includeUnavailable": True})
+    candidate = result["compatible"][0]
+    for kind in ("offering", "contract", "binding"):
+        detail = call("semantic_describe", {"kind": kind.upper(), "iri": candidate[kind]})
+        assert detail["iri"] == candidate[kind] and detail["snapshot"] == result["snapshot"]
+    if profile == "native":
+        narrow = api.token("withoutBinding", api.resource, "describe:read")
+        args = {"kind": "CONTRACT", "iri": candidate["contract"]}
+        full = call("semantic_describe", args)
+        restricted = call("semantic_describe", args, narrow)
+        assert set(full["parameters"]) - set(restricted["parameters"]) == {"urn:fixture:factory:sourceSystem"}
+        call("semantic_describe", {"kind": "BINDING", "iri": candidate["binding"]}, narrow, "RESOURCE_NOT_AVAILABLE")
+    limited = api.token("limited", api.resource, "describe:read")
+    for iri in ("urn:fixture:factory:backup:Binding1", "urn:fixture:factory:missing"):
+        call("semantic_describe", {"kind": "BINDING", "iri": iri}, limited, "RESOURCE_NOT_AVAILABLE")
+
+
 def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource, env):
     sector_jars = [next(p.glob("target/*.jar")) for p in (ROOT / "ontology").glob("karabakom-ontology-*")]
     cp = os.pathsep.join([CP, *map(str, sector_jars)]) if profile != "native" else CP
@@ -559,11 +696,23 @@ def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource,
     selection = directory / "composition.yaml"
     selection.write_text(composition)
     subprocess.run([JAVA, "-Xmx3g", "-cp", cp, ROOT / "tests/packaging/DiscoveryCatalogCheck.java",
-                    installation, selection], check=True, timeout=100)
+                    installation, selection], env=PROCESS_ENV, check=True, timeout=100)
     config = installation / "karabakom.yaml"
     policy = config.read_text().replace("https://issuer.example", issuer).replace("audience: search", "audience: karabakom")
     if profile == "cross-domain":
         policy = policy.replace("deadline-millis: 5000", "deadline-millis: 5000, concurrency: 2")
+    for client, permissions in (("catalog", "'concepts:read','describe:read','discovery:read'"),
+                                ("limited", "'describe:read','discovery:read'")):
+        old = client + ": {enabled: true, permissions: ['discovery:read']"
+        assert old in policy
+        policy = policy.replace(old, client + ": {enabled: true, permissions: [" + permissions + "]")
+    if profile == "native":
+        line = next(line for line in policy.splitlines() if line.startswith("        withoutBinding: "))
+        prefix, resources = line.split("resources: ", 1)
+        grants = json.loads(resources.removesuffix("}"))
+        grants.remove("urn:fixture:factory:sourceSystem")
+        policy = policy.replace(line, prefix.replace("'discovery:read'", "'describe:read'") +
+                                "resources: " + json.dumps(grants) + "}")
     policy += f'  mcp: {{version: 1, enabled: true, port: {mcp}, endpoint: /catalog/mcp, resource-uri: "{resource}"}}\n'
     policy += "  runtime: {version: 1, enabled: true, lease-seconds: 7, heartbeat-seconds: 2}\n"
     config.write_text(policy)
@@ -573,6 +722,7 @@ def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource,
         digest = json.loads((installation / "karabakom.lock.json").read_text())["compositionIdentity"]
         api = SearchClient(tls, issuer, clients, rest, resource, digest)
         fixture_cases(profile, api)
+        exploration_cases(profile, api)
     if profile == "banking":
         check_search_audit(directory / "runtime.log")
     closed(rest)
@@ -585,15 +735,18 @@ def check_search_audit(log):
     outcomes = set()
     for line in lines:
         fields = dict(re.findall(r"\b(correlation|operation|client|code)=([^\s]+)", line))
-        if fields.get("code") == "DISCOVERY_AUTHORIZED":
-            grants.add((fields["client"], UUID(fields["correlation"])))
+        operations = {"DISCOVERY_AUTHORIZED": "semantic_search", "CONCEPTS_AUTHORIZED": "semantic_concepts",
+                      "DESCRIBE_AUTHORIZED": "semantic_describe"}
+        if fields.get("code") in operations:
+            grants.add((fields["client"], UUID(fields["correlation"]), operations[fields["code"]]))
         if line.endswith("MCP discovery decision"):
-            assert fields["operation"] == "semantic_search"
-            assert (fields["client"], UUID(fields["correlation"])) in grants
+            assert (fields["client"], UUID(fields["correlation"]), fields["operation"]) in grants
             assert "urn:fixture:" not in line and "Bearer" not in line and "structuredContent" not in line
-            outcomes.add((fields["client"], fields["code"]))
-    assert outcomes == {("catalog", "DISCOVERY_SEARCH"), ("withoutSchema", "DISCOVERY_SEARCH"),
-                        ("catalog", "COMPOSITION_MISMATCH")}, outcomes
+            outcomes.add((fields["client"], fields["operation"], fields["code"]))
+    expected = {("catalog", "semantic_search", "DISCOVERY_SEARCH"), ("withoutSchema", "semantic_search", "DISCOVERY_SEARCH"),
+                ("catalog", "semantic_search", "COMPOSITION_MISMATCH"), ("catalog", "semantic_concepts", "SUCCESS"),
+                ("catalog", "semantic_describe", "SUCCESS"), ("limited", "semantic_describe", "RESOURCE_NOT_AVAILABLE")}
+    assert {row for row in outcomes if row[2] != "RATE_LIMITED"} == expected, outcomes
     print("AUDIT application success and error linked to request-local consumer grants by UUID", flush=True)
 
 
@@ -619,7 +772,7 @@ def verify_governed(source, directory, tls, issuer, clients, rest, mcp, resource
     (directory / "keys.json").write_bytes((directory / "public-keys.json").read_bytes())
     transfer = [JAVA, "-cp", cp, ROOT / "tools/storage/org/karabakom/tools/StoreTransfer.java"]
     for action in ("restore", "verify"):
-        subprocess.run([*transfer, action, directory / "db", archive, digest], check=True, timeout=120)
+        subprocess.run([*transfer, action, directory / "db", archive, digest], env=PROCESS_ENV, check=True, timeout=120)
     print("RESTORED governed banking fixture", digest, flush=True)
     command = [JAVA, "-Xmx3g", "-cp", cp, COMMAND[-1], directory, str(rest), "https"]
     with packaged_server(directory, command, env):
@@ -688,6 +841,8 @@ def verify_governed(source, directory, tls, issuer, clients, rest, mcp, resource
             grant["resources"].extend([stable, revision])
             if name.strip() == "reviewer":
                 grant["permissions"].append("registry:withdraw")
+            else:
+                grant["permissions"].append("describe:read")
             lines[i] = name + ": " + json.dumps(grant)
     assignments = lines.index("    assignments:") + 1
     lines[assignments:assignments] = [f"      '{name}': first" for name in (stable, revision)]
@@ -714,6 +869,23 @@ def verify_governed(source, directory, tls, issuer, clients, rest, mcp, resource
         receipt = json.loads(raw)["registrationId"]
         route = api.rest + "registry/registrations/" + receipt + "/"
         criteria = {"capability": prefix + "principal", "includeUnbound": True, "includeUnavailable": True}
+        def inspect_current(expected):
+            for attempt in range(3):
+                status, _, raw = protocol(tls, resource, "tools/call", api.token("mapped", resource, "describe:read"),
+                                          "semantic_describe", {"kind": "OFFERING", "iri": revision})
+                result = json.loads(raw)["result"]
+                if result.get("isError") and result["content"][0]["text"] == "RATE_LIMITED":
+                    time.sleep(61)
+                    continue
+                assert status == 200
+                if expected:
+                    assert result["structuredContent"]["iri"] == revision
+                else:
+                    assert result["isError"] and result["content"][0]["text"] == "RESOURCE_NOT_AVAILABLE"
+                return
+            raise AssertionError("Description budget did not reopen")
+
+        inspect_current(False)
         before = api.compare("offering-before-publication", criteria, "mapped")
         assert revision not in json.dumps(before)
         for action in ("validate", "approve", "publish"):
@@ -722,9 +894,11 @@ def verify_governed(source, directory, tls, issuer, clients, rest, mcp, resource
             review_headers["Publication-Plan"] = json.loads(data)["plan"]
         published = api.compare("published-offering", criteria, "mapped")
         assert revision in [row["offering"] for row in published["conditional"]]
+        inspect_current(True)
         status, _, data = request(tls, route + "withdraw", "POST", {**review_headers, "Withdrawal-Offering": revision,
                                                                     "Withdrawal-Reason": "qualification completed"})
         assert status == 200 and json.loads(data)["state"] == "WITHDRAWN", (status, data[:200])
+        inspect_current(False)
         withdrawn = api.compare("withdrawn-offering", criteria, "mapped")
         assert revision not in json.dumps(withdrawn) and withdrawn["snapshot"] != published["snapshot"]
 
@@ -738,10 +912,10 @@ def run(profile, archive=None):
         cert = directory / "cert.pem"
         common = ["-alias", "listener", "-keystore", store, "-storepass:file", secret]
         subprocess.run([KEYTOOL, "-genkeypair", "-keyalg", "RSA", "-storetype", "PKCS12",
-                        "-dname", "CN=localhost", "-ext", "SAN=ip:127.0.0.1", *common], check=True)
-        subprocess.run([KEYTOOL, "-exportcert", "-rfc", "-file", cert, *common], check=True)
+                        "-dname", "CN=localhost", "-ext", "SAN=ip:127.0.0.1", *common], env=PROCESS_ENV, check=True)
+        subprocess.run([KEYTOOL, "-exportcert", "-rfc", "-file", cert, *common], env=PROCESS_ENV, check=True)
         tls = ssl.create_default_context(cafile=str(cert))
-        env = dict(os.environ, KARABAKOM_TLS_KEYSTORE=str(store), KARABAKOM_TLS_PASSWORD_FILE=str(secret),
+        env = dict(PROCESS_ENV, KARABAKOM_TLS_KEYSTORE=str(store), KARABAKOM_TLS_PASSWORD_FILE=str(secret),
                    KARABAKOM_TLS_BIND="127.0.0.1")
         key, _, _ = load_key_and_certificates(store.read_bytes(), secret.read_bytes())
         # Only the test HTTPS socket uses this key. Token signing uses an independent RSA key.
@@ -753,7 +927,7 @@ def run(profile, archive=None):
         rest, mcp = port(), port()
         resource = f"https://127.0.0.1:{mcp}/catalog/mcp"
         clients = {name: secrets.token_urlsafe(32) for name in
-                   ("reader", "native-client", "catalog", "limited", "withoutSchema", "panel", "mapped", "concealed", "independent", "reviewer", "first")}
+                   ("reader", "conceptReader", "detailReader", "pairReader", "allReader", "native-client", "catalog", "limited", "withoutSchema", "withoutBinding", "panel", "mapped", "concealed", "independent", "reviewer", "first")}
         with test_issuer(directory, server_tls, resource, clients, archived=archive is not None) as issuer:
             if archive:
                 verify_governed(archive, directory, tls, issuer, clients, rest, mcp, resource, env)

@@ -27,6 +27,12 @@ public interface PublishedDescription {
      * contract applicability. The elapsed budget includes preparation of the reasoner. */
     org.karabakom.engine.explorer.SemanticMatchResult compareOutputClasses(String offered,String required,long deadlineNanos);
 
+    /** Inspect only the immutable installed ontology. Stores lacking that view fail closed. */
+    default org.karabakom.engine.explorer.OntologyLookup.Result concepts(
+            org.karabakom.engine.explorer.OntologyLookup.Request request, java.time.Duration budget) {
+        throw new UnsupportedOperationException();
+    }
+
     /** Inspect exact subjects within a cooperative deadline and finite triple budget. */
     Description describe(Set<String> subjects, int maximumTriples, long deadlineNanos);
 }

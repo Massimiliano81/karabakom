@@ -4,7 +4,7 @@ The optional discovery launcher shares the existing HTTPS listener, startup veri
 
 ## Consumer access
 
-Under `karabakom.security.authorization`, add a `consumers` map keyed by the JWT client ID for the configured issuer. Each entry requires `enabled`, `permissions` and an exact list of enterprise `resources`. The client needs both the signed scope and local permission `discovery:read`. The optional boolean `allow-unavailable` authorizes catalog searches. Provider and operator grants contribute no consumer rights. Activation requires restart.
+Under `karabakom.security.authorization`, add a `consumers` map keyed by the JWT client ID for the configured issuer. Each entry requires `enabled`, `permissions` and an exact list of enterprise `resources`. Search requires both the signed scope and local permission `discovery:read`. The optional boolean `allow-unavailable` authorizes catalog searches. Provider and operator grants contribute no consumer rights. Activation requires restart.
 
 Grant the exact capability, asset revision, provider role, offering revision, contract revision and binding revision for a visible tuple. The provider name is the administrative owner of the verified tuple. To disclose contract attributes, add each parameter and its local designations. To disclose technical metadata, grant the operation, endpoint, correspondences and referenced slots separately. Administrators approving an endpoint projection must review its literal address and the associated operation and selectors for disclosure to that consumer. Discovery credentials do not convey provider invocation rights.
 
@@ -205,23 +205,53 @@ The optional `karabakom.mcp` mapping in `karabakom.yaml` accepts the following s
 
 The port must be 1 through 65535 and distinct from REST. The exact path accepts slash-separated letters, digits, underscores and hyphens, up to 256 characters. The request size ceiling is 1 MiB, the idle timeout ceiling is 60 seconds and the shutdown grace ceiling is 30 seconds. All three settings must be positive. Jetty uses HTTP/1.1 over TLS 1.2 or 1.3, the same validated PKCS12 identity from `KARABAKOM_TLS_KEYSTORE` and the same password file from `KARABAKOM_TLS_PASSWORD_FILE`. Invalid settings, credentials or bind failures abort startup. The example resource URI is illustrative. Set the externally accessible URI before enabling MCP. At a trusted proxy, preserve its literal Host authority and use verified TLS to the backend. Configure network access to the listener as appropriate. Forwarded headers play no role in admission.
 
-Configure the external issuer and local JWKS using the [Security Foundation settings](provider-security.md). Under `karabakom.security.authorization.consumers`, provision the issuer's client identifier with an enabled consumer grant, exact resources and `discovery:read`. Each change to installation grants requires a restart. The public metadata for this example is at `/.well-known/oauth-protected-resource/mcp`.
+Configure the external issuer and local JWKS using the [Security Foundation settings](provider-security.md). Under `karabakom.security.authorization.consumers`, provision the issuer's client identifier with an enabled consumer grant, exact resources and the permissions required for its operations. The search example below uses `discovery:read`. Each change to installation grants requires a restart. The public metadata for this example is at `/.well-known/oauth-protected-resource/mcp`.
 
-An illustrative external issuer registration grants a confidential client named `catalog-reader` the client credentials flow, the resource URI above and the scope `discovery:read`. Configure RS256 access tokens with `typ=at+jwt`, a configured key ID, `sub=client_id=catalog-reader`, `gty=client_credentials`, and the singleton resource audience. The client can request a token at the token endpoint from the issuer's discovery document. This example prompts for the client secret. Handle the returned credential as a secret.
+An illustrative external issuer registration grants a confidential client named `catalog-reader` the client credentials flow, the resource URI above and the default scope `discovery:read`. Configure RS256 access tokens with `typ=at+jwt`, a configured key ID, `sub=client_id=catalog-reader`, `gty=client_credentials`, and the singleton resource audience. The client can request a token at the token endpoint from the issuer's discovery document. This example prompts for the client secret. Handle the returned credential as a secret.
 
 ```sh
 curl --user catalog-reader https://identity.example.org/token \
   --data-urlencode grant_type=client_credentials \
-  --data-urlencode resource=https://discovery.example.org:8444/mcp \
-  --data-urlencode scope=discovery:read
+  --data-urlencode resource=https://discovery.example.org:8444/mcp
 ```
 
 Send the resulting access token in the HTTPS Authorization Bearer header on each protocol POST. See [ADR 0023](adr/0023-mcp-resource-server.md) and the [qualified profile, limits and HTTP outcomes](analysis/mcp-authentication-authorization-acceptance.md).
 
 ## Search through MCP
 
-After authenticated `server/discover`, call `tools/list` for the installed schemas. The single tool is `semantic_search`. Send the same JSON object used by REST search as `params.arguments` in a `tools/call` request with `params.name` set to `semantic_search`. Use the protocol version and client metadata required by MCP 2026-07-28. Get a distinct token for each resource when comparing transports. The verified consumer, its local grant and the optional catalog permission govern the result.
+After authenticated `server/discover`, call `tools/list` for the installed schemas. A discovery-only client sees `semantic_search`. Consumers with additional permissions see the corresponding exploration tools. Send the same JSON object used by REST search as `params.arguments` in a `tools/call` request with `params.name` set to `semantic_search`. Use the protocol version and client metadata required by MCP 2026-07-28. Get a distinct token for each resource when comparing transports. The verified consumer, its local grant and the optional catalog permission govern the result.
 
 Both schemas come from the versioned discovery contract. Provide the installation's `composition` and a capability or a nonempty output requirement. Use semantic identifiers and pinned references from the installation. `preferredProtocol` orders authorized candidates within each outcome, independently of the transport used to search. Read `result.structuredContent` for the complete authorized projection. Its companion text block contains the same JSON. An empty set of candidates is a successful search. Provider descriptions and endpoint literals are data supplied by the catalog. Search performs no provider invocation. [Discovery contract](discovery-v1.yaml)
 
 Use UTF-8 JSON. MCP limits the entire request envelope and the shared service separately limits the encoded arguments. Both adapters share the discovery admission counter, concurrency slots and deadline. At protocol admission, handle HTTP 401, 403, 413, 429 and 503 before inspecting the tool result. On a valid protocol response, check the JSON-RPC error and `result.isError` before using structured content. For example, `RATE_LIMITED` from the shared discovery budget warrants a later retry. The private, zero-lifetime catalog and no-store HTTP responses support independent authorization on every call. [Parity evidence and error mapping](analysis/mcp-semantic-discovery-acceptance.md)
+
+### Concept lookup and current resource descriptions
+
+Assign each operation explicitly in both the issuer's scope policy and the enabled local consumer's `permissions`. A token containing only `concepts:read` can list and call `semantic_concepts`. The corresponding permission for `semantic_describe` is `describe:read`. A consumer with all three effective permissions sees three tools. Local grant changes activate on restart. The generic bearer challenge and protected resource metadata omit scope guidance so that each machine can bootstrap with its registered default.
+
+| Tool | Required arguments | Optional arguments and result |
+| --- | --- | --- |
+| `semantic_concepts` | `mode`, `value` | `module` is an exact installed ontology family graph IRI. The default covers the installed ontology closure. `LABEL` accepts an asserted entity `type` and an exact language tag in `language`. The returned annotations retain their source language. `EXACT` looks up one IRI. `SUPERCLASSES`, `SUBCLASSES` and `EQUIVALENT_CLASSES` return named, directly asserted neighbors. Equivalence follows the outgoing edge. |
+| `semantic_describe` | `kind`, `iri` | Supply one exact current revision. The result identifies the composition and publication snapshot. Fields depend on the kind and consumer grant. |
+
+Label matching uses case-insensitive exact, prefix and substring matches ordered by rank then IRI. No match returns a successful empty page. Relationships sort by IRI. `limit` defaults to 16 and accepts 1 through 32. `offset` defaults to zero and accepts up to 4096. Exact lookup requires offset zero. For label and relationship pages, advance by the page size when `hasMore` is true. At the maximum offset, narrow the request to reach a smaller result set. A role-filtered ontology graph can include controlled individuals and imported ontology definitions. Search can use a returned class IRI as `requiredOutputClass` alongside a valid capability or output requirement.
+
+| Requested kind | Current published projection |
+| --- | --- |
+| `OFFERING` | Exact granted offering revision and its granted current contract in a visible discovery candidate. |
+| `CONTRACT` | Exact granted current contract and a sorted array of independently granted current subjects asserted as its contract parameters. |
+| `BINDING` | Exact granted binding revision and current contract. Protocol appears when the authorized operation supplies a recognized protocol. |
+| Provider, capability, dataset, agent, historical revision | Direct description is unavailable. The discovery response can still carry its authorized historical compatibility evidence. |
+
+The asset, provider role, offering, contract and applicable binding must satisfy discovery's current candidate, owner and publication checks. Operational visibility requires an active lease. Catalog visibility requires the consumer's existing `allow-unavailable` grant and current published membership. The result includes no endpoint address, selector, operation invocation or free-form enterprise payload. Unknown and inaccessible revisions share `RESOURCE_NOT_AVAILABLE`. Unsupported kinds and malformed argument shapes fail schema validation. A tool with an enabled local grant and a missing signed scope returns HTTP 403 with the specific required scope. Other hidden tools remain unavailable through SDK resolution. Missing authentication, insufficient signed scopes and absent local admission retain the bearer challenge and status conventions above.
+
+Each tool uses read-only and closed-world annotations, the application workload budget and the same structured/text adaptation as search. Use the advertised input and output schemas for the installed version. [Exploration contracts](exploration-v1.yaml) and [policy decision](adr/0024-semantic-exploration.md)
+
+### Reproduce the protected machine-client workflow
+
+After a Java 27 reactor build, run `python -X utf8 -B tests/packaging/verify-mcp.py --profile native` from the repository root with the same `JAVA_HOME`. The client creates a disposable HTTPS issuer and installation, discovers the authorization server through protected resource metadata and obtains separate tokens for MCP and REST. It looks up “software system”, passes the returned class IRI to discovery, inspects the current offering, contract parameters and binding, and checks schemas and resource denials. Use `banking`, `insurance`, `manufacturing` or `cross-domain` to exercise the other compositions.
+
+Configure a minimal default scope set for every pre-registered machine at the external issuer, bound to the exact MCP resource. The client follows the initial challenge to resource metadata, discovers the issuer and submits the resource indicator. When both scope hints are absent it omits the token request's scope field. The issuer returns the provisioned default set and rejects requests outside the client's registration. Use the security packaging profile to exercise this handshake for each permission combination.
+
+For LABEL, supply at least one character outside Java's `Character.isWhitespace` set and at most 1,024 UTF-16 code units. JSON Schema counts Unicode code points. A supplementary character counts twice toward the application limit. Language filters use the syntax accepted by Temurin 27 `Locale.Builder.setLanguageTag`, including private-use and recognized grandfathered forms, and match the original tag case-insensitively. The service does not check IANA registration. For other modes the value, and for all modes an optional module, must parse as absolute identifiers under Java URI syntax. The schema checks their scheme prefix. A well-formed absent module returns an empty page.
+

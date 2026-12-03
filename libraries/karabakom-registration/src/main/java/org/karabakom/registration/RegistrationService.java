@@ -114,6 +114,10 @@ public final class RegistrationService implements AutoCloseable {
         int concurrency();
         /** Maximum UTF-8 bytes accepted by the structured request decoder. */
         int discoveryBytes();
+        /** Independently authorized semantic inspection using the same workload controls. */
+        default Object explore(String operation, ResourceServer.Principal caller, byte[] body, UUID correlation) {
+            throw new UnsupportedOperationException();
+        }
         /** Search authorized published descriptions using a bounded structured request. */
         Object search(ResourceServer.Principal caller, byte[] body, UUID correlation);
     }

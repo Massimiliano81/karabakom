@@ -56,6 +56,28 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
         return response;
     }
 
+    @Override public Object explore(String operation, Principal caller, byte[] body, UUID correlation) {
+        var fields = com.google.gson.JsonParser.parseString(new String(body, StandardCharsets.UTF_8)).getAsJsonObject();
+        Object response = switch (operation) {
+            case "concepts" -> discovery.concepts(caller, new org.karabakom.engine.explorer.OntologyLookup.Request(
+                    org.karabakom.engine.explorer.OntologyLookup.Mode.valueOf(text(fields, "mode")),
+                    text(fields, "value"), text(fields, "module"),
+                    fields.has("type") ? org.karabakom.engine.explorer.ConceptType.valueOf(text(fields, "type")) : null,
+                    text(fields, "language"), fields.has("limit") ? fields.get("limit").getAsInt() : 16,
+                    fields.has("offset") ? fields.get("offset").getAsInt() : 0), correlation);
+            case "describe" -> discovery.describe(caller, DiscoveryService.Kind.valueOf(text(fields, "kind")),
+                    text(fields, "iri"), correlation);
+            default -> throw new IllegalArgumentException("UNSUPPORTED_CRITERION");
+        };
+        if (new com.google.gson.Gson().toJson(response).getBytes(StandardCharsets.UTF_8).length > limits.explanationBytes())
+            throw new IllegalStateException("DISCOVERY_LIMIT");
+        return response;
+    }
+
+    private static String text(com.google.gson.JsonObject object, String name) {
+        return object.has(name) ? object.get(name).getAsString() : null;
+    }
+
     static DiscoveryService.Request parse(byte[] bytes) {
         String composition = null, capability = null, requiredOutputClass = null;
         String purpose=null, authority=null, policyRevision=null, role=null, scope=null, actor=null, issuer=null, preferredProtocol=null;

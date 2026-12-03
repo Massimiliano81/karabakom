@@ -97,6 +97,14 @@ public final class ConceptExplorer {
      * choose display labels but do not hide matching foreign-language annotations.
      */
     public ExplorerPage<ConceptDescriptor> search(String text, ConceptSearchOptions search, ExplorerOptions options) {
+        return search(text, search, options, Optional.empty());
+    }
+
+    /** Restrict matching annotated literals to an exact language tag before ranking and paging. */
+    public ExplorerPage<ConceptDescriptor> search(String text, ConceptSearchOptions search, ExplorerOptions options,
+            Optional<String> language) {
+        String languageFilter = language.map(ExplorerOptions::language)
+                .map(tag -> " && LCASE(LANG(?value)) = " + literal(tag)).orElse("");
         if (text == null || text.isBlank() || text.length() > 1024) {
             throw new IllegalArgumentException("Search text must contain 1..1024 UTF-16 code units and must not be blank");
         }
@@ -123,7 +131,7 @@ public final class ConceptExplorer {
                 String score = field == ConceptSearchOptions.Field.LABEL ? rank(value, needle)
                         : field == ConceptSearchOptions.Field.ALTERNATIVE_LABEL ? "4" : "5";
                 branches.add("{ VALUES ?annotation { " + iris(vocabulary.predicates().get(role)) + " } ?s ?annotation ?value . "
-                        + "FILTER(isLiteral(?value) && CONTAINS(" + value + ", " + needle + ")) BIND(" + score + " AS ?rank) }");
+                        + "FILTER(isLiteral(?value)" + languageFilter + " && CONTAINS(" + value + ", " + needle + ")) BIND(" + score + " AS ?rank) }");
             }
         }
         String query = "SELECT ?s (MIN(?rank) AS ?score) { { " + String.join(" UNION ", branches) + " } FILTER(isIRI(?s)) "
@@ -153,13 +161,13 @@ public final class ConceptExplorer {
     public ExplorerPage<String> getSuperClasses(String resourceIri) { return getSuperClasses(resourceIri, PageRequest.defaults(), ExplorerOptions.defaults()); }
     /** Returns directly asserted named superclasses in the selected scope. */
     public ExplorerPage<String> getSuperClasses(String resourceIri, PageRequest page, ExplorerOptions options) {
-        return direct(resourceIri, false, page, options);
+        return direct(resourceIri, SUBCLASS, false, page, options);
     }
     /** Returns directly asserted named subclasses with default scope and pagination. */
     public ExplorerPage<String> getSubClasses(String resourceIri) { return getSubClasses(resourceIri, PageRequest.defaults(), ExplorerOptions.defaults()); }
     /** Returns directly asserted named subclasses in the selected scope. */
     public ExplorerPage<String> getSubClasses(String resourceIri, PageRequest page, ExplorerOptions options) {
-        return direct(resourceIri, true, page, options);
+        return direct(resourceIri, SUBCLASS, true, page, options);
     }
     /** Returns bounded ancestors; depth is shortest asserted-edge distance, not inferred subsumption. */
     public HierarchyResult getAncestors(String resourceIri, HierarchyOptions hierarchy, ExplorerOptions options) {
@@ -409,10 +417,15 @@ public final class ConceptExplorer {
         return lang.isEmpty() ? fallback + 1 : fallback + 2;
     }
 
-    private ExplorerPage<String> direct(String resourceIri, boolean inverse, PageRequest page, ExplorerOptions options) {
+    /** Return directly asserted outgoing named equivalent classes, without symmetry or inference. */
+    public ExplorerPage<String> getEquivalentClasses(String resourceIri, PageRequest page, ExplorerOptions options) {
+        return direct(resourceIri, "http://www.w3.org/2002/07/owl#equivalentClass", false, page, options);
+    }
+
+    private ExplorerPage<String> direct(String resourceIri, String predicate, boolean inverse, PageRequest page, ExplorerOptions options) {
         String term = iri(resourceIri);
         var op = new Operation(options);
-        String edge = inverse ? "?v " + iri(SUBCLASS) + " " + term : term + " " + iri(SUBCLASS) + " ?v";
+        String edge = inverse ? "?v " + iri(predicate) + " " + term : term + " " + iri(predicate) + " ?v";
         var rows = op.select("SELECT DISTINCT ?v { " + edge + " FILTER(isIRI(?v) && ?v != " + term + ") } ORDER BY STR(?v)" + page(page));
         return paged(rows.stream().map(row -> row.get("v").getURI()).toList(), page);
     }

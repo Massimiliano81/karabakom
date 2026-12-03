@@ -14,7 +14,7 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
-/** Bundles the two public discovery schemas from the versioned REST contract in the jar.
+/** Bundles schemas from versioned semantic contracts packaged in the jar.
  * The only permitted references address named components of this trusted resource.
  * Bundling preserves sibling keywords and introduces no runtime filesystem or network
  * resolution. A broken contract aborts catalog construction before Jetty accepts calls. */
@@ -24,7 +24,11 @@ final class SearchSchemas {
     private final JsonObject components;
 
     SearchSchemas() throws IOException {
-        try (var source = Objects.requireNonNull(getClass().getResourceAsStream("/discovery-v1.yaml"))) {
+        this("/discovery-v1.yaml");
+    }
+
+    SearchSchemas(String resource) throws IOException {
+        try (var source = Objects.requireNonNull(getClass().getResourceAsStream(resource))) {
             var yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
             Object document = yaml.load(source);
             components = JSON.toJsonTree(document).getAsJsonObject()

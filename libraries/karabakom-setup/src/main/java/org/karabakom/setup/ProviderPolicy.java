@@ -15,6 +15,9 @@ import static org.karabakom.setup.Intent.*;
 public record ProviderPolicy(String issuer, String audience, int skewSeconds, Path jwks, Map<String, Grant> providers,
         Map<String, Operator> operators, Optional<Automatic> automatic, Map<String, ConsumerGrant> consumers,
         Map<String, Reviewer> reviewers) {
+    /** Operations assignable to a machine consumer by an installation administrator. */
+    public static final Set<String> CONSUMER_PERMISSIONS = Set.of("discovery:read", "concepts:read", "describe:read");
+
     /** Retain the constructor used by installations without mapping review. */
     public ProviderPolicy(String issuer, String audience, int skewSeconds, Path jwks, Map<String, Grant> providers,
             Map<String, Operator> operators, Optional<Automatic> automatic, Map<String, ConsumerGrant> consumers) {
@@ -161,7 +164,7 @@ public record ProviderPolicy(String issuer, String audience, int skewSeconds, Pa
             if (!identifier(client)) throw new IllegalArgumentException("Invalid consumer principal");
             var grant = mapping(config, "consumer", "enabled", "permissions", "resources", "allow-unavailable","organization","consumer-category","mapping-review-revisions");
             var permissions = strings(grant, "permissions");
-            if (!Set.of("discovery:read").containsAll(permissions)) throw new IllegalArgumentException("Unknown consumer permission");
+            if (!CONSUMER_PERMISSIONS.containsAll(permissions)) throw new IllegalArgumentException("Unknown consumer permission");
             var resources = exactResources(grant);
             if (resources.size() > 256) throw new IllegalArgumentException("Discovery resource limit");
             consumers.put(client, new ConsumerGrant(bool(grant.get("enabled"), "enabled"), permissions, resources,

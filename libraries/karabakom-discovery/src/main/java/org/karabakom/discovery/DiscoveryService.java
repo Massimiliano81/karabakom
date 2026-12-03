@@ -146,11 +146,11 @@ public final class DiscoveryService {
                                 description.snapshot(),evaluated,correlation);
                     });
             var alternative=request.capabilityMapping()==null ? null : mappings.capability(request.capabilityMapping(),request.capability());
-            String bindingPattern = "?binding i:exposesOfferingRevision ?offering ; i:implementsContractRevision ?contract .";
+
             String capabilityFilter=request.capability()==null ? "" : alternative==null
                     ? "VALUES ?meaning { ?requested }" : "VALUES ?meaning { ?requested ?reviewed }";
             var query=new ParameterizedSparqlString(CANDIDATES.replace("# binding pattern",
-                    request.includeUnbound() ? "OPTIONAL { "+bindingPattern+" }" : bindingPattern)
+                    request.includeUnbound() ? "OPTIONAL { "+BINDING_PATTERN+" }" : BINDING_PATTERN)
                     .replace("# requested capability",capabilityFilter));
             if (request.capability()!=null) query.setIri("requested",request.capability());
             if (alternative!=null) query.setIri("reviewed",alternative.offered());
@@ -162,19 +162,11 @@ public final class DiscoveryService {
                     if (++scanned > policy.candidates()) throw new IllegalStateException("DISCOVERY_LIMIT");
                     if (System.nanoTime() - deadline >= 0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
                     var row = rows.next();
-                    String asset = row.getResource("asset").getURI();
-                    String offering = row.getResource("offering").getURI();
-                    String contract = row.getResource("contract").getURI();
-                    String binding = row.contains("binding") ? row.getResource("binding").getURI() : null;
-                    String provider = owners.get(asset);
-                    if (provider == null || binding!=null && !provider.equals(owners.get(binding)) || !provider.equals(owners.get(offering))
-                            || !grants.containsAll(List.of(contract,row.getResource("role").getURI()))) continue;
-                    var technical = binding==null ? null : TechnicalBinding.inspect(description.model(),binding,grants);
-                    if (!request.protocols().isEmpty() && (technical==null || technical.protocol()==null
-                            || !request.protocols().contains(technical.protocol().substring(technical.protocol().lastIndexOf('/')+1)))) continue;
-                    String availability = availability(provider,asset,offering,binding,description.snapshot(),request.includeUnavailable());
-                    if ((binding==null || !availability.equals("ACTIVE")) && (!request.includeUnavailable() || !runtime.currentlyPublished(description.snapshot(),
-                            description.composition(),provider,asset,offering,binding))) continue;
+                    var visible = visible(row, description, grants, request.includeUnavailable(), request.protocols());
+                    if (visible == null) continue;
+                    String asset = visible.asset(), offering = visible.offering(), contract = visible.contract();
+                    String binding = visible.binding(), provider = visible.provider(), availability = visible.availability();
+                    var technical = visible.technical();
                     var ontology = classEvidence(description.model(),contract,request.requiredOutputClass(),deadline,comparisons);
                     if (request.requiredOutputClass()!=null && ontology==null) continue;
                     String meaning=row.getResource("meaning").getURI();
@@ -252,6 +244,95 @@ public final class DiscoveryService {
                     size<matches.size(),page.stream().filter(c -> c.outcome()==Compatibility.ESTABLISHED).toList(),
                     page.stream().filter(c -> c.outcome()==Compatibility.INCOMPATIBLE).toList());
         }
+    }
+
+    /** Authorizes ontology lookup independently of enterprise resource grants. */
+    public org.karabakom.engine.explorer.OntologyLookup.Result concepts(ResourceServer.Principal caller,
+            org.karabakom.engine.explorer.OntologyLookup.Request request, UUID correlation) {
+        security.consumerGrant(caller, "concepts:read", false, correlation);
+        try {
+            return membership.concepts(request, java.time.Duration.ofMillis(policy.deadlineMillis()));
+        } catch (org.karabakom.engine.exception.ConceptExplorerException exhausted) {
+            throw new IllegalStateException(exhausted.reason() == org.karabakom.engine.exception.ConceptExplorerException.Reason.DEADLINE
+                    ? "DISCOVERY_TIMEOUT" : "DISCOVERY_LIMIT", exhausted);
+        } catch (org.karabakom.engine.exception.SparqlQueryException failed) {
+            throw new IllegalStateException(switch (failed.reason()) {
+                case TIMEOUT -> "DISCOVERY_TIMEOUT";
+                case LIMIT -> "DISCOVERY_LIMIT";
+                default -> "DISCOVERY_UNAVAILABLE";
+            }, failed);
+        }
+    }
+
+    /** Current published resource kinds with an independent exact resource grant. */
+    public enum Kind { OFFERING, CONTRACT, BINDING }
+
+    /** One observed revision. Protocol is available only for an authorized binding operation. */
+    public record ResourceDetail(String composition, UUID snapshot, Kind kind, String iri, String protocol, String contract, List<String> parameters) {}
+
+    /** Looks up a single current revision through the same candidate and visibility rules as search.
+     * Historical definitions and related enterprise identities never enter the response. */
+    public ResourceDetail describe(ResourceServer.Principal caller, Kind kind, String iri, UUID correlation) {
+        var consumer = security.consumerGrant(caller, "describe:read", false, correlation);
+        if (!consumer.resources().contains(iri)) throw new IllegalArgumentException("RESOURCE_NOT_AVAILABLE");
+        long deadline = System.nanoTime() + policy.deadlineMillis() * 1_000_000L;
+        try (var description = membership.describe(consumer.resources(), 8192, deadline)) {
+            String variable = kind.name().toLowerCase(Locale.ROOT);
+            var query = new ParameterizedSparqlString(CANDIDATES.replace("# requested capability",
+                    "VALUES ?" + variable + " { ?target }").replace("# binding pattern", kind == Kind.BINDING ? BINDING_PATTERN : "OPTIONAL { " + BINDING_PATTERN + " }"));
+            query.setIri("target", iri);
+            try (var execution = QueryExecution.model(description.model()).query(query.asQuery())
+                    .timeout(policy.deadlineMillis(), java.util.concurrent.TimeUnit.MILLISECONDS).build()) {
+                var rows = execution.execSelect();
+                int scanned = 0;
+                while (rows.hasNext()) {
+                    if (++scanned > policy.candidates()) throw new IllegalStateException("DISCOVERY_LIMIT");
+                    if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+                    var candidate = visible(rows.next(), description, consumer.resources(), consumer.allowUnavailable(), Set.of());
+                    if (candidate == null) continue;
+                    try (var head = membership.describe(Set.of(), 1, deadline)) {
+                        if (!head.snapshot().equals(description.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
+                    }
+                    return new ResourceDetail(description.composition(), description.snapshot(), kind, iri,
+                            kind == Kind.BINDING && candidate.technical() != null ? candidate.technical().protocol() : null,
+                            kind == Kind.CONTRACT ? null : candidate.contract(),
+                            kind == Kind.CONTRACT ? currentParameters(description.model(), iri, consumer.resources()) : List.of());
+                }
+            } catch (QueryCancelledException timeout) { throw new IllegalStateException("DISCOVERY_TIMEOUT"); }
+        }
+        throw new IllegalArgumentException("RESOURCE_NOT_AVAILABLE");
+    }
+
+    private static List<String> currentParameters(Model model, String contract, Set<String> grants) {
+        String namespace = "https://karabakom.org/karabakom/ontology/capability/";
+        var subjects = model.listObjectsOfProperty(model.getResource(contract), model.getProperty(namespace + "hasParameter"));
+        try {
+            return subjects.filterKeep(node -> node.isURIResource() && grants.contains(node.asResource().getURI())
+                    && node.asResource().hasProperty(org.apache.jena.vocabulary.RDF.type,
+                            model.getResource(namespace + "ContractParameter")))
+                    .mapWith(node -> node.asResource().getURI()).toList().stream().distinct().sorted().toList();
+        } finally { subjects.close(); }
+    }
+
+    private record Visible(String asset, String offering, String contract, String binding, String provider,
+                           String availability, TechnicalBinding technical) {}
+
+    private Visible visible(QuerySolution row, PublishedDescription.Description description, Set<String> grants,
+                            boolean includeUnavailable, Set<String> protocols) {
+        String asset = row.getResource("asset").getURI();
+        String offering = row.getResource("offering").getURI();
+        String contract = row.getResource("contract").getURI();
+        String binding = row.contains("binding") ? row.getResource("binding").getURI() : null;
+        String provider = owners.get(asset);
+        if (provider == null || binding!=null && !provider.equals(owners.get(binding)) || !provider.equals(owners.get(offering))
+                || !grants.containsAll(List.of(contract,row.getResource("role").getURI()))) return null;
+        var technical = binding==null ? null : TechnicalBinding.inspect(description.model(),binding,grants);
+        if (!protocols.isEmpty() && (technical == null || technical.protocol() == null
+                || !protocols.contains(technical.protocol().substring(technical.protocol().lastIndexOf('/') + 1)))) return null;
+        String availability = availability(provider,asset,offering,binding,description.snapshot(),includeUnavailable);
+        if ((binding==null || !availability.equals("ACTIVE")) && (!includeUnavailable || !runtime.currentlyPublished(description.snapshot(),
+                description.composition(),provider,asset,offering,binding))) return null;
+        return new Visible(asset, offering, contract, binding, provider, availability, technical);
     }
 
     private String availability(String provider,String asset,String offering,String binding,UUID snapshot,boolean catalog) {
@@ -337,6 +418,7 @@ public final class DiscoveryService {
                 && match.forward()==SemanticMatchResult.Assessment.ESTABLISHED;
     }
 
+    private static final String BINDING_PATTERN = "?binding i:exposesOfferingRevision ?offering ; i:implementsContractRevision ?contract .";
     private static final String CANDIDATES = """
             PREFIX c: <https://karabakom.org/karabakom/ontology/capability/>
             PREFIX a: <https://karabakom.org/karabakom/ontology/asset/>

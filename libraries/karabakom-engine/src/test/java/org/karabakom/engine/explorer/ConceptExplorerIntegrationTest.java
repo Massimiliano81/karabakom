@@ -9,6 +9,7 @@ import java.net.Proxy;
 import java.net.ProxySelector;
 import java.net.SocketAddress;
 import java.net.URI;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -48,6 +49,39 @@ class ConceptExplorerIntegrationTest {
     private static final String COUNTRY = "https://www.omg.org/spec/LCC/Countries/CountryRepresentation/Country";
     private static final String ITALY = "https://www.omg.org/spec/LCC/Countries/ISO3166-1-CountryCodes/Italy";
     private static final String FINANCIAL = "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/FinancialServicesEntities/FinancialInstitution";
+
+    @Test void validatesConceptArgumentsBeforeGraphSelection() {
+        for (String module : java.util.Arrays.asList(null, "urn:test:uninstalled",
+                "urn:karabakom:graph:ontology:karabakom-asset")) {
+            for (String tag : java.util.List.of("bad_tag", "en-0-abc")) {
+                assertThrows(IllegalArgumentException.class, () -> new OntologyLookup.Request(
+                        OntologyLookup.Mode.LABEL, "term", module, null, tag, 1, 0));
+            }
+            assertThrows(IllegalArgumentException.class, () -> new OntologyLookup.Request(
+                    OntologyLookup.Mode.EXACT, "relative", module, null, null, 1, 0));
+        }
+    }
+
+    @Test void explorationSelectsOnlyInstalledOntologyGraphsEvenOnAComposedEngine() {
+        var model = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+        var hidden = model.createResource("urn:test:enterprise").addProperty(org.apache.jena.vocabulary.RDFS.label, "privato");
+        String asset = "https://karabakom.org/karabakom/ontology/asset/SoftwareSystem";
+        hidden.addProperty(org.apache.jena.vocabulary.RDFS.subClassOf, model.createResource(asset));
+        var descriptor = new org.karabakom.engine.graph.GraphDescriptor("enterprise", "urn:test:assertions",
+                Optional.empty(), GraphRole.ASSERTIONS, Optional.empty());
+        try (var ontology = org.karabakom.engine.SemanticEngine.open(); var composed = ontology.withAssertions(Map.of(descriptor, model))) {
+            for (String module : java.util.Arrays.asList(null, descriptor.graphIri(), "urn:test:uninstalled")) {
+                var request = new OntologyLookup.Request(OntologyLookup.Mode.EXACT, hidden.getURI(), module, null, null, 2, 0);
+                assertTrue(OntologyLookup.read(composed, "fixture", request, Duration.ofSeconds(5)).concepts().isEmpty());
+            }
+            var subclasses = new OntologyLookup.Request(OntologyLookup.Mode.SUBCLASSES, asset, null, null, null, 32, 0);
+            assertFalse(OntologyLookup.read(composed, "fixture", subclasses, Duration.ofSeconds(5)).related().contains(hidden.getURI()));
+            var request = new OntologyLookup.Request(OntologyLookup.Mode.SUPERCLASSES, asset,
+                    "urn:karabakom:graph:ontology:karabakom-asset", null, null, 2, 0);
+            assertEquals(List.of("https://karabakom.org/karabakom/ontology/asset/DigitalAsset"),
+                    OntologyLookup.read(composed, "fixture", request, Duration.ofSeconds(5)).related());
+        } finally { model.close(); }
+    }
 
     @Test void exploresRealKnowledgeOfflineAndReportsIndicativeMeasurements() throws Exception {
         var attempts = new AtomicInteger();
