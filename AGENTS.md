@@ -1,0 +1,84 @@
+# Karabakom agent instructions
+
+## Project orientation
+
+Karabakom is an independent, Apache-2.0, domain-agnostic semantic platform.
+Start with the [project README](README.md) for product scope. Java libraries live in
+`libraries/`, ontology distributions in `ontology/`, and qualification harnesses in
+`tests/`. Use the affected component's specification in `docs/` to identify its contract.
+
+## Authority and operational boundaries
+
+The [Engineering Standards](docs/engineering/README.md) govern work by human
+contributors and agents. Accepted [ADRs](docs/adr/) own architectural decisions.
+Component specifications define supported behavior. Skills describe procedures.
+The checked-out build configuration and verification harnesses determine what commands do.
+See [ADR 0021](docs/adr/0021-agentic-engineering-governance.md) for this division of authority.
+
+Establish the working-tree baseline and preserve unrelated changes. Make only
+edits authorized by the task. Staging, committing, switching branches, pushing
+and external repository operations require explicit authorization.
+If guidance conflicts or an architectural decision is unresolved, use the
+decision and exception process in the Engineering Standards. Report the open
+question before relying on an unsupported behavior or expanding scope.
+
+## Mandatory skill routing
+
+Apply each skill whose condition matches the task. If automatic discovery is
+unavailable, open the linked `SKILL.md` and follow it directly.
+
+- [implementation-strategy](.agents/skills/implementation-strategy/SKILL.md) applies
+  before nontrivial implementation affecting behavior, architecture, public contracts,
+  semantic artifacts, persistence, security or build behavior. For a trivial edit,
+  identify the change and its check in a sentence.
+- [code-maintenance](.agents/skills/code-maintenance/SKILL.md) applies when changing
+  source code, configuration, semantic artifacts or documentation. Limit maintenance
+  checks to the affected paths and their consumers.
+- [testing](.agents/skills/testing/SKILL.md) applies whenever a change needs
+  verification. It coordinates execution and evidence accounting under the
+  [testing strategy](docs/engineering/testing-strategy.md).
+- [semantic-validation](.agents/skills/semantic-validation/SKILL.md) applies when a
+  change affects semantic meaning, ontology artifacts, SHACL, mappings, reasoning,
+  semantic matching or contracts, graph boundaries, semantic persistence or related
+  supported behavior. Include its findings in the same verification record.
+- [implementation-review](.agents/skills/implementation-review/SKILL.md) applies to
+  substantive changes before final acceptance. A trivial documentation edit needs
+  only a lightweight review. For critical changes, apply the testing strategy's
+  independent-review policy and report any unavailable independent review.
+
+## Implementation workflow
+
+1. Establish the requested outcome, acceptance criteria and authorized scope.
+   For investigation alone, answer the question from targeted evidence. Skip edits
+   and builds unless the request calls for them.
+2. Select the applicable skills. Identify affected contracts, material risks and
+   the initial verification level using the testing strategy.
+3. Implement the smallest supported change. Apply maintenance as you edit and
+   use specialized semantic procedures for the affected claims.
+4. Perform focused verification. Review the complete task diff and its evidence,
+   including new files, and correct material findings within scope.
+5. Identify results invalidated by corrections and run the remaining applicable
+   final checks. Account for the outcome against the acceptance criteria.
+
+## Context and execution efficiency
+
+Load only the applicable skills and standards. Follow supporting references as
+questions arise about a specific path, contract or check. Carry the same impact
+assessment and verification record through implementation and review. Reassess
+when requirements, assumptions, implementation shape or material risk change.
+
+Apply the testing strategy's evidence reuse policy before repeating a check or
+relying on a prior result. Preserve required coverage, fresh acceptance runs and
+applicable CI gates. For a trivial change, keep the plan and results in the task
+response without a standalone report.
+
+## Completion and reporting
+
+Finish applicable maintenance, review and verification. Report the implemented
+outcome, material changes, verification level and supporting evidence. Use the
+testing strategy's evidence states and explain failed, unavailable or inapplicable
+checks. Claim success only where admissible evidence supports it.
+
+Stop when the authorized work is complete or an unresolved decision, missing
+permission or external blocker prevents further progress. Identify any remaining
+risk, decision or blocked work in the final response.

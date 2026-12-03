@@ -282,6 +282,19 @@ Approved next phases
 - [ ] Step 27 — Karabakom Demo (independent repository)
 - [ ] Step 28 — First Public Release
 
+### Agentic Engineering Governance
+
+This permanent engineering workstream runs independently of the functional milestones. Its scope and authority are defined in the [engineering standards](docs/engineering/README.md).
+
+- [x] AEG.1 — Governance Design
+- [x] AEG.2 — Engineering Standards Foundation
+- [x] AEG.3 — Agent Skills
+- [x] AEG.4 — AGENTS.md and Skill Routing
+- [x] AEG.5 — Contributor Guidance and Agent Interoperability
+- [ ] AEG.6 — Governance Validation
+- [ ] AEG.7 — Operational Evaluation
+- [ ] AEG.8 — Automated Quality Gates
+
 ## Contributing
 
 Karabakom welcomes contributions from developers, financial domain specialists, ontology engineers, researchers and anyone interested in semantic interoperability.
@@ -294,7 +307,7 @@ Contributions may include:
 - Documentation, architectural feedback and use cases.
 - Bug reports and feature proposals.
 
-For substantial changes, open a GitHub issue to discuss the proposed approach before submitting a pull request. Contributions should include appropriate tests and documentation and follow the project's coding conventions, including SPDX license identifiers and English Javadoc for public APIs.
+See the [contributor guide](CONTRIBUTING.md) for issue reporting, change proposals and pull requests. The [Engineering Standards](docs/engineering/README.md) apply to all contributions.
 
 ## License
 
