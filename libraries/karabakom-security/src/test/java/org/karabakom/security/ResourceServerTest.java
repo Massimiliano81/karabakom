@@ -114,6 +114,40 @@ class ResourceServerTest {
         }
     }
 
+    @Test void machineResourceUsesOnlyItsOwnAudienceAndIdentityConvention() throws Exception {
+        var uri = java.net.URI.create("https://discovery.example/mcp");
+        var machine = server.machineResource(uri);
+        var c = claims();
+        c.put("sub", c.get("client_id"));
+        var rest = token(first, c);
+        assertThrows(SecurityException.class, () -> machine.authenticate(rest, REQUEST));
+        c.put("aud", List.of(uri.toString()));
+        var mcp = token(first, c);
+        assertEquals("native-client", machine.authenticate(mcp, REQUEST).client());
+        rejected(mcp);
+        for (var entry : Map.of("aud", List.of(uri.toString(), "karabakom"), "azp", "different",
+                "scp", "discovery:read", "sub", "different", "iss", "https://other.example").entrySet()) {
+            var changed = new HashMap<>(c);
+            changed.put(entry.getKey(), entry.getValue());
+            String invalid = token(first, changed);
+            assertThrows(SecurityException.class, () -> machine.authenticate(invalid, REQUEST));
+        }
+    }
+
+    @Test void machineResourceRejectsUnavailableKeysAfterRefresh() throws Exception {
+        var uri = java.net.URI.create("https://discovery.example/mcp");
+        var machine = server.machineResource(uri);
+        var c = claims();
+        c.put("aud", uri.toString());
+        c.put("sub", c.get("client_id"));
+        var jwt = token(first, c);
+        assertEquals("native-client", machine.authenticate(jwt, REQUEST).client());
+        Files.delete(keys);
+        now = now.plusSeconds(31);
+        assertThrows(ResourceServer.KeySourceUnavailable.class, () -> machine.authenticate(jwt, REQUEST));
+        assertEquals("KEY_SOURCE_UNAVAILABLE", events.getLast().code());
+    }
+
     @Test void timeAndTrust() throws Exception {
         for (var pair : Map.of("iss","https://other.example","aud","other","iat",START.getEpochSecond()+1,
                 "exp",START.getEpochSecond(),"nbf",START.getEpochSecond()+1,"gty","password").entrySet()) {

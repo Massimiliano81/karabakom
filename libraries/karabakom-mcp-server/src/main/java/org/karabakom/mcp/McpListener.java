@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.mcp;
+
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.transport.HttpServletMcpTransport;
+import jakarta.servlet.DispatcherType;
+import io.modelcontextprotocol.common.McpTransportContext;
+import io.modelcontextprotocol.modern.McpSchema.CacheScope;
+import io.modelcontextprotocol.modern.server.McpRequestContext;
+import io.modelcontextprotocol.modern.server.feature.*;
+import io.modelcontextprotocol.server.transport.DefaultServerTransportSecurityValidator;
+import org.karabakom.security.ResourceServer;
+import java.util.Map;
+import java.io.IOException;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Objects;
+import javax.net.ssl.SSLContext;
+import org.eclipse.jetty.ee11.servlet.FilterHolder;
+import org.eclipse.jetty.ee11.servlet.ServletContextHandler;
+import org.eclipse.jetty.ee11.servlet.ServletHolder;
+import org.eclipse.jetty.server.*;
+import org.eclipse.jetty.util.ssl.SslContextFactory;
+import org.eclipse.jetty.util.thread.QueuedThreadPool;
+import org.karabakom.setup.McpPolicy;
+
+/** Hosts a stateless SDK endpoint under the shared installation verifier. The outer
+ * filter authenticates each dispatch before the SDK extracts a consumer context.
+ * The catalog contains no semantic tools and holds no application state. */
+final class McpListener implements AutoCloseable {
+    private final Server server;
+
+    private McpListener(Server server) { this.server = server; }
+
+    static McpListener start(McpPolicy policy, SSLContext tls, ResourceServer verifier) throws IOException {
+        if (!policy.enabled()) throw new IllegalArgumentException("MCP disabled");
+        var admission = new McpAdmission(policy, verifier);
+        verifier.requireVerificationKeys();
+        var server = httpsServer(policy, tls);
+        try {
+            var sdk = McpServer.builder()
+                    .serverInfo(io.modelcontextprotocol.modern.McpSchema.Implementation.builder("karabakom", "0.1.0-SNAPSHOT").build())
+                    .discoverCache(0, CacheScope.PRIVATE)
+                    .feature(ToolsFeature.ofSync(new McpSyncToolRepository() {
+                        public ToolsPage list(McpRequestContext ctx, String cursor) {
+                            return new ToolsPage(List.of(), null, 0L, CacheScope.PRIVATE);
+                        }
+                        public McpSyncTool find(McpRequestContext ctx, String name) { return null; }
+                    }))
+                    .supportedVersions(List.of("2026-07-28")).build();
+            var servlet = HttpServletMcpTransport.builder(sdk).endpoint(policy.endpoint())
+                    .contextExtractor(req -> McpTransportContext.create(Map.of(McpAdmission.CONSUMER,
+                            req.getAttribute(McpAdmission.CONSUMER))))
+                    .httpHeaderValidator(DefaultServerTransportSecurityValidator.builder()
+                            .allowedHost(policy.resourceUri().getRawAuthority())
+                            .allowedOrigin("https://" + policy.resourceUri().getRawAuthority()).build())
+                    .maxRequestSize(policy.requestBytes()).build();
+            var context = new ServletContextHandler();
+            context.setContextPath("/");
+            var holder = new ServletHolder(servlet);
+            holder.setInitOrder(0);
+            context.addServlet(holder, policy.endpoint());
+            context.addFilter(new FilterHolder(admission), "/*", EnumSet.allOf(DispatcherType.class));
+            server.setHandler(context);
+            server.start();
+            return new McpListener(server);
+        } catch (Exception | Error failure) {
+            try { stop(server); } catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            if (failure instanceof Error error) throw error;
+            throw new IOException("Cannot start MCP HTTPS listener", failure);
+        }
+    }
+
+    static Server httpsServer(McpPolicy policy, SSLContext identity) {
+        var pool = new QueuedThreadPool(24, 4);
+        pool.setName("karabakom-mcp");
+        var server = new Server(pool);
+        server.setStopTimeout(policy.stopMillis());
+        var ssl = new SslContextFactory.Server();
+        ssl.setSslContext(Objects.requireNonNull(identity));
+        ssl.setIncludeProtocols("TLSv1.3", "TLSv1.2");
+        var http = new HttpConfiguration();
+        http.addCustomizer(new SecureRequestCustomizer());
+        http.setSendServerVersion(false);
+        http.setRequestHeaderSize(12288);
+        http.setMinRequestDataRate(1024);
+        http.setMinResponseDataRate(1024);
+        var connector = new ServerConnector(server, 1, 1, new SslConnectionFactory(ssl, "http/1.1"),
+                new HttpConnectionFactory(http));
+        connector.setHost(policy.bind());
+        connector.setPort(policy.port());
+        connector.setIdleTimeout(policy.idleMillis());
+        server.addConnector(connector);
+        server.addBean(new ConnectionLimit(32, server));
+        return server;
+    }
+
+    private static void stop(Server server) {
+        try {
+            // Close sockets, including partial
+            // handshakes, before waiting for container workers to finish.
+            for (var connector : server.getConnectors()) connector.stop();
+        } catch (Exception failure) {
+            throw new IllegalStateException("Cannot stop MCP HTTPS connector", failure);
+        } finally {
+            try {
+                server.stop();
+            } catch (Exception failure) {
+                throw new IllegalStateException("Cannot stop MCP HTTPS server", failure);
+            } finally {
+                server.destroy();
+            }
+        }
+    }
+
+    @Override public void close() { stop(server); }
+}

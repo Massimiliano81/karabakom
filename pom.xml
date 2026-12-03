@@ -41,6 +41,7 @@
         <module>libraries/karabakom-registry</module>
         <module>libraries/karabakom-runtime</module>
         <module>libraries/karabakom-discovery</module>
+        <module>libraries/karabakom-mcp-server</module>
         <module>libraries/karabakom-provider-sdk</module>
     </modules>
 

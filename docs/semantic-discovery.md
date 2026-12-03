@@ -177,3 +177,43 @@ For example, the synthetic payment-volume consumer uses this required output fie
 For an executable request with provider registration, publication and explanations see [packaged qualification](../tests/packaging/discovery/qualify.py).
 
 The consumer selects an offering using published contract evidence, obtains its operation and selectors from the authorized response, and presents separate provider credentials at invocation. A historical schema pin establishes the shape of the promised data. Month-end distribution coverage and actual observation freshness require independent business evidence. [Multi-domain acceptance](analysis/semantic-discovery-final-acceptance.md)
+
+## Combined HTTPS runtime
+
+With Temurin 27, build the release classpath with `mvn clean package` from the reactor root. The MCP module packages the application jar and its runtime dependencies as separate jars in `target/lib`. From `libraries/karabakom-mcp-server/target` on Windows, run:
+
+```powershell
+java -cp "karabakom-mcp-server-0.1.0-SNAPSHOT.jar;lib/*" org.karabakom.mcp.McpApplication INSTALLATION REST_PORT https
+```
+
+On POSIX use a colon between the application jar and `lib/*`. The combined entry point requires an installation with runtime and discovery enabled and the usual registration TLS credentials. Existing REST entry points remain available.
+
+The optional `karabakom.mcp` mapping in `karabakom.yaml` accepts the following settings. Omitting the section disables the connector. Configuration is read at startup.
+
+```yaml
+  mcp:
+    version: 1
+    enabled: false
+    bind: 127.0.0.1
+    port: 8444
+    endpoint: /mcp
+    resource-uri: https://discovery.example.org:8444/mcp
+    request-bytes: 65536
+    idle-millis: 15000
+    stop-millis: 5000
+```
+
+The port must be 1 through 65535 and distinct from REST. The exact path accepts slash-separated letters, digits, underscores and hyphens, up to 256 characters. The request size ceiling is 1 MiB, the idle timeout ceiling is 60 seconds and the shutdown grace ceiling is 30 seconds. All three settings must be positive. Jetty uses HTTP/1.1 over TLS 1.2 or 1.3, the same validated PKCS12 identity from `KARABAKOM_TLS_KEYSTORE` and the same password file from `KARABAKOM_TLS_PASSWORD_FILE`. Invalid settings, credentials or bind failures abort startup. The example resource URI is illustrative. Set the externally accessible URI before enabling MCP. At a trusted proxy, preserve its literal Host authority and use verified TLS to the backend. Configure network access to the listener as appropriate. Forwarded headers play no role in admission.
+
+Configure the external issuer and local JWKS using the [Security Foundation settings](provider-security.md). Under `karabakom.security.authorization.consumers`, provision the issuer's client identifier with an enabled consumer grant, exact resources and `discovery:read`. Each change to installation grants requires a restart. The public metadata for this example is at `/.well-known/oauth-protected-resource/mcp`.
+
+An illustrative external issuer registration grants a confidential client named `catalog-reader` the client credentials flow, the resource URI above and the scope `discovery:read`. Configure RS256 access tokens with `typ=at+jwt`, a configured key ID, `sub=client_id=catalog-reader`, `gty=client_credentials`, and the singleton resource audience. The client can request a token at the token endpoint from the issuer's discovery document. This example prompts for the client secret. Handle the returned credential as a secret.
+
+```sh
+curl --user catalog-reader https://identity.example.org/token \
+  --data-urlencode grant_type=client_credentials \
+  --data-urlencode resource=https://discovery.example.org:8444/mcp \
+  --data-urlencode scope=discovery:read
+```
+
+Send the resulting access token in the HTTPS Authorization Bearer header on each protocol POST. See [ADR 0023](adr/0023-mcp-resource-server.md) and the [qualified profile, limits and HTTP outcomes](analysis/mcp-authentication-authorization-acceptance.md).

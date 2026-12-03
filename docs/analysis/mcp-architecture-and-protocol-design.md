@@ -1,10 +1,15 @@
 # Native MCP Discovery Server — Step 23.1 architecture and protocol design
 
+**Implementation update for Step 23.3.** ADR 0023 resolves the resource identity, issuer profile, scope and protocol admission decisions below. The operator sets the external resource URI. The installation has one verifier and issuer. MCP requires a singleton audience and a separately provisioned consumer grant. See [ADR 0023](../adr/0023-mcp-resource-server.md) and the [implementation and qualification record](mcp-authentication-authorization-acceptance.md). The design assessment below records the earlier decision state.
+
+
 **Decision for review, 3 December 2026. Design acceptance is CONDITIONAL.** Target the current MCP revision **2026-07-28** and pin the official Java SDK at **2.2.0**. Deliver search first. Add lexical concept lookup once its graph boundary is verified. Gate direct description separately on an approved resource visibility contract. These recommendations authorize no implementation.
+
+**Step 23.2 update.** The owner approved embedded Eclipse Jetty for the separate MCP HTTPS connector. [ADR 0022](../adr/0022-embedded-mcp-https-listener.md) records the hosting decision. The [foundation assessment](mcp-server-foundation-acceptance.md) records the implemented boundary and qualification. The original Step 23.1 assessment below describes the design at review time.
 
 ## 1. Executive summary
 
-One installation should authenticate a consumer once per request and pass its verified principal to the same application service used by REST. The expensive and security-sensitive work already has a Java entry point. The immediate engineering choice concerns HTTP hosting. The supported SDK servlet cannot be mounted directly as a JDK HTTP handler. Prefer the SDK servlet in a small, separately configured HTTPS connector **in the same JVM**, sharing the existing store, verifier and live leases. Require an explicit footprint and lifecycle decision before adopting a container. A single public origin can route by path through an already trusted ingress if the deployment has one.
+One installation should authenticate a consumer once per request and pass its verified principal to the same application service used by REST. The expensive and security-sensitive work already has a Java entry point. The immediate engineering choice concerns HTTP hosting. The supported SDK servlet cannot be mounted directly as a JDK HTTP handler. Prefer the SDK servlet in a small, separately configured HTTPS connector **in the same JVM**, sharing the existing store, verifier and live leases. ADR 0022 approves this footprint and lifecycle. A single public origin can route by path through an already trusted ingress if the deployment has one.
 
 The consumer supplies formal structured requirements. Discovery returns evidence about provider commitments. Provider invocation is a separate interaction. This design adds no metamodel terms, database, inference service, natural language processing, embeddings, ranking model, agent orchestration or dynamically registered provider tools. A human-operated client can perform the same calls without an AI service or GPU.
 
@@ -468,18 +473,19 @@ Share admission counters across REST and MCP for the underlying workload. `Disco
 | Status | Decision and authority |
 |---|---|
 | Existing, verified | ADRs 0001, 0003, 0005, 0006 and 0009 define named graph ownership, scoped exploration/reasoning/matching and engine lifecycle. ADRs 0012–0016 and 0020 cover revision, binding, mapping, governance and duration semantics. ADR 0019 defines the security foundation. ADR 0021 assigns engineering authority. [Decision register](../adr/) |
-| Proposed | Adopt single modern revision and pinned SDK, outer adapter module, co-hosted servlet, direct shared service calls, immutable request context and exact parity. Approve connector footprint, canonical resource URI and machine-only first profile before exposure. |
+| Approved | Single modern revision and pinned SDK, outer adapter module and co-hosted Jetty servlet. ADR 0022 retains the REST runtime and established application owners. |
+| Proposed | Canonical resource URI, machine-only profile, authenticated request context and REST parity require later implementation and review. |
 | Proposed | Adopt search and concepts, with separate describe release gate. Approve exploration scopes, ontology filter semantics, resource-kind visibility, historical grants and budget defaults. No metamodel gap demonstrated. Escalate a genuine gap separately for approval. |
 | Rejected | Per-provider tool registration, token passthrough, REST loopback impersonation, independent embedded store or lease replicas, new semantic algorithm, unrestricted query endpoint and OAuth issuer in Karabakom. |
 | Deferred | Legacy MCP endpoint, remote process deployment, user delegation, remote key retrieval, large result streaming, shared caches and fleet-wide scaling require a concrete use case. |
-| Unresolved | Java 27 packaged compatibility, dependency convergence, protected client interoperability, deployment port/container approval and describe visibility proof. These gate the affected future deliverables. |
+| Unresolved | Java 27 packaged compatibility, dependency convergence, protected client interoperability, deployment URI and describe visibility proof. These gate the affected future deliverables. |
 
 ## 15. Implementation roadmap
 
 | Step | Scope, prerequisite and deliverable | Acceptance, security and exclusions | Level |
 |---|---|---|---|
 | 23.1 | Inspect repo, assess protocol and design boundaries | Review this report. Historical evidence stays protected. | Design review only |
-| 23.2 | After architecture approval, resolve BOM, evaluate servlet host on Java 27, attach shared lifecycle and register fixed catalog in isolated harness | Verify packaging/start/stop/failure and route collision. Production listener disabled and impossible to enable without a complete verifier, grant enforcement and approved metadata. No operational discovery or anonymous tools. | Standard |
+| 23.2 | After architecture approval, resolve BOM, evaluate servlet host on Java 27, attach shared lifecycle and register fixed catalog in isolated harness | Verify packaging/start/stop/failure and route collision. Connector disabled by default. Every production MCP dispatch is denied until the verifier, grants and metadata are approved and integrated. No operational discovery or anonymous tools. | Standard |
 | 23.3 | After foundation, extend existing resource-server profile, challenge/metadata, host/origin and scope checks, admission and audit | External machine client obtains resource-specific token. Negative matrix covers issuer, audience, expiry, provider-only, insufficient scope, rotation and untrusted origin. No user grants, AS or provider forwarding. | Standard; escalate critical verifier/lifecycle change to Full per testing strategy |
 | 23.4 | After security gate, share request codec and expose semantic_search | Prove complete REST schema coverage, strict parsing, parity and limited response under both protocols. No semantic engine change. | Standard |
 | 23.5 | After security, supply scoped ontology service and reviewed description projection | Verify graph/owner/version boundaries, stable pages, per-reference visibility and no business data. Keep describe unavailable if its gate fails. No Studio UI or open SPARQL. | Standard; escalate history authorization changes |
@@ -511,7 +517,7 @@ Repository baseline was a clean main working tree. SHA-256 of the current checko
 
 ## 19. Open decisions and blockers
 
-Maintainers must select the connector/container and deployment URI, approve dependency cost, machine-client claims and scope policy, and define the eligible description graph by resource kind and revision. A mandatory single-port deployment would change the host decision. Before enabling a tool, demonstrate request limits before materialization, safe request context propagation and client support for the chosen wire. No design basis exists for declaring delegated users, historical lookup or arbitrary independently deployed replicas supported today.
+ADR 0022 resolves the container choice. Maintainers must select the deployment URI, approve machine-client claims and scope policy, and define the eligible description graph by resource kind and revision. A mandatory single-port deployment would change the host decision. Before enabling a tool, demonstrate request limits before materialization, safe request context propagation and client support for the chosen wire. No design basis exists for declaring delegated users, historical lookup or arbitrary independently deployed replicas supported today.
 
 ## 20. Step 23.1 acceptance
 

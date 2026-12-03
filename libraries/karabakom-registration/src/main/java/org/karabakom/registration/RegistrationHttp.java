@@ -52,7 +52,21 @@ public final class RegistrationHttp {
     /** Compose optional governed runtime operations inside the existing TLS service. */
     public static void start(String[] args, RegistrationService.ManagementFactory factory,
             RegistrationService.RuntimeFactory runtimeFactory) throws IOException {
-        if ((factory != null || runtimeFactory != null) && (args.length != 3 || !"https".equals(args[2])))
+        start(args, factory, runtimeFactory, null);
+    }
+
+    /** Starts a secondary HTTPS listener after shared routes are ready. The returned
+     * shutdown action releases only that listener. Startup failures abort the whole service. */
+    @FunctionalInterface
+    public interface Companion {
+        /** Receives the installation TLS identity and verifier shared with the primary connector. */
+        Runnable start(SSLContext tls, org.karabakom.security.ResourceServer verifier) throws IOException;
+    }
+
+    /** Start the combined service and stop the optional companion before releasing shared state. */
+    public static void start(String[] args, RegistrationService.ManagementFactory factory,
+            RegistrationService.RuntimeFactory runtimeFactory, Companion companion) throws IOException {
+        if ((companion != null || factory != null || runtimeFactory != null) && (args.length != 3 || !"https".equals(args[2])))
             throw new IllegalArgumentException("Registry management requires HTTPS");
         if (args.length != 3 || !Set.of("local-reference","trusted-loopback-proxy","https").contains(args[2]))
             throw new IllegalArgumentException("Expected installation directory, port and explicit transport mode");
@@ -68,9 +82,13 @@ public final class RegistrationHttp {
         var workers = new ThreadPoolExecutor(8,8,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(32));
         HttpServer server = null;
         RegistrationService.RuntimeRoutes routes = null;
+        Runnable stopCompanion = null;
+        SSLContext identity = null;
         try {
+            InetSocketAddress listenAddress;
             if (args[2].equals("https")) {
                 SSLContext context = tlsContext();
+                identity = context;
                 var secure = HttpsServer.create();
                 server = secure;
                 secure.setHttpsConfigurator(new HttpsConfigurator(context) {
@@ -82,28 +100,40 @@ public final class RegistrationHttp {
                 });
                 var address = System.getenv().getOrDefault("KARABAKOM_TLS_BIND","127.0.0.1");
                 if (address.isBlank()) throw new IOException("Missing TLS bind address");
-                secure.bind(new InetSocketAddress(InetAddress.getByName(address), port),16);
+                listenAddress = new InetSocketAddress(InetAddress.getByName(address), port);
             } else {
-                server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port),16);
+                server = HttpServer.create();
+                listenAddress = new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port);
             }
             server.setExecutor(workers);
             routes = runtimeFactory == null ? null : service.attach(runtimeFactory);
             var activeRoutes = routes;
             server.createContext("/", new RegistrationHttp(service, factory == null ? null : service.attach(factory),routes)::handle);
+            if (companion != null) stopCompanion = companion.start(identity, service.verifier());
+            var secondary = stopCompanion;
+            // A bound, never-started JDK listener can retain its socket after stop(0).
+            // Acquire the primary port only after the companion has completed startup.
+            server.bind(listenAddress, 16);
             server.start();
             var active = server;
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                active.stop(2);
-                workers.shutdownNow();
-                if (activeRoutes != null) activeRoutes.close();
-                try { service.close(); } catch (IOException closed) { throw new UncheckedIOException(closed); }
+                try { if (secondary != null) secondary.run(); }
+                finally {
+                    active.stop(2);
+                    workers.shutdownNow();
+                    if (activeRoutes != null) activeRoutes.close();
+                    try { service.close(); } catch (IOException closed) { throw new UncheckedIOException(closed); }
+                }
             }));
         } catch (IOException | RuntimeException | Error failure) {
-            try { if (server != null) server.stop(0); }
+            try { if (stopCompanion != null) stopCompanion.run(); }
             finally {
-                workers.shutdownNow();
-                if (routes != null) routes.close();
-                service.close();
+                try { if (server != null) server.stop(0); }
+                finally {
+                    workers.shutdownNow();
+                    if (routes != null) routes.close();
+                    service.close();
+                }
             }
             throw failure;
         }

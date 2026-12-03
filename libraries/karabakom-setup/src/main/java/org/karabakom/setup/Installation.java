@@ -106,6 +106,9 @@ public final class Installation {
         }
     }
 
+    /** Returns the validated outer listener settings, including defaults for earlier installations. */
+    public McpPolicy mcpPolicy() throws IOException { return Intent.configuration(yaml).mcp(); }
+
     private Composition verifyIntent(Intent intent, String accepted) throws IOException {
         var metadata = JsonParser.parseString(accepted).getAsJsonObject();
         if (!metadata.has("configurationDigest") || !metadata.get("configurationDigest").getAsString()

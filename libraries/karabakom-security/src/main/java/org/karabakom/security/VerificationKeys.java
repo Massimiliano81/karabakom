@@ -14,6 +14,7 @@ import java.util.*;
  * interval and a failed refresh publishes an empty set for the same interval. */
 final class VerificationKeys {
     private final Path file;
+    private boolean unavailable;
     private Instant refresh = Instant.MIN;
     private Map<String,RSAKey> keys = Map.of();
 
@@ -25,11 +26,14 @@ final class VerificationKeys {
             refresh = now.plusSeconds(30);
             try {
                 keys = read();
+                unavailable = keys.isEmpty();
             } catch (Exception invalid) {
+                unavailable = true;
                 // All failures share the empty cache and retry deadline.
             }
         }
         var key = keys.get(kid);
+        if (unavailable) throw new SecurityException("KEY_SOURCE_UNAVAILABLE");
         if (key == null) throw new SecurityException("KEY_UNAVAILABLE");
         return key;
     }
@@ -37,10 +41,12 @@ final class VerificationKeys {
     synchronized void requireAvailable(Instant now) throws java.io.IOException {
         try {
             keys = read();
+            unavailable = keys.isEmpty();
             if (keys.isEmpty()) throw new IllegalArgumentException();
             refresh = now.plusSeconds(30);
         } catch (Exception invalid) {
             keys = Map.of();
+            unavailable = true;
             throw new java.io.IOException("No usable local verification keys");
         }
     }

@@ -116,7 +116,14 @@ public final class ResourceServer {
     }
 
     /** Check local verification material before opening a protected network listener. */
-    public void requireVerificationKeys() throws IOException { keys.requireAvailable(clock.instant()); }
+    public void requireVerificationKeys() throws IOException {
+        try {
+            keys.requireAvailable(clock.instant());
+        } catch (IOException failure) {
+            audit(UUID.randomUUID(), "KEY_SOURCE_UNAVAILABLE", null, null, null);
+            throw failure;
+        }
+    }
 
     /** Verify a compact access token. Correlation IDs are opaque and service-generated.
      * Failure diagnostics are sent only to the internal audit sink. */
@@ -126,6 +133,46 @@ public final class ResourceServer {
 
     /** Authenticate a bounded operational request, optionally suppressing a high-frequency success event. */
     public Principal authenticate(String token, UUID correlation, boolean auditSuccess) {
+        return authenticate(token, correlation, auditSuccess, null);
+    }
+
+    /** Bind a trusted adapter to a distinct resource before opening its listener.
+     * Exact singleton audience and machine identity constraints apply to every call. */
+    public final class MachineResource {
+        private final String audience;
+        private MachineResource(String audience) { this.audience = audience; }
+        /** Public AS identifier from the installation trust policy. */
+        public String issuer() { return policy.issuer(); }
+        /** Verify a request credential for this resource. */
+        public Principal authenticate(String token, UUID correlation) {
+            return ResourceServer.this.authenticate(token, correlation, true, audience);
+        }
+    }
+
+    /** Create a verifier bound to an administratively configured resource, distinct from REST. */
+    public MachineResource machineResource(java.net.URI resource) {
+        String audience = resource.toASCIIString();
+        if (policy.audience().equals(audience)) {
+            audit(UUID.randomUUID(), "INVALID_CONFIGURATION", null, null, null);
+            throw new IllegalArgumentException("MCP requires a distinct audience");
+        }
+        return new MachineResource(audience);
+    }
+
+    /** Signals absence of trusted verification material after the local refresh deadline. */
+    public static final class KeySourceUnavailable extends SecurityException {
+        private KeySourceUnavailable() { super("Verification material unavailable"); }
+    }
+
+    /** Fixed redacted adapter events. No request text enters the audit code. */
+    public enum AdmissionEvent { MISSING_TOKEN, MALFORMED_AUTHORIZATION, SCOPE_DENIED, RATE_LIMITED }
+
+    /** Emit a request admission event correlated with verifier and discovery decisions. */
+    public void admissionEvent(UUID correlation, AdmissionEvent event, Principal caller) {
+        audit(correlation, event.name(), authenticatedContext(caller) ? caller : null, null, null);
+    }
+
+    private Principal authenticate(String token, UUID correlation, boolean auditSuccess, String machineAudience) {
         Principal principal;
         try {
             if (token == null || token.length() > 8192 || !token.matches("[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+"))
@@ -139,21 +186,29 @@ public final class ResourceServer {
             var now = clock.instant();
             var key = keys.resolve(header.getKeyID(), now);
             if (!jwt.verify(new RSASSAVerifier(key))) throw new IllegalArgumentException();
-            principal = validateClaims(jwt.getPayload().toJSONObject(), now);
+            principal = validateClaims(jwt.getPayload().toJSONObject(), now, machineAudience);
         } catch (Exception invalid) {
-            String code = invalid instanceof SecurityException && Set.of("INVALID_ISSUER","INVALID_AUDIENCE","KEY_UNAVAILABLE")
+            String code = invalid instanceof SecurityException && Set.of("INVALID_ISSUER","INVALID_AUDIENCE","KEY_UNAVAILABLE","KEY_SOURCE_UNAVAILABLE")
                     .contains(Objects.toString(invalid.getMessage(),"")) ? invalid.getMessage() : "INVALID_TOKEN";
-            audit(correlation, code, null, null, null);
+            boolean outage = code.equals("KEY_SOURCE_UNAVAILABLE");
+            audit(correlation, outage && machineAudience == null ? "KEY_UNAVAILABLE" : code, null, null, null);
+            if (outage && machineAudience != null) throw new KeySourceUnavailable();
             throw new SecurityException("Authentication denied");
         }
         if (auditSuccess) audit(correlation, "AUTHENTICATED", principal, null, null);
         return principal;
     }
 
-    private Principal validateClaims(Map<String, Object> claims, Instant now) {
+    private Principal validateClaims(Map<String, Object> claims, Instant now, String machineAudience) {
         if (!policy.issuer().equals(claims.get("iss"))) throw new SecurityException("INVALID_ISSUER");
         var aud = claims.get("aud");
-        if (!(policy.audience().equals(aud) || aud instanceof List<?> list && list.stream().allMatch(String.class::isInstance)
+        if (machineAudience != null) {
+            if (!(machineAudience.equals(aud) || List.of(machineAudience).equals(aud)))
+                throw new SecurityException("INVALID_AUDIENCE");
+            if (!Objects.equals(claims.get("sub"), claims.get("client_id"))
+                    || claims.containsKey("azp") && !Objects.equals(claims.get("azp"), claims.get("client_id"))
+                    || claims.containsKey("scp")) throw new IllegalArgumentException();
+        } else if (!(policy.audience().equals(aud) || aud instanceof List<?> list && list.stream().allMatch(String.class::isInstance)
                 && list.contains(policy.audience()))) throw new SecurityException("INVALID_AUDIENCE");
         var issued = date(claims.get("iat"));
         var expires = date(claims.get("exp"));
@@ -264,6 +319,7 @@ public final class ResourceServer {
     public ProviderPolicy.ConsumerGrant discoveryGrant(Principal caller, boolean includeUnavailable, UUID correlation) {
         boolean valid = authenticatedContext(caller);
         var grant = valid ? policy.consumers().get(caller.client) : null;
+        if (valid && grant == null) audit(correlation, "UNKNOWN_CONSUMER", caller, null, null);
         boolean allowed = grant != null && grant.enabled() && caller.scopes.contains("discovery:read")
                 && grant.permissions().contains("discovery:read") && (!includeUnavailable || grant.allowUnavailable());
         audit(correlation, allowed ? "DISCOVERY_AUTHORIZED" : "DISCOVERY_DENIED", valid ? caller : null, null, null);

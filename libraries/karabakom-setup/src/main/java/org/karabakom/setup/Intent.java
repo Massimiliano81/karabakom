@@ -17,7 +17,7 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
     record Selection(boolean enabled, String entry, Map<String, String> pins) {}
     static final Selection DEFAULT = new Selection(true, "default", Map.of());
 
-    record Configuration(Intent intent, Optional<Path> directory, Optional<ProviderPolicy> security, Map<String,String> assignments, int maxPending, Optional<RuntimePolicy> runtime, Optional<DiscoveryPolicy> discovery) {}
+    record Configuration(Intent intent, Optional<Path> directory, Optional<ProviderPolicy> security, Map<String,String> assignments, int maxPending, Optional<RuntimePolicy> runtime, Optional<DiscoveryPolicy> discovery, McpPolicy mcp) {}
 
     static Intent read(Path path) throws IOException { return configuration(path).intent(); }
 
@@ -28,7 +28,7 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
         options.setNestingDepthLimit(12);
         try (var reader = Files.newBufferedReader(path)) {
             var root = mapping(new Yaml(options).compose(reader), "configuration", "karabakom");
-            var product = mapping(root.get("karabakom"), "karabakom", "setup", "persistence", "security", "registration", "runtime", "discovery");
+            var product = mapping(root.get("karabakom"), "karabakom", "setup", "persistence", "security", "registration", "runtime", "discovery", "mcp");
             Optional<Path> directory = Optional.empty();
             if (product.containsKey("persistence")) {
                 var storage = mapping(product.get("persistence"), "persistence", "version", "type", "directory");
@@ -77,7 +77,8 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
             }
             return new Configuration(new Intent(ontologies, selections(setup.get("alignments")), List.copyOf(profiles)), directory,
                     Optional.ofNullable(product.get("security")).map(node -> ProviderPolicy.parse(node, path)), Map.copyOf(assignments), maxPending,
-                    Optional.ofNullable(product.get("runtime")).map(RuntimePolicy::parse), Optional.ofNullable(product.get("discovery")).map(DiscoveryPolicy::parse));
+                    Optional.ofNullable(product.get("runtime")).map(RuntimePolicy::parse), Optional.ofNullable(product.get("discovery")).map(DiscoveryPolicy::parse),
+                    McpPolicy.parse(product.get("mcp")));
         }
     }
 

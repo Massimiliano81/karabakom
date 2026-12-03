@@ -62,6 +62,8 @@ public final class RegistrationService implements AutoCloseable {
         } catch (RuntimeException | Error failure) { store.close(); throw failure; }
     }
 
+    ResourceServer verifier() { return security; }
+
     private RegistrationService(ResourceServer security, EnterpriseKnowledgeStore store, Map<String,String> owners,
             SubmissionPolicy policy, JsonObject context) {
         this.security = security;
