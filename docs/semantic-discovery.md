@@ -175,3 +175,5 @@ For example, the synthetic payment-volume consumer uses this required output fie
 ```
 
 For an executable request with provider registration, publication and explanations see [packaged qualification](../tests/packaging/discovery/qualify.py).
+
+The consumer selects an offering using published contract evidence, obtains its operation and selectors from the authorized response, and presents separate provider credentials at invocation. A historical schema pin establishes the shape of the promised data. Month-end distribution coverage and actual observation freshness require independent business evidence. [Multi-domain acceptance](analysis/semantic-discovery-final-acceptance.md)

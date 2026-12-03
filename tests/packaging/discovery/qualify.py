@@ -400,7 +400,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     config = (ROOT/("config/"+(sector if sector and sector!="cross-domain" else "karabakom.example")+".yaml" if native_review or duration or authority else "config/banking.yaml")).read_text()+"\n  persistence: {version: 1, type: tdb2, directory: db}\n"
     if duration:
         config=config.replace('native: {vocabulary-version: "0.1','native: {vocabulary-version: "0.2')
-    if (duration or authority) and sector=="cross-domain":
+    if sector=="cross-domain":
         config=config.replace("      native: {}", "      native: {}\n"+"".join("      "+id+": {}\n" for id in ("iof","saref","ssn","insurance","fibo")))
     config += """  runtime: {version: 1, enabled: true, lease-seconds: 600, heartbeat-seconds: 30}
   discovery: {version: 1, enabled: true, deadline-millis: 5000}

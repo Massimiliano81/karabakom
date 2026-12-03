@@ -61,8 +61,8 @@ The mapping column describes the shipped alignment edition. Local contract, sche
 ## Remaining business questions
 
 - **E02** needs a governed distribution identity joining a dataset revision to an access path, cutoff and coverage interval. Operation endpoint descriptions and authority validity intervals do not establish dataset coverage. Future modeling must decide how to represent that distribution before a discovery evaluator can select a covered month.
-- **B03** needs a synthetic customer rating contract, the rated subject, a scheme revision, local mappings and source authority. Discovery must distinguish a customer rating from a loan rating.
-- **B04** needs a provider contract joining a particular loan key to pledged collateral identifiers, plus field mappings and an unpledged owned asset as a negative example. Discovery must evaluate the association.
+- **B03** has a synthetic contract test for a customer rating, a loan rating and a local scheme edition. An enterprise must supply its real scheme, mapped fields and source mandate.
+- **B04** has synthetic loan-to-pledged-collateral and customer-to-owned-asset contracts. Their output meanings differ even when both use the same asset identifier scheme. Only the provider can supply operational associations.
 
 None blocks the bounded principal and data-provider inspections. There is no evidenced additional ontology requirement for this milestone. EBA integration remains deferred. The business register keeps all 30 questions and the separate 18 verified inspections. [Competency question register](semantic-metamodel-competency-questions.md)
 
@@ -76,4 +76,4 @@ A published loan offering can have several runtime replicas. Each replica identi
 
 ## Semantic Discovery qualification
 
-The governed banking rehearsal uses independently owned principal contracts. A loan-key request for operational outstanding principal in EUR discovers three live providers, then a newly published fourth. The independent consumer learns each provider's REST route and field selectors from discovery. Counterqueries for original principal, historical closing, generic account balance and a customer key do not establish compatibility. A corpus containing independent distractor products for every balance concept remains outstanding. [Corrective qualification](analysis/semantic-discovery-completion-verification.md)
+The governed banking rehearsal uses independently owned principal contracts. A loan-key request for operational outstanding principal in EUR discovers three live providers, then a newly published fourth. The independent consumer learns each provider's REST route and field selectors from discovery. Counterqueries for original principal, historical closing, generic account balance and a customer key do not establish compatibility. The packaged gold set publishes five independent offerings and checks that only current outstanding principal qualifies. [Corrective qualification](analysis/semantic-discovery-completion-verification.md)

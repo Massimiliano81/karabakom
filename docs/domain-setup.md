@@ -112,3 +112,5 @@ Enable the optional discovery service after accepting the ontology lock. Consume
 ## Selecting the duration edition
 
 Use the native artifact `karabakom-ontology-0.2.0-SNAPSHOT.jar` in place of its 0.1.0-SNAPSHOT counterpart and select `native: {vocabulary-version: "0.2.0-SNAPSHOT"}` in a new installation. Banking also needs `karabakom-ontology-banking-alignments-0.2.0-SNAPSHOT.jar`. Keep the alignment edition pin at 0.1.0-SNAPSHOT. Run Setup apply and verify. Keep the original artifacts, YAML and lock together for the original installation. [ADR 0020](adr/0020-observation-aggregation-duration.md)
+
+For milestone qualification, use the same Temurin 27 installation for the offline reactor and the packaged consumers. Run `mvn -o -B clean verify` followed by `python tests/packaging/verify.py` from the repository root. Keep the reactor artifacts fixed until the packaged processes and archive recovery have exited. [Acceptance procedure and results](analysis/semantic-discovery-final-acceptance.md)

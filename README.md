@@ -127,7 +127,7 @@ Published providers can register replicas and renew server-issued leases through
 
 ### Semantic discovery
 
-The HTTPS discovery operation evaluates published capabilities and exact contracts under explicit consumer grants. It returns established, conditional and incompatible outcomes with revision-scoped evidence. A separately authorized client can use the discovered binding to contact the provider. The registry supports authenticated mapping review. A consumer can use an independently approved directional EXACT mapping between typed selectors, including an exact contract parameter or schema element and a version-qualified ontology citation. Broader contract qualification remains open. [Discovery guide](docs/semantic-discovery.md)
+The HTTPS discovery operation evaluates published capabilities and exact contracts under explicit consumer grants. It returns established, conditional and incompatible outcomes with revision-scoped evidence. A separately authorized client can use the discovered binding to contact the provider. The registry supports authenticated mapping review. A consumer can use an independently approved directional EXACT mapping between typed selectors, including an exact contract parameter or schema element and a version-qualified ontology citation. Grouped observations retain their historical schema pins, and consumers can request a fixed aggregation duration and independently attested authority. [Discovery guide](docs/semantic-discovery.md)
 
 ## Use cases
 
@@ -256,22 +256,31 @@ The [multi-domain pack inventory](docs/multi-domain-packs.md) records the indust
 - [x] [Step 19 â€” Governed Semantic Registry](docs/semantic-registry.md)
 - [x] [Step 20 â€” Java Provider SDK](docs/provider-sdk.md) ([verification report](docs/analysis/provider-sdk-verification.md))
 - [x] [Step 21 â€” Runtime Registry](docs/runtime-registry.md) ([verification report](docs/analysis/runtime-registry-verification.md))
-- [ ] [Step 22 â€” Semantic Discovery](docs/semantic-discovery.md). Governed discovery and direct REST invocation have executable evidence. Milestone qualification remains open. [Corrective verification](docs/analysis/semantic-discovery-completion-verification.md) [Step 22.2 status](docs/analysis/semantic-discovery-governance-completion-verification.md)
+- [x] [Step 22 — Semantic Discovery](docs/semantic-discovery.md). First functional milestone accepted. [Corrective verification](docs/analysis/semantic-discovery-completion-verification.md) [Step 22.2 status](docs/analysis/semantic-discovery-governance-completion-verification.md)
   - [x] [Step 22.3 â€” Authenticated Semantic Review](docs/analysis/semantic-review-verification.md)
   - [x] Step 22.4 â€” Governed Mapping Compatibility. [Original verification](docs/analysis/governed-mapping-compatibility-verification.md) Â· [Step 22.4.1 â€” Authenticated Mapping Selector Coverage](docs/analysis/authenticated-mapping-selector-verification.md)
   - [x] Step 22.5 â€” Grouped Contract & Historical Schema Compatibility ([verification](docs/analysis/grouped-contract-compatibility-verification.md))
   - [x] Step 22.6 — Aggregation Interval Metamodel Extension ([verification](docs/analysis/aggregation-duration-verification.md))
   - [x] Step 22.7 — Governance & Authority Qualification ([verification](docs/analysis/governance-authority-qualification-verification.md))
-  - [ ] Step 22.8 — Multi-Domain Final Acceptance
+  - [Step 22.8 final acceptance](docs/analysis/semantic-discovery-final-acceptance.md) failed raw index preservation.
+  - [Step 22.8.1 closure](docs/analysis/semantic-discovery-final-acceptance-closure.md) failed raw index preservation in the isolated checkout.
+  - [x] [Step 22.8.2 definitive acceptance closure](docs/analysis/semantic-discovery-final-acceptance-closure-2.md)
 - [ ] OpenAPI ingestion
-- [ ] Semantic matching and explainable discovery
-- [ ] Semantic discovery REST API
-- [ ] Multi-provider banking proof of concept
+- [x] Semantic matching and explainable discovery
+- [x] Semantic discovery REST API
+- [x] Multi-provider banking proof of concept (deterministic HTTPS consumer)
 - [ ] MCP interface and A2A descriptor integration
 
-The first major milestone is a proof of concept in which an AI agent discovers capabilities exposed by multiple simulated banking applications without prior knowledge of their specific APIs. Registering an additional compatible provider should not require changes to the agent's code or prompt.
+The first milestone qualified agent-facing discovery. The deterministic HTTPS proof discovers and invokes a fourth banking provider with the same structured request and consumer code. Actual LLM-agent interoperability remains unqualified. [Acceptance report](docs/analysis/semantic-discovery-final-acceptance-closure-2.md)
 
-The roadmap is indicative and may evolve as the project matures.
+Approved next phases
+
+- [ ] Step 23 — MCP Discovery Server
+- [ ] Step 24 — Ecosystem Integration
+- [ ] Step 25 — Karabakom Studio
+- [ ] Step 26 — Production Readiness
+- [ ] Step 27 — Karabakom Demo (independent repository)
+- [ ] Step 28 — First Public Release
 
 ## Contributing
 

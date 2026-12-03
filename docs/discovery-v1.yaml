@@ -12,7 +12,9 @@ paths:
       - bearer: []
       description: Requires discovery:read, an enabled local consumer and explicit resource
         grants. Inputs plus outputs may contain at most 16 fields. Installation limits can be
-        lower.
+        lower. A compatible response describes provider commitments. Provider credentials
+        are checked separately at invocation. Schema pins and aggregation durations do
+        not assert historical distribution coverage.
       requestBody:
         required: true
         content:

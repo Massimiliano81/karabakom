@@ -87,7 +87,7 @@ The [reference scenarios and competency register](semantic-metamodel-competency-
 
 The [historical offering inspection](../libraries/karabakom-engine/src/test/resources/integration/historical-offering.rq) joins these revision pins in one asserted graph. The test composes the existing module fixtures and the attributed archive declarations. Starting from the first offering revision yields three protocol rows. REST and MCP describe output correspondences. A2A lists an unsupported slot. Changing the mapped member's owner to an unresolved revision breaks the join even though a successor exists.
 
-One abstract outcome may have many providers. A provider can publish several offerings of that outcome with different guarantees. Each discoverable offering revision must identify a provider, outcome and contract revision. Multiple bindings may expose it if each satisfies that contract. A draft binding can explicitly lack a required representation. The publication profile reports that slot, and future discovery must evaluate the request against the recorded evidence. A technical schema can change without changing the business outcome.
+One abstract outcome may have many providers. A provider can publish several offerings of that outcome with different guarantees. Each discoverable offering revision must identify a provider, outcome and contract revision. Multiple bindings may expose it if each satisfies that contract. A draft binding can explicitly lack a required representation. The publication profile reports that slot, and Discovery evaluates the request against the recorded evidence. A technical schema can change without changing the business outcome.
 
 ## Identity and release compatibility
 
@@ -128,7 +128,7 @@ flowchart LR
   R[Enterprise knowledge store] -->|select committed snapshot| Q
   H[Versioned SHACL profiles] --> V[Validation observations]
   Q --> V
-  Q --> D[Future discovery decisions]
+  Q --> D[Discovery decisions]
   V --> D
 ```
 
@@ -152,7 +152,7 @@ Freeze the normalized request, ontology manifest, registry revision, shape and v
 ```mermaid
 sequenceDiagram
   participant C as Agent or application
-  participant D as Future discovery
+  participant D as Semantic Discovery
   participant P as Provider
   C->>D: Outcome, inputs, constraints and supported protocols
   D-->>C: Offering, contract, binding and scoped evidence
@@ -160,7 +160,7 @@ sequenceDiagram
   P-->>C: Authorized result or access decision
 ```
 
-The bank's existing authentication and authorization systems decide invocation at the provider. Discovery supplies descriptions only. The caller owns invocation, retries and composition, including combining a customer's loans, principal, risk class and collateral. No registry, adapter, execution, brokerage or orchestration is part of this milestone.
+The bank's existing authentication and authorization systems decide invocation at the provider. Discovery supplies descriptions only. The caller owns invocation, retries and composition, including combining a customer's loans, principal, risk class and collateral. The semantic registry publishes durable descriptions. The runtime registry tracks ephemeral instances. The consumer can invoke a published REST binding directly. [Discovery lifecycle and qualification](analysis/semantic-discovery-final-acceptance.md)
 
 ## Release-managed alignments
 

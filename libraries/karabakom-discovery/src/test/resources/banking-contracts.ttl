@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix ex: <urn:fixture:bank-contract:> .
+@prefix k: <https://karabakom.org/karabakom/ontology/core/> .
+@prefix c: <https://karabakom.org/karabakom/ontology/capability/> .
+
+# Each offering promises the meaning asserted by its synthetic provider.
+# Scheme editions and subject designations are local to this bank.
+
+ex:customerRiskService a <https://karabakom.org/karabakom/ontology/asset/Application> .
+ex:customerRiskService1 a k:ResourceVersion ; k:isVersionOf ex:customerRiskService ;
+    <https://karabakom.org/karabakom/ontology/asset/hasProviderRole> ex:customerRiskRole .
+ex:customerRiskRole a <https://karabakom.org/karabakom/ontology/asset/ProviderRole> .
+ex:customerRiskOffering a c:CapabilityOffering .
+ex:customerRiskOffer1 a k:ResourceVersion ; k:isVersionOf ex:customerRiskOffering ;
+    c:providerDeclaration ex:customerRiskRole ; c:realizesCapability ex:customerRisk ;
+    c:commitsToContractRevision ex:customerRiskContract1 .
+ex:customerRisk a c:Capability .
+ex:customerRiskContract a c:CapabilityContract .
+ex:customerRiskContract1 a k:ResourceVersion ; k:isVersionOf ex:customerRiskContract ;
+    c:hasOperationKind c:READ ; c:hasParameter ex:customerRiskInput, ex:customerRiskOutput .
+ex:customerRiskInput a c:ContractParameter ; c:direction c:INPUT ;
+    c:minimumCardinality 1 ; c:identifierScheme ex:customerKey .
+ex:customerRiskOutput a c:ContractParameter ; c:direction c:OUTPUT ;
+    c:minimumCardinality 1 ; c:identifierScheme ex:riskScaleV1 ; k:hasSemanticReference ex:customerRating .
+
+ex:loanRiskService a <https://karabakom.org/karabakom/ontology/asset/Application> .
+ex:loanRiskService1 a k:ResourceVersion ; k:isVersionOf ex:loanRiskService ;
+    <https://karabakom.org/karabakom/ontology/asset/hasProviderRole> ex:loanRiskRole .
+ex:loanRiskRole a <https://karabakom.org/karabakom/ontology/asset/ProviderRole> .
+ex:loanRiskOffering a c:CapabilityOffering .
+ex:loanRiskOffer1 a k:ResourceVersion ; k:isVersionOf ex:loanRiskOffering ;
+    c:providerDeclaration ex:loanRiskRole ; c:realizesCapability ex:loanRisk ;
+    c:commitsToContractRevision ex:loanRiskContract1 .
+ex:loanRisk a c:Capability .
+ex:loanRiskContract a c:CapabilityContract .
+ex:loanRiskContract1 a k:ResourceVersion ; k:isVersionOf ex:loanRiskContract ;
+    c:hasOperationKind c:READ ; c:hasParameter ex:loanRiskInput, ex:loanRiskOutput .
+ex:loanRiskInput a c:ContractParameter ; c:direction c:INPUT ;
+    c:minimumCardinality 1 ; c:identifierScheme ex:loanKey .
+ex:loanRiskOutput a c:ContractParameter ; c:direction c:OUTPUT ;
+    c:minimumCardinality 1 ; c:identifierScheme ex:riskScaleV1 ; k:hasSemanticReference ex:loanRating .
+
+ex:pledgeService a <https://karabakom.org/karabakom/ontology/asset/Application> .
+ex:pledgeService1 a k:ResourceVersion ; k:isVersionOf ex:pledgeService ;
+    <https://karabakom.org/karabakom/ontology/asset/hasProviderRole> ex:pledgeRole .
+ex:pledgeRole a <https://karabakom.org/karabakom/ontology/asset/ProviderRole> .
+ex:pledgeOffering a c:CapabilityOffering .
+ex:pledgeOffer1 a k:ResourceVersion ; k:isVersionOf ex:pledgeOffering ;
+    c:providerDeclaration ex:pledgeRole ; c:realizesCapability ex:pledge ;
+    c:commitsToContractRevision ex:pledgeContract1 .
+ex:pledge a c:Capability .
+ex:pledgeContract a c:CapabilityContract .
+ex:pledgeContract1 a k:ResourceVersion ; k:isVersionOf ex:pledgeContract ;
+    c:hasOperationKind c:READ ; c:hasParameter ex:pledgeInput, ex:pledgeOutput .
+ex:pledgeInput a c:ContractParameter ; c:direction c:INPUT ;
+    c:minimumCardinality 1 ; c:identifierScheme ex:loanKey .
+ex:pledgeOutput a c:ContractParameter ; c:direction c:OUTPUT ;
+    c:minimumCardinality 1 ; c:identifierScheme ex:assetKey ; k:hasSemanticReference ex:pledgedCollateral .
+
+ex:ownershipService a <https://karabakom.org/karabakom/ontology/asset/Application> .
+ex:ownershipService1 a k:ResourceVersion ; k:isVersionOf ex:ownershipService ;
+    <https://karabakom.org/karabakom/ontology/asset/hasProviderRole> ex:ownershipRole .
+ex:ownershipRole a <https://karabakom.org/karabakom/ontology/asset/ProviderRole> .
+ex:ownershipOffering a c:CapabilityOffering .
+ex:ownershipOffer1 a k:ResourceVersion ; k:isVersionOf ex:ownershipOffering ;
+    c:providerDeclaration ex:ownershipRole ; c:realizesCapability ex:ownership ;
+    c:commitsToContractRevision ex:ownershipContract1 .
+ex:ownership a c:Capability .
+ex:ownershipContract a c:CapabilityContract .
+ex:ownershipContract1 a k:ResourceVersion ; k:isVersionOf ex:ownershipContract ;
+    c:hasOperationKind c:READ ; c:hasParameter ex:ownershipInput, ex:ownershipOutput .
+ex:ownershipInput a c:ContractParameter ; c:direction c:INPUT ;
+    c:minimumCardinality 1 ; c:identifierScheme ex:customerKey .
+ex:ownershipOutput a c:ContractParameter ; c:direction c:OUTPUT ;
+    c:minimumCardinality 1 ; c:identifierScheme ex:assetKey ; k:hasSemanticReference ex:ownedAsset .
+ex:customerRating a k:SemanticReference ; k:referencedTermKind k:NAMED_INDIVIDUAL ;
+    k:referencedTermIRI "urn:fixture:bank-meaning:customerRating"^^<http://www.w3.org/2001/XMLSchema#anyURI> .
+ex:loanRating a k:SemanticReference ; k:referencedTermKind k:NAMED_INDIVIDUAL ;
+    k:referencedTermIRI "urn:fixture:bank-meaning:loanRating"^^<http://www.w3.org/2001/XMLSchema#anyURI> .
+ex:pledgedCollateral a k:SemanticReference ; k:referencedTermKind k:NAMED_INDIVIDUAL ;
+    k:referencedTermIRI "urn:fixture:bank-meaning:pledgedCollateral"^^<http://www.w3.org/2001/XMLSchema#anyURI> .
+ex:ownedAsset a k:SemanticReference ; k:referencedTermKind k:NAMED_INDIVIDUAL ;
+    k:referencedTermIRI "urn:fixture:bank-meaning:ownedAsset"^^<http://www.w3.org/2001/XMLSchema#anyURI> .

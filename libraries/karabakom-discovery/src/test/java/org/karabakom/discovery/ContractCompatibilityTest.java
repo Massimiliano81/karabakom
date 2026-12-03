@@ -152,6 +152,29 @@ class ContractCompatibilityTest {
         } finally { model.close(); }
     }
 
+    @Test void customerRiskAndPledgedCollateralRequireTheirOwnSubjectAndScheme() {
+        var path = Path.of("src/test/resources/banking-contracts.ttl");
+        var model = RDFDataMgr.loadModel(path.toUri().toString());
+        String ns = "urn:fixture:bank-contract:";
+        try {
+            var grants = localGrants(model);
+            record Scenario(String contract, String key, String meaning, String scheme, Compatibility expected) {}
+            for (var scenario : List.of(
+                    new Scenario("customerRisk", "customerKey", "customerRating", "riskScaleV1", Compatibility.ESTABLISHED),
+                    new Scenario("customerRisk", "customerKey", "customerRating", "riskScaleV2", Compatibility.INCOMPATIBLE),
+                    new Scenario("loanRisk", "loanKey", "customerRating", "riskScaleV1", Compatibility.INCOMPATIBLE),
+                    new Scenario("pledge", "loanKey", "pledgedCollateral", "assetKey", Compatibility.ESTABLISHED),
+                    new Scenario("ownership", "customerKey", "pledgedCollateral", "assetKey", Compatibility.INCOMPATIBLE))) {
+                var input = new ContractCompatibility.Field(null, ns + scenario.key(), null, null, null, null);
+                var output = new ContractCompatibility.Field(ns + scenario.meaning(), ns + scenario.scheme(),
+                        null, null, null, null);
+                assertEquals(scenario.expected(), ContractCompatibility.assess(model, model, null,
+                        ns + scenario.contract() + "Contract1", grants, List.of(input), List.of(output), null).outcome(),
+                        scenario.toString());
+            }
+        } finally { model.close(); }
+    }
+
     @Test void insuranceInputsAndOutputsStayWithTheRequestedContract() {
         var path=Path.of("../karabakom-engine/src/test/resources/integration/insurance-providers.ttl");
         var model=RDFDataMgr.loadModel(path.toUri().toString());

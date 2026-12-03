@@ -447,6 +447,9 @@ class NativeScenario {
         subprocess.run([*transfer, "verify", db, archive, digest], check=True)
         run(registry_cp, HERE / "RegistryCheck.java", registry_copy, "reopen", *submitters)
         run(registry_cp, HERE / "RegistrationCheck.java", "--sdk-published", registry_copy, *submitters)
+        for sector in sorted(set(domains) & {"insurance", "manufacturing"}):
+            subprocess.run([sys.executable, HERE / "discovery/sector_contracts.py", registry_copy, archive, sector],
+                           cwd=ROOT, check=True)
         if mode == "karabakom.example":
             pins = directory / "runtime-pins"
             shutil.copytree(registry_copy, pins, ignore=shutil.ignore_patterns("cold-original"))
