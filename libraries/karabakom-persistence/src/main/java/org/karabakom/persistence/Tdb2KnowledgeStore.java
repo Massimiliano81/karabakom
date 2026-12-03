@@ -15,6 +15,9 @@ import org.apache.jena.tdb2.TDB2Factory;
 import org.apache.jena.tdb2.sys.TDBInternal;
 import org.karabakom.engine.SemanticEngine;
 import org.karabakom.engine.explorer.SemanticMatchRequest;
+import org.karabakom.engine.explorer.SemanticMatchResult;
+import org.karabakom.engine.reasoning.ReasoningException;
+import org.karabakom.engine.reasoning.ReasoningOptions;
 import org.karabakom.engine.graph.*;
 import org.karabakom.engine.query.QueryScope;
 import org.karabakom.engine.validation.*;
@@ -195,7 +198,7 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
         } finally { lifecycle.readLock().unlock(); }
     }
 
-    @Override public org.karabakom.engine.explorer.SemanticMatchResult compareOutputClasses(String offered,String required,long deadlineNanos) {
+    @Override public SemanticMatchResult compareOutputClasses(String offered,String required,long deadlineNanos) {
         lifecycle.readLock().lock();
         try {
             if (closed) throw new IllegalStateException("Store is closed");
@@ -206,15 +209,27 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
             var scope = QueryScope.ontologyUnion();
             var explorer = new org.karabakom.engine.explorer.ExplorerOptions(scope,List.of("en"),
                     new org.karabakom.engine.query.QueryOptions(budget,128,128,8192),8,256);
+            // Identity still requires scoped kind validation, but never consults entailment.
+            var strategy = offered.equals(required) ? SemanticMatchRequest.Strategy.ASSERTED_ONLY
+                    : SemanticMatchRequest.Strategy.REASONING_ON_DEMAND;
             var request = new SemanticMatchRequest(org.apache.jena.graph.NodeFactory.createURI(offered),
                     org.apache.jena.graph.NodeFactory.createURI(required),SemanticMatchRequest.Kind.CLASS,
                     SemanticMatchRequest.Objective.DIRECTIONAL,new SemanticMatchRequest.Options(
-                    SemanticMatchRequest.Strategy.REASONING_ON_DEMAND,explorer,1,2));
-            try (var session = engine.openSession(scope,new org.karabakom.engine.reasoning.ReasoningOptions(200000,budget,budget))) {
-                var match = engine.match(request,session);
-                if (System.nanoTime()-deadlineNanos>=0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
-                return match;
+                    strategy,explorer,1,2));
+            SemanticMatchResult match;
+            if (strategy == SemanticMatchRequest.Strategy.ASSERTED_ONLY) {
+                match = engine.match(request);
+            } else {
+                try (var session = engine.openSession(scope, new ReasoningOptions(200000, budget, budget))) {
+                    match = engine.match(request, session);
+                } catch (ReasoningException e) {
+                    if (e.reason() == ReasoningException.Reason.PREPARATION_TIMEOUT)
+                        throw new IllegalStateException("DISCOVERY_TIMEOUT", e);
+                    throw e;
+                }
             }
+            if (System.nanoTime() - deadlineNanos >= 0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+            return match;
         } finally { lifecycle.readLock().unlock(); }
     }
 

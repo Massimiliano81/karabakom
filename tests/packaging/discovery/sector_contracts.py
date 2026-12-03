@@ -72,6 +72,11 @@ def qualify(installation, archive, sector, work):
                      "outputs": [{"meaning": prefix + meaning}]}
             if term:
                 query["requiredOutputClass"] = "https://saref.etsi.org/saref4inma/" + term
+            if term == "ItemBatch":
+                original = json.loads(Path(__file__).with_name("cross-domain-item-batch.json").read_text())
+                if composition == original["composition"]:
+                    assert query == original
+                    query = original
             status, body = exchange(origin, "/api/v1/discovery/search", str(ca), consumer,
                                     json.dumps(query).encode())
             assert status == 200, (status, body)

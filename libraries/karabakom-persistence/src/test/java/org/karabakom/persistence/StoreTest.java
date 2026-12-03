@@ -162,6 +162,23 @@ class StoreTest {
         } finally { graph.close(); }
     }
 
+    @Test void identityComparisonChecksClassKindWithoutPreparingInference() throws Exception {
+        var installation = install();
+        String asset = "https://karabakom.org/karabakom/ontology/asset/Application";
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var match = store.compareOutputClasses(asset, asset, System.nanoTime() + 3_000_000_000L);
+            assertEquals(org.karabakom.engine.explorer.SemanticMatchResult.Availability.EXPECTED_KIND,
+                    match.offeredAvailability());
+            assertEquals(org.karabakom.engine.explorer.SemanticMatchResult.Assessment.ESTABLISHED, match.forward());
+            assertTrue(match.context().isEmpty());
+            assertTrue(match.checks().isEmpty());
+            String absent = "urn:test:absent";
+            var unknown = store.compareOutputClasses(absent, absent, System.nanoTime() + 3_000_000_000L);
+            assertEquals(org.karabakom.engine.explorer.SemanticMatchResult.Availability.ABSENT,
+                    unknown.offeredAvailability());
+        }
+    }
+
     @Test void exceptionAfterHeadUpdateAbortsEveryWrite() throws Exception {
         var installation = install();
         try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {

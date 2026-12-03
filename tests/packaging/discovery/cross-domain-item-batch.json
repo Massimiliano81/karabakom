@@ -1,0 +1,16 @@
+{
+  "composition": "d03774ba910c15abbbd45a953ee1e09c1c588dc4aeb2b82cf88d65f5048c1d74",
+  "capability": "urn:fixture:manufacturing:intake:manufacturing:batch",
+  "inputs": [
+    {
+      "identifierScheme": "urn:fixture:manufacturing:intake:manufacturing:lotNumber",
+      "meaning": "urn:fixture:manufacturing:intake:manufacturing:identifierReference"
+    }
+  ],
+  "outputs": [
+    {
+      "meaning": "urn:fixture:manufacturing:intake:manufacturing:batchReference"
+    }
+  ],
+  "requiredOutputClass": "https://saref.etsi.org/saref4inma/ItemBatch"
+}
