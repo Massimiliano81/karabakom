@@ -17,4 +17,12 @@
 | D11 | Defer AsyncAPI, DCAT/data catalogs, OpenLineage, Eureka, Consul, Kubernetes registries, proprietary connectors, LLM enrichment and dynamic plugins. Public MCP Registry requires separate justification and approval. Exclude gateway, orchestration, execution, infrastructure monitoring and agent-framework roles. |
 | D12 | Follow the authorized sequence and qualification gates in the [roadmap](../../ROADMAP.md). |
 
+The maintainer approved the following additional decisions for Step 24.2.
+
+| Decision | Consequence |
+|---|---|
+| D13 | Place compiled adapter contracts and their application service in the outer Maven module libraries/karabakom-integration. The installation host supplies the existing verifier and storage handle. Protocol implementations require separate increments. |
+| D14 | The integration service owns source assignments, normalization receipts and private drafts. Existing registration and governance services retain exclusive semantic admission and publication authority. |
+| D15 | The existing TDB2 owner manages private operational state within one Knowledge Store and its transaction and backup lifecycle. Enterprise snapshot membership, public queries and prepared ontology reasoning exclude this state. |
+
 The [assessment](../design/ecosystem-integration.md) proposes internal boundaries. This decision authorizes neither a dependency selection nor a metamodel extension. The [prepared reasoning session](0026-installed-discovery-reasoning-session.md) and [accepted server profile](../analysis/mcp-discovery-server-final-acceptance-closure.md) remain the implementation baseline.

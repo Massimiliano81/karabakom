@@ -135,7 +135,7 @@ public record ProviderPolicy(String issuer, String audience, int skewSeconds, Pa
             String principal = field(grant, "principal");
             if (!identifier(id) || !identifier(principal)) throw new IllegalArgumentException("Invalid provider or principal");
             var permissions = strings(grant, "permissions");
-            if (!Set.of("registration:submit","registration:read","registration:context:read",
+            if (!Set.of("integration:read","integration:write","registration:submit","registration:read","registration:context:read",
                     "runtime:register","runtime:heartbeat","runtime:deregister","runtime:read").containsAll(permissions))
                 throw new IllegalArgumentException("Unknown provider permission");
             var namespaces = strings(grant, "allowed-resource-namespaces");

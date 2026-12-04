@@ -15,6 +15,8 @@ Component specifications define supported behavior. Skills describe procedures.
 The checked-out build configuration and verification harnesses determine what commands do.
 See [ADR 0021](docs/adr/0021-agentic-engineering-governance.md) for this division of authority.
 
+Apply the [environment inspection rule](docs/engineering/coding-standards.md#environment-inspection) during preflight and diagnostics.
+
 Establish the working-tree baseline and preserve unrelated changes. Make only
 edits authorized by the task. Staging, committing, switching branches, pushing
 and external repository operations require explicit authorization.

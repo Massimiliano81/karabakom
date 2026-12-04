@@ -33,10 +33,11 @@ import org.karabakom.setup.Installation;
  * writer, so neither the expected base nor the validated assertions can change before
  * publication. Readers copy a selected view while holding one backend read transaction.
  * The application directory marker doubles as the process ownership lock. */
-public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, RegistrationInbox, RegistryJournal, PublishedMembership, PublishedDescription {
+public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowledgeStore, RegistrationInbox, RegistryJournal, PublishedMembership, PublishedDescription {
     private static final com.google.gson.Gson JSON = new com.google.gson.Gson();
     private static final String INTERNAL = "urn:karabakom:storage:";
     private static final String INBOX = INTERNAL + "registration-inbox";
+    private static final String WORKSPACE = INTERNAL + "import-v1";
     private static final String GRAPH = "urn:karabakom:enterprise:";
     private static final String ROOT = INTERNAL + "store";
     private static final String MARKER = "Karabakom TDB2 store 1\n";
@@ -431,6 +432,7 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
         }
         var stored = new HashSet<String>();
         dataset.listNames().forEachRemaining(stored::add);
+        if (stored.contains(WORKSPACE)) graphs.add(WORKSPACE);
         if (stored.contains(INBOX)) graphs.add(INBOX);
         if (index().size() != statements || !stored.equals(graphs) || !dataset.getDefaultModel().isEmpty())
             throw new IllegalStateException("Unexpected stored graphs or metadata outside the committed lineage");
@@ -990,6 +992,107 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
         review.evidence().forEach(e -> r.addProperty(model.createProperty(m+"evidence"),model.createResource(e)));
         if (review.target()!=null) r.addProperty(model.createProperty(m+"withdrawsApproval"),model.createResource(prefix+review.target()));
         return model;
+    }
+
+    // Blank record subjects and literal-only fields cannot become URI definitions,
+    // revision pins or ownership links in cross-graph subject searches.
+    private Resource workspaceRecord(String ownerKey, String key, boolean create) {
+        Model model = dataset.getNamedModel(WORKSPACE);
+        var records = model.listResourcesWithProperty(field("workspaceKey"), key);
+        try {
+            if (records.hasNext()) return records.next();
+            if (!create) throw new NoSuchElementException("Workspace record unavailable");
+        } finally { records.close(); }
+        var counters = model.listResourcesWithProperty(field("workspaceCapacity"), ownerKey);
+        Resource ledger;
+        try {
+            ledger = counters.hasNext() ? counters.next()
+                    : model.createResource().addProperty(field("workspaceCapacity"), ownerKey);
+        } finally { counters.close(); }
+        long count = ledger.hasProperty(field("count")) ? ledger.getRequiredProperty(field("count")).getLong() : 0;
+        if (count >= configuration.maxPending()) throw new IllegalStateException("WORKSPACE_CAPACITY");
+        ledger.removeAll(field("count")).addLiteral(field("count"), count + 1);
+        return model.createResource().addProperty(field("workspaceKey"), key);
+    }
+
+    private static String sourceKey(String owner, UUID source) {
+        return Objects.requireNonNull(owner) + "/" + Objects.requireNonNull(source);
+    }
+
+    @Override public SourceState sourceState(Supplier<String> owner, UUID source) {
+        return transaction(false, () -> {
+            String grant = owner.get();
+            Resource record = workspaceRecord(grant, sourceKey(grant, source), false);
+            String created = value(record, "created");
+            return new SourceState(created, record.hasProperty(field("modified")) ? value(record, "modified") : created,
+                    record.hasProperty(field("head")) ? value(record, "head") : null);
+        });
+    }
+
+    @Override public String createSource(Supplier<String> owner, UUID source, String configuration) {
+        return transaction(true, () -> {
+            String grant = owner.get();
+            Resource record = workspaceRecord(grant, sourceKey(grant, source), true);
+            if (record.hasProperty(field("configuration"))) {
+                if (!value(record, "configuration").equals(configuration))
+                    throw new IllegalStateException("SOURCE_CONFLICT");
+            } else {
+                record.addProperty(field("configuration"), configuration)
+                        .addProperty(field("created"), Instant.now().toString());
+            }
+            if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
+            return value(record, "created");
+        });
+    }
+
+    @Override public String recordAttempt(Supplier<String> owner, UUID source, String configuration,
+            String expected, String revision, String document, UUID attempt, String receipt) {
+        Objects.requireNonNull(attempt);
+        if ((revision != null && !revision.matches("[0-9a-f]{64}")) || document.length() > 262144 || receipt.length() > 65536)
+            throw new IllegalArgumentException("Invalid private revision");
+        return transaction(true, () -> {
+            String grant = owner.get();
+            String key = sourceKey(grant, source);
+            Resource record = workspaceRecord(grant, key, false);
+            if (!configuration.equals(value(record, "configuration")))
+                throw new IllegalStateException("SOURCE_CONFLICT");
+            Resource outcome = workspaceRecord(grant, key + "/attempt/" + attempt, true);
+            if (outcome.hasProperty(field("receipt"))) {
+                if (!receipt.equals(value(outcome, "receipt"))) throw new IllegalStateException("IDEMPOTENCY_CONFLICT");
+            } else {
+                outcome.addProperty(field("receipt"), receipt).addProperty(field("recorded"), Instant.now().toString());
+            }
+            if (revision == null) {
+                if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
+                return null;
+            }
+            Resource draft = workspaceRecord(grant, key + "/" + revision, true);
+            if (!draft.hasProperty(field("document"))) {
+                String head = record.hasProperty(field("head")) ? value(record, "head") : null;
+                if (!Objects.equals(expected, head)) throw new ConcurrentModificationException("STALE_REVISION");
+                draft.addProperty(field("document"), document);
+                record.removeAll(field("head")).addProperty(field("head"), revision);
+                record.removeAll(field("modified")).addProperty(field("modified"), Instant.now().toString());
+            }
+            if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
+            return value(draft, "document");
+        });
+    }
+
+    @Override public String readReceipt(Supplier<String> owner, UUID source, UUID attempt) {
+        return transaction(false, () -> {
+            String grant = owner.get();
+            return value(workspaceRecord(grant, sourceKey(grant, source)
+                    + "/attempt/" + Objects.requireNonNull(attempt), false), "receipt");
+        });
+    }
+
+    @Override public String readDraft(Supplier<String> owner, UUID source, String revision) {
+        if (!revision.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("Invalid revision");
+        return transaction(false, () -> {
+            String grant = owner.get();
+            return value(workspaceRecord(grant, sourceKey(grant, source) + "/" + revision, false), "document");
+        });
     }
 
     private Model inbox() { return dataset.getNamedModel(INBOX); }

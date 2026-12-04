@@ -11,6 +11,10 @@
 - Treat external input and provider assertions according to their trust boundary. Validate inputs and enforce authorization at the protected operation with least privilege. Keep credentials out of sources, logs, examples and evidence.
 - Preserve unrelated working-tree changes. Git operations that change repository state, including staging, committing, switching branches and pushing, and changes to external repositories or pull requests require authorization.
 
+## Environment inspection
+
+During preflight, builds and diagnostics, never dump the environment or enumerate variables using wildcard or prefix filters. Query only exact variable names required for the operation. When checking for an override, report only whether it is set. Never disclose credential values, even partially, in commands, tool output, transcripts, logs, files or qualification evidence. Prevent disclosure before output is captured.
+
 ## Java and documentation
 
 Native Java source files must begin with a comment containing `SPDX-License-Identifier: Apache-2.0`. Native Java classes must have substantive English class-level Javadoc describing responsibilities, behavior and relevant limitations. Document public APIs in English, including ownership, errors and constraints where relevant. Comments should explain non-obvious decisions.

@@ -1,6 +1,6 @@
 # Import workspace, security and external lifecycle
 
-This is a proposed design. The existing controls at the boundary are [provider security](../provider-security.md), [registration intake](../registration-api.md), the [governed registry](../semantic-registry.md), [transactional persistence](../enterprise-persistence.md) and [native leases](../runtime-registry.md).
+Step 24.2 implements the source, receipt and private technical draft subset described in the [framework contract](ecosystem-integration.md#compiled-framework). The remaining acquisition, lifecycle and management design is proposed. The existing controls at the boundary are [provider security](../provider-security.md), [registration intake](../registration-api.md), the [governed registry](../semantic-registry.md), [transactional persistence](../enterprise-persistence.md) and [native leases](../runtime-registry.md).
 
 ## Durable records and state transitions
 

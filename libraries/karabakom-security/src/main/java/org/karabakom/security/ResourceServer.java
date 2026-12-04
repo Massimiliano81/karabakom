@@ -29,8 +29,10 @@ public final class ResourceServer {
         private ResourceServer verifier() { return ResourceServer.this; }
         private final String subject, client;
         private final Instant expires;
+        private final boolean providerAudience;
         private final Set<String> scopes;
-        private Principal(String subject, String client, Instant expires, Set<String> scopes) {
+        private Principal(String subject, String client, Instant expires, Set<String> scopes, boolean providerAudience) {
+            this.providerAudience = providerAudience;
             this.subject = subject;
             this.client = client;
             this.expires = expires;
@@ -48,6 +50,7 @@ public final class ResourceServer {
 
     /** Operations selected by trusted service code after inspecting the write or read target. */
     public enum Operation {
+        IMPORT_WRITE("integration:write"), IMPORT_READ("integration:read"),
         CREATE("registration:submit"), MODIFY("registration:submit"), REVISE("registration:submit"),
         READ_RECEIPT("registration:read"), READ_CONTEXT("registration:context:read"),
         REGISTER_INSTANCE("runtime:register"), HEARTBEAT("runtime:heartbeat"), DEREGISTER("runtime:deregister"),
@@ -225,7 +228,7 @@ public final class ResourceServer {
         var scopes = scope.isEmpty() ? List.<String>of() : List.of(scope.split(" ", -1));
         if (scopes.stream().anyMatch(s -> !s.matches("[A-Za-z0-9:_-]+"))) throw new IllegalArgumentException();
         return new Principal((String)claims.get("sub"), (String)claims.get("client_id"), expires,
-                Set.copyOf(scopes));
+                Set.copyOf(scopes), machineAudience == null && (policy.audience().equals(aud) || List.of(policy.audience()).equals(aud)));
     }
 
     private static boolean identifier(Object value) {
@@ -403,6 +406,8 @@ public final class ResourceServer {
         String code;
         if (grant == null) code = "UNKNOWN_PROVIDER";
         else if (!grant.enabled()) code = "DISABLED_PROVIDER";
+        else if ((operation == Operation.IMPORT_READ || operation == Operation.IMPORT_WRITE) && !principal.providerAudience)
+            code = "INVALID_CONTEXT";
         else if (operation == null || !principal.scopes.contains(operation.permission) ||
                 !grant.permissions().contains(operation.permission)) code = "INSUFFICIENT_PERMISSION";
         else code = "AUTHORIZED";

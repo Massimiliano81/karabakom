@@ -37,6 +37,7 @@
         <module>libraries/karabakom-setup</module>
         <module>libraries/karabakom-persistence</module>
         <module>libraries/karabakom-security</module>
+        <module>libraries/karabakom-integration</module>
         <module>libraries/karabakom-registration</module>
         <module>libraries/karabakom-registry</module>
         <module>libraries/karabakom-runtime</module>
