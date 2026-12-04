@@ -1029,6 +1029,15 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         });
     }
 
+    @Override public void requireConfiguration(Supplier<String> owner, UUID source, String configuration) {
+        transaction(false, () -> {
+            String grant = owner.get();
+            Resource record = workspaceRecord(grant, sourceKey(grant, source), false);
+            if (!configuration.equals(value(record, "configuration"))) throw new SecurityException("RESOURCE_DENIED");
+            return null;
+        });
+    }
+
     @Override public String createSource(Supplier<String> owner, UUID source, String configuration) {
         return transaction(true, () -> {
             String grant = owner.get();

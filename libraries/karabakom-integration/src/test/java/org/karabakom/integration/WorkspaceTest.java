@@ -105,6 +105,156 @@ class WorkspaceTest {
         } finally { process.destroyForcibly(); }
     }
 
+    @Test void acquisitionChecksOwnershipCommitsOnlyEvidenceAndBoundsStalledWork() throws Exception {
+        String config = Files.readString(Path.of("../../config/security.example.yaml"))
+                .replace("registration:submit", "integration:write").replace("registration:read", "integration:read");
+        String second = config.substring(config.indexOf("        native:")).replace("native", "other");
+        Path yaml = directory.resolve("karabakom.yaml");
+        Files.writeString(yaml, config.stripTrailing() + "\n" + second.stripTrailing()
+                + "\n      consumers:\n        investigator:\n          enabled: true\n"
+                + "          permissions: ['discovery:read']\n          resources: ['urn:fixture:native:read']"
+                + "\n  persistence: {version: 1, type: tdb2, directory: db}\n");
+        var installation = new Installation(directory);
+        installation.apply();
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("public-keys.json"), new JWKSet(key.toPublicJWK()).toString());
+        var security = ResourceServer.open(yaml, event -> {});
+        var owner = actor(security, key, "native-client", "integration:write integration:read");
+        var stranger = actor(security, key, "other-client", "integration:write integration:read");
+        var reader = actor(security, key, "native-client", "integration:read");
+        var source = new ImportWorkspace.Source(UUID.randomUUID(), "config-1", SyntheticAdapter.FORMAT, adapter.identity());
+        var grants = List.of(new ImportWorkspace.Assignment("native", source));
+        UUID acquiredAttempt = UUID.randomUUID();
+        String bearer = "fixture-" + UUID.randomUUID();
+        Files.writeString(directory.resolve("acquisition-key"),bearer);
+        var consumer = actor(security,key,"investigator","discovery:read");
+        var runtimePolicy = new org.karabakom.setup.RuntimePolicy(true,90,30,10,5,16,32,64,8192,10,60);
+        var discoveryPolicy = new org.karabakom.setup.DiscoveryPolicy(true,4096,16,256,32,65536,1,2000);
+        try (var store = Tdb2KnowledgeStore.create(installation);
+             var runtime = new org.karabakom.runtime.RuntimeRegistry((PublishedMembership)store,security,Map.of(),runtimePolicy)) {
+            var discovery = new org.karabakom.discovery.DiscoveryService((PublishedDescription)store,security,runtime,Map.of(),discoveryPolicy);
+            var search = new org.karabakom.discovery.DiscoveryService.Request(store.current().metadata().composition(),
+                    "urn:fixture:native:read",1);
+            discovery.search(consumer,search,UUID.randomUUID());
+            var workspace = new ImportWorkspace((ImportStorage)store,security,grants,List.of(adapter));
+            workspace.create(owner,source);
+            var baseline = store.current().id();
+            var localAddress = AcquisitionTest.fixtureAddress();
+            var grant = new AcquisitionGrant(source,java.net.URI.create("https://fixture.test/doc"),Set.of(localAddress),null,null);
+            var events = new CopyOnWriteArrayList<SecureAcquisition.Event>();
+            var tls = AcquisitionTest.tlsFixture(directory,false);
+            try (var server = tls.context().getServerSocketFactory().createServerSocket(0,1,localAddress)) {
+                var endpoint = java.net.URI.create("https://fixture.test:"+server.getLocalPort()+"/doc");
+                var tlsGrant = new AcquisitionGrant(source,endpoint,Set.of(localAddress),
+                        new CredentialReference.Mounted(directory,"acquisition-key"),tls.trust());
+                var resolutions = new AtomicInteger();
+                var peer = new FutureTask<Void>(() -> {
+                    try (var socket = server.accept()) {
+                        assertEquals(localAddress,socket.getInetAddress());
+                        socket.setSoTimeout(3000);
+                        var input = new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream(),
+                                java.nio.charset.StandardCharsets.US_ASCII));
+                        boolean authorized = false;
+                        for (String line; (line=input.readLine())!=null && !line.isEmpty();)
+                            authorized |= line.equals("Authorization: Bearer "+bearer);
+                        assertTrue(authorized,"Missing scoped bearer");
+                        socket.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"
+                                .getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                    }
+                    return null;
+                });
+                Thread.ofVirtual().start(peer);
+                try (var secure = new SecureAcquisition(workspace,List.of(tlsGrant),SecureAcquisition.Limits.defaults(),
+                        events::add,host -> new java.net.InetAddress[]{resolutions.incrementAndGet()==1 ? localAddress
+                                : java.net.InetAddress.ofLiteral("169.254.169.254")})) {
+                    var result = secure.fetch(owner,source.id(),acquiredAttempt);
+                    assertArrayEquals(new byte[]{111,107},result.bytes());
+                    assertEquals(result.evidence(),workspace.receipt(reader,source.id(),acquiredAttempt).acquisition().evidence());
+                    assertEquals("DNS_DENIED",assertThrows(IllegalStateException.class,
+                            ()->secure.fetch(owner,source.id(),UUID.randomUUID())).getMessage());
+                    assertEquals(2,resolutions.get());
+                    peer.get(3,TimeUnit.SECONDS);
+                }
+            }
+            var entered = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            var limits = new SecureAcquisition.Limits(5000,100,100,100,3000,128,1024,64,1);
+            try (var service = new SecureAcquisition(workspace,List.of(grant),limits,events::add,host -> {
+                entered.countDown();
+                try { release.await(); } catch (InterruptedException stopped) { Thread.currentThread().interrupt(); }
+                return new java.net.InetAddress[]{localAddress};
+            })) {
+                var attempt = UUID.randomUUID();
+                var input = "synthetic-private-document".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                var document = service.supplied(owner,source.id(),attempt,input);
+                assertArrayEquals(input,document.bytes());
+                assertEquals(document.evidence(),workspace.receipt(reader,source.id(),attempt).acquisition().evidence());
+                assertFalse(workspace.receipt(reader,source.id(),attempt).toString().contains("synthetic-private-document"));
+                assertThrows(SecurityException.class,()->workspace.receipt(stranger,source.id(),attempt));
+                assertEquals("ATTEMPT_USED",assertThrows(IllegalStateException.class,
+                        ()->service.supplied(owner,source.id(),attempt,input)).getMessage());
+                for (var denied : List.of(reader,stranger)) {
+                    assertEquals("RESOURCE_DENIED",assertThrows(IllegalStateException.class,
+                            ()->service.fetch(denied,source.id(),UUID.randomUUID())).getMessage());
+                }
+                assertEquals("DOCUMENT_LIMIT",assertThrows(IllegalStateException.class,
+                        ()->service.supplied(owner,source.id(),UUID.randomUUID(),new byte[129])).getMessage());
+                var failed = UUID.randomUUID();
+                var pending = new FutureTask<>(()->service.fetch(owner,source.id(),failed));
+                Thread.ofVirtual().start(pending);
+                try {
+                    assertTrue(entered.await(3,TimeUnit.SECONDS));
+                    assertEquals("BUSY",assertThrows(IllegalStateException.class,
+                            ()->service.fetch(owner,source.id(),UUID.randomUUID())).getMessage());
+                    long started = System.nanoTime();
+                    var found = discovery.search(consumer,search,UUID.randomUUID());
+                    assertEquals(baseline,found.snapshot());
+                    assertTrue(found.compatible().isEmpty());
+                    assertTrue(System.nanoTime()-started < TimeUnit.MILLISECONDS.toNanos(2000));
+                    try (var view = ((PublishedDescription)store).describe(Set.of("urn:karabakom:storage:import-v1"),
+                            16,System.nanoTime()+2_000_000_000L)) {
+                        assertEquals(baseline,view.snapshot());
+                        assertTrue(view.model().isEmpty());
+                    }
+                    var timeout = assertThrows(ExecutionException.class,()->pending.get(6,TimeUnit.SECONDS));
+                    assertEquals("TIMEOUT",timeout.getCause().getMessage());
+                } finally { release.countDown(); }
+                assertThrows(NoSuchElementException.class,()->workspace.receipt(owner,source.id(),failed));
+                assertNull(workspace.state(reader,source.id()).head());
+                assertEquals(baseline,store.current().id());
+                assertFalse(events.toString().contains("synthetic-private-document"));
+                assertFalse(events.toString().contains(bearer));
+                var blocking = new CountDownLatch(1);
+                var cancelled = new CountDownLatch(1);
+                try (var cancellable = new SecureAcquisition(workspace,List.of(grant),limits,events::add,host -> {
+                    blocking.countDown();
+                    try { cancelled.await(); } catch (InterruptedException stopped) { Thread.currentThread().interrupt(); }
+                    finally { cancelled.countDown(); }
+                    return new java.net.InetAddress[]{localAddress};
+                })) {
+                    var job = new FutureTask<>(()->cancellable.fetch(owner,source.id(),UUID.randomUUID()));
+                    Thread caller = Thread.ofVirtual().start(job);
+                    assertTrue(blocking.await(3,TimeUnit.SECONDS));
+                    caller.interrupt();
+                    var stopped = assertThrows(ExecutionException.class,()->job.get(3,TimeUnit.SECONDS));
+                    assertEquals("CANCELLED",stopped.getCause().getMessage());
+                    assertTrue(cancelled.await(2,TimeUnit.SECONDS));
+                } finally { cancelled.countDown(); }
+            }
+        }
+        Path archive = directory.resolve("acquired.nq");
+        transfer("export",directory.resolve("db"),archive,null);
+        String serialized = Files.readString(archive);
+        assertTrue(serialized.contains(acquiredAttempt.toString()));
+        assertFalse(serialized.contains(bearer));
+        assertFalse(serialized.contains("synthetic-private-document"));
+        try (var reopened = Tdb2KnowledgeStore.open(installation)) {
+            var service = new ImportWorkspace((ImportStorage)reopened,security,grants,List.of(adapter));
+            assertEquals(200,service.receipt(owner,source.id(),acquiredAttempt).acquisition().evidence().status());
+            assertThrows(SecurityException.class,()->service.receipt(stranger,source.id(),acquiredAttempt));
+        }
+    }
+
     @Test void privateDraftSurvivesConcurrentReplayRollbackAndColdRestore() throws Exception {
         String config = Files.readString(Path.of("../../config/security.example.yaml"))
                 .replace("registration:submit", "integration:write").replace("registration:read", "integration:read");

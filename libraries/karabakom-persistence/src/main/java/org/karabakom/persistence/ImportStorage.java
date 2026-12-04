@@ -12,6 +12,11 @@ public interface ImportStorage {
     record SourceState(String created, String modified, String head) {}
     /** Resolve a source header in a single owner-authorized read transaction. */
     SourceState sourceState(Supplier<String> owner, UUID source);
+    /** Check the stored configuration under the current grant before using a source credential.
+     * Implementations must explicitly support this check to participate in remote acquisition. */
+    default void requireConfiguration(Supplier<String> owner, UUID source, String configuration) {
+        throw new UnsupportedOperationException("ACQUISITION_UNAVAILABLE");
+    }
     /** Atomically establish or replay an immutable source configuration. */
     String createSource(Supplier<String> owner, UUID source, String configuration);
     /** Append an immutable draft and advance its source head on expected revision.

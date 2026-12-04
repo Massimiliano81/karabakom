@@ -91,8 +91,39 @@ public final class ImportWorkspace {
 
     /** One immutable attempt records its actor, content digest and outcome, including rejected inputs. */
     public record Receipt(UUID attempt, String client, Source source, String contentFingerprint,
-                          IntegrationAdapter.Identity adapter, String revision, List<IntegrationAdapter.Diagnostic> diagnostics) {
+                          IntegrationAdapter.Identity adapter, String revision, List<IntegrationAdapter.Diagnostic> diagnostics,
+                          SecureAcquisition.Acquisition acquisition) {
+        /** Normalization receipts written before acquisition evidence was introduced retain their original form. */
+        public Receipt(UUID attempt, String client, Source source, String contentFingerprint,
+                       IntegrationAdapter.Identity adapter, String revision, List<IntegrationAdapter.Diagnostic> diagnostics) {
+            this(attempt, client, source, contentFingerprint, adapter, revision, diagnostics, null);
+        }
         public Receipt { diagnostics = List.copyOf(diagnostics); }
+    }
+
+    void requireAcquisitionOwner(Principal actor, UUID source) {
+        owner(actor, Operation.IMPORT_WRITE, source).get();
+    }
+
+    void authorizeAcquisition(Principal actor, Source source) {
+        var grant = owner(actor, Operation.IMPORT_WRITE, source.id());
+        grant.get();
+        requireConfiguration(source);
+        storage.requireConfiguration(grant, source.id(), JSON.toJson(source));
+    }
+
+    void requireUnusedAttempt(Principal actor, Source source, UUID attempt) {
+        try {
+            storage.readReceipt(owner(actor, Operation.IMPORT_WRITE, source.id()), source.id(), attempt);
+        } catch (java.util.NoSuchElementException missing) { return; }
+        throw new IllegalStateException("ATTEMPT_USED");
+    }
+
+    void recordAcquisition(Principal actor, Source source, UUID attempt, SecureAcquisition.Acquisition evidence) {
+        var receipt = new Receipt(attempt, actor.client(), source, evidence.evidence().sha256(),
+                source.adapter(), null, List.of(), evidence);
+        storage.recordAttempt(owner(actor, Operation.IMPORT_WRITE, source.id()), source.id(), JSON.toJson(source),
+                null, null, "", attempt, JSON.toJson(receipt));
     }
 
     /** Inspect the private normalization outcome using the current source assignment. */

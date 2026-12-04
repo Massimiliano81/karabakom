@@ -26,3 +26,21 @@ The maintainer approved the following additional decisions for Step 24.2.
 | D15 | The existing TDB2 owner manages private operational state within one Knowledge Store and its transaction and backup lifecycle. Enterprise snapshot membership, public queries and prepared ontology reasoning exclude this state. |
 
 The [assessment](../design/ecosystem-integration.md) proposes internal boundaries. This decision authorizes neither a dependency selection nor a metamodel extension. The [prepared reasoning session](0026-installed-discovery-reasoning-session.md) and [accepted server profile](../analysis/mcp-discovery-server-final-acceptance-closure.md) remain the implementation baseline.
+
+## Maintainer-approved extension for Step 24.3 and subsequent increments
+
+| Decision | Consequence |
+|---|---|
+| D16 | Resolve exact, authorized environment and mounted-file references at use time. Installation configuration stores references. |
+| D17 | Deny outbound destinations by default. Both public and enterprise networks require explicit grants. |
+| D18 | Bind each connection to an authorized peer, verify TLS identity and prevent redirects, metadata access and credential forwarding. |
+| D19 | Isolate acquisition workers and impose deadlines, concurrency, header and body limits. |
+| D20 | Reuse address binding, TLS and credential mechanisms for later purposes. Inference requires separate endpoint, identity, disclosure, payload, model-limit and audit policies. |
+| D21 | Ordinary operators can onboard capabilities without specialist knowledge of installed ontologies. |
+| D22 | Deliver a Semantic Mapping Assistant combining deterministic suggestions from technical metadata and installed terms with optional assisted proposals. |
+| D23 | Support replaceable, installation-configured AI providers. Core discovery and deterministic matching operate independently of AI availability. |
+| D24 | Support local and private models. Initial candidates include OpenAI-compatible endpoints, justified Ollama-compatible local deployments, enterprise endpoints and Azure OpenAI subject to an approved profile. Provider selection is open. |
+| D25 | Return structured proposals with evidence and explanations. Select ontology identifiers from the installed editions. Reject invented identifiers, verify each candidate reference and require deterministic validation, operator review and existing governance before acceptance. |
+| D26 | Reuse approved mappings within their semantic and authorization contexts. Present understandable clarification questions and support efficient review of multiple proposals. |
+
+D23 through D25 supersede D11 solely for governed AI-assisted semantic enrichment within Step 24. All other D11 exclusions retain their original scope. The roadmap sequences these capabilities after OpenAPI integration. Step 25 supplies the operator experience.

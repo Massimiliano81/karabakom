@@ -1,6 +1,6 @@
 # Import workspace, security and external lifecycle
 
-Step 24.2 implements the source, receipt and private technical draft subset described in the [framework contract](ecosystem-integration.md#compiled-framework). The remaining acquisition, lifecycle and management design is proposed. The existing controls at the boundary are [provider security](../provider-security.md), [registration intake](../registration-api.md), the [governed registry](../semantic-registry.md), [transactional persistence](../enterprise-persistence.md) and [native leases](../runtime-registry.md).
+Step 24.2 implements the source, receipt and private technical draft subset described in the [framework contract](ecosystem-integration.md#compiled-framework). Step 24.3 implements the [secure acquisition boundary](ecosystem-integration.md#secure-acquisition). Lifecycle and management operations remain proposed. The existing controls at the boundary are [provider security](../provider-security.md), [registration intake](../registration-api.md), the [governed registry](../semantic-registry.md), [transactional persistence](../enterprise-persistence.md) and [native leases](../runtime-registry.md).
 
 ## Durable records and state transitions
 
@@ -39,7 +39,7 @@ The actor who operates an import can see or change only assigned sources. Admini
 
 ## Threat model
 
-A malicious document publisher controls every remote byte and can vary DNS, catalog pagination and visibility. A compromised import operator can exercise its assigned rights and attempt cross-owner access. Protect private networks, source credentials, unpublished drafts, publication integrity, audit history and discovery capacity. The following are design requirements, not findings about deployed acquisition code.
+A malicious document publisher controls every remote byte and can vary DNS, catalog pagination and visibility. A compromised import operator can exercise its assigned rights and attempt cross-owner access. Protect private networks, source credentials, unpublished drafts, publication integrity, audit history and discovery capacity. The table spans multiple increments. The secure acquisition contract above defines the implemented profile.
 
 | Boundary and failure | Required prevention and future negative evidence |
 |---|---|
@@ -53,7 +53,7 @@ A malicious document publisher controls every remote byte and can vary DNS, cata
 | Scheduler flood or oversized imports delay discovery | Independent bounded worker permits, per-source serialization, backpressure, bounded queues and writer batches. Prove discovery remains within 2,000 ms during saturation. Persist drift state locally so discovery never blocks on a remote endpoint. |
 | Audit tampering, replay or stale worker changes publication | Append immutable evidence with policy, actor, content digest and correlation ID. Enforce expected revisions, idempotency, append-only permissions, protected backup/export and reconciliation. Digests alone cannot protect against a privileged store administrator. |
 
-The provider SDK's configured HTTPS transport and credential suppliers are precedents. Neither establishes safe egress to arbitrary remote URLs or a general installation secret vault. Store a validated opaque secret reference; resolve it only inside the acquisition boundary through an administrator-provisioned resolver, with short lifetime, rotation, audience isolation and fail-closed behavior. Select the enterprise resolver and egress enforcement mechanism before authenticated acquisition. No real credentials are needed for qualification. [Provider SDK](../provider-sdk.md) · [Local authorization ADR](../adr/0019-provider-security.md)
+The provider SDK's configured HTTPS transport and credential suppliers are precedents. Neither establishes safe egress to arbitrary remote URLs or a general installation secret vault. Store a validated opaque secret reference; resolve it only inside the acquisition boundary through an administrator-provisioned resolver, with short lifetime, rotation, audience isolation and fail-closed behavior. Step 24.3 binds exact environment or projected-file references to a verified direct TLS connection. Installation administrators must secure the provisioning root and restrict each credential at the upstream service. No real credentials are needed for qualification. [Provider SDK](../provider-sdk.md) · [Local authorization ADR](../adr/0019-provider-security.md)
 
 ## Deterministic synchronization
 
