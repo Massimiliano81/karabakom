@@ -211,13 +211,13 @@ public final class SemanticMatcher {
         }
 
         void ground(Triple claim) {
-            op.check();
+            long remaining = op.check();
             if (checks.size() >= options.maxReasoningCalls()) {
                 limit(Completion.PARTIAL, "REASONING_CALL_LIMIT " + claim);
                 incomplete(claim);
                 return;
             }
-            observe(reasoning.check(claim).entailment());
+            observe(reasoning.check(claim, Duration.ofNanos(remaining)).entailment());
         }
 
         // Apply a detached observation without allowing a failed check to erase another witness.

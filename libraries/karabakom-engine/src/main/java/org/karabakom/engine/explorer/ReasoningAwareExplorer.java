@@ -75,7 +75,11 @@ public final class ReasoningAwareExplorer {
 
     /** Checks one oriented ground claim with the existing session's admission and time limits. */
     public GroundObservation check(Triple claim) {
-        var result = session.entails(claim);
+        return check(claim, session.context().options().operationBudget());
+    }
+
+    GroundObservation check(Triple claim, Duration remaining) {
+        var result = session.entails(claim, remaining);
         var evidence = result.status() == EntailmentResult.Status.ENTAILED
                 ? Optional.of(new SemanticEvidence(claim, result.origin(), List.of())) : Optional.<SemanticEvidence>empty();
         return new GroundObservation(result, evidence);

@@ -22,9 +22,13 @@ public interface PublishedDescription {
         @Override public void close() { try { model.close(); } finally { references.close(); } }
     }
 
+    /** Prepare the installation-owned ontology session before hosting discovery routes.
+     * Implementations without a reusable ontology view cannot serve these routes. */
+    default void prepareDiscoveryReasoning() { throw new UnsupportedOperationException(); }
+
     /** Compare two named output classes in the immutable installed ontology. The returned
      * witness concerns the ontology only. Consumers must separately verify citation and
-     * contract applicability. The elapsed budget includes preparation of the reasoner. */
+     * contract applicability. The absolute deadline includes admission and matching. */
     org.karabakom.engine.explorer.SemanticMatchResult compareOutputClasses(String offered,String required,long deadlineNanos);
 
     /** Inspect only the immutable installed ontology. Stores lacking that view fail closed. */

@@ -4,7 +4,11 @@ package org.karabakom.persistence;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.*;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.Lock;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.*;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
@@ -18,6 +22,7 @@ import org.karabakom.engine.explorer.SemanticMatchRequest;
 import org.karabakom.engine.explorer.SemanticMatchResult;
 import org.karabakom.engine.reasoning.ReasoningException;
 import org.karabakom.engine.reasoning.ReasoningOptions;
+import org.karabakom.engine.reasoning.ReasoningSession;
 import org.karabakom.engine.graph.*;
 import org.karabakom.engine.query.QueryScope;
 import org.karabakom.engine.validation.*;
@@ -39,6 +44,11 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
     private final Installation.ConfiguredStorage configuration;
     private final FileChannel owner;
     private final ReentrantReadWriteLock lifecycle = new ReentrantReadWriteLock(true);
+    // Hosted callers already hold one of at most two shared discovery admission permits.
+    private final ReentrantLock reasoningAccess = new ReentrantLock(true);
+    private volatile ReasoningSession discoverySession;
+    private volatile boolean reasoningUnavailable;
+    private volatile boolean closing;
     private boolean closed;
 
     private Tdb2KnowledgeStore(Dataset dataset, Installation.ConfiguredStorage configuration, FileChannel owner) {
@@ -198,39 +208,96 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
         } finally { lifecycle.readLock().unlock(); }
     }
 
-    @Override public SemanticMatchResult compareOutputClasses(String offered,String required,long deadlineNanos) {
-        lifecycle.readLock().lock();
+    /**
+     * Prepare the installed ontology comparator before publishing discovery routes.
+     * The store owns this detached OWL Micro session until close. Failure disables
+     * the comparator until restart. This operation never enters a TDB2 transaction.
+     */
+    @Override public void prepareDiscoveryReasoning() {
+        lifecycle.writeLock().lock();
         try {
-            if (closed) throw new IllegalStateException("Store is closed");
-            long remaining = deadlineNanos - System.nanoTime();
-            if (remaining < 1_000_000L) throw new IllegalStateException("DISCOVERY_TIMEOUT");
-            var budget = java.time.Duration.ofNanos(remaining);
-            var engine = configuration.ontology().engine();
-            var scope = QueryScope.ontologyUnion();
-            var explorer = new org.karabakom.engine.explorer.ExplorerOptions(scope,List.of("en"),
-                    new org.karabakom.engine.query.QueryOptions(budget,128,128,8192),8,256);
-            // Identity still requires scoped kind validation, but never consults entailment.
-            var strategy = offered.equals(required) ? SemanticMatchRequest.Strategy.ASSERTED_ONLY
-                    : SemanticMatchRequest.Strategy.REASONING_ON_DEMAND;
-            var request = new SemanticMatchRequest(org.apache.jena.graph.NodeFactory.createURI(offered),
-                    org.apache.jena.graph.NodeFactory.createURI(required),SemanticMatchRequest.Kind.CLASS,
-                    SemanticMatchRequest.Objective.DIRECTIONAL,new SemanticMatchRequest.Options(
-                    strategy,explorer,1,2));
-            SemanticMatchResult match;
-            if (strategy == SemanticMatchRequest.Strategy.ASSERTED_ONLY) {
-                match = engine.match(request);
-            } else {
-                try (var session = engine.openSession(scope, new ReasoningOptions(200000, budget, budget))) {
-                    match = engine.match(request, session);
-                } catch (ReasoningException e) {
-                    if (e.reason() == ReasoningException.Reason.PREPARATION_TIMEOUT)
-                        throw new IllegalStateException("DISCOVERY_TIMEOUT", e);
-                    throw e;
+            requireComparator();
+            if (discoverySession == null) {
+                var defaults = ReasoningOptions.defaults();
+                try {
+                    discoverySession = configuration.ontology().engine().openSession(QueryScope.ontologyUnion(),
+                            new ReasoningOptions(200000, defaults.preparationBudget(), defaults.operationBudget()));
+                } catch (RuntimeException | Error failure) {
+                    reasoningUnavailable = true;
+                    throw failure;
                 }
             }
-            if (System.nanoTime() - deadlineNanos >= 0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
-            return match;
-        } finally { lifecycle.readLock().unlock(); }
+        } finally { lifecycle.writeLock().unlock(); }
+    }
+
+    private void requireComparator() {
+        if (closing || reasoningUnavailable) throw new IllegalStateException("DISCOVERY_UNAVAILABLE");
+    }
+
+    private static void acquire(Lock lock, long deadline) {
+        try {
+            if (!lock.tryLock(deadline - System.nanoTime(), TimeUnit.NANOSECONDS))
+                throw new IllegalStateException("DISCOVERY_TIMEOUT");
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("DISCOVERY_UNAVAILABLE", interrupted);
+        }
+    }
+
+    @Override public SemanticMatchResult compareOutputClasses(String offered,String required,long deadlineNanos) {
+        requireComparator();
+        boolean serialized = !offered.equals(required);
+        if (serialized) acquire(reasoningAccess, deadlineNanos);
+        try {
+            acquire(lifecycle.readLock(), deadlineNanos);
+            try {
+                requireComparator();
+                return matchOutputClasses(offered, required, deadlineNanos);
+            } finally { lifecycle.readLock().unlock(); }
+        } finally {
+            if (serialized) reasoningAccess.unlock();
+        }
+    }
+
+    private SemanticMatchResult matchOutputClasses(String offered, String required, long deadlineNanos) {
+        long remaining = deadlineNanos - System.nanoTime();
+        if (remaining < 1_000_000L) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+        var budget = Duration.ofNanos(remaining);
+        var engine = configuration.ontology().engine();
+        var scope = QueryScope.ontologyUnion();
+        var explorer = new org.karabakom.engine.explorer.ExplorerOptions(scope,List.of("en"),
+                new org.karabakom.engine.query.QueryOptions(budget,128,128,8192),8,256);
+        // Identity still requires scoped kind validation, but never consults entailment.
+        var strategy = offered.equals(required) ? SemanticMatchRequest.Strategy.ASSERTED_ONLY
+                : SemanticMatchRequest.Strategy.REASONING_ON_DEMAND;
+        var request = new SemanticMatchRequest(org.apache.jena.graph.NodeFactory.createURI(offered),
+                org.apache.jena.graph.NodeFactory.createURI(required),SemanticMatchRequest.Kind.CLASS,
+                SemanticMatchRequest.Objective.DIRECTIONAL,new SemanticMatchRequest.Options(
+                strategy,explorer,1,2));
+        SemanticMatchResult match;
+        if (strategy == SemanticMatchRequest.Strategy.ASSERTED_ONLY) {
+            match = engine.match(request);
+        } else if (discoverySession != null) {
+            try {
+                match = engine.match(request, discoverySession);
+            } finally {
+                reasoningUnavailable = discoverySession.state() != ReasoningSession.State.READY;
+            }
+            if (reasoningUnavailable || match.completion() == SemanticMatchResult.Completion.EXECUTION_FAILURE)
+                throw new IllegalStateException("DISCOVERY_UNAVAILABLE");
+        } else {
+            // Standalone store API. Hosted discovery always prepares before route construction.
+            try (var session = engine.openSession(scope, new ReasoningOptions(200000, budget, budget))) {
+                match = engine.match(request, session);
+            } catch (ReasoningException e) {
+                if (e.reason() == ReasoningException.Reason.PREPARATION_TIMEOUT)
+                    throw new IllegalStateException("DISCOVERY_TIMEOUT", e);
+                throw e;
+            }
+        }
+        if (System.nanoTime() - deadlineNanos >= 0 || match.completion() == SemanticMatchResult.Completion.TIMEOUT)
+            throw new IllegalStateException("DISCOVERY_TIMEOUT");
+        return match;
     }
 
     @Override public Description describe(Set<String> subjects, int maximumTriples, long deadlineNanos) {
@@ -1092,11 +1159,15 @@ public final class Tdb2KnowledgeStore implements EnterpriseKnowledgeStore, Regis
     }
 
     @Override public void close() throws IOException {
+        closing = true;
         lifecycle.writeLock().lock();
         try {
             if (!closed) {
                 closed = true;
-                try { release(dataset); }
+                try {
+                    try { if (discoverySession != null) discoverySession.close(); }
+                    finally { release(dataset); }
+                }
                 finally {
                     try { owner.close(); }
                     finally { configuration.ontology().close(); }

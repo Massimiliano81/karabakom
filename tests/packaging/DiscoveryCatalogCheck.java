@@ -227,6 +227,7 @@ class DiscoveryCatalogCheck {
                 var projected=new java.util.concurrent.CountDownLatch(1);
                 var published=new java.util.concurrent.CountDownLatch(1);
                 var duringPublication=new PublishedDescription() {
+                    public void prepareDiscoveryReasoning() { store.prepareDiscoveryReasoning(); }
                     public Description describe(Set<String> ids,int limit,long deadline) {
                         var view=store.describe(ids,limit,deadline);
                         if (!ids.isEmpty()) {

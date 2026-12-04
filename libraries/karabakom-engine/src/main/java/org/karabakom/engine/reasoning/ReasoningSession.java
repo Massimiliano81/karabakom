@@ -70,9 +70,20 @@ public final class ReasoningSession implements AutoCloseable {
      * A deadline overrun returns TIMEOUT after Jena yields control.
      */
     public synchronized EntailmentResult entails(Triple claim) {
+        return entails(claim, context.options().operationBudget());
+    }
+
+    /**
+     * Checks a claim with a caller's remaining observational budget. The immutable
+     * session context records its configured ceiling. A shorter caller budget
+     * limits this observation without modifying the session or subsequent calls.
+     */
+    public synchronized EntailmentResult entails(Triple claim, Duration remaining) {
+        long budget = Math.min(remaining.toNanos(), context.options().operationBudget().toNanos());
         admit();
         long start = System.nanoTime();
         Objects.requireNonNull(claim);
+        if (budget <= 0) return result(claim, TIMEOUT, NONE, start, "Operation deadline expired");
         var s = claim.getSubject();
         var p = claim.getPredicate();
         var o = claim.getObject();
@@ -86,7 +97,7 @@ public final class ReasoningSession implements AutoCloseable {
             var origin = NONE;
             if (asserted.getGraph().contains(claim)) origin = ASSERTED;
             else if (inferred.getGraph().contains(claim) || mutualSubsumption(s, p, o)) origin = INFERRED;
-            if (System.nanoTime()-start >= context.options().operationBudget().toNanos())
+            if (System.nanoTime()-start >= budget)
                 return result(claim, TIMEOUT, NONE, start, "Operation exceeded its observational deadline");
             return result(claim, origin == NONE ? NOT_ESTABLISHED : ENTAILED, origin, start, "");
         } catch (RuntimeException failure) {

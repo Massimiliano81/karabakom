@@ -87,8 +87,32 @@ def check_response(doc, query, profile):
     return stamp
 
 
-def exercise(api, context, rest, resource, tokens, query, start, profile, ledger, concurrent_only):
-    consumer, mcp_token, provider = tokens
+# Ordered category digests from the Step 23.6.2.1 authoritative five-second run.
+HISTORICAL_CATEGORIES = (
+    "cfcad89d988ecced87b6aa44418cd25a600df17e52bc84a6aac469defe6d906f",
+    "031d194c84e53f90b56b2bb0c07a629f824aebd283e5f4262c15a31f83e112d1",
+    "16ce8be07d235136de2930a53af2cf9a5584e5db3689c77bb7d6fc45f5d734bc",
+    "80ed9aa8489cfc59646f9cb1c5c047094017adb8b398be64053baa46c30695f6",
+    "d638bf986beae74e744ee6f04edf17d08c4ffd8061424e8605567d3b23816f18",
+    "8cb60d9ccf3dffc90c2a6e9f29d5c2dbb90ca7cde8ca9ac3527664a86b5c856d",
+    "7dfe7b2a85c9c7152d4b7748176c278c6752ed1a90de4ad9f8993c3f3038ae07",
+    "7dfe7b2a85c9c7152d4b7748176c278c6752ed1a90de4ad9f8993c3f3038ae07",
+)
+
+
+def historical_requests(original):
+    batch = {key: value for key, value in original.items() if key != "requiredOutputClass"}
+    machine = dict(batch, capability=PREFIX + "machine", inputs=[{"identifierScheme": PREFIX + "plantMachineKey"}],
+                   outputs=[{"meaning": PREFIX + "machineReference"}])
+    queries = [machine, batch, dict(batch, inputs=[{"identifierScheme": PREFIX + "lotNumber"}]),
+               dict(batch, outputs=[{"meaning": PREFIX + "cargoReference"}])]
+    for term in ("ItemBatch", "Batch", "Item", "belongsToItemBatch"):
+        queries.append(dict(original, requiredOutputClass="https://saref.etsi.org/saref4inma/" + term))
+    return list(zip(queries, HISTORICAL_CATEGORIES, strict=True))
+
+
+def exercise(api, context, rest, resource, tokens, query, start, profile, ledger, concurrent_only, workflow=False, inferred=False):
+    consumer, mcp_token, provider, *restricted = tokens
     origin = f"https://127.0.0.1:{rest}/api/v1/"
     provider_headers = {"Content-Type": "application/json", "Authorization": "Bearer " + provider}
     instance = {"instanceId": "acceptance", "composition": query["composition"], "asset": PREFIX + "service1",
@@ -105,7 +129,7 @@ def exercise(api, context, rest, resource, tokens, query, start, profile, ledger
                                    {**provider_headers, "Runtime-Lease": generation})
         assert status == 200
 
-    def call(transport, ordinal, phase):
+    def call(transport, ordinal, phase, isolated=False, overload=False):
         begin = time.monotonic()
         entry = {"start": start, "phase": phase, "ordinal": ordinal, "transport": transport}
         try:
@@ -114,12 +138,16 @@ def exercise(api, context, rest, resource, tokens, query, start, profile, ledger
                 status, _, raw = api.request(context, origin + "discovery/search", "POST", headers, json.dumps(query))
                 entry["status"] = status
                 doc = json.loads(raw)
+                if overload:
+                    entry["expected_rejection"] = status == 429 and doc.get("code") == "RATE_LIMITED"
+                    assert entry["expected_rejection"]
+                    return True, None
                 if status != 200:
                     code = doc.get("code")
                     entry["error"] = code if code in SAFE_ERRORS else "REST_ERROR"
                     raise AssertionError
             else:
-                status, _, raw = api.protocol(context, resource, "tools/call", mcp_token, "semantic_search", query)
+                status, _, raw = api.protocol(context, resource, "tools/call", restricted[1] if isolated else mcp_token, "semantic_search", query)
                 entry["status"] = status
                 assert status == 200
                 rpc = json.loads(raw)["result"]
@@ -129,7 +157,15 @@ def exercise(api, context, rest, resource, tokens, query, start, profile, ledger
                     raise AssertionError
                 doc = rpc["structuredContent"]
                 assert len(rpc["content"]) == 1 and json.loads(rpc["content"][0]["text"]) == doc
-            stamp = check_response(doc, query, profile)
+            if workflow or inferred:
+                stamp = datetime.fromisoformat(doc.pop("evaluatedAt").replace("Z", "+00:00"))
+                assert doc["composition"] == query["composition"]
+                assert doc["snapshot"] == "58350b79-076d-47eb-9a34-6818ed1fc39e"
+                categories = {key: doc[key] for key in ("compatible", "conditional", "rejected", "truncated")}
+                entry["categories"] = digest(json.dumps(categories, sort_keys=True).encode())
+                assert entry["categories"] == (HISTORICAL_CATEGORIES[6] if isolated else expected)
+            else:
+                stamp = check_response(doc, query, profile)
             entry["digest"] = digest(json.dumps(doc, sort_keys=True).encode())
             return doc, stamp
         except Exception as exc:
@@ -138,17 +174,41 @@ def exercise(api, context, rest, resource, tokens, query, start, profile, ledger
         finally:
             ledger.write(**entry, ms=round(1000 * (time.monotonic() - begin), 2))
 
+    if workflow:
+        # Keep the original sector sequence and check its five-second control on each transport.
+        steps = historical_requests(query)
+        ok = True
+        for transport in ("rest", "mcp"):
+            if transport == "mcp":
+                advance_window()
+            for ordinal, (query, expected) in enumerate(steps):
+                doc, _ = call(transport, ordinal, "historical")
+                ok = ok and doc is not None
+        return ok
+
     results = []
+    if inferred:
+        query["requiredOutputClass"] = "https://saref.etsi.org/saref4inma/Item"
+        expected = HISTORICAL_CATEGORIES[6]
     if concurrent_only:
         for i in range(5):
+            if inferred and i == 4:
+                query["requiredOutputClass"] = "https://saref.etsi.org/saref4inma/Batch"
+                expected = HISTORICAL_CATEGORIES[5]
             rendezvous = threading.Barrier(2)
             def simultaneous(transport, ordinal):
                 rendezvous.wait(timeout=8)
-                return call(transport, ordinal, "concurrent")
+                return call(transport, ordinal, "concurrent", isolated=inferred and i == 4 and transport == "mcp")
             with ThreadPoolExecutor(2) as pool:
                 pair = [pool.submit(simultaneous, transport, 2 * i + j)
                         for j, transport in enumerate(("rest", "mcp"))]
                 results.extend(future.result() for future in pair)
+        if inferred:
+            admitted = all(doc is not None for doc, _ in results)
+            isolated = admitted and results[-2][0] != results[-1][0]
+            overload, _ = call("rest", 10, "rate", overload=True)
+            ledger.write(start=start, isolated=bool(isolated), expected_rejection=bool(overload))
+            return isolated and overload
         same = all(doc is not None and doc == results[0][0] for doc, _ in results)
         ledger.write(start=start, same=same)
         return same
@@ -182,8 +242,10 @@ def run(options, ledger):
     success = True
     starts = [("cross-domain", 1), ("cross-domain", 1), ("cross-domain", 2),
               ("manufacturing", 0), ("cross-domain", 3), ("cross-domain", 4)]
-    if options.concurrent_only:
+    if options.concurrent_only or options.inferred_contention:
         starts = [("cross-domain", 1)]
+    if options.historical:
+        starts = [("cross-domain", 1), ("cross-domain", 1)]
     with tempfile.TemporaryDirectory() as work:
         for start, (profile, slot) in enumerate(starts, 1):
             folder = Path(work) / str(slot)
@@ -200,7 +262,7 @@ def run(options, ledger):
             config = (install / "karabakom.yaml").read_text()
             config = config.replace("https://identity.example.org/machines", "https://issuer.example")
             config = config.replace("audience: karabakom", "audience: discovery")
-            if options.concurrent_only:
+            if options.concurrent_only or options.inferred_contention:
                 old = "  discovery: {version: 1, enabled: true}"
                 assert config.count(old) == 1
                 config = config.replace(old, "  discovery: {version: 1, enabled: true, concurrency: 2}")
@@ -222,14 +284,16 @@ def run(options, ledger):
             tokens = subprocess.check_output([
                 api.JAVA, "-Dqualification.mcpResource=" + resource, "-cp", cp,
                 HERE / "ProofCredentials.java", folder / "public-keys.json", "manufacturing-catalog",
-                "discovery:read", "manufacturing-client", "runtime:register runtime:heartbeat"
+                "discovery:read", "manufacturing-client", "runtime:register runtime:heartbeat",
+                *(["insurance-catalog", "discovery:read"] if options.inferred_contention else [])
             ], text=True).splitlines()
             env = dict(api.PROCESS_ENV, KARABAKOM_TLS_KEYSTORE=str(folder / "listener.p12"),
                        KARABAKOM_TLS_PASSWORD_FILE=str(password), KARABAKOM_TLS_BIND="127.0.0.1")
             command = [api.JAVA, "-cp", cp, HERE.parent / "McpFoundationCheck.java", folder, str(rest), "https"]
             with server(command, env) as pid:
                 ledger.write(start=start, pid=pid, profile=profile, reopening=reopening)
-                if not exercise(api, context, rest, resource, tokens, query, start, profile, ledger, options.concurrent_only):
+                if not exercise(api, context, rest, resource, tokens, query, start, profile, ledger, options.concurrent_only or options.inferred_contention,
+                                options.historical, options.inferred_contention):
                     success = False
             subprocess.run([*transfer, "verify", *store], check=True, timeout=120)
             ledger.write(start=start, integrity=True)
@@ -242,7 +306,10 @@ def main():
     parser.add_argument("--cross-fixture", required=True, type=Path)
     parser.add_argument("--manufacturing-fixture", required=True, type=Path)
     parser.add_argument("--ledger", required=True, type=Path, help="new sanitized JSONL file")
-    parser.add_argument("--concurrent-only", action="store_true",
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--historical", action="store_true", help="replay all eight sector requests on each adapter before and after reopen")
+    modes.add_argument("--inferred-contention", action="store_true", help="five concurrent REST/MCP Item pairs")
+    modes.add_argument("--concurrent-only", action="store_true",
                         help="five simultaneous REST/MCP pairs on a fresh two-slot cross-domain installation")
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     options = parser.parse_args()

@@ -32,12 +32,16 @@ import org.eclipse.jetty.ee11.servlet.ServletContextHandler;
 import org.eclipse.jetty.ee11.servlet.ServletHolder;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.karabakom.setup.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises TLS, request admission and SDK dispatch on loopback. Disposable keys
- * and local grants distinguish authorized identities. An isolated servlet observes
- * concurrent contexts while the production tool catalog remains empty. */
+ * and local grants distinguish authorized identities. Negotiation checks use the
+ * production listener and inspect its wire response. Isolated servlets expose
+ * concurrent request contexts and response bounds independently of discovery. */
 class McpFoundationTest {
     @TempDir static Path directory;
     private static SSLContext identity;
@@ -151,6 +155,49 @@ class McpFoundationTest {
                 .keyID(signing.getKeyID()).build(), claims);
         token.sign(new RSASSASigner(signing));
         return token.serialize();
+    }
+
+    static java.util.stream.Stream<Arguments> negotiationCases() {
+        return java.util.stream.Stream.of(
+                Arguments.of("application/json, text/event-stream", null, 200),
+                Arguments.of("application/json;q=1, text/event-stream;q=1", null, 200),
+                Arguments.of("application/json;q=1.0, text/event-stream;q=1.0", null, 200),
+                Arguments.of("TEXT/EVENT-STREAM;Q=1", "application/json;q=0.001", 200),
+                Arguments.of("application/json;q=1", "text/event-stream;q=0", 200),
+                Arguments.of("application/*;q=0", "application/json;q=0.5", 200),
+                Arguments.of("*/*;q=1", "application/json;q=0", 406),
+                Arguments.of("text/event-stream, application/json;q=0", null, 406),
+                Arguments.of("application/json;q=0.0001, text/event-stream", null, 406),
+                Arguments.of("application/json;q=1;q=0", null, 406));
+    }
+
+    @ParameterizedTest
+    @MethodSource("negotiationCases")
+    void negotiatesAuthorizedList(String first, String second, int status) throws Exception {
+        var config = policy(freePort());
+        try (var listener = McpListener.start(config, identity, verifier, UNREACHABLE)) {
+            var request = HttpRequest.newBuilder(uri(config))
+                    .header("Authorization", "Bearer " + credential(config, "machine"))
+                    .header("Content-Type", "application/json")
+                    .header("Mcp-Method", "tools/list").header("MCP-Protocol-Version", VERSION)
+                    .header("Accept", first);
+            if (second != null) request.header("Accept", second);
+            var body = """
+                    {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{
+                    "io.modelcontextprotocol/protocolVersion":"2026-07-28",
+                    "io.modelcontextprotocol/clientInfo":{"name":"fixture","version":"1"},
+                    "io.modelcontextprotocol/clientCapabilities":{}}}}
+                    """;
+            var response = client.send(request.POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(status, response.statusCode());
+            if (status == 200) {
+                assertTrue(response.headers().firstValue("Content-Type").orElseThrow().startsWith("application/json"));
+                assertTrue(response.body().contains("\"semantic_search\""));
+            } else {
+                assertTrue(response.body().isEmpty());
+            }
+        }
     }
 
     @Test void simultaneousConsumerContextsAndCapacity() throws Exception {

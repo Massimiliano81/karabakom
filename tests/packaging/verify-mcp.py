@@ -685,7 +685,7 @@ def exploration_cases(profile, api):
         call("semantic_describe", {"kind": "BINDING", "iri": iri}, limited, "RESOURCE_NOT_AVAILABLE")
 
 
-def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource, env):
+def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource, env, verification=None):
     sector_jars = [next(p.glob("target/*.jar")) for p in (ROOT / "ontology").glob("karabakom-ontology-*")]
     cp = os.pathsep.join([CP, *map(str, sector_jars)]) if profile != "native" else CP
     installation = directory / "catalog"
@@ -721,8 +721,11 @@ def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource,
     with packaged_server(directory, command, env):
         digest = json.loads((installation / "karabakom.lock.json").read_text())["compositionIdentity"]
         api = SearchClient(tls, issuer, clients, rest, resource, digest)
-        fixture_cases(profile, api)
-        exploration_cases(profile, api)
+        if verification:
+            verification(api)
+        else:
+            fixture_cases(profile, api)
+            exploration_cases(profile, api)
     if profile == "banking":
         check_search_audit(directory / "runtime.log")
     closed(rest)
@@ -903,7 +906,7 @@ def verify_governed(source, directory, tls, issuer, clients, rest, mcp, resource
         assert revision not in json.dumps(withdrawn) and withdrawn["snapshot"] != published["snapshot"]
 
 
-def run(profile, archive=None):
+def run(profile, archive=None, verification=None):
     with tempfile.TemporaryDirectory() as work:
         directory = Path(work)
         secret = directory / "password"
@@ -934,7 +937,7 @@ def run(profile, archive=None):
             elif profile == "security":
                 verify(directory, tls, issuer, clients, rest, mcp, resource, env)
             else:
-                verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource, env)
+                verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource, env, verification)
         print(f"Packaged HTTPS {profile} checks passed.", flush=True)
 
 

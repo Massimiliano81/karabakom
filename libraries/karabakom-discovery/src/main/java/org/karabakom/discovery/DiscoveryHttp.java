@@ -43,9 +43,16 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
                 .orElseThrow(() -> new IllegalArgumentException("DISCOVERY_DISABLED"));
         var policy = installation.runtimePolicy().filter(RuntimePolicy::enabled).orElseThrow();
         return (security,store,owners) -> {
+            var descriptions = (PublishedDescription) store;
             var membership = (PublishedMembership)store;
             var registry = new RuntimeRegistry(membership,security,owners,policy);
-            return new DiscoveryHttp(registry,policy,new DiscoveryService((PublishedDescription)store,security,registry,owners,limits),limits);
+            try {
+                var discovery = new DiscoveryService(descriptions, security, registry, owners, limits);
+                return new DiscoveryHttp(registry, policy, discovery, limits);
+            } catch (RuntimeException | Error failure) {
+                registry.close();
+                throw failure;
+            }
         };
     }
 

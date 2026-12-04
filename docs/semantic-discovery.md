@@ -188,6 +188,8 @@ java -cp "karabakom-mcp-server-0.1.0-SNAPSHOT.jar;lib/*" org.karabakom.mcp.McpAp
 
 On POSIX use a colon between the application jar and `lib/*`. The combined entry point requires an installation with runtime and discovery enabled and the usual registration TLS credentials. Existing REST entry points remain available.
 
+On each MCP POST, list both `application/json` and `text/event-stream` in `Accept` with positive weights. For example, `Accept: application/json;q=0.8, text/event-stream;q=1` permits the listener's synchronous JSON result. A more specific JSON exclusion takes precedence over a broader wildcard. When JSON is unacceptable, the listener returns HTTP 406. The request body still requires its own JSON Content-Type. [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+
 The optional `karabakom.mcp` mapping in `karabakom.yaml` accepts the following settings. Omitting the section disables the connector. Configuration is read at startup.
 
 ```yaml
@@ -253,5 +255,15 @@ After a Java 27 reactor build, run `python -X utf8 -B tests/packaging/verify-mcp
 
 Configure a minimal default scope set for every pre-registered machine at the external issuer, bound to the exact MCP resource. The client follows the initial challenge to resource metadata, discovers the issuer and submits the resource indicator. When both scope hints are absent it omits the token request's scope field. The issuer returns the provisioned default set and rejects requests outside the client's registration. Use the security packaging profile to exercise this handshake for each permission combination.
 
+For protocol qualification against the packaged listener, allow for the admission window of 30 requests per minute per authorized consumer and 240 arrivals per minute globally. Run latency-sensitive scenarios on a fresh isolated installation. The frozen suite also exercises diagnostic tools and capabilities outside the three-tool catalog. The [Step 23.6.3 conformance record](analysis/mcp-protocol-conformance-remediation.md) gives the runner settings, production checks and outstanding acceptance decision.
+
 For LABEL, supply at least one character outside Java's `Character.isWhitespace` set and at most 1,024 UTF-16 code units. JSON Schema counts Unicode code points. A supplementary character counts twice toward the application limit. Language filters use the syntax accepted by Temurin 27 `Locale.Builder.setLanguageTag`, including private-use and recognized grandfathered forms, and match the original tag case-insensitively. The service does not check IANA registration. For other modes the value, and for all modes an optional module, must parse as absolute identifiers under Java URI syntax. The schema checks their scheme prefix. A well-formed absent module returns an empty page.
 
+
+### Ontology reasoning readiness
+
+Both discovery listeners depend on successful DiscoveryService construction. During bootstrap the store prepares a detached OWL Micro session over the selected installed ontology, including its ontology individuals. Preparation uses the existing engine and a 200,000-triple input bound. Allow additional startup time and heap for larger compositions. The engine's two-minute observational preparation allowance applies during this qualification. Preparation completes synchronously. An in-process PublishedDescription adapter used to construct DiscoveryService must implement prepareDiscoveryReasoning or forward it to its owning store. The default method rejects startup. Trusted callers using only the standalone store comparison retain its request-scoped behavior until a service prepares that owner.
+
+Ordered unequal class comparisons share this session. Time spent waiting, querying asserted evidence and evaluating ground claims counts toward the original search deadline. Equal identifiers still require a matching class kind. Each consumer search reads its own authorized enterprise snapshot and runtime state. An ontology installation change requires reopening the store. Publication alone has no reasoning preparation step.
+
+An expired search returns DISCOVERY_TIMEOUT. Provider failure makes the comparator unavailable. Restart the installation after correcting the underlying failure. Shutdown waits for synchronous inference to yield before disposing of the model. [Ownership decision](adr/0026-installed-discovery-reasoning-session.md)

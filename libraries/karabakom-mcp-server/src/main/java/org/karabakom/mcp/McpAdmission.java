@@ -97,7 +97,7 @@ final class McpAdmission implements Filter {
             if (principal == null) return;
             if (!"POST".equals(req.getMethod())) { method(res, "POST"); return; }
             if (req.getContentLengthLong() > policy.requestBytes()) { res.setStatus(413); return; }
-            if (!acceptsJson(req)) { res.setStatus(406); return; }
+            if (!JsonAccept.permits(req.getHeaders("Accept"))) { res.setStatus(406); return; }
             if (req.getHeader("Content-Encoding") != null) { res.setStatus(415); return; }
             String encoding = req.getCharacterEncoding();
             if (encoding != null && !"UTF-8".equalsIgnoreCase(encoding)) { res.setStatus(415); return; }
@@ -197,22 +197,6 @@ final class McpAdmission implements Filter {
     private void limited(HttpServletResponse res, UUID id, ResourceServer.Principal caller) {
         verifier.admissionEvent(id, AdmissionEvent.RATE_LIMITED, caller);
         res.setStatus(429);
-    }
-
-    // The synchronous catalog uses the MCP unweighted JSON/SSE Accept profile.
-    private static boolean acceptsJson(HttpServletRequest request) {
-        var values = Collections.list(request.getHeaders("Accept"));
-        if (values.isEmpty()) return true;
-        boolean json = false;
-        for (String line : values) {
-            for (String range : line.split(",", -1)) {
-                String type = range.strip();
-                if (type.contains(";")) return false;
-                json |= "application/json".equalsIgnoreCase(type) || "*/*".equals(type)
-                        || "application/*".equalsIgnoreCase(type);
-            }
-        }
-        return json;
     }
 
     private static boolean only(HttpServletRequest req, String name, String expected) {

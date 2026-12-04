@@ -42,6 +42,7 @@ public final class DiscoveryService {
         this.security = Objects.requireNonNull(security);
         this.runtime = Objects.requireNonNull(runtime);
         this.owners = Map.copyOf(owners);
+        membership.prepareDiscoveryReasoning();
     }
 
     /** Version-one exact capability request. The capability is an enterprise identity. */

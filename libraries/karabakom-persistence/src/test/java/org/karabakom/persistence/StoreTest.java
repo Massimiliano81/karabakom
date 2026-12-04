@@ -162,6 +162,32 @@ class StoreTest {
         } finally { graph.close(); }
     }
 
+    @Test void preparedComparisonUsesOneContextAndPreservesOrderedEvidence() throws Exception {
+        var installation = install();
+        String offered = "https://karabakom.org/karabakom/ontology/asset/Application";
+        String required = "https://karabakom.org/karabakom/ontology/asset/DigitalAsset";
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var control = store.compareOutputClasses(offered, required, System.nanoTime() + TimeUnit.SECONDS.toNanos(5));
+            store.prepareDiscoveryReasoning();
+            var first = store.compareOutputClasses(offered, required, System.nanoTime() + TimeUnit.SECONDS.toNanos(2));
+            assertEquals(control.forward(), first.forward());
+            assertEquals(control.relationships(), first.relationships());
+            assertEquals(control.evidence(), first.evidence());
+            store.prepareDiscoveryReasoning();
+            var second = store.compareOutputClasses(required, offered, System.nanoTime() + TimeUnit.SECONDS.toNanos(2));
+            assertSame(first.context().orElseThrow(), second.context().orElseThrow());
+            assertEquals("DISCOVERY_TIMEOUT", assertThrows(IllegalStateException.class,
+                    () -> store.compareOutputClasses(offered, required, System.nanoTime())).getMessage());
+            Thread.currentThread().interrupt();
+            try {
+                assertEquals("DISCOVERY_UNAVAILABLE", assertThrows(IllegalStateException.class,
+                        () -> store.compareOutputClasses(offered, required, System.nanoTime() + TimeUnit.SECONDS.toNanos(2))).getMessage());
+                assertTrue(Thread.currentThread().isInterrupted());
+            } finally { Thread.interrupted(); }
+            assertTrue(store.compareOutputClasses(offered, offered, System.nanoTime() + TimeUnit.SECONDS.toNanos(2)).context().isEmpty());
+        }
+    }
+
     @Test void identityComparisonChecksClassKindWithoutPreparingInference() throws Exception {
         var installation = install();
         String asset = "https://karabakom.org/karabakom/ontology/asset/Application";
