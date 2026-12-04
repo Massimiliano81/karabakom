@@ -238,62 +238,7 @@ The [multi-domain pack inventory](docs/multi-domain-packs.md) records the indust
 
 ## Roadmap
 
-- [x] Ontology loading, catalogs and recursive import resolution
-- [x] FIBO integration
-- [x] RDF knowledge graph and named graph management
-- [x] SPARQL query engine
-- [x] Concept explorer
-- [x] BIAN ontology integration
-- [x] Universal semantic metamodel and reference scenarios
-- [x] Optional release-managed banking alignment collection
-- [x] Physically separate and organize sector-specific ontology resources
-- [x] File-based Domain Setup
-- [x] [Banking Domain Pack](docs/banking-domain-pack.md)
-- [x] [Enterprise ABox persistence](docs/enterprise-persistence.md)
-- [x] [Step 18.1 â€” Multi-Domain Security Foundation](docs/provider-security.md)
-- [x] [Step 18.2 â€” Secure Semantic Registration API](docs/registration-api.md) (accepted local intake)
-- [x] [Step 18.3 â€” Security remediation and platform hardening](docs/analysis/platform-hardening-verification.md)
-- [x] [Step 19 â€” Governed Semantic Registry](docs/semantic-registry.md)
-- [x] [Step 20 â€” Java Provider SDK](docs/provider-sdk.md) ([verification report](docs/analysis/provider-sdk-verification.md))
-- [x] [Step 21 â€” Runtime Registry](docs/runtime-registry.md) ([verification report](docs/analysis/runtime-registry-verification.md))
-- [x] [Step 22 — Semantic Discovery](docs/semantic-discovery.md). First functional milestone accepted. [Corrective verification](docs/analysis/semantic-discovery-completion-verification.md) [Step 22.2 status](docs/analysis/semantic-discovery-governance-completion-verification.md)
-  - [x] [Step 22.3 â€” Authenticated Semantic Review](docs/analysis/semantic-review-verification.md)
-  - [x] Step 22.4 â€” Governed Mapping Compatibility. [Original verification](docs/analysis/governed-mapping-compatibility-verification.md) Â· [Step 22.4.1 â€” Authenticated Mapping Selector Coverage](docs/analysis/authenticated-mapping-selector-verification.md)
-  - [x] Step 22.5 â€” Grouped Contract & Historical Schema Compatibility ([verification](docs/analysis/grouped-contract-compatibility-verification.md))
-  - [x] Step 22.6 — Aggregation Interval Metamodel Extension ([verification](docs/analysis/aggregation-duration-verification.md))
-  - [x] Step 22.7 — Governance & Authority Qualification ([verification](docs/analysis/governance-authority-qualification-verification.md))
-  - [Step 22.8 final acceptance](docs/analysis/semantic-discovery-final-acceptance.md) failed raw index preservation.
-  - [Step 22.8.1 closure](docs/analysis/semantic-discovery-final-acceptance-closure.md) failed raw index preservation in the isolated checkout.
-  - [x] [Step 22.8.2 definitive acceptance closure](docs/analysis/semantic-discovery-final-acceptance-closure-2.md)
-- [ ] OpenAPI ingestion
-- [x] Semantic matching and explainable discovery
-- [x] Semantic discovery REST API
-- [x] Multi-provider banking proof of concept (deterministic HTTPS consumer)
-- [ ] MCP interface and A2A descriptor integration
-
-The first milestone qualified agent-facing discovery. The deterministic HTTPS proof discovers and invokes a fourth banking provider with the same structured request and consumer code. Actual LLM-agent interoperability remains unqualified. [Acceptance report](docs/analysis/semantic-discovery-final-acceptance-closure-2.md)
-
-Approved next phases
-
-- [ ] Step 23 — MCP Discovery Server
-- [ ] Step 24 — Ecosystem Integration
-- [ ] Step 25 — Karabakom Studio
-- [ ] Step 26 — Production Readiness
-- [ ] Step 27 — Karabakom Demo (independent repository)
-- [ ] Step 28 — First Public Release
-
-### Agentic Engineering Governance
-
-This permanent engineering workstream runs independently of the functional milestones. Its scope and authority are defined in the [engineering standards](docs/engineering/README.md).
-
-- [x] AEG.1 — Governance Design
-- [x] AEG.2 — Engineering Standards Foundation
-- [x] AEG.3 — Agent Skills
-- [x] AEG.4 — AGENTS.md and Skill Routing
-- [x] AEG.5 — Contributor Guidance and Agent Interoperability
-- [x] AEG.6 — [Governance Validation](docs/analysis/agentic-governance-validation.md)
-- [ ] AEG.7 — Operational Evaluation
-- [ ] AEG.8 — Automated Quality Gates
+See the [project roadmap](ROADMAP.md) for accepted milestones, Step 24 delivery gates and the AEG workstream.
 
 ## Contributing
 
