@@ -24,6 +24,34 @@ If guidance conflicts or an architectural decision is unresolved, use the
 decision and exception process in the Engineering Standards. Report the open
 question before relying on an unsupported behavior or expanding scope.
 
+## Simplicity First
+
+Keep Karabakom focused, maintainable and lightweight as a Semantic Discovery
+Engine. Apply KISS, YAGNI and Reuse First in architecture assessments, roadmap
+proposals, implementation and code reviews.
+
+Choose the simplest solution that satisfies the approved requirements. Reuse
+existing components and evolve them incrementally. Defer speculative features
+and introduce a generic framework only when concrete use cases justify it.
+Avoid unnecessary modules, services, abstractions, interfaces, configuration
+layers and persistence mechanisms. Minimize external dependencies. A higher
+conformance score alone does not justify an optional standards capability.
+
+Weigh maintenance cost, operational complexity and time to market. Prefer
+removing unnecessary complexity over adding mechanisms to manage it. Every
+design must preserve security, semantic correctness, governance and persistence
+integrity.
+
+Before proposing a new architectural component, answer these questions:
+
+1. What concrete requirement does it satisfy?
+2. Can an existing component satisfy that requirement?
+3. Is the new component necessary for the current release?
+4. Can it safely be introduced later?
+5. Is its long-term maintenance cost justified?
+
+Defer the component if the current release does not need it.
+
 ## Mandatory skill routing
 
 Apply each skill whose condition matches the task. If automatic discovery is
@@ -53,9 +81,10 @@ unavailable, open the linked `SKILL.md` and follow it directly.
 1. Establish the requested outcome, acceptance criteria and authorized scope.
    For investigation alone, answer the question from targeted evidence. Skip edits
    and builds unless the request calls for them.
-2. Select the applicable skills. Identify affected contracts, material risks and
-   the initial verification level using the testing strategy.
-3. Implement the smallest supported change. Apply maintenance as you edit and
+2. Select the applicable skills and identify affected contracts. Use the testing
+   strategy to keep qualification proportional to the change's scope and risk
+   while meeting mandatory security, semantic correctness and data integrity checks.
+3. Apply maintenance as you implement the change and
    use specialized semantic procedures for the affected claims.
 4. Perform focused verification. Review the complete task diff and its evidence,
    including new files, and correct material findings within scope.

@@ -40,6 +40,8 @@ public final class ImportWorkspace {
         this.assignments = assignments.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
                 entry -> entry.source().id(), entry -> entry));
         this.storage = Objects.requireNonNull(storage);
+        this.mappings = new SemanticMappingService(this, storage);
+        this.clarifications = new ClarificationService(this, storage);
         this.security = Objects.requireNonNull(security);
     }
 
@@ -74,17 +76,84 @@ public final class ImportWorkspace {
                 || !StandardCharsets.UTF_8.newEncoder().canEncode(document)) throw new IllegalArgumentException("INVALID_DOCUMENT");
         var adapter = adapters.get(source.adapter());
         if (adapter == null) throw new IllegalStateException("ADAPTER_UNAVAILABLE");
+        if (adapter instanceof OpenApiAdapter) throw new SecurityException("ACQUISITION_REQUIRED");
         var result = adapter.formats().contains(source.format()) ? adapter.normalize(source.format(), document)
                 : new IntegrationAdapter.Result(null, List.of(new IntegrationAdapter.Diagnostic(
                         IntegrationAdapter.Severity.UNSUPPORTED, "UNSUPPORTED_FORMAT", "source", false)));
 
+        return persist(actor,source,expected,attempt,grant,adapter,result,digest(document));
+    }
+
+    /** Normalize previously acquired bundle members under their original source. Receipts
+     * authenticate the exact bytes before parsing. All work precedes the writer transaction. */
+    public Draft submitAcquired(Principal actor, Source source, String expected, UUID attempt,
+                                String root, Map<String,UUID> acquisitions,
+                                Map<String,SecureAcquisition.Document> documents) {
+        Objects.requireNonNull(attempt);
+        authorizeConfiguredSource(actor,source);
+        var adapter = adapters.get(source.adapter());
+        if (!(adapter instanceof OpenApiAdapter openapi)) throw new IllegalStateException("ADAPTER_UNAVAILABLE");
+        if (documents.size()>8 || !documents.containsKey(root) || !documents.keySet().equals(acquisitions.keySet()))
+            throw new IllegalArgumentException("INVALID_BUNDLE");
+        if (!submissionSlots.tryAcquire()) throw new IllegalStateException("PARSER_BUSY");
+        try {
+            return normalizeAcquired(actor,source,expected,attempt,root,Map.copyOf(acquisitions),Map.copyOf(documents),openapi);
+        } finally { submissionSlots.release(); }
+    }
+
+    private final java.util.concurrent.Semaphore submissionSlots = new java.util.concurrent.Semaphore(4);
+
+    private Draft normalizeAcquired(Principal actor, Source source, String expected, UUID attempt, String root,
+                                    Map<String,UUID> acquisitions, Map<String,SecureAcquisition.Document> documents,
+                                    OpenApiAdapter openapi) {
+        var inputs = new java.util.TreeMap<String,String>();
+        var fingerprints = new java.util.TreeMap<String,String>();
+        boolean invalidUnicode=false;
+        int total=0;
+        for (var entry : documents.entrySet()) {
+            var id = entry.getKey();
+            if (OpenApiAdapter.sensitiveIdentifier(id) || !id.matches("[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}") || id.contains(".."))
+                throw new IllegalArgumentException("INVALID_DOCUMENT_ID");
+            var proof = JSON.fromJson(storage.readReceipt(owner(actor,Operation.IMPORT_WRITE,source.id()),
+                    source.id(),acquisitions.get(id)), Receipt.class);
+            if (proof.acquisition()==null || !source.equals(proof.source())) throw new SecurityException("ACQUISITION_REQUIRED");
+            int size=entry.getValue().evidence().bytes();
+            if (size>65536 || (total+=size)>131072) throw new IllegalArgumentException("BUNDLE_LIMIT");
+            byte[] bytes = entry.getValue().bytes();
+            String hash = OpenApiAdapter.fingerprint(bytes);
+            if (!hash.equals(proof.contentFingerprint()))
+                throw new SecurityException("ACQUISITION_REQUIRED");
+            try {
+                inputs.put(id,StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString());
+            } catch (java.nio.charset.CharacterCodingException invalid) { invalidUnicode=true; }
+            fingerprints.put(id,hash);
+        }
+        var result = invalidUnicode ? OpenApiAdapter.reject("INVALID_UNICODE") : openapi.normalize(source.format(),root,inputs);
+        return persist(actor,source,expected,attempt,owner(actor,Operation.IMPORT_WRITE,source.id()),openapi,
+                result,digest(JSON.toJson(List.of(root,fingerprints))),fingerprints,acquisitions);
+    }
+
+    private Draft persist(Principal actor, Source source, String expected, UUID attempt, Supplier<String> grant,
+                          IntegrationAdapter adapter, IntegrationAdapter.Result result, String content) {
+        return persist(actor,source,expected,attempt,grant,adapter,result,content,null,null);
+    }
+
+    private Draft persist(Principal actor, Source source, String expected, UUID attempt, Supplier<String> grant,
+                          IntegrationAdapter adapter, IntegrationAdapter.Result result, String content, Map<String,String> members,
+                          Map<String,UUID> acquisitionAttempts) {
         var identity = adapter.identity();
-        String content = digest(document);
         String revision = result.candidate() == null ? null : digest(JSON.toJson(List.of("v1", source, identity, result)));
-        var receipt = new Receipt(attempt, actor.client(), source, content, identity, revision, result.diagnostics());
         var draft = new Draft(source, revision, content, identity, Instant.now().toString(), result);
+        String payload = JSON.toJson(draft);
+        if (adapter instanceof OpenApiAdapter && payload.length() > 262144) {
+            revision = null;
+            result = OpenApiAdapter.reject("WORKSPACE_METADATA_LIMIT");
+            payload = "";
+        }
+        var receipt = new Receipt(attempt, actor.client(), source, content, identity, revision,
+                result.diagnostics(), null, members, acquisitionAttempts);
         String stored = storage.recordAttempt(grant, source.id(), JSON.toJson(source), expected,
-                revision, JSON.toJson(draft), attempt, JSON.toJson(receipt));
+                revision, payload, attempt, JSON.toJson(receipt));
         if (revision == null) throw new Rejected(result.diagnostics());
         return JSON.fromJson(stored, Draft.class);
     }
@@ -92,20 +161,26 @@ public final class ImportWorkspace {
     /** One immutable attempt records its actor, content digest and outcome, including rejected inputs. */
     public record Receipt(UUID attempt, String client, Source source, String contentFingerprint,
                           IntegrationAdapter.Identity adapter, String revision, List<IntegrationAdapter.Diagnostic> diagnostics,
-                          SecureAcquisition.Acquisition acquisition) {
+                          SecureAcquisition.Acquisition acquisition, Map<String,String> members, Map<String,UUID> acquisitionAttempts) {
+        public Receipt(UUID attempt,String client,Source source,String contentFingerprint,IntegrationAdapter.Identity adapter,
+                       String revision,List<IntegrationAdapter.Diagnostic> diagnostics,SecureAcquisition.Acquisition acquisition) {
+            this(attempt,client,source,contentFingerprint,adapter,revision,diagnostics,acquisition,null,null);
+        }
         /** Normalization receipts written before acquisition evidence was introduced retain their original form. */
         public Receipt(UUID attempt, String client, Source source, String contentFingerprint,
                        IntegrationAdapter.Identity adapter, String revision, List<IntegrationAdapter.Diagnostic> diagnostics) {
             this(attempt, client, source, contentFingerprint, adapter, revision, diagnostics, null);
         }
-        public Receipt { diagnostics = List.copyOf(diagnostics); }
+        public Receipt { diagnostics = List.copyOf(diagnostics); members = members == null ? null : java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(members));
+            acquisitionAttempts = acquisitionAttempts == null ? null : java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(acquisitionAttempts));
+        }
     }
 
     void requireAcquisitionOwner(Principal actor, UUID source) {
         owner(actor, Operation.IMPORT_WRITE, source).get();
     }
 
-    void authorizeAcquisition(Principal actor, Source source) {
+    void authorizeConfiguredSource(Principal actor, Source source) {
         var grant = owner(actor, Operation.IMPORT_WRITE, source.id());
         grant.get();
         requireConfiguration(source);
@@ -129,6 +204,11 @@ public final class ImportWorkspace {
     /** Inspect the private normalization outcome using the current source assignment. */
     public Receipt receipt(Principal actor, UUID source, UUID attempt) {
         return JSON.fromJson(storage.readReceipt(owner(actor, Operation.IMPORT_READ, source), source, attempt), Receipt.class);
+    }
+
+    void requireImportAssignment(String provider, Source source) {
+        if (!new Assignment(provider,source).equals(assignments.get(source.id())))
+            throw new SecurityException("RESOURCE_DENIED");
     }
 
     private void requireConfiguration(Source source) {
@@ -156,7 +236,20 @@ public final class ImportWorkspace {
         return JSON.fromJson(storage.readDraft(owner(actor, Operation.IMPORT_READ, source), source, revision), Draft.class);
     }
 
-    private Supplier<String> owner(Principal actor, Operation operation, UUID source) {
+    /** Private candidate operations share the workspace's authorization and storage. */
+    public SemanticMappingService mappings() { return mappings; }
+
+    private final SemanticMappingService mappings;
+    private final ClarificationService clarifications;
+
+    /** Authorized questions and responses bound to this installation and private workspace. */
+    public ClarificationService clarifications() { return clarifications; }
+
+    void requireConceptRead(Principal actor) {
+        security.consumerGrant(actor,"concepts:read",false,UUID.randomUUID());
+    }
+
+    Supplier<String> owner(Principal actor, Operation operation, UUID source) {
         UUID correlation = UUID.randomUUID();
         return () -> {
             String provider = security.provider(actor, operation, correlation)

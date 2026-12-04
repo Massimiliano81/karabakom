@@ -1,0 +1,21 @@
+# Governed reuse feasibility matrix
+
+These paired and negative scenarios specify the required current-state decisions for Dataset D. A registered review jurisdiction cannot represent the proposed private source and selector binding. None of the following positive or negative cases against an approved technical binding can therefore run end to end. Preserve this distinction when computing denominators. A source-local lookup returning no governed binding is an observed absence, not detection of a specific revoked or conflicting approval.
+
+| Comparison | Synthetic scenario | Required decision if the prerequisite existed |
+|---|---|---|
+| R1 | D01 account party in the identical immutable artifact, selector, edition and composition with a currently effective holder approval | Retrieve one existing association; no new candidate and no new approval. |
+| R2, unchanged | Add an unrelated schema to D04 while retaining its exact registration-date property, date constraints and end-date role | New private reuse candidate after contract, current authority and English-3 checks. |
+| R2, compatible | Expand a D06 shipment envelope with an optional unrelated carrier reference while retaining the arrival-site contract | Candidate after preserving target role and contract coverage. |
+| R2, incompatible | Change the D04 date to a boolean, rename the operation, remove the property, move a parameter from query to path, change media representation or replace the response with an input | Reject unchanged inheritance. Missing or invalid selectors require source/selector diagnostics. |
+| R2, qualifier | Reuse the D04 property name for registration start after an original end-date approval | Preserve the contradictory business meaning and require clarification. |
+| R3, applicable | A second source for the same provider projects the same authorized D01 holder contract | A separate candidate with independent source context and validation. |
+| R3, role or direction mismatch | D01 provider uses the same account-party key for servicer; D06 source uses the former destination field for dispatch; D08 omits parent type | Reject incompatible evidence or preserve missing discrimination. Same provider is insufficient. |
+| R4, narrow grant | A shipping partner grants just its destination-site assertion for the D06 target | Candidate when current, without access to the owner's source, approval journal, or notes. |
+| R4, no grant or withdrawn grant | Compare missing, revoked and unrelated-provider scope at the same target | No reuse or existence disclosure. Runtime permission to read concepts or another resource is insufficient. |
+| Concurrent grant or approval transition | Invalidate one authority after initial lookup and before a private candidate commit | Fresh authority must block persistence or cause a fail-safe outcome. Reopening historical evidence must not imply present eligibility. |
+| Lifecycle | Unapproved, withdrawn, superseded or revoked origin at the same selector; two incompatible active approvals | Preserve history, reject ineffective origins, and retain conflict without selecting arbitrarily. |
+| Edition and relation | Change family composition or exact concept edition, remove the concept, replace exact relation with broader/narrower, or cite an equivalence without a private selector binding | No exact reuse. Current verified formal equivalence contributes only within the installed qualified semantics. |
+| Paired interpretation | D01 holder, D04 registration end and D06 destination, each once with an empty history and once with a legitimate, compatible, current association | Compare clarified targets and correct proposed/retrieved associations separately. Record continuing review of any new candidate. |
+
+The five-profile execution exercises empty history and unapproved clarification results through the public application-level lookup. It tests foreign-versus-absent disclosure with a properly authenticated outsider. The exact-retrieval numerator, new-candidate numerator, revocation/rejection numerators and paired reduction have no eligible governed observations. No benchmark-specific grant, privileged graph mutation or synthetic approval can supply the missing authority.

@@ -1,0 +1,106 @@
+{
+  "sector": "insurance",
+  "source": "b4628fe4-f5f3-3e5b-a93b-e2024ce95239",
+  "operationKey": "op-03347e96292d21a56a3e8c1d2b96bc65144a66a31fc50c6eca889a429c5cd54a",
+  "composition": "6a675214c2696ab4d95648d82328788351b9847700c58d60be052b50f14e1689",
+  "sourceSha256": "992777afa06060eef2393427d1ccb63b917e0529611048a1069fe95ba1cb17a9",
+  "packetSha256": "d2cda8e6ace7bb5f0bbcdf32afb2ddddccb64a24cef620325db99f6d3e569143",
+  "assignments": {
+    "app": "urn:fixture:import:insurance:app",
+    "app1": "urn:fixture:import:insurance:app1",
+    "role": "urn:fixture:import:insurance:role",
+    "cap": "urn:fixture:import:insurance:cap",
+    "offer": "urn:fixture:import:insurance:offer",
+    "offer1": "urn:fixture:import:insurance:offer1",
+    "contract": "urn:fixture:import:insurance:contract",
+    "contract1": "urn:fixture:import:insurance:contract1",
+    "key": "urn:fixture:import:insurance:key",
+    "value": "urn:fixture:import:insurance:value",
+    "interface": "urn:fixture:import:insurance:interface",
+    "interface1": "urn:fixture:import:insurance:interface1",
+    "read": "urn:fixture:import:insurance:read",
+    "endpoint": "urn:fixture:import:insurance:endpoint",
+    "spec": "urn:fixture:import:insurance:spec",
+    "spec1": "urn:fixture:import:insurance:spec1",
+    "binding": "urn:fixture:import:insurance:binding",
+    "binding1": "urn:fixture:import:insurance:binding1",
+    "keyField": "urn:fixture:import:insurance:keyField",
+    "valueField": "urn:fixture:import:insurance:valueField",
+    "capRef": "urn:fixture:import:insurance:capRef",
+    "keyRef": "urn:fixture:import:insurance:keyRef",
+    "valueRef": "urn:fixture:import:insurance:valueRef"
+  },
+  "supplements": {
+    "mode": "REQUEST_RESPONSE",
+    "operationKind": "READ",
+    "protocolVersion": "HTTP/1.1",
+    "successBodyRequired": true,
+    "artifactLocation": "https://provider.example/insurance/openapi.json"
+  },
+  "positions": [
+    {
+      "member": "urn:fixture:import:insurance:cap",
+      "enclosing": "urn:fixture:import:insurance:offer1",
+      "correspondence": null,
+      "reference": "urn:fixture:import:insurance:capRef",
+      "selector": {
+        "target": "CAPABILITY",
+        "path": [
+          "operations",
+          "op-03347e96292d21a56a3e8c1d2b96bc65144a66a31fc50c6eca889a429c5cd54a"
+        ]
+      },
+      "meaning": "DENOTES",
+      "concept": "https://gov.tesseract.academy/def/insurance#InsuranceUndertaking",
+      "edition": "urn:karabakom:graph:ontology:insurance",
+      "termKind": "CLASS",
+      "ontology": "https://gov.tesseract.academy/def/insurance",
+      "ontologyDocument": "ontology/karabakom-ontology-insurance/src/main/resources/external/insurance/iro-core.ttl",
+      "sourceDocumentDigest": "9ab7ca5c43667f305fe3fe4599b744f97455ed2e39c015ac1339bd95bed2975c"
+    },
+    {
+      "member": "urn:fixture:import:insurance:key",
+      "enclosing": "urn:fixture:import:insurance:contract1",
+      "correspondence": "urn:fixture:import:insurance:keyField",
+      "reference": "urn:fixture:import:insurance:keyRef",
+      "selector": {
+        "target": "PARAMETER",
+        "path": [
+          "operations",
+          "op-03347e96292d21a56a3e8c1d2b96bc65144a66a31fc50c6eca889a429c5cd54a",
+          "parameters",
+          "query/value"
+        ]
+      },
+      "meaning": "DENOTES",
+      "concept": "https://gov.tesseract.academy/def/insurance#legalName",
+      "edition": "urn:karabakom:graph:ontology:insurance",
+      "termKind": "DATATYPE_PROPERTY",
+      "ontology": "https://gov.tesseract.academy/def/insurance",
+      "ontologyDocument": "ontology/karabakom-ontology-insurance/src/main/resources/external/insurance/iro-core.ttl",
+      "sourceDocumentDigest": "9ab7ca5c43667f305fe3fe4599b744f97455ed2e39c015ac1339bd95bed2975c"
+    },
+    {
+      "member": "urn:fixture:import:insurance:value",
+      "enclosing": "urn:fixture:import:insurance:contract1",
+      "correspondence": "urn:fixture:import:insurance:valueField",
+      "reference": "urn:fixture:import:insurance:valueRef",
+      "selector": {
+        "target": "OUTPUT",
+        "path": [
+          "operations",
+          "op-03347e96292d21a56a3e8c1d2b96bc65144a66a31fc50c6eca889a429c5cd54a",
+          "responses",
+          "200"
+        ]
+      },
+      "meaning": "DENOTES",
+      "concept": "https://gov.tesseract.academy/def/insurance#InsuranceUndertaking",
+      "edition": "urn:karabakom:graph:ontology:insurance",
+      "termKind": "CLASS",
+      "ontology": "https://gov.tesseract.academy/def/insurance",
+      "ontologyDocument": "ontology/karabakom-ontology-insurance/src/main/resources/external/insurance/iro-core.ttl",
+      "sourceDocumentDigest": "9ab7ca5c43667f305fe3fe4599b744f97455ed2e39c015ac1339bd95bed2975c"
+    }
+  ]
+}

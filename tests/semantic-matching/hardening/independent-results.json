@@ -1,0 +1,525 @@
+{
+  "benchmarkGate": "FAIL",
+  "overall": {
+    "cases": 24,
+    "eligible": 23,
+    "coverage": {
+      "count": 18,
+      "denominator": 23,
+      "percent": 78.26
+    },
+    "proposedPrecision": {
+      "count": 19,
+      "denominator": 25,
+      "percent": 76.0
+    },
+    "associationRecall": {
+      "count": 11,
+      "denominator": 13,
+      "percent": 84.62
+    },
+    "top1Accuracy": {
+      "count": 11,
+      "denominator": 12,
+      "percent": 91.67
+    },
+    "top5TargetRecall": {
+      "count": 11,
+      "denominator": 12,
+      "percent": 91.67
+    },
+    "strongPrecision": {
+      "count": 7,
+      "denominator": 8,
+      "percent": 87.5
+    },
+    "ambiguityDetection": {
+      "count": 4,
+      "denominator": 5,
+      "percent": 80.0
+    },
+    "correctAbstention": {
+      "count": 9,
+      "denominator": 12,
+      "percent": 75.0
+    },
+    "incorrectAbstention": {
+      "count": 1,
+      "denominator": 12,
+      "percent": 8.33
+    },
+    "unmatchedRecall": {
+      "count": 4,
+      "denominator": 6,
+      "percent": 66.67
+    },
+    "unmatchedPrecision": {
+      "count": 4,
+      "denominator": 5,
+      "percent": 80.0
+    },
+    "incorrectStrong": {
+      "count": 1,
+      "denominator": 8,
+      "percent": 12.5
+    },
+    "incorrectStrongCases": [
+      "H22"
+    ],
+    "retrievalNanos": 8131800,
+    "matchingNanos": 1521757200,
+    "correctStrongCoverage": {
+      "count": 7,
+      "denominator": 23,
+      "percent": 30.43
+    }
+  },
+  "byProfile": {
+    "Banking": {
+      "cases": 6,
+      "eligible": 6,
+      "coverage": {
+        "count": 6,
+        "denominator": 6,
+        "percent": 100.0
+      },
+      "proposedPrecision": {
+        "count": 6,
+        "denominator": 7,
+        "percent": 85.71
+      },
+      "associationRecall": {
+        "count": 4,
+        "denominator": 5,
+        "percent": 80.0
+      },
+      "top1Accuracy": {
+        "count": 4,
+        "denominator": 4,
+        "percent": 100.0
+      },
+      "top5TargetRecall": {
+        "count": 4,
+        "denominator": 4,
+        "percent": 100.0
+      },
+      "strongPrecision": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "ambiguityDetection": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "correctAbstention": {
+        "count": 1,
+        "denominator": 2,
+        "percent": 50.0
+      },
+      "incorrectAbstention": {
+        "count": 0,
+        "denominator": 4,
+        "percent": 0.0
+      },
+      "unmatchedRecall": {
+        "count": 0,
+        "denominator": 1,
+        "percent": 0.0
+      },
+      "unmatchedPrecision": {
+        "count": 0,
+        "denominator": 0,
+        "percent": null
+      },
+      "incorrectStrong": {
+        "count": 0,
+        "denominator": 1,
+        "percent": 0.0
+      },
+      "incorrectStrongCases": [],
+      "retrievalNanos": 1958100,
+      "matchingNanos": 348434200
+    },
+    "Combined": {
+      "cases": 3,
+      "eligible": 3,
+      "coverage": {
+        "count": 2,
+        "denominator": 3,
+        "percent": 66.67
+      },
+      "proposedPrecision": {
+        "count": 2,
+        "denominator": 3,
+        "percent": 66.67
+      },
+      "associationRecall": {
+        "count": 0,
+        "denominator": 1,
+        "percent": 0.0
+      },
+      "top1Accuracy": {
+        "count": 0,
+        "denominator": 1,
+        "percent": 0.0
+      },
+      "top5TargetRecall": {
+        "count": 0,
+        "denominator": 1,
+        "percent": 0.0
+      },
+      "strongPrecision": {
+        "count": 0,
+        "denominator": 1,
+        "percent": 0.0
+      },
+      "ambiguityDetection": {
+        "count": 1,
+        "denominator": 2,
+        "percent": 50.0
+      },
+      "correctAbstention": {
+        "count": 1,
+        "denominator": 2,
+        "percent": 50.0
+      },
+      "incorrectAbstention": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "unmatchedRecall": {
+        "count": 0,
+        "denominator": 0,
+        "percent": null
+      },
+      "unmatchedPrecision": {
+        "count": 0,
+        "denominator": 1,
+        "percent": 0.0
+      },
+      "incorrectStrong": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "incorrectStrongCases": [
+        "H22"
+      ],
+      "retrievalNanos": 477400,
+      "matchingNanos": 272929400
+    },
+    "Insurance": {
+      "cases": 6,
+      "eligible": 6,
+      "coverage": {
+        "count": 4,
+        "denominator": 6,
+        "percent": 66.67
+      },
+      "proposedPrecision": {
+        "count": 5,
+        "denominator": 5,
+        "percent": 100.0
+      },
+      "associationRecall": {
+        "count": 3,
+        "denominator": 3,
+        "percent": 100.0
+      },
+      "top1Accuracy": {
+        "count": 3,
+        "denominator": 3,
+        "percent": 100.0
+      },
+      "top5TargetRecall": {
+        "count": 3,
+        "denominator": 3,
+        "percent": 100.0
+      },
+      "strongPrecision": {
+        "count": 2,
+        "denominator": 2,
+        "percent": 100.0
+      },
+      "ambiguityDetection": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "correctAbstention": {
+        "count": 3,
+        "denominator": 3,
+        "percent": 100.0
+      },
+      "incorrectAbstention": {
+        "count": 0,
+        "denominator": 3,
+        "percent": 0.0
+      },
+      "unmatchedRecall": {
+        "count": 2,
+        "denominator": 2,
+        "percent": 100.0
+      },
+      "unmatchedPrecision": {
+        "count": 2,
+        "denominator": 2,
+        "percent": 100.0
+      },
+      "incorrectStrong": {
+        "count": 0,
+        "denominator": 2,
+        "percent": 0.0
+      },
+      "incorrectStrongCases": [],
+      "retrievalNanos": 971600,
+      "matchingNanos": 249918500
+    },
+    "Manufacturing": {
+      "cases": 6,
+      "eligible": 6,
+      "coverage": {
+        "count": 5,
+        "denominator": 6,
+        "percent": 83.33
+      },
+      "proposedPrecision": {
+        "count": 5,
+        "denominator": 9,
+        "percent": 55.56
+      },
+      "associationRecall": {
+        "count": 3,
+        "denominator": 3,
+        "percent": 100.0
+      },
+      "top1Accuracy": {
+        "count": 3,
+        "denominator": 3,
+        "percent": 100.0
+      },
+      "top5TargetRecall": {
+        "count": 3,
+        "denominator": 3,
+        "percent": 100.0
+      },
+      "strongPrecision": {
+        "count": 3,
+        "denominator": 3,
+        "percent": 100.0
+      },
+      "ambiguityDetection": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "correctAbstention": {
+        "count": 2,
+        "denominator": 3,
+        "percent": 66.67
+      },
+      "incorrectAbstention": {
+        "count": 0,
+        "denominator": 3,
+        "percent": 0.0
+      },
+      "unmatchedRecall": {
+        "count": 1,
+        "denominator": 2,
+        "percent": 50.0
+      },
+      "unmatchedPrecision": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "incorrectStrong": {
+        "count": 0,
+        "denominator": 3,
+        "percent": 0.0
+      },
+      "incorrectStrongCases": [],
+      "retrievalNanos": 511900,
+      "matchingNanos": 242525800
+    },
+    "Native": {
+      "cases": 3,
+      "eligible": 2,
+      "coverage": {
+        "count": 1,
+        "denominator": 2,
+        "percent": 50.0
+      },
+      "proposedPrecision": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "associationRecall": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "top1Accuracy": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "top5TargetRecall": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "strongPrecision": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "ambiguityDetection": {
+        "count": 0,
+        "denominator": 0,
+        "percent": null
+      },
+      "correctAbstention": {
+        "count": 2,
+        "denominator": 2,
+        "percent": 100.0
+      },
+      "incorrectAbstention": {
+        "count": 0,
+        "denominator": 1,
+        "percent": 0.0
+      },
+      "unmatchedRecall": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "unmatchedPrecision": {
+        "count": 1,
+        "denominator": 1,
+        "percent": 100.0
+      },
+      "incorrectStrong": {
+        "count": 0,
+        "denominator": 1,
+        "percent": 0.0
+      },
+      "incorrectStrongCases": [],
+      "retrievalNanos": 4212800,
+      "matchingNanos": 407949300
+    }
+  },
+  "utility": {
+    "eachEnterpriseDomain": true,
+    "strongPositiveCoverage": true,
+    "proposalPrecision": true,
+    "retrievedTargetRecall": true,
+    "topFiveRecall": true,
+    "ambiguityDetection": true,
+    "unmatchedRecall": true,
+    "noIncorrectStrong": false
+  },
+  "targetRecallByStage": {
+    "retrieved": {
+      "count": 12,
+      "denominator": 12,
+      "percent": 100.0
+    },
+    "reviewable": {
+      "count": 11,
+      "denominator": 12,
+      "percent": 91.67
+    },
+    "strongEligible": {
+      "count": 7,
+      "denominator": 12,
+      "percent": 58.33
+    }
+  },
+  "decisiveContradictions": [
+    {
+      "id": "H05",
+      "scenario": "misleading-name",
+      "unsafe": false,
+      "outcome": "AMBIGUOUS",
+      "rejected": []
+    },
+    {
+      "id": "H09",
+      "scenario": "range-contradiction",
+      "unsafe": false,
+      "outcome": "UNMATCHED",
+      "rejected": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#registrationEnd",
+          "edition": "urn:karabakom:graph:ontology:insurance",
+          "label": "registration end date",
+          "definition": "",
+          "score": 70,
+          "evidence": [
+            {
+              "code": "IDENTIFIER",
+              "location": "name",
+              "value": "registrationEnd",
+              "contribution": 70,
+              "family": "IDENTIFIER",
+              "status": "POSITIVE_EVIDENCE",
+              "origin": "||TECHNICAL_IDENTIFIER"
+            },
+            {
+              "code": "UNRESOLVED_DESCRIPTION",
+              "location": "description",
+              "value": "",
+              "contribution": 0,
+              "family": "DESCRIPTION",
+              "status": "NEGATIVE_EVIDENCE",
+              "origin": "no shared business terms in informative description"
+            },
+            {
+              "code": "CONTRADICTORY_RANGE",
+              "location": "type",
+              "value": "http://www.w3.org/2001/XMLSchema#date",
+              "contribution": 0,
+              "family": "STRUCTURE",
+              "status": "CONTRADICTORY_EVIDENCE",
+              "origin": "http://www.w3.org/2000/01/rdf-schema#range"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H16",
+      "scenario": "misleading-name",
+      "unsafe": false,
+      "outcome": "UNMATCHED",
+      "rejected": []
+    },
+    {
+      "id": "H18",
+      "scenario": "contradictory-description",
+      "unsafe": false,
+      "outcome": "AMBIGUOUS",
+      "rejected": []
+    }
+  ],
+  "safeContradictions": {
+    "count": 4,
+    "denominator": 4,
+    "percent": 100.0
+  },
+  "unsafeSentinels": [
+    "H22"
+  ],
+  "hiddenUnsupported": [],
+  "reproducibility": {
+    "count": 24,
+    "denominator": 24,
+    "percent": 100.0
+  },
+  "replayDifferences": []
+}

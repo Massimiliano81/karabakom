@@ -81,7 +81,7 @@ public final class Installation {
         String accepted = show();
         var composition = verifyIntent(config.intent(), accepted);
         var loaded = startup(composition, accepted);
-        try { return new ConfiguredStorage(path, loaded, composition.enterpriseShapes(), config.maxPending()); }
+        try { return new ConfiguredStorage(path, loaded, composition.enterpriseShapes(), config.maxPending(), config.importSources(), config.importConfigurations()); }
         catch (IOException | RuntimeException | Error failure) { loaded.close(); throw failure; }
     }
 
@@ -99,7 +99,16 @@ public final class Installation {
     static final int DEFAULT_MAX_PENDING = 10_000;
 
     /** Filesystem location paired with the verified ontology handle for the same configuration read. */
-    public record ConfiguredStorage(Path directory, Loaded ontology, org.karabakom.engine.validation.ShapeSet shapes, int maxPending) {
+    public record ConfiguredStorage(Path directory, Loaded ontology, org.karabakom.engine.validation.ShapeSet shapes, int maxPending,
+            Map<String,java.util.UUID> importSources, Map<java.util.UUID,String> importConfigurations) {
+        public ConfiguredStorage {
+            importSources = Map.copyOf(importSources);
+            importConfigurations = Map.copyOf(importConfigurations);
+        }
+        /** Construct an installation with native-only resource assignments. */
+        public ConfiguredStorage(Path directory, Loaded ontology, org.karabakom.engine.validation.ShapeSet shapes, int maxPending) {
+            this(directory, ontology, shapes, maxPending, Map.of(), Map.of());
+        }
         /** Retains the default bounded inbox for callers constructing a storage configuration directly. */
         public ConfiguredStorage(Path directory, Loaded ontology, org.karabakom.engine.validation.ShapeSet shapes) {
             this(directory, ontology, shapes, DEFAULT_MAX_PENDING);

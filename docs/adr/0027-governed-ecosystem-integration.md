@@ -43,4 +43,101 @@ The [assessment](../design/ecosystem-integration.md) proposes internal boundarie
 | D25 | Return structured proposals with evidence and explanations. Select ontology identifiers from the installed editions. Reject invented identifiers, verify each candidate reference and require deterministic validation, operator review and existing governance before acceptance. |
 | D26 | Reuse approved mappings within their semantic and authorization contexts. Present understandable clarification questions and support efficient review of multiple proposals. |
 
-D23 through D25 supersede D11 solely for governed AI-assisted semantic enrichment within Step 24. All other D11 exclusions retain their original scope. The roadmap sequences these capabilities after OpenAPI integration. Step 25 supplies the operator experience.
+D23 through D25 supersede D11 solely for governed AI-assisted semantic enrichment within Step 24. All other D11 exclusions retain their original scope. The original schedule placed these capabilities after OpenAPI integration and assigned the operator experience to Step 25. D53 and D54 below supersede that schedule.
+
+## Maintainer-approved Step 24.4 decisions
+
+| Decision | Consequence |
+|---|---|
+| D27 | Select the compiled parser through comparative offline, runtime, fidelity and dependency trials. The 24.4 implementation uses OpenAPI Processor Parser 2026.3. |
+| D28 | Admit explicitly tested OpenAPI 3.0, 3.1 and 3.2 profiles. Swagger 2 remains deferred. |
+| D29 | Keep contracts, composition branches, dialect and source-local references distinct. Report loss of fidelity. |
+| D30 | Resolve only internal pointers and named members supplied through authorized acquisition. Logical names confer no transport or file authority. |
+| D31 | Bound document admission, structural work, reference traversal, concurrent processing, diagnostics and draft size. Report the enforcement characteristics of processing deadlines. |
+| D32 | Keep isolated valid operations and mark incomplete contracts in private drafts. Fatal document failures cannot advance the source head. |
+| D33 | Preserve technical selectors, names, constraints, annotations and revision provenance for subsequent governed mapping. |
+| D34 | Minimize retained literals and untrusted text. Exclude examples and arbitrary extension payloads. No AI transmission is authorized. |
+
+The [adapter profile](../design/ecosystem-integration.md#openapi-import-profile) and
+[qualification record](../analysis/openapi-integration-acceptance.md) define the implemented scope.
+
+## Private declarative annotations
+
+| Decision | Consequence |
+|---|---|
+| D35 | One versioned Semantic Mapping Manifest carries imported technical annotations from every producer. |
+| D36 | JSON and restricted YAML decode to the same typed record and canonical UTF-8 digest. |
+| D37 | Exact revision-local inventory keys and typed structural segments identify technical subjects. |
+| D38 | Validation checks both draft and source digests, the installed composition and the selected ontology graph. |
+| D39 | Controlled source annotations provide evidence for private candidate terms. |
+| D40 | Service entry points attest the generation method and authenticated actor. Structural selectors cite the supporting source. |
+| D41 | Keep competing entries and revisions identifiable. Report alternative primary meanings and duplicate proposals. |
+| D42 | Registration, endpoint grants, governed review and publication remain with their current authorities. |
+| D43 | Future deterministic and assisted producers must submit the same untrusted candidate representation through the same validation boundary. |
+| D44 | Manifests serve machines and advanced integrators. Studio can use technical labels and authorized installed concept descriptions for ordinary operators. |
+
+See the [manifest contract](../design/ecosystem-integration.md#semantic-mapping-manifest).
+
+## Automated deterministic semantic matching
+
+The maintainer approved D45-D54 for Step 24.5.2. These decisions revise the schedule prospectively. Step 24 must be usable without an AI provider.
+
+| Decision | Consequence |
+|---|---|
+| D45 | Bind an immutable concept index to the exact installed composition and graph editions. |
+| D46 | Combine deterministic lexical, structural, contextual and ontological evidence. |
+| D47 (superseding) | English alone is supported for automated matching. The previous multilingual matching decision is superseded. Preserve original ontology content and Studio internationalization. |
+| D48 | Rank proposals reproducibly and expose supporting and contradictory evidence. |
+| D49 | Preserve ambiguity and explicitly report insufficient evidence. |
+| D50 | Human by Exception prioritizes review. Governance retains exclusive approval and publication authority. |
+| D51 | Evaluate retrieval and safe abstention against independent English fixtures across the three sectors. |
+| D52 | Reuse installed ontology infrastructure and JDK mechanisms without mandatory external inference or search. |
+| D53 | Optional AI provider integration and assisted mapping move to Step 25 with explicit disclosure authority and deterministic validation. |
+| D54 | Ambiguity resolution and approved mapping reuse move to 24.5.3. The general roadmap records the revised sequence through Step 29. |
+
+## Deterministic matching hardening
+
+The maintainer approved D55 through D60 for Step 24.5.2.1.
+
+| Decision | Consequence |
+|---|---|
+| D55 | A decisive semantic contradiction vetoes strong classification at any score. |
+| D56 | Retrieve candidates, evaluate evidence, test eligibility, rank and classify in separate stages. |
+| D57 | Strong proposals require independent, meaningful corroboration. A name and a generic shape provide insufficient evidence. |
+| D58 | Use authoritative abbreviations, synonyms, qualified untagged annotations and contextual distinctions within the English profile. |
+| D59 | Preserve the failed dataset for regression and freeze a separate independently authored benchmark for requalification. |
+| D60 | Require both safety and useful coverage. Report abstentions, competition and errors against their denominators. |
+
+## Comparative semantic disambiguation
+
+The maintainer approved D61 through D68 for Step 24.5.2.2.
+
+| Decision | Consequence |
+|---|---|
+| D61 | A unique strong proposal requires evidence distinguishing its interpretation from material competitors. |
+| D62 | Independent source observations can support the same competing meanings. Preserve the underlying observations and identify unresolved discrimination. |
+| D63 | Unequal coverage of labels, aliases or prose can improve retrieval without establishing semantic preference. |
+| D64 | Consider competitors across the installed composition. Preserve applicable formal equivalence, exact identities and editions. |
+| D65 | Assess material competition before score margins and bounded presentation. Expose incomplete comparison. |
+| D66 | Check positive and ambiguous oracle associations against actual selectors, editions and candidate validation before dataset freeze. |
+| D67 | Retain both revealed attempts for regression. Freeze a separate independently authored and reviewed acceptance set. |
+| D68 | Limit remediation to comparative disambiguation and its qualification. Governed mapping reuse remains in Step 24.5.3. |
+
+## Ambiguity resolution and reuse of governed knowledge
+
+The maintainer approved D69 through D80 for Step 24.5.3. Qualification of an implementation is recorded separately.
+
+| Decision | Consequence |
+|---|---|
+| D69 | Generate bounded, deterministic English clarification requests. |
+| D70 | Ground choices in documented observations about the technical target and installed concepts. Expose missing distinctions. |
+| D71 | Bind each response to the authenticated actor, alternatives, immutable revision and selected interpretation. |
+| D72 | Only a currently effective governed approval in the appropriate mapping category can supply trusted reuse evidence. |
+| D73 | Establish technical, contract, business, composition and edition applicability for the intended target. |
+| D74 | Recheck effective revision, contradiction and invalidation on use. Preserve earlier evidence. |
+| D75 | Cross-owner use needs explicit assertion-level authority and applicable policy. Source inspection requires its own permission. |
+| D76 | The existing Knowledge Store, review authority and authorization services own governed state. |
+| D77 | Route resulting proposals through the Semantic Mapping Manifest and existing validator. |
+| D78 | Reduce repeated interpretation when supported by evidence. Governance owns approval and publication. |
+| D79 | Independently qualify clarification, applicability, invalidation, authorization and potential reduction in repetitive work. |
+| D80 | Structured responses and candidate validation form the boundary for future optional assistance. AI integration remains in Step 25. |

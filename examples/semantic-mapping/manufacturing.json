@@ -1,0 +1,24 @@
+{
+  "artifact": "a6dd5f2345b2a2807ef4e722f0094a2aa7fa712df6dcfc99f9627b3abb896053",
+  "composition": "eaae67ed7808f2ba14c1bd6c0b482075ae3a898c2599276a7f598823f22490c6",
+  "content": "efdb86c8c5a88beb58dd080ae57afc4431b9ffac575d60d89891f4181cb81cd1",
+  "entries": [
+    {
+      "concept": "https://spec.industrialontologies.org/ontology/construct/Customer",
+      "edition": "urn:karabakom:graph:ontology:iof",
+      "id": "8b04d5e3-775d-398e-b845-5efc5ca404d5",
+      "meaning": "DENOTES",
+      "selector": {
+        "path": [
+          "operations",
+          "op-81f407152eefe868161b5776d9c9b0c992660589da21001ea7e6973a8a28893a"
+        ],
+        "target": "CAPABILITY"
+      }
+    }
+  ],
+  "id": "bef99584-217a-3744-a404-ed44a33af589",
+  "revision": 1,
+  "source": "debd2124-d8e0-3330-a7f6-9d688aa37cca",
+  "version": "1"
+}

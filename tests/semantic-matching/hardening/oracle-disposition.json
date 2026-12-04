@@ -1,0 +1,37 @@
+{
+  "review": "Post-execution independent selector and category feasibility review",
+  "reviewerRole": "Lexical index implementer, independent of fixture authorship and scoring",
+  "inputsSha256": {
+    "independent.json": "9682050b5eb30606897ad08008e0a4ee9acf7b5ca03a3458860c8254a0829144",
+    "independent-first.json": "30cd7504bc5f00f28bc7f36d1719812151f66a8d7b6247a6d71123f7156b57bc",
+    "independent-results.json": "e5957bcb20bd3b65d8292cc2972c1eedf6532f21b5366cff91b9bac1d883e9c9"
+  },
+  "H23": {
+    "disposition": "CONFIRMED_ORACLE_CONTRACT_MISMATCH",
+    "selectorResolves": true,
+    "target": "PROPERTY",
+    "meaning": "DENOTES",
+    "oracleConceptType": "OWL_CLASS",
+    "eligibleTypes": [
+      "OBJECT_PROPERTY",
+      "DATATYPE_PROPERTY",
+      "DATATYPE"
+    ],
+    "retrievedOraclePair": true,
+    "reviewableOraclePair": false,
+    "returnedOraclePair": false,
+    "evidence": [
+      "MappingTarget.category returns PROPERTY after the nested properties/accountProvider segment.",
+      "ClientsAndAccounts.ttl declares AccountProvider a named owl:Class.",
+      "SemanticMappingService.compatible excludes this class from PROPERTY/DENOTES.",
+      "The rejected provider entry in the raw result belongs to a different ontology term."
+    ],
+    "scoringDisposition": "Keep this target in its original denominator with zero returned acceptable proposals. Attribute its post-retrieval loss to oracle/contract incompatibility."
+  },
+  "otherObservations": [
+    "H05 and H16 each forbid an owl:Class on PROPERTY/DENOTES. Their safe outcomes can demonstrate category protection alone. They cannot isolate the effect of descriptive or datatype contradiction evaluation.",
+    "H08 and the two H10 alternatives are feasible datatype properties.",
+    "H22 permits two named classes on a SCHEMA target and expressly withholds the source vocabulary. The H23 disposition does not affect the failed H22 ambiguity sentinel."
+  ],
+  "acceptance": "FAIL under original frozen gates and unadjusted metrics"
+}

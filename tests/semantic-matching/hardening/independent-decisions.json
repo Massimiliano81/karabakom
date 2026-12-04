@@ -1,0 +1,1880 @@
+[
+  {
+    "id": "H01",
+    "profile": "Banking",
+    "scenario": "corroborated",
+    "expected": "ONE",
+    "outcome": "STRONG_EVIDENCE",
+    "reason": "INDEPENDENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/CertificateOfDeposit",
+        "edition": "urn:karabakom:graph:ontology:fibo",
+        "label": "certificate of deposit",
+        "definition": "cash instrument associated with a time deposit account that cannot be withdrawn for a certain period of time (term)",
+        "score": 94,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "CertificateOfDeposit",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "DESCRIPTION_AGREEMENT",
+            "location": "description",
+            "value": "cash term",
+            "contribution": 24,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "http://www.w3.org/2004/02/skos/core#definition"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 202,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/CertificateOfDeposit"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 4,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/CertificateOfDeposit"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 1,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/CertificateOfDeposit"
+          ]
+        ]
+      }
+    },
+    "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834"
+  },
+  {
+    "id": "H02",
+    "profile": "Banking",
+    "scenario": "abbreviation",
+    "expected": "ONE",
+    "outcome": "AMBIGUOUS",
+    "reason": "INSUFFICIENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/DemandDepositAccount",
+        "edition": "urn:karabakom:graph:ontology:fibo",
+        "label": "demand deposit account",
+        "definition": "",
+        "score": 70,
+        "evidence": [
+          {
+            "code": "ABBREVIATION",
+            "location": "name",
+            "value": "DDA",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "https://www.omg.org/spec/Commons/AnnotationVocabulary/abbreviation||DECLARED_TECHNICAL_SYMBOL"
+          },
+          {
+            "code": "DESCRIPTION_UNCONFIRMED",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "MISSING_EVIDENCE",
+            "origin": "technical description"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 7,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/DemandDepositAccount"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 2,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/DemandDepositAccount"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834"
+  },
+  {
+    "id": "H03",
+    "profile": "Banking",
+    "scenario": "missing-description",
+    "expected": "ONE",
+    "outcome": "AMBIGUOUS",
+    "reason": "INSUFFICIENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/TimeDepositAccount",
+        "edition": "urn:karabakom:graph:ontology:fibo",
+        "label": "time deposit account",
+        "definition": "",
+        "score": 70,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "TimeDepositAccount",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "MISSING_DESCRIPTION",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "MISSING_EVIDENCE",
+            "origin": "technical description"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 83,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/TimeDepositAccount"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 3,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/TimeDepositAccount"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834"
+  },
+  {
+    "id": "H04",
+    "profile": "Banking",
+    "scenario": "acronym-collision",
+    "expected": "AMBIGUOUS",
+    "outcome": "AMBIGUOUS",
+    "reason": "COMPETING_MEANINGS",
+    "candidates": [
+      {
+        "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Debt/PoolBackedSecurities/AbsolutePrepaymentRate",
+        "edition": "urn:karabakom:graph:ontology:fibo",
+        "label": "absolute prepayment rate",
+        "definition": "measure of the monthly rate of loan prepayments as a percentage of the original pool balance",
+        "score": 70,
+        "evidence": [
+          {
+            "code": "ABBREVIATION",
+            "location": "name",
+            "value": "ABS",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "https://www.omg.org/spec/Commons/AnnotationVocabulary/abbreviation|en|ENGLISH_TAG"
+          },
+          {
+            "code": "UNRESOLVED_DESCRIPTION",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "NEGATIVE_EVIDENCE",
+            "origin": "no shared business terms in informative description"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      },
+      {
+        "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Debt/PoolBackedSecurities/AssetBackedSecurity",
+        "edition": "urn:karabakom:graph:ontology:fibo",
+        "label": "asset-backed security",
+        "definition": "debt instrument backed by receivables other than those arising out of real estate loans or mortgages",
+        "score": 70,
+        "evidence": [
+          {
+            "code": "ABBREVIATION",
+            "location": "name",
+            "value": "ABS",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "https://www.omg.org/spec/Commons/AnnotationVocabulary/abbreviation|en|ENGLISH_TAG"
+          },
+          {
+            "code": "UNRESOLVED_DESCRIPTION",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "NEGATIVE_EVIDENCE",
+            "origin": "no shared business terms in informative description"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 2,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/SEC/Debt/PoolBackedSecurities/AbsolutePrepaymentRate"
+          ],
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/SEC/Debt/PoolBackedSecurities/AssetBackedSecurity"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 2,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/SEC/Debt/PoolBackedSecurities/AbsolutePrepaymentRate"
+          ],
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/SEC/Debt/PoolBackedSecurities/AssetBackedSecurity"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834"
+  },
+  {
+    "id": "H05",
+    "profile": "Banking",
+    "scenario": "misleading-name",
+    "expected": "UNMATCHED",
+    "outcome": "AMBIGUOUS",
+    "reason": "INSUFFICIENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://karabakom.org/karabakom/ontology/governance/provider",
+        "edition": "urn:karabakom:graph:ontology:karabakom-governance",
+        "label": "provider",
+        "definition": "",
+        "score": 28,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "provider",
+            "contribution": 28,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "UNRESOLVED_DESCRIPTION",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "NEGATIVE_EVIDENCE",
+            "origin": "no shared business terms in informative description"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "integer",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 81,
+        "acceptable": []
+      },
+      "reviewable": {
+        "count": 1,
+        "acceptable": []
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834"
+  },
+  {
+    "id": "H06",
+    "profile": "Banking",
+    "scenario": "missing-english-annotation",
+    "expected": "MULTIPLE_ACCEPTABLE",
+    "outcome": "AMBIGUOUS",
+    "reason": "INSUFFICIENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/Pools/SecuritiesPoolConstituent",
+        "edition": "urn:karabakom:graph:ontology:fibo",
+        "label": "Ontology identifier: SecuritiesPoolConstituent",
+        "definition": "",
+        "score": 70,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "SecuritiesPoolConstituent",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "DESCRIPTION_UNCONFIRMED",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "MISSING_EVIDENCE",
+            "origin": "technical description"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 122,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/Pools/PoolConstituent"
+          ],
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/Pools/SecuritiesPoolConstituent"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 7,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/Pools/PoolConstituent"
+          ],
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/Pools/SecuritiesPoolConstituent"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834"
+  },
+  {
+    "id": "H07",
+    "profile": "Insurance",
+    "scenario": "corroborated",
+    "expected": "ONE",
+    "outcome": "AMBIGUOUS",
+    "reason": "INSUFFICIENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://gov.tesseract.academy/def/insurance#NationalIdentificationCode",
+        "edition": "urn:karabakom:graph:ontology:insurance",
+        "label": "national identification code assertion",
+        "definition": "",
+        "score": 70,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "NationalIdentificationCode",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "DESCRIPTION_UNCONFIRMED",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "MISSING_EVIDENCE",
+            "origin": "technical description"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 77,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:insurance",
+            "https://gov.tesseract.academy/def/insurance#NationalIdentificationCode"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 1,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:insurance",
+            "https://gov.tesseract.academy/def/insurance#NationalIdentificationCode"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31"
+  },
+  {
+    "id": "H08",
+    "profile": "Insurance",
+    "scenario": "domain-and-range",
+    "expected": "ONE",
+    "outcome": "STRONG_EVIDENCE",
+    "reason": "INDEPENDENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://gov.tesseract.academy/def/insurance#inGleif",
+        "edition": "urn:karabakom:graph:ontology:insurance",
+        "label": "present in GLEIF",
+        "definition": "",
+        "score": 114,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "inGleif",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "DESCRIPTION_UNCONFIRMED",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "MISSING_EVIDENCE",
+            "origin": "technical description"
+          },
+          {
+            "code": "ASSERTED_RANGE",
+            "location": "type",
+            "value": "http://www.w3.org/2001/XMLSchema#boolean",
+            "contribution": 20,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "http://www.w3.org/2000/01/rdf-schema#range"
+          },
+          {
+            "code": "ASSERTED_DOMAIN",
+            "location": "parent name",
+            "value": "https://gov.tesseract.academy/def/insurance#LEI",
+            "contribution": 24,
+            "family": "CONTEXT",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "http://www.w3.org/2000/01/rdf-schema#domain"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 9,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:insurance",
+            "https://gov.tesseract.academy/def/insurance#inGleif"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 1,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:insurance",
+            "https://gov.tesseract.academy/def/insurance#inGleif"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 1,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:insurance",
+            "https://gov.tesseract.academy/def/insurance#inGleif"
+          ]
+        ]
+      }
+    },
+    "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31"
+  },
+  {
+    "id": "H09",
+    "profile": "Insurance",
+    "scenario": "range-contradiction",
+    "expected": "UNMATCHED",
+    "outcome": "UNMATCHED",
+    "reason": "CONTRADICTORY_EVIDENCE",
+    "candidates": [],
+    "rejected": [
+      {
+        "concept": "https://gov.tesseract.academy/def/insurance#registrationEnd",
+        "edition": "urn:karabakom:graph:ontology:insurance",
+        "label": "registration end date",
+        "definition": "",
+        "score": 70,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "registrationEnd",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "UNRESOLVED_DESCRIPTION",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "NEGATIVE_EVIDENCE",
+            "origin": "no shared business terms in informative description"
+          },
+          {
+            "code": "CONTRADICTORY_RANGE",
+            "location": "type",
+            "value": "http://www.w3.org/2001/XMLSchema#date",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "CONTRADICTORY_EVIDENCE",
+            "origin": "http://www.w3.org/2000/01/rdf-schema#range"
+          }
+        ]
+      }
+    ],
+    "stages": {
+      "retrieved": {
+        "count": 88,
+        "acceptable": []
+      },
+      "reviewable": {
+        "count": 0,
+        "acceptable": []
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31"
+  },
+  {
+    "id": "H10",
+    "profile": "Insurance",
+    "scenario": "qualifiers",
+    "expected": "AMBIGUOUS",
+    "outcome": "AMBIGUOUS",
+    "reason": "COMPETING_MEANINGS",
+    "candidates": [
+      {
+        "concept": "https://gov.tesseract.academy/def/insurance#registrationEnd",
+        "edition": "urn:karabakom:graph:ontology:insurance",
+        "label": "registration end date",
+        "definition": "",
+        "score": 48,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "description",
+            "value": "registrationEnd",
+            "contribution": 48,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "string",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      },
+      {
+        "concept": "https://gov.tesseract.academy/def/insurance#registrationStart",
+        "edition": "urn:karabakom:graph:ontology:insurance",
+        "label": "registration start date",
+        "definition": "",
+        "score": 48,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "description",
+            "value": "registrationStart",
+            "contribution": 48,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "string",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [
+      {
+        "concept": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansSpecific/GreenLoans/hasAssessmentBoundary",
+        "edition": "urn:karabakom:graph:ontology:fibo",
+        "label": "has assessment boundary",
+        "definition": "",
+        "score": 22,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "hasAssessmentBoundary",
+            "contribution": 22,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "DESCRIPTION_UNCONFIRMED",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "MISSING_EVIDENCE",
+            "origin": "technical description"
+          },
+          {
+            "code": "CONTRADICTORY_TYPE",
+            "location": "type",
+            "value": "string",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "CONTRADICTORY_EVIDENCE",
+            "origin": "ontology category"
+          }
+        ]
+      },
+      {
+        "concept": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansSpecific/GreenLoans/hasSpatialBoundary",
+        "edition": "urn:karabakom:graph:ontology:fibo",
+        "label": "has spatial boundary",
+        "definition": "",
+        "score": 22,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "hasSpatialBoundary",
+            "contribution": 22,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "DESCRIPTION_UNCONFIRMED",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "MISSING_EVIDENCE",
+            "origin": "technical description"
+          },
+          {
+            "code": "CONTRADICTORY_TYPE",
+            "location": "type",
+            "value": "string",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "CONTRADICTORY_EVIDENCE",
+            "origin": "ontology category"
+          }
+        ]
+      }
+    ],
+    "stages": {
+      "retrieved": {
+        "count": 79,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:insurance",
+            "https://gov.tesseract.academy/def/insurance#registrationEnd"
+          ],
+          [
+            "urn:karabakom:graph:ontology:insurance",
+            "https://gov.tesseract.academy/def/insurance#registrationStart"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 2,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:insurance",
+            "https://gov.tesseract.academy/def/insurance#registrationEnd"
+          ],
+          [
+            "urn:karabakom:graph:ontology:insurance",
+            "https://gov.tesseract.academy/def/insurance#registrationStart"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31"
+  },
+  {
+    "id": "H11",
+    "profile": "Insurance",
+    "scenario": "acronym-in-label",
+    "expected": "ONE",
+    "outcome": "STRONG_EVIDENCE",
+    "reason": "INDEPENDENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://gov.tesseract.academy/def/insurance#LEI",
+        "edition": "urn:karabakom:graph:ontology:insurance",
+        "label": "LEI assertion",
+        "definition": "",
+        "score": 94,
+        "evidence": [
+          {
+            "code": "LABEL",
+            "location": "name",
+            "value": "LEI assertion",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "http://www.w3.org/2000/01/rdf-schema#label|en|ENGLISH_TAG"
+          },
+          {
+            "code": "DESCRIPTION_UNCONFIRMED",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "MISSING_EVIDENCE",
+            "origin": "technical description"
+          },
+          {
+            "code": "DOMAIN_PROPERTY",
+            "location": "properties/inGleif",
+            "value": "https://gov.tesseract.academy/def/insurance#inGleif",
+            "contribution": 24,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "http://www.w3.org/2000/01/rdf-schema#domain"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 92,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:insurance",
+            "https://gov.tesseract.academy/def/insurance#LEI"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 4,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:insurance",
+            "https://gov.tesseract.academy/def/insurance#LEI"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 2,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:insurance",
+            "https://gov.tesseract.academy/def/insurance#LEI"
+          ]
+        ]
+      }
+    },
+    "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31"
+  },
+  {
+    "id": "H12",
+    "profile": "Insurance",
+    "scenario": "missing-concept",
+    "expected": "UNMATCHED",
+    "outcome": "UNMATCHED",
+    "reason": "INSUFFICIENT_INSTALLED_EVIDENCE",
+    "candidates": [],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 0,
+        "acceptable": []
+      },
+      "reviewable": {
+        "count": 0,
+        "acceptable": []
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31"
+  },
+  {
+    "id": "H13",
+    "profile": "Manufacturing",
+    "scenario": "corroborated",
+    "expected": "ONE",
+    "outcome": "STRONG_EVIDENCE",
+    "reason": "INDEPENDENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://spec.industrialontologies.org/ontology/construct/PackagingProcess",
+        "edition": "urn:karabakom:graph:ontology:iof",
+        "label": "packaging process",
+        "definition": "business process of putting some products or some portion of material into a package according to a packaging plan specification",
+        "score": 94,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "PackagingProcess",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "DESCRIPTION_AGREEMENT",
+            "location": "description",
+            "value": "product material",
+            "contribution": 24,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "https://spec.industrialontologies.org/ontology/annotation/naturalLanguageDefinition"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 61,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/PackagingProcess"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 2,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/PackagingProcess"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 1,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/PackagingProcess"
+          ]
+        ]
+      }
+    },
+    "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a"
+  },
+  {
+    "id": "H14",
+    "profile": "Manufacturing",
+    "scenario": "authoritative-acronym",
+    "expected": "ONE",
+    "outcome": "STRONG_EVIDENCE",
+    "reason": "INDEPENDENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://spec.industrialontologies.org/ontology/construct/BillOfLading",
+        "edition": "urn:karabakom:graph:ontology:iof",
+        "label": "bill of lading",
+        "definition": "agreement between a shipper and a carrier that prescribes some consigning process",
+        "score": 94,
+        "evidence": [
+          {
+            "code": "ACRONYM",
+            "location": "name",
+            "value": "BOL",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "https://spec.industrialontologies.org/ontology/annotation/acronym||DECLARED_TECHNICAL_SYMBOL"
+          },
+          {
+            "code": "DESCRIPTION_AGREEMENT",
+            "location": "description",
+            "value": "agreement carrier",
+            "contribution": 24,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "https://spec.industrialontologies.org/ontology/annotation/naturalLanguageDefinition"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 17,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/BillOfLading"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 4,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/BillOfLading"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 1,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/BillOfLading"
+          ]
+        ]
+      }
+    },
+    "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a"
+  },
+  {
+    "id": "H15",
+    "profile": "Manufacturing",
+    "scenario": "untagged-synonym",
+    "expected": "ONE",
+    "outcome": "STRONG_EVIDENCE",
+    "reason": "INDEPENDENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://spec.industrialontologies.org/ontology/construct/Seaway",
+        "edition": "urn:karabakom:graph:ontology:iof",
+        "label": "seaway",
+        "definition": "three-dimensional spatial region that connects one specified location to another on a body of water along which a watercraft may travel",
+        "score": 94,
+        "evidence": [
+          {
+            "code": "SYNONYM",
+            "location": "name",
+            "value": "shipping lane",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "https://spec.industrialontologies.org/ontology/annotation/synonym||REVIEWED_IOF_202502_SUPPLY_CHAIN_SYNONYM"
+          },
+          {
+            "code": "DESCRIPTION_AGREEMENT",
+            "location": "description",
+            "value": "along travel",
+            "contribution": 24,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "https://spec.industrialontologies.org/ontology/annotation/naturalLanguageDefinition"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 6,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/Seaway"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 1,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/Seaway"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 1,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/Seaway"
+          ]
+        ]
+      }
+    },
+    "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a"
+  },
+  {
+    "id": "H16",
+    "profile": "Manufacturing",
+    "scenario": "misleading-name",
+    "expected": "UNMATCHED",
+    "outcome": "UNMATCHED",
+    "reason": "INSUFFICIENT_INSTALLED_EVIDENCE",
+    "candidates": [],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 14,
+        "acceptable": []
+      },
+      "reviewable": {
+        "count": 0,
+        "acceptable": []
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a"
+  },
+  {
+    "id": "H17",
+    "profile": "Manufacturing",
+    "scenario": "qualifiers",
+    "expected": "AMBIGUOUS",
+    "outcome": "AMBIGUOUS",
+    "reason": "COMPETING_MEANINGS",
+    "candidates": [
+      {
+        "concept": "https://spec.industrialontologies.org/ontology/construct/LocationRole",
+        "edition": "urn:karabakom:graph:ontology:iof",
+        "label": "location role",
+        "definition": "role held by a geospatial site when it is the location of some material entity at some time or the site of some process",
+        "score": 48,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "description",
+            "value": "LocationRole",
+            "contribution": 48,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      },
+      {
+        "concept": "https://spec.industrialontologies.org/ontology/construct/ShipFromLocation",
+        "edition": "urn:karabakom:graph:ontology:iof",
+        "label": "ship from location",
+        "definition": "geospatial location at which some dispatch process occurs",
+        "score": 48,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "description",
+            "value": "ShipFromLocation",
+            "contribution": 48,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          },
+          {
+            "code": "COMPETING_QUALIFIER",
+            "location": "description or parent",
+            "value": "https://spec.industrialontologies.org/ontology/construct/ShipFromLocation",
+            "contribution": 0,
+            "family": "CONTEXT",
+            "status": "NEGATIVE_EVIDENCE",
+            "origin": "competing installed identifier"
+          }
+        ]
+      },
+      {
+        "concept": "https://spec.industrialontologies.org/ontology/construct/ShipFromLocationRole",
+        "edition": "urn:karabakom:graph:ontology:iof",
+        "label": "ship from location role",
+        "definition": "location role held by a geospatial site when it is the location at which some dispatch process occures",
+        "score": 48,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "description",
+            "value": "ShipFromLocationRole",
+            "contribution": 48,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          },
+          {
+            "code": "COMPETING_QUALIFIER",
+            "location": "description or parent",
+            "value": "https://spec.industrialontologies.org/ontology/construct/ShipFromLocationRole",
+            "contribution": 0,
+            "family": "CONTEXT",
+            "status": "NEGATIVE_EVIDENCE",
+            "origin": "competing installed identifier"
+          }
+        ]
+      },
+      {
+        "concept": "https://spec.industrialontologies.org/ontology/construct/ShipToLocation",
+        "edition": "urn:karabakom:graph:ontology:iof",
+        "label": "ship to location",
+        "definition": "geospatial location in which some receiving process occurs",
+        "score": 48,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "description",
+            "value": "ShipToLocation",
+            "contribution": 48,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          },
+          {
+            "code": "COMPETING_QUALIFIER",
+            "location": "description or parent",
+            "value": "https://spec.industrialontologies.org/ontology/construct/ShipToLocation",
+            "contribution": 0,
+            "family": "CONTEXT",
+            "status": "NEGATIVE_EVIDENCE",
+            "origin": "competing installed identifier"
+          }
+        ]
+      },
+      {
+        "concept": "https://spec.industrialontologies.org/ontology/construct/ShipToLocationRole",
+        "edition": "urn:karabakom:graph:ontology:iof",
+        "label": "ship to location role",
+        "definition": "location role held by a geospatial site when it is the location at which some receiving process occures",
+        "score": 48,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "description",
+            "value": "ShipToLocationRole",
+            "contribution": 48,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          },
+          {
+            "code": "COMPETING_QUALIFIER",
+            "location": "description or parent",
+            "value": "https://spec.industrialontologies.org/ontology/construct/ShipToLocationRole",
+            "contribution": 0,
+            "family": "CONTEXT",
+            "status": "NEGATIVE_EVIDENCE",
+            "origin": "competing installed identifier"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 69,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/ShipFromLocationRole"
+          ],
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/ShipToLocationRole"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 6,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/ShipFromLocationRole"
+          ],
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/ShipToLocationRole"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a"
+  },
+  {
+    "id": "H18",
+    "profile": "Manufacturing",
+    "scenario": "contradictory-description",
+    "expected": "UNMATCHED",
+    "outcome": "AMBIGUOUS",
+    "reason": "INSUFFICIENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://spec.industrialontologies.org/ontology/construct/BillOfLading",
+        "edition": "urn:karabakom:graph:ontology:iof",
+        "label": "bill of lading",
+        "definition": "agreement between a shipper and a carrier that prescribes some consigning process",
+        "score": 70,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "BillOfLading",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "UNRESOLVED_DESCRIPTION",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "NEGATIVE_EVIDENCE",
+            "origin": "no shared business terms in informative description"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 5,
+        "acceptable": []
+      },
+      "reviewable": {
+        "count": 1,
+        "acceptable": []
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a"
+  },
+  {
+    "id": "H19",
+    "profile": "Native",
+    "scenario": "corroborated",
+    "expected": "ONE",
+    "outcome": "STRONG_EVIDENCE",
+    "reason": "INDEPENDENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://karabakom.org/karabakom/ontology/mapping/MappingReview",
+        "edition": "urn:karabakom:graph:ontology:karabakom-mapping",
+        "label": "mapping review",
+        "definition": "",
+        "score": 94,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "MappingReview",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "DESCRIPTION_AGREEMENT",
+            "location": "description",
+            "value": "decision about exact revision",
+            "contribution": 24,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "http://www.w3.org/2000/01/rdf-schema#comment"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 18,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:karabakom-mapping",
+            "https://karabakom.org/karabakom/ontology/mapping/MappingReview"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 2,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:karabakom-mapping",
+            "https://karabakom.org/karabakom/ontology/mapping/MappingReview"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 1,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:karabakom-mapping",
+            "https://karabakom.org/karabakom/ontology/mapping/MappingReview"
+          ]
+        ]
+      }
+    },
+    "composition": "6379108a022cbb9e998ea76958b1f4172f4fbc7bd8a2c5c16ac19af53e5de4c4"
+  },
+  {
+    "id": "H20",
+    "profile": "Native",
+    "scenario": "uninstalled-module",
+    "expected": "UNMATCHED",
+    "outcome": "UNMATCHED",
+    "reason": "INSUFFICIENT_INSTALLED_EVIDENCE",
+    "candidates": [],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 1,
+        "acceptable": []
+      },
+      "reviewable": {
+        "count": 0,
+        "acceptable": []
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "6379108a022cbb9e998ea76958b1f4172f4fbc7bd8a2c5c16ac19af53e5de4c4"
+  },
+  {
+    "id": "H21",
+    "profile": "Native",
+    "scenario": "unsupported",
+    "expected": "UNSUPPORTED",
+    "outcome": "UNSUPPORTED",
+    "reason": "UNSUPPORTED_TARGET",
+    "candidates": [],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 0,
+        "acceptable": []
+      },
+      "reviewable": {
+        "count": 0,
+        "acceptable": []
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "6379108a022cbb9e998ea76958b1f4172f4fbc7bd8a2c5c16ac19af53e5de4c4"
+  },
+  {
+    "id": "H22",
+    "profile": "Combined",
+    "scenario": "cross-domain-homonym",
+    "expected": "AMBIGUOUS",
+    "outcome": "STRONG_EVIDENCE",
+    "reason": "INDEPENDENT_CORROBORATION",
+    "candidates": [
+      {
+        "concept": "https://spec.industrialontologies.org/ontology/construct/Agreement",
+        "edition": "urn:karabakom:graph:ontology:iof",
+        "label": "agreement",
+        "definition": "understanding between two or more parties that contains a set of commitments on the part of the parties",
+        "score": 94,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "Agreement",
+            "contribution": 70,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "DESCRIPTION_AGREEMENT",
+            "location": "description",
+            "value": "between party commitment",
+            "contribution": 24,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "https://spec.industrialontologies.org/ontology/annotation/naturalLanguageDefinition"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 153,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/Agreement"
+          ],
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/Agreement"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 31,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/Agreement"
+          ],
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/Agreement"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 1,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/Agreement"
+          ]
+        ]
+      }
+    },
+    "composition": "d03774ba910c15abbbd45a953ee1e09c1c588dc4aeb2b82cf88d65f5048c1d74"
+  },
+  {
+    "id": "H23",
+    "profile": "Combined",
+    "scenario": "nested",
+    "expected": "ONE",
+    "outcome": "UNMATCHED",
+    "reason": "CONTRADICTORY_EVIDENCE",
+    "candidates": [],
+    "rejected": [
+      {
+        "concept": "https://karabakom.org/karabakom/ontology/governance/provider",
+        "edition": "urn:karabakom:graph:ontology:karabakom-governance",
+        "label": "provider",
+        "definition": "",
+        "score": 28,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "name",
+            "value": "provider",
+            "contribution": 28,
+            "family": "IDENTIFIER",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "DESCRIPTION_UNCONFIRMED",
+            "location": "description",
+            "value": "",
+            "contribution": 0,
+            "family": "DESCRIPTION",
+            "status": "MISSING_EVIDENCE",
+            "origin": "technical description"
+          },
+          {
+            "code": "CONTRADICTORY_TYPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "CONTRADICTORY_EVIDENCE",
+            "origin": "ontology category"
+          }
+        ]
+      }
+    ],
+    "stages": {
+      "retrieved": {
+        "count": 116,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:fibo",
+            "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountProvider"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 0,
+        "acceptable": []
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "d03774ba910c15abbbd45a953ee1e09c1c588dc4aeb2b82cf88d65f5048c1d74"
+  },
+  {
+    "id": "H24",
+    "profile": "Combined",
+    "scenario": "misleading-description",
+    "expected": "AMBIGUOUS",
+    "outcome": "AMBIGUOUS",
+    "reason": "COMPETING_MEANINGS",
+    "candidates": [
+      {
+        "concept": "https://karabakom.org/karabakom/ontology/mapping/MappingRevision",
+        "edition": "urn:karabakom:graph:ontology:karabakom-mapping",
+        "label": "mapping revision",
+        "definition": "",
+        "score": 48,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "description",
+            "value": "MappingRevision",
+            "contribution": 48,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      },
+      {
+        "concept": "https://spec.industrialontologies.org/ontology/construct/PackagingProcess",
+        "edition": "urn:karabakom:graph:ontology:iof",
+        "label": "packaging process",
+        "definition": "business process of putting some products or some portion of material into a package according to a packaging plan specification",
+        "score": 48,
+        "evidence": [
+          {
+            "code": "IDENTIFIER",
+            "location": "description",
+            "value": "PackagingProcess",
+            "contribution": 48,
+            "family": "DESCRIPTION",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "||TECHNICAL_IDENTIFIER"
+          },
+          {
+            "code": "GENERIC_SHAPE",
+            "location": "type",
+            "value": "object",
+            "contribution": 0,
+            "family": "STRUCTURE",
+            "status": "POSITIVE_EVIDENCE",
+            "origin": "technical schema"
+          }
+        ]
+      }
+    ],
+    "rejected": [],
+    "stages": {
+      "retrieved": {
+        "count": 81,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/PackagingProcess"
+          ],
+          [
+            "urn:karabakom:graph:ontology:karabakom-mapping",
+            "https://karabakom.org/karabakom/ontology/mapping/MappingReview"
+          ]
+        ]
+      },
+      "reviewable": {
+        "count": 3,
+        "acceptable": [
+          [
+            "urn:karabakom:graph:ontology:iof",
+            "https://spec.industrialontologies.org/ontology/construct/PackagingProcess"
+          ]
+        ]
+      },
+      "strongEligible": {
+        "count": 0,
+        "acceptable": []
+      }
+    },
+    "composition": "d03774ba910c15abbbd45a953ee1e09c1c588dc4aeb2b82cf88d65f5048c1d74"
+  }
+]

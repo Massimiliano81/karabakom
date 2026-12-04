@@ -42,11 +42,11 @@ class WorkspaceTest {
                         .diagnostics().getFirst().severity());
     }
 
-    private ResourceServer.Principal actor(ResourceServer server, RSAKey key, String client, String scope) throws Exception {
+    static ResourceServer.Principal actor(ResourceServer server, RSAKey key, String client, String scope) throws Exception {
         return actor(server, key, client, scope, false);
     }
 
-    private ResourceServer.Principal actor(ResourceServer server, RSAKey key, String client, String scope,
+    private static ResourceServer.Principal actor(ResourceServer server, RSAKey key, String client, String scope,
                                            boolean machine) throws Exception {
         String audience = machine ? "https://mcp.example.test" : "karabakom";
         long now = Instant.now().getEpochSecond();
@@ -93,7 +93,7 @@ class WorkspaceTest {
         }
     }
 
-    private static void transfer(String operation, Path store, Path archive, String digest) throws Exception {
+    static void transfer(String operation, Path store, Path archive, String digest) throws Exception {
         var args = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-cp", System.getProperty("java.class.path"), "../../tools/storage/org/karabakom/tools/StoreTransfer.java",
                 operation, store.toString(), archive.toString()));
@@ -103,6 +103,97 @@ class WorkspaceTest {
             assertTrue(process.waitFor(90, TimeUnit.SECONDS));
             assertEquals(0, process.exitValue());
         } finally { process.destroyForcibly(); }
+    }
+
+    @Test void acquiredOpenApiDraftIsPrivateAtomicAndReplayable() throws Exception {
+        String config = Files.readString(Path.of("../../config/security.example.yaml"))
+                .replace("registration:submit", "integration:write").replace("registration:read", "integration:read");
+        String second = config.substring(config.indexOf("        native:")).replace("native", "other");
+        Path yaml = directory.resolve("karabakom.yaml");
+        Files.writeString(yaml, config.stripTrailing() + "\n" + second.stripTrailing()
+                + "\n      consumers:\n        investigator:\n          enabled: true\n"
+                + "          permissions: ['discovery:read']\n          resources: ['urn:fixture:native:read']"
+                + "\n  persistence: {version: 1, type: tdb2, directory: db}\n");
+        var installation = new Installation(directory);
+        installation.apply();
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("public-keys.json"), new JWKSet(key.toPublicJWK()).toString());
+        var security = ResourceServer.open(yaml, event -> {});
+        var owner = actor(security, key, "native-client", "integration:write integration:read");
+        var stranger = actor(security, key, "other-client", "integration:write integration:read");
+        var reader = actor(security, key, "native-client", "integration:read");
+        var openapi = new OpenApiAdapter();
+        var source = new ImportWorkspace.Source(UUID.randomUUID(), "openapi-fixture",
+                new IntegrationAdapter.Format("openapi","application/json","3.2.0"),openapi.identity());
+        var assignments = List.of(new ImportWorkspace.Assignment("native",source));
+        String document=OpenApiAdapterTest.fixture("3.2.0","Accounts",OpenApiAdapterTest.SCHEMA);
+        String revision;
+        var consumer = actor(security,key,"investigator","discovery:read");
+        var runtimePolicy = new org.karabakom.setup.RuntimePolicy(true,90,30,10,5,16,32,64,8192,10,60);
+        var discoveryPolicy = new org.karabakom.setup.DiscoveryPolicy(true,4096,16,256,32,65536,1,2000);
+        try (var store = Tdb2KnowledgeStore.create(installation);
+             var runtime = new org.karabakom.runtime.RuntimeRegistry((PublishedMembership)store,security,Map.of(),runtimePolicy)) {
+            var discovery = new org.karabakom.discovery.DiscoveryService((PublishedDescription)store,security,runtime,Map.of(),discoveryPolicy);
+            var search = new org.karabakom.discovery.DiscoveryService.Request(store.current().metadata().composition(),
+                    "urn:fixture:native:read",1);
+            discovery.search(consumer,search,UUID.randomUUID());
+            var workspace=new ImportWorkspace((ImportStorage)store,security,assignments,List.of(openapi));
+            workspace.create(owner,source);
+            var baseline=store.current().id();
+            var grant=new AcquisitionGrant(source,java.net.URI.create("https://fixture.test/doc"),
+                    Set.of(AcquisitionTest.fixtureAddress()),null,null);
+            try (var service=new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),event->{})) {
+                var member=UUID.randomUUID();
+                var input=service.supplied(owner,source.id(),member,document.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                var members=Map.of("root",member);
+                var docs=Map.of("root",input);
+                var attempt=UUID.randomUUID();
+                assertThrows(SecurityException.class,()->workspace.submit(owner,source,null,attempt,document));
+                assertThrows(SecurityException.class,()->workspace.submitAcquired(stranger,source,null,attempt,"root",members,docs));
+                var draft=workspace.submitAcquired(owner,source,null,attempt,"root",members,docs);
+                revision=draft.revision();
+                assertEquals(draft,workspace.submitAcquired(owner,source,null,attempt,"root",members,docs));
+                var bad=UUID.randomUUID();
+                var broken=service.supplied(owner,source.id(),bad,new byte[]{123});
+                assertThrows(SecurityException.class,()->workspace.submitAcquired(owner,source,revision,UUID.randomUUID(),
+                        "root",members,Map.of("root",broken)));
+                assertEquals(revision,workspace.state(reader,source.id()).head());
+                var rejection=UUID.randomUUID();
+                assertThrows(ImportWorkspace.Rejected.class,()->workspace.submitAcquired(owner,source,revision,rejection,
+                        "root",Map.of("root",bad),Map.of("root",broken)));
+                assertNull(workspace.receipt(reader,source.id(),rejection).revision());
+                assertEquals(revision,workspace.state(reader,source.id()).head());
+                assertEquals(input.evidence().sha256(),workspace.receipt(reader,source.id(),attempt).members().get("root"));
+                assertEquals(member,workspace.receipt(reader,source.id(),attempt).acquisitionAttempts().get("root"));
+                assertFalse(workspace.receipt(reader,source.id(),attempt).toString().contains("synthetic-private-example"));
+                assertFalse(draft.result().candidate().contractJson().contains("synthetic-private-example"));
+                assertEquals(baseline,store.current().id());
+                var stop=new java.util.concurrent.atomic.AtomicBoolean();
+                var parsed=new CountDownLatch(1);
+                var workload=new FutureTask<Void>(() -> {
+                    while (!stop.get()) {
+                        assertNotNull(openapi.normalize(source.format(),document).candidate());
+                        parsed.countDown();
+                    }
+                    return null;
+                });
+                Thread.ofVirtual().start(workload);
+                try {
+                    assertTrue(parsed.await(3,TimeUnit.SECONDS));
+                    long began=System.nanoTime();
+                    var found=discovery.search(consumer,search,UUID.randomUUID());
+                    assertTrue(System.nanoTime()-began<TimeUnit.SECONDS.toNanos(2));
+                    assertEquals(baseline,found.snapshot());
+                    assertTrue(found.compatible().isEmpty());
+                } finally { stop.set(true); workload.get(3,TimeUnit.SECONDS); }
+
+                assertThrows(SecurityException.class,()->workspace.read(stranger,source.id(),revision));
+            }
+        }
+        try (var store=Tdb2KnowledgeStore.open(installation)) {
+            var workspace=new ImportWorkspace((ImportStorage)store,security,assignments,List.of(openapi));
+            assertEquals(revision,workspace.read(reader,source.id(),revision).revision());
+        }
     }
 
     @Test void acquisitionChecksOwnershipCommitsOnlyEvidenceAndBoundsStalledWork() throws Exception {

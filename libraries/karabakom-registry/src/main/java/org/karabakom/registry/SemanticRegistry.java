@@ -90,6 +90,21 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         return handle(caller, Operation.WITHDRAW, id, reason, offering, correlation);
     }
 
+    /** Withdraw a published import only on exact confirmation of the revision and owned members. */
+    @Override public synchronized Object withdrawImported(ResourceServer.Principal caller, UUID id, UUID base,
+            Set<String> confirmed, String reason, UUID correlation) {
+        var scope = Set.copyOf(confirmed);
+        if (scope.size() < 2 || scope.size() > 512 || reason == null || reason.isBlank()
+                || !reason.matches("[A-Za-z0-9 ._-]{1,160}")) throw new IllegalArgumentException("MALFORMED_REQUEST");
+        Runnable authorize = () -> security.govern(caller,Operation.WITHDRAW,scope,correlation);
+        authorize.run();
+        var packet = inbox.pending(id).orElseThrow().packet();
+        if (packet.intent() == null) throw new NoSuchElementException();
+        var intent = inbox.importIntent(packet.issuer(),packet.provider(),packet.intent());
+        if (!scope.containsAll(Set.of(intent.bindingRevision(),intent.offeringRevision()))) throw new NoSuchElementException();
+        return journal.withdrawImported(id,base,scope,actor(caller),policy,reason,authorize);
+    }
+
     private Object handle(ResourceServer.Principal caller, Operation operation, UUID id, String expected,
             String offering, UUID correlation) {
         try { security.govern(caller, operation, Set.of(), correlation); }
@@ -134,12 +149,24 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 var history = journal.inspect(id);
                 var latest = history.latest();
                 authorize.run();
-                return Map.of("registration", id, "intake", Map.of("status", pending.status(), "provider", packet.provider(),
+                var result = new LinkedHashMap<String,Object>();
+                if (packet.intent() != null) {
+                    var intent = inbox.importIntent(packet.issuer(),packet.provider(),packet.intent());
+                    result.put("importEvidence",com.google.gson.JsonParser.parseString(intent.evidence()));
+                    result.put("source",Map.of("id",intent.source(),"configuration",intent.configuration(),
+                            "draft",intent.draft(),"content",intent.content()));
+                    result.put("assertingActor",List.of(intent.issuer(),intent.client(),intent.subject()));
+                    result.put("submittingActor",List.of(packet.issuer(),packet.client(),packet.subject()));
+                    result.put("importIntent",packet.intent());
+                }
+                result.putAll(Map.of("registration", id, "intake", Map.of("status", pending.status(), "provider", packet.provider(),
                                 "digest", packet.digest(), "composition", packet.composition(), "received", pending.received().toString()),
                         "state", history.state(policy),
                         "latest", latest.stream().toList(), "validation", history.validation().stream().toList(),
                         "approval", history.approval().stream().toList(), "decisions", history.recent(),
-                        "description", new String(bytes, StandardCharsets.UTF_8), "resources", new TreeSet<>(affected));
+                        "description", new String(bytes, StandardCharsets.UTF_8), "resources", new TreeSet<>(affected)));
+                authorize.run();
+                return result;
             }
             var prior = journal.latest(id);
             var base = store.current();
@@ -177,6 +204,13 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         if (operation == Operation.REJECT) return journal.reject(id, base.id(), actor, policy, authorize);
         if (operation == Operation.PUBLISH && prior.filter(d -> d.state().equals("PUBLISHED")).isPresent()) {
             if (!prior.get().plan().equals(expected)) throw new IllegalStateException("PLAN_MISMATCH");
+            if (packet.intent() != null) {
+                var intent = inbox.importIntent(packet.issuer(),packet.provider(),packet.intent());
+                security.requireImportOperator(caller.issuer(),caller.client(),caller.subject(),Operation.PUBLISH,
+                        affected,intent.provider(),new HashSet<>(List.of(intent.client(),packet.client())),
+                        new HashSet<>(List.of(intent.subject(),packet.subject())));
+            }
+            authorize.run();
             return prior.get();
         }
         security.requireSubmitter(packet.issuer(), packet.client(), packet.provider(), affected);
@@ -214,18 +248,47 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 List.copyOf(new TreeSet<>(affected)), List.copyOf(subjects), Collections.unmodifiableMap(existing),
                 List.copyOf(definitions.keySet()), revisionLinks(model, "isVersionOf"), revisionLinks(model, "supersedesVersion"), policy);
         String description = new com.google.gson.Gson().toJson(effect);
+        UUID expectedApproval = null;
+        if (packet.intent() != null) {
+            var intent = inbox.importIntent(packet.issuer(),packet.provider(),packet.intent());
+            if (!base.id().equals(intent.base())) throw new ConcurrentModificationException("STALE_SNAPSHOT");
+            description += " import-v1=" + packet.intent();
+            var clients = new HashSet<>(List.of(intent.client(),packet.client()));
+            var subjectsOwning = new HashSet<>(List.of(intent.subject(),packet.subject()));
+            var review = operation == Operation.PUBLISH ? journal.inspect(id).approval().orElseThrow() : null;
+            if (review != null) expectedApproval = review.id();
+            boolean includesDeclaration = declaration;
+            Runnable live = authorize;
+            authorize = () -> {
+                live.run();
+                security.requireImporter(intent.issuer(),intent.client(),intent.provider(),affected);
+                security.requireAssertionReader(intent.client());
+                security.requireImporter(packet.issuer(),packet.client(),packet.provider(),affected);
+                security.requireImportOperator(caller.issuer(),caller.client(),caller.subject(),operation,
+                        affected,intent.provider(),clients,subjectsOwning);
+                if (operation == Operation.APPROVE) security.govern(caller,Operation.READ,affected,correlation);
+                if (includesDeclaration) security.govern(caller,Operation.DECLARATION,affected,correlation);
+                if (review != null) {
+                    var identity = review.actor().split(" ",3);
+                    for (Operation grant : List.of(Operation.READ,Operation.APPROVE))
+                        security.requireImportOperator(identity[0],identity[1],identity[2],grant,
+                                affected,intent.provider(),clients,subjectsOwning);
+                }
+            };
+            authorize.run();
+        }
         String plan = digest(description.getBytes(StandardCharsets.UTF_8));
         if (operation == Operation.VALIDATE) {
             var validation = journal.validate(id, base.id(), plan, actor, policy, description,
                     model, definitions, authorize);
-            if (existing.isEmpty() && security.permitsAutomaticApplication(packet.provider(), packet.composition(), affected)
+            if (packet.intent() == null && existing.isEmpty() && security.permitsAutomaticApplication(packet.provider(), packet.composition(), affected)
                     && initialApplication(model))
                 return journal.approve(id, base.id(), plan, "system:automatic-application-v1", policy, authorize);
             return validation;
         }
         if (!plan.equals(expected)) throw new IllegalStateException("PLAN_MISMATCH");
         if (operation == Operation.APPROVE) return journal.approve(id, base.id(), plan, actor, policy, authorize);
-        if (operation == Operation.PUBLISH) return journal.publishApproved(id, base.id(), plan, actor, policy, definitions, authorize);
+        if (operation == Operation.PUBLISH) return journal.publishApproved(id, base.id(), plan, actor, policy, definitions, expectedApproval, authorize);
         throw new SecurityException("RESOURCE_DENIED");
     }
 

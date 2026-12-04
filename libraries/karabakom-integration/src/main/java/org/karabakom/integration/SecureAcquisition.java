@@ -94,7 +94,7 @@ public final class SecureAcquisition implements AutoCloseable {
             workspace.requireAcquisitionOwner(actor, id);
             var grant = grants.get(id);
             if (grant == null) throw failure("RESOURCE_DENIED");
-            Runnable authorize = () -> workspace.authorizeAcquisition(actor, grant.source);
+            Runnable authorize = () -> workspace.authorizeConfiguredSource(actor, grant.source);
             synchronized (this) {
                 if (closed || active.size() >= limits.concurrency() || active.containsKey(id)) throw failure("BUSY");
                 active.put(id, new Slot());

@@ -1,0 +1,930 @@
+[
+  {
+    "id": "H01",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "CertificateOfDeposit": {
+        "type": "object",
+        "description": "A certificate of deposit with a stated maturity. The holder earns interest on cash placed for an agreed term.",
+        "properties": {
+          "maturityDay": {
+            "type": "string"
+          },
+          "principal": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/CertificateOfDeposit"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/CertificateOfDeposit",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "The instrument evidenced by the certificate is distinct from the underlying account.",
+      "forbiddenStrong": [],
+      "scenario": "corroborated",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "H02",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "DDA": {
+        "type": "object",
+        "description": "Withdrawable on demand by the depositor without advance notice.",
+        "properties": {
+          "withdrawableBalance": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/DDA"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/DemandDepositAccount",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "The explicit DDA abbreviation and the demand withdrawal terms identify this account.",
+      "forbiddenStrong": [],
+      "scenario": "abbreviation",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "H03",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "TimeDepositAccount": {
+        "type": "object"
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/TimeDepositAccount"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/TimeDepositAccount",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "The qualified identifier identifies a useful alternative. No independent technical evidence supports a strong decision.",
+      "forbiddenStrong": [],
+      "scenario": "missing-description",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "H04",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "ABS": {
+        "type": "object",
+        "description": "The migration preserved only this mnemonic for the type of row."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ABS"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Debt/PoolBackedSecurities/AbsolutePrepaymentRate",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Debt/PoolBackedSecurities/AssetBackedSecurity",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "Both classes carry ABS in the same edition. No rate or security context survives.",
+      "forbiddenStrong": [],
+      "scenario": "acronym-collision",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "H05",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "BalanceBoard": {
+        "type": "object",
+        "properties": {
+          "AccountProvider": {
+            "type": "integer",
+            "description": "Pixels separating the slats on a training board."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/BalanceBoard",
+        "properties",
+        "AccountProvider"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "The caller requests a display spacing measurement. A party providing an account cannot denote this numeric quantity.",
+      "forbiddenStrong": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountProvider",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "scenario": "misleading-name",
+      "classification": "UNMATCHED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "H06",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "SecuritiesPoolConstituent": {
+        "type": "object",
+        "description": "A member of a pool of securities held as collateral.",
+        "properties": {
+          "poolReference": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/SecuritiesPoolConstituent"
+      ]
+    },
+    "expected": {
+      "kind": "MULTIPLE_ACCEPTABLE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/Pools/SecuritiesPoolConstituent",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/Pools/PoolConstituent",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "The deprecated class has no label or definition and explicitly equates to PoolConstituent. Either identity in this edition is accepted.",
+      "forbiddenStrong": [],
+      "scenario": "missing-english-annotation",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "H07",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "NationalIdentificationCode": {
+        "type": "object",
+        "description": "National identification code assertion issued by the competent authority for a single undertaking.",
+        "properties": {
+          "issuingAuthority": {
+            "type": "string"
+          },
+          "localNumber": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/NationalIdentificationCode"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#NationalIdentificationCode",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "The assertion is explicitly national and scoped to an issuing authority.",
+      "forbiddenStrong": [],
+      "scenario": "corroborated",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "H08",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "LEI": {
+        "type": "object",
+        "properties": {
+          "inGleif": {
+            "type": "boolean",
+            "description": "Whether this identifier was present in the GLEIF lookup."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/LEI",
+        "properties",
+        "inGleif"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#inGleif",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "The parent names the declared domain. Boolean agrees with the explicit range.",
+      "forbiddenStrong": [],
+      "scenario": "domain-and-range",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "H09",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "RenewalArchive": {
+        "type": "object",
+        "properties": {
+          "registrationEnd": {
+            "type": "integer",
+            "description": "Array index holding the position of a tab in the annual renewal booklet."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/RenewalArchive",
+        "properties",
+        "registrationEnd"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "An integer index into a booklet is incompatible with a calendar date.",
+      "forbiddenStrong": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#registrationEnd",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "scenario": "range-contradiction",
+      "classification": "UNMATCHED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "H10",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "PeriodExport": {
+        "type": "object",
+        "properties": {
+          "boundary": {
+            "type": "string",
+            "description": "Legacy date may be the registration start date or the registration end date. The extract discarded the boundary marker."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/PeriodExport",
+        "properties",
+        "boundary"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#registrationStart",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        },
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#registrationEnd",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "Both boundary dates are explicitly possible and have the same value shape.",
+      "forbiddenStrong": [],
+      "scenario": "qualifiers",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "H11",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "LEI_assertion": {
+        "type": "object",
+        "description": "Identifier assertion from the legal entity register.",
+        "properties": {
+          "identifierValue": {
+            "type": "string"
+          },
+          "inGleif": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/LEI_assertion"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#LEI",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "The assertion-level class carries the literal label LEI assertion and has the GLEIF flag.",
+      "forbiddenStrong": [],
+      "scenario": "acronym-in-label",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "H12",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "SlipLayout": {
+        "type": "object",
+        "properties": {
+          "placeholder": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/SlipLayout"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "A preview layout carries no identifiable insurance meaning.",
+      "forbiddenStrong": [],
+      "scenario": "missing-concept",
+      "classification": "UNMATCHED"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "H13",
+    "profile": "Manufacturing",
+    "domain": "Manufacturing",
+    "schemas": {
+      "PackagingProcess": {
+        "type": "object",
+        "description": "Packaging process during which products are enclosed in protective material for transit.",
+        "properties": {
+          "wrappingMaterial": {
+            "type": "string"
+          },
+          "packedUnits": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/PackagingProcess"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/PackagingProcess",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "Physical enclosing establishes the business process.",
+      "forbiddenStrong": [],
+      "scenario": "corroborated",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "H14",
+    "profile": "Manufacturing",
+    "domain": "Manufacturing",
+    "schemas": {
+      "BOL": {
+        "type": "object",
+        "description": "Carrier receipt for cargo accepted under a transport agreement.",
+        "properties": {
+          "consignor": {
+            "type": "string"
+          },
+          "cargoDescription": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/BOL"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/BillOfLading",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "The carrier document matches the asserted BOL acronym.",
+      "forbiddenStrong": [],
+      "scenario": "authoritative-acronym",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "H15",
+    "profile": "Manufacturing",
+    "domain": "Manufacturing",
+    "schemas": {
+      "shipping_lane": {
+        "type": "object",
+        "description": "The corridor between two harbors along which the vessel travels.",
+        "properties": {
+          "departureHarbor": {
+            "type": "string"
+          },
+          "arrivalHarbor": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/shipping_lane"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Seaway",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "The untagged IOF synonym denotes a watercraft travel corridor.",
+      "forbiddenStrong": [],
+      "scenario": "untagged-synonym",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "H16",
+    "profile": "Manufacturing",
+    "domain": "Manufacturing",
+    "schemas": {
+      "ParcelStencil": {
+        "type": "object",
+        "properties": {
+          "PurchaseOrder": {
+            "type": "integer",
+            "description": "Number of perforations per centimeter in the label backing. Legacy column header survived a layout redesign."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ParcelStencil",
+        "properties",
+        "PurchaseOrder"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "An integer perforation density cannot denote the commercial agreement named by this property.",
+      "forbiddenStrong": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/PurchaseOrder",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "scenario": "misleading-name",
+      "classification": "UNMATCHED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "H17",
+    "profile": "Manufacturing",
+    "domain": "Manufacturing",
+    "schemas": {
+      "DockAssignment": {
+        "type": "object",
+        "description": "Dock role may designate the ship from location role or the ship to location role. Its direction was omitted."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/DockAssignment"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/ShipFromLocationRole",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/ShipToLocationRole",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "Both directed roles fit the same dock. Source or destination is missing.",
+      "forbiddenStrong": [],
+      "scenario": "qualifiers",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "H18",
+    "profile": "Manufacturing",
+    "domain": "Manufacturing",
+    "schemas": {
+      "BillOfLading": {
+        "type": "object",
+        "description": "The packing station uses this record solely as a calibration pattern for its scanner.",
+        "properties": {
+          "stripeWidths": {
+            "type": "string"
+          },
+          "contrastRatio": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/BillOfLading"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "A calibration pattern has a different purpose from a carrier agreement. The name is a legacy misnomer.",
+      "forbiddenStrong": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/BillOfLading",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "scenario": "contradictory-description",
+      "classification": "UNMATCHED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "H19",
+    "profile": "Native",
+    "domain": "Native",
+    "schemas": {
+      "MappingReview": {
+        "type": "object",
+        "description": "Mapping review recording an editorial decision about one exact mapping revision.",
+        "properties": {
+          "reviewOutcome": {
+            "type": "string"
+          },
+          "reviewedAt": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/MappingReview"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/mapping/MappingReview",
+          "edition": "urn:karabakom:graph:ontology:karabakom-mapping"
+        }
+      ],
+      "rationale": "The declared decision belongs to review of a revision.",
+      "forbiddenStrong": [],
+      "scenario": "corroborated",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "H20",
+    "profile": "Native",
+    "domain": "Native",
+    "schemas": {
+      "ElectronicWaybill": {
+        "type": "object",
+        "description": "Transport agreement and receipt issued by a carrier for the consignment.",
+        "properties": {
+          "carrierReceipt": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ElectronicWaybill"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "Native lacks the IOF bill of lading concept. A broad document class would lose the required meaning.",
+      "forbiddenStrong": [],
+      "scenario": "uninstalled-module",
+      "classification": "UNMATCHED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "H21",
+    "profile": "Native",
+    "domain": "Native",
+    "schemas": {
+      "ReviewQueue": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ReviewQueue",
+        "properties",
+        "slot",
+        "type"
+      ]
+    },
+    "expected": {
+      "kind": "UNSUPPORTED",
+      "acceptable": [],
+      "rationale": "A schema selector descending to a property datatype keyword falls outside the supported selector grammar.",
+      "forbiddenStrong": [],
+      "scenario": "unsupported",
+      "classification": "UNSUPPORTED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "H22",
+    "profile": "Combined",
+    "domain": "Combined",
+    "schemas": {
+      "Agreement": {
+        "type": "object",
+        "description": "A mutual commitment between parties. The export combined procurement and financial records without preserving which model was used."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/Agreement"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/Agreement",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Agreement",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "FIBO and IOF each assert Agreement. The contract supplies no vocabulary discriminator.",
+      "forbiddenStrong": [],
+      "scenario": "cross-domain-homonym",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "H23",
+    "profile": "Combined",
+    "domain": "Combined",
+    "schemas": {
+      "FirmDirectory": {
+        "type": "object",
+        "properties": {
+          "banking": {
+            "type": "object",
+            "properties": {
+              "accountProvider": {
+                "type": "object",
+                "description": "The provider services the client account. This is the account provider record.",
+                "properties": {
+                  "servicedAccounts": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/FirmDirectory",
+        "properties",
+        "banking",
+        "properties",
+        "accountProvider"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountProvider",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "The nested provider is the requested business entity.",
+      "forbiddenStrong": [],
+      "scenario": "nested",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "H24",
+    "profile": "Combined",
+    "domain": "Combined",
+    "schemas": {
+      "CaseNotes": {
+        "type": "object",
+        "description": "The editor describes a packaging process, yet the record stores the review decision on a specific mapping revision. Both descriptions were copied from different screens.",
+        "properties": {
+          "reviewOutcome": {
+            "type": "string"
+          },
+          "wrappingMaterial": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/CaseNotes"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/mapping/MappingReview",
+          "edition": "urn:karabakom:graph:ontology:karabakom-mapping"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/PackagingProcess",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "Both fields and description preserve incompatible alternatives.",
+      "forbiddenStrong": [],
+      "scenario": "misleading-description",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  }
+]

@@ -1,0 +1,797 @@
+{
+  "id": "H22",
+  "outcome": "STRONG_EVIDENCE",
+  "candidates": [
+    {
+      "concept": "https://spec.industrialontologies.org/ontology/construct/Agreement",
+      "edition": "urn:karabakom:graph:ontology:iof",
+      "label": "agreement",
+      "definition": "understanding between two or more parties that contains a set of commitments on the part of the parties",
+      "score": 94,
+      "evidence": [
+        {
+          "code": "IDENTIFIER",
+          "location": "name",
+          "value": "Agreement",
+          "contribution": 70,
+          "family": "IDENTIFIER",
+          "status": "POSITIVE_EVIDENCE",
+          "origin": "||TECHNICAL_IDENTIFIER"
+        },
+        {
+          "code": "DESCRIPTION_AGREEMENT",
+          "location": "description",
+          "value": "between party commitment",
+          "contribution": 24,
+          "family": "DESCRIPTION",
+          "status": "POSITIVE_EVIDENCE",
+          "origin": "https://spec.industrialontologies.org/ontology/annotation/naturalLanguageDefinition"
+        },
+        {
+          "code": "GENERIC_SHAPE",
+          "location": "type",
+          "value": "object",
+          "contribution": 0,
+          "family": "STRUCTURE",
+          "status": "POSITIVE_EVIDENCE",
+          "origin": "technical schema"
+        }
+      ]
+    }
+  ],
+  "matchingNanos": 420620400,
+  "retrievalNanos": 230500,
+  "reason": "INDEPENDENT_CORROBORATION",
+  "rejected": [],
+  "retrieved": [
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/CorporateBodies/BoardAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/FormalBusinessOrganizations/OrganizationCoveringAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/Partnerships/Partnerships/PartnershipAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/Trusts/Trusts/TrustAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/CurrencyContracts/ForeignExchangeMasterAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/DerivativesBasics/ForwardRateAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/DerivativesMasterAgreements/DerivativeCreditSupportAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/DerivativesMasterAgreements/DerivativeMasterAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/DerivativesMasterAgreements/MasterAgreementEarlyTerminationRight",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/RateDerivatives/RateDerivatives/ForwardRateAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreementRepaidAtMaturity",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreementRepaidPeriodically",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditEnhancementAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/SecurityAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/NorthAmericanEntities/USFinancialServicesEntities/AgreementCorporation",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/NorthAmericanEntities/USFinancialServicesEntities/AgreementCorporation-Banking",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/NorthAmericanEntities/USFinancialServicesEntities/AgreementCorporation-Investment",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountSpecificServiceAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/AgencyAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/Agreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/BilateralAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/MultilateralAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/CollateralAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/MasterAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/ServiceAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansSpecific/CardAccounts/CommercialCreditCardAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansSpecific/CardAccounts/ConsumerCreditCardAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansSpecific/CardAccounts/CreditCardAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansSpecific/CardAccounts/PaymentCardAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Debt/TradedShortTermDebt/RepurchaseAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.industrialontologies.org/ontology/construct/Agreement",
+      "edition": "urn:karabakom:graph:ontology:iof"
+    },
+    {
+      "concept": "https://spec.industrialontologies.org/ontology/construct/CommercialServiceAgreement",
+      "edition": "urn:karabakom:graph:ontology:iof"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/NorthAmericanEntities/USFinancialServicesEntities/MutualSavingsBank",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Funds/Funds/MutualFund",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditFacility",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/Commitment",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/CommitmentAtLarge",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/UnilateralCommitment",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/ContractualCommitment",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/SecuritiesIssuance/FirmCommitmentOffering",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/QuantitiesAndUnits/ConversionFactorBetweenUnits",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/ControlParties/ControlledParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/ControlParties/DeFactoControllingInterestParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/ControlParties/DeJureControllingInterestParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/ControlParties/EntityControllingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/ControlParties/InfluenceBasedDeFactoControllingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/ControlParties/InvestmentBasedDeFactoControllingInterestParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/ControlParties/JointControllingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/ControlParties/MajorityControllingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/ControlParties/SoleControllingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/ControlParties/hasMajorityControllingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/CorporateControl/TotalControllingInterestParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/Executives/AuthorizedParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/Executives/AuthorizingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/Executives/PrincipalParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/Executives/hasAuthorizedParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/Executives/hasAuthorizingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/Executives/hasPrincipalManagingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/Executives/hasResponsibleParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/Executives/isPrincipalPartyOf",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/CreditDerivatives/CreditDefaultSwaps/NotifyingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/DerivativesBasics/PayingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/DerivativesBasics/ReceivingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/Swaps/SwapParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/Swaps/SwapPayingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/Swaps/SwapReceivingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Guaranty/hasGuarantorParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/FinancialServicesEntities/BusinessPartyPrefix",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/FinancialServicesEntities/BusinessPartySuffix",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/ThirdPartyAgent",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/hasExposedParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/hasSelectingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/isExposedPartyIn",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/ContractParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/ContractThirdParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/hasContractParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/hasPrincipalParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/hasThirdParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Ratings/RatingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Ratings/usesRatingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Reporting/ReportingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Organizations/FormalOrganizations/hasEmployedParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Organizations/FormalOrganizations/hasEmployingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Organizations/FormalOrganizations/isEmployingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Control/ControllingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Control/hasControllingParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Control/hasPartyInControl",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Control/isControlledPartyOf",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Control/isControllingPartyIn",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Control/isControllingPartyOf",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Control/isPartyControlling",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/hasOwningParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/isOwningParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Parties/Parties/PartyRoleIdentificationScheme",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Parties/Parties/PartyRoleIdentifier",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/BusinessAuthorizations/ResponsibleParty",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/PartiesAndSituations/Party",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/BusinessAuthorizations/AuthorizedParty",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/BusinessAuthorizations/AuthorizingParty",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/BusinessAuthorizations/ResponsibleParty",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/BusinessAuthorizations/hasAuthorizedParty",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/BusinessAuthorizations/hasAuthorizingParty",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/BusinessAuthorizations/hasResponsibleParty",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/Organizations/isMembershipPartyIn",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/PartiesAndSituations/Party",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/PartiesAndSituations/PartyRole",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/PartiesAndSituations/hasActiveParty",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/PartiesAndSituations/hasParty",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/PartiesAndSituations/hasPartyRole",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/PartiesAndSituations/hasRelatedPartyRole",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/PartiesAndSituations/isAPartyTo",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/PartiesAndSituations/playsActivePartyIn",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/NorthAmericanEntities/CARegulatoryAgencies/ImportExportProgramNumber",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/RightsAndWarrants/CombinedInstrumentsPurchaseRight",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/RightsAndWarrants/CombinedInstrumentsSubscriptionRight",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/IND/EconomicIndicators/EconomicIndicators/CombinedStatisticalArea",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/CombinedLoanToValueRatio",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/DatesAndTimes/CombinedDateTime",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/Executives/ChiefFinancialOfficer",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/FuturesAndForwards/FinancialFuture",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FinancialInstruments/FinancialInstruments/FinancialInstrument",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FinancialInstruments/FinancialInstruments/FinancialInstrumentIdentifier",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FinancialInstruments/FinancialInstruments/PackagedFinancialProduct",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/FinancialServicesEntities/FinancialInstitution",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/FinancialServicesEntities/FinancialServiceProviderIdentifier",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/FinancialServicesEntities/FinancialServiceProviderIdentifierScheme",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/NorthAmericanEntities/USFinancialServicesEntities/FinancialHoldingCompany",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/FinancialExposure",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/FinancialIntermediationService",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/FinancialProduct",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/FinancialProductCatalog",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/FinancialService",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/FinancialServiceProvider",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Documents/FinancialRecord",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/GoalsAndObjectives/Objectives/FinancialObjective",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/FinancialAsset",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansSpecific/CardAccounts/IssuingFinancialInstitution",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/SecuritiesClassification/ClassificationOfFinancialInstrumentsCodeScheme",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/SecuritiesClassification/FinancialInstrumentClassificationCode",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/SecuritiesClassification/FinancialInstrumentClassificationScheme",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/SecuritiesClassification/FinancialInstrumentClassifier",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/SecuritiesIdentification/FinancialInstrumentIdentificationScheme",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/SecuritiesIdentificationIndividuals/FinancialInstrumentGlobalIdentifier",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/SecuritiesIdentificationIndividuals/FinancialInstrumentGlobalIdentifierRegistryEntry",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/SecuritiesIssuance/FinancialInstrumentShortName",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/SecuritiesIssuance/hasFinancialInstrumentShortName",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Debt/PoolBackedSecurities/StructuredFinanceWithoutPrincipalProtection",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://saref.etsi.org/saref4inma/hasModelNumber",
+      "edition": "urn:karabakom:graph:ontology:saref4inma"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/FinancialInstruments/InstrumentPricing/PricingModel",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://saref.etsi.org/core/hasModel",
+      "edition": "urn:karabakom:graph:ontology:saref-core"
+    },
+    {
+      "concept": "http://www.w3.org/ns/ssn/wasOriginatedBy",
+      "edition": "urn:karabakom:graph:ontology:ssn"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Relations/Relations/wasFormerlyKnownAs",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    }
+  ],
+  "reviewable": [
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/CorporateBodies/BoardAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/LegalEntities/FormalBusinessOrganizations/OrganizationCoveringAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/Partnerships/Partnerships/PartnershipAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/Trusts/Trusts/TrustAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/CurrencyContracts/ForeignExchangeMasterAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/DerivativesBasics/ForwardRateAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/DerivativesMasterAgreements/DerivativeCreditSupportAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/DerivativesMasterAgreements/DerivativeMasterAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/RateDerivatives/RateDerivatives/ForwardRateAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditEnhancementAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/SecurityAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountSpecificServiceAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/FinancialProductsAndServices/AgencyAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/Agreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/BilateralAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/MultilateralAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/CollateralAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Contracts/MasterAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/ServiceAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansSpecific/CardAccounts/CommercialCreditCardAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansSpecific/CardAccounts/ConsumerCreditCardAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansSpecific/CardAccounts/CreditCardAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansSpecific/CardAccounts/PaymentCardAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Debt/TradedShortTermDebt/RepurchaseAgreement",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://spec.industrialontologies.org/ontology/construct/Agreement",
+      "edition": "urn:karabakom:graph:ontology:iof"
+    },
+    {
+      "concept": "https://spec.industrialontologies.org/ontology/construct/CommercialServiceAgreement",
+      "edition": "urn:karabakom:graph:ontology:iof"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/Commitment",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/PartiesAndSituations/Party",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    },
+    {
+      "concept": "https://www.omg.org/spec/Commons/PartiesAndSituations/Party",
+      "edition": "urn:karabakom:graph:ontology:omg-commons"
+    },
+    {
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Arrangements/Documents/FinancialRecord",
+      "edition": "urn:karabakom:graph:ontology:fibo"
+    }
+  ],
+  "strongEligible": [
+    {
+      "concept": "https://spec.industrialontologies.org/ontology/construct/Agreement",
+      "edition": "urn:karabakom:graph:ontology:iof"
+    }
+  ],
+  "composition": "d03774ba910c15abbbd45a953ee1e09c1c588dc4aeb2b82cf88d65f5048c1d74",
+  "indexNanos": 359087700,
+  "concepts": 4477,
+  "annotated": 4314,
+  "annotations": 6349
+}

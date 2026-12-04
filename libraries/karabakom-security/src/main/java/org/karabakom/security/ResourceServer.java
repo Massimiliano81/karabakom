@@ -398,6 +398,30 @@ public final class ResourceServer {
             throw new SecurityException("RESOURCE_DENIED");
     }
 
+    /** Recheck a retained import owner or submitter under the active installation policy. */
+    public void requireImporter(String issuer, String client, String provider, Set<String> resources) {
+        requireSubmitter(issuer,client,provider,resources);
+        if (!policy.providers().get(client).permissions().containsAll(Set.of("integration:read","integration:write")))
+            throw new SecurityException("RESOURCE_DENIED");
+    }
+
+    /** Recheck the asserting owner's concept lookup entitlement independently of the submitter. */
+    public void requireAssertionReader(String client) {
+        var consumer = policy.consumers().get(client);
+        if (consumer == null || !consumer.enabled() || !consumer.permissions().contains("concepts:read"))
+            throw new SecurityException("RESOURCE_DENIED");
+    }
+
+    /** Verify exact current review jurisdiction and independence of both signed actor identities. */
+    public void requireImportOperator(String issuer, String client, String subject, Operation operation,
+            Set<String> resources, String owner, Set<String> ownerClients, Set<String> ownerSubjects) {
+        var operator = policy.operators().get(client);
+        var provider = policy.providers().get(client);
+        if (!issuer.equals(policy.issuer()) || operator == null || !operator.permissions().contains(operation.permission)
+                || !operator.resources().containsAll(resources) || ownerClients.contains(client) || ownerSubjects.contains(subject)
+                || provider != null && owner.equals(provider.provider())) throw new SecurityException("RESOURCE_DENIED");
+    }
+
     private String permission(Principal principal, Operation operation) {
         if (!authenticatedContext(principal)) {
             return "INVALID_CONTEXT";

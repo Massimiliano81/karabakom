@@ -62,6 +62,11 @@ public final class RegistrationService implements AutoCloseable {
         } catch (RuntimeException | Error failure) { store.close(); throw failure; }
     }
 
+    /** Assemble a private workspace on the installation-owned verifier and store. */
+    public <T> T attachImportWorkspace(java.util.function.BiFunction<ResourceServer,ImportStorage,T> factory) {
+        return factory.apply(security,(ImportStorage)store);
+    }
+
     ResourceServer verifier() { return security; }
 
     private RegistrationService(ResourceServer security, EnterpriseKnowledgeStore store, Map<String,String> owners,
@@ -139,6 +144,10 @@ public final class RegistrationService implements AutoCloseable {
         }
         /** Handle a targeted resource withdrawal with its explicit rationale. */
         Object withdraw(ResourceServer.Principal principal, UUID registration, String offering, String reason, UUID correlation);
+        /** Confirm the complete imported binding membership to withdraw from one pinned snapshot. */
+        default Object withdrawImported(ResourceServer.Principal principal, UUID registration, UUID base,
+                Set<String> confirmed, String reason, UUID correlation) { throw new NoSuchElementException(); }
+
         /** Dispatch registration inspection and plan-bound actions. */
         Object execute(ResourceServer.Principal principal, Operation operation, UUID registration, String plan, UUID correlation);
     }
@@ -168,6 +177,10 @@ public final class RegistrationService implements AutoCloseable {
         String provider = provider(principal, Operation.READ_RECEIPT, correlation);
         return inbox.pending(id).filter(p -> p.packet().provider().equals(provider) &&
                 p.packet().issuer().equals(principal.issuer())).map(p -> {
+            if (p.packet().intent() != null) {
+                provider(principal,Operation.IMPORT_READ,correlation);
+                inbox.requireImportAccess(inbox.importIntent(principal.issuer(),provider,p.packet().intent()));
+            }
             var original = receipt(p);
             String state = ((RegistryJournal)store).inspect(id).state(registryPolicy);
             return new Receipt(id,state,provider,original.composition(),original.digest(),original.received(),original.location());
@@ -177,6 +190,22 @@ public final class RegistrationService implements AutoCloseable {
     /** Admit a complete immutable description against one inspected base snapshot. */
     public Submission submit(ResourceServer.Principal principal, String version, String composition, String key,
             byte[] input, UUID correlation) {
+        return submit(principal,version,composition,key,input,correlation,null);
+    }
+
+    /** Admit the stored bytes of an owner-scoped prepared import under current permissions. */
+    public Submission submitImport(ResourceServer.Principal principal, String digest, UUID correlation) {
+        String provider = provider(principal, Operation.CREATE, correlation);
+        provider(principal, Operation.IMPORT_READ, correlation);
+        provider(principal, Operation.IMPORT_WRITE, correlation);
+        var intent = inbox.importIntent(principal.issuer(), provider, digest);
+        inbox.requireImportAccess(intent);
+        return submit(principal, "1", intent.composition(), "import-" + digest,
+                Base64.getDecoder().decode(intent.payloadBase64()), correlation, intent);
+    }
+
+    private Submission submit(ResourceServer.Principal principal, String version, String composition, String key,
+            byte[] input, UUID correlation, RegistrationInbox.ImportIntent intent) {
         String provider = provider(principal, Operation.CREATE, correlation);
         if (!"1".equals(version)) throw new IllegalArgumentException("UNSUPPORTED_VERSION");
         if (key == null || !key.matches("[A-Za-z0-9_-]{1,96}")) throw new IllegalArgumentException("MALFORMED_REQUEST");
@@ -185,36 +214,59 @@ public final class RegistrationService implements AutoCloseable {
         if (input.length > SubmissionPolicy.MAX_BYTES) throw new IllegalArgumentException("BODY_TOO_LARGE");
         byte[] bytes = input.clone();
         String digest = sha256(bytes);
-        String fingerprint = sha256(String.join("\n", "submit", version, composition, SubmissionPolicy.MEDIA, digest)
-                .getBytes(StandardCharsets.US_ASCII));
+        String fingerprint = intent == null ? sha256(String.join("\n","submit",version,composition,SubmissionPolicy.MEDIA,digest)
+                .getBytes(StandardCharsets.US_ASCII)) : intent.fingerprint();
         var previous = inbox.retry(principal.issuer(), provider, key);
         if (previous.isPresent()) {
             if (!previous.get().packet().fingerprint().equals(fingerprint)) throw new IllegalArgumentException("IDEMPOTENCY_CONFLICT");
             return new Submission(false, receipt(previous.get()));
         }
+        if (intent != null && !base.id().equals(intent.base())) throw new ConcurrentModificationException("STALE_SNAPSHOT");
         var assertions = ModelFactory.createDefaultModel();
         try {
             Set<String> affected;
             try { affected = policy.parse(bytes, assertions); }
             catch (RiotException invalid) { throw new IllegalArgumentException("MALFORMED_RDF"); }
-            for (String id : affected) {
-                var assigned = owners.get(id);
-                if (assigned == null) throw new SecurityException("UNKNOWN_OWNERSHIP");
-                if (!assigned.equals(provider)) throw new SecurityException("RESOURCE_DENIED");
-            }
             SubmissionPolicy.requireMappingProposal(assertions);
-            var committed = inbox.existing(base.id(), affected, assertions);
-            for (String id : affected) {
-                boolean existing = committed.contains(id);
-                security.authorize(principal, existing ? Operation.REVISE : Operation.CREATE, id,
-                        existing ? new ResourceServer.Owned(owners.get(id)) : ResourceServer.Absent.CONFIRMED, correlation)
-                        .orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
-            }
+            authorizeDefinitions(principal,provider,base.id(),affected,assertions,correlation);
             var packet = new RegistrationInbox.Packet(principal.issuer(), principal.client(), principal.subject(), provider,
-                    version, composition, key, fingerprint, digest, Base64.getEncoder().encodeToString(bytes), correlation, base.id());
-            var result = inbox.admit(packet, assertions, () -> provider(principal, Operation.CREATE, correlation));
+                    version, composition, key, fingerprint, digest, Base64.getEncoder().encodeToString(bytes), correlation, base.id(),
+                    intent == null ? null : intent.digest());
+            var result = inbox.admit(packet, assertions, () -> {
+                provider(principal, Operation.CREATE, correlation);
+                if (intent != null) {
+                    provider(principal, Operation.IMPORT_WRITE, correlation);
+                    provider(principal, Operation.IMPORT_READ, correlation);
+                }
+            });
             return new Submission(result.created(), receipt(result.pending()));
         } finally { assertions.close(); }
+    }
+
+    /** Check preassigned resources and exact prior definitions before private import preparation. */
+    public void authorizeImportDefinitions(ResourceServer.Principal principal, UUID base, byte[] description, UUID correlation) {
+        String provider = provider(principal,Operation.CREATE,correlation);
+        var assertions = ModelFactory.createDefaultModel();
+        try {
+            var affected = policy.parse(description,assertions);
+            authorizeDefinitions(principal,provider,base,affected,assertions,correlation);
+        } finally { assertions.close(); }
+    }
+
+    private void authorizeDefinitions(ResourceServer.Principal principal, String provider, UUID base, Set<String> affected,
+            org.apache.jena.rdf.model.Model assertions, UUID correlation) {
+        for (String id : affected) {
+            var assigned = owners.get(id);
+            if (assigned == null) throw new SecurityException("UNKNOWN_OWNERSHIP");
+            if (!assigned.equals(provider)) throw new SecurityException("RESOURCE_DENIED");
+        }
+        var committed = inbox.existing(base, affected, assertions);
+        for (String id : affected) {
+            boolean existing = committed.contains(id);
+            security.authorize(principal, existing ? Operation.REVISE : Operation.CREATE, id,
+                    existing ? new ResourceServer.Owned(owners.get(id)) : ResourceServer.Absent.CONFIRMED, correlation)
+                    .orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
+        }
     }
 
     private static String sha256(byte[] input) {

@@ -27,51 +27,51 @@
   - [Step 22.8 final acceptance](docs/analysis/semantic-discovery-final-acceptance.md) failed raw index preservation.
   - [Step 22.8.1 closure](docs/analysis/semantic-discovery-final-acceptance-closure.md) failed raw index preservation in the isolated checkout.
   - [x] [Step 22.8.2 definitive acceptance closure](docs/analysis/semantic-discovery-final-acceptance-closure-2.md)
-- [ ] OpenAPI ingestion
+- [x] OpenAPI ingestion into the private Import Workspace (qualified profiles)
 - [x] Semantic matching and explainable discovery
 - [x] Semantic discovery REST API
 - [x] Multi-provider banking proof of concept (deterministic HTTPS consumer)
-- [ ] External MCP catalog and A2A descriptor integration
+- [ ] External MCP catalog and A2A descriptor integration (required for first release)
 
 The first milestone qualified agent-facing discovery. The deterministic HTTPS proof discovers and invokes a fourth banking provider with the same structured request and consumer code. Actual LLM-agent interoperability remains unqualified. [Acceptance report](docs/analysis/semantic-discovery-final-acceptance-closure-2.md)
 
 Step 23 is accepted for the [three-tool discovery profile](docs/analysis/mcp-discovery-server-final-acceptance-closure.md).
 
-Approved phases
+### First public release
 
-- [x] Step 23 — MCP Discovery Server
-- [ ] Step 24 — Ecosystem Integration
-- [ ] Step 25 — Karabakom Studio
+[KISS.3.1 scope correction](docs/adr/0028-first-release-scope.md) requires one governed publication workflow shared by OpenAPI, MCP and A2A alongside native Java provider registration. OpenAPI drafts currently remain private. Advanced semantic ranking follows release.
 
-  Studio includes the Semantic Mapping Assistant, natural-language ambiguity resolution, mapping review and approval, AI provider configuration, authorized reuse of previously approved mappings, internationalization and progressive disclosure of ontology details.
-
-- [ ] Step 26 — Production Readiness
-- [ ] Step 27 — Karabakom Demo (independent repository)
-- [ ] Step 28 — First Public Release
+- [x] Step 23 - MCP Discovery Server, accepted three-tool profile
+- [ ] Step 24 - Complete 24.6 through 24.8 and 24.10 through 24.13. Step 24.9 follows release.
+- [ ] Step 25 - AI Integration & Semantic Mapping Enhancement, after Step 29
+- [ ] Step 26 - Karabakom Studio, free and internationalized (mandatory)
+- [ ] Step 27 - Production Readiness for the supported profile (mandatory)
+- [ ] Step 28 - Independent Demo against release artifacts in the independent repository (mandatory)
+- [ ] Step 29 - First Public Release following qualification, readiness and demo acceptance
 
 ### Step 24 delivery gates
 
-The maintainer approved the sequence and D01 through D26. Each row depends on acceptance of its predecessor. Additional dependencies and decisions appear in the final column. Standard qualification applies to 24.2 through 24.12 unless a different level receives explicit approval. The CLI is excluded throughout. [Decision record](docs/adr/0027-governed-ecosystem-integration.md)
+[ADR 0027](docs/adr/0027-governed-ecosystem-integration.md) records the original sequence. ADR 0028 revises the release prerequisites. Step 24.6 passed Full Qualification on the foundation of 24.1 through qualified 24.5.2.2. Deferred rows retain their historical identifiers. Standard qualification applies to the retained portions of 24.7 through 24.8 and 24.10 through 24.12, with escalation under engineering policy. The CLI remains excluded.
 
 | Step and level | Objective and deliverable | Acceptance evidence | Exclusions, blockers and maintainer decisions |
 |---|---|---|---|
 | 24.1 Architecture & Standards Assessment (Incremental documentation only) | Assess components, standards, threats, metamodel and operating model | Trace decisions to sources, review all gates, verify documentation and Git protection | Accepted in the [Step 24.1.1 closure](docs/analysis/ecosystem-integration-assessment-closure.md). |
 | 24.2 Integration Framework (Standard, PASS under maintainer exception) | Establish source identity, compiled adapter contract, normalized metadata, workspace interface and composition-root wiring | Synthetic adapter produces deterministic bounded drafts, unauthorized and conflicting updates fail, install/close preserves single owners and readiness | D13-D15 approved. The [closure](docs/analysis/integration-framework-acceptance-closure.md) records the scoped exception and open credential incident. |
 | 24.3 Secure Acquisition (Standard, PASS) | Owner-scoped metadata GET and bounded supplied documents, private receipts, exact environment and mounted-file references | Direct peer binding, enterprise TLS, denied redirects, workload isolation and streaming limits passed. [Acceptance report](docs/analysis/secure-acquisition-acceptance.md) | Parser selection and supported OpenAPI profiles require separate approval in 24.4. |
-| 24.4 OpenAPI Integration (Standard) | Deliver first compiled adapter and declared version/construct matrix | Test supported dialects, refs, server/security alternatives, serialization and partial schemas. Preserve precise diagnostics and verify dependency graph on Java 27 | No Swagger 2 conversion or callbacks. Approve parser, supported profiles and reference policy after comparative trials. |
-| 24.5.1 Declarative Semantic Mapping (Standard) | Bind manifests to installed editions and typed endpoints | Validate selectors and owner scope | OpenAPI draft contract |
-| 24.5.2 Automated Deterministic Semantic Matching (Standard) | Suggest installed terms from technical metadata | Qualify deterministic matching with AI disabled | Edition-pinned candidates |
-| 24.5.3 AI Provider Framework (Standard) | Configure optional private or external inference | Verify endpoint authorization, explicit disclosure and independent budgets | Secure outbound infrastructure |
-| 24.5.4 AI-assisted Semantic Mapping (Standard) | Generate structured proposals with evidence | Reject invented identifiers and apply deterministic validation | Approved provider profile |
-| 24.5.5 Ambiguity Resolution & Mapping Reuse (Standard) | Clarify ambiguous meaning and reuse approved mappings | Exercise review, explanation and context-specific reuse | Authorization and governance |
-| 24.6 Governed Import Publication (Standard) | Connect selected OpenAPI drafts to existing owner submission, validation, approval and publication | End-to-end OpenAPI in each sector. Rejected, cross-owner, replayed and stale-head requests cannot bypass governance. Discovery parity on accepted bindings | No bulk direct graph writes. Confirm owner handoff and explicit import-review policy. Acceptance gates both subsequent adapters. |
-| 24.7 MCP Ecosystem Integration (Standard) | Acquire scoped external tool catalogs through independent read-only client | Confirm negotiated profile, page termination, schemas, scoped credentials, partial visibility and unchanged three-tool inbound behavior | No tools/call, stdio or public registry. Approve any legacy or streaming profile separately. |
-| 24.8 A2A Ecosystem Integration (Standard) | Normalize public and explicitly authorized Agent Cards | Verify identity provenance, interface versions, skill modes and incomplete contracts; reject invalid required signatures and visibility-based deletion | No tasks or messages. Confirm signer trust and restricted-card profile before enabling them. |
-| 24.9 Source Synchronization (Standard) | Implement scoped baseline, deterministic diff, candidate generations and governed removal proposals | Identical replay, renames, incompatible drift, incomplete pagination, changed visibility, simultaneous refresh and restart preserve history | No automatic publication or withdrawal. Approve removal confirmation and drift eligibility policy. |
-| 24.10 External Provider Lifecycle (Standard) | Add typed external observation support under the existing runtime owner | Unknown, expired, negative and valid evidence produce distinct results. Native-only requests never match external evidence. Withdrawn or stale bindings excluded from operational results | No synthetic leases or monitoring. Approve trusted evidence authorities, TTL and observation eligibility. |
-| 24.11 Integration API & Studio Readiness (Standard) | Expose authorized application operations, paging, idempotency, diagnostics and governance links | Contract tests verify stale edits, cross-owner isolation, language-independent errors and complete owner workflow | No Studio or CLI. Confirm versioned management contract and permission names. |
-| 24.12 Agentic Interoperability (Standard) | Run pinned independent client and framework tests | Publish per-client wire revision, HTTPS/auth negatives, tool discovery, schema and structured-result parity with exact pass/failure dispositions | No runtime connectors or paid model dependency. Maintainer dispositions required for unsupported client profiles. |
-| 24.13 Final Ecosystem Qualification (Full Qualification) | Qualify packaged behavior on Native, Banking, Insurance, Manufacturing and Combined installations | Fresh reactor, profile matrix, transitions, recoveries, cold restore, mixed-load deadline, security, dependency/license/advisory inventory and REST/MCP parity, plus per-client evidence | No scope growth into Step 25. Resolve all material failures or record explicit dispositions before acceptance. |
+| 24.4 OpenAPI Integration (Standard, PASS for declared profiles) | Compiled private-workspace adapter for 3.0.4, 3.1.1 and 3.2.0 JSON/YAML documents and controlled bundles | Qualified bounded parsing, technical contracts, partial diagnostics, reference controls and private persistence. [Acceptance](docs/analysis/openapi-integration-acceptance.md) | D27?D34 approved. Publication and semantic mapping require subsequent increments. |
+| 24.5.1 Declarative Semantic Mapping (Standard, PASS for declared profiles) | Private revision-bound manifest, explicit annotations and authorized manual proposals | 804 passing tests, including 31 additions. [Acceptance](docs/analysis/declarative-semantic-mapping-acceptance.md) | D35-D44 approved. Step 24.5.2 authorized. |
+| 24.5.2 Automated Deterministic Semantic Matching (Standard + matching quality benchmark) | Suggest installed terms from technical metadata | Qualify English-only deterministic retrieval, ranking and abstention on frozen independent fixtures | [Acceptance attempt](docs/analysis/deterministic-semantic-matching-acceptance.md) failed the contradictory-evidence sentinel. See 24.5.2.2 for subsequent closure. |
+| 24.5.2.1 Deterministic Matching Hardening | Enforce independent corroboration and contradiction gates | STANDARD PASS; independent requalification FAIL on unresolved cross-domain Agreement | [Acceptance disposition](docs/analysis/deterministic-matching-hardening-acceptance.md) |
+| 24.5.2.2 Comparative Semantic Disambiguation | Compare material meanings before bounded presentation | STANDARD and independent quality PASS. Step 24.5.2 closed through English-3 remediation | [Acceptance and three dataset comparisons](docs/analysis/comparative-disambiguation-acceptance.md) |
+| 24.5.3 Ambiguity Resolution & Mapping Reuse (Standard + independent benchmark) | Clarify ambiguous meaning and reuse approved mappings | Exercise review, explanation and context-specific reuse | Historical FAIL, deferred beyond first release. Independent question grounding failed. R1-R4 positive reuse lacks governed technical bindings. [Acceptance](docs/analysis/ambiguity-resolution-reuse-acceptance.md) |
+| 24.6 Governed Import Publication (Full Qualification) | Establish the shared handoff through existing owner submission, validation, review and publication, initially for OpenAPI | End-to-end OpenAPI in each sector. Rejected, cross-owner, replayed and stale-head requests cannot bypass governance. Discovery parity on accepted bindings | **PASS.** Each imported binding requires fresh independent review. The [continuation acceptance record](docs/analysis/governed-import-publication-acceptance-continuation.md) covers publication, discovery and atomic withdrawal. |
+| 24.7 MCP Importer (Standard) | Acquire a scoped external tool catalog read-only and submit eligible tool bindings through 24.6 | Confirm negotiated profile, page termination, schemas, scoped credentials, partial visibility and unchanged three-tool inbound behavior | No tools/call, stdio or public registry. Approve any legacy or streaming profile separately. |
+| 24.8 A2A Importer (Standard) | Acquire authorized Agent Cards and advertised skills, then submit eligible skill bindings through 24.6 | Verify identity provenance, interface versions, skill modes and incomplete contracts; reject invalid required signatures and visibility-based deletion | No tasks or messages. Confirm signer trust and restricted-card profile before enabling them. |
+| 24.9 Source Synchronization (after release, Standard) | Defer manual source reacquisition and automatic synchronization, including change and removal proposals. Preserve existing revision handling. | Identical replay, renames, incompatible drift, incomplete pagination, changed visibility, simultaneous refresh and restart preserve history | No automatic publication or withdrawal. Approve removal confirmation and drift eligibility policy. |
+| 24.10 Minimum Runtime Availability Distinction (Standard) | Distinguish published catalog entries from verified native runtime availability | Metadata alone yields unknown availability. A native-only request requires an eligible authenticated lease. | Advanced external lifecycle management follows release. No fabricated leases. |
+| 24.11 Essential Integration Management API (Standard) | Support initial acquisition, inspection, explicit mapping, submission and status for all three importers through existing services | Exercise the Studio-facing API with scoped grants, validation diagnostics, stale revisions and replay handling | Existing governance owns approval and publication. |
+| 24.12 Scoped Agentic Interoperability (Standard) | Exercise the inbound tools from a pinned independent client | Verify HTTPS authorization, tool discovery, schema and structured-result parity with REST | Broad framework certification deferred. Preserve prior suite dispositions. |
+| 24.13 Final Ecosystem Qualification (Full Qualification) | Qualify the shared OpenAPI, MCP and A2A publication path, management API, availability distinction and scoped interoperability on Native, Banking, Insurance, Manufacturing and Combined installations | Fresh reactor, profile matrix, transitions, recoveries, cold restore, mixed-load deadline, security, dependency/license/advisory inventory and REST/MCP parity, plus per-client evidence | No scope growth into Step 25. Resolve all material failures or record explicit dispositions before acceptance. |
 
 ### Agentic Engineering Governance
 

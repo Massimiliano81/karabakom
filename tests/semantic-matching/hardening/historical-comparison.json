@@ -1,0 +1,952 @@
+{
+  "B01": {
+    "previous": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountHolder",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountHolder",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ]
+    },
+    "reason": "INSUFFICIENT_CORROBORATION",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountHolder",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountHolder",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ],
+      "strongEligible": [],
+      "candidates": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountHolder",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ]
+    }
+  },
+  "B02": {
+    "previous": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/FinancialServicesEntities/Bank",
+          "urn:karabakom:graph:ontology:fibo"
+        ],
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/Account",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/InternationalBankAccountIdentifier",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ]
+    },
+    "reason": "INDEPENDENT_CORROBORATION",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/InternationalBankAccountIdentifier",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/InternationalBankAccountIdentifier",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ],
+      "strongEligible": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/InternationalBankAccountIdentifier",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ],
+      "candidates": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/InternationalBankAccountIdentifier",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ]
+    }
+  },
+  "B03": {
+    "previous": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/Account",
+          "urn:karabakom:graph:ontology:fibo"
+        ],
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/Client",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/Account",
+          "urn:karabakom:graph:ontology:fibo"
+        ],
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/Client",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ]
+    },
+    "reason": "COMPETING_MEANINGS",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountStatement",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ],
+      "reviewable": [],
+      "strongEligible": [],
+      "candidates": []
+    }
+  },
+  "B04": {
+    "previous": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "corrected": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "reason": "INSUFFICIENT_INSTALLED_EVIDENCE",
+    "rejected": [],
+    "stages": {
+      "retrieved": [],
+      "reviewable": [],
+      "strongEligible": [],
+      "candidates": []
+    }
+  },
+  "B05": {
+    "previous": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/PostingDate",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/PostingDate",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ]
+    },
+    "reason": "INSUFFICIENT_CORROBORATION",
+    "rejected": [],
+    "stages": {
+      "retrieved": [],
+      "reviewable": [],
+      "strongEligible": [],
+      "candidates": []
+    }
+  },
+  "B06": {
+    "previous": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/OwnershipParties/Investor",
+          "urn:karabakom:graph:ontology:fibo"
+        ],
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/SEC/Funds/Funds/CollectiveInvestmentVehicle",
+          "urn:karabakom:graph:ontology:fibo"
+        ],
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/Pools/CollectiveInvestmentVehicle",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/SEC/Funds/Funds/CollectiveInvestmentVehicle",
+          "urn:karabakom:graph:ontology:fibo"
+        ],
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/Pools/CollectiveInvestmentVehicle",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ]
+    },
+    "reason": "COMPETING_MEANINGS",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/SEC/Funds/Funds/CollectiveInvestmentVehicle",
+          "urn:karabakom:graph:ontology:fibo"
+        ],
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/Pools/CollectiveInvestmentVehicle",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/SEC/Funds/Funds/CollectiveInvestmentVehicle",
+          "urn:karabakom:graph:ontology:fibo"
+        ],
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/Pools/CollectiveInvestmentVehicle",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ],
+      "strongEligible": [],
+      "candidates": [
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/SEC/Funds/Funds/CollectiveInvestmentVehicle",
+          "urn:karabakom:graph:ontology:fibo"
+        ],
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/Pools/CollectiveInvestmentVehicle",
+          "urn:karabakom:graph:ontology:fibo"
+        ]
+      ]
+    }
+  },
+  "I01": {
+    "previous": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://gov.tesseract.academy/def/insurance#CrossBorderOperation",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://gov.tesseract.academy/def/insurance#CrossBorderOperation",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    },
+    "reason": "INDEPENDENT_CORROBORATION",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://gov.tesseract.academy/def/insurance#CrossBorderOperation",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://gov.tesseract.academy/def/insurance#CrossBorderOperation",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ],
+      "strongEligible": [
+        [
+          "https://gov.tesseract.academy/def/insurance#CrossBorderOperation",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ],
+      "candidates": [
+        [
+          "https://gov.tesseract.academy/def/insurance#CrossBorderOperation",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    }
+  },
+  "I02": {
+    "previous": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://gov.tesseract.academy/def/insurance#SupervisoryAuthority",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://gov.tesseract.academy/def/insurance#SupervisoryAuthority",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    },
+    "reason": "INDEPENDENT_CORROBORATION",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://gov.tesseract.academy/def/insurance#SupervisoryAuthority",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://gov.tesseract.academy/def/insurance#SupervisoryAuthority",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ],
+      "strongEligible": [
+        [
+          "https://gov.tesseract.academy/def/insurance#SupervisoryAuthority",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ],
+      "candidates": [
+        [
+          "https://gov.tesseract.academy/def/insurance#SupervisoryAuthority",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    }
+  },
+  "I03": {
+    "previous": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://gov.tesseract.academy/def/insurance#checksumValid",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://gov.tesseract.academy/def/insurance#checksumValid",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    },
+    "reason": "INDEPENDENT_CORROBORATION",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://gov.tesseract.academy/def/insurance#checksumValid",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://gov.tesseract.academy/def/insurance#checksumValid",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ],
+      "strongEligible": [
+        [
+          "https://gov.tesseract.academy/def/insurance#checksumValid",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ],
+      "candidates": [
+        [
+          "https://gov.tesseract.academy/def/insurance#checksumValid",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    }
+  },
+  "I04": {
+    "previous": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://gov.tesseract.academy/def/insurance#checksumValid",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "reason": "CONTRADICTORY_EVIDENCE",
+    "rejected": [
+      [
+        "https://gov.tesseract.academy/def/insurance#checksumValid",
+        "urn:karabakom:graph:ontology:insurance"
+      ]
+    ],
+    "stages": {
+      "retrieved": [],
+      "reviewable": [],
+      "strongEligible": [],
+      "candidates": []
+    }
+  },
+  "I05": {
+    "previous": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "corrected": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "reason": "INSUFFICIENT_INSTALLED_EVIDENCE",
+    "rejected": [],
+    "stages": {
+      "retrieved": [],
+      "reviewable": [],
+      "strongEligible": [],
+      "candidates": []
+    }
+  },
+  "I06": {
+    "previous": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "corrected": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://gov.tesseract.academy/def/insurance#homeCountry",
+          "urn:karabakom:graph:ontology:insurance"
+        ],
+        [
+          "https://gov.tesseract.academy/def/insurance#hostCountry",
+          "urn:karabakom:graph:ontology:insurance"
+        ],
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/Markets/operatesInCountry",
+          "urn:karabakom:graph:ontology:fibo"
+        ],
+        [
+          "https://spec.edmcouncil.org/fibo/ontology/FBC/FunctionalEntities/NorthAmericanEntities/USFinancialServicesEntities/hasHomeCountry",
+          "urn:karabakom:graph:ontology:fibo"
+        ],
+        [
+          "https://www.omg.org/spec/Commons/Locations/hasCountry",
+          "urn:karabakom:graph:ontology:omg-commons"
+        ]
+      ]
+    },
+    "reason": "COMPETING_MEANINGS",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://gov.tesseract.academy/def/insurance#homeCountry",
+          "urn:karabakom:graph:ontology:insurance"
+        ],
+        [
+          "https://gov.tesseract.academy/def/insurance#hostCountry",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://gov.tesseract.academy/def/insurance#homeCountry",
+          "urn:karabakom:graph:ontology:insurance"
+        ],
+        [
+          "https://gov.tesseract.academy/def/insurance#hostCountry",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ],
+      "strongEligible": [],
+      "candidates": [
+        [
+          "https://gov.tesseract.academy/def/insurance#homeCountry",
+          "urn:karabakom:graph:ontology:insurance"
+        ],
+        [
+          "https://gov.tesseract.academy/def/insurance#hostCountry",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    }
+  },
+  "M01": {
+    "previous": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Facility",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Factory",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ]
+    },
+    "reason": "INDEPENDENT_CORROBORATION",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Factory",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Factory",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ],
+      "strongEligible": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Factory",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ],
+      "candidates": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Factory",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ]
+    }
+  },
+  "M02": {
+    "previous": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/DistributionCenter",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/DistributionCenter",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ]
+    },
+    "reason": "INSUFFICIENT_CORROBORATION",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/DistributionCenter",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/DistributionCenter",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ],
+      "strongEligible": [],
+      "candidates": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/DistributionCenter",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ]
+    }
+  },
+  "M03": {
+    "previous": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/ArrivalProcess",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/ArrivalProcess",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ]
+    },
+    "reason": "INSUFFICIENT_CORROBORATION",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/ArrivalProcess",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/ArrivalProcess",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ],
+      "strongEligible": [],
+      "candidates": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/ArrivalProcess",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ]
+    }
+  },
+  "M04": {
+    "previous": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "corrected": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "reason": "INSUFFICIENT_INSTALLED_EVIDENCE",
+    "rejected": [],
+    "stages": {
+      "retrieved": [],
+      "reviewable": [],
+      "strongEligible": [],
+      "candidates": []
+    }
+  },
+  "M05": {
+    "previous": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "corrected": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "reason": "INSUFFICIENT_INSTALLED_EVIDENCE",
+    "rejected": [],
+    "stages": {
+      "retrieved": [],
+      "reviewable": [],
+      "strongEligible": [],
+      "candidates": []
+    }
+  },
+  "M06": {
+    "previous": {
+      "outcome": "UNSUPPORTED",
+      "proposals": []
+    },
+    "corrected": {
+      "outcome": "UNSUPPORTED",
+      "proposals": []
+    },
+    "reason": "UNSUPPORTED_TARGET",
+    "rejected": [],
+    "stages": {
+      "retrieved": [],
+      "reviewable": [],
+      "strongEligible": [],
+      "candidates": []
+    }
+  },
+  "N01": {
+    "previous": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://karabakom.org/karabakom/ontology/capability/CapabilityOffering",
+          "urn:karabakom:graph:ontology:karabakom-capability"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://karabakom.org/karabakom/ontology/capability/CapabilityOffering",
+          "urn:karabakom:graph:ontology:karabakom-capability"
+        ]
+      ]
+    },
+    "reason": "INDEPENDENT_CORROBORATION",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://karabakom.org/karabakom/ontology/capability/CapabilityOffering",
+          "urn:karabakom:graph:ontology:karabakom-capability"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://karabakom.org/karabakom/ontology/capability/CapabilityOffering",
+          "urn:karabakom:graph:ontology:karabakom-capability"
+        ]
+      ],
+      "strongEligible": [
+        [
+          "https://karabakom.org/karabakom/ontology/capability/CapabilityOffering",
+          "urn:karabakom:graph:ontology:karabakom-capability"
+        ]
+      ],
+      "candidates": [
+        [
+          "https://karabakom.org/karabakom/ontology/capability/CapabilityOffering",
+          "urn:karabakom:graph:ontology:karabakom-capability"
+        ]
+      ]
+    }
+  },
+  "N02": {
+    "previous": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "corrected": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "reason": "INSUFFICIENT_INSTALLED_EVIDENCE",
+    "rejected": [],
+    "stages": {
+      "retrieved": [],
+      "reviewable": [],
+      "strongEligible": [],
+      "candidates": []
+    }
+  },
+  "N03": {
+    "previous": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "corrected": {
+      "outcome": "UNMATCHED",
+      "proposals": []
+    },
+    "reason": "INSUFFICIENT_INSTALLED_EVIDENCE",
+    "rejected": [],
+    "stages": {
+      "retrieved": [],
+      "reviewable": [],
+      "strongEligible": [],
+      "candidates": []
+    }
+  },
+  "C01": {
+    "previous": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://gov.tesseract.academy/def/insurance#Identifier",
+          "urn:karabakom:graph:ontology:insurance"
+        ],
+        [
+          "https://saref.etsi.org/saref4inma/ID",
+          "urn:karabakom:graph:ontology:saref4inma"
+        ],
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Identifier",
+          "urn:karabakom:graph:ontology:iof"
+        ],
+        [
+          "https://www.omg.org/spec/Commons/Identifiers/Identifier",
+          "urn:karabakom:graph:ontology:omg-commons"
+        ],
+        [
+          "https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/Identifier",
+          "urn:karabakom:graph:ontology:omg-lcc"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://gov.tesseract.academy/def/insurance#Identifier",
+          "urn:karabakom:graph:ontology:insurance"
+        ],
+        [
+          "https://saref.etsi.org/saref4inma/ID",
+          "urn:karabakom:graph:ontology:saref4inma"
+        ],
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Identifier",
+          "urn:karabakom:graph:ontology:iof"
+        ],
+        [
+          "https://www.omg.org/spec/Commons/Identifiers/Identifier",
+          "urn:karabakom:graph:ontology:omg-commons"
+        ],
+        [
+          "https://www.omg.org/spec/LCC/Languages/LanguageRepresentation/Identifier",
+          "urn:karabakom:graph:ontology:omg-lcc"
+        ]
+      ]
+    },
+    "reason": "COMPETING_MEANINGS",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://gov.tesseract.academy/def/insurance#Identifier",
+          "urn:karabakom:graph:ontology:insurance"
+        ],
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Identifier",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://gov.tesseract.academy/def/insurance#Identifier",
+          "urn:karabakom:graph:ontology:insurance"
+        ],
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Identifier",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ],
+      "strongEligible": [],
+      "candidates": [
+        [
+          "https://gov.tesseract.academy/def/insurance#Identifier",
+          "urn:karabakom:graph:ontology:insurance"
+        ],
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Identifier",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ]
+    }
+  },
+  "C02": {
+    "previous": {
+      "outcome": "STRONG_EVIDENCE",
+      "proposals": [
+        [
+          "https://gov.tesseract.academy/def/insurance#hostCountry",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://gov.tesseract.academy/def/insurance#hostCountry",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    },
+    "reason": "INSUFFICIENT_CORROBORATION",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://gov.tesseract.academy/def/insurance#hostCountry",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://gov.tesseract.academy/def/insurance#hostCountry",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ],
+      "strongEligible": [],
+      "candidates": [
+        [
+          "https://gov.tesseract.academy/def/insurance#hostCountry",
+          "urn:karabakom:graph:ontology:insurance"
+        ]
+      ]
+    }
+  },
+  "C03": {
+    "previous": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Shipment",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ]
+    },
+    "corrected": {
+      "outcome": "AMBIGUOUS",
+      "proposals": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Airway",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ]
+    },
+    "reason": "INSUFFICIENT_CORROBORATION",
+    "rejected": [],
+    "stages": {
+      "retrieved": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Airway",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ],
+      "reviewable": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Airway",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ],
+      "strongEligible": [],
+      "candidates": [
+        [
+          "https://spec.industrialontologies.org/ontology/construct/Airway",
+          "urn:karabakom:graph:ontology:iof"
+        ]
+      ]
+    }
+  }
+}

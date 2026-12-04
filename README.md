@@ -2,7 +2,7 @@
 
 Karabakom is an independent, domain-agnostic, Apache-2.0 semantic platform for describing the capabilities of applications, services and AI agents. Its Java engine loads locally packaged ontologies, queries selected graphs and validates versioned resource descriptions. The universal metamodel has seven modules. The default engine opens the native metamodel. Administrators can select banking, manufacturing and limited insurance compositions from separate ontology distributions.
 
-The [metamodel guide](docs/semantic-metamodel.md) explains how to describe and inspect a provider commitment. The [final acceptance record](docs/analysis/semantic-metamodel-final-acceptance.md) records the verified baseline for future Registry and Discovery development.
+The [metamodel guide](docs/semantic-metamodel.md) explains how to describe and inspect a provider commitment. The [final acceptance record](docs/analysis/semantic-metamodel-final-acceptance.md) records the verified metamodel used by the [Semantic Registry](docs/semantic-registry.md) and [Semantic Discovery](docs/semantic-discovery.md).
 
 ## Table of contents
 
@@ -89,7 +89,7 @@ flowchart LR
     B -->|Exact composition identity| PDB
 ```
 
-The future Discovery service will use resource descriptions to evaluate a request. Callers remain responsible for provider invocation and access control.
+Discovery evaluates authorized requests against published resource descriptions. OpenAPI ingestion produces private drafts. An owner may submit a supported operation for independent registry review and publication. The first release requires a shared governed publication path for OpenAPI operations, read-only MCP tool catalogs and A2A Agent Cards and skills, plus a free, internationalized Studio. The [governed publication contract](docs/design/governed-import-publication.md) describes the callable subset and its qualification. [First-release scope](docs/adr/0028-first-release-scope.md) Callers remain responsible for provider invocation and access control.
 
 ### Semantic foundations
 
@@ -131,7 +131,7 @@ The HTTPS discovery operation evaluates published capabilities and exact contrac
 
 ## Use cases
 
-The following examples illustrate the intended capabilities of Karabakom once the semantic discovery layer is available. They are not a claim that the current implementation can already execute these scenarios.
+These illustrative scenarios assume that providers have published the required semantic descriptions and that consumers hold the necessary grants. The [Discovery acceptance record](docs/analysis/semantic-discovery-final-acceptance-closure-2.md) describes the qualified scenarios.
 
 ### Discover financial data
 

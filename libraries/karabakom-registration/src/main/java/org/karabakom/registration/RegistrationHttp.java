@@ -219,6 +219,18 @@ public final class RegistrationHttp {
         return true;
     }
 
+    private Object withdraw(HttpExchange exchange, ResourceServer.Principal principal, UUID id, UUID correlation) {
+        String members = header(exchange,"Withdrawal-Members");
+        String base = header(exchange,"Withdrawal-Base");
+        String reason = header(exchange,"Withdrawal-Reason");
+        String offering = header(exchange,"Withdrawal-Offering");
+        if (members == null && base == null) return management.withdraw(principal,id,offering,reason,correlation);
+        if (members == null || base == null || offering != null || members.length() > 8192)
+            throw new IllegalArgumentException("MALFORMED_REQUEST");
+        var confirmed = Set.of(members.split(",",-1));
+        return management.withdrawImported(principal,id,UUID.fromString(base),confirmed,reason,correlation);
+    }
+
     private static String header(HttpExchange exchange, String name) {
         var values = exchange.getRequestHeaders().get(name);
         if (values == null) return null;
@@ -329,7 +341,7 @@ public final class RegistrationHttp {
                     try {
                         var id = UUID.fromString(parts[5]);
                         var result = operation == Operation.WITHDRAW
-                                ? management.withdraw(principal, id, header(exchange,"Withdrawal-Offering"), header(exchange,"Withdrawal-Reason"), correlation)
+                                ? withdraw(exchange,principal,id,correlation)
                                 : management.execute(principal, operation, id, header(exchange,"Publication-Plan"), correlation);
                         reply(exchange, 200, result, correlation, operation.name(), id);
                     } finally { admission.release(); }
@@ -359,10 +371,10 @@ public final class RegistrationHttp {
                 String code = Objects.toString(failure.getMessage(), "");
                 int status = switch (code) {
                     case "Authentication denied" -> 401;
-                    case "RESOURCE_DENIED","UNKNOWN_OWNERSHIP","INSUFFICIENT_PERMISSION" -> 403;
+                    case "IMPORT_REQUIRED","RESOURCE_DENIED","UNKNOWN_OWNERSHIP","INSUFFICIENT_PERMISSION" -> 403;
                     case "UNSUPPORTED_MEDIA_TYPE" -> 415;
                     case "DISCOVERY_LIMIT","BODY_TOO_LARGE","EXCESSIVE_COMPLEXITY" -> 413;
-                    case "TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT" -> 409;
+                    case "STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT" -> 409;
                     case "RATE_LIMITED" -> 429;
                     case "RUNTIME_CAPACITY" -> 507;
                     case "STALE_GENERATION","INSTANCE_CONFLICT","EXPIRED_LEASE" -> 409;

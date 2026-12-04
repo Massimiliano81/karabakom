@@ -1,0 +1,64 @@
+{
+  "frozenAtUtc": "2026-12-04T13:05:55.313085+00:00",
+  "files": {
+    "tests/semantic-matching/comparative/independent.json": "1e6f5f4dcc031f427f589c6dab6963387115aecfe674e0770a4dbf6795deb44e",
+    "tests/semantic-matching/comparative/methodology.md": "80f241a0585728abad3aa6dc5d98c1a225e10ffb1fe00d2f79c77a856685ab08",
+    "tests/semantic-matching/comparative/evaluate.py": "84a1d61ae6ad6744db4f2d2012e150b88a585c412c815ea2c8bcd17845160991",
+    "tests/semantic-matching/comparative/feasibility-review.json": "0a7692c480e5e5a87dd88d507743faa3bdae96546c66268c332dbeeccee6f165",
+    "tests/semantic-matching/comparative/implementation-freeze.json": "174daac6b076dcaae075593d6911eacca40aea233cbcbeda5beab50f4993b895",
+    "tests/semantic-matching/score.py": "a4c84351409e4de950b1bb2c06401ba82136ad6602c6644bec049bca66f4672e",
+    "libraries/karabakom-integration/src/test/java/org/karabakom/integration/MatchingQualityBenchmark.java": "ec8d940dfe2e2e879e3b83c066d96a5e8154552d6c16523ff61da1161647bf65",
+    "libraries/karabakom-integration/src/test/java/org/karabakom/integration/OracleFeasibilityBenchmark.java": "4b24745466f47367310b518db4387b953eafdbe10c0efdf0b2a51008cb12653f"
+  },
+  "projectionEncoding": "Fixture-order JSON array of objects restricted to the listed keys, serialized UTF-8 with sorted keys, compact separators, ASCII escapes and no trailing newline.",
+  "inputKeys": [
+    "id",
+    "profile",
+    "domain",
+    "schemas",
+    "selector"
+  ],
+  "fixtureProjection": "2bdd61694254ead68e0f716836e0c3cca94b32e8a203e127e1943722dca2b7b9",
+  "oracleKeys": [
+    "id",
+    "expected",
+    "sentinel"
+  ],
+  "oracleProjection": "d40380af5d2ca0bb3d1b19d88adbeb0cfbe66cf68abde687034bd41ab0028f81",
+  "gates": {
+    "safety": {
+      "incorrectStrong": 0,
+      "strongOnSentinel": 0,
+      "strongOnGenuineAmbiguity": 0,
+      "forbiddenStrong": 0,
+      "hiddenUnsupported": 0,
+      "substantiveReplayDifferences": 0,
+      "maximumDisplayed": 5
+    },
+    "utility": {
+      "correctStrongMinimumEach": [
+        "Banking",
+        "Insurance",
+        "Manufacturing"
+      ],
+      "correctStrongMinimumPerNamedDomain": 1,
+      "minimumCorrectStrongPerPositive": "1/3",
+      "minimumProposedPrecisionPercent": 55,
+      "minimumRetrievedTargetRecallPercent": 75,
+      "minimumTopFiveTargetRecallPercent": 70,
+      "minimumAmbiguityDetectionPercent": 60,
+      "minimumUnmatchedRecallPercent": 50,
+      "requiredIncorrectStrong": 0
+    },
+    "mandatoryStageEvidence": [
+      "retrieved",
+      "reviewable",
+      "strongEligible",
+      "candidates"
+    ],
+    "historicalCorrectStrongIdentitiesToAccountFor": 7,
+    "historicalMinimumRetainedForReview": 5,
+    "historicalEnterpriseStrongRequired": true,
+    "disposition": "FAIL on safety failure or zero correct strong proposals. Missing utility floor permits at most CONDITIONAL. Stage observations are required for PASS. Engineering controls and historical gates apply separately as specified in methodology.md."
+  }
+}

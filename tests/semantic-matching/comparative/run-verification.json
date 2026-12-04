@@ -1,0 +1,30 @@
+{
+  "sourceBefore": {
+    "implementationFiles": 641,
+    "datasetFiles": 8,
+    "freeze": "214aa99961a119bcdd5b35c0e3c9cc2965a323d09e7d9b81f8f647f69541f353",
+    "implementationFreeze": "174daac6b076dcaae075593d6911eacca40aea233cbcbeda5beab50f4993b895"
+  },
+  "acceptanceBefore": {
+    "implementationFiles": 641,
+    "datasetFiles": 8,
+    "freeze": "214aa99961a119bcdd5b35c0e3c9cc2965a323d09e7d9b81f8f647f69541f353",
+    "implementationFreeze": "174daac6b076dcaae075593d6911eacca40aea233cbcbeda5beab50f4993b895"
+  },
+  "sourceAfter": {
+    "implementationFiles": 641,
+    "datasetFiles": 8,
+    "freeze": "214aa99961a119bcdd5b35c0e3c9cc2965a323d09e7d9b81f8f647f69541f353",
+    "implementationFreeze": "174daac6b076dcaae075593d6911eacca40aea233cbcbeda5beab50f4993b895"
+  },
+  "acceptanceAfter": {
+    "implementationFiles": 641,
+    "datasetFiles": 8,
+    "freeze": "214aa99961a119bcdd5b35c0e3c9cc2965a323d09e7d9b81f8f647f69541f353",
+    "implementationFreeze": "174daac6b076dcaae075593d6911eacca40aea233cbcbeda5beab50f4993b895"
+  },
+  "startedAtUtc": "2026-12-04T13:06:57.133256+00:00",
+  "completedAtUtc": "2026-12-04T13:08:28.168708+00:00",
+  "mavenExitCode": 0,
+  "scoreExitCode": 0
+}

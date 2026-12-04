@@ -1,0 +1,55 @@
+{
+  "tests": 851,
+  "unique": 851,
+  "retained": 841,
+  "removed": [],
+  "new": [
+    [
+      "org.karabakom.integration.ComparativeDiscriminationTest",
+      "boundedPresentationCannotSuppressACompetitionDecision"
+    ],
+    [
+      "org.karabakom.integration.ComparativeDiscriminationTest",
+      "descriptiveMentionOfRelatedObjectIsNotASecondTargetAnchor"
+    ],
+    [
+      "org.karabakom.integration.ComparativeDiscriminationTest",
+      "directEquivalenceRetainsBothIdentitiesForSelection"
+    ],
+    [
+      "org.karabakom.integration.ComparativeDiscriminationTest",
+      "exceededComparisonBudgetIsExplicitAndOrderIndependent"
+    ],
+    [
+      "org.karabakom.integration.ComparativeDiscriminationTest",
+      "explicitSourceIdentityCanResolveSharedSynonyms"
+    ],
+    [
+      "org.karabakom.integration.ComparativeDiscriminationTest",
+      "historicalCombinedAgreementNeedsDiscriminativeContext"
+    ],
+    [
+      "org.karabakom.integration.ComparativeDiscriminationTest",
+      "moreDefinitionsAndSynonymsNeverResolveASharedObservation"
+    ],
+    [
+      "org.karabakom.integration.ComparativeDiscriminationTest",
+      "narrowerRelationDoesNotEstablishEquivalence"
+    ],
+    [
+      "org.karabakom.integration.ComparativeDiscriminationTest",
+      "observedQualifiedNameAndFormalChildPropertyDistinguishSpecificSubtype"
+    ],
+    [
+      "org.karabakom.integration.ComparativeDiscriminationTest",
+      "saturatedPostingsPreserveExactAliasesAndSignalIncompletePhraseRecovery"
+    ]
+  ],
+  "defects": [],
+  "projects": 26,
+  "mixedLoad": {
+    "discoveryMaxNanos": 7754800,
+    "busy": 6,
+    "triples": 293
+  }
+}

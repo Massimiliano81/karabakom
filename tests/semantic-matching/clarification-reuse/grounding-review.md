@@ -1,0 +1,31 @@
+# Dataset D first-run review
+
+**FAIL.** Three Banking prompts misdescribe the available ontology evidence. All three contradicted the independently retrieved, edition-bound definitions saved before matching. The scorer's request-presence check gave these prompts credit for being usable structured requests. Manual review was a separate frozen gate. A valid answer and a correct resulting private candidate do not establish that the question's explanation was grounded.
+
+| Target | Observed question and evidence | Grounding |
+|---|---|---|
+| D01 account party | Both proposal definitions are empty and the question says the available definitions do not establish a meaningful distinction. The installed FIBO definitions distinguish a party owning an account from the party providing and servicing it. The source omits the role. | FAIL |
+| D02 archived key | The same prompt accompanies empty proposal definitions. The installed account identifier denotes an account; the installed bank identifier identifies the financial institution and optionally its branch. | FAIL |
+| D03 archive | Five displayed labels have empty proposal definitions. Installed definitions distinguish a periodic statement, identifiers, accounting classifications and an account. The sixth oracle meaning, ledger, was unavailable as a structured choice. No additional unresolved rival was reported. | FAIL |
+| D04 portfolio date | The installed labels name registration start and end. The exact lookup provides no English definitions. Both labels survived, and the steward's explicit end-date selection produced a validated private candidate. | PASS |
+| D05 missing meaning | The single FIBO Strategy proposal matched the isolated word strategy. The installed definition concerns a high-level approach guiding decisions and plans. The question asks whether this meaning fits. The question made no claim that this concept denoted glyph ordering and accepted rejection. The answer rejection is correct. The off-oracle suggestion offers no useful semantic resolution and receives zero association credit. | PASS |
+| D06 shipment | The two displayed definitions describe dispatch and receiving sites. The question invites selection between these documented meanings. The selected destination passed validation. | PASS |
+| D07 unsupported selector | The question directs the steward to correct the selector or source. It accepts technical correction without creating an association. | PASS |
+| D08 scheme projection | All three oracle properties were retained as rejected diagnostics carrying CONTRADICTORY_TYPE. A string referencing a scheme did not supply the object structure required by the matcher. The prompt directed attention to the conflict. No offered pair or selection resulted. | PASS |
+| D09 Agreement | FIBO describes a negotiated understanding with offer and acceptance. IOF describes an understanding containing commitments and explicitly credits FIBO as its source. These descriptions overlap materially. The technical contract provides no offer, acceptance or other discriminator. Neither establishes the technical source's intended vocabulary. The question preserves both identities and permits abstention. | PASS |
+
+**Verified question grounding was 6/9 (66.67%).** Grounding on the seven business ambiguities was 4/7 (57.14%). The request and response mechanism generated nine requests, accepted nine correct structured submissions, preserved six intended abstentions, and validated three correct new private interpretations. Wrong question revisions, invented pairs, and foreign submissions were rejected in 9/9 cases apiece. All three later contradictory answers remained visible in history and raised a conflict. All nine sources reproduced the same substantive outcome and one-answer history after reopen. Nine pairs of observed denied lookups produced indistinguishable application error codes, with zero observed disclosures. This comparison did not measure timing side channels.
+
+| Profile | Grounded requests | Presented oracle pairs | Correct designated selections |
+|---|---:|---:|---:|
+| Banking | 0/3 (0%) | 9/10 (90%) | 1/1 (100%) |
+| Insurance | 2/2 (100%) | 2/2 (100%) | 1/1 (100%) |
+| Manufacturing | 2/2 (100%) | 2/2 (100%) | 1/1 (100%) |
+| Native | 1/1 (100%) | 0/3 (0%) | 0/0 (undefined) |
+| Combined | 1/1 (100%) | 2/2 (100%) | 0/0 (undefined) |
+
+Across both available pages the driver observed 15 of 19 oracle pairs (78.95%). Of 16 returned first-page pairs, 15 were oracle meanings (93.75%); the remaining pair was D05 Strategy. D03 exposed five of six; there was no known additional evaluated rival on the second page. These observations do not distinguish nonretrieval of ledger from retrieval followed by filtering. D08 demonstrates three grounded alternatives retained as contradictions. Five-place presentation and absence of an additional selectable pair cannot establish that the list exhausts all installed meanings.
+
+All eight valid selectors returned no governed technical binding (8/8, 100%). The invalid selector returned its technical diagnosis. Correct R1 retrievals, new R2/R3/R4 candidates, eligible governed pairs, granted cross-owner pairs, actual governed invalidations and origin-revocation observations each numbered zero. Precision, recall, rejection rates of actual historical associations, revision compatibility and paired reduction have undefined percentages. Empty lookup and private negative controls do not establish that a positive history would reduce interpretation work. Each new private selection still requires formal review.
+
+First-pass source-local lookup durations ranged from 0.216 to 3.530 ms. Question generation including matching and private persistence ranged from 89.808 to 823.944 ms. These are elapsed times on the nine synthetic targets, not startup, steady-state load or a hard bound. The Java benchmark runner completed its five profile executions successfully. Its frozen scoring and separate manual analysis govern semantic acceptance. The independent holdout is revealed for future regression use. [Per-source metrics](D-results.json) · [Captured observations](observations.zip) · [Pre-execution feasibility evidence](feasibility.json)

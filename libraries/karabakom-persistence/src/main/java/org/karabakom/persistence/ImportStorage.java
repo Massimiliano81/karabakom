@@ -23,6 +23,62 @@ public interface ImportStorage {
      * An exact replay returns the original document regardless of the current head. */
     String recordAttempt(Supplier<String> owner, UUID source, String configuration, String expected,
                        String revision, String document, UUID attempt, String receipt);
+    /** Borrow the store's existing role-checked ontology lookup on its installed composition. */
+    default org.karabakom.engine.explorer.OntologyLookup.Result concepts(
+            org.karabakom.engine.explorer.OntologyLookup.Request request, java.time.Duration budget) {
+        throw new UnsupportedOperationException("MAPPING_UNAVAILABLE");
+    }
+
+    /** Visit the immutable installed ontology within the store lifecycle. */
+    default String visitOntology(java.util.function.BiConsumer<String,org.karabakom.engine.graph.OntologyGraphView> visitor) {
+        throw new UnsupportedOperationException("MAPPING_UNAVAILABLE");
+    }
+
+    /** Append or exactly replay a validated candidate against an existing immutable draft. */
+    default String appendCandidate(Supplier<String> owner, UUID source, String draft, UUID manifest,
+                           int revision, String payload) {
+        throw new UnsupportedOperationException("MAPPING_UNAVAILABLE");
+    }
+
+    /** Return all immutable proposals against this exact technical draft within its owner scope. */
+    default java.util.List<String> candidateHistory(Supplier<String> owner, UUID source, String draft) {
+        throw new UnsupportedOperationException("MAPPING_UNAVAILABLE");
+    }
+
+    /** Read one immutable manifest revision within the authorized source. */
+    default String readCandidate(Supplier<String> owner, UUID source, UUID manifest, int revision) {
+        throw new UnsupportedOperationException("MAPPING_UNAVAILABLE");
+    }
+
+    /** Idempotently persist a derived question against the current source head. */
+    default void recordQuestion(Supplier<String> owner, UUID source, String draft, UUID question, String composition, String selector, String payload) {
+        throw new UnsupportedOperationException("CLARIFICATION_UNAVAILABLE");
+    }
+
+    /** Read an immutable historical question under the live owner grant. */
+    default String question(Supplier<String> owner, UUID source, UUID question) {
+        throw new UnsupportedOperationException("CLARIFICATION_UNAVAILABLE");
+    }
+
+    /** Atomically append a response and optional validated candidate, checking current draft and grant. */
+    default void answer(Supplier<String> owner, UUID source, String draft, UUID question, UUID response,
+                        String payload, UUID candidate, String candidatePayload) {
+        throw new UnsupportedOperationException("CLARIFICATION_UNAVAILABLE");
+    }
+
+    /** Authenticated history includes store-assigned transaction timestamps. */
+    record AnswerRecord(String recorded, String payload) {}
+
+    /** Read ordered private response history. Each question admits up to sixteen responses. */
+    default java.util.List<AnswerRecord> answers(Supplier<String> owner, UUID source, UUID question) {
+        throw new UnsupportedOperationException("CLARIFICATION_UNAVAILABLE");
+    }
+
+    /** Return all responses for a question's source, draft, composition and selector, across actors. */
+    default java.util.List<AnswerRecord> targetAnswers(Supplier<String> owner, UUID source, String draft, String selector) {
+        throw new UnsupportedOperationException("CLARIFICATION_UNAVAILABLE");
+    }
+
     /** Resolve an immutable normalization attempt within its owner and source scope. */
     String readReceipt(Supplier<String> owner, UUID source, UUID attempt);
     /** Fetch a single owner-scoped revision. Missing and inaccessible keys share a failure. */

@@ -1,0 +1,106 @@
+{
+  "sector": "banking",
+  "source": "0d09ccee-6f8b-32af-b825-94ed51d3e1a7",
+  "operationKey": "op-03347e96292d21a56a3e8c1d2b96bc65144a66a31fc50c6eca889a429c5cd54a",
+  "composition": "a5bfe7e88659a43d681a88bd58ef82230d5b65bb09508bcb055d52f03f764036",
+  "sourceSha256": "36c37474048c246365348cf61e37350cd3d2ff9749ee70217d56447f5a86a2db",
+  "packetSha256": "d74b1176dadc3020722a34c325dbcefe70dcf22bd3abeca2e259c0215a94aa4b",
+  "assignments": {
+    "app": "urn:fixture:import:banking:app",
+    "app1": "urn:fixture:import:banking:app1",
+    "role": "urn:fixture:import:banking:role",
+    "cap": "urn:fixture:import:banking:cap",
+    "offer": "urn:fixture:import:banking:offer",
+    "offer1": "urn:fixture:import:banking:offer1",
+    "contract": "urn:fixture:import:banking:contract",
+    "contract1": "urn:fixture:import:banking:contract1",
+    "key": "urn:fixture:import:banking:key",
+    "value": "urn:fixture:import:banking:value",
+    "interface": "urn:fixture:import:banking:interface",
+    "interface1": "urn:fixture:import:banking:interface1",
+    "read": "urn:fixture:import:banking:read",
+    "endpoint": "urn:fixture:import:banking:endpoint",
+    "spec": "urn:fixture:import:banking:spec",
+    "spec1": "urn:fixture:import:banking:spec1",
+    "binding": "urn:fixture:import:banking:binding",
+    "binding1": "urn:fixture:import:banking:binding1",
+    "keyField": "urn:fixture:import:banking:keyField",
+    "valueField": "urn:fixture:import:banking:valueField",
+    "capRef": "urn:fixture:import:banking:capRef",
+    "keyRef": "urn:fixture:import:banking:keyRef",
+    "valueRef": "urn:fixture:import:banking:valueRef"
+  },
+  "supplements": {
+    "mode": "REQUEST_RESPONSE",
+    "operationKind": "READ",
+    "protocolVersion": "HTTP/1.1",
+    "successBodyRequired": true,
+    "artifactLocation": "https://provider.example/banking/openapi.json"
+  },
+  "positions": [
+    {
+      "member": "urn:fixture:import:banking:cap",
+      "enclosing": "urn:fixture:import:banking:offer1",
+      "correspondence": null,
+      "reference": "urn:fixture:import:banking:capRef",
+      "selector": {
+        "target": "CAPABILITY",
+        "path": [
+          "operations",
+          "op-03347e96292d21a56a3e8c1d2b96bc65144a66a31fc50c6eca889a429c5cd54a"
+        ]
+      },
+      "meaning": "DENOTES",
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/DepositAccount",
+      "edition": "urn:karabakom:graph:ontology:fibo",
+      "termKind": "CLASS",
+      "ontology": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/",
+      "ontologyDocument": "ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/ProductsAndServices/ClientsAndAccounts.ttl",
+      "sourceDocumentDigest": "e77d10859802245981f0b2ca2d55cff26066f71f563314da050950d98f443f31"
+    },
+    {
+      "member": "urn:fixture:import:banking:key",
+      "enclosing": "urn:fixture:import:banking:contract1",
+      "correspondence": "urn:fixture:import:banking:keyField",
+      "reference": "urn:fixture:import:banking:keyRef",
+      "selector": {
+        "target": "PARAMETER",
+        "path": [
+          "operations",
+          "op-03347e96292d21a56a3e8c1d2b96bc65144a66a31fc50c6eca889a429c5cd54a",
+          "parameters",
+          "query/value"
+        ]
+      },
+      "meaning": "DENOTES",
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/hasTransactionDescription",
+      "edition": "urn:karabakom:graph:ontology:fibo",
+      "termKind": "DATATYPE_PROPERTY",
+      "ontology": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/",
+      "ontologyDocument": "ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/ProductsAndServices/ClientsAndAccounts.ttl",
+      "sourceDocumentDigest": "e77d10859802245981f0b2ca2d55cff26066f71f563314da050950d98f443f31"
+    },
+    {
+      "member": "urn:fixture:import:banking:value",
+      "enclosing": "urn:fixture:import:banking:contract1",
+      "correspondence": "urn:fixture:import:banking:valueField",
+      "reference": "urn:fixture:import:banking:valueRef",
+      "selector": {
+        "target": "OUTPUT",
+        "path": [
+          "operations",
+          "op-03347e96292d21a56a3e8c1d2b96bc65144a66a31fc50c6eca889a429c5cd54a",
+          "responses",
+          "200"
+        ]
+      },
+      "meaning": "DENOTES",
+      "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/DepositAccount",
+      "edition": "urn:karabakom:graph:ontology:fibo",
+      "termKind": "CLASS",
+      "ontology": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/",
+      "ontologyDocument": "ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/ProductsAndServices/ClientsAndAccounts.ttl",
+      "sourceDocumentDigest": "e77d10859802245981f0b2ca2d55cff26066f71f563314da050950d98f443f31"
+    }
+  ]
+}

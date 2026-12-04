@@ -12,10 +12,10 @@ import org.apache.jena.sparql.util.IsoMatcher;
 import org.apache.jena.system.Txn;
 import org.apache.jena.tdb2.TDB2Factory;
 
-/** Offline format-1 store transfer for trusted administrators. Run export on a cold
+/** Offline transfer of Karabakom TDB2 directories for trusted administrators. Run export on a cold
  * backup copy with the original Jena classpath. Restore writes only a new directory
  * with the destination runtime. All named graphs participate, including the private
- * registration and snapshot indexes. Verify compares the entire dataset up to blank
+ * workspace, registration and snapshot indexes. Verify compares the entire dataset up to blank
  * node renaming and requires memory for the trusted archive. Never run on live data. */
 public final class StoreTransfer {
     private static final String MARKER = "Karabakom TDB2 store 1\n";
@@ -46,7 +46,7 @@ public final class StoreTransfer {
             Files.createDirectory(directory);
             Files.createDirectory(data);
         } else if (!Files.isDirectory(data) || !MARKER.equals(Files.readString(marker))) {
-            throw new IOException("Missing format-1 backup");
+            throw new IOException("Missing Karabakom TDB2 backup");
         }
 
         try (var channel = FileChannel.open(marker, restore ? StandardOpenOption.CREATE_NEW : StandardOpenOption.READ,

@@ -44,6 +44,8 @@ No new dependency was installed or scanned. Release metadata and direct dependen
 
 ## Step 24.12 direct-client test matrix
 
+For the first public release, qualify OpenAPI, read-only MCP catalog import and A2A Agent Card and skill import through the shared governed publication path. Step 24.12 requires one pinned independent discovery client. The broader framework matrix is deferred. [First-release scope](../adr/0028-first-release-scope.md)
+
 Each row is a proposed test against the actual Karabakom **inbound** three-tool server. Pin client and transitive SDK versions, trust root and revision. Capture the effective wire version, requests, negotiated media, response schema and stable result fields in redacted evidence. Direct calls to the local semantic discovery tools in this qualification are separate from read-only external catalog acquisition. Never execute an imported capability.
 
 | Client / documented mechanism | Distinguishing assertion |
@@ -54,11 +56,11 @@ Each row is a proposed test against the actual Karabakom **inbound** three-tool 
 | Microsoft Agent Framework, MCPStreamableHTTPTool | Disable prompt loading, supply headers explicitly and verify that catalog filtering and error mapping preserve expected tool access. [API reference](https://learn.microsoft.com/en-us/python/api/agent-framework-core/agent_framework.mcpstreamablehttptool) |
 | Independent official Go client | Establish a wire-level control for the modern stateless lifecycle independently of the Java SDK. [Go SDK lifecycle](https://go.sdk.modelcontextprotocol.io/protocol/) |
 
-For each row test trusted HTTPS, bad trust, wrong audience, expired token, denied grant, catalog visibility and restored access. Assert exactly semantic_concepts, semantic_search and semantic_describe for the fully authorized fixture. Compare nested and grouped schemas, structured results, error flags and semantic evidence with REST. Record unsupported handshake-only clients, headers, SSE assumptions, schema conversions and lost structured content individually. Documented HTTP support alone cannot establish Karabakom interoperability. All five rows are NOT_RUN. Use synthetic machine credentials, a local issuer and direct library methods. No commercial model access or autonomous agents are needed.
+For each client being qualified, test trusted HTTPS, bad trust, wrong audience, expired token, denied grant, catalog visibility and restored access. Assert exactly semantic_concepts, semantic_search and semantic_describe for the fully authorized fixture. Compare nested and grouped schemas, structured results, error flags and semantic evidence with REST. Record unsupported handshake-only clients, headers, SSE assumptions, schema conversions and lost structured content individually. Documented HTTP support alone cannot establish Karabakom interoperability. All five rows are NOT_RUN. Use synthetic machine credentials, a local issuer and direct library methods. No commercial model access or autonomous agents are needed.
 
 ## Cross-domain acceptance matrix
 
-Run each protocol column through acquisition, deterministic manifest binding, validation, owner submission, approval, publication, exact historical lookup, incompatible successor, partial refresh, confirmed drift and expiring observation. Compare REST and MCP grants, outcomes, diagnostics and exposed pins, including an explicit native-lease-only request. Include an unauthorized caller in every sector.
+Run each protocol column through acquisition, deterministic manifest binding, validation, owner submission, approval, publication and exact historical lookup. Verify metadata-only availability remains unknown. Partial refresh, drift detection and expiring external observations belong to deferred synchronization and advanced lifecycle qualification. Compare REST and MCP grants, outcomes, diagnostics and exposed pins, including an explicit native-lease-only request. Include an unauthorized caller in every sector.
 
 | Profile | OpenAPI | MCP catalog | A2A card | Semantic oracle |
 |---|---|---|---|---|

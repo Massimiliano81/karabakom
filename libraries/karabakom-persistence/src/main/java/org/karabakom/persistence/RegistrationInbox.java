@@ -15,7 +15,47 @@ public interface RegistrationInbox {
     /** Lossless request envelope prepared by trusted registration code. */
     record Packet(String issuer, String client, String subject, String provider, String version,
                   String composition, String key, String fingerprint, String digest, String payloadBase64,
-                  UUID correlation, UUID base) {}
+                  UUID correlation, UUID base, String intent) {
+        /** Legacy and native intake carry no private import link. */
+        public Packet(String issuer, String client, String subject, String provider, String version,
+                String composition, String key, String fingerprint, String digest, String payloadBase64,
+                UUID correlation, UUID base) {
+            this(issuer,client,subject,provider,version,composition,key,fingerprint,digest,payloadBase64,correlation,base,null);
+        }
+    }
+    /** Immutable prepared operation. Evidence contains only the converter version, selected rows and supplements. */
+    record ImportIntent(String version, String issuer, String client, String subject, String provider,
+            UUID source, String configuration, String draft, String content, String composition, UUID base,
+            String binding, String bindingRevision, String offering, String offeringRevision,
+            String payloadBase64, String evidence) {
+        /** Content address for the complete ordered envelope, including authenticated identity. */
+        public String digest() {
+            return hash(new com.google.gson.Gson().toJson(this).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        /** SHA-256 of the canonical packet bytes. */
+        public String packetDigest() { return hash(java.util.Base64.getDecoder().decode(payloadBase64)); }
+
+        /** Owner-scoped admission identity including the intake kind and complete intent address. */
+        public String fingerprint() {
+            return hash(String.join("\n","import/"+digest(),version,composition,"application/n-quads",packetDigest())
+                    .getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        }
+        private static String hash(byte[] bytes) {
+            try { return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)); }
+            catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+        }
+    }
+    /** Verify that the cited declaration document belongs to the selected installed edition. */
+    void requireImportEdition(String composition,String edition,String ontology);
+
+    /** Attach the host's immutable installation assignment check for the lifetime of this store. */
+    void configureImportSources(java.util.function.Consumer<ImportIntent> verify);
+    /** Persist the immutable prepared envelope in the private workspace under current source and semantic heads. */
+    void prepareImport(ImportIntent intent, Runnable authorize);
+    /** Recheck a prepared intent against active host assignments without advancing or comparing heads. */
+    void requireImportAccess(ImportIntent intent);
+    /** Resolve an immutable intent in its issuer/provider scope. */
+    ImportIntent importIntent(String issuer, String provider, String digest);
     /** Receipt paired with its immutable envelope for a future trusted registry reader. */
     record Pending(UUID id, Instant received, String status, String validation, String authorization, Packet packet) {}
     /** Distinguishes durable admission from replay. */

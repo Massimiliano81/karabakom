@@ -1,0 +1,43 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "Customer lookup",
+    "version": "1"
+  },
+  "servers": [
+    {
+      "url": "https://provider.example/manufacturing/"
+    }
+  ],
+  "paths": {
+    "/lookup": {
+      "get": {
+        "operationId": "lookup",
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "value",
+            "required": true,
+            "description": "customer identifier text",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Required body containing the absolute IRI of the selected Customer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

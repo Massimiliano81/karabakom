@@ -90,7 +90,11 @@ public interface RegistryJournal {
      * The predicate inspects immutable intake within the read transaction and must not reenter storage. */
     List<UUID> list(Optional<UUID> after, java.util.function.Predicate<RegistrationInbox.Pending> visible);
 
-    /** Remove current offering revision graphs while retaining all historical definitions. */
+    /** Confirm exact membership of one imported binding, its owned members and its offering. */
+    default Decision withdrawImported(UUID registration, UUID base, Set<String> confirmed, String actor,
+            String policy, String reason, Runnable authorize) { throw new UnsupportedOperationException(); }
+
+    /** Withdraw an independent offering graph at the expected semantic head. */
     Decision withdraw(UUID registration, UUID base, String packetGraph, String offering, String actor, String policy,
             String reason, Runnable authorize);
 
@@ -112,6 +116,13 @@ public interface RegistryJournal {
 
     /** Terminate an unpublished workflow while preserving the original intake facts. */
     Decision reject(UUID registration, UUID base, String actor, String policy, Runnable authorize);
+
+    /** Publish the exact import approval whose retained reviewer the caller rechecked. */
+    default Decision publishApproved(UUID registration, UUID base, String plan, String actor,String policy,
+            Map<String,Model> definitions, UUID approval, Runnable authorize) {
+        if (approval != null) throw new UnsupportedOperationException();
+        return publishApproved(registration,base,plan,actor,policy,definitions,authorize);
+    }
 
     /** Commit immutable packets, snapshot membership and the outcome under one writer. */
     Decision publishApproved(UUID registration, UUID base, String plan, String actor, String policy,

@@ -6,8 +6,15 @@ import java.util.List;
 /** Sanitized technical observations in source order. Descriptions are inert text.
  * Schema and binding identifiers are citations only. Missing fields are recorded
  * by adapter diagnostics. No member represents an enterprise concept or grant. */
-public record TechnicalMetadata(String description, String providerDescription, List<Operation> operations) {
+public record TechnicalMetadata(String description, String providerDescription, List<Operation> operations,
+                                String contractJson) {
+    /** Construct a citation-only draft compatible with the original workspace format. */
+    public TechnicalMetadata(String description, String providerDescription, List<Operation> operations) {
+        this(description, providerDescription, operations, null);
+    }
     public TechnicalMetadata {
+        if (contractJson != null && contractJson.length() > 131072)
+            throw new IllegalArgumentException("Invalid contract size");
         description = description(description);
         providerDescription = description(providerDescription);
         operations = List.copyOf(operations);

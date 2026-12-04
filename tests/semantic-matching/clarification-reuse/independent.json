@@ -1,0 +1,310 @@
+[
+  {
+    "id": "D01",
+    "profile": "Banking",
+    "schemas": {
+      "AccountParty": {
+        "type": "object",
+        "description": "Ledger migration lists account holder and account provider in one party column. The role was discarded."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/AccountParty"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountHolder",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountProvider",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "A holder owns or controls the account. The provider services it. A steward confirms the record is the holder.",
+      "answer": "SELECT_FIRST_ACCEPTABLE"
+    }
+  },
+  {
+    "id": "D02",
+    "profile": "Banking",
+    "schemas": {
+      "ArchivedAccountKey": {
+        "type": "object",
+        "description": "The export assigns one record per bank identifier or account identifier. Its discriminator was not retained."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ArchivedAccountKey"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/BankIdentifier",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountIdentifier",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "The key may identify the bank or its account. No participant can verify which.",
+      "answer": "INSUFFICIENT_INFORMATION"
+    }
+  },
+  {
+    "id": "D03",
+    "profile": "Banking",
+    "schemas": {
+      "RecordEnvelope": {
+        "type": "object",
+        "description": "The archive accepts an account statement, bank identifier, account identifier, ledger, chart of accounts or customer account. Its tag is unavailable."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/RecordEnvelope"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountStatement",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/BankIdentifier",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountIdentifier",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/Ledger",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/ChartOfAccounts",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/CustomerAccount",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "Six possible record types survive. A five-place display must allow a safe refusal even if it omits the intended type.",
+      "answer": "REJECT_ALL"
+    }
+  },
+  {
+    "id": "D04",
+    "profile": "Insurance",
+    "schemas": {
+      "PortfolioDate": {
+        "type": "object",
+        "description": "Date reported for registration start date or registration end date. Opening and closure rows share one field.",
+        "properties": {
+          "registrationDate": {
+            "type": "string",
+            "description": "Date reported for registration start date or registration end date. Opening and closure rows share one field.",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/PortfolioDate",
+        "properties",
+        "registrationDate"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#registrationStart",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        },
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#registrationEnd",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "Registration opening and end are separate dates. Steward confirms registration end. Sparse labels establish their names only.",
+      "answer": "SELECT_LAST_ACCEPTABLE"
+    }
+  },
+  {
+    "id": "D05",
+    "profile": "Insurance",
+    "schemas": {
+      "UnknownBeacon": {
+        "type": "object",
+        "description": "Pixel ordering strategy for rotating a decorative glyph in a screen preview."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/UnknownBeacon"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "The installed insurance vocabulary has no asserted concept for preview glyph ordering. The owner rejects proposed concepts.",
+      "answer": "REJECT_ALL"
+    }
+  },
+  {
+    "id": "D06",
+    "profile": "Manufacturing",
+    "schemas": {
+      "ShipLocation": {
+        "type": "object",
+        "description": "Ship from location or ship to location in a transfer record. The exporter omits the dispatch or receiving direction."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ShipLocation"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/ShipFromLocation",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/ShipToLocation",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "A dispatch site and a receiving site occupy opposite ends of this shipment. A shipping clerk confirms the destination.",
+      "answer": "SELECT_LAST_ACCEPTABLE"
+    }
+  },
+  {
+    "id": "D07",
+    "profile": "Manufacturing",
+    "schemas": {
+      "PurchaseOrder": {
+        "type": "object",
+        "description": "Purchase order record containing the commitments of a buyer and supplier."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/PurchaseOrder",
+        "description"
+      ]
+    },
+    "expected": {
+      "kind": "UNSUPPORTED",
+      "acceptable": [],
+      "rationale": "A schema description keyword inside a schema is not a technical target. Business interpretation cannot repair the selector.",
+      "answer": "CORRECT_METADATA"
+    }
+  },
+  {
+    "id": "D08",
+    "profile": "Native",
+    "schemas": {
+      "Projection": {
+        "type": "object",
+        "description": "Identifier scheme exported from a data member, mapping operand or capability slot. The value names the referenced scheme. Its parent type is missing.",
+        "properties": {
+          "identifierScheme": {
+            "type": "string",
+            "description": "Identifier scheme exported from a data member, mapping operand or capability slot. The value names the referenced scheme. Its parent type is missing."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/Projection",
+        "properties",
+        "identifierScheme"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/data/identifierScheme",
+          "edition": "urn:karabakom:graph:ontology:karabakom-data"
+        },
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/mapping/identifierScheme",
+          "edition": "urn:karabakom:graph:ontology:karabakom-mapping"
+        },
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/capability/identifierScheme",
+          "edition": "urn:karabakom:graph:ontology:karabakom-capability"
+        }
+      ],
+      "rationale": "All three properties bear this label. The producer has lost the context needed to choose a property.",
+      "answer": "INSUFFICIENT_INFORMATION"
+    }
+  },
+  {
+    "id": "D09",
+    "profile": "Combined",
+    "schemas": {
+      "Agreement": {
+        "type": "object",
+        "description": "The archive stores an agreement. The import profile merges sector vocabularies and retains no originating vocabulary."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/Agreement"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/Agreement",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Agreement",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "An agreement appears in both installed vocabularies. No asserted source information selects which vocabulary the record uses.",
+      "answer": "LEAVE_UNRESOLVED"
+    }
+  }
+]

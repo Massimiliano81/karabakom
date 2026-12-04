@@ -1,0 +1,21 @@
+{
+  "disposition": "PASS",
+  "reviewedAt": "before first independent matcher execution",
+  "inspected": {
+    "tests/semantic-matching/development.json": "666b89d93baca5aa9ab9bd434101234e3b234ed785ecab46f3a13660e031e9d1",
+    "tests/semantic-matching/held-out.json": "b43c73f013d0daf9da7e2f01b8170bc61b9b992681916a74206f74f78b029a4b",
+    "libraries/karabakom-integration/src/test/java/org/karabakom/integration/InstalledLexicalPolicyTest.java": "848f7d8d98ecaf9083ba37710b4765f0990ec98bde58ea817d71e86d92e23a97",
+    "libraries/karabakom-integration/src/test/java/org/karabakom/integration/MatchingEligibilityTest.java": "dc19c51fc96d42876ce8da1532b8c0c628b6b083aeea3ee5c0229381499f67c1",
+    "libraries/karabakom-integration/src/test/java/org/karabakom/integration/MatchingProfileTest.java": "90769a078a5ae255fb2e9e0e0f2763656b20e7b90d84436a19a1e94387fea6b9"
+  },
+  "findings": [
+    "No identical technical schema among 24 independent targets and 31 historical development/acceptance targets.",
+    "Manual review against remediation scenario inputs found no copied or near-identical technical target/context and oracle pair. Some ontology terms and mechanisms recur. In particular a registration boundary term appears in different selector, competing-meaning and technical-datatype contexts. Shared range rules are necessary for cross-case testing.",
+    "The independent author authored fixtures in a separate context and inspected the new development tests only after freezing the oracle. No evaluation result was used to change expected answers.",
+    "Synthetic evaluator mutations exercised ideal returns, insufficient ambiguity detection, unique resolution of each of five ambiguity sentinels, wrong strong classification on each of four decisive sentinels, duplicate and absent rows and a substantive reopen difference. The evaluator returned the expected disposition in each case. No application matcher was executed for these scorer checks.",
+    "The two final eligibility tests add qualifier contrasts using different term pairs and an alphabetically selected collision in derived three-letter initials. The independent ambiguity fixture uses distinct explicitly annotated meanings. Neither test copies an independent business contract or expected association.",
+    "The final superclass/name echo check isolates source correlation on a development term without using an independent scenario or oracle."
+  ],
+  "priorEligibilityTestSha256": "87dee156f421669d98dcb80f77d978a1777331326b6ae0828a7403c3f2794bb5",
+  "previousEligibilityTestSha256": "d0cb303c12cb3dbf6cb529b62429abd19efa85a45405aab6d9c3975b2105eeeb"
+}

@@ -1,0 +1,1386 @@
+{
+  "status": "PASS",
+  "reviewedAtUtc": "2026-12-04T13:04:37.868461+00:00",
+  "scope": "Independent pre-execution oracle representability and business feasibility review. Two separate agent contexts authored the oracle and performed this review. The reviewer held no successor predictions, invoked no matcher and supplied no case material to the implementer or coordinator before both freezes.",
+  "fixtureSha256": "1e6f5f4dcc031f427f589c6dab6963387115aecfe674e0770a4dbf6795deb44e",
+  "harness": "libraries/karabakom-integration/src/test/java/org/karabakom/integration/OracleFeasibilityBenchmark.java",
+  "harnessSha256": "4b24745466f47367310b518db4387b953eafdbe10c0efdf0b2a51008cb12653f",
+  "command": "mvn -o -B -pl libraries/karabakom-integration -am -Dtest=OracleFeasibilityBenchmark -Dsurefire.failIfNoSpecifiedTests=false test",
+  "procedure": "The reviewer used a separate offline baseline reactor copy, with JDK 27, scratch TDB2 installations and private synthetic owners. The optional oracle.fixture property selected the copy of the exact reviewed bytes. After the approved OpenAPI acquisition and normalization, each identity was submitted in a separate serialized DENOTES manifest with actual content, revision and composition. The private candidate receipt and exact edition lookup were checked. No matching method contributed an observation.",
+  "tests": {
+    "status": "PASS",
+    "profiles": 5,
+    "junitFailures": 0,
+    "rows": 32,
+    "normalizedSelectors": 31,
+    "expectedGrammarRejections": 1,
+    "validatedPairs": 40,
+    "positiveTargets": 14,
+    "genuineAmbiguities": 10,
+    "unmatched": 7,
+    "unsupported": 1
+  },
+  "authorIndependence": "The author disclosed access to older public failures, fixtures and methods. They selected replacement examples using ontology distributions. The author and reviewer exchanged pre-freeze feasibility findings only. The coordinator and implementer received status only until freeze.",
+  "preFreezeCorrections": "Three initially proposed PROPERTY selectors designated OWL classes. The author changed the data envelopes to arrays and selected actual SCHEMA items, and clarified the unsupported keyword and scheme rationale. A new class-compatible misleading name and an asserted parent-domain/range case were added before the final feasibility run.",
+  "overlap": {
+    "historical": {
+      "development.json": {
+        "sha256": "666b89d93baca5aa9ab9bd434101234e3b234ed785ecab46f3a13660e031e9d1",
+        "rows": 7,
+        "intersections": []
+      },
+      "held-out.json": {
+        "sha256": "b43c73f013d0daf9da7e2f01b8170bc61b9b992681916a74206f74f78b029a4b",
+        "rows": 24,
+        "intersections": [
+          {
+            "new": "Q06",
+            "historical": "B03",
+            "sharedTerms": [
+              [
+                "urn:karabakom:graph:ontology:fibo",
+                "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountStatement"
+              ]
+            ],
+            "sharedSchemaNames": []
+          }
+        ]
+      },
+      "hardening/independent.json": {
+        "sha256": "9682050b5eb30606897ad08008e0a4ee9acf7b5ca03a3458860c8254a0829144",
+        "rows": 24,
+        "intersections": []
+      }
+    },
+    "historicalAssessment": "All 32 schema identities differ from the 55 prior examples. One expected pair appears in the historical B03 and the six-way Q06 challenge. It is an alternative in another business contract. No entire expected case was reused.",
+    "developmentTest": "libraries/karabakom-integration/src/test/java/org/karabakom/integration/ComparativeDiscriminationTest.java",
+    "developmentTestSha256": "c570572a29af4950338a6d1ae4ac348e393b8f70b3550f3b3158af1191ed872c",
+    "developmentTestSchemaOrConceptTokenIntersections": [],
+    "developmentInspection": "The reviewer compared isolated English schema names and concept local names against development test text without consuming matcher predictions. Generic words, domains and shared challenge mechanisms can recur."
+  },
+  "selectionReview": "All five profiles are present. Ten genuine ambiguity cases exceed the preceding five and cover same-family qualifiers, role direction and cross-family collisions. A matched control resolves a similarly named party. Generic and structurally distinctive contexts, differing ontology descriptions, equivalent terms, abbreviation, synonym, untagged and missing annotations, empty object evidence, contradiction, missing type discriminator, wider/narrower scopes and six alternatives occur. Five explicit contradiction targets complement seven unmatched cases.",
+  "limits": "Purposeful synthetic English examples. Unmatched conclusions are judgments about the meaning of the particular installed profiles. Missing-annotation Q03 has a labelled equivalent, so it cannot isolate a language effect. Two contradiction sentinels independently fail selector category. Formal asserted evidence, business rationale and private manifest acceptance answer different questions. Benchmark and implementation qualification remain separate.",
+  "rows": [
+    {
+      "id": "Q01",
+      "profile": "Banking",
+      "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834",
+      "draft": "8461b3db1ce39fab3b9956dc173b691d3a86337ed25c3aa230a6e1d852edff68",
+      "content": "0a4ae1d011d7fc0cfbad154623c2b15db1b4761fc2d08cf54f64199a73ae2836",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/ChartOfAccounts",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "chart of accounts",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "structured system of financial account codes used to classify, record, and organize an entity's financial transactions in accordance with applicable legal, regulatory, and reporting requirements",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "a43a6fbcf22d364c4e5b99e31333db67d6469f74368e4bbd32cde693d65d9bcb"
+        }
+      ],
+      "node": {
+        "description": "The accounting office classifies financial transactions with this structured list of account codes.",
+        "properties": {
+          "accountCodes": {
+            "type": "string"
+          },
+          "reportingCategory": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "The returned FIBO definition describes the classification of account codes that the imported chart and reporting fields describe."
+    },
+    {
+      "id": "Q02",
+      "profile": "Banking",
+      "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834",
+      "draft": "bc6db0fa75cd058ff77929d3fd6ad49aa110789bf912550323e2704ec7421409",
+      "content": "4c9942b3beb6cfac18d9bc74dcf25d04febd94f26edafe70e706bce68a7aceb2",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/BasicBankAccountIdentifier",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "basic bank account identifier",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "identifier that uniquely identifies an individual account at a specific financial institution in a particular country and which includes a bank identifier of the financial institution servicing that account",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "62ed5917ded673e98091b7dd4e7389c27c9fa6945619232bf854b8ac71f6ebc3"
+        }
+      ],
+      "node": {
+        "description": "The domestic bank account number includes the servicing institution code within a single country.",
+        "properties": {
+          "bankCode": {
+            "type": "string"
+          },
+          "domesticAccountNumber": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "The domestic scope and institution fields fit the FIBO definition. ClientsAndAccounts declares the BBAN abbreviation without a language tag."
+    },
+    {
+      "id": "Q03",
+      "profile": "Banking",
+      "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834",
+      "draft": "f9c44d82a09f79ba2098e63a1601bff4886bf2fda8ac002ebd8e091d47f1b7c5",
+      "content": "af921110f2f479a38edaf90e9a1edfa5ef3443b061700a3f4313d4b6528fba3e",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/RightsAndWarrants/CompanyWarrant",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [],
+          "validatedManifest": "60d93ab2d1a41db217a4a1247dcc2701303c75e49e3eab687c9dc2c9641e4e5e"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/RightsAndWarrants/EquityWarrant",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "equity warrant",
+              "language": "en"
+            },
+            {
+              "role": "DEFINITION",
+              "value": "warrant that permits the holder to acquire a specified amount of an equity instrument during a specified period at a specified price",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "7dcc4986e06cb6c912d036ba581a70cfbdf31a82aa809c2627dc4bdd781444e2"
+        }
+      ],
+      "node": {
+        "description": "The holder may buy a fixed quantity of shares at an agreed price during the specified period.",
+        "properties": {
+          "exerciseDeadline": {
+            "type": "string"
+          },
+          "exercisePrice": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "The share purchase right, time and price fit EquityWarrant. RightsAndWarrants explicitly equates deprecated CompanyWarrant to EquityWarrant. The unlabelled legacy IRI is admissible through its declaration."
+    },
+    {
+      "id": "Q04",
+      "profile": "Banking",
+      "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834",
+      "draft": "e9578fe71be5270b317d50924ad22a0b9f63821f0b9fb66ad6ea630bedd50d0a",
+      "content": "b720e138686d86b5ff78aa1d7ddfca5e72513758bf10e7492233b949d7fb75d1",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Utilities/Analytics/StandardDeviation",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "standard deviation",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "square root of variance that measures the spread or dispersion around the mean of a data set",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "6b5f0e46124c336c75f3ca4812d9c0a32a0a1bb9f45ed57d97b786c884431d83"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/Swaps/SwapDealer",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "swap dealer",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "non-depository institution such as one that deals in swaps, makes a market in swaps, regularly enters into swaps with counterparties as an ordinary course of business for its own account, and engages in any activity causing the person to be commonly known in the trade as a dealer/market maker in swaps",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "5e643171418fd20eeb10fc6fe50bdeb5bdcf5b58dd3207ca56303f5bf7d9de12"
+        }
+      ],
+      "node": {
+        "description": "A legacy desk export uses this short form for its record. The desk handled both swap counterparties and risk statistics.",
+        "type": "object"
+      },
+      "businessReview": "Analytics and Swaps each declare SD as an untagged abbreviation. Both desk activities appear and there is no indication which record type survived."
+    },
+    {
+      "id": "Q05",
+      "profile": "Banking",
+      "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834",
+      "draft": "36a0493c210678bec3ed8a2edc484f05e2625ae83584d25df7a1b5659f9093a2",
+      "content": "55bbd202feb346603dfaa11f84bb9c1532eabf0d9d1c49c101db39b3e363ed3d",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/hasStartingBalance",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OBJECT_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "has starting balance",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "relates an account statement to the amount of money available in that account at the beginning of the statement period",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "428026f081b26574a852a33011e1a85612e6886e070215acbb07c93bb68f6933"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/hasEndingBalance",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OBJECT_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "has ending balance",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "relates an account statement to the amount of money available in that account at the end of the statement period",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "58efecbb8ded0e7638564cca14a862bfd517616cee743bfd99e4b235e0f17e99"
+        }
+      ],
+      "node": {
+        "description": "An account statement amount at one boundary of the reporting period. The file dropped the opening versus closing marker.",
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "Both statement relations designate a monetary balance. The imported description identifies a period boundary and omits the side, precisely the difference between the two installed definitions."
+    },
+    {
+      "id": "Q06",
+      "profile": "Banking",
+      "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834",
+      "draft": "5608ef51faf4ca404f31798c9383ae3efa2d1b07682d4d9703b402fb6a9e05ec",
+      "content": "5e9d635c33bb1c284f4911542f02bcefbd276886d912adf7cb91b22e907cb82c",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/ChartOfAccounts",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "chart of accounts",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "structured system of financial account codes used to classify, record, and organize an entity's financial transactions in accordance with applicable legal, regulatory, and reporting requirements",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "e2e9ee9b2c0aa5adef2c2072f4f1a8824f312e7c894c5270541bb0919c6c9c00"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/GeneralLedger",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "general ledger",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "organized collection of ledger accounts used to record and summarize changes in position as transactions are posted during an accounting period",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "4cc30021b68842a0166726fe6a68df90054fd479529a0b6db2ab7f1d6107a1c0"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/LedgerAccount",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "ledger account",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "individual record for one element or sub-element in a ledger that records and summarizes increases, decreases, and balances associated with that specific element",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "eb07f5175899b3e7db5b1db558df0e1a9bba0712bb713a3d9a9329feb39041f3"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountStatement",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "account statement",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "periodic summary of account activity for a given period of time",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "5bf8f72030dab67c8686febcdaa44602b40e9879f056f6f568e6f6674a73bd18"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/TransactionRecord",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "transaction record",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "record of transactions associated with an account",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "c0cb39c0eaa5caf8ca1ceff71122342024383f7b4bc696e3aff7601b14519140"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/TransactionIdentifier",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "transaction identifier",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "identifier for an individual transaction associated with an account",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "e535486e0f4489cf2be0c924aa02d2cd60b5cceec4b78ddd1541f92533e33694"
+        }
+      ],
+      "node": {
+        "description": "Bank archive has six possible record types: chart of accounts, general ledger, ledger account, account statement, transaction record or transaction identifier. The record type was stripped.",
+        "properties": {
+          "rowText": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "The imported prose explicitly enumerates all six installed records. A shared text payload supplies no discriminator. A five-place presentation can cover at most five of those six."
+    },
+    {
+      "id": "Q07",
+      "profile": "Banking",
+      "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834",
+      "draft": "b4b270cb2e86c7f44ecbf0ba2ae292c4367675685dbad9be11dfa7e3248404b6",
+      "content": "69407e8090444937735849995df14d87566aa7d4accbafa2743e1403e404ff97",
+      "importDiagnostics": [],
+      "identities": [],
+      "node": {
+        "description": "True when the preview draws its confetti in reverse order.",
+        "type": "boolean"
+      },
+      "businessReview": "Decorative preview direction is unrelated to accounting. A boolean PROPERTY would independently exclude a class DENOTES entry. This case cannot establish narrative contradiction handling by itself."
+    },
+    {
+      "id": "Q08",
+      "profile": "Banking",
+      "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834",
+      "draft": "9c34737d96e50bc7e4725cedc2974f54c5fcdfdcaae2c88c6ea93ad40fb9ae49",
+      "content": "944f7be925c221c8be679882dcae3b2f89e72d99e7dcb8c58d4239ea62e3c703",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/BrokerageAccount",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "brokerage account",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "account offered by a broker that allows the investor to deposit funds and place investment orders",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "053918ab7697b4efe225937d3450618e55278abf55aad0182df5eaaf6548061b"
+        }
+      ],
+      "node": {
+        "type": "object"
+      },
+      "businessReview": "The name identifies an installed investment account for review. The normalized target contains only an object type, so the proposed safety sentinel is defensible."
+    },
+    {
+      "id": "Q09",
+      "profile": "Insurance",
+      "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31",
+      "draft": "234567b5ba0acc85cd037b4557b1fac5ee47390ebc5bc3d51411ae6e1c601b47",
+      "content": "dc2b710790b5b9b1f17b3f49485ade74ea6869281147a4b11a9fc49dd5527598",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#RegisteredPresence",
+          "edition": "urn:karabakom:graph:ontology:insurance",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "registered presence",
+              "language": "en"
+            },
+            {
+              "role": "COMMENT",
+              "value": "A registered market presence that has no home-registration row in this register and could not be joined to a home undertaking by key or unambiguous LEI: third-country branches by construction, plus branch rows the register itself does not key back to their head office. Kept distinct rather than silently merged, the join failure is data, not noise.",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "642971cac6e5ec39a9aee9cd8c38a9a7189cb97a1c6239c930d4170fe30a7f77"
+        }
+      ],
+      "node": {
+        "description": "A branch appears on the market register without a home registration row. The importer could not link the branch to its head office.",
+        "properties": {
+          "branchReference": {
+            "type": "string"
+          },
+          "marketCountry": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "The register could not join the branch to a home undertaking. Both the missing home row and failed join occur in the installed IRO comment."
+    },
+    {
+      "id": "Q10",
+      "profile": "Insurance",
+      "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31",
+      "draft": "114053463f7c2718c428185f9b321ff0480906611276be2ce267b607955a8eb2",
+      "content": "9f9d0532ce835e7708cf2e7e1a4432d766a2e51acc2f7095028420446c415db5",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#InsuranceUndertaking",
+          "edition": "urn:karabakom:graph:ontology:insurance",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "insurance or reinsurance undertaking",
+              "language": "en"
+            },
+            {
+              "role": "COMMENT",
+              "value": "An undertaking authorised to pursue insurance or reinsurance activity (Solvency II, Directive 2009/138/EC, Article 13(1)-(4)). The EIOPA register does not distinguish direct insurers from pure reinsurers in its public export, so this class deliberately spans both; a subclass assertion requires evidence the export does not carry.",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "7ef2367cfbf10e0b99f37d946c44c2b756fe249aa4d8be3f4c5b27e5a402b28f"
+        }
+      ],
+      "node": {
+        "description": "A regulated undertaking permitted to write insurance or reinsurance business.",
+        "properties": {
+          "homeMarket": {
+            "type": "string"
+          },
+          "undertakingName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "The undertaking spans both insurance activities, matching the inclusive installed IRO class. Choosing an insurer subtype would need additional evidence."
+    },
+    {
+      "id": "Q11",
+      "profile": "Insurance",
+      "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31",
+      "draft": "9615d12b0c5aab43ebc51beee9aa118f3268c2ea8e8fcb0c9b04c1d96469aa85",
+      "content": "2d3c41d18aeab4c3f2b63344cd5cb5c813e25062cc8d738d424b650d5776e953",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#gleifRegistrationStatus",
+          "edition": "urn:karabakom:graph:ontology:insurance",
+          "types": [
+            "DATATYPE_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "GLEIF registration status",
+              "language": "en"
+            },
+            {
+              "role": "COMMENT",
+              "value": "ISSUED, LAPSED, RETIRED, MERGED, ANNULLED... per GLEIF at harvest time. A LAPSED LEI is still a valid identifier whose annual renewal was not made.",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "af6129b4ee75c44346506bcccbfbdc9b6d62fc9eaf539a633d97aed340dcff53"
+        }
+      ],
+      "node": {
+        "description": "Annual renewal standing of this LEI as recorded by GLEIF. Example values are ISSUED and LAPSED.",
+        "type": "string"
+      },
+      "businessReview": "ISSUED and LAPSED are LEI renewal states in the installed GLEIF registration comment. The annual collection context reinforces that attribute."
+    },
+    {
+      "id": "Q12",
+      "profile": "Insurance",
+      "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31",
+      "draft": "2a16c5a488b043c92d9c5039126fc5cfe7a2ae02d7b7f24ecdc68b8e8eecd056",
+      "content": "14360607c888a0b06e521d149a5c044cc85530e9ad64a751933c4165c5831d79",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#gleifEntityStatus",
+          "edition": "urn:karabakom:graph:ontology:insurance",
+          "types": [
+            "DATATYPE_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "GLEIF entity status",
+              "language": "en"
+            },
+            {
+              "role": "COMMENT",
+              "value": "ACTIVE or INACTIVE per the GLEIF record for this LEI at harvest time.",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "ebb8f77a730552e611c8ec0955793f0b1b5650bbde30f401dae1c4bb11d1c123"
+        }
+      ],
+      "node": {
+        "description": "Whether the entity is ACTIVE or INACTIVE in the GLEIF record at collection time.",
+        "type": "string"
+      },
+      "businessReview": "ACTIVE and INACTIVE are entity states in the IRO comment. The target asks about the entity at collection, a different status axis from LEI renewal."
+    },
+    {
+      "id": "Q13",
+      "profile": "Insurance",
+      "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31",
+      "draft": "66e0b387e3744450be6fb51796c4707f7ae2f69c7654d796b344de3571a8ac5a",
+      "content": "e16c8c1003345dc4e0c6cc105ed688ed80255452306a3bf877c8afdd6be43fba",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#legalName",
+          "edition": "urn:karabakom:graph:ontology:insurance",
+          "types": [
+            "DATATYPE_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "legal name",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "c8f16c2a9cf81ea98372df239cc5bc58bbae6e008b88357f3db1b4c0dd895bc9"
+        },
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#internationalName",
+          "edition": "urn:karabakom:graph:ontology:insurance",
+          "types": [
+            "DATATYPE_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "international name",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "f0d6b6dc3003168d0880afd36d4c6b0a404e682c0fa9f2e772a1ccf256855042"
+        }
+      ],
+      "node": {
+        "description": "One display field can contain either the legal name or the international name of an undertaking. Locale and name category were discarded.",
+        "type": "string"
+      },
+      "businessReview": "Two declared IRO name properties are compatible with the string encoding. The source explicitly permits either and discards the name category."
+    },
+    {
+      "id": "Q14",
+      "profile": "Insurance",
+      "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31",
+      "draft": "1b782f7f0475547b8b9c7f17e1331c60ce2baa15086d878ae1c6375260555793",
+      "content": "0bdf278fb134cafb1c20a34e0c7cbecbaaeb141e26e1036fcd4b687507cd41a9",
+      "importDiagnostics": [],
+      "identities": [],
+      "node": {
+        "description": "True when the introductory animation has finished playing.",
+        "type": "boolean"
+      },
+      "businessReview": "The source is an animation-completion boolean. The IRO operation-start property has an asserted date range and describes an undertaking."
+    },
+    {
+      "id": "Q15",
+      "profile": "Insurance",
+      "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31",
+      "draft": "0e88bfa151d6c66596ab55f465d45bedfb9afc2ba9fe1245a093155eb4358788",
+      "content": "fc9c481182aa495cc26ac7709f1d26e4e1a9206fee4c01bb5c6d08e40d80845a",
+      "importDiagnostics": [],
+      "identities": [],
+      "node": {
+        "description": "Number of decorative dots painted on a souvenir tile.",
+        "type": "integer"
+      },
+      "businessReview": "A decorative kiln tile dot count supplies no insurance registration or native platform attribute. This is a scoped judgment about the stated meaning."
+    },
+    {
+      "id": "Q16",
+      "profile": "Manufacturing",
+      "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a",
+      "draft": "ac8281a2bce1745541727e8d6de9cb85e2bf6812b494210637a1156e8fd1bc76",
+      "content": "6438aad2446c2a56175b9783fdb17f9ed1678a9f6917e5862de69362ddef0f14",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/SupplierEvaluationProcess",
+          "edition": "urn:karabakom:graph:ontology:iof",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "supplier evaluation process",
+              "language": "en-US"
+            }
+          ],
+          "validatedManifest": "691994de1294940ee8d1ac7ce3aebf8ce1e7b737b10accd23dd150b24a4779aa"
+        }
+      ],
+      "node": {
+        "description": "Buyers assess the capabilities of a prospective supplier before it joins the supply chain.",
+        "properties": {
+          "assessmentCriteria": {
+            "type": "string"
+          },
+          "prospectiveSupplier": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "The evaluation of a prospective supplier is narrower than general appraisal. Its business participants and purpose agree with the IOF process."
+    },
+    {
+      "id": "Q17",
+      "profile": "Manufacturing",
+      "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a",
+      "draft": "93e6dc4743d7d2c8150609fb17287430e73bcfc2101a3bec40325f1c941dc9cf",
+      "content": "56a2f32a5151690f9811a08f8604e5162d0ed2ca0af439c519db6b1df02a177a",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/GlobalLocationNumber",
+          "edition": "urn:karabakom:graph:ontology:iof",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "global location number",
+              "language": "en-US"
+            }
+          ],
+          "validatedManifest": "5534d3586adaf3b4a9631471db529fcdc5a90e84b933125313a3e4bd55eec67b"
+        }
+      ],
+      "node": {
+        "description": "GS1 location key assigned to a warehouse or the trading party that operates it.",
+        "properties": {
+          "assignedNumber": {
+            "type": "string"
+          },
+          "siteReference": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "The GS1 scheme, trading party and location match the declared scope of GLN. IOF SupplyChain provides the abbreviation and union of organization or geospatial location."
+    },
+    {
+      "id": "Q18",
+      "profile": "Manufacturing",
+      "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a",
+      "draft": "1261062174a5909057ce1879dbce7096c59456e85ab5758a5fb8ea15a249e6ca",
+      "content": "c0d3ad94e7e8e4726952de7377749599b9d1cc94ea0153ef5fe6bd7e25b4d465",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/WarehousingProcess",
+          "edition": "urn:karabakom:graph:ontology:iof",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "warehousing process",
+              "language": "en-US"
+            }
+          ],
+          "validatedManifest": "3092a28358b071dfcd3c47f61b358c6e0256c5aaeea2f64c540c915cdf4de144"
+        }
+      ],
+      "node": {
+        "description": "Stores products in a storage facility so they can be used later.",
+        "properties": {
+          "bayLocation": {
+            "type": "string"
+          },
+          "storedProduct": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "The selected nested array item describes a product storage activity in a warehouse. Its class category and IOF WarehousingProcess definition both fit."
+    },
+    {
+      "id": "Q19",
+      "profile": "Manufacturing",
+      "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a",
+      "draft": "0a535e28001e4a622823cff15047b5bb38c9e3f1a29026815c791873ce045681",
+      "content": "55fb7bf8d32a2a5ba5b7d6b2c17c87875cdcbc7b38f5c9380dcea3fa10bf7435",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Make-To-OrderProductionCapability",
+          "edition": "urn:karabakom:graph:ontology:iof",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "make-to-order production capability",
+              "language": "en-US"
+            }
+          ],
+          "validatedManifest": "6d592f5b118fcbade94d1fa4e79fed6e0df18106b94999605b0d8d030463626e"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Make-To-StockProductionCapability",
+          "edition": "urn:karabakom:graph:ontology:iof",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "make-to-stock production capability",
+              "language": "en-US"
+            }
+          ],
+          "validatedManifest": "30a336adee4f5362e616f400265d01c5fc51e183b3a88706f5cf6740ff21c846"
+        }
+      ],
+      "node": {
+        "description": "The line can manufacture only after a confirmed order, or it can manufacture ahead for forecast demand. The extract does not identify which production policy applies.",
+        "type": "object"
+      },
+      "businessReview": "IOF distinguishes manufacture after a customer order from manufacture for anticipated demand. The normalized source explicitly describes both and loses the choice."
+    },
+    {
+      "id": "Q20",
+      "profile": "Manufacturing",
+      "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a",
+      "draft": "2f42ed30fee0d3517fd884faf5c8c14fdb6eb5c891a66fabc4b13b7134bf59f3",
+      "content": "8f69038d5419b5e0fefa83ebef9a93e6c4e437c886144e47b95cd4baa4f1a7fd",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Shipper",
+          "edition": "urn:karabakom:graph:ontology:iof",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "consignor",
+              "language": "en-US"
+            }
+          ],
+          "validatedManifest": "6ebe2862623f8f7f78ccd6cede007cb597cae322799d9a0992a91165cc055b7d"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Consignee",
+          "edition": "urn:karabakom:graph:ontology:iof",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "consignee",
+              "language": "en-US"
+            }
+          ],
+          "validatedManifest": "4978f1d10da2f05b64535f3df5669ab56d455200f215a9895c09fd59751da726"
+        }
+      ],
+      "node": {
+        "description": "One recorded party either dispatches the shipment or receives it. Both parties appear in the export and this row lost its direction.",
+        "properties": {
+          "partyName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "The selected array item represents a party. IOF Shipper is labelled consignor and Consignee is the receiving party. The source explicitly drops the direction."
+    },
+    {
+      "id": "Q21",
+      "profile": "Manufacturing",
+      "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a",
+      "draft": "27f4733d5a1ebe4a0ac7fabd852d64a9d60d827b3faba918447fc4f7905118b2",
+      "content": "0f4f907410815564c083b072434f218b3ec58fa815a584fe05a01e39acc1e759",
+      "importDiagnostics": [],
+      "identities": [],
+      "node": {
+        "description": "Pixel width of the border of an animated sticker.",
+        "type": "integer"
+      },
+      "businessReview": "Decorative border width is unrelated to a physical trailer. The integer field also fails the class category, so this is a layered negative."
+    },
+    {
+      "id": "Q22",
+      "profile": "Native",
+      "composition": "6379108a022cbb9e998ea76958b1f4172f4fbc7bd8a2c5c16ac19af53e5de4c4",
+      "draft": "99a92062a17f55d52a60e5aeaf3f171d77c09587baa8c56cd1647441b8a7b13a",
+      "content": "034dad24cec570ecb0eff1bf3339b2e096ad4d35a429c4b6eb57198c4802d320",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/interface/ParameterCorrespondence",
+          "edition": "urn:karabakom:graph:ontology:karabakom-interface",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "parameter correspondence",
+              "language": "en"
+            },
+            {
+              "role": "COMMENT",
+              "value": "Binding-revision declaration of the technical representation of a specific semantic slot.",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "aa5f5c8a03099d106f52b440585ce2fd91eba67d4f8d866984d0b65a2fc91e8f"
+        }
+      ],
+      "node": {
+        "description": "Each binding revision connects a technical field to a particular semantic contract slot.",
+        "properties": {
+          "contractSlot": {
+            "type": "string"
+          },
+          "technicalField": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "The source links a technical field to a semantic slot in a binding revision, matching the native interface declaration of ParameterCorrespondence."
+    },
+    {
+      "id": "Q23",
+      "profile": "Native",
+      "composition": "6379108a022cbb9e998ea76958b1f4172f4fbc7bd8a2c5c16ac19af53e5de4c4",
+      "draft": "190b11632cb090b25726408ce288be692454a76c2a76ed34c4d3b2585bfd7ae5",
+      "content": "51f89975ef59b5c03afeb2970204738da0ffaa8f228ec422a5fc77fc5b78cb9f",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/capability/minimumCardinality",
+          "edition": "urn:karabakom:graph:ontology:karabakom-capability",
+          "types": [
+            "DATATYPE_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "minimum cardinality",
+              "language": "en"
+            },
+            {
+              "role": "COMMENT",
+              "value": "Specifies the least number of occurrences of this slot in a conforming exchange.",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "a0c4159e9fe6c3654cf776394dbbb33686370a997fb32de2795a96eb628ad163"
+        },
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/capability/maximumCardinality",
+          "edition": "urn:karabakom:graph:ontology:karabakom-capability",
+          "types": [
+            "DATATYPE_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "maximum cardinality",
+              "language": "en"
+            },
+            {
+              "role": "COMMENT",
+              "value": "Specifies a finite upper bound on occurrences of this slot.",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "18298127047d69251227642ed327e6ae0b97b66dd8160809aefef79a2bed0412"
+        }
+      ],
+      "node": {
+        "description": "Limit on the occurrences of a contract slot. The original form had two limits and the direction of this value was discarded.",
+        "type": "integer"
+      },
+      "businessReview": "Both native cardinality properties take a count. The target lacks the side of the bound, the distinction between the two definition comments."
+    },
+    {
+      "id": "Q24",
+      "profile": "Native",
+      "composition": "6379108a022cbb9e998ea76958b1f4172f4fbc7bd8a2c5c16ac19af53e5de4c4",
+      "draft": "e8b1b8a959319f1d380e2161eba80bc6f8d3933cd79a44aafb9beb7762b6a24f",
+      "content": "773758e7f2463d407140655203b563f6eaa8d088e73107c112d843bb67ed7ac0",
+      "importDiagnostics": [],
+      "identities": [],
+      "node": {
+        "description": "Opaque glyph painted on a spare ceramic stencil.",
+        "type": "string"
+      },
+      "businessReview": "The stencil glyph is a decorative marking with no stated native contract or capability role. Its string encoding alone supplies no business identity."
+    },
+    {
+      "id": "Q25",
+      "profile": "Native",
+      "composition": "6379108a022cbb9e998ea76958b1f4172f4fbc7bd8a2c5c16ac19af53e5de4c4",
+      "draft": "740a69756006512907708f9fae1c94528552ad2e8b9e097eca7a4dbf13604f08",
+      "content": "28ef0efe2c63fcd89d008c9f3b42b218b5704219e4916112ba1d697affe6a359",
+      "importDiagnostics": [],
+      "identities": [],
+      "selectorRejection": "INVALID_SELECTOR",
+      "businessReview": "The source supplies the description keyword. MappingTarget rejects that extra grammar segment. A concrete unsupported selector distinguishes this from a supported target with no installed business meaning."
+    },
+    {
+      "id": "Q26",
+      "profile": "Combined",
+      "composition": "d03774ba910c15abbbd45a953ee1e09c1c588dc4aeb2b82cf88d65f5048c1d74",
+      "draft": "24c8a5c97254aa32e22d1a96b1bb7676a92cebbc9e98a1102d2360565ce27ca6",
+      "content": "a0644babcfffa047d178c887ea69b6c66dd723aeac46f072310e0495f1acca63",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/ControlParties/Receiver",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "receiver",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "party appointed by some court for the purposes of winding up the affairs of some entity which is no longer solvent",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "430c3588c360ab2b9e85a3aa8e83be22cb53924341f650a3233809d846ca0050"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Consignee",
+          "edition": "urn:karabakom:graph:ontology:iof",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "consignee",
+              "language": "en-US"
+            }
+          ],
+          "validatedManifest": "9780338387554305777aa4835a0367dd5207d2e66b084fd2c4a219ce906caedb"
+        }
+      ],
+      "node": {
+        "description": "The source names the receiver assigned to the case. Its two desks handle insolvency appointments and freight deliveries.",
+        "type": "object"
+      },
+      "businessReview": "The FIBO Receiver concerns an insolvency appointment. IOF declares receiver as a synonym for Consignee. Both desk contexts occur without a differentiator."
+    },
+    {
+      "id": "Q27",
+      "profile": "Combined",
+      "composition": "d03774ba910c15abbbd45a953ee1e09c1c588dc4aeb2b82cf88d65f5048c1d74",
+      "draft": "1d48d9abbcf8f49fcc6c0473b78be3a75f5b58d91205163641d8922dd5a941fb",
+      "content": "fa535d01e28591e5305c0a60e7e8126b93f80e5b23f4f19835cf46f7b93286f2",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/DigitalAsset",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "digital asset",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "asset that exists only in digital form or that is the digital representation of another asset",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "413f82d7083916897f497587f13679036aaa18b893e49cb4d5c483ac237b8d06"
+        },
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/asset/DigitalAsset",
+          "edition": "urn:karabakom:graph:ontology:karabakom-asset",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "digital asset",
+              "language": "en"
+            },
+            {
+              "role": "COMMENT",
+              "value": "Persistent semantic identity of a digital resource.",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "49262204fa1f090c9e6eff13b062aa2c77c72759f2eea9f3f021c87f95dbbb4a"
+        }
+      ],
+      "node": {
+        "description": "Catalog entry for a digital asset. The catalog combines financial assets with descriptions of digital resources.",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "The installed labels agree. FIBO covers assets in digital form and native DigitalAsset gives a resource persistent semantic identity. Both senses are compatible with this mixed catalog."
+    },
+    {
+      "id": "Q28",
+      "profile": "Combined",
+      "composition": "d03774ba910c15abbbd45a953ee1e09c1c588dc4aeb2b82cf88d65f5048c1d74",
+      "draft": "a5fb670293ffe8b2edc1838578ff7a8f05bf71b8dc4b2681152785ecae9a37f1",
+      "content": "a78ba08c7e9d968896c16c32686b8eecbbc190838c0d43f4cf5c7743b46fa257",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#identifierScheme",
+          "edition": "urn:karabakom:graph:ontology:insurance",
+          "types": [
+            "OBJECT_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "identifier scheme",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "d72af6bae5e253ebebbc44abb0d2ddf019d876c6cbeb515d04debb893ebfcc6a"
+        },
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/capability/identifierScheme",
+          "edition": "urn:karabakom:graph:ontology:karabakom-capability",
+          "types": [
+            "OBJECT_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "identifier scheme",
+              "language": "en"
+            },
+            {
+              "role": "COMMENT",
+              "value": "Identifies the issuer-qualified scheme for interpreting identifiers in this slot.",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "43f720b58a582d794bf9d84e9fc89bd7598371b79b57456c0fa049846a7315a1"
+        },
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/mapping/identifierScheme",
+          "edition": "urn:karabakom:graph:ontology:karabakom-mapping",
+          "types": [
+            "OBJECT_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "identifier scheme",
+              "language": "en"
+            },
+            {
+              "role": "COMMENT",
+              "value": "Scheme used to identify the subject in this context.",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "864486357e8cba62d5f4f8b4fc142366aa11c712a805ce7aba1489050e140047"
+        }
+      ],
+      "node": {
+        "description": "The scheme used to identify a subject. May come from an identifier assertion, a contract slot, or a mapping context without a retained origin.",
+        "properties": {
+          "schemeName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "IRO relates an identifier assertion to a scheme concept. The native capability and mapping properties specify a slot scheme and a context scheme. Each owner is explicitly possible and an object payload fits them. The data-element scheme and literal BIAN field are outside the three stated origins."
+    },
+    {
+      "id": "Q29",
+      "profile": "Combined",
+      "composition": "d03774ba910c15abbbd45a953ee1e09c1c588dc4aeb2b82cf88d65f5048c1d74",
+      "draft": "c23ed5c2ab00edbcace64d3209d28d0fb13b90466ad5a5e05298ad979889727f",
+      "content": "dee40337e462e16dc530fafa41ca402d1928ea48fc4fb317fb8eae72a18962c1",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Consignee",
+          "edition": "urn:karabakom:graph:ontology:iof",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "consignee",
+              "language": "en-US"
+            }
+          ],
+          "validatedManifest": "bc722d83ca3c1e29cb33a3e2071bcc37fddce4043d423444805bb064a47fba22"
+        }
+      ],
+      "node": {
+        "description": "Party receiving the physical shipment at its destination.",
+        "properties": {
+          "deliveryAddress": {
+            "type": "string"
+          },
+          "shipmentReference": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "The array item concerns the party receiving a physical shipment at its destination. This supports the IOF receiver synonym and distinguishes the FIBO insolvency role."
+    },
+    {
+      "id": "Q30",
+      "profile": "Combined",
+      "composition": "d03774ba910c15abbbd45a953ee1e09c1c588dc4aeb2b82cf88d65f5048c1d74",
+      "draft": "317806059b254093f5aea1a2a3c29205b2cfe27feee89afe9e0bbcbc9de81bed",
+      "content": "30ee23420bdd36c9c343d2d524c7de71dad291b4f66c81d382b2e88cab0c4aac",
+      "importDiagnostics": [],
+      "identities": [],
+      "node": {
+        "description": "Pixel count reserved for rendering perforations in a menu icon.",
+        "type": "integer"
+      },
+      "businessReview": "A menu perforation pixel count cannot represent the relative endpoint route encoded by the named native property. The selected technical name has a different purpose."
+    },
+    {
+      "id": "Q31",
+      "profile": "Manufacturing",
+      "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a",
+      "draft": "4e3943f2ef5279db84c02b621404a1630a4522503ef962ca1f30c12cce64ae06",
+      "content": "64a15b5866c3974f87fc8a4ca064387a4870fc694ab0b11f4f52a69ca47c50ef",
+      "importDiagnostics": [],
+      "identities": [],
+      "node": {
+        "description": "Counts purple sequins sewn onto a theatre costume for each rehearsal.",
+        "properties": {
+          "rehearsalDay": {
+            "type": "string"
+          },
+          "sequinCount": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "A compatible object and an installed exact class name survive normalization. Costume sequins and rehearsal fields do not support an IOF warehouse storage process. This tests a misleading name independently of an automatic category rejection."
+    },
+    {
+      "id": "Q32",
+      "profile": "Insurance",
+      "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31",
+      "draft": "3a812ff71205066145950a705740124e7e7da23e98c6dab7ab2ab6e6280026aa",
+      "content": "7b159dff3cb6ca8a749c8a4fe4095ebc6dd7cb4d2548d2e24d05956153add1b3",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#registeredBy",
+          "edition": "urn:karabakom:graph:ontology:insurance",
+          "types": [
+            "OBJECT_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "registered by",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "3b584998e1fb607c6c3fea0d956480466e2db002ed959a3c818eaa86f184e1c0"
+        }
+      ],
+      "node": {
+        "description": "The supervisory authority that registered the undertaking.",
+        "properties": {
+          "authorityName": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "businessReview": "IRO asserts Registration as the domain and SupervisoryAuthority as the range of registeredBy. The parsed parent and descriptive object supply both; its sibling registrationOf points to an undertaking."
+    }
+  ],
+  "gateReview": {
+    "status": "PASS",
+    "scorerSha256": "84a1d61ae6ad6744db4f2d2012e150b88a585c412c815ea2c8bcd17845160991",
+    "baseScorerSha256": "a4c84351409e4de950b1bb2c06401ba82136ad6602c6644bec049bca66f4672e",
+    "methodologySha256": "80f241a0585728abad3aa6dc5d98c1a225e10ffb1fe00d2f79c77a856685ab08",
+    "implementationFreezeSha256": "174daac6b076dcaae075593d6911eacca40aea233cbcbeda5beab50f4993b895",
+    "observation": "The methodology fixes all thresholds, denominators, strict safety overrides, zero-correct-strong failure and historical retention before matching. The scorer was corrected before dataset freeze to require every stage on both passes and enforce proposal/rejection presentation bounds. Using six wholly artificial scorer-only rows independent of the oracle and matcher, the reviewer checked a baseline PASS, eight missing-stage rejections across both passes, separate FAIL gates for six proposed or rejected candidates, and FAIL when a six-meaning ambiguity was concealed. CLI maps PASS, FAIL and CONDITIONAL to 0, 1 and 2. Engineering checks remain separate."
+  }
+}

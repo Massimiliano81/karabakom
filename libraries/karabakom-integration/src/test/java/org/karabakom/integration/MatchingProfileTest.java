@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.integration;
+
+import java.text.Normalizer;
+import java.util.Locale;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Exercises lexical eligibility and normalization independently of the sector benchmark. */
+class MatchingProfileTest {
+    @ParameterizedTest
+    @CsvSource({"PaymentRecords,payment record","HTTPHeaders,http header","policies,policy",
+            "claim_status,claim status","pump-rates,pump rate","status,status","value/code,value/code"})
+    void identifierForms(String input,String expected) {
+        assertEquals(expected,InstalledConceptIndex.phrase(input));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"en,true","en-us,true","en-gb,true","fr,false","de,false","enough,false"})
+    void admittedLanguage(String language,boolean expected) {
+        assertEquals(expected,InstalledConceptIndex.eligible(language,"SYNONYM","record","Document"));
+    }
+
+    @Test void untaggedLabelMustRepeatIdentifier() {
+        assertTrue(InstalledConceptIndex.eligible("","LABEL","payment record","PaymentRecord"));
+        assertFalse(InstalledConceptIndex.eligible("","LABEL","ledger","PaymentRecord"));
+        assertFalse(InstalledConceptIndex.eligible("","SYNONYM","payment record","PaymentRecord"));
+    }
+
+    @Test void normalizationUsesFixedLocaleAndPreservesCanonicalAccents() {
+        Locale previous=Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr"));
+            assertEquals("invoice",InstalledConceptIndex.phrase("Invoice"));
+            String accent="caf"+(char)233;
+            assertEquals(accent,InstalledConceptIndex.phrase(Normalizer.normalize(accent,Normalizer.Form.NFD)));
+        } finally { Locale.setDefault(previous); }
+    }
+
+    @Test void installedEditionIndexesRegionalSynonymAndAssertedHierarchy(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {
+        java.nio.file.Files.writeString(directory.resolve("karabakom.yaml"), """
+                karabakom:
+                  setup: {version: 1, ontologies: {iof: {}}}
+                  persistence: {version: 1, type: tdb2, directory: db}
+                """);
+        var installation=new org.karabakom.setup.Installation(directory);
+        installation.apply();
+        try (var store=org.karabakom.persistence.Tdb2KnowledgeStore.create(installation)) {
+            var index=new InstalledConceptIndex((org.karabakom.persistence.ImportStorage)store,
+                    System.nanoTime()+java.time.Duration.ofSeconds(30).toNanos());
+            assertEquals(store.current().metadata().composition(),index.composition);
+            var term=index.lookup("stasis").stream().filter(t -> t.words().stream().anyMatch(w ->
+                    w.role().equals("SYNONYM") && w.language().equals("en-us") && w.value().equals("stasis"))).findFirst().orElseThrow();
+            assertEquals("urn:karabakom:graph:ontology:iof",term.edition());
+            assertTrue(term.types().contains("OWL_CLASS"));
+            assertFalse(term.parents().isEmpty());
+            assertTrue(index.lookup("stasis").size()<=128);
+            assertTrue(index.annotated(SemanticMappingManifest.digest(
+                    "https://gov.tesseract.academy/def/insurance#InsuranceUndertaking")).isEmpty());
+            var contract=com.google.gson.JsonParser.parseString("""
+                    {"schemas":{"root#/components/schemas/Stasis":{"type":"object"}}}
+                    """);
+            var selector=new SemanticMappingManifest.Selector(SemanticMappingManifest.Target.SCHEMA,
+                    java.util.List.of("schemas","root#/components/schemas/Stasis"));
+            var decision=DeterministicMatching.decide(index,contract,selector,System.nanoTime()+1000000000L,new long[1]);
+            assertTrue(decision.proposals().stream().anyMatch(p -> p.concept().equals(term.concept())
+                    && p.evidence().getFirst().code().equals("SYNONYM")));
+        }
+    }
+
+    @Test void cancellationAndDeadlineStopCooperativeWork() {
+        assertThrows(IllegalStateException.class,()->InstalledConceptIndex.check(System.nanoTime()-1));
+        Thread.currentThread().interrupt();
+        try { assertThrows(IllegalStateException.class,()->InstalledConceptIndex.check(System.nanoTime()+1000000000)); }
+        finally { Thread.interrupted(); }
+    }
+}

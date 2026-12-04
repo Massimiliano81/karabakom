@@ -1,0 +1,24 @@
+{
+  "artifact": "72846eabd7df02a83b12aa44999c0914d81ca3f61e2e973f8fe932bd3747f184",
+  "composition": "6a675214c2696ab4d95648d82328788351b9847700c58d60be052b50f14e1689",
+  "content": "1639a39c9da6b7eca29f5c20ab33aa070001a3332c82faa07725799a32293abd",
+  "entries": [
+    {
+      "concept": "https://gov.tesseract.academy/def/insurance#InsuranceUndertaking",
+      "edition": "urn:karabakom:graph:ontology:insurance",
+      "id": "8b04d5e3-775d-398e-b845-5efc5ca404d5",
+      "meaning": "DENOTES",
+      "selector": {
+        "path": [
+          "operations",
+          "op-81f407152eefe868161b5776d9c9b0c992660589da21001ea7e6973a8a28893a"
+        ],
+        "target": "CAPABILITY"
+      }
+    }
+  ],
+  "id": "bef99584-217a-3744-a404-ed44a33af589",
+  "revision": 1,
+  "source": "b4628fe4-f5f3-3e5b-a93b-e2024ce95239",
+  "version": "1"
+}

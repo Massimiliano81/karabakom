@@ -1,0 +1,38 @@
+{
+  "buildSuccess": true,
+  "defects": [],
+  "matching-load": {
+    "busy": 6,
+    "discoveryMaxNanos": 5552500,
+    "triples": 293
+  },
+  "new": [
+    [
+      "org.karabakom.integration.ApprovedMappingReuseTest",
+      "privateAnnotationCannotEstablishApprovalOrRevealAnotherSource(Path)"
+    ],
+    [
+      "org.karabakom.integration.ClarificationServiceTest",
+      "authenticatedRevisionBoundHistory"
+    ],
+    [
+      "org.karabakom.integration.ClarificationServiceTest",
+      "boundedStructuredAnswers"
+    ],
+    [
+      "org.karabakom.integration.MatchingIsolationTest",
+      "concurrentWorkflowAndPublicDiscovery"
+    ]
+  ],
+  "previous": 851,
+  "projects": 26,
+  "removed": [],
+  "retained": 851,
+  "total": 855,
+  "unique": 855,
+  "workflow-load": {
+    "busy": 6,
+    "discoveryMaxNanos": 3304700,
+    "triples": 293
+  }
+}

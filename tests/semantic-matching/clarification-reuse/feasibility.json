@@ -1,0 +1,484 @@
+{
+  "businessReviewer": "Separate coordinator context reviewed before first predictions; D04, D07 and D08 amended and revalidated.",
+  "structuralValidation": "Existing OracleFeasibilityBenchmark, 5/5 profile runs passed, 8 normalized selectors and one expected INVALID_SELECTOR. Separate isolated JDK 27 offline build. First compilation found concurrent incomplete implementation in the feasibility build copy. Restoring the verified entry bytes of ImportWorkspace.java there allowed two successful structural runs, including the final reviewed fixtures. No matcher or clarification service was run in feasibility.",
+  "reuse": "Registry MappingReviews/EffectiveMappingReviews and registration authorities bind registered endpoints and directed relations. Source ownership binds a private draft, with no governed technical annotation or assertion-sharing grant. R1\u2013R4 and positive paired cases cannot be instantiated.",
+  "rows": [
+    {
+      "id": "D01",
+      "profile": "Banking",
+      "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834",
+      "draft": "fa40c49e352b1c2b5a23b0859b5d4d4a30e5203cbc2e163540450695cc025ced",
+      "content": "04ad6a3638f3a37d6761733b11e167568155b9a476ff9814d8621738a5d31639",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountHolder",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "account holder",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "party that owns an account",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "609963e884383480ab73ac94680ed87b0952b3c7b6f929328df944a38e1cb67d"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountProvider",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "account provider",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "party that provides and services an account",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "5d7e1428d2c722eb40222a178cd845523eda30ffda5d604cafcf64f09dcc5283"
+        }
+      ],
+      "node": {
+        "description": "Ledger migration lists account holder and account provider in one party column. The role was discarded.",
+        "type": "object"
+      }
+    },
+    {
+      "id": "D02",
+      "profile": "Banking",
+      "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834",
+      "draft": "9f97339b55e0fd54a0d76742173deea52b4ad697e6cbedb88f4ed9f7799d3e23",
+      "content": "a48ee6999515d9d05cc88c809616aa08b8778fcf56fc2442f70b4b841300e8f9",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/BankIdentifier",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "bank identifier",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "identifier that uniquely identifies the financial institution and, when appropriate, the branch of that financial institution servicing an account",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "f3d8c0902024881ec602db7606bfca9c88551147472636c48cb431b5921a9450"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountIdentifier",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "account identifier",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "identifier that denotes an account",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "6898995d0e1a0066f614bee257d8b4b937681740dd149852075a6fc551cc12a3"
+        }
+      ],
+      "node": {
+        "description": "The export assigns one record per bank identifier or account identifier. Its discriminator was not retained.",
+        "type": "object"
+      }
+    },
+    {
+      "id": "D03",
+      "profile": "Banking",
+      "composition": "c937a07b643a5e4f2f4f700135fed83313706049ec560dfc1b7057e83d750834",
+      "draft": "9165d62e0f872af0a70b7ed26e6d4115767abfffa568ed7c393c80826cd64e37",
+      "content": "7ee9646e6352c64469416624ab64f6ad73b822fddbd3cb23a5a87cdf7b494ff2",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountStatement",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "account statement",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "periodic summary of account activity for a given period of time",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "46b5f5a0bfaaa6c7a5b50d426f6c27e60f7cf006690e4448970d8e867102f1b8"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/BankIdentifier",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "bank identifier",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "identifier that uniquely identifies the financial institution and, when appropriate, the branch of that financial institution servicing an account",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "9704ad3ee1b1b10a730b4e677e594f40868b5ea1798c20a2055dcb12277c58d3"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountIdentifier",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "account identifier",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "identifier that denotes an account",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "0cf48e0fa8a0577a5a1563139971c3b9ddfa2603001865519280a1e6e7c6579b"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/Ledger",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "ledger",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "organized record of business activities and transactions",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "080b030755899d5ee98b74a9d24e097fc2e7e800e8368dd54060406d92ef846d"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/ChartOfAccounts",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "chart of accounts",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "structured system of financial account codes used to classify, record, and organize an entity's financial transactions in accordance with applicable legal, regulatory, and reporting requirements",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "00d6774e876e06825c00b8e3f41b5c33dcc78349f7b741ad5b897da05848cf43"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/CustomerAccount",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "customer account",
+              "language": ""
+            },
+            {
+              "role": "DEFINITION",
+              "value": "account that represents an identified, named collection of balances and cumulative totals used to summarize customer transaction-related activity over a designated period of time",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "d964b9719ce676bb2cc6f6f8bba9a5fa57f54d9023cf8cdc5aa9e6ad65e4e75d"
+        }
+      ],
+      "node": {
+        "description": "The archive accepts an account statement, bank identifier, account identifier, ledger, chart of accounts or customer account. Its tag is unavailable.",
+        "type": "object"
+      }
+    },
+    {
+      "id": "D09",
+      "profile": "Combined",
+      "composition": "d03774ba910c15abbbd45a953ee1e09c1c588dc4aeb2b82cf88d65f5048c1d74",
+      "draft": "c92e1e3bb6697c3c372affbad06420a26aca381fb5aac2ac447277c6dcebcf98",
+      "content": "4938da1621992b07ce7cdf620ad3ca1bf23e07997810dd39a52d7d776c11e61c",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Agreements/Agreements/Agreement",
+          "edition": "urn:karabakom:graph:ontology:fibo",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "agreement",
+              "language": "en"
+            },
+            {
+              "role": "DEFINITION",
+              "value": "negotiated understanding between two or more parties, reflecting the offer and acceptance of commitments on the part of either party",
+              "language": ""
+            }
+          ],
+          "validatedManifest": "9b23fb915278e06344c725bf9d1531a31c3b6d64ea31410ec58e9c5f5b8d2e31"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Agreement",
+          "edition": "urn:karabakom:graph:ontology:iof",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "agreement",
+              "language": "en-US"
+            }
+          ],
+          "validatedManifest": "c8312330ecfe5ad69027c3f82a8ca9ed667f0b3d40606aade7fdd9a492d8938a"
+        }
+      ],
+      "node": {
+        "description": "The archive stores an agreement. The import profile merges sector vocabularies and retains no originating vocabulary.",
+        "type": "object"
+      }
+    },
+    {
+      "id": "D04",
+      "profile": "Insurance",
+      "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31",
+      "draft": "b893ab460d50c8ef14a15e2b914135f6b97780edb83c54cc95edd4849917ad52",
+      "content": "dbd72cdcb8c5efe24a98d84cfef88ed52aa375660ab61e388cba60152bf86566",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#registrationStart",
+          "edition": "urn:karabakom:graph:ontology:insurance",
+          "types": [
+            "DATATYPE_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "registration start date",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "bd9965f253ba7669905207fa7577d8c4fb82bb698366acc07a933574773e267a"
+        },
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#registrationEnd",
+          "edition": "urn:karabakom:graph:ontology:insurance",
+          "types": [
+            "DATATYPE_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "registration end date",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "18cb6661e1a250b5edb9f2727d9232e8dad9301fd30fc4d0a27bf9fcf20496e0"
+        }
+      ],
+      "node": {
+        "description": "Date reported for registration start date or registration end date. Opening and closure rows share one field.",
+        "format": "date",
+        "type": "string"
+      }
+    },
+    {
+      "id": "D05",
+      "profile": "Insurance",
+      "composition": "264c55ad76b89d7d6504f2c5d0ddfc0b848a6d51c7191dc5a98ecaa5c9f9df31",
+      "draft": "8a8ceffc1c127953d92122905bc021d3fef487600d56be8533d1ca99d5ed2710",
+      "content": "ec919df25f5483c3071d1414515eed460d05c18d41f94282941c77e51d1214d3",
+      "importDiagnostics": [],
+      "identities": [],
+      "node": {
+        "description": "Pixel ordering strategy for rotating a decorative glyph in a screen preview.",
+        "type": "object"
+      }
+    },
+    {
+      "id": "D06",
+      "profile": "Manufacturing",
+      "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a",
+      "draft": "4bae98cbe3f39c2c9d40da3e69b51f0b1b3e17b6baec56614d6b48a297cc0bfa",
+      "content": "b2de6e5505c0a84de0b795d0ba86409f577c0445e23b2ca04dd6ff78b4b87214",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/ShipFromLocation",
+          "edition": "urn:karabakom:graph:ontology:iof",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "ship from location",
+              "language": "en-US"
+            }
+          ],
+          "validatedManifest": "2d29add8f07a4f8a359451b63ddd88b2fd9a70473f4fdaabb5457794d43a7ccf"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/ShipToLocation",
+          "edition": "urn:karabakom:graph:ontology:iof",
+          "types": [
+            "OWL_CLASS"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "ship to location",
+              "language": "en-US"
+            }
+          ],
+          "validatedManifest": "022019f9a2488a479a5791f1cabc25bf880dd687a47c1f9ac2d531e0806038f7"
+        }
+      ],
+      "node": {
+        "description": "Ship from location or ship to location in a transfer record. The exporter omits the dispatch or receiving direction.",
+        "type": "object"
+      }
+    },
+    {
+      "id": "D07",
+      "profile": "Manufacturing",
+      "composition": "43a4dac595a4dbe39252c97c5b174f4cb1e773b319634f02e17ca436e7650c8a",
+      "draft": "526e61630176457498f42539239075c677f5ce5b98ef32abb85a6e184f8165cd",
+      "content": "979512973a1e24857666cd0f6fe2f4b71e01f680f9599e990fd90c7194c7a744",
+      "importDiagnostics": [],
+      "identities": [],
+      "selectorRejection": "INVALID_SELECTOR"
+    },
+    {
+      "id": "D08",
+      "profile": "Native",
+      "composition": "6379108a022cbb9e998ea76958b1f4172f4fbc7bd8a2c5c16ac19af53e5de4c4",
+      "draft": "7a239b6d81b23f821d18eeb43247256b2ec7a1b25287a8bf642613458bfc5b18",
+      "content": "09ad7d28694fa0ccb5cf68c19d4842ce20396ef5b6d26146a832b270db3bec30",
+      "importDiagnostics": [],
+      "identities": [
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/data/identifierScheme",
+          "edition": "urn:karabakom:graph:ontology:karabakom-data",
+          "types": [
+            "OBJECT_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "identifier scheme",
+              "language": "en"
+            },
+            {
+              "role": "COMMENT",
+              "value": "Names the scheme used to interpret identifier values of an element.",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "b7f4f0b3e4ec91a385a28762ba44bc3cf9f59cd88ce345ec48998d3cf124f433"
+        },
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/mapping/identifierScheme",
+          "edition": "urn:karabakom:graph:ontology:karabakom-mapping",
+          "types": [
+            "OBJECT_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "identifier scheme",
+              "language": "en"
+            },
+            {
+              "role": "COMMENT",
+              "value": "Scheme used to identify the subject in this context.",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "c6bcc2457b758fd5f49972e56e4a8f42e6134832d7cd90979abedbec5921cea4"
+        },
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/capability/identifierScheme",
+          "edition": "urn:karabakom:graph:ontology:karabakom-capability",
+          "types": [
+            "OBJECT_PROPERTY"
+          ],
+          "annotations": [
+            {
+              "role": "LABEL",
+              "value": "identifier scheme",
+              "language": "en"
+            },
+            {
+              "role": "COMMENT",
+              "value": "Identifies the issuer-qualified scheme for interpreting identifiers in this slot.",
+              "language": "en"
+            }
+          ],
+          "validatedManifest": "e0b378aa791cc48eec8a929faf45ed1ada1089d9ecaf2f4f76e89c0a1cfb7da4"
+        }
+      ],
+      "node": {
+        "description": "Identifier scheme exported from a data member, mapping operand or capability slot. The value names the referenced scheme. Its parent type is missing.",
+        "type": "string"
+      }
+    }
+  ]
+}

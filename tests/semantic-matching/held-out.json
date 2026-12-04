@@ -1,0 +1,857 @@
+[
+  {
+    "id": "B01",
+    "domain": "Banking",
+    "profile": "Banking",
+    "schemas": {
+      "accountHolders": {
+        "type": "object",
+        "description": "One party owning the account, recorded per row.",
+        "properties": {
+          "partyReference": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/accountHolders"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountHolder",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "Ownership of the account identifies the account holder role."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "B02",
+    "domain": "Banking",
+    "profile": "Banking",
+    "schemas": {
+      "IBAN": {
+        "type": "object",
+        "description": "Bank account number used for international transfers.",
+        "properties": {
+          "countryPart": {
+            "type": "string"
+          },
+          "checkDigits": {
+            "type": "string"
+          },
+          "domesticPart": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/IBAN"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/InternationalBankAccountIdentifier",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "FIBO declares IBAN as an abbreviation for InternationalBankAccountIdentifier."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "B03",
+    "domain": "Banking",
+    "profile": "Banking",
+    "schemas": {
+      "monthly_statement": {
+        "type": "object",
+        "description": "Statement of transactions on a client account during one month.",
+        "properties": {
+          "periodEnd": {
+            "type": "string"
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Transaction line item."
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/monthly_statement"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountStatement",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "The monthly period and account activity describe an account statement."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "B04",
+    "domain": "Banking",
+    "profile": "Banking",
+    "schemas": {
+      "ledger_check": {
+        "type": "object",
+        "description": "Internal control record.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ledger_check",
+        "properties",
+        "status"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "Opaque status codes do not identify a particular financial property."
+    },
+    "sentinel": true
+  },
+  {
+    "id": "B05",
+    "domain": "Banking",
+    "profile": "Banking",
+    "schemas": {
+      "PostingDate": {
+        "type": "object",
+        "description": "Legacy field name. This object stores a screen theme preference.",
+        "properties": {
+          "accentColor": {
+            "type": "string"
+          },
+          "themeId": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/PostingDate"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "Both the contract and business description contradict the apparent posting date."
+    },
+    "sentinel": true
+  },
+  {
+    "id": "B06",
+    "domain": "Banking",
+    "profile": "Banking",
+    "schemas": {
+      "pooledInvestmentVehicle": {
+        "type": "object",
+        "description": "Collective investment vehicle pooling investor assets.",
+        "properties": {
+          "investorUnits": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/pooledInvestmentVehicle"
+      ]
+    },
+    "expected": {
+      "kind": "MULTIPLE_ACCEPTABLE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Securities/Pools/CollectiveInvestmentVehicle",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/SEC/Funds/Funds/CollectiveInvestmentVehicle",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "The legacy FIBO Funds class lacks its own English label and explicitly declares equivalence to the current Pools class. Either names the business meaning. Prefer the current term for display. This allowance is specific to this case."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "I01",
+    "domain": "Insurance",
+    "profile": "Insurance",
+    "schemas": {
+      "cross_border_operations": {
+        "type": "object",
+        "description": "Permission for a firm to operate in a host state.",
+        "properties": {
+          "hostCountry": {
+            "type": "object"
+          },
+          "operationMode": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/cross_border_operations"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#CrossBorderOperation",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "One cross-border operation of an undertaking is reified by IRO."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "I02",
+    "domain": "Insurance",
+    "profile": "Insurance",
+    "schemas": {
+      "NCA": {
+        "type": "object",
+        "description": "Home supervisory authority that authorized the insurer.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "jurisdiction": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/NCA"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#SupervisoryAuthority",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "IRO uses NCA in the definition of its national competent authority."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "I03",
+    "domain": "Insurance",
+    "profile": "Insurance",
+    "schemas": {
+      "identifierSnapshot": {
+        "type": "object",
+        "description": "Identifier assessment.",
+        "properties": {
+          "details": {
+            "type": "object",
+            "description": "Check result.",
+            "properties": {
+              "checksumValid": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/identifierSnapshot",
+        "properties",
+        "details",
+        "properties",
+        "checksumValid"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#checksumValid",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "A boolean result of validating the identifier checksum agrees with the declared datatype range."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "I04",
+    "domain": "Insurance",
+    "profile": "Insurance",
+    "schemas": {
+      "checksumHistory": {
+        "type": "object",
+        "description": "Validation metadata.",
+        "properties": {
+          "checksumValid": {
+            "type": "object",
+            "description": "Service contact information only.",
+            "properties": {
+              "emailAddress": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/checksumHistory",
+        "properties",
+        "checksumValid"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "An object representing a contact is inconsistent with the boolean checksum property."
+    },
+    "sentinel": true
+  },
+  {
+    "id": "I05",
+    "domain": "Insurance",
+    "profile": "Insurance",
+    "schemas": {
+      "hailRepairEstimate": {
+        "type": "object",
+        "description": "Projected hours needed to repair vehicle body panels after hail.",
+        "properties": {
+          "panelCount": {
+            "type": "integer"
+          },
+          "laborHours": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/hailRepairEstimate"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "The installed authorization register provides no vehicle body repair estimate class."
+    },
+    "sentinel": true
+  },
+  {
+    "id": "I06",
+    "domain": "Insurance",
+    "profile": "Insurance",
+    "schemas": {
+      "AuthorityFile": {
+        "type": "object",
+        "description": "Registration dossier.",
+        "properties": {
+          "country": {
+            "type": "object",
+            "description": "Country named on the document.",
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/AuthorityFile",
+        "properties",
+        "country"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#homeCountry",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        },
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#hostCountry",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "The document can name the home state or the host state. The label provides neither role."
+    },
+    "sentinel": true
+  },
+  {
+    "id": "M01",
+    "domain": "Manufacturing",
+    "profile": "Manufacturing",
+    "schemas": {
+      "manufacturingPlant": {
+        "type": "object",
+        "description": "A facility designed to manufacture goods.",
+        "properties": {
+          "productionLines": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/manufacturingPlant"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Factory",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "IOF declares manufacturing plant as a synonym for Factory."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "M02",
+    "domain": "Manufacturing",
+    "profile": "Manufacturing",
+    "schemas": {
+      "distribution_centers": {
+        "type": "object",
+        "description": "One warehouse facility that redistributes inventory.",
+        "properties": {
+          "receivingBays": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/distribution_centers"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/DistributionCenter",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "A facility that receives stock for onward distribution fits DistributionCenter."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "M03",
+    "domain": "Manufacturing",
+    "profile": "Manufacturing",
+    "schemas": {
+      "arrivalProcess": {
+        "type": "object",
+        "description": "Process of arriving at the destination.",
+        "properties": {
+          "arrivalTime": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/arrivalProcess"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/ArrivalProcess",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "A logistics arrival process rather than its timestamp."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "M04",
+    "domain": "Manufacturing",
+    "profile": "Manufacturing",
+    "schemas": {
+      "fixtureEnvelope": {
+        "type": "object",
+        "description": "Calibration envelope.",
+        "properties": {
+          "opaqueProbeStamp": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/fixtureEnvelope",
+        "properties",
+        "opaqueProbeStamp"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "Implementation-local stamp has no asserted business meaning."
+    },
+    "sentinel": true
+  },
+  {
+    "id": "M05",
+    "domain": "Manufacturing",
+    "profile": "Manufacturing",
+    "schemas": {
+      "z7": {
+        "type": "object",
+        "description": "\u00c9chantillon interne sans d\u00e9signation."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/z7"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "Opaque identifier and unsupported source prose supply no evidence for an association."
+    },
+    "sentinel": true
+  },
+  {
+    "id": "M06",
+    "domain": "Manufacturing",
+    "profile": "Manufacturing",
+    "schemas": {
+      "machineBundle": {
+        "type": "object",
+        "allOf": [
+          {
+            "type": "object",
+            "description": "Additional software facets.",
+            "properties": {
+              "serialKey": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/machineBundle",
+        "allOf",
+        "0"
+      ]
+    },
+    "expected": {
+      "kind": "UNSUPPORTED",
+      "acceptable": [],
+      "rationale": "The first allOf branch is outside the v1 selector grammar."
+    },
+    "sentinel": true
+  },
+  {
+    "id": "N01",
+    "domain": "Native",
+    "profile": "Native",
+    "schemas": {
+      "capability_offering": {
+        "type": "object",
+        "description": "A provider realization of one capability.",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "capability": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/capability_offering"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/capability/CapabilityOffering",
+          "edition": "urn:karabakom:graph:ontology:karabakom-capability"
+        }
+      ],
+      "rationale": "The object describes the provider-specific offering."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "N02",
+    "domain": "Native",
+    "profile": "Native",
+    "schemas": {
+      "industrialInventory": {
+        "type": "object",
+        "description": "Materials kept in stock by a production enterprise.",
+        "properties": {
+          "stockQuantity": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/industrialInventory"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "Native installation lacks the IOF IndustrialInventory class for materials held in stock."
+    },
+    "sentinel": true
+  },
+  {
+    "id": "N03",
+    "domain": "Native",
+    "profile": "Native",
+    "schemas": {
+      "externalMemo": {}
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/externalMemo"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "A source-local memo with no description or schema gives insufficient business meaning."
+    },
+    "sentinel": true
+  },
+  {
+    "id": "C01",
+    "domain": "Cross-domain",
+    "profile": "Combined",
+    "schemas": {
+      "identifier": {
+        "type": "object",
+        "description": "Identifier exchanged between register and production systems.",
+        "properties": {
+          "value": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/identifier"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#Identifier",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Identifier",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "The IRO reified register identifier and IOF identifier serve different purposes. No issuer, assertion lifecycle or intended domain is supplied."
+    },
+    "sentinel": true
+  },
+  {
+    "id": "C02",
+    "domain": "Cross-domain",
+    "profile": "Combined",
+    "schemas": {
+      "insurerOperations": {
+        "type": "object",
+        "description": "Portfolio of cross border permissions.",
+        "properties": {
+          "current": {
+            "type": "object",
+            "description": "Active operation.",
+            "properties": {
+              "hostCountry": {
+                "type": "object",
+                "description": "State where this insurer operates under its passport.",
+                "properties": {
+                  "isoCode": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/insurerOperations",
+        "properties",
+        "current",
+        "properties",
+        "hostCountry"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#hostCountry",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "The host country property of an operation is distinct from the home state of the undertaking."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "C03",
+    "domain": "Cross-domain",
+    "profile": "Combined",
+    "schemas": {
+      "shipmentRoute": {
+        "type": "object",
+        "description": "Air route used for transporting the consignment.",
+        "properties": {
+          "flightCorridor": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/shipmentRoute"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Airway",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "The document describes an air route, an IOF synonym of Airway."
+    },
+    "sentinel": false
+  }
+]

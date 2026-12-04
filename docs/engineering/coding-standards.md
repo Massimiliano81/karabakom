@@ -1,5 +1,9 @@
 # Coding standards
 
+## Simplicity First
+
+Apply KISS, YAGNI and Reuse First to design, implementation and review. Identify the concrete release requirement and whether an existing component can satisfy it. Defer additions that can safely wait. Justify long-term maintenance and operational costs against the requirement while preserving security, semantic correctness, governance and persistence integrity. [Repository guidance](../../AGENTS.md#simplicity-first)
+
 ## Code quality
 
 - Keep changes small, focused and independently reviewable. Preserve module responsibilities and dependency direction. Put domain behavior in its owning module or distribution.

@@ -49,6 +49,28 @@ class ValidationCompositionIntegrationTest {
     private final OntologyLoader loader = new OntologyLoader(new OntologyResolver(
             new OntologyCatalogLoader().load("catalog/native.xml")), resources);
 
+    @Test
+    void removingOnlyBindingAndOfferingLeavesAnInvalidActiveCorrespondence() throws Exception {
+        var model = snapshot("interface", List.of("integration/machine-temperature.ttl",
+                "integration/fourth-provider.ttl"));
+        try {
+            for (String module : List.of("data", "governance")) {
+                try (var closure = loader.load(BASE + module + "/")) { model.add(closure.model()); }
+            }
+            String prefix = "urn:fixture:factory:";
+            var binding = model.getResource(prefix + "backupBinding1");
+            var offering = model.getResource(prefix + "backupOffer1");
+            assertEquals(Set.of(binding), model.listSubjectsWithProperty(
+                    model.getProperty(IFACE + "exposesOfferingRevision"), offering).toSet());
+            conforms("interface", model);
+            binding.removeProperties();
+            offering.removeProperties();
+            assertFalse(model.contains(null, null, binding));
+            assertFalse(model.contains(null, null, offering));
+            finding(run("interface", model), prefix + "backupKeyField");
+        } finally { model.close(); }
+    }
+
     private JsonObject manifest() throws Exception {
         try (var input = getClass().getResourceAsStream("/shapes/validation-profiles.json")) {
             var result = JSON.parse(input);

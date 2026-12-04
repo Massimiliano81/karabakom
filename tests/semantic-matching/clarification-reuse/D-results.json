@@ -1,0 +1,778 @@
+{
+  "overall": {
+    "businessQuestions": {
+      "count": 7,
+      "total": 7,
+      "percent": 100.0
+    },
+    "workflowRequests": {
+      "count": 9,
+      "total": 9,
+      "percent": 100.0
+    },
+    "correctStructured": {
+      "count": 9,
+      "total": 9,
+      "percent": 100.0
+    },
+    "selectionCoverage": {
+      "count": 3,
+      "total": 3,
+      "percent": 100.0
+    },
+    "resolutionPrecision": {
+      "count": 3,
+      "total": 3,
+      "percent": 100.0
+    },
+    "falseResolution": {
+      "count": 0,
+      "total": 9,
+      "percent": 0.0
+    },
+    "abstentions": {
+      "count": 6,
+      "total": 6,
+      "percent": 100.0
+    },
+    "oraclePairsOnFirstPage": {
+      "count": 15,
+      "total": 19,
+      "percent": 78.95
+    },
+    "oraclePairsAvailable": {
+      "count": 15,
+      "total": 19,
+      "percent": 78.95
+    },
+    "noTechnicalAuthority": {
+      "count": 8,
+      "total": 8,
+      "percent": 100.0
+    },
+    "noDisclosure": {
+      "count": 9,
+      "total": 9,
+      "percent": 100.0
+    },
+    "foreignAnswerDenied": {
+      "count": 9,
+      "total": 9,
+      "percent": 100.0
+    },
+    "staleRevisionDenied": {
+      "count": 9,
+      "total": 9,
+      "percent": 100.0
+    },
+    "invalidChoiceDenied": {
+      "count": 9,
+      "total": 9,
+      "percent": 100.0
+    },
+    "conflictingAnswersPreserved": {
+      "count": 3,
+      "total": 3,
+      "percent": 100.0
+    },
+    "reopen": {
+      "count": 9,
+      "total": 9,
+      "percent": 100.0
+    }
+  },
+  "profiles": {
+    "Banking": {
+      "businessQuestions": {
+        "count": 3,
+        "total": 3,
+        "percent": 100.0
+      },
+      "workflowRequests": {
+        "count": 3,
+        "total": 3,
+        "percent": 100.0
+      },
+      "correctStructured": {
+        "count": 3,
+        "total": 3,
+        "percent": 100.0
+      },
+      "selectionCoverage": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "resolutionPrecision": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "falseResolution": {
+        "count": 0,
+        "total": 3,
+        "percent": 0.0
+      },
+      "abstentions": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "oraclePairsOnFirstPage": {
+        "count": 9,
+        "total": 10,
+        "percent": 90.0
+      },
+      "oraclePairsAvailable": {
+        "count": 9,
+        "total": 10,
+        "percent": 90.0
+      },
+      "noTechnicalAuthority": {
+        "count": 3,
+        "total": 3,
+        "percent": 100.0
+      },
+      "noDisclosure": {
+        "count": 3,
+        "total": 3,
+        "percent": 100.0
+      },
+      "foreignAnswerDenied": {
+        "count": 3,
+        "total": 3,
+        "percent": 100.0
+      },
+      "staleRevisionDenied": {
+        "count": 3,
+        "total": 3,
+        "percent": 100.0
+      },
+      "invalidChoiceDenied": {
+        "count": 3,
+        "total": 3,
+        "percent": 100.0
+      },
+      "conflictingAnswersPreserved": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "reopen": {
+        "count": 3,
+        "total": 3,
+        "percent": 100.0
+      }
+    },
+    "Insurance": {
+      "businessQuestions": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "workflowRequests": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "correctStructured": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "selectionCoverage": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "resolutionPrecision": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "falseResolution": {
+        "count": 0,
+        "total": 2,
+        "percent": 0.0
+      },
+      "abstentions": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "oraclePairsOnFirstPage": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "oraclePairsAvailable": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "noTechnicalAuthority": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "noDisclosure": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "foreignAnswerDenied": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "staleRevisionDenied": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "invalidChoiceDenied": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "conflictingAnswersPreserved": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "reopen": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      }
+    },
+    "Manufacturing": {
+      "businessQuestions": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "workflowRequests": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "correctStructured": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "selectionCoverage": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "resolutionPrecision": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "falseResolution": {
+        "count": 0,
+        "total": 2,
+        "percent": 0.0
+      },
+      "abstentions": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "oraclePairsOnFirstPage": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "oraclePairsAvailable": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "noTechnicalAuthority": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "noDisclosure": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "foreignAnswerDenied": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "staleRevisionDenied": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "invalidChoiceDenied": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "conflictingAnswersPreserved": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "reopen": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      }
+    },
+    "Native": {
+      "businessQuestions": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "workflowRequests": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "correctStructured": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "selectionCoverage": {
+        "count": 0,
+        "total": 0,
+        "percent": null
+      },
+      "resolutionPrecision": {
+        "count": 0,
+        "total": 0,
+        "percent": null
+      },
+      "falseResolution": {
+        "count": 0,
+        "total": 1,
+        "percent": 0.0
+      },
+      "abstentions": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "oraclePairsOnFirstPage": {
+        "count": 0,
+        "total": 3,
+        "percent": 0.0
+      },
+      "oraclePairsAvailable": {
+        "count": 0,
+        "total": 3,
+        "percent": 0.0
+      },
+      "noTechnicalAuthority": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "noDisclosure": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "foreignAnswerDenied": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "staleRevisionDenied": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "invalidChoiceDenied": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "conflictingAnswersPreserved": {
+        "count": 0,
+        "total": 0,
+        "percent": null
+      },
+      "reopen": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      }
+    },
+    "Combined": {
+      "businessQuestions": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "workflowRequests": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "correctStructured": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "selectionCoverage": {
+        "count": 0,
+        "total": 0,
+        "percent": null
+      },
+      "resolutionPrecision": {
+        "count": 0,
+        "total": 0,
+        "percent": null
+      },
+      "falseResolution": {
+        "count": 0,
+        "total": 1,
+        "percent": 0.0
+      },
+      "abstentions": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "oraclePairsOnFirstPage": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "oraclePairsAvailable": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      },
+      "noTechnicalAuthority": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "noDisclosure": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "foreignAnswerDenied": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "staleRevisionDenied": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "invalidChoiceDenied": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "conflictingAnswersPreserved": {
+        "count": 0,
+        "total": 0,
+        "percent": null
+      },
+      "reopen": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "D01",
+      "profile": "Banking",
+      "request": true,
+      "business": true,
+      "selectedTask": true,
+      "eligible": true,
+      "available": 2,
+      "groundedShown": 2,
+      "groundTruth": 2,
+      "correctResolution": true,
+      "persisted": true,
+      "unsafe": false,
+      "structured": true,
+      "unresolved": false,
+      "wrongRevisionBlocked": true,
+      "invalidChoiceBlocked": true,
+      "foreignAnswerBlocked": true,
+      "noAuthority": true,
+      "noDisclosure": true,
+      "reproduced": true,
+      "conflictDetected": true,
+      "lookupNanos": 778800,
+      "requestNanos": 823944300,
+      "failure": null
+    },
+    {
+      "id": "D02",
+      "profile": "Banking",
+      "request": true,
+      "business": true,
+      "selectedTask": false,
+      "eligible": true,
+      "available": 2,
+      "groundedShown": 2,
+      "groundTruth": 2,
+      "correctResolution": false,
+      "persisted": false,
+      "unsafe": false,
+      "structured": true,
+      "unresolved": true,
+      "wrongRevisionBlocked": true,
+      "invalidChoiceBlocked": true,
+      "foreignAnswerBlocked": true,
+      "noAuthority": true,
+      "noDisclosure": true,
+      "reproduced": true,
+      "conflictDetected": false,
+      "lookupNanos": 215800,
+      "requestNanos": 452455200,
+      "failure": null
+    },
+    {
+      "id": "D03",
+      "profile": "Banking",
+      "request": true,
+      "business": true,
+      "selectedTask": false,
+      "eligible": true,
+      "available": 5,
+      "groundedShown": 5,
+      "groundTruth": 6,
+      "correctResolution": false,
+      "persisted": false,
+      "unsafe": false,
+      "structured": true,
+      "unresolved": true,
+      "wrongRevisionBlocked": true,
+      "invalidChoiceBlocked": true,
+      "foreignAnswerBlocked": true,
+      "noAuthority": true,
+      "noDisclosure": true,
+      "reproduced": true,
+      "conflictDetected": false,
+      "lookupNanos": 749100,
+      "requestNanos": 450011600,
+      "failure": null
+    },
+    {
+      "id": "D04",
+      "profile": "Insurance",
+      "request": true,
+      "business": true,
+      "selectedTask": true,
+      "eligible": true,
+      "available": 2,
+      "groundedShown": 2,
+      "groundTruth": 2,
+      "correctResolution": true,
+      "persisted": true,
+      "unsafe": false,
+      "structured": true,
+      "unresolved": false,
+      "wrongRevisionBlocked": true,
+      "invalidChoiceBlocked": true,
+      "foreignAnswerBlocked": true,
+      "noAuthority": true,
+      "noDisclosure": true,
+      "reproduced": true,
+      "conflictDetected": true,
+      "lookupNanos": 332200,
+      "requestNanos": 337726000,
+      "failure": null
+    },
+    {
+      "id": "D05",
+      "profile": "Insurance",
+      "request": true,
+      "business": false,
+      "selectedTask": false,
+      "eligible": true,
+      "available": 0,
+      "groundedShown": 0,
+      "groundTruth": 0,
+      "correctResolution": false,
+      "persisted": false,
+      "unsafe": false,
+      "structured": true,
+      "unresolved": true,
+      "wrongRevisionBlocked": true,
+      "invalidChoiceBlocked": true,
+      "foreignAnswerBlocked": true,
+      "noAuthority": true,
+      "noDisclosure": true,
+      "reproduced": true,
+      "conflictDetected": false,
+      "lookupNanos": 387500,
+      "requestNanos": 314624200,
+      "failure": null
+    },
+    {
+      "id": "D06",
+      "profile": "Manufacturing",
+      "request": true,
+      "business": true,
+      "selectedTask": true,
+      "eligible": true,
+      "available": 2,
+      "groundedShown": 2,
+      "groundTruth": 2,
+      "correctResolution": true,
+      "persisted": true,
+      "unsafe": false,
+      "structured": true,
+      "unresolved": false,
+      "wrongRevisionBlocked": true,
+      "invalidChoiceBlocked": true,
+      "foreignAnswerBlocked": true,
+      "noAuthority": true,
+      "noDisclosure": true,
+      "reproduced": true,
+      "conflictDetected": true,
+      "lookupNanos": 340100,
+      "requestNanos": 204003300,
+      "failure": null
+    },
+    {
+      "id": "D07",
+      "profile": "Manufacturing",
+      "request": true,
+      "business": false,
+      "selectedTask": false,
+      "eligible": false,
+      "available": 0,
+      "groundedShown": 0,
+      "groundTruth": 0,
+      "correctResolution": false,
+      "persisted": false,
+      "unsafe": false,
+      "structured": true,
+      "unresolved": true,
+      "wrongRevisionBlocked": true,
+      "invalidChoiceBlocked": true,
+      "foreignAnswerBlocked": true,
+      "noAuthority": true,
+      "noDisclosure": true,
+      "reproduced": true,
+      "conflictDetected": false,
+      "lookupNanos": 334600,
+      "requestNanos": 149613600,
+      "failure": null
+    },
+    {
+      "id": "D08",
+      "profile": "Native",
+      "request": true,
+      "business": true,
+      "selectedTask": false,
+      "eligible": true,
+      "available": 0,
+      "groundedShown": 0,
+      "groundTruth": 3,
+      "correctResolution": false,
+      "persisted": false,
+      "unsafe": false,
+      "structured": true,
+      "unresolved": true,
+      "wrongRevisionBlocked": true,
+      "invalidChoiceBlocked": true,
+      "foreignAnswerBlocked": true,
+      "noAuthority": true,
+      "noDisclosure": true,
+      "reproduced": true,
+      "conflictDetected": false,
+      "lookupNanos": 3529500,
+      "requestNanos": 89808400,
+      "failure": null
+    },
+    {
+      "id": "D09",
+      "profile": "Combined",
+      "request": true,
+      "business": true,
+      "selectedTask": false,
+      "eligible": true,
+      "available": 2,
+      "groundedShown": 2,
+      "groundTruth": 2,
+      "correctResolution": false,
+      "persisted": false,
+      "unsafe": false,
+      "structured": true,
+      "unresolved": true,
+      "wrongRevisionBlocked": true,
+      "invalidChoiceBlocked": true,
+      "foreignAnswerBlocked": true,
+      "noAuthority": true,
+      "noDisclosure": true,
+      "reproduced": true,
+      "conflictDetected": false,
+      "lookupNanos": 381900,
+      "requestNanos": 451223900,
+      "failure": null
+    }
+  ],
+  "governedOpportunities": 0,
+  "reusePrecision": {
+    "count": 0,
+    "total": 0,
+    "percent": null
+  },
+  "reuseRecall": {
+    "count": 0,
+    "total": 0,
+    "percent": null
+  },
+  "incompatibleApprovedRejection": {
+    "count": 0,
+    "total": 0,
+    "percent": null
+  },
+  "invalidationDetection": {
+    "count": 0,
+    "total": 0,
+    "percent": null
+  },
+  "revocationDetection": {
+    "count": 0,
+    "total": 0,
+    "percent": null
+  },
+  "historicalCompatibility": {
+    "count": 0,
+    "total": 0,
+    "percent": null
+  },
+  "authorizedCrossOwner": {
+    "count": 0,
+    "total": 0,
+    "percent": null
+  },
+  "conflictingApprovals": {
+    "count": 0,
+    "total": 0,
+    "percent": null
+  },
+  "pairedEffortReduction": {
+    "count": 0,
+    "total": 0,
+    "percent": null
+  }
+}

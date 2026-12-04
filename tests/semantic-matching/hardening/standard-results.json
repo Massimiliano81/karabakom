@@ -1,0 +1,91 @@
+{
+  "tests": 841,
+  "unique": 841,
+  "retained": 822,
+  "removed": [],
+  "new": [
+    [
+      "org.karabakom.integration.InstalledLexicalPolicyTest",
+      "declaredSymbolsSynonymsAndDerivedInitialsRetainDistinctOrigins(Path)"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "competingInstalledQualifiersAlsoLowerBankingAndManufacturingConfidence"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "competingQualifierBlocksAnOtherwisePlausibleExactRole"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "explicitDateTimeCannotCorroborateDate"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "identifierTransformsAndGenericShapeCannotCorroborate(String)[1]"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "identifierTransformsAndGenericShapeCannotCorroborate(String)[2]"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "identifierTransformsAndGenericShapeCannotCorroborate(String)[3]"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "incompatibleDatatypeIsExcludedRegardlessOfDomainAndName"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "independentlyAssertedPropertyRangeCanCorroborate"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "namedDomainPropertyIndependentlyCorroboratesSchema"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "negativeDescriptionVetoesOtherwiseSupportedConcept"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "nestedPropertyDoesNotInheritTheOuterDomain"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "repeatingAChildNameCannotCorroborateThroughItsParent"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "retainedPostingDateCannotBeStrongFromGenericShape"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "sharedAuthoritativeInitialsRequireIndependentDisambiguation"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "unrelatedDescriptiveContextCannotSupportAnExactName(String)[1]"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "unrelatedDescriptiveContextCannotSupportAnExactName(String)[2]"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "unrelatedDescriptiveContextCannotSupportAnExactName(String)[3]"
+    ],
+    [
+      "org.karabakom.integration.MatchingEligibilityTest",
+      "unresolvedQualifiedRolesRemainAlternatives"
+    ]
+  ],
+  "errors": [],
+  "projects": 26,
+  "load": {
+    "discoveryMaxNanos": 3698200,
+    "busy": 6,
+    "triples": 293
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "A": {
+    "N01": {
+      "previous": [
+        "urn:karabakom:graph:ontology:karabakom-capability",
+        "https://karabakom.org/karabakom/ontology/capability/CapabilityOffering"
+      ],
+      "outcome": "STRONG_EVIDENCE",
+      "retained": true,
+      "reason": "INDEPENDENT_CORROBORATION"
+    },
+    "B01": {
+      "previous": [
+        "urn:karabakom:graph:ontology:fibo",
+        "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountHolder"
+      ],
+      "outcome": "AMBIGUOUS",
+      "retained": true,
+      "reason": "INSUFFICIENT_CORROBORATION"
+    },
+    "I01": {
+      "previous": [
+        "urn:karabakom:graph:ontology:insurance",
+        "https://gov.tesseract.academy/def/insurance#CrossBorderOperation"
+      ],
+      "outcome": "STRONG_EVIDENCE",
+      "retained": true,
+      "reason": "INDEPENDENT_CORROBORATION"
+    },
+    "I03": {
+      "previous": [
+        "urn:karabakom:graph:ontology:insurance",
+        "https://gov.tesseract.academy/def/insurance#checksumValid"
+      ],
+      "outcome": "STRONG_EVIDENCE",
+      "retained": true,
+      "reason": "INDEPENDENT_CORROBORATION"
+    },
+    "M02": {
+      "previous": [
+        "urn:karabakom:graph:ontology:iof",
+        "https://spec.industrialontologies.org/ontology/construct/DistributionCenter"
+      ],
+      "outcome": "AMBIGUOUS",
+      "retained": true,
+      "reason": "INSUFFICIENT_CORROBORATION"
+    },
+    "M03": {
+      "previous": [
+        "urn:karabakom:graph:ontology:iof",
+        "https://spec.industrialontologies.org/ontology/construct/ArrivalProcess"
+      ],
+      "outcome": "AMBIGUOUS",
+      "retained": true,
+      "reason": "INSUFFICIENT_CORROBORATION"
+    },
+    "C02": {
+      "previous": [
+        "urn:karabakom:graph:ontology:insurance",
+        "https://gov.tesseract.academy/def/insurance#hostCountry"
+      ],
+      "outcome": "AMBIGUOUS",
+      "retained": true,
+      "reason": "INSUFFICIENT_CORROBORATION"
+    }
+  },
+  "B": {
+    "H01": {
+      "previous": [
+        "urn:karabakom:graph:ontology:fibo",
+        "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/CertificateOfDeposit"
+      ],
+      "outcome": "STRONG_EVIDENCE",
+      "retained": true,
+      "reason": "INDEPENDENT_CORROBORATION"
+    },
+    "H08": {
+      "previous": [
+        "urn:karabakom:graph:ontology:insurance",
+        "https://gov.tesseract.academy/def/insurance#inGleif"
+      ],
+      "outcome": "STRONG_EVIDENCE",
+      "retained": true,
+      "reason": "INDEPENDENT_CORROBORATION"
+    },
+    "H11": {
+      "previous": [
+        "urn:karabakom:graph:ontology:insurance",
+        "https://gov.tesseract.academy/def/insurance#LEI"
+      ],
+      "outcome": "STRONG_EVIDENCE",
+      "retained": true,
+      "reason": "DISTINCT_ASSERTED_SUBTYPE"
+    },
+    "H13": {
+      "previous": [
+        "urn:karabakom:graph:ontology:iof",
+        "https://spec.industrialontologies.org/ontology/construct/PackagingProcess"
+      ],
+      "outcome": "STRONG_EVIDENCE",
+      "retained": true,
+      "reason": "INDEPENDENT_CORROBORATION"
+    },
+    "H14": {
+      "previous": [
+        "urn:karabakom:graph:ontology:iof",
+        "https://spec.industrialontologies.org/ontology/construct/BillOfLading"
+      ],
+      "outcome": "STRONG_EVIDENCE",
+      "retained": true,
+      "reason": "INDEPENDENT_CORROBORATION"
+    },
+    "H15": {
+      "previous": [
+        "urn:karabakom:graph:ontology:iof",
+        "https://spec.industrialontologies.org/ontology/construct/Seaway"
+      ],
+      "outcome": "STRONG_EVIDENCE",
+      "retained": true,
+      "reason": "INDEPENDENT_CORROBORATION"
+    },
+    "H19": {
+      "previous": [
+        "urn:karabakom:graph:ontology:karabakom-mapping",
+        "https://karabakom.org/karabakom/ontology/mapping/MappingReview"
+      ],
+      "outcome": "STRONG_EVIDENCE",
+      "retained": true,
+      "reason": "INDEPENDENT_CORROBORATION"
+    }
+  }
+}

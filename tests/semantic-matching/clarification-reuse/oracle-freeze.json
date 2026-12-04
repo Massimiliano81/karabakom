@@ -1,0 +1,11 @@
+{
+  "frozen": "2026-12-04T13:38:13.149293+00:00",
+  "files": {
+    "libraries/karabakom-integration/src/test/java/org/karabakom/integration/ClarificationReuseBenchmark.java": "d79b705255f6481be8a9e6f67fabb165d185162b78a4a38f66810d20d0dffa04",
+    "libraries/karabakom-integration/src/test/java/org/karabakom/integration/OracleFeasibilityBenchmark.java": "4b24745466f47367310b518db4387b953eafdbe10c0efdf0b2a51008cb12653f",
+    "tests/semantic-matching/clarification-reuse/evaluate.py": "9c4a278124a15e4aae44ae1a7de56970a895ed30b5ab6e6d726caf4b03584a4b",
+    "tests/semantic-matching/clarification-reuse/feasibility.json": "999a381cf70c60a0ba665fc350bb8f3bace4214fcd17f6770373c41db0d27335",
+    "tests/semantic-matching/clarification-reuse/independent.json": "cf912a4fcf1f83ad03d16766eac780abe9a62bad48d4f15eab87b0a8ebd83a64",
+    "tests/semantic-matching/clarification-reuse/methodology.md": "21dd8bbc5d771b94dc6a82f05975cb5c9dd7b5892db039388a9cf5433903d41a"
+  }
+}

@@ -153,6 +153,18 @@ public final class SemanticEngine implements AutoCloseable {
                 && g.graphIri().equals(iri));
     }
 
+    /** Visits only installed asserted ontology graphs. Views expire at callback return. */
+    public void visitOntologyGraphs(java.util.function.BiConsumer<String,OntologyGraphView> visitor) {
+        requireOpen();
+        for (var descriptor : graph.graphs()) {
+            if (descriptor.role() == GraphRole.ONTOLOGY)
+                graph.readGraph(descriptor.graphIri(), view -> {
+                    visitor.accept(descriptor.graphIri(), view);
+                    return null;
+                });
+        }
+    }
+
     /** Explicit inventory scan. Reads the semantic and all-graph distinct unions using
      * existing scoped read transactions. Reuses all other committed builder statistics. */
     public Statistics statistics() {

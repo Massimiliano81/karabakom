@@ -1,0 +1,11 @@
+{
+  "files": {
+    "independent.json": "9682050b5eb30606897ad08008e0a4ee9acf7b5ca03a3458860c8254a0829144",
+    "methodology.md": "4f95de209df3ceb64d197da96cce36abc2845b43b17cc1ee2f492b621e39f0d2",
+    "evaluate.py": "81be0dc247c48147a0babefd0d3c38d5c2a7c9ad96c23439ccc117f473559d48",
+    "../score.py": "a4c84351409e4de950b1bb2c06401ba82136ad6602c6644bec049bca66f4672e"
+  },
+  "fixtureProjection": "d2e66e14847748c390ed03eb4bba966cdd2dd997c593655e8048a1a5baa8c154",
+  "oracleProjection": "643ffdbc0e405a3a1b6307703ec648330304f4375cfda8cc7128619a40dfcc2a",
+  "projectionEncoding": "UTF-8 compact sorted-key JSON arrays in fixture order"
+}

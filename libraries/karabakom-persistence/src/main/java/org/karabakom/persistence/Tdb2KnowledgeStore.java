@@ -51,6 +51,12 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private volatile boolean reasoningUnavailable;
     private volatile boolean closing;
     private boolean closed;
+    private volatile java.util.function.Consumer<ImportIntent> verifyImportAssignment;
+
+    @Override public synchronized void configureImportSources(java.util.function.Consumer<ImportIntent> verify) {
+        if (verifyImportAssignment != null) throw new IllegalStateException("IMPORT_WORKSPACE_ALREADY_ATTACHED");
+        verifyImportAssignment = Objects.requireNonNull(verify);
+    }
 
     private Tdb2KnowledgeStore(Dataset dataset, Installation.ConfiguredStorage configuration, FileChannel owner) {
         this.dataset = dataset;
@@ -144,11 +150,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     private Metadata metadata() {
-        if (!"1".equals(value(root(), "format"))) throw new IllegalStateException("Unsupported storage format");
+        if (!Set.of("1","2").contains(value(root(), "format"))) throw new IllegalStateException("Unsupported storage format");
         String composition = value(root(), "composition");
         if (!configuration.ontology().identity().equals(composition))
             throw new IllegalStateException("Ontology composition mismatch: store requires " + composition);
-        return new Metadata(UUID.fromString(value(root(), "identity")), composition, 1);
+        return new Metadata(UUID.fromString(value(root(), "identity")), composition, Integer.parseInt(value(root(), "format")));
     }
 
     private Set<String> members(Resource r, String key) {
@@ -206,6 +212,16 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (closed) throw new IllegalStateException("Store is closed");
             var ontology = configuration.ontology();
             return org.karabakom.engine.explorer.OntologyLookup.read(ontology.engine(), ontology.identity(), request, budget);
+        } finally { lifecycle.readLock().unlock(); }
+    }
+
+    @Override public String visitOntology(java.util.function.BiConsumer<String,org.karabakom.engine.graph.OntologyGraphView> visitor) {
+        lifecycle.readLock().lock();
+        try {
+            if (closed) throw new IllegalStateException("Store is closed");
+            var ontology = configuration.ontology();
+            ontology.engine().visitOntologyGraphs(visitor);
+            return ontology.identity();
         } finally { lifecycle.readLock().unlock(); }
     }
 
@@ -598,31 +614,85 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (packet.size() > 512 || !packet.listSubjects().toSet().equals(Set.of(packet.getResource(offering))))
                 throw new IllegalArgumentException("WITHDRAWAL_REQUIRES_INDEPENDENT_PACKET");
             active.remove(packetGraph);
-            long count = 0;
-            for (String graph : active) {
-                var contents = dataset.getNamedModel(graph);
-                count += contents.size();
-                if (count > ValidationOptions.defaults().maxDataTriples()) throw new IllegalArgumentException("EXCESSIVE_COMPLEXITY");
-                var statements = contents.listStatements();
-                try {
-                    while (statements.hasNext()) {
-                        var object = statements.next().getObject();
-                        if (object.isURIResource() && offering.equals(object.asResource().getURI()) ||
-                                object.isLiteral() && offering.equals(object.asLiteral().getLexicalForm()))
-                            throw new IllegalArgumentException("REQUIRED_CURRENT_DEPENDENCY");
-                    }
-                } finally { statements.close(); }
-            }
-            var empty = ModelFactory.createDefaultModel();
-            try { validateCandidate(empty, union(active, snapshot.references())); }
-            finally { empty.close(); }
-            var result = publish(base, active, snapshot.references());
-            var event = new Decision(UUID.randomUUID(), registration, "WITHDRAWN", base, result.id(), outcome.plan(),
-                    actor, policy, reason + " " + offering, Instant.now().toString());
-            link(event);
-            authorize.run();
-            return event;
+            return finishWithdrawal(registration, snapshot, active, Set.of(offering), outcome, actor, policy, reason, authorize);
         });
+    }
+
+    @Override public Decision withdrawImported(UUID id, UUID base, Set<String> confirmed, String actor,
+            String policy, String reason, Runnable authorize) {
+        var removal = Set.copyOf(confirmed);
+        return transaction(true, () -> {
+            authorize.run();
+            requireBase(base);
+            var outcome = decision(id).orElseThrow();
+            var packet = readPending(id).orElseThrow().packet();
+            if (!"PUBLISHED".equals(outcome.state()) || packet.intent() == null)
+                throw new IllegalStateException("IMPORT_PUBLICATION_REQUIRED");
+            var intent = readIntent(packet.issuer(),packet.provider(),packet.intent());
+            var snapshot = load(base);
+            var active = new TreeSet<>(snapshot.active());
+            var graphs = new HashMap<String,String>();
+            long visited = 0;
+            for (String graph : active) {
+                var definition = dataset.getNamedModel(graph);
+                visited += definition.size();
+                if (visited > ValidationOptions.defaults().maxDataTriples()) throw new IllegalArgumentException("EXCESSIVE_COMPLEXITY");
+                var subjects = definition.listSubjects().toSet();
+                for (Resource subject : subjects) {
+                    if (removal.contains(subject.getURI()) && (subjects.size() != 1 || graphs.put(subject.getURI(), graph) != null))
+                        throw new IllegalArgumentException("AMBIGUOUS_DEFINITION");
+                }
+            }
+            if (!graphs.keySet().equals(removal) || !removal.containsAll(Set.of(intent.bindingRevision(),intent.offeringRevision())))
+                throw new IllegalArgumentException("WITHDRAWAL_SET_MISMATCH");
+            var model = dataset.getNamedModel(graphs.get(intent.bindingRevision()));
+            String iface = "https://karabakom.org/karabakom/ontology/interface/";
+            var binding = model.getResource(intent.bindingRevision());
+            if (!binding.hasProperty(model.getProperty(iface+"exposesOfferingRevision"),model.getResource(intent.offeringRevision())))
+                throw new IllegalStateException("PLAN_MISMATCH");
+            var required = new TreeSet<>(Set.of(intent.bindingRevision(),intent.offeringRevision()));
+            for (var relation : Map.of("hasCorrespondence","ParameterCorrespondence","hasContainer","ObservationContainer").entrySet()) {
+                for (var row : binding.listProperties(model.getProperty(iface+relation.getKey())).toList()) {
+                    String member = row.getResource().getURI();
+                    if (!required.add(member) || !graphs.containsKey(member)) throw new IllegalArgumentException("WITHDRAWAL_SET_MISMATCH");
+                    var definition = dataset.getNamedModel(graphs.get(member));
+                    if (!definition.getResource(member).hasProperty(org.apache.jena.vocabulary.RDF.type,
+                            definition.getResource(iface+relation.getValue()))) throw new IllegalArgumentException("INVALID_BINDING_MEMBER");
+                }
+            }
+            if (!required.equals(removal)) throw new IllegalArgumentException("WITHDRAWAL_SET_MISMATCH");
+            active.removeAll(graphs.values());
+            return finishWithdrawal(id, snapshot, active, removal, outcome, actor, policy, reason, authorize);
+        });
+    }
+
+    private Decision finishWithdrawal(UUID registration, Snapshot snapshot, Set<String> active, Set<String> removal,
+            Decision outcome, String actor, String policy, String reason, Runnable authorize) {
+        UUID base = snapshot.id();
+        long count = 0;
+        for (String graph : union(active, snapshot.references())) {
+            var contents = dataset.getNamedModel(graph);
+            count += contents.size();
+            if (count > ValidationOptions.defaults().maxDataTriples()) throw new IllegalArgumentException("EXCESSIVE_COMPLEXITY");
+            var statements = contents.listStatements();
+            try {
+                while (statements.hasNext()) {
+                    var object = statements.next().getObject();
+                    if (object.isURIResource() && removal.contains(object.asResource().getURI()) ||
+                            object.isLiteral() && removal.contains(object.asLiteral().getLexicalForm()))
+                        throw new IllegalArgumentException("REQUIRED_CURRENT_DEPENDENCY");
+                }
+            } finally { statements.close(); }
+        }
+        var empty = ModelFactory.createDefaultModel();
+        try { validateCandidate(empty, union(active, snapshot.references())); }
+        finally { empty.close(); }
+        var result = publish(base, active, snapshot.references());
+        var event = new Decision(UUID.randomUUID(), registration, "WITHDRAWN", base, result.id(), outcome.plan(),
+                actor, policy, reason + " " + String.join(" ",new TreeSet<>(removal)), Instant.now().toString());
+        link(event);
+        authorize.run();
+        return event;
     }
 
     private Decision append(UUID registration, String state, UUID base, UUID snapshot, String plan, String actor,
@@ -798,6 +868,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     @Override public Decision publishApproved(UUID id, UUID base, String plan, String actor, String policy,
             Map<String,Model> definitions, Runnable authorize) {
+        return publishApproved(id,base,plan,actor,policy,definitions,null,authorize);
+    }
+
+    @Override public Decision publishApproved(UUID id, UUID base, String plan, String actor, String policy,
+            Map<String,Model> definitions, UUID expectedApproval, Runnable authorize) {
         var inputs = Map.copyOf(definitions);
         return transaction(true, () -> {
             var previous = decision(id);
@@ -807,6 +882,17 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 return previous.get();
             }
             var approval = requirePlan(id, base, plan, policy, "APPROVED");
+            var packet = readPending(id).orElseThrow().packet();
+            if (packet.intent() != null && !approval.id().equals(expectedApproval))
+                throw new IllegalStateException("PLAN_MISMATCH");
+            var subjects = new TreeSet<String>();
+            for (Model definition : inputs.values()) subjects.addAll(definitionScope(definition));
+            if (packet.intent() != null) {
+                var intent = readIntent(packet.issuer(),packet.provider(),packet.intent());
+                subjects.addAll(importIdentities(intent));
+                if (!base.equals(intent.base())) throw new IllegalStateException("STALE_SNAPSHOT");
+            }
+            checkAdmissionKind(packet, subjects);
             var snapshot = load(base);
             var active = new TreeSet<>(snapshot.active());
             active.addAll(inputs.keySet());
@@ -1088,6 +1174,146 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         });
     }
 
+    @Override public String appendCandidate(Supplier<String> owner, UUID source, String draft, UUID manifest,
+            int revision, String payload) {
+        if (!draft.matches("[0-9a-f]{64}") || revision < 1 || payload.length() > 131072)
+            throw new IllegalArgumentException("INVALID_CANDIDATE");
+        return transaction(true, () -> {
+            String grant = owner.get();
+            String key = sourceKey(grant, source);
+            storeCandidate(grant,key,draft,manifest,revision,payload);
+            if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
+            return payload;
+        });
+    }
+
+    private void storeCandidate(String grant,String key,String draft,UUID manifest,int revision,String payload) {
+        value(workspaceRecord(grant, key + "/" + draft, false), "document");
+        String series = key + "/mapping/" + Objects.requireNonNull(manifest);
+        if (revision > 1) value(workspaceRecord(grant, series + "/" + (revision - 1), false), "candidate");
+        var record = workspaceRecord(grant, series + "/" + revision, true);
+        if (record.hasProperty(field("candidate"))) {
+            if (!value(record, "candidate").equals(payload)) throw new IllegalStateException("REVISION_CONFLICT");
+        } else {
+            String scope = key + "/mapping-draft/" + draft;
+            var seriesRecord = workspaceRecord(grant, scope, true);
+            int count = seriesRecord.hasProperty(field("count")) ? seriesRecord.getRequiredProperty(field("count")).getInt() : 0;
+            if (count >= 32) throw new IllegalStateException("MAPPING_HISTORY_LIMIT");
+            seriesRecord.removeAll(field("count")).addLiteral(field("count"), count + 1);
+            record.addProperty(field("mappingScope"), scope);
+            record.addProperty(field("candidate"), payload).addProperty(field("recorded"), Instant.now().toString());
+        }
+    }
+
+    private void requireCurrentSource(String grant,String key,String draft) {
+        Resource source = workspaceRecord(grant,key,false);
+        if (!draft.equals(value(source,"head"))) throw new ConcurrentModificationException("STALE_REVISION");
+    }
+
+    @Override public void recordQuestion(Supplier<String> owner, UUID source, String draft, UUID question, String composition, String selector, String payload) {
+        if (payload.length()>131072) throw new IllegalArgumentException("CLARIFICATION_LIMIT");
+        transaction(true, () -> {
+            String grant=owner.get(), key=sourceKey(grant,source);
+            requireCurrentSource(grant,key,draft);
+            if (!configuration.ontology().identity().equals(composition)) throw new IllegalStateException("STALE_COMPOSITION");
+            var record=workspaceRecord(grant,key+"/question/"+question,true);
+            if (record.hasProperty(field("question"))) {
+                if (!value(record,"question").equals(payload)) throw new IllegalStateException("QUESTION_CONFLICT");
+            } else {
+                var ledger=workspaceRecord(grant,key+"/questions/"+draft,true);
+                int count=ledger.hasProperty(field("count")) ? ledger.getRequiredProperty(field("count")).getInt() : 0;
+                if (count>=32) throw new IllegalStateException("QUESTION_HISTORY_LIMIT");
+                ledger.removeAll(field("count")).addLiteral(field("count"),count+1);
+                record.addProperty(field("question"),payload).addProperty(field("questionDraft"),draft)
+                        .addProperty(field("questionComposition"),composition)
+                        .addProperty(field("questionTarget"),key+"/questions/"+draft+"/"+composition+"/"+selector);
+            }
+            if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
+            return null;
+        });
+    }
+
+    @Override public String question(Supplier<String> owner, UUID source, UUID question) {
+        return transaction(false, () -> {
+            String grant=owner.get();
+            return value(workspaceRecord(grant,sourceKey(grant,source)+"/question/"+question,false),"question");
+        });
+    }
+
+    @Override public void answer(Supplier<String> owner, UUID source,String draft,UUID question,UUID response,
+            String payload,UUID candidate,String candidatePayload) {
+        if (payload.length()>8192 || (candidate==null)!=(candidatePayload==null)
+                || candidatePayload!=null && candidatePayload.length()>131072) throw new IllegalArgumentException("CLARIFICATION_LIMIT");
+        transaction(true, () -> {
+            String grant=owner.get(), key=sourceKey(grant,source), scope=key+"/question/"+question;
+            requireCurrentSource(grant,key,draft);
+            var q=workspaceRecord(grant,scope,false);
+            if (!configuration.ontology().identity().equals(value(q,"questionComposition"))) throw new IllegalStateException("STALE_COMPOSITION");
+            if (!draft.equals(value(q,"questionDraft"))) throw new ConcurrentModificationException("STALE_REVISION");
+            var r=workspaceRecord(grant,scope+"/"+response,true);
+            if (r.hasProperty(field("answer"))) {
+                if (!value(r,"answer").equals(payload)) throw new IllegalStateException("RESPONSE_CONFLICT");
+            } else {
+                int count=q.hasProperty(field("count")) ? q.getRequiredProperty(field("count")).getInt() : 0;
+                if (count>=16) throw new IllegalStateException("CLARIFICATION_HISTORY_LIMIT");
+                if (candidate!=null) storeCandidate(grant,key,draft,candidate,1,candidatePayload);
+                q.removeAll(field("count")).addLiteral(field("count"),count+1);
+                r.addProperty(field("answer"),payload).addProperty(field("answerScope"),scope)
+                        .addProperty(field("answerTarget"),value(q,"questionTarget"))
+                        .addProperty(field("recorded"),Instant.now().toString());
+            }
+            if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
+            return null;
+        });
+    }
+
+    @Override public List<AnswerRecord> answers(Supplier<String> owner, UUID source, UUID question) {
+        return transaction(false, () -> {
+            String grant=owner.get(), scope=sourceKey(grant,source)+"/question/"+question;
+            workspaceRecord(grant,scope,false);
+            return readAnswers("answerScope",scope);
+        });
+    }
+
+    @Override public List<AnswerRecord> targetAnswers(Supplier<String> owner,UUID source,String draft,String selector) {
+        if (draft.length()!=64 || !draft.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("Invalid revision");
+        return transaction(false, () -> {
+            String grant=owner.get(), key=sourceKey(grant,source);
+            value(workspaceRecord(grant,key+"/"+draft,false),"document");
+            return readAnswers("answerTarget",key+"/questions/"+draft+"/"+configuration.ontology().identity()+"/"+selector);
+        });
+    }
+
+    private List<AnswerRecord> readAnswers(String property,String scope) {
+        var records=dataset.getNamedModel(WORKSPACE).listResourcesWithProperty(field(property),scope);
+        try {
+            return records.toList().stream().sorted(java.util.Comparator
+                    .comparing((Resource r) -> Instant.parse(value(r,"recorded"))).thenComparing(r -> value(r,"answer")))
+                    .map(r -> new AnswerRecord(value(r,"recorded"),value(r,"answer"))).toList();
+        } finally { records.close(); }
+    }
+
+    @Override public List<String> candidateHistory(Supplier<String> owner, UUID source, String draft) {
+        if (!draft.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("Invalid revision");
+        return transaction(false, () -> {
+            String grant = owner.get();
+            String key = sourceKey(grant, source);
+            value(workspaceRecord(grant, key + "/" + draft, false), "document");
+            var records = dataset.getNamedModel(WORKSPACE).listResourcesWithProperty(field("mappingScope"),
+                    key + "/mapping-draft/" + draft);
+            try { return records.mapWith(r -> value(r, "candidate")).toList().stream().sorted().toList(); }
+            finally { records.close(); }
+        });
+    }
+
+    @Override public String readCandidate(Supplier<String> owner, UUID source, UUID manifest, int revision) {
+        return transaction(false, () -> {
+            String grant = owner.get();
+            return value(workspaceRecord(grant, sourceKey(grant, source) + "/mapping/" + manifest + "/" + revision,
+                    false), "candidate");
+        });
+    }
+
     @Override public String readReceipt(Supplier<String> owner, UUID source, UUID attempt) {
         return transaction(false, () -> {
             String grant = owner.get();
@@ -1102,6 +1328,114 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             String grant = owner.get();
             return value(workspaceRecord(grant, sourceKey(grant, source) + "/" + revision, false), "document");
         });
+    }
+
+    @Override public void requireImportEdition(String composition,String edition,String ontology) {
+        transaction(false, () -> {
+            if (!metadata().composition().equals(composition) || configuration.ontology().engine().sparql().documents()
+                    .entries().values().stream().noneMatch(entry -> entry.graph().graphIri().equals(edition)
+                            && entry.document().ontologyIris().contains(ontology))) throw new IllegalArgumentException("WRONG_IMPORT_EDITION");
+            return null;
+        });
+    }
+
+    @Override public void prepareImport(ImportIntent intent, Runnable authorize) {
+        if (!"1".equals(intent.version()) || intent.payloadBase64().length() > 174764
+                || intent.evidence().length() > 131072) throw new IllegalArgumentException("INVALID_IMPORT_INTENT");
+        transaction(true, () -> {
+            authorize.run();
+            checkImportSource(intent);
+            requireBase(intent.base());
+            String owner = JSON.toJson(List.of(intent.issuer(), intent.provider()));
+            Resource record = workspaceRecord(owner, owner + "/intent/" + intent.digest(), true);
+            String document = JSON.toJson(intent);
+            if (record.hasProperty(field("intentDocument")) && !document.equals(value(record,"intentDocument")))
+                throw new IllegalStateException("IMMUTABLE_INTENT_CONFLICT");
+            record.addProperty(field("intentDocument"), document);
+            for (String iri : importIdentities(intent)) {
+                Resource reserved = inbox().getResource(INBOX + ":import-reservation:" + iri);
+                if (reserved.hasProperty(field("importSource")) && !value(reserved,"importSource").equals(intent.source().toString()))
+                    throw new IllegalStateException("IMPORT_SOURCE_CONFLICT");
+                reserved.addProperty(field("importSource"), intent.source().toString());
+            }
+            // Older readers reject format 2 before opening this installation for registration.
+            root().removeAll(field("format")).addProperty(field("format"), "2");
+            authorize.run();
+            return null;
+        });
+    }
+
+    private Set<String> importIdentities(ImportIntent intent) {
+        return Set.of(intent.binding(), intent.bindingRevision(), intent.offering(), intent.offeringRevision());
+    }
+
+    @Override public void requireImportAccess(ImportIntent intent) { verifyConfiguredSource(intent); }
+
+    private void verifyConfiguredSource(ImportIntent intent) {
+        var verify = verifyImportAssignment;
+        String pin = configuration.importConfigurations().get(intent.source());
+        if (verify == null && pin == null) throw new IllegalStateException("IMPORT_WORKSPACE_REQUIRED");
+        if (pin != null) {
+            try {
+                byte[] bytes = intent.configuration().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                String actual = HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+                if (!pin.equals(actual)) throw new IllegalStateException("STALE_IMPORT_CONTEXT");
+            } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+        }
+        if (verify != null) verify.accept(intent);
+        for (String iri : importIdentities(intent))
+            if (!intent.source().equals(configuration.importSources().get(iri))) throw new SecurityException("RESOURCE_DENIED");
+    }
+
+    private void checkImportSource(ImportIntent intent) {
+        verifyConfiguredSource(intent);
+        String owner = JSON.toJson(List.of(intent.issuer(), intent.provider()));
+        String key = sourceKey(owner,intent.source());
+        requireCurrentSource(owner,key,intent.draft());
+        if (!value(workspaceRecord(owner,key,false),"configuration").equals(intent.configuration())
+                || !metadata().composition().equals(intent.composition()))
+            throw new IllegalStateException("STALE_IMPORT_CONTEXT");
+    }
+
+    @Override public ImportIntent importIntent(String issuer, String provider, String digest) {
+        return transaction(false, () -> readIntent(issuer,provider,digest));
+    }
+
+    private ImportIntent readIntent(String issuer, String provider, String digest) {
+        if (!digest.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("INVALID_IMPORT_INTENT");
+        String owner = JSON.toJson(List.of(issuer,provider));
+        var record = workspaceRecord(owner, owner + "/intent/" + digest, false);
+        var intent = JSON.fromJson(value(record,"intentDocument"), ImportIntent.class);
+        if (!digest.equals(intent.digest()) || !issuer.equals(intent.issuer()) || !provider.equals(intent.provider()))
+            throw new IllegalStateException("IMPORT_INTEGRITY");
+        return intent;
+    }
+
+    private static Set<String> definitionScope(Model model) {
+        var scope = model.listSubjects().mapWith(Resource::getURI).toSet();
+        for (String relation : List.of("isVersionOf","supersedesVersion"))
+            model.listObjectsOfProperty(model.getProperty("https://karabakom.org/karabakom/ontology/core/"+relation))
+                    .forEachRemaining(node -> scope.add(node.asResource().getURI()));
+        return scope;
+    }
+
+    private void checkAdmissionKind(Packet packet, Collection<String> subjects) {
+        ImportIntent intent = packet.intent() == null ? null : readIntent(packet.issuer(),packet.provider(),packet.intent());
+        if (intent != null) {
+            checkImportSource(intent);
+            if (!packet.key().equals("import-"+packet.intent()) || !packet.fingerprint().equals(intent.fingerprint())
+                    || !packet.digest().equals(intent.packetDigest()) || !intent.base().equals(packet.base()) || !intent.payloadBase64().equals(packet.payloadBase64())
+                    || !intent.composition().equals(packet.composition()) || !subjects.containsAll(importIdentities(intent)))
+                throw new IllegalStateException("IMPORT_INTEGRITY");
+        }
+        for (String iri : subjects) {
+            var scope = configuration.importSources().get(iri);
+            Resource reserved = inbox().getResource(INBOX + ":import-reservation:" + iri);
+            if (scope != null || reserved.hasProperty(field("importSource"))) {
+                if (intent == null || !intent.source().equals(scope) || !importIdentities(intent).contains(iri))
+                    throw new SecurityException("IMPORT_REQUIRED");
+            }
+        }
     }
 
     private Model inbox() { return dataset.getNamedModel(INBOX); }
@@ -1119,7 +1453,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         if (!r.hasProperty(field("received"))) return Optional.empty();
         var packet = new Packet(value(r,"issuer"), value(r,"client"), value(r,"subject"), value(r,"provider"),
                 value(r,"version"), value(r,"composition"), value(r,"key"), value(r,"fingerprint"), value(r,"digest"),
-                value(r,"payload"), UUID.fromString(value(r,"correlation")), UUID.fromString(value(r,"base")));
+                value(r,"payload"), UUID.fromString(value(r,"correlation")), UUID.fromString(value(r,"base")),
+                r.hasProperty(field("intent")) ? value(r,"intent") : null);
         return Optional.of(new Pending(id, Instant.parse(value(r,"received")), value(r,"status"),
                 value(r,"validation"), value(r,"authorization"), packet));
     }
@@ -1239,6 +1574,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     throw new IllegalArgumentException("IDEMPOTENCY_CONFLICT");
                 return new Result(previous.get(), false);
             }
+            checkAdmissionKind(packet, definitionScope(assertions));
             var ledger = inbox().getResource(INBOX);
             long count = pendingCount(ledger);
             if (count >= configuration.maxPending()) throw new IllegalStateException("INBOX_CAPACITY");
@@ -1257,6 +1593,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     .addProperty(field("fingerprint"), packet.fingerprint()).addProperty(field("digest"), packet.digest())
                     .addProperty(field("payload"), packet.payloadBase64()).addProperty(field("base"), packet.base().toString())
                     .addProperty(field("correlation"), packet.correlation().toString());
+            if (packet.intent() != null) r.addProperty(field("intent"), packet.intent());
             slot.addProperty(field("registration"), accepted.id().toString());
             ledger.removeAll(field("count")).addLiteral(field("count"), count + 1);
             reauthorize.run();

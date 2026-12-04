@@ -19,7 +19,12 @@ public interface IntegrationAdapter {
     }
 
     /** Machine-readable finding. Pointers are source-local structural identifiers. */
-    record Diagnostic(Severity severity, String code, String pointer, boolean retryable) {
+    record Diagnostic(Severity severity, String code, String pointer, boolean retryable,
+                      String document, String section, String remediation) {
+        /** Legacy findings carry their original structural pointer and code. */
+        public Diagnostic(Severity severity,String code,String pointer,boolean retryable) {
+            this(severity,code,pointer,retryable,null,null,null);
+        }
         public Diagnostic { Objects.requireNonNull(severity); code = token(code); pointer = token(pointer); }
     }
     /** Distinguishes loss of fidelity from an input that cannot produce a draft. */

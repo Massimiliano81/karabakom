@@ -1,0 +1,43 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "DepositAccount lookup",
+    "version": "1"
+  },
+  "servers": [
+    {
+      "url": "https://provider.example/banking/"
+    }
+  ],
+  "paths": {
+    "/lookup": {
+      "get": {
+        "operationId": "lookup",
+        "security": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "value",
+            "required": true,
+            "description": "transaction description",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Required body containing the absolute IRI of the selected DepositAccount.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

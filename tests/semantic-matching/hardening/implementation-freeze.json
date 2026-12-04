@@ -1,0 +1,13 @@
+{
+  "policy": "english-2",
+  "inputCount": 645,
+  "inputManifestSha256": "7ac60974b2603d7d734f121438b2caf5472945e9db79039e17d1b04c4438d607",
+  "policySources": {
+    "libraries/karabakom-integration/src/main/java/org/karabakom/integration/DeterministicMatching.java": "29c2e6f4401a7702866a6ccff9d0a54bf8a256713b4ea66eb7dd1eb06dadc104",
+    "libraries/karabakom-integration/src/main/java/org/karabakom/integration/InstalledConceptIndex.java": "b2de50d1739e386f1f6d689b5368b3c9725a7ad2ed92e38ca8650cd03d5086a9",
+    "libraries/karabakom-integration/src/main/java/org/karabakom/integration/MatchingEvidence.java": "24855431b41f4ade3b931742695207dd13c1626be7dce92d43e00d8e08ea5f1b",
+    "libraries/karabakom-integration/src/main/java/org/karabakom/integration/SemanticMappingService.java": "2f4485c557013b76b64c4c999ce6b2f42c8ba1e0da9c578005dbae82ec8f92eb"
+  },
+  "independentFreeze": "1e4f634f8252128e80d2d3a1febcb2d948530aa2a26daa9daa1c582ed099531f",
+  "historicalFixture": "b43c73f013d0daf9da7e2f01b8170bc61b9b992681916a74206f74f78b029a4b"
+}

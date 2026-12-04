@@ -1,0 +1,232 @@
+[
+  {
+    "id": "D01",
+    "domain": "Banking",
+    "profile": "Banking",
+    "schemas": {
+      "deposit_account": {
+        "type": "object",
+        "description": "Funds held on deposit for a client.",
+        "properties": {
+          "balance": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/deposit_account"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/DepositAccount",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "The schema represents the deposit account and contains its balance."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "D02",
+    "domain": "Insurance",
+    "profile": "Insurance",
+    "schemas": {
+      "homeRegistration": {
+        "type": "object",
+        "description": "Home-state permission granted to an undertaking.",
+        "properties": {
+          "startDate": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/homeRegistration"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#Registration",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "The registered undertaking and effective date identify the registration record."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "D03",
+    "domain": "Manufacturing",
+    "profile": "Manufacturing",
+    "schemas": {
+      "freightContainers": {
+        "type": "object",
+        "description": "A single reusable container used for transporting goods.",
+        "properties": {
+          "capacity": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/freightContainers"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/FreightContainer",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "Each record denotes one freight container."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "D04",
+    "domain": "Native",
+    "profile": "Native",
+    "schemas": {
+      "Precondition": {
+        "type": "object",
+        "description": "Condition that must hold before invoking an operation.",
+        "properties": {
+          "expression": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/Precondition"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/capability/Precondition",
+          "edition": "urn:karabakom:graph:ontology:karabakom-capability"
+        }
+      ],
+      "rationale": "An invocation prerequisite is a capability precondition."
+    },
+    "sentinel": false
+  },
+  {
+    "id": "D05",
+    "domain": "Banking",
+    "profile": "Banking",
+    "schemas": {
+      "Telemetry": {
+        "type": "object",
+        "description": "Buffer instrumentation.",
+        "properties": {
+          "code": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/Telemetry",
+        "properties",
+        "code"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "Undocumented numeric implementation code carries no specific domain meaning."
+    },
+    "sentinel": true
+  },
+  {
+    "id": "D06",
+    "domain": "Manufacturing",
+    "profile": "Manufacturing",
+    "schemas": {
+      "routingMarker": {}
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/routingMarker"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "No contractual or lexical meaning for the local routing marker."
+    },
+    "sentinel": true
+  },
+  {
+    "id": "D07",
+    "domain": "Insurance",
+    "profile": "Insurance",
+    "schemas": {
+      "undertakingProfile": {
+        "type": "object",
+        "description": "Insurer profile.",
+        "properties": {
+          "homeCountry": {
+            "type": "object",
+            "description": "Country of permission.",
+            "properties": {
+              "isoCode": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/undertakingProfile",
+        "properties",
+        "homeCountry"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#homeCountry",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "The nested value describes the home country of the undertaking."
+    },
+    "sentinel": false
+  }
+]

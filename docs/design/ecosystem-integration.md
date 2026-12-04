@@ -2,7 +2,11 @@
 
 The lowest-risk first integration is an OpenAPI description that can produce one reviewable offering with an exact contract and binding. A successful fetch proves possession of a description. A successful publication additionally requires an authorized owner, validated definitions and a decision against the current installation. The existing Interface model already distinguishes REST, MCP and A2A. Introducing three semantic models would discard that distinction between a capability and its exposures. [Interface model](../semantic-metamodel-interface.md)
 
-[Approved decisions](../adr/0027-governed-ecosystem-integration.md) · [Standards and interoperability](ecosystem-standards.md) · [Import controls and lifecycle](ecosystem-import-controls.md) · [Roadmap](../../ROADMAP.md)
+[Approved decisions](../adr/0027-governed-ecosystem-integration.md) Ã‚Â· [Standards and interoperability](ecosystem-standards.md) Ã‚Â· [Import controls and lifecycle](ecosystem-import-controls.md) Ã‚Â· [Roadmap](../../ROADMAP.md)
+
+## First-release publication boundary
+
+OpenAPI intake and mapping produce a private revision-bound proposal. The owner can prepare a supported operation for governed publication. Step 24.6 defines the shared handoff for OpenAPI operations, MCP tools acquired read-only in 24.7 and A2A Agent Card skills acquired in 24.8. The shared registration and governance services must link the exact technical selector and explicit owner assertion to an authorized registered member and revision, independently review every binding, and commit through existing publication. Generated questions, answer-derived candidates and automatic reuse cannot approve a binding. The private clarification operations below describe retained implementation outside the release workflow. The maintainer approved the handoff. The [Step 24.6 acceptance record](../analysis/governed-import-publication-acceptance-continuation.md) tracks implementation and qualification. The essential management API and free, internationalized Studio use this workflow for all three sources. [First-release decision and handoff requirements](../adr/0028-first-release-scope.md)
 
 ## Verified components and proposed reuse
 
@@ -94,7 +98,7 @@ flowchart TD
 
 Arrows in the second diagram indicate selected dependencies. Public application operations accept an authenticated actor, source ID, expected revision, request ID and typed command. Internally, an adapter declares supported document/profile versions and translates bounded evidence into normalized metadata. Only acquisition holds an outbound transport. Supply a bounded document lookup or page port with an allowlisted operation set for MCP. Adapters get neither store handles nor credentials. Unknown versions fail closed with a diagnostic. Adding an adapter requires compilation, review and fixtures.
 
-Assign an opaque source ID to an owner-scoped configuration revision. Record protocol/profile, approved origin/path, acquisition principal reference, visibility scope, allowed references, limits and schedule. A job captures these plus deadline, cancellation, policy digest, expected source head and installation identity. Normalize into source-local operation keys, interface/endpoint alternatives, direction, typed fields, container paths, media, schema dialect, explicit unknowns and evidence pointers. Preserve constraints that cannot be projected as private technical evidence. Adapter output has no write authority.
+Assign an opaque source ID to an owner-scoped configuration revision. Record protocol/profile, approved origin/path, acquisition principal reference, visibility scope, allowed references and limits. Scheduling belongs to deferred Step 24.9. A job captures these plus deadline, cancellation, policy digest, expected source head and installation identity. Normalize into source-local operation keys, interface/endpoint alternatives, direction, typed fields, container paths, media, schema dialect, explicit unknowns and evidence pointers. Preserve constraints that cannot be projected as private technical evidence. Adapter output has no write authority.
 
 Network and parsing work precede a short compare-and-set workspace commit. One active acquisition per source/configuration generation, bounded worker pools, per-owner quotas and fair scheduling prevent refresh backlog. Use monotonic time limits for connect/read/total work, byte and node ceilings across references and pages, cancellation on shutdown and bounded retries. Numeric defaults need load evidence in 24.3. Expose counters by protocol and result, queue delay, duration, rejected limits and redacted correlation IDs. Never use free-form source text as metric labels. Explicit stale-generation, partial, denied, unsupported and transient errors carry a stage, stable code, safe pointer and retry classification.
 
@@ -120,37 +124,223 @@ Discovery reads only authorized local projections. It makes no outbound calls, w
 | Removal and withdrawal | Existing plus operational | Detect absence privately. Governed withdrawal changes active membership while preserving history. |
 | Arbitrary schema execution or universally consumable authentication flows | Not required | No provider execution or gateway behavior. |
 
-**Potential extension requiring separate approval.** A future requirement to discover partially specified capabilities could need an explicit contract-completeness predicate with scoped unknown input/output guarantees. Present design keeps them private. Prefer that alternative until a competency question cannot be met. If adopted, absence in older editions must remain unknown, incomplete results must never satisfy an exact compatibility requirement, and new SHACL targets, graph projection, migration, historical read, all edition transitions, restore and REST/MCP parity need qualification. No material metamodel change is needed for the proposed complete-contract subset. [Capability](../semantic-metamodel-capability.md) · [Data](../semantic-metamodel-data.md) · [Discovery contract](../semantic-discovery.md)
+**Potential extension requiring separate approval.** A future requirement to discover partially specified capabilities could need an explicit contract-completeness predicate with scoped unknown input/output guarantees. Present design keeps them private. Prefer that alternative until a competency question cannot be met. If adopted, absence in older editions must remain unknown, incomplete results must never satisfy an exact compatibility requirement, and new SHACL targets, graph projection, migration, historical read, all edition transitions, restore and REST/MCP parity need qualification. No material metamodel change is needed for the proposed complete-contract subset. [Capability](../semantic-metamodel-capability.md) Ã‚Â· [Data](../semantic-metamodel-data.md) Ã‚Â· [Discovery contract](../semantic-discovery.md)
 
-## Semantic Mapping Manifest proposal
+## Semantic Mapping Manifest
 
-Use strict UTF-8 JSON with a major format version, canonical explicit types, duplicate-key rejection and stable source-local identifiers. Bind to the exact normalized revision and reference-closure digest, adapter profile and installation edition. Reject a newer major version. Source selectors address a unique operation and a field by direction, media/status variant and escaped JSON Pointer, optionally relative to an identified repeating container. An array index or translated label is insufficient. Assign persistent operation keys at first review. Changes in location or operation name require confirmed continuity.
+The integration module accepts private candidate annotations. Version 1 accepts one JSON object or one YAML
+mapping with the same fields. The [machine-readable schema](../../libraries/karabakom-integration/src/main/resources/semantic-mapping-v1.schema.json)
+describes the wire structure. The application additionally enforces the limits, uniqueness, identifier syntax
+and reference checks below. All fields are required. Unknown versions, fields, enum values, duplicate keys,
+explicit YAML tags, anchors, aliases and multiple documents fail closed. Use `application/json` or
+`application/yaml`. Quote the YAML version string `'1'`. Strings retain their original code points.
 
-A proposal carries mapping ID, owner, direction, relation, endpoint kinds, exact owner revisions, purpose/context, author and source fragment. Capability concepts resolve through pinned citations. Contract slots select elements owned by their contract revision. Schema fields select elements owned by the schema revision. A grouped mapping requires the collection slot, binding-owned container and schema-owned member together. A field correspondence belongs to the binding revision. A pointer locates evidence only. Resolve it to exactly one typed endpoint under existing grants. The metamodel allows stable-resource, revision, owned-element, designation and citation selectors. EndpointSelector.resolve accepts all five forms and requires exactly one visible target. For ownedElement it checks the exact revision and an ownership edge to a ContractParameter, DataElement or ParameterCorrespondence. A grouping container supplies context rather than a fourth owned-element family. Only applicable independently approved directional EXACT supports the existing substitution path. [Mapping specification](../semantic-metamodel-mapping.md)
+| Field | Contract |
+|---|---|
+| version, id, revision | Format string, lowercase canonical UUID, positive sequential integer revision. |
+| source, artifact, content | Workspace source UUID, immutable normalized draft revision and its stored source content SHA-256. The draft identifies the exact configuration, format and adapter. |
+| composition | Installation composition identity returned by the existing store ontology lookup. Its lock pins original distribution bytes, release, module and graph membership. |
+| entries | At most 32 uniquely identified proposals. Each binds an entry UUID, selector, meaning, concept IRI and exact edition graph IRI. |
 
-Synthetic authoring example (aliases stand for fixture identities and pinned revisions, and must be expanded and validated before submission):
+Canonical JSON uses compact Gson string escaping, object keys in Java String order and entries in Java UUID
+order. Selector segments retain their order. The fingerprint is lowercase SHA-256 over these UTF-8 bytes.
+Transport whitespace and object-member order carry no meaning. For deployed examples see the
+[synthetic manifests](../../examples/semantic-mapping/). Their source UUIDs and hashes apply only to the
+corresponding qualification inputs. A new source or changed installed edition needs its own validated submission.
 
-```json
-{
-  "version": 1,
-  "sourceId": "synthetic-manufacturing",
-  "sourceRevision": "fixture-r1",
-  "operationKey": "batch.lookup",
-  "claims": [{
-    "source": {"direction": "output", "container": "/rows", "relativePointer": "/batch"},
-    "target": {"kind": "citation", "entityKind": "class", "iri": "https://saref.etsi.org/saref4inma/ItemBatch"},
-    "contractSlot": "fixture-contract-r1/rows",
-    "schemaElement": "fixture-schema-r1/batch",
-    "relation": "EXACT",
-    "purpose": "synthetic-batch-inspection"
-  }]
-}
+### Technical selectors and meanings
+
+Each selector has a target enum and an array of literal inventory keys. A path segment can contain a slash.
+No expression, JSON Pointer decoding, dynamic reference traversal or namespace search occurs. In the following
+table, angle brackets stand for a single exact key. The OpenAPI operation key hashes the lowercase HTTP method,
+one space and path template. Missing or duplicate operationId has no role in the address.
+
+| Target | Path below the normalized inventory |
+|---|---|
+| CAPABILITY | operations / &lt;operation key&gt; |
+| INPUT | Operation followed by requestBody |
+| OUTPUT | Operation followed by responses / &lt;status&gt; |
+| PARAMETER | Operation followed by parameters / &lt;location/name&gt; |
+| SCHEMA | Parameter followed by schema, request/response group followed by content / &lt;media type&gt; / schema, or schemas / &lt;definition key&gt; |
+| PROPERTY | Schema followed by properties / &lt;exact name&gt;. Continue with nested properties or items. An items endpoint has target SCHEMA. |
+
+A grouped message has one input or output selector, with separate media alternatives. Reused and recursive schemas
+are addressable at their finite normalized definitions, including bundle-qualified keys. A selector never crosses
+a reference implicitly. Provider metadata, header correspondence, arbitrary schema keywords and composed-schema
+branch addressing are outside this selector profile. When an operation reports a collapsed duplicate parameter, all parameter selectors for that operation receive AMBIGUOUS_SELECTOR. Other target families remain addressable.
+A partial draft carries a review diagnostic. All source diagnostics remain available on its private revision.
+
+DENOTES proposes one primary meaning. Capability, message and schema targets accept asserted OWL/RDFS classes or
+SKOS concepts. A schema can also denote a datatype. A property or parameter can denote an object property, datatype
+property or datatype. TOPIC is additive and accepts a class or SKOS concept on any supported target. Validation
+uses exact lookup in the selected installed ontology graph. Occurrence alone is insufficient. The composition
+and family graph jointly identify the edition. No claim of individual document authorship follows from family membership.
+
+### Application operations and source evidence
+
+The installation host obtains the service through `ImportWorkspace.mappings()`. Submit a document through
+`submit` or a typed selection through `manual`. The workspace verifies the current provider grant before reading
+the immutable draft. Exact reference validation is part of the import write operation. Interactive concept search,
+language-tagged labels and definitions remain subject to the existing concept discovery grant. A Studio client can
+pair a displayed concept with its authoritative graph and IRI. Validation rejections expose a fixed diagnostic code and the affected entry UUID when known. Source-access denial follows the workspace disclosure rules.
+
+Source assignments can select `new OpenApiAdapter(true)` (normalization version 2). The default constructor retains
+version 1 and its citation-only `x-semantic-ref` behavior. On an operation, request body, response or supported schema node, `x-karabakom` is an array of one to
+eight concept IRI strings with implicit DENOTES semantics. The adapter retains their SHA-256 values and structural
+locations. An invalid extension produces a diagnostic. Example synthetic source fragment:
+
+```yaml
+x-karabakom:
+  - https://gov.tesseract.academy/def/insurance#InsuranceUndertaking
 ```
 
-Banking example: a synthetic balance operation maps its required account input to an owned contract parameter. A nominal amount and a converted amount require distinct definitions and explicit currency/time basis. Insurance example: a policy lookup maps an output to the pinned InsurancePolicy class and a nested claim-status field to a schema-owned enterprise term. Manufacturing example: keep the batch collection and relative batch member in the same observation. These are proposed claims. ItemBatch occurs in the [packaged request](../../tests/packaging/discovery/cross-domain-item-batch.json). The [sector verification](../multi-domain-verification.md) identifies the policy and batch declarations. Actual resolution requires the selected installation at import time.
+`fromAnnotations` converts source digests using exact concept/edition witnesses from the producer or a verified
+operator selection. Missing witnesses stop conversion. Multiple editions for a witness require clarification.
+`explicit` verifies an already constructed selection against all retained alternatives on each selected node.
+Source hashes avoid storing arbitrary extension text. Evidence is the immutable source, technical path and
+verified reference. Free-form evidence, actor claims, custom methods and approval flags are outside v1.
+Actor issuer, client and subject come from the verified principal. MANIFEST attests who submitted a document. The application makes no claim about who originally drafted its contents. Neither source text nor manifest content
+can set these fields.
 
-Compile allowlisted source annotations, manifest entries and manually authored claims into the same draft review format. Keep each origin and author, detect conflicts across sources and block ambiguous, missing, multiply resolved or unauthorized endpoints. A human disposition must identify which evidence supports the selection. No precedence rule can silently override a governed decision. Validate syntax, edition, exact owners, selector scope and SHACL, then submit through normal registration and independent mapping review. A new source revision must rebind or invalidate each affected mapping. Keep old claims and decisions pinned to their historical inputs.
+The bounded token reader accepts 65,536 UTF-8 bytes, depth 32, 8,192 nodes and 4,096 UTF-16 units per scalar.
+Selectors have 2 to 24 segments of at most 256 units. Concept and edition IRIs have at most 512 units.
+Each workspace admits four concurrent validations. A shared two-second cooperative budget covers validation
+and passes remaining time to each ontology lookup. Storage transaction completion, lock waits and hard CPU
+preemption have no independent deadline guarantee. Private payloads have a 131,072 UTF-16 unit ceiling.
+32 entries bound pairwise duplicate/alternative findings to 496 plus at most 32 partial-inventory findings.
 
-The packaged [Guaranty.ttl](../../ontology/karabakom-ontology-fibo/target/classes/external/fibo/ontology/master/2026Q3/FBC/DebtAndEquities/Guaranty.ttl) supplies source evidence for InsurancePolicy.
+### Persistence and governance handoff
 
-The packaged [saref4inma.ttl](../../ontology/karabakom-ontology-saref/target/classes/external/saref/saref4inma.ttl) supplies source evidence for ItemBatch.
+The existing private workspace graph stores immutable, owner-scoped manifest revisions and actor evidence.
+Every append verifies the source draft in the writer, enforces sequential revisions and rechecks the grant
+before commit. Exact replay returns the same candidate. A different actor, method or payload at an occupied
+revision conflicts. The store permits 32 candidate revisions per source draft within its existing owner quota.
+Read a revision through `read`. `alternatives` returns the original candidates for an exact private target.
+`conflicts` groups duplicate proposals and incompatible primary meanings across those revisions within their
+own composition. Compatible topics coexist. No origin or revision order resolves alternatives.
+
+The authoritative Step 22 selectors operate on registered designations, citations, resources, revisions and
+granted contract/schema-owned members. After registration, Step 24.6 must identify the corresponding registered
+entities, establish ownership and exact endpoint grants, then use existing review jurisdictions for any governed
+relationship. Business correctness and governance approval require independent decisions. Candidate annotations
+never establish concept equivalence, historical schema compatibility or published provider capabilities.
+
+For grouped governed endpoints, the collection slot, binding-owned container and schema-owned member jointly
+establish context. A field correspondence belongs to the binding revision. A grant must establish ownership
+of the ContractParameter, DataElement or ParameterCorrespondence at the selected revision. Only independently
+approved, applicable directional EXACT mappings support the existing substitution path. See the
+[governed mapping specification](../semantic-metamodel-mapping.md).
+
+## OpenAPI import profile
+
+The trusted host registers `OpenApiAdapter` with the existing `ImportWorkspace`.
+It obtains each document with `SecureAcquisition.supplied` or `fetch`. It submits
+the returned documents, acquisition attempt IDs and one logical root name to
+`submitAcquired`. Members use the source's configured JSON or YAML media type.
+Each source owns its own logical namespace. The write-authorized caller must
+present matching receipt evidence. The raw-string workspace entry rejects this
+adapter. The public SPI can translate an in-memory string independently of a
+store. Only the workspace can create a private revision.
+
+| Area | Qualified representation or disposition |
+|---|---|
+| Input families | Exact 3.0.4, 3.1.1 and 3.2.0. JSON uses strict Gson streaming. YAML uses SnakeYAML events, string keys, JSON-style plain numbers, lowercase booleans and null. Quoted scalars retain their text. Other patch versions and Swagger 2 are rejected. |
+| Identity and provenance | A source UUID and SHA-256 of lowercase method, space and path template select an operation. Changing the operationId retains this selector. Changing the path or method gives a new selector. The declared title and hosts supply no owner identity. Duplicate operationIds generate diagnostics. Revision and member fingerprints are separately available. |
+| API and operations | The contract JSON stores info, tags, method, path, operationId, summary, description, tags and deprecation when present. Supports standard Path Item methods and QUERY in 3.2.0. Additional operations, webhooks, callbacks and links have no executable binding. Unknown members generate findings. |
+| Parameters and bodies | Override path parameters by the same name and location at the operation layer. Retain required, style, explode, allowReserved, descriptions, request bodies and media-specific schemas. Each response status or default has its own description, supported headers and media contracts. A status beginning with 2 identifies success. |
+| Servers and authentication | Operation declarations override path and root servers. Retain eligible URLs, variables and enum constraints. Omitting variable defaults generates a finding. Keep security requirement alternatives, scheme names and scope arrays. HTTP and API key declarations retain their supported fields. Flow details outside the allowlist generate findings. |
+| Schemas | Preserve object properties, nesting, required arrays, primitive and array types, enum, const in modern profiles, formats, supported numeric, string and cardinality constraints, additionalProperties, readOnly/writeOnly and discriminator propertyName. Preserve composition branches for allOf, oneOf, anyOf and not. A recursive schema is represented through a named definition and a reference. |
+| Dialect differences | 3.0 retains nullable and boolean exclusive bounds. The modern profiles support null in type unions, numeric exclusive bounds and boolean schemas. Unknown keywords, conditionals, unevaluatedProperties, discriminator mappings and unsupported constraints generate diagnostics. These records support technical inspection. They do not establish full JSON Schema validation. |
+| Reference policy | The qualified syntax uses a local pointer or an explicit flat member name with optional pointer. Decode ~0 and ~1. Resolve array indices within bounds. The model reader uses an inline view and its two external loader entry points fail closed. Resolve the original reference-bearing contracts with a separate bounded traversal over those same acquired trees. Retain repeated and recursive schema relationships. Non-schema cycles mark the operation incomplete. Reject URI schemes, UNC names, traversal names and unsupported pointer syntax. Explicit dialect changes, base identifiers, dynamic and recursive reference mechanisms are outside the profile. Unknown anchors and vocabularies receive findings. |
+| Privacy | Omit illustrative examples, external examples, documentation links and arbitrary extension payloads. Treat contract defaults separately and mark omitted constraints. Mark privacy-driven loss of fidelity. Preserve eligible `x-semantic-ref` URN strings on operations and schemas as unverified candidate evidence. Names, arrays and descriptive text are bounded. Literal screening recognizes configured credential markers and sensitive URL patterns. Free text remains untrusted and may contain information outside those patterns. |
+| Diagnostics | Stable codes, severity, technical selector and optional logical document, section and remediation key support a future localized explanation. Fatal failures carry a source-level finding. An operation's complete flag records representation within this limited profile. The workspace stores drafts only. |
+| Mapping and storage | The common projection cites the structured contract. Inputs, output statuses and bindings remain distinguishable. Semantic consumers can use the technical evidence under a source revision, subject to future mapping and review rules. No provider operation, semantic inference, AI client or publication runs here. |
+
+The default document limit is 65,536 UTF-8 bytes, with up to 8 documents and
+131,072 aggregate bytes per submission. Structural budgets are 32 levels,
+8,192 value nodes per bundle, 4,096 UTF-16 units per scalar, 128 numeric
+characters and absolute decimal scale 1,024. Explicit YAML tags, anchors,
+aliases, merge keys, duplicate keys and multiple YAML documents are rejected.
+Budgets include 128 operations, 512 parameters, 512 schema visits, 256
+reference occurrences, 16 reference traversal levels, 128 diagnostics and
+131,072 UTF-8 bytes of structured contract. Projection lists retain the
+existing 32-entry ceiling. Four nonqueued permits bound parsing, with a
+separate four-permit gate for acquisition-proof preprocessing per workspace.
+
+The caller waits up to two seconds for an admitted parser worker. On timeout
+or cancellation it interrupts the worker and returns a rejection. Traversal
+and output also check the deadline. The worker holds its permit until exit,
+has bounded input, and has no workspace, network reader or store handle.
+Synchronous vendor code can finish after interruption. This bounds concurrent
+outstanding work and caller wait under normal scheduling. Hard CPU preemption
+and independent process memory isolation are unqualified. Acquisition,
+trusted storage and caller scheduling are measured separately. See the
+[acceptance record](../analysis/openapi-integration-acceptance.md) for
+executable coverage and remaining limits.
+
+### Deterministic matching of private technical drafts
+
+Call `ImportWorkspace.mappings().match(actor, source, artifact, selectors)` with an immutable draft revision and one to six distinct selectors. Generating evidence requires the signed and local integration read, integration write and concept read grants. The service rechecks grants and confines each draft and receipt to the source assignment. Readers of generated evidence also require concept read permission. No matching operation opens network connections.
+
+The first authorized request constructs a detached index from the store-owned ontology graph views. Each posting carries the installed graph, concept IRI and asserted categories. A workspace reuses its index until disposal. Reopen rebuilds it. Source text never enters the index. No new reasoning session, persistent index, assertion graph or Maven module is involved. Installation readiness and discovery use their existing paths.
+
+The English profile uses installed identifiers, language-tagged English labels and selected authoritative annotations. Every indexed literal retains its original spelling, language, predicate and admission reason. The index admits an untagged label that repeats its identifier, a declared compact technical abbreviation, or a synonym covered by the reviewed IOF SupplyChain edition policy. Derived initials are retrieval hypotheses. The [lexical policy and edition evidence](../analysis/deterministic-lexical-hardening.md) specify these cases. No translation or language detection participates.
+
+Step 24.5.2.2 generates private receipts under `english-3`. Historical receipts retain their original `english-1` or `english-2` identifiers and evidence. The immutable source revision and composition identify the contract and edition against which each decision was made.
+
+| Stage | Contract |
+|---|---|
+| Retrieval | Look up target-local names and bounded descriptive phrases, including explicit reference digests. Normalized English word and identifier postings preserve qualifiers. Use up to twelve non-generic tokens per source phrase. For saturated postings, retain bounded exact aliases, recover qualified name suffixes and look up complete source phrases. Recovery permits 1,024 phrase probes and evaluation permits 2,048 terms per target. Retrieval alone establishes no business meaning. |
+| Evaluation | Attribute observations to identifier, description, structure, context or explicit source-reference families. A policy observation can record a limitation. Multiple normalizations, labels and aliases matched against the same source remain one family. Generic object shape has zero weight. Named asserted property domains, XSD ranges and superclasses apply only where the technical evidence supports them. |
+| Eligibility | Decisive type, range, format or explicit descriptive contradictions exclude the term from mapping entries. Informative but uncorroborated disagreement, generic identifiers and unsupported schema constructs can veto strong classification. Missing corroboration supplies zero points. Require an anchor worth at least 48 points and two distinct evidence families worth at least 18 each. |
+| Ranking | Sum the highest contribution per family. Sort reviewable proposals by descending score, then IRI and exact edition. Assess every material challenger to the ranked leader before choosing the five presentation slots. Within the bounded comparison, an unresolved alternative remains eligible for presentation regardless of its distance from the leader. Scores order proposals and have no probability interpretation. |
+| Classification | Require independent corroboration, a resolved source reference when supplied, a complete bounded assessment and a positive distinction from each material competing interpretation. A partial normalized draft prevents strong classification. Preserve unresolved competitors as ambiguous. Reviewable terms within 14 points, meaningful anchors, the same source alias and relevant structural or contextual evidence can establish material competition. A contained phrase in descriptive prose alone can refer to a participant rather than the named subject. Return unmatched for an empty reviewable set and a separate diagnostic for unsupported selectors. Up to five contradicted terms remain visible as diagnostics. |
+| Persistence | Convert reviewable entries through the existing manifest validator and private workspace. Rejected diagnostics never produce entries. A request yielding no entries has no stored receipt. Evidence from a prior mapping never supplies corroboration for a new proposal. |
+| Capacity | Six selectors per request, one active matcher per workspace, zero queued calls, a cooperative 30-second budget, 100,000 indexed identities, 64 lexemes per identity and 128 named neighbors per predicate. Structural checks are direct and bounded. Full OWL restrictions, arbitrary prose and production-scale latency remain outside this profile. |
+
+Ranking uses 84 points for an exact source digest, 70 for an exact identifier or title, 60 for an exact prose phrase, and 58 for an exact identifier matching derived initials. A contained multiword phrase contributes 48 and a single word 28. A qualified ontology name ending in the technical name contributes 22. Independent descriptive agreement contributes 24 and a directly asserted superclass mention 22. An exact parent domain or distinctive domain property contributes 24, a parent qualifier 12, an applicable range 20 and a plain string range 8. Bounded explicit negation and disjoint supported datatype or format evidence veto the candidate regardless of score. A competing installed qualifier blocks strong classification without asserting OWL disjointness. An informative description without shared terms can withhold strong status without proving contradiction. Missing fields carry no negative OWL entailment.
+
+The scorer, frozen datasets and qualification evidence define the supported quality claims. [Historical benchmark](../../tests/semantic-matching/README.md) and [independent hardening qualification](../../tests/semantic-matching/hardening/methodology.md)
+
+The comparative gate evaluates the leading interpretation against at most 128 material rivals. A resolved source concept digest, a fully specified identifier qualifier relative to a contained alias, or an exact named subtype corroborated by an asserted domain property can distinguish the leader. A supported contradiction independently excludes the contradicted concept before this comparison. Longer definitions, missing translations and multiple synonymous annotations supply no comparative priority. Deterministic IRI and edition ordering controls display.
+
+Direct named OWL class or property equivalence and repeated identities identify cases where the meaning can coincide but the installed receipt identity still needs selection. The private manifest preserves the exact edition and IRI. Broader, narrower and related concepts remain distinct. The matcher uses the existing asserted installation view. The approved enterprise mapping register and published discovery session do not supply comparative evidence.
+
+Up to five unresolved proposals and five separately rejected alternatives are visible. A presentation overflow reports `ADDITIONAL_PLAUSIBLE_ALTERNATIVES`; incomplete comparison reports `COMPARATIVE_BUDGET_EXHAUSTED`. When no reviewable entry survives incomplete evaluation, the latter diagnostic accompanies an empty unmatched decision. Evidence recorded in the existing receipt identifies unresolved support or the location and rival identity of a successful distinction. [Comparative qualification](../analysis/comparative-disambiguation-acceptance.md)
+
+## Private clarification and governed reuse eligibility
+
+An application can call `MappingWorkflow.evaluate` for one to six selectors on an immutable source draft.
+The authorized reuse check resolves each literal technical path. The current review grammar has no endpoint
+for a private selector. The assessment identifies this missing binding or the technical problem. It reads
+only the caller's assigned source and installed-context permission. A future positive association needs
+a governed decision binding that target, authority for the requested scope, compatible current evidence
+and validation at the persistence boundary. [Governance feasibility and publication handoff](../analysis/mapping-reuse-feasibility.md)
+
+The workflow then calls English-3 through the ordinary private candidate service. Its summary distinguishes
+original strong, ambiguous, unmatched and unsupported outcomes from targets still requiring interpretation.
+A private selection can explain an ambiguous result while its proposed mapping still requires governance.
+A conflicting private assertion, rejected set of options or missing business context may still require owner review.
+An unmatched target with no proposals is counted as unmatched even if the owner could provide more documentation.
+Counts cover the selected targets and authorized history observed during the call. Concurrent writes can appear on the next evaluation.
+
+Use `ImportWorkspace.clarifications()` with the current source head and one selector to request a question.
+The question cites the technical artifact and content fingerprint, generation, matching policy, composition,
+edition-scoped alternatives, decision and evidence. English templates ask about the supplied request, response,
+parameter role, documented meaning or vocabulary identity when the corresponding observations permit it.
+A lack of distinguishing definitions is identified explicitly. Invalid selectors receive a correction diagnostic.
+No returned meaning can also lead to a request for documentation or installation review. Only the established
+setup lifecycle can change the installed vocabulary.
+
+The question retains the original presentation, at most five more evaluated unresolved alternatives, the observed
+omitted count and an incomplete-evaluation flag. These observations describe the bounded retrieval and comparison.
+Unretrieved concepts cannot be enumerated. Existing conflicting private selections, where cited, retain their manifest
+and entry identities. A client can present the labels and definitions and submit the selected pair behind the user's choice.
+
+An answer selects an offered identity and exact edition, rejects the alternatives, records insufficient information,
+leaves the target unresolved or requests metadata correction. The available choices depend on the question.
+An optional note is untrusted evidence limited to 1,024 UTF-8 bytes. The deterministic service assigns no semantic
+interpretation to that note. Submission names a saved question and revision and requires source read, write and concept
+read authority. A selection enters the existing manifest validator with application-derived clarification provenance.
+History and conflict inspection require current source and concept read authority.
+[Private storage](../enterprise-persistence.md) and [Step 24.5.3 qualification](../analysis/ambiguity-resolution-reuse-acceptance.md)

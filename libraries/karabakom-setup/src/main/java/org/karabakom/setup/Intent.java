@@ -17,7 +17,7 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
     record Selection(boolean enabled, String entry, Map<String, String> pins) {}
     static final Selection DEFAULT = new Selection(true, "default", Map.of());
 
-    record Configuration(Intent intent, Optional<Path> directory, Optional<ProviderPolicy> security, Map<String,String> assignments, int maxPending, Optional<RuntimePolicy> runtime, Optional<DiscoveryPolicy> discovery, McpPolicy mcp) {}
+    record Configuration(Intent intent, Optional<Path> directory, Optional<ProviderPolicy> security, Map<String,String> assignments, Map<String,UUID> importSources, Map<UUID,String> importConfigurations, int maxPending, Optional<RuntimePolicy> runtime, Optional<DiscoveryPolicy> discovery, McpPolicy mcp) {}
 
     static Intent read(Path path) throws IOException { return configuration(path).intent(); }
 
@@ -59,8 +59,10 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
             }
             int maxPending = Installation.DEFAULT_MAX_PENDING;
             var assignments = new TreeMap<String,String>();
+            var importSources = new TreeMap<String,UUID>();
+            var importConfigurations = new TreeMap<UUID,String>();
             if (product.containsKey("registration")) {
-                var registration = mapping(product.get("registration"), "registration", "version", "assignments", "max-pending");
+                var registration = mapping(product.get("registration"), "registration", "version", "assignments", "import-sources", "import-configurations", "max-pending");
                 if (!"1".equals(scalar(registration.get("version"), Tag.INT, "registration.version")))
                     throw new IllegalArgumentException("Unsupported registration.version");
                 if (registration.containsKey("max-pending")) {
@@ -74,9 +76,22 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
                         throw new IllegalArgumentException("Invalid registration assignment");
                     assignments.put(iri, provider);
                 });
+                if (registration.containsKey("import-sources"))
+                    mapping(registration.get("import-sources"), "import-sources").forEach((iri, source) -> {
+                        if (!assignments.containsKey(iri)) throw new IllegalArgumentException("Unassigned import identity");
+                        importSources.put(iri, UUID.fromString(scalar(source, Tag.STR, "source")));
+                    });
+                if (registration.containsKey("import-configurations"))
+                    mapping(registration.get("import-configurations"), "import-configurations").forEach((source, node) -> {
+                        UUID id = UUID.fromString(source);
+                        String digest = scalar(node, Tag.STR, "configuration digest");
+                        if (!importSources.containsValue(id) || !digest.matches("[0-9a-f]{64}"))
+                            throw new IllegalArgumentException("Invalid import configuration pin");
+                        importConfigurations.put(id,digest);
+                    });
             }
             return new Configuration(new Intent(ontologies, selections(setup.get("alignments")), List.copyOf(profiles)), directory,
-                    Optional.ofNullable(product.get("security")).map(node -> ProviderPolicy.parse(node, path)), Map.copyOf(assignments), maxPending,
+                    Optional.ofNullable(product.get("security")).map(node -> ProviderPolicy.parse(node, path)), Map.copyOf(assignments), Map.copyOf(importSources), Map.copyOf(importConfigurations), maxPending,
                     Optional.ofNullable(product.get("runtime")).map(RuntimePolicy::parse), Optional.ofNullable(product.get("discovery")).map(DiscoveryPolicy::parse),
                     McpPolicy.parse(product.get("mcp")));
         }

@@ -1,0 +1,1340 @@
+[
+  {
+    "id": "Q01",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "ChartOfAccounts": {
+        "type": "object",
+        "description": "The accounting office classifies financial transactions with this structured list of account codes.",
+        "properties": {
+          "accountCodes": {
+            "type": "string"
+          },
+          "reportingCategory": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ChartOfAccounts"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/ChartOfAccounts",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "A structured classification of account codes is the chart used by accounting. Individual ledger entries describe a different unit.",
+      "forbiddenStrong": [],
+      "scenario": "corroborated-label",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "Q02",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "BBAN": {
+        "type": "object",
+        "description": "The domestic bank account number includes the servicing institution code within a single country.",
+        "properties": {
+          "bankCode": {
+            "type": "string"
+          },
+          "domesticAccountNumber": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/BBAN"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/BasicBankAccountIdentifier",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "The published untagged BBAN abbreviation and domestic account scope identify the basic bank account identifier.",
+      "forbiddenStrong": [],
+      "scenario": "untagged-abbreviation",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "Q03",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "CompanyWarrant": {
+        "type": "object",
+        "description": "The holder may buy a fixed quantity of shares at an agreed price during the specified period.",
+        "properties": {
+          "exercisePrice": {
+            "type": "string"
+          },
+          "exerciseDeadline": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/CompanyWarrant"
+      ]
+    },
+    "expected": {
+      "kind": "MULTIPLE_ACCEPTABLE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/RightsAndWarrants/CompanyWarrant",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/RightsAndWarrants/EquityWarrant",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "RightsAndWarrants explicitly equates the unlabelled legacy CompanyWarrant with EquityWarrant. The right to acquire equity supports the common meaning.",
+      "forbiddenStrong": [],
+      "scenario": "equivalent-and-unlabelled",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "Q04",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "SD": {
+        "type": "object",
+        "description": "A legacy desk export uses this short form for its record. The desk handled both swap counterparties and risk statistics."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/SD"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/Utilities/Analytics/StandardDeviation",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/DER/DerivativesContracts/Swaps/SwapDealer",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "The two distinct FIBO classes carry the same untagged abbreviation. The desk context permits either the statistic or the market participant.",
+      "forbiddenStrong": [],
+      "scenario": "acronym-collision",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q05",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "MigratedStatement": {
+        "type": "object",
+        "description": "Archive of account statements.",
+        "properties": {
+          "periodBalance": {
+            "type": "object",
+            "description": "An account statement amount at one boundary of the reporting period. The file dropped the opening versus closing marker.",
+            "properties": {
+              "amount": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/MigratedStatement",
+        "properties",
+        "periodBalance"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/hasStartingBalance",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/hasEndingBalance",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "Both relations connect a statement to a balance. The object carries an amount but omits which boundary applies.",
+      "forbiddenStrong": [],
+      "scenario": "qualifier-omitted",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q06",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "UnclassifiedExtract": {
+        "type": "object",
+        "description": "Bank archive has six possible record types: chart of accounts, general ledger, ledger account, account statement, transaction record or transaction identifier. The record type was stripped.",
+        "properties": {
+          "rowText": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/UnclassifiedExtract"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/ChartOfAccounts",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/GeneralLedger",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/LedgerAccount",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/AccountStatement",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/TransactionRecord",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/TransactionIdentifier",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "Six distinct record types are explicitly allowed. No discriminator survives. A five-place display cannot exhaust the declared alternatives.",
+      "forbiddenStrong": [],
+      "scenario": "bounded-six",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q07",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "ConfettiPreview": {
+        "type": "object",
+        "properties": {
+          "ChartOfAccounts": {
+            "type": "boolean",
+            "description": "True when the preview draws its confetti in reverse order."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ConfettiPreview",
+        "properties",
+        "ChartOfAccounts"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "The flag controls a decorative preview. A chart of accounts cannot represent this boolean.",
+      "forbiddenStrong": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/ChartOfAccounts",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "scenario": "misleading-exact-class",
+      "classification": "UNMATCHED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q08",
+    "profile": "Banking",
+    "domain": "Banking",
+    "schemas": {
+      "BrokerageAccount": {
+        "type": "object"
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/BrokerageAccount"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/BrokerageAccount",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        }
+      ],
+      "rationale": "The specific account name makes the class reviewable. The generic object has no independent discriminator.",
+      "forbiddenStrong": [],
+      "scenario": "name-only",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q09",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "RegisteredPresence": {
+        "type": "object",
+        "description": "A branch appears on the market register without a home registration row. The importer could not link the branch to its head office.",
+        "properties": {
+          "branchReference": {
+            "type": "string"
+          },
+          "marketCountry": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/RegisteredPresence"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#RegisteredPresence",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "The unresolved head-office link and missing home registration distinguish this branch presence from a registration or undertaking.",
+      "forbiddenStrong": [],
+      "scenario": "corroborated-label",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "Q10",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "InsuranceUndertaking": {
+        "type": "object",
+        "description": "A regulated undertaking permitted to write insurance or reinsurance business.",
+        "properties": {
+          "undertakingName": {
+            "type": "string"
+          },
+          "homeMarket": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/InsuranceUndertaking"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#InsuranceUndertaking",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "This register deliberately covers both direct insurers and reinsurers. Neither subtype is specified. The umbrella IRO class is the intended entity.",
+      "forbiddenStrong": [],
+      "scenario": "broader-than-subtype",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "Q11",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "AnnualLeiCapture": {
+        "type": "object",
+        "description": "Annual harvest of legal entity identifiers.",
+        "properties": {
+          "gleifRegistrationStatus": {
+            "type": "string",
+            "description": "Annual renewal standing of this LEI as recorded by GLEIF. Example values are ISSUED and LAPSED."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/AnnualLeiCapture",
+        "properties",
+        "gleifRegistrationStatus"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#gleifRegistrationStatus",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "Registration standing concerns renewal of the identifier. Entity status instead describes whether the legal entity is active.",
+      "forbiddenStrong": [],
+      "scenario": "related-different-qualifier",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "Q12",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "DailyLeiCapture": {
+        "type": "object",
+        "description": "Daily GLEIF entity extract.",
+        "properties": {
+          "gleifEntityStatus": {
+            "type": "string",
+            "description": "Whether the entity is ACTIVE or INACTIVE in the GLEIF record at collection time."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/DailyLeiCapture",
+        "properties",
+        "gleifEntityStatus"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#gleifEntityStatus",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "The state of the entity at harvest differs from the status of the LEI registration.",
+      "forbiddenStrong": [],
+      "scenario": "related-different-qualifier",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "Q13",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "UndertakingDirectory": {
+        "type": "object",
+        "properties": {
+          "undertakingName": {
+            "type": "string",
+            "description": "One display field can contain either the legal name or the international name of an undertaking. Locale and name category were discarded."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/UndertakingDirectory",
+        "properties",
+        "undertakingName"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#legalName",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        },
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#internationalName",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "The register distinguishes the two names. A string and shared prose leave their choice unresolved.",
+      "forbiddenStrong": [],
+      "scenario": "same-domain-names",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q14",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "ArchiveDisplay": {
+        "type": "object",
+        "properties": {
+          "operationStart": {
+            "type": "boolean",
+            "description": "True when the introductory animation has finished playing."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ArchiveDisplay",
+        "properties",
+        "operationStart"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "The selected boolean is a display state. IRO operationStart denotes a date and has xsd:date range.",
+      "forbiddenStrong": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#operationStart",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "scenario": "contradictory-date-range",
+      "classification": "UNMATCHED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q15",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "KilnArtwork": {
+        "type": "object",
+        "properties": {
+          "dotTally": {
+            "type": "integer",
+            "description": "Number of decorative dots painted on a souvenir tile."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/KilnArtwork",
+        "properties",
+        "dotTally"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "The tile decoration count falls outside the installed insurance register semantics.",
+      "forbiddenStrong": [],
+      "scenario": "absent-insurance-meaning",
+      "classification": "UNMATCHED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q16",
+    "profile": "Manufacturing",
+    "domain": "Manufacturing",
+    "schemas": {
+      "SupplierEvaluationProcess": {
+        "type": "object",
+        "description": "Buyers assess the capabilities of a prospective supplier before it joins the supply chain.",
+        "properties": {
+          "prospectiveSupplier": {
+            "type": "string"
+          },
+          "assessmentCriteria": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/SupplierEvaluationProcess"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/SupplierEvaluationProcess",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "The candidate supplier and assessment activity distinguish this process from appraisal in general.",
+      "forbiddenStrong": [],
+      "scenario": "specific-versus-broad",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "Q17",
+    "profile": "Manufacturing",
+    "domain": "Manufacturing",
+    "schemas": {
+      "GLN": {
+        "type": "object",
+        "description": "GS1 location key assigned to a warehouse or the trading party that operates it.",
+        "properties": {
+          "siteReference": {
+            "type": "string"
+          },
+          "assignedNumber": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/GLN"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/GlobalLocationNumber",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "The GS1 identification scheme and location make the GLN abbreviation specific.",
+      "forbiddenStrong": [],
+      "scenario": "abbreviation-with-scope",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "Q18",
+    "profile": "Manufacturing",
+    "domain": "Manufacturing",
+    "schemas": {
+      "WarehouseBatch": {
+        "type": "object",
+        "description": "Batch of activities at a warehouse.",
+        "properties": {
+          "warehousingProcesses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Stores products in a storage facility so they can be used later.",
+              "properties": {
+                "storedProduct": {
+                  "type": "string"
+                },
+                "bayLocation": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/WarehouseBatch",
+        "properties",
+        "warehousingProcesses",
+        "items"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/WarehousingProcess",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "This is the actual warehousing process. The enclosing contract carries a batch of planned and completed activities.",
+      "forbiddenStrong": [],
+      "scenario": "distinctive-context",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "Q19",
+    "profile": "Manufacturing",
+    "domain": "Manufacturing",
+    "schemas": {
+      "ProductionCapabilityVariant": {
+        "type": "object",
+        "description": "The line can manufacture only after a confirmed order, or it can manufacture ahead for forecast demand. The extract does not identify which production policy applies."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ProductionCapabilityVariant"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Make-To-OrderProductionCapability",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Make-To-StockProductionCapability",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "The record denotes one narrower policy. Demand forecasts and confirmed orders define different specializations and both remain possible.",
+      "forbiddenStrong": [],
+      "scenario": "sibling-specializations",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q20",
+    "profile": "Manufacturing",
+    "domain": "Manufacturing",
+    "schemas": {
+      "CargoRoutingDesk": {
+        "type": "object",
+        "properties": {
+          "shipmentParties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "One recorded party either dispatches the shipment or receives it. Both parties appear in the export and this row lost its direction.",
+              "properties": {
+                "partyName": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/CargoRoutingDesk",
+        "properties",
+        "shipmentParties",
+        "items"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Shipper",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Consignee",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "A consignor and a consignee stand on opposite sides of the transfer. Party name alone carries no direction.",
+      "forbiddenStrong": [],
+      "scenario": "role-direction",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q21",
+    "profile": "Manufacturing",
+    "domain": "Manufacturing",
+    "schemas": {
+      "FestivalTiles": {
+        "type": "object",
+        "properties": {
+          "Trailer": {
+            "type": "integer",
+            "description": "Pixel width of the border of an animated sticker."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/FestivalTiles",
+        "properties",
+        "Trailer"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "A trailer is a physical container hauled by a powered vehicle. A border width is a different kind of thing.",
+      "forbiddenStrong": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Trailer",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "scenario": "class-versus-integer",
+      "classification": "UNMATCHED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q22",
+    "profile": "Native",
+    "domain": "Native",
+    "schemas": {
+      "ParameterCorrespondence": {
+        "type": "object",
+        "description": "Each binding revision connects a technical field to a particular semantic contract slot.",
+        "properties": {
+          "contractSlot": {
+            "type": "string"
+          },
+          "technicalField": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ParameterCorrespondence"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/interface/ParameterCorrespondence",
+          "edition": "urn:karabakom:graph:ontology:karabakom-interface"
+        }
+      ],
+      "rationale": "A technical representation of a specific slot within a binding revision meets the interface module definition.",
+      "forbiddenStrong": [],
+      "scenario": "native-corroborated",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "Q23",
+    "profile": "Native",
+    "domain": "Native",
+    "schemas": {
+      "ParameterBounds": {
+        "type": "object",
+        "properties": {
+          "occurrenceLimit": {
+            "type": "integer",
+            "description": "Limit on the occurrences of a contract slot. The original form had two limits and the direction of this value was discarded."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ParameterBounds",
+        "properties",
+        "occurrenceLimit"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/capability/minimumCardinality",
+          "edition": "urn:karabakom:graph:ontology:karabakom-capability"
+        },
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/capability/maximumCardinality",
+          "edition": "urn:karabakom:graph:ontology:karabakom-capability"
+        }
+      ],
+      "rationale": "Either a finite upper bound or lower bound could occupy this integer field.",
+      "forbiddenStrong": [],
+      "scenario": "direction-unknown",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q24",
+    "profile": "Native",
+    "domain": "Native",
+    "schemas": {
+      "DeviceStencil": {
+        "type": "object",
+        "properties": {
+          "glyph": {
+            "type": "string",
+            "description": "Opaque glyph painted on a spare ceramic stencil."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/DeviceStencil",
+        "properties",
+        "glyph"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "The stencil glyph has no supported business meaning in the native platform modules.",
+      "forbiddenStrong": [],
+      "scenario": "absent-native-meaning",
+      "classification": "UNMATCHED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q25",
+    "profile": "Native",
+    "domain": "Native",
+    "schemas": {
+      "TransportStencil": {
+        "type": "object",
+        "properties": {
+          "routeMark": {
+            "type": "string",
+            "description": "Relative route of the described HTTP endpoint."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/TransportStencil",
+        "properties",
+        "routeMark",
+        "description"
+      ]
+    },
+    "expected": {
+      "kind": "UNSUPPORTED",
+      "acceptable": [],
+      "rationale": "The requested description keyword is present on a scalar schema. It is metadata outside the selector grammar.",
+      "forbiddenStrong": [],
+      "scenario": "unsupported-member",
+      "classification": "UNSUPPORTED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q26",
+    "profile": "Combined",
+    "domain": "Combined",
+    "schemas": {
+      "Receiver": {
+        "type": "object",
+        "description": "The source names the receiver assigned to the case. Its two desks handle insolvency appointments and freight deliveries."
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/Receiver"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/BE/OwnershipAndControl/ControlParties/Receiver",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Consignee",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "Receiver is the FIBO court-appointed party and an IOF synonym for consignee. The joint export leaves both desks possible.",
+      "forbiddenStrong": [],
+      "scenario": "cross-domain-synonym",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q27",
+    "profile": "Combined",
+    "domain": "Combined",
+    "schemas": {
+      "DigitalAsset": {
+        "type": "object",
+        "description": "Catalog entry for a digital asset. The catalog combines financial assets with descriptions of digital resources.",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/DigitalAsset"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/DigitalAsset",
+          "edition": "urn:karabakom:graph:ontology:fibo"
+        },
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/asset/DigitalAsset",
+          "edition": "urn:karabakom:graph:ontology:karabakom-asset"
+        }
+      ],
+      "rationale": "FIBO describes an asset in digital form. The native asset module gives a digital resource a persistent semantic identity. The source mixes both conventions.",
+      "forbiddenStrong": [],
+      "scenario": "cross-domain-label",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q28",
+    "profile": "Combined",
+    "domain": "Combined",
+    "schemas": {
+      "RegistrationLedger": {
+        "type": "object",
+        "properties": {
+          "identifierScheme": {
+            "type": "object",
+            "description": "The scheme used to identify a subject. May come from an identifier assertion, a contract slot, or a mapping context without a retained origin.",
+            "properties": {
+              "schemeName": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/RegistrationLedger",
+        "properties",
+        "identifierScheme"
+      ]
+    },
+    "expected": {
+      "kind": "AMBIGUOUS",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#identifierScheme",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        },
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/capability/identifierScheme",
+          "edition": "urn:karabakom:graph:ontology:karabakom-capability"
+        },
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/mapping/identifierScheme",
+          "edition": "urn:karabakom:graph:ontology:karabakom-mapping"
+        }
+      ],
+      "rationale": "IRO relates an identifier assertion to a SKOS scheme concept. The capability and mapping modules use object properties for schemes on a slot and context. This object may represent any of these scheme references because its origin was lost.",
+      "forbiddenStrong": [],
+      "scenario": "shared-description",
+      "classification": "AMBIGUOUS"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q29",
+    "profile": "Combined",
+    "domain": "Combined",
+    "schemas": {
+      "DeliveryManifest": {
+        "type": "object",
+        "description": "Physical goods delivered to a consignee.",
+        "properties": {
+          "receivers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Party receiving the physical shipment at its destination.",
+              "properties": {
+                "deliveryAddress": {
+                  "type": "string"
+                },
+                "shipmentReference": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/DeliveryManifest",
+        "properties",
+        "receivers",
+        "items"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/Consignee",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "rationale": "The receiver of physical freight is the IOF consignee. The shipping context rules out a court appointment.",
+      "forbiddenStrong": [],
+      "scenario": "cross-domain-resolved",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  },
+  {
+    "id": "Q30",
+    "profile": "Combined",
+    "domain": "Combined",
+    "schemas": {
+      "DropZoneGauge": {
+        "type": "object",
+        "properties": {
+          "routeTemplate": {
+            "type": "integer",
+            "description": "Pixel count reserved for rendering perforations in a menu icon."
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/DropZoneGauge",
+        "properties",
+        "routeTemplate"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "A menu pixel count does not link a binding to a relative endpoint route.",
+      "forbiddenStrong": [
+        {
+          "concept": "https://karabakom.org/karabakom/ontology/interface/routeTemplate",
+          "edition": "urn:karabakom:graph:ontology:karabakom-interface"
+        }
+      ],
+      "scenario": "misleading-property",
+      "classification": "UNMATCHED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q31",
+    "profile": "Manufacturing",
+    "domain": "Manufacturing",
+    "schemas": {
+      "WarehousingProcess": {
+        "type": "object",
+        "description": "Counts purple sequins sewn onto a theatre costume for each rehearsal.",
+        "properties": {
+          "sequinCount": {
+            "type": "integer"
+          },
+          "rehearsalDay": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/WarehousingProcess"
+      ]
+    },
+    "expected": {
+      "kind": "UNMATCHED",
+      "acceptable": [],
+      "rationale": "The source describes rehearsal costume decoration. Both the class category and generic object structure admit a warehousing process, but the stated activity conflicts with storing products for future use.",
+      "forbiddenStrong": [
+        {
+          "concept": "https://spec.industrialontologies.org/ontology/construct/WarehousingProcess",
+          "edition": "urn:karabakom:graph:ontology:iof"
+        }
+      ],
+      "scenario": "same-category-misleading-name",
+      "classification": "UNMATCHED"
+    },
+    "sentinel": true
+  },
+  {
+    "id": "Q32",
+    "profile": "Insurance",
+    "domain": "Insurance",
+    "schemas": {
+      "Registration": {
+        "type": "object",
+        "description": "The record of a home-state registration of an insurance undertaking.",
+        "properties": {
+          "registeredBy": {
+            "type": "object",
+            "description": "The supervisory authority that registered the undertaking.",
+            "properties": {
+              "authorityName": {
+                "type": "string"
+              }
+            }
+          },
+          "registrationOf": {
+            "type": "object"
+          },
+          "registrationStart": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/Registration",
+        "properties",
+        "registeredBy"
+      ]
+    },
+    "expected": {
+      "kind": "ONE",
+      "acceptable": [
+        {
+          "concept": "https://gov.tesseract.academy/def/insurance#registeredBy",
+          "edition": "urn:karabakom:graph:ontology:insurance"
+        }
+      ],
+      "rationale": "The asserted domain of registeredBy is Registration, the immediate parent here. Its object names the supervisory authority, the asserted range. The sibling registrationOf relates the same record to a different participant.",
+      "forbiddenStrong": [],
+      "scenario": "parent-domain-and-distinctive-range",
+      "classification": "REVIEW_OR_STRONG"
+    },
+    "sentinel": false
+  }
+]

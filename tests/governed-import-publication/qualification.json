@@ -1,0 +1,311 @@
+{
+  "step": "24.6",
+  "level": "Full Qualification",
+  "date": "2026-12-04",
+  "result": "PASS",
+  "reactor": {
+    "command": "mvn -o -B clean verify",
+    "projects": 26,
+    "surefireSuites": 61,
+    "tests": 862,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "baselineIdentities": 856,
+    "missingIdentities": [],
+    "addedIdentities": [
+      [
+        "karabakom-integration",
+        "org.karabakom.integration.GroupedImportConversionTest",
+        "preservesSharedDefinitionAndDistinctBindingUseSites"
+      ],
+      [
+        "karabakom-integration",
+        "org.karabakom.integration.ImportPublicationTest",
+        "groupedImportRequiresCurrentSourceAndExactMemberScope(boolean)[1]"
+      ],
+      [
+        "karabakom-integration",
+        "org.karabakom.integration.ImportPublicationTest",
+        "groupedImportRequiresCurrentSourceAndExactMemberScope(boolean)[2]"
+      ],
+      [
+        "karabakom-integration",
+        "org.karabakom.integration.ImportPublicationTest",
+        "importedOperationSurvivesReviewWithdrawalAndRestart(String)[1]"
+      ],
+      [
+        "karabakom-integration",
+        "org.karabakom.integration.ImportPublicationTest",
+        "importedOperationSurvivesReviewWithdrawalAndRestart(String)[2]"
+      ],
+      [
+        "karabakom-integration",
+        "org.karabakom.integration.ImportPublicationTest",
+        "importedOperationSurvivesReviewWithdrawalAndRestart(String)[3]"
+      ]
+    ],
+    "sortedIdentityTuplesSha256": "266837f0d07feb6b5b96f4e0a9952a05e7803ab2e6d2070227d8bdbedd84b886",
+    "sortedBaselineTuplesSha256": "35cba91402105c453862548d47566527f4b9c5ac81b31d84e064db26bf4dbe88",
+    "logSha256": "6e354a6330e0823304db8a0c85e300077b811f7a81bf9a4a66f22387fa49b462",
+    "buildInputs": 745,
+    "sortedInputPathDigestTuplesSha256": "cd5f4b4323ebc97b0e0393928078840a7479e1f59913eec9a84fdf0e41620e0e"
+  },
+  "jarSha256": {
+    "karabakom-discovery-0.1.0-SNAPSHOT.jar": "a2ddbbe3d41005f1e4bde0b1750221ddc3f8ba38b33955c4feeabca348da0a12",
+    "karabakom-duration-0.1.0-SNAPSHOT.jar": "e7d20f0caf7b3b03b040837c9e066e0620ac97510e6700f076a8b7cd2e6f24e7",
+    "karabakom-engine-0.1.0-SNAPSHOT.jar": "f5fa0ff79d67d68a2992de07fd060601dadabc957d1fc651ccbb68fe69bd20bf",
+    "karabakom-integration-0.1.0-SNAPSHOT.jar": "8ce861ea1bb8d6d1fe390f12668e645e7b901326363df6de631ea586c72a85bb",
+    "karabakom-mcp-server-0.1.0-SNAPSHOT.jar": "c49176d0fd6aa580acc233c1cc2dea54a01aea1339aa3a1448c978cf44b5e10a",
+    "karabakom-persistence-0.1.0-SNAPSHOT.jar": "5d96d36b00bebe47ad93441867aa42d64f4825b292f55b16667fd6c69a85d1d8",
+    "karabakom-provider-sdk-0.1.0-SNAPSHOT.jar": "b7f1f2c0e397a3c92ab91e1a8682e28191b8f94db20fae7ac11a565f1ef2cf34",
+    "karabakom-registration-0.1.0-SNAPSHOT.jar": "94df96d7dd7534c90330a43ecf6b124d85821e0118050d3dcfe8911fa1339852",
+    "karabakom-registry-0.1.0-SNAPSHOT.jar": "1245f48326dee2abab33af793c25b5f74b786c9033914b550fe7d7a0b003bef5",
+    "karabakom-runtime-0.1.0-SNAPSHOT.jar": "844588250bf6a836dd101af109b7fc28fbca64bb96ffcffca57713323345744f",
+    "karabakom-security-0.1.0-SNAPSHOT.jar": "7cb4a796a274fca23ca2f00cf719c6e31c32ea3af6e46b57d63f82d8982ccb13",
+    "karabakom-setup-0.1.0-SNAPSHOT.jar": "46302e3e8256ee03f9a4afb2f19313a288a87872e0ef35961ee5ac12ab1fb1ea"
+  },
+  "commands": {
+    "banking-parity": {
+      "exit": 0,
+      "seconds": 143.6,
+      "logDigest": "729bd933fe9732a001fd014449c95fbfeeaa9a3485a910d1d7c91f546ad49658"
+    },
+    "other-parity": {
+      "exit": 0,
+      "seconds": 141.5,
+      "logDigest": "378c3e8e3138533062764cf2c8d5bcb916f91c3e7b2526fd8ddd5fd4ce6d07b0"
+    },
+    "upgrade": {
+      "exit": 0,
+      "seconds": 301.0,
+      "logDigest": "398612f8bdd7381bf7d9693ec6021a91edc7e3a081689492524dd9ee0a94d196"
+    },
+    "packaging": {
+      "exit": 0,
+      "seconds": 3816.6,
+      "logDigest": "2b66704b88b27b4ead804d106219114db22090ea19abcdded16cbb264c688c2f"
+    }
+  },
+  "independentHttpsClient": {
+    "profiles": [
+      "security",
+      "native",
+      "banking",
+      "insurance",
+      "manufacturing",
+      "cross-domain"
+    ],
+    "exit": 0,
+    "logSha256": "0a9f01c12be603a5dcfd04b1ba604170ded688d06ac343ca0100585308e9b016"
+  },
+  "historicalDirectoryHashes": {
+    "originalsBeforeAndAfter": "73109c01ae8de12fdaf82afc4560df6e98854515dc9fea32624ea19cd7959e8a",
+    "archivesBeforeAndAfter": "a967259e248cea15eda07c0837b1a4754dd919b23fa8884d6672dad2ca9a8d92"
+  },
+  "sectorOracles": {
+    "banking": {
+      "composition": "a5bfe7e88659a43d681a88bd58ef82230d5b65bb09508bcb055d52f03f764036",
+      "sourceSha256": "36c37474048c246365348cf61e37350cd3d2ff9749ee70217d56447f5a86a2db",
+      "packetSha256": "d74b1176dadc3020722a34c325dbcefe70dcf22bd3abeca2e259c0215a94aa4b"
+    },
+    "insurance": {
+      "composition": "6a675214c2696ab4d95648d82328788351b9847700c58d60be052b50f14e1689",
+      "sourceSha256": "992777afa06060eef2393427d1ccb63b917e0529611048a1069fe95ba1cb17a9",
+      "packetSha256": "d2cda8e6ace7bb5f0bbcdf32afb2ddddccb64a24cef620325db99f6d3e569143"
+    },
+    "manufacturing": {
+      "composition": "eaae67ed7808f2ba14c1bd6c0b482075ae3a898c2599276a7f598823f22490c6",
+      "sourceSha256": "5dea2a1e69a0bcd9e19383db5e35c6bf9eadf71921cdae5506534c25a37b9d1c",
+      "packetSha256": "6e5adb83e7fc924f98bd66def255e15f21bd3c9399b9952a86294a367d9205da"
+    }
+  },
+  "packagedDiscovery": [
+    {
+      "sector": "banking",
+      "state": "pending",
+      "snapshot": "67cb60ff-b6b4-43b6-a046-05ae3dd63aab",
+      "results": 0
+    },
+    {
+      "sector": "banking",
+      "state": "rejected",
+      "snapshot": "67cb60ff-b6b4-43b6-a046-05ae3dd63aab",
+      "results": 0
+    },
+    {
+      "sector": "banking",
+      "state": "published",
+      "snapshot": "baeea0a6-b9f5-42d7-89a5-f77d6f3e60c1",
+      "results": 1
+    },
+    {
+      "sector": "banking",
+      "state": "before-lease",
+      "snapshot": "baeea0a6-b9f5-42d7-89a5-f77d6f3e60c1",
+      "results": 0
+    },
+    {
+      "sector": "banking",
+      "state": "scope-exclusion",
+      "snapshot": "baeea0a6-b9f5-42d7-89a5-f77d6f3e60c1",
+      "results": 0
+    },
+    {
+      "sector": "banking",
+      "state": "active-lease",
+      "snapshot": "baeea0a6-b9f5-42d7-89a5-f77d6f3e60c1",
+      "results": 1
+    },
+    {
+      "sector": "banking",
+      "state": "withdrawn",
+      "snapshot": "c0c53749-60a0-40d6-87b4-6d4aec03eecf",
+      "results": 0
+    },
+    {
+      "sector": "banking",
+      "state": "withdrawn-lease",
+      "snapshot": "c0c53749-60a0-40d6-87b4-6d4aec03eecf",
+      "results": 0
+    },
+    {
+      "sector": "banking",
+      "state": "historical-replay",
+      "snapshot": "c0c53749-60a0-40d6-87b4-6d4aec03eecf",
+      "results": 0
+    },
+    {
+      "sector": "insurance",
+      "state": "pending",
+      "snapshot": "b478956b-3585-4de2-8dec-fc0efc1ec184",
+      "results": 0
+    },
+    {
+      "sector": "insurance",
+      "state": "rejected",
+      "snapshot": "b478956b-3585-4de2-8dec-fc0efc1ec184",
+      "results": 0
+    },
+    {
+      "sector": "insurance",
+      "state": "published",
+      "snapshot": "4bbd3845-e875-4447-bf37-782b81307489",
+      "results": 1
+    },
+    {
+      "sector": "insurance",
+      "state": "before-lease",
+      "snapshot": "4bbd3845-e875-4447-bf37-782b81307489",
+      "results": 0
+    },
+    {
+      "sector": "insurance",
+      "state": "scope-exclusion",
+      "snapshot": "4bbd3845-e875-4447-bf37-782b81307489",
+      "results": 0
+    },
+    {
+      "sector": "insurance",
+      "state": "active-lease",
+      "snapshot": "4bbd3845-e875-4447-bf37-782b81307489",
+      "results": 1
+    },
+    {
+      "sector": "insurance",
+      "state": "withdrawn",
+      "snapshot": "c1d5a85d-960c-436c-b064-9f9a0843113f",
+      "results": 0
+    },
+    {
+      "sector": "insurance",
+      "state": "withdrawn-lease",
+      "snapshot": "c1d5a85d-960c-436c-b064-9f9a0843113f",
+      "results": 0
+    },
+    {
+      "sector": "insurance",
+      "state": "historical-replay",
+      "snapshot": "c1d5a85d-960c-436c-b064-9f9a0843113f",
+      "results": 0
+    },
+    {
+      "sector": "manufacturing",
+      "state": "pending",
+      "snapshot": "7951d329-b48f-4eb7-a364-e2587db059ec",
+      "results": 0
+    },
+    {
+      "sector": "manufacturing",
+      "state": "rejected",
+      "snapshot": "7951d329-b48f-4eb7-a364-e2587db059ec",
+      "results": 0
+    },
+    {
+      "sector": "manufacturing",
+      "state": "published",
+      "snapshot": "f443c9c8-1205-4723-b39c-6f0075d9b0b4",
+      "results": 1
+    },
+    {
+      "sector": "manufacturing",
+      "state": "before-lease",
+      "snapshot": "f443c9c8-1205-4723-b39c-6f0075d9b0b4",
+      "results": 0
+    },
+    {
+      "sector": "manufacturing",
+      "state": "scope-exclusion",
+      "snapshot": "f443c9c8-1205-4723-b39c-6f0075d9b0b4",
+      "results": 0
+    },
+    {
+      "sector": "manufacturing",
+      "state": "active-lease",
+      "snapshot": "f443c9c8-1205-4723-b39c-6f0075d9b0b4",
+      "results": 1
+    },
+    {
+      "sector": "manufacturing",
+      "state": "withdrawn",
+      "snapshot": "6236c2b0-eb4b-4e3b-a4dd-6415a05043d2",
+      "results": 0
+    },
+    {
+      "sector": "manufacturing",
+      "state": "withdrawn-lease",
+      "snapshot": "6236c2b0-eb4b-4e3b-a4dd-6415a05043d2",
+      "results": 0
+    },
+    {
+      "sector": "manufacturing",
+      "state": "historical-replay",
+      "snapshot": "6236c2b0-eb4b-4e3b-a4dd-6415a05043d2",
+      "results": 0
+    }
+  ],
+  "bankingMixedWorkload": {
+    "writes": 12,
+    "reads": 8,
+    "maximumMilliseconds": 37.9151,
+    "deadlineMilliseconds": 2000
+  },
+  "nativeMixedWorkload": {
+    "matching": {
+      "discoveryMaxNanos": 1986000,
+      "busy": 6,
+      "triples": 293
+    },
+    "workflow": {
+      "discoveryMaxNanos": 1975200,
+      "busy": 6,
+      "triples": 293
+    }
+  },
+  "supplementalLogSha256": {
+    "supplemental": "bd4a7211b67f05370b912e592e58b9207ef71be1b4776a6714ec037d1545e234",
+    "historic-workspace": "73988707828b5b69383c52264cb8fa05881ace2faa64dadf9e5175f10da7dc4a",
+    "conversion-rejections": "3752deabf1888275cc5d91934ff8505d935959af2b40e51cb8390373e1e6a8f9"
+  },
+  "conversionRejectionsSourceSha256": "8bf76701cb1991c6fd0493d91f095b3362bf4d1306aa3fb60ea9973549c7c402"
+}
