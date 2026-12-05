@@ -24,6 +24,8 @@ public final class RegistrationHttp {
     private static final String COLLECTION = "/api/v1/registrations";
     private static final Gson JSON = new Gson();
     private final RegistrationService service;
+    private boolean closing;
+    private int activeRequests;
     private final Semaphore admission = new Semaphore(2);
     private long window = System.nanoTime();
     private int requests;
@@ -109,12 +111,13 @@ public final class RegistrationHttp {
         System.setProperty("sun.net.httpserver.maxRspTime","120");
         System.setProperty("sun.net.httpserver.idleInterval","10");
         var service = RegistrationService.open(Path.of(args[0]));
-        var workers = new ThreadPoolExecutor(8,8,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(32));
+        ThreadPoolExecutor workers = null;
         HttpServer server = null;
         RegistrationService.RuntimeRoutes routes = null;
         Runnable stopCompanion = null;
         SSLContext identity = null;
         try {
+            workers = new ThreadPoolExecutor(8,8,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(32));
             InetSocketAddress listenAddress;
             if (args[2].equals("https")) {
                 SSLContext context = tlsContext();
@@ -154,26 +157,97 @@ public final class RegistrationHttp {
             server.bind(listenAddress, 16);
             server.start();
             var active = server;
+            var activeWorkers = workers;
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                var sequenceEnded = new java.util.concurrent.atomic.AtomicBoolean();
+                CompletableFuture.delayedExecutor(120, TimeUnit.SECONDS).execute(() -> {
+                    if (!sequenceEnded.get()) LoggerFactory.getLogger(RegistrationHttp.class).error(
+                            "Application shutdown exceeded 120 seconds; protected cleanup remains active");
+                });
+                try {
+                primary.beginShutdown();
+                try { active.removeContext("/"); }
+                catch (RuntimeException failure) { LoggerFactory.getLogger(RegistrationHttp.class).error("REST admission close failed", failure); }
                 try { if (secondary != null) secondary.run(); }
-                finally {
-                    active.stop(2);
-                    workers.shutdownNow();
-                    if (activeRoutes != null) activeRoutes.close();
-                    try { service.close(); } catch (IOException closed) { throw new UncheckedIOException(closed); }
-                }
-            }));
+                catch (RuntimeException failure) { LoggerFactory.getLogger(RegistrationHttp.class).error("MCP close failed", failure); }
+                primary.awaitRequests();
+                try { active.stop(0); }
+                catch (RuntimeException failure) { LoggerFactory.getLogger(RegistrationHttp.class).error("REST close failed", failure); }
+                drain(activeWorkers);
+                try { if (activeRoutes != null) activeRoutes.close(); }
+                catch (RuntimeException failure) { LoggerFactory.getLogger(RegistrationHttp.class).error("Route close failed", failure); }
+                try { closeStore(service); }
+                catch (IOException | RuntimeException failure) { LoggerFactory.getLogger(RegistrationHttp.class).error("Store close failed", failure); }
+                } finally { sequenceEnded.set(true); }
+            }, "karabakom-shutdown"));
         } catch (IOException | RuntimeException | Error failure) {
             try { if (stopCompanion != null) stopCompanion.run(); }
-            finally {
-                try { if (server != null) server.stop(0); }
-                finally {
-                    workers.shutdownNow();
-                    if (routes != null) routes.close();
-                    service.close();
-                }
-            }
+            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            try { if (server != null) server.stop(0); }
+            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            try { if (workers != null) drain(workers); }
+            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            try { if (routes != null) routes.close(); }
+            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            try { closeStore(service); }
+            catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             throw failure;
+        }
+    }
+
+    private static void closeStore(RegistrationService service) throws IOException {
+        while (true) {
+            try { service.close(); return; }
+            catch (IOException pending) {
+                if (!"PERSISTENCE_CLOSE_TIMEOUT".equals(pending.getMessage())) throw pending;
+                LoggerFactory.getLogger(RegistrationHttp.class).error("Store close exceeded 120 seconds; waiting for protected completion", pending);
+            }
+        }
+    }
+
+    private synchronized void beginShutdown() { closing = true; notifyAll(); }
+
+    private synchronized boolean enterRequest() {
+        if (closing) return false;
+        activeRequests++;
+        return true;
+    }
+
+    private synchronized void leaveRequest() { activeRequests--; notifyAll(); }
+
+    private void awaitRequests() {
+        boolean interrupted = false;
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(120);
+        synchronized (this) {
+            while (activeRequests != 0) {
+                try {
+                    long remaining = deadline - System.nanoTime();
+                    if (remaining > 0) TimeUnit.NANOSECONDS.timedWait(this, remaining);
+                    else {
+                        LoggerFactory.getLogger(RegistrationHttp.class).error("Registration request drain exceeded 120 seconds; waiting for protected completion");
+                        wait();
+                    }
+                } catch (InterruptedException ignored) { interrupted = true; }
+            }
+        }
+        if (interrupted) LoggerFactory.getLogger(RegistrationHttp.class).warn("Shutdown hook interruption deferred until request drain completes");
+    }
+
+    private static void drain(ThreadPoolExecutor workers) {
+        workers.shutdown();
+        boolean interrupted = false;
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(120);
+        try {
+            while (true) {
+                try {
+                    if (workers.awaitTermination(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS)) return;
+                    LoggerFactory.getLogger(RegistrationHttp.class).error("Registration worker drain exceeded 120 seconds; waiting for protected completion");
+                    workers.awaitTermination(Long.MAX_VALUE, TimeUnit.NANOSECONDS);
+                    return;
+                } catch (InterruptedException ignored) { interrupted = true; }
+            }
+        } finally {
+            if (interrupted) LoggerFactory.getLogger(RegistrationHttp.class).warn("Shutdown interruption deferred until worker drain completes");
         }
     }
 
@@ -283,7 +357,9 @@ public final class RegistrationHttp {
     private void handle(HttpExchange exchange) throws IOException {
         UUID correlation = UUID.randomUUID();
         try (exchange) {
+            boolean accepted = enterRequest();
             try {
+                if (!accepted) throw new IllegalStateException("SERVICE_SHUTDOWN");
                 String path = exchange.getRequestURI().getRawPath();
                 String method = exchange.getRequestMethod();
                 boolean operational = runtime != null && path.startsWith("/api/v1/runtime/");
@@ -398,7 +474,7 @@ public final class RegistrationHttp {
                 }
                 if (code.equals("Store is closed")) code = "SERVICE_SHUTDOWN";
                 reply(exchange, status, Map.of("code",code), correlation, code, null);
-            }
+            } finally { if (accepted) leaveRequest(); }
         }
     }
 

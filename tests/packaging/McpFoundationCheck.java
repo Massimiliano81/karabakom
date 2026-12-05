@@ -2,6 +2,7 @@
 import java.nio.file.*;
 import org.karabakom.mcp.McpApplication;
 import org.karabakom.persistence.Tdb2KnowledgeStore;
+import org.karabakom.persistence.RegistrationInbox;
 import org.karabakom.setup.Installation;
 
 /** Process fixture for a packaged installation. Initialization uses a fresh native
@@ -15,6 +16,42 @@ class McpFoundationCheck {
             var install = new Installation(dir);
             install.apply();
             try (var store = Tdb2KnowledgeStore.create(install)) { store.current(); }
+            return;
+        }
+        if (args.length == 2 && args[1].equals("open")) {
+            try (var store = Tdb2KnowledgeStore.open(new Installation(Path.of(args[0])))) {
+                store.current();
+            }
+            return;
+        }
+        if (args.length == 5 && args[1].equals("reopen")) {
+            try (var store = Tdb2KnowledgeStore.open(new Installation(Path.of(args[0])))) {
+                store.current();
+                var saved = ((RegistrationInbox) store).retry(args[2], "native", args[3]).orElseThrow();
+                if (!saved.id().toString().equals(args[4])) throw new AssertionError("Shutdown changed receipt identity");
+            }
+            return;
+        }
+        if (args.length == 4 && args[3].equals("double-exit")) {
+            McpApplication.main(java.util.Arrays.copyOf(args, 3));
+            System.out.println("READY");
+            System.in.read();
+            Thread.ofPlatform().name("fixture-concurrent-exit").start(() -> System.exit(0));
+            System.exit(0);
+        }
+        if (args.length == 4 && args[3].equals("rest-conflict")) {
+            try {
+                McpApplication.main(java.util.Arrays.copyOf(args, 3));
+                throw new AssertionError("Startup accepted an occupied REST port");
+            } catch (java.net.BindException expected) {
+                var installation = new Installation(Path.of(args[0]));
+                try (var socket = new java.net.ServerSocket(installation.mcpPolicy().port());
+                     var reopened = Tdb2KnowledgeStore.open(installation)) {
+                    reopened.current();
+                }
+            }
+            System.out.println("REST_BIND_CLEANUP_VERIFIED");
+            System.in.read();
             return;
         }
         if (args.length == 4 && args[3].equals("conflict")) {

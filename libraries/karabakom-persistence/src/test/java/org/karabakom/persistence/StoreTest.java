@@ -35,6 +35,359 @@ class StoreTest {
         return m;
     }
 
+    @Test void interruptedCloseCallerLeavesOneOwnerAndAllowsReopenAfterDrain() throws Exception {
+        var installation = install();
+        var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
+        var field = Tdb2KnowledgeStore.class.getDeclaredField("lifecycle");
+        field.setAccessible(true);
+        var lifecycle = (java.util.concurrent.locks.ReentrantReadWriteLock) field.get(store);
+        var hold = lifecycle.readLock();
+        hold.lock();
+        var outcome = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+        var caller = new Thread(() -> {
+            try { store.close(); }
+            catch (Throwable failure) { outcome.set(failure); }
+        });
+        try {
+            caller.start();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (System.nanoTime() < deadline) {
+                try { store.requireAvailable(); }
+                catch (IllegalStateException unavailable) { break; }
+                Thread.onSpinWait();
+            }
+            assertThrows(IllegalStateException.class, store::requireAvailable);
+            assertThrows(IOException.class, () -> Tdb2KnowledgeStore.open(installation));
+            caller.interrupt();
+            caller.join(10_000);
+            assertFalse(caller.isAlive());
+            assertEquals("PERSISTENCE_CLOSE_INTERRUPTED", outcome.get().getMessage());
+        } finally { hold.unlock(); }
+        store.close();
+        store.close();
+        try (var reopened = Tdb2KnowledgeStore.open(installation)) {
+            assertNotNull(reopened.current());
+        }
+    }
+
+    @Test void concurrentCloseCallersObserveOneCompletion() throws Exception {
+        var installation = install();
+        var store = Tdb2KnowledgeStore.create(installation);
+        var start = new CountDownLatch(1);
+        var outcomes = new java.util.concurrent.ConcurrentLinkedQueue<Throwable>();
+        var callers = new Thread[2];
+        for (int i = 0; i < callers.length; i++) {
+            callers[i] = new Thread(() -> {
+                try { start.await(); store.close(); }
+                catch (Throwable failure) { outcomes.add(failure); }
+            });
+            callers[i].start();
+        }
+        start.countDown();
+        for (var caller : callers) {
+            caller.join(10_000);
+            assertFalse(caller.isAlive());
+        }
+        assertTrue(outcomes.isEmpty(), outcomes::toString);
+        try (var reopened = Tdb2KnowledgeStore.open(installation)) {
+            assertNotNull(reopened.current());
+        }
+    }
+
+    @Test void interruptedCallerBeforeOpenDoesNotAcquireInstallation() throws Exception {
+        var installation = install();
+        try (var created = Tdb2KnowledgeStore.create(installation)) {
+            assertNotNull(created.current());
+        }
+        var outcome = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+        var caller = new Thread(() -> {
+            Thread.currentThread().interrupt();
+            try { Tdb2KnowledgeStore.open(installation); }
+            catch (Throwable failure) { outcome.set(failure); }
+        });
+        caller.start();
+        caller.join(10_000);
+        assertFalse(caller.isAlive());
+        assertEquals("PERSISTENCE_OPEN_INTERRUPTED", outcome.get().getMessage());
+        try (var reopened = Tdb2KnowledgeStore.open(installation)) {
+            assertNotNull(reopened.current());
+        }
+    }
+
+    @ParameterizedTest @ValueSource(booleans={false,true})
+    void closeDrainsActiveNativeTransaction(boolean write) throws Exception {
+        var installation = install();
+        var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
+        var source = UUID.randomUUID();
+        store.createSource(() -> "owner", source, "config");
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var workerInterrupted = new java.util.concurrent.atomic.AtomicBoolean();
+        var operationFailure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+        var operation = new Thread(() -> {
+            try {
+                java.util.function.Supplier<String> owner = () -> {
+                    entered.countDown();
+                    try { release.await(); }
+                    catch (InterruptedException interrupted) { throw new AssertionError(interrupted); }
+                    workerInterrupted.set(Thread.currentThread().isInterrupted());
+                    return "owner";
+                };
+                if (write) store.createSource(owner, UUID.randomUUID(), "config");
+                else store.sourceState(owner, source);
+            } catch (Throwable failure) { operationFailure.set(failure); }
+        });
+        var closeFailure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+        var closer = new Thread(() -> {
+            try { store.close(); }
+            catch (Throwable failure) { closeFailure.set(failure); }
+        });
+        try {
+            operation.start();
+            assertTrue(entered.await(10, TimeUnit.SECONDS));
+            closer.start();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (System.nanoTime() < deadline) {
+                try { store.requireAvailable(); }
+                catch (IllegalStateException unavailable) { break; }
+                Thread.onSpinWait();
+            }
+            assertThrows(IllegalStateException.class, store::requireAvailable);
+            assertThrows(IOException.class, () -> Tdb2KnowledgeStore.open(installation));
+        } finally { release.countDown(); }
+        operation.join(10_000);
+        closer.join(10_000);
+        assertFalse(operation.isAlive());
+        assertFalse(closer.isAlive());
+        assertNull(closeFailure.get());
+        assertEquals("PERSISTENCE_UNAVAILABLE", operationFailure.get().getMessage());
+        assertFalse(workerInterrupted.get());
+        try (var reopened = Tdb2KnowledgeStore.open(installation)) {
+            assertNotNull(reopened.current());
+        }
+    }
+
+    @Test void closeInsideOntologyVisitorRejectsBeforeStartingShutdown() throws Exception {
+        var installation = install();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var visited = new java.util.concurrent.atomic.AtomicInteger();
+            store.visitOntology((name, graph) -> {
+                visited.incrementAndGet();
+                var failure = assertThrows(IOException.class, store::close);
+                assertEquals("PERSISTENCE_CLOSE_FROM_LIFECYCLE_CALLBACK", failure.getMessage());
+            });
+            assertTrue(visited.get() > 0);
+            assertNotNull(store.current());
+        }
+    }
+
+    @Test void successfulCloseTerminatesItsLifecycleOwnerAndProtectedWorkers() throws Exception {
+        var installation = install();
+        long baseline = persistenceThreads();
+        var store = Tdb2KnowledgeStore.create(installation);
+        assertTrue(persistenceThreads() > baseline);
+        store.close();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (persistenceThreads() > baseline && System.nanoTime() < deadline) Thread.onSpinWait();
+        assertEquals(baseline, persistenceThreads());
+    }
+
+    private static long persistenceThreads() {
+        return Thread.getAllStackTraces().keySet().stream().filter(Thread::isAlive)
+                .filter(thread -> thread.getName().startsWith("karabakom-tdb2-")).count();
+    }
+
+    @Test void interruptedCallerDuringProtectedInitializationRetainsOwnerUntilCleanup() throws Exception {
+        qualifyAbandonedCreate(true);
+    }
+
+    @Test void abandonmentWinsRealOpenHandoffAndReleasesCompletedStore() throws Exception {
+        qualifyAbandonedCreate(false);
+    }
+
+    private void qualifyAbandonedCreate(boolean pauseInitialization) throws Exception {
+        var installation = install();
+        long baseline = persistenceThreads();
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var workerInterrupted = new java.util.concurrent.atomic.AtomicBoolean();
+        var protectedWorker = new java.util.concurrent.atomic.AtomicReference<Thread>();
+        var returned = new java.util.concurrent.atomic.AtomicReference<EnterpriseKnowledgeStore>();
+        var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+        var observer = new Tdb2KnowledgeStore.OpenObserver() {
+            @Override public void duringInitialization() {
+                protectedWorker.set(Thread.currentThread());
+                if (pauseInitialization) pause();
+                else workerInterrupted.set(Thread.currentThread().isInterrupted());
+            }
+            @Override public void beforeHandoff() { if (!pauseInitialization) pause(); }
+            private void pause() {
+                entered.countDown();
+                try { release.await(); }
+                catch (InterruptedException interrupted) {
+                    workerInterrupted.set(true);
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError("protected owner was interrupted", interrupted);
+                }
+                workerInterrupted.set(Thread.currentThread().isInterrupted());
+            }
+        };
+        var caller = new Thread(() -> {
+            try { returned.set(Tdb2KnowledgeStore.create(installation, observer)); }
+            catch (Throwable thrown) { failure.set(thrown); }
+        }, "abandoned-open-caller");
+        try {
+            caller.start();
+            assertTrue(entered.await(10, TimeUnit.SECONDS));
+            assertTrue(persistenceThreads() > baseline);
+            var duplicate = assertThrows(IOException.class, () -> Tdb2KnowledgeStore.open(installation));
+            assertTrue(duplicate.getMessage().contains("Store already owned"), duplicate::getMessage);
+            caller.interrupt();
+            caller.join(10_000);
+            assertFalse(caller.isAlive());
+            assertNull(returned.get());
+            assertInstanceOf(IOException.class, failure.get());
+            assertEquals("PERSISTENCE_OPEN_INTERRUPTED", failure.get().getMessage());
+            assertNotNull(protectedWorker.get());
+            assertFalse(protectedWorker.get().isInterrupted());
+            assertFalse(workerInterrupted.get());
+            assertThrows(IOException.class, () -> Tdb2KnowledgeStore.open(installation));
+        } finally {
+            release.countDown();
+            caller.join(10_000);
+        }
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (persistenceThreads() > baseline && System.nanoTime() < deadline) Thread.onSpinWait();
+        assertEquals(baseline, persistenceThreads());
+        assertFalse(workerInterrupted.get());
+        assertNull(returned.get());
+        try (var reopened = Tdb2KnowledgeStore.open(installation)) { assertNotNull(reopened.current()); }
+    }
+
+    @Test void closeSkipsQueuedReadAndDrainsActiveReaders() throws Exception {
+        var installation = install();
+        var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
+        var source = UUID.randomUUID();
+        store.createSource(() -> "owner", source, "config");
+        var datasetField = Tdb2KnowledgeStore.class.getDeclaredField("dataset");
+        datasetField.setAccessible(true);
+        var originalDataset = (org.apache.jena.query.Dataset) datasetField.get(store);
+        var nativeBegins = new java.util.concurrent.atomic.AtomicInteger();
+        var observedDataset = (org.apache.jena.query.Dataset) java.lang.reflect.Proxy.newProxyInstance(
+                org.apache.jena.query.Dataset.class.getClassLoader(),
+                new Class<?>[]{org.apache.jena.query.Dataset.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("begin")) nativeBegins.incrementAndGet();
+                    try { return method.invoke(originalDataset, args); }
+                    catch (java.lang.reflect.InvocationTargetException failed) { throw failed.getCause(); }
+                });
+        datasetField.set(store, observedDataset);
+        var executionField = Tdb2KnowledgeStore.class.getDeclaredField("execution");
+        executionField.setAccessible(true);
+        var execution = (PersistenceExecution) executionField.get(store);
+        var workersField = PersistenceExecution.class.getDeclaredField("workers");
+        workersField.setAccessible(true);
+        var workers = (ThreadPoolExecutor) workersField.get(execution);
+        var capacityField = PersistenceExecution.class.getDeclaredField("capacity");
+        capacityField.setAccessible(true);
+        var capacity = (Semaphore) capacityField.get(execution);
+        var entered = new CountDownLatch(4);
+        var release = new CountDownLatch(1);
+        var queuedEntered = new java.util.concurrent.atomic.AtomicBoolean();
+        var interruptedWorker = new java.util.concurrent.atomic.AtomicBoolean();
+        var outcomes = new java.util.concurrent.ConcurrentLinkedQueue<Throwable>();
+        var readers = new Thread[4];
+        var queued = new Thread(() -> {
+            try { store.sourceState(() -> { queuedEntered.set(true); return "owner"; }, source); }
+            catch (Throwable failure) { outcomes.add(failure); }
+        });
+        var closeOutcomes = new java.util.concurrent.ConcurrentLinkedQueue<Throwable>();
+        var closers = new Thread[2];
+        try {
+            for (int i = 0; i < readers.length; i++) {
+                readers[i] = new Thread(() -> {
+                    try { store.sourceState(() -> {
+                        entered.countDown();
+                        try { release.await(); }
+                        catch (InterruptedException interrupted) { throw new AssertionError(interrupted); }
+                        if (Thread.currentThread().isInterrupted()) interruptedWorker.set(true);
+                        return "owner";
+                    }, source); }
+                    catch (Throwable failure) { outcomes.add(failure); }
+                });
+                readers[i].start();
+            }
+            assertTrue(entered.await(10, TimeUnit.SECONDS));
+            assertEquals(4, nativeBegins.get());
+            queued.start();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (workers.getQueue().size() != 1 && System.nanoTime() < deadline) Thread.onSpinWait();
+            assertEquals(1, workers.getQueue().size());
+            for (int i = 0; i < closers.length; i++) {
+                closers[i] = new Thread(() -> {
+                    try { store.close(); }
+                    catch (Throwable failure) { closeOutcomes.add(failure); }
+                });
+                closers[i].start();
+            }
+            long closeDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (System.nanoTime() < closeDeadline) {
+                try { store.requireAvailable(); }
+                catch (IllegalStateException unavailable) { break; }
+                Thread.onSpinWait();
+            }
+            assertThrows(IllegalStateException.class, store::requireAvailable);
+        } finally { release.countDown(); }
+        for (var reader : readers) { reader.join(10_000); assertFalse(reader.isAlive()); }
+        queued.join(10_000);
+        assertFalse(queued.isAlive());
+        for (var closer : closers) { closer.join(10_000); assertFalse(closer.isAlive()); }
+        assertTrue(closeOutcomes.isEmpty(), closeOutcomes::toString);
+        assertEquals(5, outcomes.size());
+        assertTrue(outcomes.stream().allMatch(failure -> "PERSISTENCE_UNAVAILABLE".equals(failure.getMessage())));
+        assertFalse(queuedEntered.get());
+        assertEquals(4, nativeBegins.get());
+        assertFalse(interruptedWorker.get());
+        assertEquals(8, capacity.availablePermits());
+        assertTrue(workers.isTerminated());
+        try (var reopened = Tdb2KnowledgeStore.open(installation)) { assertNotNull(reopened.current()); }
+    }
+
+    @Test void failedNativeReleaseRetainsExclusiveOwnerInIsolatedProcess() throws Exception {
+        var javaBinary = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        var child = new ProcessBuilder(javaBinary, "-cp", System.getProperty("java.class.path"),
+                LifecycleReleaseFailureProbe.class.getName(), directory.toString())
+                .redirectErrorStream(true).start();
+        try {
+            assertTrue(child.waitFor(45, TimeUnit.SECONDS), "release-failure child did not complete");
+            var output = new String(child.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertEquals(0, child.exitValue(), output);
+            assertTrue(output.contains("LIFECYCLE_RELEASE_FAILURE_VERIFIED"), output);
+        } finally {
+            if (child.isAlive()) child.destroyForcibly().waitFor(10, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test void successfulOpenClaimRemainsOwnedUntilCallerCloses() throws Exception {
+        var installation = install();
+        var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
+        var field = Tdb2KnowledgeStore.class.getDeclaredField("openHandoff");
+        field.setAccessible(true);
+        var handoff = field.get(store);
+        var claimed = handoff.getClass().getDeclaredField("claimed");
+        var abandoned = handoff.getClass().getDeclaredField("abandoned");
+        claimed.setAccessible(true);
+        abandoned.setAccessible(true);
+        synchronized (handoff) {
+            assertTrue(claimed.getBoolean(handoff));
+            assertFalse(abandoned.getBoolean(handoff));
+        }
+        assertNotNull(store.current());
+        var duplicate = assertThrows(IOException.class, () -> Tdb2KnowledgeStore.open(installation));
+        assertTrue(duplicate.getMessage().contains("Store already owned"));
+        store.close();
+        try (var reopened = Tdb2KnowledgeStore.open(installation)) { assertNotNull(reopened.current()); }
+    }
+
     @Test void authorityPublicationAndInvalidationRollBackWithTheSemanticHead() throws Exception {
         var installation=install();
         RegistryJournal.AuthorityState invalidated;
@@ -215,6 +568,21 @@ class StoreTest {
             assertThrows(IllegalArgumentException.class, () -> store.commit(empty.id(), Map.of(), Set.of(GRAPH), Set.of()));
         }
         try (var store = Tdb2KnowledgeStore.open(installation)) { assertEquals(1, store.snapshots().size()); }
+    }
+
+    @Test void applicationIoCauseRollsBackWithoutRetiringTheStore() throws Exception {
+        var installation = install();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var base = store.current();
+            var denied = assertThrows(IllegalStateException.class, () -> store.commit(base.id(),
+                    Map.of(GRAPH, packet()), Set.of(GRAPH), Set.of(),
+                    () -> { throw new IllegalStateException("application validation", new IOException("unrelated input")); }));
+            assertEquals("application validation", denied.getMessage());
+            assertEquals(base, store.current());
+            var accepted = store.commit(base.id(), Map.of(GRAPH, packet()), Set.of(GRAPH), Set.of()).snapshot();
+            assertEquals(Set.of(GRAPH), accepted.active());
+            assertEquals(accepted, store.current());
+        }
     }
 
     @ParameterizedTest @ValueSource(strings={"urn:karabakom:storage:index","urn:karabakom:graph:ontology:karabakom-native",

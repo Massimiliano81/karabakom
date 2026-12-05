@@ -30,6 +30,7 @@ import java.util.UUID;
 import javax.net.ssl.*;
 import org.eclipse.jetty.ee11.servlet.ServletContextHandler;
 import org.eclipse.jetty.ee11.servlet.ServletHolder;
+import org.eclipse.jetty.server.handler.GracefulHandler;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -302,6 +303,148 @@ class McpFoundationTest {
             assertFalse(failed.body().contains("private-fixture-detail"));
             assertNotNull(correlation.get());
             assertEquals(1, calls.get());
+        }
+    }
+
+    @Test void gracefulCloseRejectsNewRequestsAndWaitsForAcceptedTool() throws Exception {
+        var config = policy(freePort());
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var listener = McpListener.start(config, identity, verifier, (caller, bytes, id) -> {
+            entered.countDown();
+            try {
+                if (!release.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("Fixture timed out");
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Fixture interrupted", interrupted);
+            }
+            throw new IllegalStateException("Fixture completed");
+        });
+        try {
+            String body = """
+                    {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"semantic_search","_meta":{
+                    "io.modelcontextprotocol/protocolVersion":"2026-07-28",
+                    "io.modelcontextprotocol/clientInfo":{"name":"fixture","version":"1"},
+                    "io.modelcontextprotocol/clientCapabilities":{}},"arguments":{
+                    "composition":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "capability":"urn:fixture:search"}}}
+                    """;
+            var request = HttpRequest.newBuilder(uri(config))
+                    .header("Authorization", "Bearer " + credential(config, "machine"))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header("Mcp-Method", "tools/call")
+                    .header("Mcp-Name", "semantic_search")
+                    .header("MCP-Protocol-Version", VERSION)
+                    .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+            var accepted = client.sendAsync(request, HttpResponse.BodyHandlers.ofString());
+            assertTrue(entered.await(5, TimeUnit.SECONDS));
+            var closed = CompletableFuture.runAsync(listener::close);
+            var metadata = HttpRequest.newBuilder(URI.create("https://127.0.0.1:" + config.port()
+                    + "/.well-known/oauth-protected-resource" + config.endpoint())).GET().build();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            boolean denied = false;
+            while (System.nanoTime() < deadline) {
+                if (client.send(metadata, HttpResponse.BodyHandlers.discarding()).statusCode() == 503) {
+                    denied = true;
+                    break;
+                }
+            }
+            assertTrue(denied, "MCP graceful admission did not close");
+            assertFalse(closed.isDone(), "Listener closed before the accepted handler completed");
+            release.countDown();
+            assertEquals(200, accepted.get(5, TimeUnit.SECONDS).statusCode());
+            closed.get(5, TimeUnit.SECONDS);
+            listener.close();
+        } finally {
+            release.countDown();
+            listener.close();
+        }
+    }
+
+    @Test void jettyGracefulHandlerTracksAsyncResponseCompletion() throws Exception {
+        var config = policy(freePort());
+        var server = McpListener.httpsServer(config, identity);
+        var context = new ServletContextHandler();
+        context.setContextPath("/");
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        context.addServlet(new ServletHolder(new jakarta.servlet.http.HttpServlet() {
+            @Override protected void doGet(jakarta.servlet.http.HttpServletRequest request,
+                    jakarta.servlet.http.HttpServletResponse response) {
+                var async = request.startAsync();
+                async.setTimeout(0);
+                async.start(() -> {
+                    entered.countDown();
+                    try {
+                        if (!release.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("Fixture timed out");
+                        response.getWriter().write("complete");
+                    } catch (Exception failure) {
+                        async.complete();
+                        return;
+                    }
+                    async.complete();
+                });
+            }
+        }), "/mcp");
+        var graceful = new GracefulHandler(context);
+        server.setHandler(graceful);
+        try {
+            server.start();
+            var request = HttpRequest.newBuilder(uri(config)).GET().build();
+            var accepted = client.sendAsync(request, HttpResponse.BodyHandlers.ofString());
+            assertTrue(entered.await(5, TimeUnit.SECONDS));
+            var drained = graceful.shutdown();
+            assertFalse(drained.isDone());
+            assertEquals(503, client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
+            release.countDown();
+            assertEquals("complete", accepted.get(5, TimeUnit.SECONDS).body());
+            drained.get(5, TimeUnit.SECONDS);
+        } finally {
+            release.countDown();
+            for (var connector : server.getConnectors()) connector.stop();
+            server.stop();
+            server.destroy();
+        }
+    }
+
+    @Test void jettyGracefulHandlerRetainsDisconnectedServletWork() throws Exception {
+        var config = policy(freePort());
+        var server = McpListener.httpsServer(config, identity);
+        var context = new ServletContextHandler();
+        context.setContextPath("/");
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        context.addServlet(new ServletHolder(new jakarta.servlet.http.HttpServlet() {
+            @Override protected void doGet(jakarta.servlet.http.HttpServletRequest request,
+                    jakarta.servlet.http.HttpServletResponse response) throws IOException {
+                entered.countDown();
+                try {
+                    if (!release.await(10, TimeUnit.SECONDS)) throw new IOException("Fixture timed out");
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("Fixture interrupted", interrupted);
+                }
+                response.getWriter().write("complete");
+            }
+        }), "/mcp");
+        var graceful = new GracefulHandler(context);
+        server.setHandler(graceful);
+        try {
+            server.start();
+            var request = HttpRequest.newBuilder(uri(config)).GET().build();
+            var abandoned = client.sendAsync(request, HttpResponse.BodyHandlers.ofString());
+            assertTrue(entered.await(5, TimeUnit.SECONDS));
+            abandoned.cancel(true);
+            var drained = graceful.shutdown();
+            assertFalse(drained.isDone(), "Disconnect released a still-running servlet");
+            release.countDown();
+            drained.get(5, TimeUnit.SECONDS);
+        } finally {
+            release.countDown();
+            for (var connector : server.getConnectors()) connector.stop();
+            server.stop();
+            server.destroy();
         }
     }
 

@@ -240,10 +240,12 @@ public final class DiscoveryService {
                     .thenComparing(Candidate::offering).thenComparing(Candidate::binding,Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(Candidate::asset));
             int size = Math.min(request.maxResults(),matches.size());
             var page=matches.subList(0,size);
-            return new Response(description.composition(),description.snapshot(),evaluated.toString(),
+            var response = new Response(description.composition(),description.snapshot(),evaluated.toString(),
                     page.stream().filter(c -> c.outcome()!=Compatibility.ESTABLISHED && c.outcome()!=Compatibility.INCOMPATIBLE).toList(),
                     size<matches.size(),page.stream().filter(c -> c.outcome()==Compatibility.ESTABLISHED).toList(),
                     page.stream().filter(c -> c.outcome()==Compatibility.INCOMPATIBLE).toList());
+            membership.requireAvailable();
+            return response;
         }
     }
 
@@ -252,7 +254,9 @@ public final class DiscoveryService {
             org.karabakom.engine.explorer.OntologyLookup.Request request, UUID correlation) {
         security.consumerGrant(caller, "concepts:read", false, correlation);
         try {
-            return membership.concepts(request, java.time.Duration.ofMillis(policy.deadlineMillis()));
+            var result = membership.concepts(request, java.time.Duration.ofMillis(policy.deadlineMillis()));
+            membership.requireAvailable();
+            return result;
         } catch (org.karabakom.engine.exception.ConceptExplorerException exhausted) {
             throw new IllegalStateException(exhausted.reason() == org.karabakom.engine.exception.ConceptExplorerException.Reason.DEADLINE
                     ? "DISCOVERY_TIMEOUT" : "DISCOVERY_LIMIT", exhausted);
@@ -294,10 +298,12 @@ public final class DiscoveryService {
                     try (var head = membership.describe(Set.of(), 1, deadline)) {
                         if (!head.snapshot().equals(description.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
                     }
-                    return new ResourceDetail(description.composition(), description.snapshot(), kind, iri,
+                    var detail = new ResourceDetail(description.composition(), description.snapshot(), kind, iri,
                             kind == Kind.BINDING && candidate.technical() != null ? candidate.technical().protocol() : null,
                             kind == Kind.CONTRACT ? null : candidate.contract(),
                             kind == Kind.CONTRACT ? currentParameters(description.model(), iri, consumer.resources()) : List.of());
+                    membership.requireAvailable();
+                    return detail;
                 }
             } catch (QueryCancelledException timeout) { throw new IllegalStateException("DISCOVERY_TIMEOUT"); }
         }

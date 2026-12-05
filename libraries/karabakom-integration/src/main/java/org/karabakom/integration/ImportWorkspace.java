@@ -195,7 +195,13 @@ public final class ImportWorkspace {
     /** One immutable attempt records its actor, content digest and outcome, including rejected inputs. */
     public record Receipt(UUID attempt, String client, Source source, String contentFingerprint,
                           IntegrationAdapter.Identity adapter, String revision, List<IntegrationAdapter.Diagnostic> diagnostics,
-                          SecureAcquisition.Acquisition acquisition, Map<String,String> members, Map<String,UUID> acquisitionAttempts) {
+                          SecureAcquisition.Acquisition acquisition, Map<String,String> members, Map<String,UUID> acquisitionAttempts,
+                          boolean originalRetained) {
+        public Receipt(UUID attempt, String client, Source source, String contentFingerprint,
+                       IntegrationAdapter.Identity adapter, String revision, List<IntegrationAdapter.Diagnostic> diagnostics,
+                       SecureAcquisition.Acquisition acquisition, Map<String,String> members, Map<String,UUID> acquisitionAttempts) {
+            this(attempt,client,source,contentFingerprint,adapter,revision,diagnostics,acquisition,members,acquisitionAttempts,false);
+        }
         public Receipt(UUID attempt,String client,Source source,String contentFingerprint,IntegrationAdapter.Identity adapter,
                        String revision,List<IntegrationAdapter.Diagnostic> diagnostics,SecureAcquisition.Acquisition acquisition) {
             this(attempt,client,source,contentFingerprint,adapter,revision,diagnostics,acquisition,null,null);
@@ -228,16 +234,69 @@ public final class ImportWorkspace {
         throw new IllegalStateException("ATTEMPT_USED");
     }
 
-    void recordAcquisition(Principal actor, Source source, UUID attempt, SecureAcquisition.Acquisition evidence) {
+    void recordAcquisition(Principal actor, Source source, UUID attempt, SecureAcquisition.Acquisition evidence,
+                           byte[] bytes) {
         var receipt = new Receipt(attempt, actor.client(), source, evidence.evidence().sha256(),
-                source.adapter(), null, List.of(), evidence);
-        storage.recordAttempt(owner(actor, Operation.IMPORT_WRITE, source.id()), source.id(), JSON.toJson(source),
-                null, null, "", attempt, JSON.toJson(receipt));
+                source.adapter(), null, List.of(), evidence, null, null, true);
+        if (bytes.length != evidence.evidence().bytes()) throw new IllegalArgumentException("EVIDENCE_INTEGRITY_FAILURE");
+        storage.recordAcquisition(owner(actor, Operation.IMPORT_WRITE, source.id()), source.id(), JSON.toJson(source),
+                attempt, JSON.toJson(receipt), evidence.evidence().sha256(), bytes);
     }
 
     /** Inspect the private normalization outcome using the current source assignment. */
     public Receipt receipt(Principal actor, UUID source, UUID attempt) {
         return JSON.fromJson(storage.readReceipt(owner(actor, Operation.IMPORT_READ, source), source, attempt), Receipt.class);
+    }
+
+    /** Retrieve detached exact acquisition bytes under the current owner and source grant.
+     * Historical digest-only receipts explicitly report unavailable original evidence. */
+    public byte[] originalEvidence(Principal actor, UUID source, UUID attempt) {
+        var grant = owner(actor, Operation.IMPORT_READ, source);
+        Receipt proof = JSON.fromJson(storage.readReceipt(grant, source, attempt), Receipt.class);
+        if (proof.acquisition() == null || !source.equals(proof.source().id())
+                || !proof.contentFingerprint().equals(proof.acquisition().evidence().sha256()))
+            throw new SecurityException("RESOURCE_DENIED");
+        try { return storage.readEvidence(grant, source, attempt, proof.contentFingerprint()); }
+        catch (java.util.NoSuchElementException unavailable) {
+            if (proof.originalRetained()) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            throw unavailable;
+        }
+    }
+
+    /** Resolve only a member pinned by a reviewed import intent. The caller supplies the
+     * registry-validated live reviewer grant; no receipt ID is accepted from that reviewer. */
+    byte[] reviewEvidence(org.karabakom.persistence.RegistrationInbox.ImportIntent intent, String member,
+                          Runnable authorize) {
+        Objects.requireNonNull(intent);
+        Objects.requireNonNull(member);
+        authorize.run();
+        Source source = JSON.fromJson(intent.configuration(), Source.class);
+        requireImportAssignment(intent.provider(), source);
+        if (!source.id().equals(intent.source())) throw new SecurityException("RESOURCE_DENIED");
+        var grant = (Supplier<String>) () -> {
+            authorize.run();
+            return JSON.toJson(List.of(intent.issuer(), intent.provider()));
+        };
+        Draft draft = JSON.fromJson(storage.readDraft(grant, intent.source(), intent.draft()), Draft.class);
+        if (!source.equals(draft.source()) || !intent.draft().equals(draft.revision())
+                || !intent.content().equals(draft.contentFingerprint()))
+            throw new SecurityException("RESOURCE_DENIED");
+        Receipt normalized = JSON.fromJson(storage.acquisitionBundle(grant, intent.source(), intent.draft()), Receipt.class);
+        if (!source.equals(normalized.source()) || !intent.draft().equals(normalized.revision())
+                || !intent.content().equals(normalized.contentFingerprint())
+                || normalized.acquisitionAttempts() == null || normalized.members() == null
+                || !normalized.acquisitionAttempts().containsKey(member)) throw new SecurityException("RESOURCE_DENIED");
+        UUID attempt = normalized.acquisitionAttempts().get(member);
+        Receipt proof = JSON.fromJson(storage.readReceipt(grant, intent.source(), attempt), Receipt.class);
+        if (!source.equals(proof.source()) || proof.acquisition() == null
+                || !proof.contentFingerprint().equals(proof.acquisition().evidence().sha256())
+                || !proof.contentFingerprint().equals(normalized.members().get(member)))
+            throw new SecurityException("RESOURCE_DENIED");
+        try { return storage.readEvidence(grant, intent.source(), attempt, proof.contentFingerprint()); }
+        catch (java.util.NoSuchElementException unavailable) {
+            if (proof.originalRetained()) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            throw unavailable;
+        }
     }
 
     void requireImportAssignment(String provider, Source source) {

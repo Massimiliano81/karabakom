@@ -10,6 +10,8 @@ import org.apache.jena.rdf.model.Model;
  * Values retain their RDF term kinds. Trusted callers control projection and must close
  * the model after evaluation. Historical reference definitions are detached separately for resolving immutable pins. */
 public interface PublishedDescription {
+    /** Check operational availability immediately before releasing a derived discovery result. */
+    default void requireAvailable() {}
     /** One snapshot observation. Closing releases the detached active and reference models. */
     record Description(UUID snapshot, String composition, Model model, Model references,
                        Set<String> withheldPolicyTargets) implements AutoCloseable {

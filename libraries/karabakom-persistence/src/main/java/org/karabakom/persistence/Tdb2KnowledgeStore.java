@@ -14,7 +14,6 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
 import org.apache.jena.query.*;
 import org.apache.jena.rdf.model.*;
-import org.apache.jena.system.Txn;
 import org.apache.jena.tdb2.TDB2Factory;
 import org.apache.jena.tdb2.sys.TDBInternal;
 import org.karabakom.engine.SemanticEngine;
@@ -44,13 +43,21 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private final Dataset dataset;
     private final Installation.ConfiguredStorage configuration;
     private final FileChannel owner;
+    private final PersistenceExecution execution;
+    private final java.util.concurrent.Semaphore writers = new java.util.concurrent.Semaphore(1, true);
+    private final ThreadLocal<Boolean> activeWrite = new ThreadLocal<>();
     private final ReentrantReadWriteLock lifecycle = new ReentrantReadWriteLock(true);
     // Hosted callers already hold one of at most two shared discovery admission permits.
     private final ReentrantLock reasoningAccess = new ReentrantLock(true);
     private volatile ReasoningSession discoverySession;
     private volatile boolean reasoningUnavailable;
     private volatile boolean closing;
+    private volatile boolean retired;
+    private volatile Throwable retirementFailure;
     private boolean closed;
+    private boolean closeStarted;
+    private volatile OpenHandoff openHandoff;
+    private final java.util.concurrent.CompletableFuture<Void> closeCompletion = new java.util.concurrent.CompletableFuture<>();
     private volatile java.util.function.Consumer<ImportIntent> verifyImportAssignment;
 
     @Override public synchronized void configureImportSources(java.util.function.Consumer<ImportIntent> verify) {
@@ -58,26 +65,149 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         verifyImportAssignment = Objects.requireNonNull(verify);
     }
 
-    private Tdb2KnowledgeStore(Dataset dataset, Installation.ConfiguredStorage configuration, FileChannel owner) {
+    private Tdb2KnowledgeStore(Dataset dataset, Installation.ConfiguredStorage configuration, FileChannel owner,
+            PersistenceExecution execution) {
         this.dataset = dataset;
         this.configuration = configuration;
         this.owner = owner;
+        this.execution = execution;
     }
 
     /** Creates format 1 in an empty or absent configured directory. */
     public static EnterpriseKnowledgeStore create(Installation installation) throws IOException {
-        return connect(installation, true);
+        return connect(installation, true, null);
+    }
+
+    interface OpenObserver {
+        void duringInitialization();
+        void beforeHandoff();
+    }
+
+    static EnterpriseKnowledgeStore create(Installation installation, OpenObserver observer) throws IOException {
+        return connect(installation, true, Objects.requireNonNull(observer));
     }
 
     /** Opens the existing accepted store. A missing marker or database is an error. */
     public static EnterpriseKnowledgeStore open(Installation installation) throws IOException {
-        return connect(installation, false);
+        return connect(installation, false, null);
     }
 
-    private static EnterpriseKnowledgeStore connect(Installation installation, boolean create) throws IOException {
+    private static EnterpriseKnowledgeStore connect(Installation installation, boolean create, OpenObserver observer) throws IOException {
+        if (Thread.currentThread().isInterrupted()) throw new IOException("PERSISTENCE_OPEN_INTERRUPTED");
+        var handoff = new OpenHandoff();
+        var ownerThread = new Thread(() -> {
+            try {
+                var store = connectOwned(installation, create, observer);
+                if (observer != null) {
+                    try { observer.beforeHandoff(); }
+                    catch (Throwable failure) {
+                        try { store.closeOwned(); }
+                        catch (Throwable cleanup) { failure.addSuppressed(cleanup); retainFailedOwner(store); }
+                        throw failure;
+                    }
+                }
+                synchronized (handoff) {
+                    store.openHandoff = handoff;
+                    handoff.store = store;
+                    handoff.notifyAll();
+                    while (!handoff.claimed && !handoff.abandoned) {
+                        try { handoff.wait(); }
+                        catch (InterruptedException interrupted) { handoff.abandoned = true; }
+                    }
+                }
+                if (handoff.abandoned) {
+                    try { store.closeOwned(); }
+                    catch (Throwable failure) {
+                        System.err.println("PERSISTENCE_ABANDONED_OPEN_CLEANUP_FAILED");
+                        retainFailedOwner(store);
+                    }
+                } else {
+                    synchronized (handoff) {
+                        while (!handoff.closeRequested) {
+                            try { handoff.wait(); }
+                            catch (InterruptedException ignored) { /* lifecycle owner remains responsible for close */ }
+                        }
+                    }
+                    try { store.closeOwned(); store.closeCompletion.complete(null); }
+                    catch (Throwable failure) {
+                        store.closeCompletion.completeExceptionally(failure);
+                        if (!store.closed) retainFailedOwner(store);
+                    }
+                }
+            } catch (Throwable failure) {
+                synchronized (handoff) { handoff.failure = failure; handoff.notifyAll(); }
+                if (failure instanceof OpenCleanupFailure) retainFailedOwner(failure);
+            }
+        }, "karabakom-tdb2-open-owner");
+        ownerThread.start();
+        long deadline = System.nanoTime() + PersistenceExecution.WAIT_NANOS;
+        synchronized (handoff) {
+            while (handoff.store == null && handoff.failure == null) {
+                long remaining = deadline - System.nanoTime();
+                if (remaining <= 0) break;
+                try { TimeUnit.NANOSECONDS.timedWait(handoff, remaining); }
+                catch (InterruptedException interrupted) {
+                    handoff.abandoned = true;
+                    handoff.notifyAll();
+                    Thread.currentThread().interrupt();
+                    throw new IOException("PERSISTENCE_OPEN_INTERRUPTED", interrupted);
+                }
+            }
+            if (handoff.failure != null) {
+                if (handoff.failure instanceof IOException io) throw io;
+                if (handoff.failure instanceof Error error) throw error;
+                if (handoff.failure instanceof RuntimeException runtime) throw runtime;
+                throw new IOException("PERSISTENCE_OPEN_FAILED", handoff.failure);
+            }
+            if (handoff.store != null && !handoff.abandoned && deadline - System.nanoTime() > 0) {
+                handoff.claimed = true;
+                handoff.notifyAll();
+                return handoff.store;
+            }
+            if (handoff.abandoned) throw new IOException("PERSISTENCE_OPEN_OWNER_INTERRUPTED");
+            handoff.abandoned = true;
+            handoff.notifyAll();
+            throw new IOException("PERSISTENCE_OPEN_TIMEOUT");
+        }
+    }
+
+    private static final class OpenHandoff {
+        private Tdb2KnowledgeStore store;
+        private Throwable failure;
+        private boolean claimed;
+        private boolean abandoned;
+        private boolean closeRequested;
+    }
+
+    private static final class OpenCleanupFailure extends IOException {
+        // The owner thread retains this exception if native release failed.
+        private final FileChannel retainedOwner;
+        private final Dataset retainedDataset;
+        private final Installation.ConfiguredStorage retainedConfiguration;
+
+        OpenCleanupFailure(Throwable primary, FileChannel retainedOwner, Dataset retainedDataset,
+                Installation.ConfiguredStorage retainedConfiguration) {
+            super("PERSISTENCE_OPEN_CLEANUP_FAILED", primary);
+            this.retainedOwner = retainedOwner;
+            this.retainedDataset = retainedDataset;
+            this.retainedConfiguration = retainedConfiguration;
+        }
+    }
+
+    private static void retainFailedOwner(Object ownedResources) {
+        // A failed native release leaves the installation exclusively owned until process recovery.
+        while (true) {
+            try { Thread.sleep(Long.MAX_VALUE); }
+            catch (InterruptedException ignored) { /* lifecycle owner is never interrupted for native cleanup */ }
+            java.lang.ref.Reference.reachabilityFence(ownedResources);
+        }
+    }
+
+    private static Tdb2KnowledgeStore connectOwned(Installation installation, boolean create, OpenObserver observer) throws IOException {
         var config = installation.configuredStorage();
         FileChannel channel = null;
         Dataset database = null;
+        PersistenceExecution execution = null;
         Path dir = config.directory();
         try {
             if (create) {
@@ -107,21 +237,42 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 if (files.noneMatch(p -> Files.isDirectory(p) && p.getFileName().toString().matches("Data-[0-9]+")))
                     throw new IOException("Missing TDB2 data in " + data);
             }
-            database = TDB2Factory.connectDataset(data.toString());
-            var store = new Tdb2KnowledgeStore(database, config, channel);
-            if (create) Txn.executeWrite(database, store::initialize);
-            store.transaction(false, () -> {
+            execution = new PersistenceExecution();
+            var openingExecution = execution;
+            database = openingExecution.callUninterruptibly(() -> TDB2Factory.connectDataset(data.toString()));
+            var store = new Tdb2KnowledgeStore(database, config, channel, execution);
+            if (create) openingExecution.callUninterruptibly(() -> store.executeTransaction(true, () -> {
+                if (observer != null) observer.duringInitialization();
+                store.initialize();
+                return null;
+            }));
+            openingExecution.callUninterruptibly(() -> store.executeTransaction(false, () -> {
                 store.checkInventory(store.history());
                 return null;
-            });
+            }));
             return store;
         } catch (IOException | RuntimeException | Error failure) {
+            boolean released = database == null;
             try {
-                if (database != null) release(database);
-            } finally {
-                try { if (channel != null) channel.close(); }
-                finally { config.ontology().close(); }
+                if (database != null) {
+                    var failedDatabase = database;
+                    execution.callUninterruptibly(() -> { release(failedDatabase); return null; });
+                    released = true;
+                }
+            } catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
+            finally {
+                if (execution != null) {
+                    execution.stopAdmission();
+                    while (!execution.awaitDrain(PersistenceExecution.WAIT_NANOS)) { /* owner retains resources until native work ends */ }
+                }
+                if (released) {
+                    try { if (channel != null) channel.close(); }
+                    catch (IOException cleanup) { failure.addSuppressed(cleanup); }
+                    try { config.ontology().close(); }
+                    catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
+                }
             }
+            if (!released) throw new OpenCleanupFailure(failure, channel, database, config);
             throw failure;
         }
     }
@@ -198,29 +349,178 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     private <T> T transaction(boolean write, Supplier<T> work) {
-        lifecycle.readLock().lock();
+        return transaction(write, work, System.nanoTime() + PersistenceExecution.WAIT_NANOS);
+    }
+
+    private <T> T transaction(boolean write, Supplier<T> work, long deadline) {
+        if (activeWrite.get() != null) {
+            if (write && !activeWrite.get()) throw new IllegalStateException("READ_TO_WRITE_PROMOTION");
+            return work.get();
+        }
+        requireAvailable();
+        if (write) {
+            try {
+                if (!writers.tryAcquire(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS))
+                    throw new IllegalStateException("PERSISTENCE_WRITER_TIMEOUT");
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("PERSISTENCE_CALLER_INTERRUPTED", interrupted);
+            }
+        }
+        T result = execution.call(() -> executeTransaction(write, work), write ? writers::release : () -> {},
+                this::requireAvailable, deadline);
+        synchronized (execution) {
+            if (retired) throw new IllegalStateException(write ? "PERSISTENCE_COMMITTED_STORE_UNAVAILABLE"
+                    : "PERSISTENCE_UNAVAILABLE");
+            return result;
+        }
+    }
+
+    @Override public void requireAvailable() {
+        synchronized (execution) {
+            if (closing || closed || retired) throw new IllegalStateException("PERSISTENCE_UNAVAILABLE");
+        }
+    }
+
+    private void retire(Throwable failure) {
+        synchronized (execution) {
+            if (!retired) retirementFailure = failure;
+            retired = true;
+        }
+    }
+
+    private static final class StoreFailure extends IllegalStateException {
+        private final Tdb2KnowledgeStore owner;
+
+        StoreFailure(Tdb2KnowledgeStore owner, String code, Throwable cause) {
+            super(code, cause);
+            this.owner = owner;
+        }
+    }
+
+    private boolean storageFailure(Throwable failure) {
+        boolean io = false;
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof StoreFailure marked) return marked.owner == this;
+            if (cause instanceof IOException || cause instanceof org.apache.jena.dboe.base.file.FileException) io = true;
+        }
+        if (!io) return false;
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            boolean jenaStorage = false;
+            boolean ownStore = false;
+            for (StackTraceElement frame : cause.getStackTrace()) {
+                String owner = frame.getClassName();
+                if (owner.startsWith("org.apache.jena.dboe.") || owner.startsWith("org.apache.jena.tdb2."))
+                    jenaStorage = true;
+                if (owner.startsWith("org.karabakom.")) {
+                    ownStore = owner.equals(Tdb2KnowledgeStore.class.getName());
+                    break;
+                }
+            }
+            if (jenaStorage && ownStore) return true;
+        }
+        return false;
+    }
+
+    private static Throwable preserve(Throwable primary, Throwable secondary) {
+        if (primary == null) return secondary;
+        if (secondary != null && primary != secondary) primary.addSuppressed(secondary);
+        return primary;
+    }
+
+    private static RuntimeException propagate(Throwable failure) {
+        if (failure instanceof Error error) throw error;
+        return (RuntimeException) failure;
+    }
+
+    private <T> T executeTransaction(boolean write, Supplier<T> work) {
+        while (true) {
+            requireAvailable();
+            try {
+                if (lifecycle.readLock().tryLock(100, TimeUnit.MILLISECONDS)) break;
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Protected persistence worker interrupted", interrupted);
+            }
+        }
         try {
-            if (closed) throw new IllegalStateException("Store is closed");
-            return write ? Txn.calculateWrite(dataset, work) : Txn.calculateRead(dataset, work);
-        } finally { lifecycle.readLock().unlock(); }
+            requireAvailable();
+            activeWrite.set(write);
+            try { dataset.begin(write ? ReadWrite.WRITE : ReadWrite.READ); }
+            catch (RuntimeException | Error failure) {
+                retire(failure);
+                try { dataset.end(); }
+                catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
+                throw new StoreFailure(this, "PERSISTENCE_BEGIN_FAILED", failure);
+            }
+            Throwable primary = null;
+            Throwable cleanup = null;
+            T result = null;
+            boolean commitAttempted = false;
+            boolean committed = false;
+            boolean storageBodyFailure = false;
+            try {
+                result = work.get();
+                requireAvailable();
+                if (write) {
+                    synchronized (execution) {
+                        requireAvailable();
+                        if (!execution.commitDecision()) throw new IllegalStateException("PERSISTENCE_CANCELLED");
+                    }
+                    commitAttempted = true;
+                    dataset.commit();
+                    committed = true;
+                }
+            } catch (RuntimeException | Error failure) {
+                storageBodyFailure = !commitAttempted && storageFailure(failure);
+                if (commitAttempted || storageBodyFailure) retire(failure);
+                primary = failure;
+            } finally {
+                if (write && !committed && !commitAttempted) {
+                    try { dataset.abort(); }
+                    catch (RuntimeException | Error failure) { retire(failure); cleanup = preserve(cleanup, failure); }
+                }
+                try { dataset.end(); }
+                catch (RuntimeException | Error failure) { retire(failure); cleanup = preserve(cleanup, failure); }
+            }
+            if (cleanup != null && primary != null) primary.addSuppressed(cleanup);
+            if (commitAttempted && !committed)
+                throw new StoreFailure(this, "PERSISTENCE_OUTCOME_UNCERTAIN_COMMIT", primary);
+            if (committed && cleanup != null)
+                throw new StoreFailure(this, "PERSISTENCE_COMMITTED_STORE_UNAVAILABLE", cleanup);
+            if (cleanup != null)
+                throw new StoreFailure(this, "PERSISTENCE_OUTCOME_UNCERTAIN_CLEANUP", primary == null ? cleanup : primary);
+            if (storageBodyFailure) throw new StoreFailure(this, "PERSISTENCE_STORAGE_FAILURE", primary);
+            if (primary != null) throw propagate(primary);
+            synchronized (execution) {
+                if (retired) throw new IllegalStateException("PERSISTENCE_UNAVAILABLE");
+                return result;
+            }
+        } finally {
+            activeWrite.remove();
+            lifecycle.readLock().unlock();
+        }
     }
 
     @Override public org.karabakom.engine.explorer.OntologyLookup.Result concepts(
             org.karabakom.engine.explorer.OntologyLookup.Request request, java.time.Duration budget) {
         lifecycle.readLock().lock();
         try {
-            if (closed) throw new IllegalStateException("Store is closed");
+            requireAvailable();
             var ontology = configuration.ontology();
-            return org.karabakom.engine.explorer.OntologyLookup.read(ontology.engine(), ontology.identity(), request, budget);
+            var result = org.karabakom.engine.explorer.OntologyLookup.read(ontology.engine(), ontology.identity(), request, budget);
+            requireAvailable();
+            return result;
         } finally { lifecycle.readLock().unlock(); }
     }
 
     @Override public String visitOntology(java.util.function.BiConsumer<String,org.karabakom.engine.graph.OntologyGraphView> visitor) {
         lifecycle.readLock().lock();
         try {
-            if (closed) throw new IllegalStateException("Store is closed");
+            requireAvailable();
             var ontology = configuration.ontology();
             ontology.engine().visitOntologyGraphs(visitor);
+            requireAvailable();
             return ontology.identity();
         } finally { lifecycle.readLock().unlock(); }
     }
@@ -239,6 +539,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 try {
                     discoverySession = configuration.ontology().engine().openSession(QueryScope.ontologyUnion(),
                             new ReasoningOptions(200000, defaults.preparationBudget(), defaults.operationBudget()));
+                    requireComparator();
                 } catch (RuntimeException | Error failure) {
                     reasoningUnavailable = true;
                     throw failure;
@@ -248,7 +549,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     private void requireComparator() {
-        if (closing || reasoningUnavailable) throw new IllegalStateException("DISCOVERY_UNAVAILABLE");
+        if (closing || retired || reasoningUnavailable) throw new IllegalStateException("DISCOVERY_UNAVAILABLE");
     }
 
     private static void acquire(Lock lock, long deadline) {
@@ -321,7 +622,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         var requested = Set.copyOf(subjects);
         if (requested.size() > 256 || maximumTriples < 1 || maximumTriples > 8192)
             throw new IllegalArgumentException("DISCOVERY_LIMIT");
-        return transaction(false, () -> {
+        try { return transaction(false, () -> {
             var snapshot = load(head());
             var model = ModelFactory.createDefaultModel();
             var references = ModelFactory.createDefaultModel();
@@ -375,7 +676,13 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 model.close();
                 throw failure;
             }
-        });
+        }, deadlineNanos); }
+        catch (IllegalStateException failure) {
+            if (Set.of("PERSISTENCE_ADMISSION_TIMEOUT", "PERSISTENCE_DEADLINE_CANCELLED",
+                    "PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN").contains(failure.getMessage()))
+                throw new IllegalStateException("DISCOVERY_TIMEOUT", failure);
+            throw failure;
+        }
     }
 
     @Override public PublishedFacts publishedFacts(Set<String> subjects) {
@@ -1174,6 +1481,57 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         });
     }
 
+    @Override public void recordAcquisition(Supplier<String> owner, UUID source, String configuration,
+            UUID attempt, String receipt, String sha256, byte[] evidence) {
+        Objects.requireNonNull(attempt);
+        byte[] copy = Objects.requireNonNull(evidence).clone();
+        if (copy.length > 1048576 || receipt.length() > 65536 || !sha256.matches("[0-9a-f]{64}"))
+            throw new IllegalArgumentException("EVIDENCE_LIMIT");
+        if (!evidenceDigest(copy).equals(sha256)) throw new IllegalArgumentException("EVIDENCE_INTEGRITY_FAILURE");
+        String encoded = Base64.getEncoder().encodeToString(copy);
+        transaction(true, () -> {
+            String grant = owner.get();
+            String key = sourceKey(grant, source);
+            if (!configuration.equals(value(workspaceRecord(grant, key, false), "configuration")))
+                throw new IllegalStateException("SOURCE_CONFLICT");
+            Resource outcome = workspaceRecord(grant, key + "/attempt/" + attempt, true);
+            if (outcome.hasProperty(field("receipt"))) {
+                if (!receipt.equals(value(outcome, "receipt")) || !outcome.hasProperty(field("originalEvidence"))
+                        || !encoded.equals(value(outcome, "originalEvidence")))
+                    throw new IllegalStateException("IDEMPOTENCY_CONFLICT");
+            } else {
+                outcome.addProperty(field("receipt"), receipt)
+                        .addProperty(field("originalEvidence"), encoded)
+                        .addProperty(field("recorded"), Instant.now().toString());
+            }
+            if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
+            return null;
+        });
+    }
+
+    @Override public byte[] readEvidence(Supplier<String> owner, UUID source, UUID attempt, String sha256) {
+        if (!sha256.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("INVALID_DIGEST");
+        return transaction(false, () -> {
+            String grant = owner.get();
+            Resource outcome = workspaceRecord(grant, sourceKey(grant, source) + "/attempt/"
+                    + Objects.requireNonNull(attempt), false);
+            value(outcome, "receipt");
+            if (!outcome.hasProperty(field("originalEvidence")))
+                throw new NoSuchElementException("ORIGINAL_EVIDENCE_UNAVAILABLE");
+            byte[] bytes;
+            try { bytes = Base64.getDecoder().decode(value(outcome, "originalEvidence")); }
+            catch (IllegalArgumentException corrupt) { throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE"); }
+            if (!evidenceDigest(bytes).equals(sha256)) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
+            return bytes;
+        });
+    }
+
+    private static String evidenceDigest(byte[] bytes) {
+        try { return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)); }
+        catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
     @Override public String appendCandidate(Supplier<String> owner, UUID source, String draft, UUID manifest,
             int revision, String payload) {
         if (!draft.matches("[0-9a-f]{64}") || revision < 1 || payload.length() > 131072)
@@ -1332,6 +1690,32 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             String grant = owner.get();
             return value(workspaceRecord(grant, sourceKey(grant, source)
                     + "/attempt/" + Objects.requireNonNull(attempt), false), "receipt");
+        });
+    }
+
+    @Override public String acquisitionBundle(Supplier<String> owner, UUID source, String revision) {
+        if (!revision.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("INVALID_REVISION");
+        return transaction(false, () -> {
+            String grant = owner.get();
+            String prefix = sourceKey(grant, source) + "/attempt/";
+            String found = null;
+            var records = dataset.getNamedModel(WORKSPACE).listResourcesWithProperty(field("receipt"));
+            try {
+                while (records.hasNext()) {
+                    Resource record = records.next();
+                    if (!value(record, "workspaceKey").startsWith(prefix)) continue;
+                    String receipt = value(record, "receipt");
+                    var json = com.google.gson.JsonParser.parseString(receipt).getAsJsonObject();
+                    if (!json.has("revision") || json.get("revision").isJsonNull()
+                            || !revision.equals(json.get("revision").getAsString())
+                            || !json.has("acquisitionAttempts") || json.get("acquisitionAttempts").isJsonNull()) continue;
+                    if (found != null) throw new IllegalStateException("AMBIGUOUS_ACQUISITION_PROVENANCE");
+                    found = receipt;
+                }
+            } finally { records.close(); }
+            if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
+            if (found == null) throw new NoSuchElementException("ACQUISITION_PROVENANCE_UNAVAILABLE");
+            return found;
         });
     }
 
@@ -1621,20 +2005,53 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     @Override public void close() throws IOException {
-        closing = true;
-        lifecycle.writeLock().lock();
-        try {
-            if (!closed) {
-                closed = true;
-                try {
-                    try { if (discoverySession != null) discoverySession.close(); }
-                    finally { release(dataset); }
-                }
-                finally {
-                    try { owner.close(); }
-                    finally { configuration.ontology().close(); }
+        if (execution.onProtectedWorker()) throw new IOException("PERSISTENCE_CLOSE_FROM_TRANSACTION");
+        if (lifecycle.getReadHoldCount() > 0 || lifecycle.isWriteLockedByCurrentThread())
+            throw new IOException("PERSISTENCE_CLOSE_FROM_LIFECYCLE_CALLBACK");
+        synchronized (execution) {
+            if (!closeStarted) {
+                closeStarted = true;
+                closing = true;
+                synchronized (openHandoff) {
+                    openHandoff.closeRequested = true;
+                    openHandoff.notifyAll();
                 }
             }
+        }
+        try { closeCompletion.get(PersistenceExecution.WAIT_NANOS, TimeUnit.NANOSECONDS); }
+        catch (java.util.concurrent.TimeoutException timeout) { throw new IOException("PERSISTENCE_CLOSE_TIMEOUT", timeout); }
+        catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IOException("PERSISTENCE_CLOSE_INTERRUPTED", interrupted);
+        } catch (java.util.concurrent.ExecutionException failed) {
+            if (failed.getCause() instanceof IOException io) throw io;
+            throw new IOException("PERSISTENCE_CLOSE_FAILED", failed.getCause());
+        }
+    }
+
+    private void closeOwned() throws IOException {
+        closing = true;
+        while (!execution.awaitIdle(PersistenceExecution.WAIT_NANOS)) { /* native work retains ownership */ }
+        Throwable failure = null;
+        boolean released = false;
+        lifecycle.writeLock().lock();
+        try {
+            try { if (discoverySession != null) discoverySession.close(); }
+            catch (RuntimeException | Error secondary) { failure = preserve(failure, secondary); }
+            try {
+                execution.callUninterruptibly(() -> { release(dataset); return null; });
+                released = true;
+                closed = true;
+            } catch (RuntimeException | Error nativeFailure) { failure = preserve(nativeFailure, failure); }
+            if (released) {
+                try { owner.close(); }
+                catch (IOException secondary) { failure = preserve(failure, secondary); }
+                try { configuration.ontology().close(); }
+                catch (RuntimeException | Error secondary) { failure = preserve(failure, secondary); }
+            }
         } finally { lifecycle.writeLock().unlock(); }
+        execution.stopAdmission();
+        while (!execution.awaitDrain(PersistenceExecution.WAIT_NANOS)) { /* wait for protected cleanup */ }
+        if (failure != null) throw new IOException("PERSISTENCE_CLOSE_FAILED", failure);
     }
 }

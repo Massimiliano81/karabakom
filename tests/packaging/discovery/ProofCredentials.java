@@ -23,7 +23,7 @@ class ProofCredentials {
             jwt.sign(new RSASSASigner(key));
             System.out.println(jwt.serialize());
             String resource = System.getProperty("qualification.mcpResource");
-            if (resource != null && args[i+1].equals("discovery:read")) {
+            if (resource != null && Arrays.asList(args[i+1].split(" ")).contains("discovery:read")) {
                 var scoped = new SignedJWT(jwt.getHeader(), new JWTClaimsSet.Builder(claims).audience(resource).build());
                 scoped.sign(new RSASSASigner(key));
                 System.out.println(scoped.serialize());

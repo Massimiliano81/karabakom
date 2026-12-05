@@ -23,6 +23,15 @@ public interface ImportStorage {
      * An exact replay returns the original document regardless of the current head. */
     String recordAttempt(Supplier<String> owner, UUID source, String configuration, String expected,
                        String revision, String document, UUID attempt, String receipt);
+    /** Atomically retain bounded original bytes with their immutable acquisition receipt. */
+    default void recordAcquisition(Supplier<String> owner, UUID source, String configuration,
+            UUID attempt, String receipt, String sha256, byte[] evidence) {
+        throw new UnsupportedOperationException("ACQUISITION_UNAVAILABLE");
+    }
+    /** Return detached original bytes; historical digest-only receipts report unavailability. */
+    default byte[] readEvidence(Supplier<String> owner, UUID source, UUID attempt, String sha256) {
+        throw new UnsupportedOperationException("ACQUISITION_UNAVAILABLE");
+    }
     /** Borrow the store's existing role-checked ontology lookup on its installed composition. */
     default org.karabakom.engine.explorer.OntologyLookup.Result concepts(
             org.karabakom.engine.explorer.OntologyLookup.Request request, java.time.Duration budget) {
@@ -87,6 +96,10 @@ public interface ImportStorage {
 
     /** Resolve an immutable normalization attempt within its owner and source scope. */
     String readReceipt(Supplier<String> owner, UUID source, UUID attempt);
+    /** Resolve the unique acquisition bundle receipt that produced an immutable draft. */
+    default String acquisitionBundle(Supplier<String> owner, UUID source, String revision) {
+        throw new UnsupportedOperationException("ACQUISITION_UNAVAILABLE");
+    }
     /** Fetch a single owner-scoped revision. Missing and inaccessible keys share a failure. */
     String readDraft(Supplier<String> owner, UUID source, String revision);
 }

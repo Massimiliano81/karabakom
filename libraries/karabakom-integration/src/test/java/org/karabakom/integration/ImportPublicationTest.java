@@ -72,7 +72,7 @@ class ImportPublicationTest {
         var address=AcquisitionTest.fixtureAddress();
         Files.writeString(directory.resolve("mcp-secret"),"fixture-metadata-only");
         String tool="""
-                {"name":"lookupEntity","description":"Look up a sector entity",
+                {"name":"lookupEntity","description":"Look up a sector entity – café",
                  "inputSchema":{"type":"object","properties":{"value":{"type":"string"}},"required":["value"]},
                  "outputSchema":{"type":"object","properties":{"entity":{"type":"string"}},"required":["entity"]}}
                 """;
@@ -83,14 +83,14 @@ class ImportPublicationTest {
         }
         String discover="""
                 {"jsonrpc":"2.0","id":1,"result":{"supportedVersions":["2026-07-28"],
-                 "capabilities":{"tools":{}},"ttlMs":0,"cacheScope":"private","resultType":"complete"}}
+                 "capabilities":{"tools":{}},"note":"Découverte","ttlMs":0,"cacheScope":"private","resultType":"complete"}}
                 """;
         String listing="{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":["+tool+
                 "],\"ttlMs\":0,\"cacheScope\":\"private\",\"resultType\":\"complete\"}}";
         String firstPage="""
                 {"jsonrpc":"2.0","id":1,"result":{"tools":[],"nextCursor":"next-page",
-                 "ttlMs":0,"cacheScope":"private","resultType":"complete"}}
-                """;
+                 "ttlMs":0,"cacheScope":"private","note":"Première page","resultType":"complete"}}
+                """.replace("\n","\r\n");
         try (var service=RegistrationService.open(directory);
              var listener=(javax.net.ssl.SSLServerSocket)fixture.context().getServerSocketFactory()
                      .createServerSocket(0,2,address)) {
@@ -132,10 +132,11 @@ class ImportPublicationTest {
                             assertFalse(request.contains("tools/call"));
                             assertTrue(request.contains(response==discover?"server/discover":"tools/list"));
                             if (response==listing) assertTrue(request.contains("\"cursor\":\"next-page\""));
-                            byte[] bytes=response.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+                            byte[] bytes=response.getBytes(java.nio.charset.StandardCharsets.UTF_8);
                             peer.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
-                                    +"Content-Length: "+bytes.length+"\r\n\r\n"+response)
+                                    +"Content-Length: "+bytes.length+"\r\n\r\n")
                                     .getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                            peer.getOutputStream().write(bytes);
                         }
                     }
                     return null;
@@ -147,6 +148,20 @@ class ImportPublicationTest {
                 }
                 if (!sector.equals("banking")) server.get(10,TimeUnit.SECONDS);
                 historicalRevision[0]=draft.revision();
+                var acquisitionReceipt=workspace.receipt(owner,source.id(),acquisitionAttempt);
+                assertEquals(source,acquisitionReceipt.source());
+                assertEquals(Set.of("discover","page0","page1"),acquisitionReceipt.acquisitionAttempts().keySet());
+                var expectedResponses=Map.of("discover",discover,"page0",firstPage,"page1",listing);
+                for (var entry:expectedResponses.entrySet()) {
+                    byte[] expected=entry.getValue().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    UUID responseAttempt=acquisitionReceipt.acquisitionAttempts().get(entry.getKey());
+                    String digest=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(expected));
+                    assertEquals(digest,workspace.receipt(owner,source.id(),responseAttempt).acquisition().evidence().sha256());
+                    assertEquals(digest,acquisitionReceipt.members().get(entry.getKey()));
+                    assertArrayEquals(expected,workspace.originalEvidence(owner,source.id(),responseAttempt));
+                }
+                assertNotEquals(acquisitionReceipt.acquisitionAttempts().get("page0"),
+                        acquisitionReceipt.acquisitionAttempts().get("page1"));
                 if (sector.equals("insurance")) {
                     var rejected=UUID.randomUUID();
                     try (var denied=new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),
@@ -337,6 +352,11 @@ class ImportPublicationTest {
                     assertEquals("MISSING_OUTPUT_SCHEMA",receipt.diagnostics().getFirst().code());
                 }
                 var pending=handoff.submit(owner,source.id(),intent).receipt();
+                assertArrayEquals(discover.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        handoff.reviewEvidence(reviewer,pending.registrationId(),"discover"));
+                assertArrayEquals(listing.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        handoff.reviewEvidence(reviewer,pending.registrationId(),"page1"));
+                assertThrows(SecurityException.class, () -> handoff.reviewEvidence(reviewer,pending.registrationId(),"page0"));
                 historicalRegistration[0]=pending.registrationId();
                 assertEquals(initial,store.current().id());
                 var validated=(RegistryJournal.Decision)registry.execute(reviewer,Operation.VALIDATE,
@@ -453,6 +473,7 @@ class ImportPublicationTest {
         try (var store = Tdb2KnowledgeStore.create(installation)) { initial = store.current().id(); }
         String intent;
         UUID registration;
+        UUID[] originalAttempt = new UUID[1];
         RegistryJournal.Decision validated;
         RegistryJournal.Decision published;
         RegistryJournal.Decision withdrawn;
@@ -473,6 +494,7 @@ class ImportPublicationTest {
             ImportWorkspace.Draft draft;
             try (var intake = new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),event -> {})) {
                 var member = UUID.randomUUID();
+                originalAttempt[0] = member;
                 var input = intake.supplied(owner,source.id(),member,Files.readAllBytes(fixture.resolve("openapi.json")));
                 draft = workspace.submitAcquired(owner,source,null,UUID.randomUUID(),"root",Map.of("root",member),Map.of("root",input));
             }
@@ -511,6 +533,68 @@ class ImportPublicationTest {
             assertEquals("IDEMPOTENCY_CONFLICT",assertThrows(IllegalArgumentException.class, () -> service.submit(
                     owner,"1",composition,"import-"+intent,expected,correlation)).getMessage());
             assertEquals(registration,handoff.status(owner,source.id(),intent).orElseThrow().registrationId());
+            assertArrayEquals(Files.readAllBytes(fixture.resolve("openapi.json")),
+                    handoff.reviewEvidence(reviewer, registration, "root"));
+            String savedEvidence = changeAcquisitionField(store, originalAttempt[0], "originalEvidence",
+                    Base64.getEncoder().encodeToString("altered acquisition".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            try {
+                assertEquals("EVIDENCE_INTEGRITY_FAILURE", assertThrows(IllegalStateException.class,
+                        () -> handoff.reviewEvidence(reviewer, registration, "root")).getMessage());
+            } finally { changeAcquisitionField(store, originalAttempt[0], "originalEvidence", savedEvidence); }
+            changeAcquisitionField(store, originalAttempt[0], "originalEvidence", null);
+            try {
+                assertEquals("EVIDENCE_INTEGRITY_FAILURE", assertThrows(IllegalStateException.class,
+                        () -> handoff.reviewEvidence(reviewer, registration, "root")).getMessage());
+            } finally { changeAcquisitionField(store, originalAttempt[0], "originalEvidence", savedEvidence); }
+            String savedReceipt = ((ImportStorage) store).readReceipt(() ->
+                    JSON.toJson(List.of(owner.issuer(),PROVIDER)), source.id(), originalAttempt[0]);
+            var oldReceipt = JsonParser.parseString(savedReceipt).getAsJsonObject();
+            oldReceipt.remove("originalRetained");
+            changeAcquisitionField(store, originalAttempt[0], "originalEvidence", null);
+            changeAcquisitionField(store, originalAttempt[0], "receipt", oldReceipt.toString());
+            try {
+                assertEquals("ORIGINAL_EVIDENCE_UNAVAILABLE", assertThrows(NoSuchElementException.class,
+                        () -> handoff.reviewEvidence(reviewer, registration, "root")).getMessage());
+                assertThrows(SecurityException.class, () -> handoff.reviewEvidence(foreign, registration, "root"));
+            } finally {
+                changeAcquisitionField(store, originalAttempt[0], "receipt", savedReceipt);
+                changeAcquisitionField(store, originalAttempt[0], "originalEvidence", savedEvidence);
+            }
+            var wrongSource = JsonParser.parseString(savedReceipt).getAsJsonObject();
+            wrongSource.getAsJsonObject("source").addProperty("id", UUID.randomUUID().toString());
+            changeAcquisitionField(store, originalAttempt[0], "receipt", wrongSource.toString());
+            try { assertThrows(SecurityException.class, () -> handoff.reviewEvidence(reviewer, registration, "root")); }
+            finally { changeAcquisitionField(store, originalAttempt[0], "receipt", savedReceipt); }
+            String ownerKey = JSON.toJson(List.of(owner.issuer(),PROVIDER));
+            String savedBundle = ((ImportStorage) store).acquisitionBundle(() -> ownerKey, source.id(), draft.revision());
+            UUID bundleAttempt = UUID.fromString(JsonParser.parseString(savedBundle).getAsJsonObject().get("attempt").getAsString());
+            var wrongRevision = JsonParser.parseString(savedBundle).getAsJsonObject();
+            wrongRevision.addProperty("revision", "0".repeat(64));
+            changeAcquisitionField(store, bundleAttempt, "receipt", wrongRevision.toString());
+            try { assertThrows(NoSuchElementException.class, () -> handoff.reviewEvidence(reviewer, registration, "root")); }
+            finally { changeAcquisitionField(store, bundleAttempt, "receipt", savedBundle); }
+            var wrongAttempt = JsonParser.parseString(savedBundle).getAsJsonObject();
+            wrongAttempt.getAsJsonObject("acquisitionAttempts").addProperty("root", UUID.randomUUID().toString());
+            changeAcquisitionField(store, bundleAttempt, "receipt", wrongAttempt.toString());
+            try { assertThrows(NoSuchElementException.class, () -> handoff.reviewEvidence(reviewer, registration, "root")); }
+            finally { changeAcquisitionField(store, bundleAttempt, "receipt", savedBundle); }
+            UUID unrelatedAttempt = UUID.randomUUID();
+            try (var intake = new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),event -> {})) {
+                intake.supplied(owner,source.id(),unrelatedAttempt,
+                        "C-GATE-UNRELATED-ACQUISITION".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            String unrelatedEvidence = changeAcquisitionField(store, unrelatedAttempt, "originalEvidence", null);
+            changeAcquisitionField(store, unrelatedAttempt, "originalEvidence", unrelatedEvidence);
+            changeAcquisitionField(store, originalAttempt[0], "originalEvidence", unrelatedEvidence);
+            try {
+                assertEquals("EVIDENCE_INTEGRITY_FAILURE", assertThrows(IllegalStateException.class,
+                        () -> handoff.reviewEvidence(reviewer, registration, "root")).getMessage());
+            } finally { changeAcquisitionField(store, originalAttempt[0], "originalEvidence", savedEvidence); }
+            assertThrows(SecurityException.class, () -> handoff.reviewEvidence(owner, registration, "root"));
+            assertThrows(SecurityException.class, () -> handoff.reviewEvidence(foreign, registration, "root"));
+            assertThrows(SecurityException.class, () -> handoff.reviewEvidence(reviewer, registration, "page0"));
+            assertThrows(SecurityException.class, () -> handoff.reviewEvidence(reviewer, UUID.randomUUID(), "root"));
+            assertThrows(SecurityException.class, () -> workspace.originalEvidence(reviewer, source.id(), UUID.randomUUID()));
             assertEquals(initial,store.current().id());
             validated = (RegistryJournal.Decision)registry.execute(reviewer,Operation.VALIDATE,registration,null,correlation);
             assertEquals("VALIDATED",validated.state());
@@ -518,6 +602,7 @@ class ImportPublicationTest {
             assertThrows(NoSuchElementException.class, () -> registry.execute(publisher,Operation.PUBLISH,registration,validated.plan(),correlation));
             registry.execute(reviewer,Operation.APPROVE,registration,validated.plan(),correlation);
             var limited = WorkspaceTest.actor(auth,key,"no-binding","registry:publish");
+            assertThrows(SecurityException.class, () -> handoff.reviewEvidence(limited,registration,"root"));
             assertThrows(NoSuchElementException.class, () -> registry.execute(limited,Operation.PUBLISH,registration,validated.plan(),correlation));
         }
         if (sector.equals("insurance")) verifyRevocations(assignments,adapter,key,registration,validated);
@@ -848,6 +933,36 @@ class ImportPublicationTest {
         } finally { model.close(); }
     }
 
+    /** Mutate only one disposable acquisition record to exercise the real reviewer read path. */
+    private static String changeAcquisitionField(EnterpriseKnowledgeStore store, UUID attempt,
+            String name, String replacement) throws Exception {
+        var field = Tdb2KnowledgeStore.class.getDeclaredField("dataset");
+        field.setAccessible(true);
+        var dataset = (org.apache.jena.query.Dataset) field.get(store);
+        var previous = new java.util.concurrent.atomic.AtomicReference<String>();
+        org.apache.jena.system.Txn.executeWrite(dataset, () -> {
+            var model = dataset.getNamedModel("urn:karabakom:storage:import-v1");
+            var key = model.getProperty("urn:karabakom:storage:workspaceKey");
+            var property = model.getProperty("urn:karabakom:storage:" + name);
+            var records = model.listResourcesWithProperty(key);
+            org.apache.jena.rdf.model.Resource target = null;
+            try {
+                while (records.hasNext()) {
+                    var candidate = records.next();
+                    if (candidate.getProperty(key).getString().endsWith("/attempt/" + attempt)) {
+                        target = candidate;
+                        break;
+                    }
+                }
+            } finally { records.close(); }
+            assertNotNull(target);
+            if (target.hasProperty(property)) previous.set(target.getProperty(property).getString());
+            target.removeAll(property);
+            if (replacement != null) target.addProperty(property, replacement);
+        });
+        return previous.get();
+    }
+
     private static void assertPrivateGraphsExcluded(EnterpriseKnowledgeStore store, UUID snapshot, String binding, boolean present) {
         try (var view = store.view(snapshot,false)) {
             var scope = org.karabakom.engine.query.QueryScope.dataset();
@@ -927,9 +1042,11 @@ class ImportPublicationTest {
                 Files.writeString(config,revised);
                 try (var service = RegistrationService.open(directory)) {
                     var auth = service.attachImportWorkspace((security,storage) -> security);
-                    ImportPublication.attach(service,assignments,List.of(adapter));
+                    var handoff = ImportPublication.attach(service,assignments,List.of(adapter));
                     var registry = service.attach(SemanticRegistry::new);
                     var publisher = WorkspaceTest.actor(auth,key,"publisher",PUBLISH);
+                    var reviewer = WorkspaceTest.actor(auth,key,"reviewer",REVIEW);
+                    assertThrows(SecurityException.class, () -> handoff.reviewEvidence(reviewer,registration,"root"));
                     assertThrows(SecurityException.class, () -> registry.execute(publisher,Operation.PUBLISH,registration,
                             validated.plan(),UUID.randomUUID()));
                     var store = service.attachImportWorkspace((security,storage) -> (EnterpriseKnowledgeStore)storage);

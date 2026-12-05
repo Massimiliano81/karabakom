@@ -59,7 +59,19 @@ public final class RegistrationService implements AutoCloseable {
             if (!store.current().metadata().composition().equals(context.get("composition").getAsString()))
                 throw new IllegalStateException("COMPOSITION_MISMATCH");
             return new RegistrationService(security, store, owners, policy, context);
-        } catch (RuntimeException | Error failure) { store.close(); throw failure; }
+        } catch (RuntimeException | Error failure) {
+            try {
+                while (true) {
+                    try { store.close(); break; }
+                    catch (IOException pending) {
+                        if (!"PERSISTENCE_CLOSE_TIMEOUT".equals(pending.getMessage())) throw pending;
+                    }
+                }
+            }
+            catch (IOException cleanup) { failure.addSuppressed(cleanup); }
+            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
+        }
     }
 
     /** Assemble a private workspace on the installation-owned verifier and store. */

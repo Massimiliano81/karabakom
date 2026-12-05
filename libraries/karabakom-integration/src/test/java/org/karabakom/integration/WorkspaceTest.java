@@ -25,6 +25,10 @@ class WorkspaceTest {
     @TempDir Path directory;
     private final SyntheticAdapter adapter = new SyntheticAdapter();
 
+    private static String sha256(byte[] bytes) throws Exception {
+        return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+    }
+
     @ParameterizedTest @ValueSource(strings = {"balance input", "claim", "assembly extension", "native input"})
     void crossDomainNormalization(String document) {
         var result = adapter.normalize(SyntheticAdapter.FORMAT, document);
@@ -105,6 +109,144 @@ class WorkspaceTest {
         } finally { process.destroyForcibly(); }
     }
 
+    @Test void retainedEvidenceIsAtomicImmutableAndHistoricalReceiptsRemainReadable() throws Exception {
+        Files.writeString(directory.resolve("karabakom.yaml"), """
+                karabakom:
+                  setup: {version: 1}
+                  persistence: {version: 1, type: tdb2, directory: db}
+                  registration: {version: 1, assignments: {}, max-pending: 8}
+                """);
+        var installation = new Installation(directory);
+        installation.apply();
+        UUID source = UUID.randomUUID(), historical = UUID.randomUUID(), attempt = UUID.randomUUID();
+        byte[] fixture = "{ \"é\": 1 }\r\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        String hash = OpenApiAdapter.fingerprint(fixture);
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            ImportStorage storage = (ImportStorage) store;
+            storage.createSource(() -> "owner", source, "config");
+            storage.recordAttempt(() -> "owner", source, "config", null, null, "", historical, "old receipt");
+            assertEquals("old receipt", storage.readReceipt(() -> "owner", source, historical));
+            assertThrows(NoSuchElementException.class, () -> storage.readEvidence(() -> "owner", source, historical, hash));
+            assertThrows(IllegalStateException.class, () -> storage.recordAcquisition(() -> "owner", source,
+                    "config", historical, "new receipt", hash, fixture));
+            assertEquals("old receipt", storage.readReceipt(() -> "owner", source, historical));
+            assertThrows(NoSuchElementException.class, () -> storage.readEvidence(() -> "owner", source, historical, hash));
+            assertThrows(IllegalArgumentException.class, () -> storage.recordAcquisition(() -> "owner", source,
+                    "config", attempt, "receipt", "0".repeat(64), fixture));
+            assertThrows(NoSuchElementException.class, () -> storage.readReceipt(() -> "owner", source, attempt));
+            var calls = new AtomicInteger();
+            assertThrows(SecurityException.class, () -> storage.recordAcquisition(() -> {
+                if (calls.incrementAndGet() == 2) throw new SecurityException("RESOURCE_DENIED");
+                return "owner";
+            }, source, "config", attempt, "receipt", hash, fixture));
+            assertThrows(NoSuchElementException.class, () -> storage.readReceipt(() -> "owner", source, attempt));
+            assertThrows(NoSuchElementException.class, () -> storage.readEvidence(() -> "owner", source, attempt, hash));
+            UUID cancelled = UUID.randomUUID();
+            var cancellationChecks = new AtomicInteger();
+            assertThrows(CancellationException.class, () -> storage.recordAcquisition(() -> {
+                if (cancellationChecks.incrementAndGet() == 2) {
+                    // Cancellation is delivered as an exception after consuming the interrupt signal.
+                    Thread.currentThread().interrupt();
+                    if (Thread.interrupted()) throw new CancellationException("writer interrupted");
+                }
+                return "owner";
+            }, source, "config", cancelled, "cancelled receipt", hash, fixture));
+            assertThrows(NoSuchElementException.class, () -> storage.readReceipt(() -> "owner", source, cancelled));
+            assertThrows(NoSuchElementException.class, () -> storage.readEvidence(() -> "owner", source, cancelled, hash));
+            storage.recordAcquisition(() -> "owner", source, "config", attempt, "receipt", hash, fixture);
+            fixture[0] = 0;
+            byte[] expected = "{ \"é\": 1 }\r\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            assertArrayEquals(expected, storage.readEvidence(() -> "owner", source, attempt, hash));
+            byte[] returned = storage.readEvidence(() -> "owner", source, attempt, hash);
+            returned[0] = 0;
+            assertArrayEquals(expected, storage.readEvidence(() -> "owner", source, attempt, hash));
+            storage.recordAcquisition(() -> "owner", source, "config", attempt, "receipt", hash, expected);
+            assertThrows(IllegalStateException.class, () -> storage.recordAcquisition(() -> "owner", source,
+                    "config", attempt, "changed", hash, expected));
+            byte[] alternate = "different original".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            String alternateHash = sha256(alternate);
+            assertThrows(IllegalStateException.class, () -> storage.recordAcquisition(() -> "owner", source,
+                    "config", attempt, "receipt", alternateHash, alternate));
+            assertEquals("receipt", storage.readReceipt(() -> "owner", source, attempt));
+            assertArrayEquals(expected, storage.readEvidence(() -> "owner", source, attempt, hash));
+            UUID competing = UUID.randomUUID();
+            var start = new CountDownLatch(1);
+            try (var pool = Executors.newFixedThreadPool(2)) {
+                var first = pool.submit(() -> {
+                    start.await();
+                    storage.recordAcquisition(() -> "owner", source, "config", competing, "first", hash, expected);
+                    return true;
+                });
+                var second = pool.submit(() -> {
+                    start.await();
+                    storage.recordAcquisition(() -> "owner", source, "config", competing, "second", alternateHash, alternate);
+                    return true;
+                });
+                start.countDown();
+                int successes = 0, conflicts = 0;
+                for (var result : List.of(first, second)) {
+                    try { assertTrue(result.get(10, TimeUnit.SECONDS)); successes++; }
+                    catch (ExecutionException failed) {
+                        assertEquals("IDEMPOTENCY_CONFLICT", failed.getCause().getMessage());
+                        conflicts++;
+                    }
+                }
+                assertEquals(1, successes);
+                assertEquals(1, conflicts);
+            }
+            String winner = storage.readReceipt(() -> "owner", source, competing);
+            assertArrayEquals(winner.equals("first") ? expected : alternate,
+                    storage.readEvidence(() -> "owner", source, competing,
+                            winner.equals("first") ? hash : alternateHash));
+            UUID anotherSource = UUID.randomUUID();
+            storage.createSource(() -> "owner", anotherSource, "other config");
+            storage.createSource(() -> "other", source, "other config");
+            storage.recordAcquisition(() -> "owner", anotherSource, "other config", attempt,
+                    "other source", alternateHash, alternate);
+            storage.recordAcquisition(() -> "other", source, "other config", attempt,
+                    "other owner", alternateHash, alternate);
+            assertEquals("receipt", storage.readReceipt(() -> "owner", source, attempt));
+            assertArrayEquals(expected, storage.readEvidence(() -> "owner", source, attempt, hash));
+            assertEquals("other source", storage.readReceipt(() -> "owner", anotherSource, attempt));
+            assertEquals("other owner", storage.readReceipt(() -> "other", source, attempt));
+            assertThrows(IllegalStateException.class, () -> storage.recordAcquisition(() -> "other", source,
+                    "other config", attempt, "receipt", hash, expected));
+            assertThrows(IllegalStateException.class, () -> storage.readEvidence(() -> "other", source, attempt, hash));
+        }
+        try (var reopened = Tdb2KnowledgeStore.open(installation)) {
+            var storage = (ImportStorage) reopened;
+            assertEquals("old receipt", storage.readReceipt(() -> "owner", source, historical));
+            assertThrows(NoSuchElementException.class, () -> storage.readEvidence(() -> "owner", source, historical, hash));
+            assertEquals("receipt", storage.readReceipt(() -> "owner", source, attempt));
+            assertArrayEquals("{ \"é\": 1 }\r\n".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    storage.readEvidence(() -> "owner", source, attempt, hash));
+            var field = Tdb2KnowledgeStore.class.getDeclaredField("dataset");
+            field.setAccessible(true);
+            var dataset = (org.apache.jena.query.Dataset) field.get(reopened);
+            org.apache.jena.system.Txn.executeWrite(dataset, () -> {
+                var model = dataset.getNamedModel("urn:karabakom:storage:import-v1");
+                var key = model.getProperty("urn:karabakom:storage:workspaceKey");
+                var evidence = model.getProperty("urn:karabakom:storage:originalEvidence");
+                var records = model.listResourcesWithProperty(key);
+                try {
+                    while (records.hasNext()) {
+                        var record = records.next();
+                        if (record.getProperty(key).getString().equals("owner/" + source + "/attempt/" + attempt)) {
+                            record.removeAll(evidence).addProperty(evidence,
+                                    Base64.getEncoder().encodeToString("corrupt".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                            return;
+                        }
+                    }
+                    fail("Acquisition record missing from disposable store");
+                } finally { records.close(); }
+            });
+        }
+        try (var reopened = Tdb2KnowledgeStore.open(installation)) {
+            assertEquals("EVIDENCE_INTEGRITY_FAILURE", assertThrows(IllegalStateException.class,
+                    () -> ((ImportStorage) reopened).readEvidence(() -> "owner", source, attempt, hash)).getMessage());
+        }
+    }
+
     @Test void acquiredA2aCardRemainsPrivateAndReopensWithReceipt() throws Exception {
         String config=Files.readString(Path.of("../../config/security.example.yaml"))
                 .replace("registration:submit","integration:write").replace("registration:read","integration:read");
@@ -125,14 +267,16 @@ class WorkspaceTest {
         var address=AcquisitionTest.fixtureAddress();
         var fixture=AcquisitionTest.tlsFixture(directory,false);
         String card="""
-                {"name":"Banking Agent","description":"Account lookup","version":"1.0",
+                {"name":"Banking Agent","description":"Café account lookup","version":"1.0",
                  "supportedInterfaces":[{"url":"https://untrusted.example/execute","protocolBinding":"JSONRPC",
                                          "protocolVersion":"1.0"}],"capabilities":{},
-                 "defaultInputModes":["text/plain"],"defaultOutputModes":["application/json"],
+                 "defaultInputModes":["text/plain"],"defaultOutputModes":["application/json"],"x-original":"Étage",
                  "skills":[{"id":"account.lookup","name":"Lookup","description":"Account balance",
                             "tags":["banking"]}]}
-                """;
+                """.replace("\n","\r\n");
         String revision;
+        UUID cardAttempt = UUID.randomUUID();
+        UUID[] cardReceipt = new UUID[1];
         try (var store=Tdb2KnowledgeStore.create(installation);
              var listener=(javax.net.ssl.SSLServerSocket)fixture.context().getServerSocketFactory()
                      .createServerSocket(0,1,address)) {
@@ -161,7 +305,12 @@ class WorkspaceTest {
                     }
                     return null;
                 });
-                var draft=new A2aCardAcquisition(acquisition,workspace).acquire(owner,source,null,UUID.randomUUID());
+                var draft=new A2aCardAcquisition(acquisition,workspace).acquire(owner,source,null,cardAttempt);
+                cardReceipt[0] = workspace.receipt(owner,source.id(),cardAttempt).acquisitionAttempts().get("card");
+                assertEquals(sha256(card.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                        workspace.receipt(owner,source.id(),cardReceipt[0]).acquisition().evidence().sha256());
+                assertArrayEquals(card.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        workspace.originalEvidence(owner,source.id(),cardReceipt[0]));
                 server.get(10,TimeUnit.SECONDS);
                 revision=draft.revision();
                 assertEquals(revision,workspace.state(owner,source.id()).head());
@@ -181,6 +330,69 @@ class WorkspaceTest {
         try (var reopened=Tdb2KnowledgeStore.open(installation)) {
             var workspace=new ImportWorkspace((ImportStorage)reopened,security,assignments,List.of(adapter));
             assertEquals(revision,workspace.read(owner,source.id(),revision).revision());
+            assertArrayEquals(card.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    workspace.originalEvidence(owner,source.id(),cardReceipt[0]));
+        }
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"application/json","application/yaml"})
+    void acquiredOpenApiRepresentationRetainsOriginalBytes(String representation) throws Exception {
+        String config=Files.readString(Path.of("../../config/security.example.yaml"))
+                .replace("registration:submit","integration:write").replace("registration:read","integration:read");
+        Path yaml=directory.resolve("karabakom.yaml");
+        Files.writeString(yaml,config.stripTrailing()+"\n  persistence: {version: 1, type: tdb2, directory: db}\n");
+        var installation=new Installation(directory);
+        installation.apply();
+        var key=new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("public-keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        var security=ResourceServer.open(yaml,event->{});
+        var owner=actor(security,key,"native-client","integration:write integration:read");
+        var adapter=new OpenApiAdapter();
+        var source=new ImportWorkspace.Source(UUID.randomUUID(),"openapi-fixture",
+                new IntegrationAdapter.Format("openapi",representation,"3.2.0"),adapter.identity());
+        var assignments=List.of(new ImportWorkspace.Assignment("native",source));
+        String original=representation.equals("application/yaml")
+                ? "openapi: 3.2.0\r\ninfo: {title: 'Café Équipement', version: '1'}\r\n"
+                +"paths:\r\n  /items:\r\n    get:\r\n      responses:\r\n        '200': {description: Found}\r\n"
+                : OpenApiAdapterTest.fixture("3.2.0","Café Équipement",OpenApiAdapterTest.SCHEMA)
+                        .replace("\n","\r\n");
+        byte[] expected=original
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        UUID member=UUID.randomUUID();
+        var address=AcquisitionTest.fixtureAddress();
+        var fixture=AcquisitionTest.tlsFixture(directory,false);
+        try (var store=Tdb2KnowledgeStore.create(installation);
+             var listener=(javax.net.ssl.SSLServerSocket)fixture.context().getServerSocketFactory()
+                     .createServerSocket(0,1,address)) {
+            var workspace=new ImportWorkspace((ImportStorage)store,security,assignments,List.of(adapter));
+            workspace.create(owner,source);
+            var grant=new AcquisitionGrant(source,java.net.URI.create("https://fixture.test:"+listener.getLocalPort()+"/doc"),
+                    Set.of(address),null,fixture.trust());
+            var served=java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
+            try (served; var service=new SecureAcquisition(workspace,List.of(grant),
+                    SecureAcquisition.Limits.defaults(),event->{},host->new java.net.InetAddress[]{address})) {
+                var server=served.submit(()->{
+                    try (var peer=listener.accept()) {
+                        peer.setSoTimeout(5000);
+                        var reader=new java.io.BufferedReader(new java.io.InputStreamReader(peer.getInputStream(),
+                                java.nio.charset.StandardCharsets.US_ASCII));
+                        assertEquals("GET /doc HTTP/1.1",reader.readLine());
+                        for (String line;(line=reader.readLine())!=null && !line.isEmpty();) assertFalse(line.startsWith("Authorization:"));
+                        peer.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: "+representation+"\r\nContent-Length: "
+                                +expected.length+"\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                        peer.getOutputStream().write(expected);
+                    }
+                    return null;
+                });
+                var input=service.fetch(owner,source.id(),member);
+                server.get(10,TimeUnit.SECONDS);
+                assertEquals(sha256(expected),input.evidence().sha256());
+                assertEquals(sha256(expected),workspace.receipt(owner,source.id(),member).acquisition().evidence().sha256());
+                var draft=workspace.submitAcquired(owner,source,null,UUID.randomUUID(),"root",
+                        Map.of("root",member),Map.of("root",input));
+                assertNotNull(draft.result().candidate());
+                assertArrayEquals(expected,workspace.originalEvidence(owner,source.id(),member));
+            }
         }
     }
 
@@ -207,6 +419,7 @@ class WorkspaceTest {
         var assignments = List.of(new ImportWorkspace.Assignment("native",source));
         String document=OpenApiAdapterTest.fixture("3.2.0","Accounts",OpenApiAdapterTest.SCHEMA);
         String revision;
+        UUID retainedAttempt = UUID.randomUUID();
         var consumer = actor(security,key,"investigator","discovery:read");
         var runtimePolicy = new org.karabakom.setup.RuntimePolicy(true,90,30,10,5,16,32,64,8192,10,60);
         var discoveryPolicy = new org.karabakom.setup.DiscoveryPolicy(true,4096,16,256,32,65536,1,2000);
@@ -222,8 +435,13 @@ class WorkspaceTest {
             var grant=new AcquisitionGrant(source,java.net.URI.create("https://fixture.test/doc"),
                     Set.of(AcquisitionTest.fixtureAddress()),null,null);
             try (var service=new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),event->{})) {
-                var member=UUID.randomUUID();
+                var member=retainedAttempt;
                 var input=service.supplied(owner,source.id(),member,document.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                assertEquals(sha256(document.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                        workspace.receipt(owner,source.id(),member).acquisition().evidence().sha256());
+                assertArrayEquals(document.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        workspace.originalEvidence(reader,source.id(),member));
+                assertThrows(SecurityException.class, () -> workspace.originalEvidence(stranger,source.id(),member));
                 var members=Map.of("root",member);
                 var docs=Map.of("root",input);
                 var attempt=UUID.randomUUID();
@@ -272,6 +490,8 @@ class WorkspaceTest {
         try (var store=Tdb2KnowledgeStore.open(installation)) {
             var workspace=new ImportWorkspace((ImportStorage)store,security,assignments,List.of(openapi));
             assertEquals(revision,workspace.read(reader,source.id(),revision).revision());
+            assertArrayEquals(document.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    workspace.originalEvidence(reader,source.id(),retainedAttempt));
         }
     }
 

@@ -56,8 +56,16 @@ def acquisition_tls(work, address, password):
     return store, trust
 
 
-def exercise(work, sector, source_type="mcp", cold_restore=False):
+def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False):
     fixture = qualify.ROOT / "tests/governed-import-publication" / sector
+    marker = "C_GATE_PRIVATE_ORIGINAL_BYTES_7f46" if gate_c else None
+    if gate_c:
+        assert source_type == "openapi"
+        fixture = work / sector
+        shutil.copytree(qualify.ROOT / "tests/governed-import-publication" / sector, fixture)
+        document = json.loads((fixture / "openapi.json").read_text(encoding="utf-8"))
+        document["info"]["description"] = marker
+        (fixture / "openapi.json").write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
     oracle = json.loads((fixture / "oracle.json").read_bytes())
     ids = oracle["assignments"]
     family = oracle["positions"][0]["edition"].rsplit(":", 1)[1]
@@ -72,7 +80,7 @@ def exercise(work, sector, source_type="mcp", cold_restore=False):
     scopes = {
         "owner": "integration:read integration:write concepts:read registration:submit registration:read runtime:register runtime:read",
         "reviewer": "registry:read registry:validate registry:approve registry:publish registry:reject registry:withdraw",
-        "consumer": "discovery:read",
+        "consumer": "discovery:read concepts:read describe:read" if gate_c else "discovery:read",
         "restricted": "discovery:read",
     }
     signed = subprocess.check_output([qualify.JAVA, "-Dqualification.mcpResource=" + parity.resource, "-cp", cp,
@@ -82,7 +90,7 @@ def exercise(work, sector, source_type="mcp", cold_restore=False):
     tokens = {}
     for actor in scopes:
         tokens[actor] = next(stream)
-        if scopes[actor] == "discovery:read":
+        if actor in ("consumer", "restricted"):
             parity.tokens[actor] = next(stream)
     family_conf = f"{{version: 1, ontologies: {{{family}: {{}}}}}}"
     resources = sorted(ids.values())
@@ -106,7 +114,7 @@ def exercise(work, sector, source_type="mcp", cold_restore=False):
         reviewer: {json.dumps(dict(permissions=scopes["reviewer"].split(), resources=resources))}
       consumers:
         owner: {json.dumps(dict(enabled=True, permissions=["concepts:read"], resources=resources))}
-        consumer: {json.dumps(dict(enabled=True, permissions=["discovery:read"], resources=resources, **{"allow-unavailable": True}))}
+        consumer: {json.dumps(dict(enabled=True, permissions=scopes["consumer"].split(), resources=resources, **{"allow-unavailable": True}))}
         restricted: {json.dumps(dict(enabled=True, permissions=["discovery:read"], resources=[ids["cap"]], **{"allow-unavailable": True}))}
   registration:
     version: 1
@@ -124,17 +132,34 @@ def exercise(work, sector, source_type="mcp", cold_restore=False):
         acquisition_args = ["mcp", address, acquisition_store, acquisition_trust, acquisition_password]
     result = subprocess.run([qualify.JAVA, "-cp", cp, qualify.HERE / "ImportPublicationSeed.java", directory, fixture,
                              *map(str, acquisition_args)],
-                            input=tokens["owner"] + "\n", text=True, stdout=subprocess.PIPE, check=True)
+                            input=tokens["owner"] + "\n", text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE if gate_c else None)
+    if result.returncode:
+        if not gate_c:
+            raise subprocess.CalledProcessError(result.returncode, "ImportPublicationSeed")
+        diagnostic = result.stderr.replace(marker or "C_GATE_PRIVATE_ORIGINAL_BYTES_7f46", "[payload]")
+        for token in tokens.values():
+            diagnostic = diagnostic.replace(token, "[token]")
+        raise RuntimeError(diagnostic[-1400:])
+    if gate_c:
+        assert marker not in result.stdout + result.stderr
+        assert all(token not in result.stdout + result.stderr for token in tokens.values())
     seed = json.loads(result.stdout.strip().splitlines()[-1])
     rejected, positive = seed["registrations"]
     assert seed["composition"] == oracle["composition"]
     port = client.port()
     launcher = parity.launcher(False)
     launcher[1] += os.pathsep + os.pathsep.join(str(qualify.artifact(m)) for m in (qualify.ROOT / "ontology").glob("karabakom-ontology-*"))
+    server_logs = []
     def start_server(installation):
+        output = {}
+        if gate_c:
+            log = (work / f"listener-{len(server_logs)}.log").open("w", encoding="utf-8")
+            server_logs.append(log)
+            output = {"stdout":log, "stderr":subprocess.STDOUT}
         running = subprocess.Popen([qualify.JAVA,"-Xmx3g",*launcher,installation,str(port),"https"],
                                    stdin=subprocess.PIPE,env={**os.environ,"KARABAKOM_TLS_KEYSTORE":str(store),
-                                                               "KARABAKOM_TLS_PASSWORD_FILE":str(password)})
+                                                               "KARABAKOM_TLS_PASSWORD_FILE":str(password)}, **output)
         for _ in range(600):
             if running.poll() is not None:
                 raise RuntimeError("Packaged listener stopped at startup")
@@ -163,7 +188,11 @@ def exercise(work, sector, source_type="mcp", cold_restore=False):
             for attempt in range(35):
                 connection.request(method,path,headers=head,body=None if body is None else json.dumps(body))
                 response = connection.getresponse()
-                data = json.loads(response.read())
+                raw = response.read()
+                if gate_c:
+                    assert marker.encode() not in raw
+                    assert all(token.encode() not in raw for token in tokens.values())
+                data = json.loads(raw)
                 if retry_budget and response.status == 429 and data.get("code") == "RATE_LIMITED":
                     connection.close()
                     time.sleep(2)
@@ -280,7 +309,7 @@ def exercise(work, sector, source_type="mcp", cold_restore=False):
 
     try:
         assert compare("pending",None) == seed["base"]
-        if sector == "banking" and not cold_restore:
+        if sector == "banking" and not cold_restore and not gate_c:
             mixed()
         request("reviewer","POST",management+rejected+"/reject",200)
         assert compare("rejected",None) == seed["base"]
@@ -292,10 +321,20 @@ def exercise(work, sector, source_type="mcp", cold_restore=False):
         assert receipt["registrationId"] == positive and receipt["composition"] == oracle["composition"]
         request("owner","POST","/api/v1/discovery/search",403,
                 body={"composition":seed["composition"],"capability":ids["cap"],"includeUnavailable":True})
-        denied, _, _ = client.protocol(context,parity.resource,"tools/call",None,"semantic_search",
+        denied, _, denied_body = client.protocol(context,parity.resource,"tools/call",None,"semantic_search",
                                        {"composition":seed["composition"],"capability":ids["cap"]})
         assert denied == 401, denied
+        if gate_c:
+            assert marker.encode() not in denied_body and b"metadata-only-fixture" not in denied_body
         assert compare("published","NO_ACTIVE_INSTANCE") == published["snapshot"]
+        if gate_c:
+            for name, arguments in (("semantic_search", {"composition":seed["composition"],"capability":ids["cap"],"includeUnavailable":True}),
+                                    ("semantic_describe", {"kind":"BINDING","iri":ids["binding1"]}),
+                                    ("semantic_concepts", {"mode":"LABEL","value":"asset"})):
+                code, _, raw = client.protocol(context, parity.resource, "tools/call", parity.tokens["consumer"], name, arguments)
+                assert code == 200 and marker.encode() not in raw and all(token.encode() not in raw for token in tokens.values()), (name, code)
+            print("GATE_C_WIRE", sector, "REST and MCP search/describe/concepts isolated", flush=True)
+            return
         compare("before-lease",None,False)
         compare("scope-exclusion",None,True,"restricted")
         if cold_restore:
@@ -386,6 +425,12 @@ def exercise(work, sector, source_type="mcp", cold_restore=False):
     finally:
         if server is not None:
             stop_server(server)
+        for log in server_logs:
+            log.close()
+            if gate_c:
+                data = Path(log.name).read_text(encoding="utf-8", errors="replace")
+                assert marker not in data and "metadata-only-fixture" not in data
+                assert all(token not in data for token in tokens.values())
 
 
 if __name__ == "__main__":
@@ -393,9 +438,10 @@ if __name__ == "__main__":
     parser.add_argument("sectors",nargs="*",default=["banking","insurance","manufacturing"])
     parser.add_argument("--source-type",choices=["mcp","openapi"],default="mcp")
     parser.add_argument("--cold-restore",action="store_true",help="fresh-store published and withdrawn MCP recovery")
+    parser.add_argument("--gate-c-isolation",action="store_true",help="probe private original evidence on REST/MCP wires and logs")
     args=parser.parse_args()
     if args.cold_restore and args.source_type != "mcp":
         parser.error("cold restore requires MCP acquisition")
     for sector in args.sectors:
         with tempfile.TemporaryDirectory(prefix="karabakom-import-parity-") as work:
-            exercise(Path(work),sector,args.source_type,args.cold_restore)
+            exercise(Path(work),sector,args.source_type,args.cold_restore,args.gate_c_isolation)

@@ -13,11 +13,14 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import javax.net.ssl.SSLContext;
 import org.eclipse.jetty.ee11.servlet.FilterHolder;
 import org.eclipse.jetty.ee11.servlet.ServletContextHandler;
 import org.eclipse.jetty.ee11.servlet.ServletHolder;
 import org.eclipse.jetty.server.*;
+import org.eclipse.jetty.server.handler.GracefulHandler;
 import org.eclipse.jetty.util.ssl.SslContextFactory;
 import org.eclipse.jetty.util.thread.QueuedThreadPool;
 import org.karabakom.registration.RegistrationHttp.DiscoverySearch;
@@ -34,8 +37,13 @@ import tools.jackson.databind.json.JsonMapper;
  * Tool dispatch shares the installation workload controls. */
 final class McpListener implements AutoCloseable {
     private final Server server;
+    private final GracefulHandler graceful;
+    private boolean closed;
 
-    private McpListener(Server server) { this.server = server; }
+    private McpListener(Server server, GracefulHandler graceful) {
+        this.server = server;
+        this.graceful = graceful;
+    }
 
     static McpListener start(McpPolicy policy, SSLContext tls, ResourceServer verifier, DiscoverySearch search) throws IOException {
         if (!policy.enabled()) throw new IllegalArgumentException("MCP disabled");
@@ -67,9 +75,10 @@ final class McpListener implements AutoCloseable {
             holder.setInitOrder(0);
             context.addServlet(holder, policy.endpoint());
             context.addFilter(new FilterHolder(admission), "/*", EnumSet.allOf(DispatcherType.class));
-            server.setHandler(context);
+            var graceful = new GracefulHandler(context);
+            server.setHandler(graceful);
             server.start();
-            return new McpListener(server);
+            return new McpListener(server, graceful);
         } catch (Exception | Error failure) {
             try { stop(server); } catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             if (failure instanceof Error error) throw error;
@@ -119,5 +128,27 @@ final class McpListener implements AutoCloseable {
         }
     }
 
-    @Override public void close() { stop(server); }
+    @Override public synchronized void close() {
+        if (closed) return;
+        var completion = graceful.shutdown();
+        boolean interrupted = false;
+        try {
+            while (true) {
+                try {
+                    completion.get(120, TimeUnit.SECONDS);
+                    break;
+                } catch (TimeoutException pending) {
+                    org.slf4j.LoggerFactory.getLogger(McpListener.class).error(
+                            "MCP request drain exceeded 120 seconds; waiting for handler completion", pending);
+                } catch (InterruptedException pending) { interrupted = true; }
+            }
+        } catch (java.util.concurrent.ExecutionException failure) {
+            throw new IllegalStateException("MCP request drain failed", failure);
+        } finally {
+            if (interrupted) org.slf4j.LoggerFactory.getLogger(McpListener.class).warn(
+                    "MCP shutdown interruption deferred until handler drain completes");
+        }
+        stop(server);
+        closed = true;
+    }
 }

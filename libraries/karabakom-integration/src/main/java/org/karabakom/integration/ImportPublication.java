@@ -124,4 +124,54 @@ public final class ImportPublication {
         return inbox.retry(actor.issuer(),provider,"import-"+digest).filter(p -> digest.equals(p.packet().intent()))
                 .flatMap(p -> registration.status(actor,p.id(),UUID.randomUUID()));
     }
+
+    /** Read one original acquisition member required to inspect an assigned governed import.
+     * The registration, intent, packet and current independent operator grants determine scope. */
+    public byte[] reviewEvidence(Principal reviewer, UUID registration, String member) {
+        var pending = inbox.pending(registration).orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
+        if (!"ADMITTED".equals(pending.status())) throw new SecurityException("RESOURCE_DENIED");
+        var packet = pending.packet();
+        if (packet.intent() == null) throw new SecurityException("RESOURCE_DENIED");
+        var intent = inbox.importIntent(packet.issuer(), packet.provider(), packet.intent());
+        if (!packet.issuer().equals(intent.issuer()) || !packet.provider().equals(intent.provider())
+                || !packet.digest().equals(intent.packetDigest())) throw new SecurityException("RESOURCE_DENIED");
+        byte[] packetBytes = Base64.getDecoder().decode(packet.payloadBase64());
+        var model = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+        Set<String> resources;
+        try { resources = new org.karabakom.registration.SubmissionPolicy().parse(packetBytes, model); }
+        finally { model.close(); }
+        if (!resources.containsAll(Set.of(intent.binding(),intent.bindingRevision(),intent.offering(),intent.offeringRevision())))
+            throw new SecurityException("RESOURCE_DENIED");
+        Runnable authorize = () -> {
+            security.requireImporter(intent.issuer(),intent.client(),intent.provider(),resources);
+            security.requireImporter(packet.issuer(),packet.client(),packet.provider(),resources);
+            security.govern(reviewer, Operation.READ, resources, UUID.randomUUID());
+            security.govern(reviewer, Operation.APPROVE, resources, UUID.randomUUID());
+            security.requireImportOperator(reviewer.issuer(), reviewer.client(), reviewer.subject(), Operation.READ,
+                    resources, intent.provider(), new HashSet<>(List.of(intent.client(),packet.client())),
+                    new HashSet<>(List.of(intent.subject(),packet.subject())));
+            security.requireImportOperator(reviewer.issuer(), reviewer.client(), reviewer.subject(), Operation.APPROVE,
+                    resources, intent.provider(), new HashSet<>(List.of(intent.client(),packet.client())),
+                    new HashSet<>(List.of(intent.subject(),packet.subject())));
+            inbox.requireImportAccess(intent);
+        };
+        authorize.run();
+        var evidence = com.google.gson.JsonParser.parseString(intent.evidence()).getAsJsonObject();
+        String converter = evidence.get("converter").getAsString();
+        if (!Set.of("openapi-scalar-get-1", "mcp-scalar-tool-1").contains(converter))
+            throw new SecurityException("RESOURCE_DENIED");
+        if (converter.startsWith("openapi-") && !member.equals("root")
+                || converter.startsWith("mcp-") && !member.equals("discover") && !member.matches("page[0-7]"))
+            throw new SecurityException("RESOURCE_DENIED");
+        byte[] bytes = workspace.reviewEvidence(intent, member, authorize);
+        if (converter.startsWith("mcp-") && member.startsWith("page")) {
+            String operation = evidence.get("operation").getAsString();
+            var listing = McpCatalogAdapter.result(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+            boolean present = listing.getAsJsonArray("tools").asList().stream()
+                    .anyMatch(tool -> tool.getAsJsonObject().get("name").getAsString().equals(operation));
+            if (!present) throw new SecurityException("RESOURCE_DENIED");
+        }
+        authorize.run();
+        return bytes;
+    }
 }

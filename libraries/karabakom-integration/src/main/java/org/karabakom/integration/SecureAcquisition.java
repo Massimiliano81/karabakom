@@ -34,7 +34,7 @@ public final class SecureAcquisition implements AutoCloseable {
     public static final class Document {
         private final transient byte[] bytes;
         private final Evidence evidence;
-        Document(byte[] bytes, Evidence evidence) { this.bytes = bytes; this.evidence = evidence; }
+        Document(byte[] bytes, Evidence evidence) { this.bytes = bytes.clone(); this.evidence = evidence; }
         /** Independent buffer for the authorized consumer. */
         public byte[] bytes() { return bytes.clone(); }
         /** Sanitized facts retained with the private receipt. */
@@ -141,7 +141,7 @@ public final class SecureAcquisition implements AutoCloseable {
             var acquisition = new Acquisition(method != null ? "MCP_" + method : document == null ? "METADATA_GET" : "SUPPLIED_DOCUMENT",
                     Instant.now().toString(), result.evidence(),cursor == null ? null : OpenApiAdapter.fingerprint(
                             cursor.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-            workspace.recordAcquisition(actor, grant.source, attempt, acquisition);
+            workspace.recordAcquisition(actor, grant.source, attempt, acquisition, result.bytes());
             try { audit.accept(new Event(attempt,"ACQUIRED")); } catch (RuntimeException unavailable) { /* The committed receipt is authoritative. */ }
             return result;
         } catch (RuntimeException e) {

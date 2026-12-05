@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.persistence;
+
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
+import java.nio.channels.FileChannel;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+import org.apache.jena.query.Dataset;
+import org.karabakom.setup.Installation;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Injects failures at the native transaction calls to check phase and exception accounting.
+ * These tests do not establish recovery from real media or TDB2 file failure. */
+class TransactionFailureTest {
+    private static final class NativeCalls implements AutoCloseable {
+        final PersistenceExecution execution = new PersistenceExecution();
+        final Tdb2KnowledgeStore store;
+        RuntimeException commitFailure;
+        RuntimeException abortFailure;
+        RuntimeException endFailure;
+        RuntimeException bodyFailure;
+        int commits;
+        int aborts;
+        int ends;
+
+        NativeCalls() throws Exception {
+            var dataset = (Dataset) Proxy.newProxyInstance(Dataset.class.getClassLoader(), new Class<?>[]{Dataset.class},
+                    (proxy, method, args) -> {
+                        switch (method.getName()) {
+                            case "begin" -> { return null; }
+                            case "commit" -> { commits++; if (commitFailure != null) throw commitFailure; return null; }
+                            case "abort" -> { aborts++; if (abortFailure != null) throw abortFailure; return null; }
+                            case "end" -> { ends++; if (endFailure != null) throw endFailure; return null; }
+                            case "getNamedModel" -> { if (bodyFailure != null) throw bodyFailure; return null; }
+                            default -> throw new AssertionError("Unexpected native call " + method.getName());
+                        }
+                    });
+            var constructor = Tdb2KnowledgeStore.class.getDeclaredConstructor(Dataset.class,
+                    Installation.ConfiguredStorage.class, FileChannel.class, PersistenceExecution.class);
+            constructor.setAccessible(true);
+            store = constructor.newInstance(dataset, null, null, execution);
+        }
+
+        <T> T call(boolean write, Supplier<T> body) throws Exception {
+            var transaction = Tdb2KnowledgeStore.class.getDeclaredMethod("transaction", boolean.class, Supplier.class);
+            transaction.setAccessible(true);
+            try { return (T) transaction.invoke(store, write, body); }
+            catch (InvocationTargetException failed) {
+                if (failed.getCause() instanceof RuntimeException runtime) throw runtime;
+                throw failed;
+            }
+        }
+
+        <T> T write(Supplier<T> body) throws Exception { return call(true, body); }
+        <T> T read(Supplier<T> body) throws Exception { return call(false, body); }
+
+        @Override public void close() {
+            execution.stopAdmission();
+            assertTrue(execution.awaitDrain(TimeUnit.SECONDS.toNanos(10)));
+        }
+    }
+
+    @Test void commitFailureKeepsPrimaryAndSkipsAbort() throws Exception {
+        try (var nativeCalls = new NativeCalls()) {
+            var primary = new IllegalStateException("prepare failed");
+            var cleanup = new IllegalStateException("end failed");
+            nativeCalls.commitFailure = primary;
+            nativeCalls.endFailure = cleanup;
+            var failure = assertThrows(IllegalStateException.class, () -> nativeCalls.write(() -> "value"));
+            assertEquals("PERSISTENCE_OUTCOME_UNCERTAIN_COMMIT", failure.getMessage());
+            assertSame(primary, failure.getCause());
+            assertSame(cleanup, primary.getSuppressed()[0]);
+            assertEquals(1, nativeCalls.commits);
+            assertEquals(0, nativeCalls.aborts);
+            assertEquals(1, nativeCalls.ends);
+            assertEquals("PERSISTENCE_UNAVAILABLE", assertThrows(IllegalStateException.class,
+                    () -> nativeCalls.write(() -> "later")).getMessage());
+        }
+    }
+
+    @Test void abortAndEndFailurePreserveDomainPrimaryAndRetire() throws Exception {
+        try (var nativeCalls = new NativeCalls()) {
+            var primary = new IllegalArgumentException("domain failure");
+            var abort = new IllegalStateException("abort failed");
+            var end = new IllegalStateException("end failed");
+            nativeCalls.abortFailure = abort;
+            nativeCalls.endFailure = end;
+            var failure = assertThrows(IllegalStateException.class, () -> nativeCalls.write(() -> { throw primary; }));
+            assertEquals("PERSISTENCE_OUTCOME_UNCERTAIN_CLEANUP", failure.getMessage());
+            assertSame(primary, failure.getCause());
+            assertSame(abort, primary.getSuppressed()[0]);
+            assertSame(end, abort.getSuppressed()[0]);
+            assertEquals(0, nativeCalls.commits);
+            assertEquals(1, nativeCalls.aborts);
+            assertEquals(1, nativeCalls.ends);
+            assertEquals("PERSISTENCE_UNAVAILABLE", assertThrows(IllegalStateException.class,
+                    () -> nativeCalls.write(() -> "later")).getMessage());
+        }
+    }
+
+    @Test void successfulCommitWithEndFailureIsNotReportedAsRollback() throws Exception {
+        try (var nativeCalls = new NativeCalls()) {
+            nativeCalls.endFailure = new IllegalStateException("end failed");
+            var failure = assertThrows(IllegalStateException.class, () -> nativeCalls.write(() -> "committed"));
+            assertEquals("PERSISTENCE_COMMITTED_STORE_UNAVAILABLE", failure.getMessage());
+            assertSame(nativeCalls.endFailure, failure.getCause());
+            assertEquals(1, nativeCalls.commits);
+            assertEquals(0, nativeCalls.aborts);
+        }
+    }
+
+    @Test void injectedStoreOriginBodyFailureRetiresOnlyItsOwner() throws Exception {
+        try (var affected = new NativeCalls(); var other = new NativeCalls()) {
+            var file = new org.apache.jena.dboe.base.file.FileException("injected file read");
+            file.setStackTrace(new StackTraceElement[]{
+                    new StackTraceElement("org.apache.jena.dboe.base.file.FileBase", "read", "FileBase.java", 1),
+                    new StackTraceElement(Tdb2KnowledgeStore.class.getName(), "index", "Tdb2KnowledgeStore.java", 1)});
+            affected.bodyFailure = file;
+            var propagated = assertThrows(IllegalStateException.class, () -> other.write(() -> {
+                affected.store.current();
+                return null;
+            }));
+            assertEquals("PERSISTENCE_STORAGE_FAILURE", propagated.getMessage());
+            assertSame(file, propagated.getCause());
+            assertEquals("PERSISTENCE_UNAVAILABLE", assertThrows(IllegalStateException.class,
+                    affected.store::current).getMessage());
+            assertEquals("healthy", other.write(() -> "healthy"));
+        }
+    }
+
+    @Test void activeReadCannotReleaseAResultAfterRetirement() throws Exception {
+        try (var nativeCalls = new NativeCalls()) {
+            var entered = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            var outcome = new AtomicReference<Object>();
+            var reader = new Thread(() -> {
+                try { outcome.set(nativeCalls.read(() -> {
+                    entered.countDown();
+                    try { assertTrue(release.await(10, TimeUnit.SECONDS)); }
+                    catch (InterruptedException interrupted) { throw new AssertionError(interrupted); }
+                    return "trusted";
+                })); }
+                catch (Throwable failure) { outcome.set(failure); }
+            });
+            reader.start();
+            try {
+                assertTrue(entered.await(10, TimeUnit.SECONDS));
+                nativeCalls.commitFailure = new IllegalStateException("injected commit failure");
+                assertEquals("PERSISTENCE_OUTCOME_UNCERTAIN_COMMIT", assertThrows(IllegalStateException.class,
+                        () -> nativeCalls.write(() -> "write")).getMessage());
+            } finally { release.countDown(); }
+            reader.join(10_000);
+            assertFalse(reader.isAlive());
+            assertInstanceOf(IllegalStateException.class, outcome.get());
+            assertEquals("PERSISTENCE_UNAVAILABLE", ((IllegalStateException) outcome.get()).getMessage());
+        }
+    }
+}
