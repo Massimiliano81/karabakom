@@ -76,7 +76,7 @@ public final class ImportWorkspace {
                 || !StandardCharsets.UTF_8.newEncoder().canEncode(document)) throw new IllegalArgumentException("INVALID_DOCUMENT");
         var adapter = adapters.get(source.adapter());
         if (adapter == null) throw new IllegalStateException("ADAPTER_UNAVAILABLE");
-        if (adapter instanceof OpenApiAdapter || adapter instanceof McpCatalogAdapter)
+        if (adapter instanceof OpenApiAdapter || adapter instanceof McpCatalogAdapter || adapter instanceof A2aCardAdapter)
             throw new SecurityException("ACQUISITION_REQUIRED");
         var result = adapter.formats().contains(source.format()) ? adapter.normalize(source.format(), document)
                 : new IntegrationAdapter.Result(null, List.of(new IntegrationAdapter.Diagnostic(
@@ -93,9 +93,11 @@ public final class ImportWorkspace {
         Objects.requireNonNull(attempt);
         authorizeConfiguredSource(actor,source);
         var adapter = adapters.get(source.adapter());
-        if (!(adapter instanceof OpenApiAdapter || adapter instanceof McpCatalogAdapter))
+        if (!(adapter instanceof OpenApiAdapter || adapter instanceof McpCatalogAdapter || adapter instanceof A2aCardAdapter))
             throw new IllegalStateException("ADAPTER_UNAVAILABLE");
         if (documents.size()>9 || !documents.containsKey(root) || !documents.keySet().equals(acquisitions.keySet()))
+            throw new IllegalArgumentException("INVALID_BUNDLE");
+        if (adapter instanceof A2aCardAdapter && (documents.size()!=1 || !root.equals("card")))
             throw new IllegalArgumentException("INVALID_BUNDLE");
         if (!submissionSlots.tryAcquire()) throw new IllegalStateException("PARSER_BUSY");
         try {
@@ -122,6 +124,10 @@ public final class ImportWorkspace {
             if (proof.acquisition()==null || !source.equals(proof.source())) throw new SecurityException("ACQUISITION_REQUIRED");
             if (adapter instanceof McpCatalogAdapter && !proof.acquisition().operation().equals(
                     id.equals("discover") ? "MCP_server/discover" : "MCP_tools/list"))
+                throw new SecurityException("ACQUISITION_REQUIRED");
+            if (adapter instanceof A2aCardAdapter && (!id.equals("card")
+                    || !"METADATA_GET".equals(proof.acquisition().operation())
+                    || !"application/json".equals(proof.acquisition().evidence().media())))
                 throw new SecurityException("ACQUISITION_REQUIRED");
             if (adapter instanceof McpCatalogAdapter)
                 mcpRequests.put(id,proof.acquisition().requestFingerprint()==null ? "" : proof.acquisition().requestFingerprint());
@@ -154,7 +160,8 @@ public final class ImportWorkspace {
         }
         var result = invalidUnicode ? OpenApiAdapter.reject("INVALID_UNICODE")
                 : adapter instanceof OpenApiAdapter openapi ? openapi.normalize(source.format(),root,inputs)
-                : ((McpCatalogAdapter)adapter).normalize(source.format(),root,inputs);
+                : adapter instanceof McpCatalogAdapter mcp ? mcp.normalize(source.format(),root,inputs)
+                : adapter.normalize(source.format(),inputs.get("card"));
         return persist(actor,source,expected,attempt,owner(actor,Operation.IMPORT_WRITE,source.id()),adapter,
                 result,digest(JSON.toJson(List.of(root,fingerprints))),fingerprints,acquisitions);
     }
@@ -171,7 +178,8 @@ public final class ImportWorkspace {
         String revision = result.candidate() == null ? null : digest(JSON.toJson(List.of("v1", source, identity, result)));
         var draft = new Draft(source, revision, content, identity, Instant.now().toString(), result);
         String payload = JSON.toJson(draft);
-        if ((adapter instanceof OpenApiAdapter || adapter instanceof McpCatalogAdapter) && payload.length() > 262144) {
+        if ((adapter instanceof OpenApiAdapter || adapter instanceof McpCatalogAdapter || adapter instanceof A2aCardAdapter)
+                && payload.length() > 262144) {
             revision = null;
             result = OpenApiAdapter.reject("WORKSPACE_METADATA_LIMIT");
             payload = "";

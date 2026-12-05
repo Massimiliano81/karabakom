@@ -65,4 +65,6 @@ Stages 2–4 describe the proposed import handoff. The ordinary SDK path can alr
 
 ## Assessment verification
 
+**Current scope notice:** [ADR 0028](../adr/0028-first-release-scope.md) supersedes this historical proposal's A2A deferral. Step 24.8 is a first-release deliverable. This proposal's original assessment and decision request remain historical evidence.
+
 Incremental documentation review against the working files, component contracts and retained acceptance decisions. The entry filesystem inventory covered 4,685 files, including repository metadata and the KISS.1 report. No Git operation was needed. Reactor and runtime qualification are outside this documentation assessment; all test counts above describe retained historical results. This proposal grants no implementation or publication authority.

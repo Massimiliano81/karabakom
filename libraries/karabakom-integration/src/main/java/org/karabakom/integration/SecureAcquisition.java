@@ -105,6 +105,8 @@ public final class SecureAcquisition implements AutoCloseable {
             workspace.requireAcquisitionOwner(actor, id);
             var grant = grants.get(id);
             if (grant == null) throw failure("RESOURCE_DENIED");
+            if (grant.source.format().sourceType().equals("a2a") && grant.requireVerifiedSignature)
+                throw failure("SIGNATURE_REQUIRED");
             if (method != null && !grant.source.format().sourceType().equals("mcp")) throw failure("RESOURCE_DENIED");
             Runnable authorize = () -> workspace.authorizeConfiguredSource(actor, grant.source);
             synchronized (this) {
@@ -181,7 +183,7 @@ public final class SecureAcquisition implements AutoCloseable {
         String message = e.getMessage();
         if (message == null) return "ACQUISITION_FAILED";
         return switch (message) {
-            case "ATTEMPT_USED","TLS_FAILURE","TIMEOUT","BUSY","CANCELLED","RESOURCE_DENIED","DNS_FAILURE","DNS_DENIED",
+            case "ATTEMPT_USED","TLS_FAILURE","TIMEOUT","BUSY","CANCELLED","RESOURCE_DENIED","SIGNATURE_REQUIRED","DNS_FAILURE","DNS_DENIED",
                  "INVALID_RESPONSE","REDIRECT_DENIED","UPSTREAM_STATUS","DOCUMENT_LIMIT","HEADER_LIMIT","ENCODING_DENIED",
                  "FRAMING_DENIED","TRUNCATED_RESPONSE","CREDENTIAL_MISSING","CREDENTIAL_INVALID",
                  "METHOD_DENIED","INVALID_CURSOR" -> message;

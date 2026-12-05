@@ -105,6 +105,85 @@ class WorkspaceTest {
         } finally { process.destroyForcibly(); }
     }
 
+    @Test void acquiredA2aCardRemainsPrivateAndReopensWithReceipt() throws Exception {
+        String config=Files.readString(Path.of("../../config/security.example.yaml"))
+                .replace("registration:submit","integration:write").replace("registration:read","integration:read");
+        String second=config.substring(config.indexOf("        native:")).replace("native","other");
+        Path yaml=directory.resolve("karabakom.yaml");
+        Files.writeString(yaml,config.stripTrailing()+"\n"+second.stripTrailing()
+                +"\n  persistence: {version: 1, type: tdb2, directory: db}\n");
+        var installation=new Installation(directory);
+        installation.apply();
+        var key=new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("public-keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        var security=ResourceServer.open(yaml,event->{});
+        var owner=actor(security,key,"native-client","integration:write integration:read");
+        var foreign=actor(security,key,"other-client","integration:write integration:read");
+        var adapter=new A2aCardAdapter();
+        var source=new ImportWorkspace.Source(UUID.randomUUID(),"public-card",A2aCardAdapter.FORMAT,adapter.identity());
+        var assignments=List.of(new ImportWorkspace.Assignment("native",source));
+        var address=AcquisitionTest.fixtureAddress();
+        var fixture=AcquisitionTest.tlsFixture(directory,false);
+        String card="""
+                {"name":"Banking Agent","description":"Account lookup","version":"1.0",
+                 "supportedInterfaces":[{"url":"https://untrusted.example/execute","protocolBinding":"JSONRPC",
+                                         "protocolVersion":"1.0"}],"capabilities":{},
+                 "defaultInputModes":["text/plain"],"defaultOutputModes":["application/json"],
+                 "skills":[{"id":"account.lookup","name":"Lookup","description":"Account balance",
+                            "tags":["banking"]}]}
+                """;
+        String revision;
+        try (var store=Tdb2KnowledgeStore.create(installation);
+             var listener=(javax.net.ssl.SSLServerSocket)fixture.context().getServerSocketFactory()
+                     .createServerSocket(0,1,address)) {
+            listener.setSoTimeout(10000);
+            var baseline=store.current().id();
+            var workspace=new ImportWorkspace((ImportStorage)store,security,assignments,List.of(adapter));
+            workspace.create(owner,source);
+            var grant=new AcquisitionGrant(source,java.net.URI.create("https://fixture.test:"+listener.getLocalPort()+
+                    "/.well-known/agent-card.json"),Set.of(address),null,fixture.trust());
+            var served=java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
+            try (served; var acquisition=new SecureAcquisition(workspace,List.of(grant),
+                    SecureAcquisition.Limits.defaults(),event->{},host->new java.net.InetAddress[]{address})) {
+                var server=served.submit(()->{
+                    try (var peer=listener.accept()) {
+                        peer.setSoTimeout(5000);
+                        var reader=new java.io.BufferedReader(new java.io.InputStreamReader(peer.getInputStream(),
+                                java.nio.charset.StandardCharsets.US_ASCII));
+                        assertEquals("GET /.well-known/agent-card.json HTTP/1.1",reader.readLine());
+                        for (String line;(line=reader.readLine())!=null && !line.isEmpty();) {
+                            assertFalse(line.startsWith("Authorization:"));
+                        }
+                        byte[] bytes=card.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                        peer.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                                +bytes.length+"\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                        peer.getOutputStream().write(bytes);
+                    }
+                    return null;
+                });
+                var draft=new A2aCardAcquisition(acquisition,workspace).acquire(owner,source,null,UUID.randomUUID());
+                server.get(10,TimeUnit.SECONDS);
+                revision=draft.revision();
+                assertEquals(revision,workspace.state(owner,source.id()).head());
+                assertEquals(1,draft.result().candidate().operations().size());
+                assertTrue(draft.result().diagnostics().stream().anyMatch(d->d.code().equals("MISSING_STRUCTURED_CONTRACT")));
+                assertThrows(SecurityException.class,()->workspace.read(foreign,source.id(),revision));
+                assertThrows(SecurityException.class,()->workspace.submit(owner,source,revision,UUID.randomUUID(),card));
+                assertEquals(baseline,store.current().id());
+            }
+            var signed=new AcquisitionGrant(source,grant.destination.uri,Set.of(address),null,fixture.trust(),true);
+            try (var required=new SecureAcquisition(workspace,List.of(signed),
+                    SecureAcquisition.Limits.defaults(),event->{},host->new java.net.InetAddress[]{address})) {
+                assertEquals("SIGNATURE_REQUIRED",assertThrows(IllegalStateException.class,
+                        ()->required.fetch(owner,source.id(),UUID.randomUUID())).getMessage());
+            }
+        }
+        try (var reopened=Tdb2KnowledgeStore.open(installation)) {
+            var workspace=new ImportWorkspace((ImportStorage)reopened,security,assignments,List.of(adapter));
+            assertEquals(revision,workspace.read(owner,source.id(),revision).revision());
+        }
+    }
+
     @Test void acquiredOpenApiDraftIsPrivateAtomicAndReplayable() throws Exception {
         String config = Files.readString(Path.of("../../config/security.example.yaml"))
                 .replace("registration:submit", "integration:write").replace("registration:read", "integration:read");
