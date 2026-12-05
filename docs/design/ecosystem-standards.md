@@ -1,6 +1,6 @@
 # Standards, dependency choices and interoperability qualification
 
-Assessment date 2026-12-04. The [Step 23 closure](../analysis/mcp-discovery-server-final-acceptance-closure.md) establishes the inbound Java 27 baseline. The profiles below are proposed acquisition contracts. None has run against an external provider in Step 24.1.
+Assessment date 2026-12-04. The [Step 23 closure](../analysis/mcp-discovery-server-final-acceptance-closure.md) establishes the inbound Java 27 baseline. The restricted MCP acquisition profile below passed [Step 24.7 qualification](../analysis/mcp-importer-final-acceptance.md) against local synthetic providers; external provider interoperability remains unqualified. Other profiles are proposed acquisition contracts.
 
 ## OpenAPI compatibility envelope
 
