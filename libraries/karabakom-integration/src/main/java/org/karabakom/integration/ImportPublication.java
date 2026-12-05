@@ -88,7 +88,9 @@ public final class ImportPublication {
         var revision = workspace.read(owner,source,draft);
         var chosen = workspace.mappings().resolveSelection(owner,source,draft,composition,selections);
         OpenApiPublicationPacket.Packet packet;
-        try { packet = OpenApiPublicationPacket.convert(revision,operation,chosen,identities,contract,declarations); }
+        try { packet = revision.source().format().sourceType().equals("mcp")
+                ? OpenApiPublicationPacket.convertMcp(revision,composition,operation,chosen,identities,contract,declarations)
+                : OpenApiPublicationPacket.convert(revision,operation,chosen,identities,contract,declarations); }
         catch (IllegalArgumentException invalid) { throw new Rejected(operation); }
         registration.authorizeImportDefinitions(owner,base,packet.bytes(),UUID.randomUUID());
         for (var entry : chosen) {

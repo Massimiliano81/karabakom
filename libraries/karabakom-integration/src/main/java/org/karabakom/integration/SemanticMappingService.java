@@ -46,17 +46,32 @@ public final class SemanticMappingService {
 
     /** Detached private artifact. Actor identity is obtained from the installation verifier. */
     public record Candidate(SemanticMappingManifest manifest, String fingerprint, Origin origin,
-            String issuer, String client, String subject, List<Finding> findings, Generation generation, ClarificationLink clarification) {
+            String issuer, String client, String subject, List<Finding> findings, Generation generation,
+            ClarificationLink clarification, OutputSupplement supplement) {
         /** Construct an immutable historical candidate without clarification provenance. */
         public Candidate(SemanticMappingManifest manifest,String fingerprint,Origin origin,String issuer,
                 String client,String subject,List<Finding> findings,Generation generation) {
-            this(manifest,fingerprint,origin,issuer,client,subject,findings,generation,null);
+            this(manifest,fingerprint,origin,issuer,client,subject,findings,generation,null,null);
+        }
+        public Candidate(SemanticMappingManifest manifest,String fingerprint,Origin origin,String issuer,
+                String client,String subject,List<Finding> findings,Generation generation,ClarificationLink clarification) {
+            this(manifest,fingerprint,origin,issuer,client,subject,findings,generation,clarification,null);
         }
         public Candidate { findings = List.copyOf(findings); }
         /** Construct an existing declarative candidate without generation evidence. */
         public Candidate(SemanticMappingManifest manifest,String fingerprint,Origin origin,String issuer,
                 String client,String subject,List<Finding> findings) {
             this(manifest,fingerprint,origin,issuer,client,subject,findings,null);
+        }
+    }
+
+    /** Owner-provided scalar result shape for one schema-less acquired MCP tool. Actor identity is
+     * recorded on the enclosing candidate, and the original draft remains unchanged. */
+    public record OutputSupplement(UUID id, UUID source, String draft, String content, String composition,
+            String tool, String schemaJson) {
+        /** Content fingerprint for the exact submitted supplement fields. */
+        public String fingerprint() {
+            return SemanticMappingManifest.digest(JSON.toJson(List.of(id,source,draft,content,composition,tool,schemaJson)));
         }
     }
 
@@ -95,7 +110,9 @@ public final class SemanticMappingService {
     }
 
     /** One validated entry with its original immutable citation for the private correspondence row. */
-    public record SelectedEntry(Selection selection, Entry entry) {}
+    public record SelectedEntry(Selection selection, Entry entry, Candidate candidate) {
+        public SelectedEntry(Selection selection,Entry entry) { this(selection,entry,null); }
+    }
 
     /** Resolve explicit choices for one draft and composition under the current owner. The
      * returned values are private converter inputs. The caller must fence the draft, composition
@@ -132,11 +149,13 @@ public final class SemanticMappingService {
                 throw invalid("SELECTION_MISMATCH");
             Entry entry = manifest.entries().stream().filter(e -> e.id().equals(citation.entry()))
                     .findFirst().orElseThrow(() -> invalid("SELECTION_MISMATCH"));
-            MappingTarget.resolve(contract, entry.selector());
+            var effective = candidate.supplement()==null?contract
+                    :effectiveContract(revision,composition,candidate.supplement(),actor,candidate);
+            MappingTarget.resolve(effective, entry.selector());
             if (entry.meaning() == Meaning.DENOTES && !primary.add(entry.selector()))
                 throw invalid("DUPLICATE_PRIMARY");
             verifyConcept(entry, composition, end);
-            selected.add(new SelectedEntry(selection, entry));
+            selected.add(new SelectedEntry(selection, entry, candidate.supplement()==null?null:candidate));
         }
         write.get();
         workspace.requireConceptRead(actor);
@@ -180,6 +199,13 @@ public final class SemanticMappingService {
     /** Persist an owner's typed selection. Concept labels may be presented by installation lookup. */
     public Candidate manual(Principal actor, SemanticMappingManifest manifest) {
         return validate(actor,manifest.source(),Origin.MANUAL,() -> manifest);
+    }
+
+    /** Persist an explicit scalar output commitment for a schema-less acquired MCP tool with the
+     * owner's semantic assertion. The supplement is bound to this manifest and actor. */
+    public Candidate manual(Principal actor, SemanticMappingManifest manifest, OutputSupplement supplement) {
+        Objects.requireNonNull(supplement);
+        return validate(actor,manifest.source(),Origin.MANUAL,() -> manifest,null,null,null,supplement);
     }
 
     /** Confirm one exact, persisted deterministic suggestion as a new private owner assertion.
@@ -377,6 +403,12 @@ public final class SemanticMappingService {
     private Candidate validate(Principal actor, UUID source, Origin origin,
             java.util.function.Supplier<SemanticMappingManifest> input, Generation generation,
             ClarificationLink link, java.util.function.Consumer<Candidate> commit) {
+        return validate(actor,source,origin,input,generation,link,commit,null);
+    }
+
+    private Candidate validate(Principal actor, UUID source, Origin origin,
+            java.util.function.Supplier<SemanticMappingManifest> input, Generation generation,
+            ClarificationLink link, java.util.function.Consumer<Candidate> commit, OutputSupplement supplement) {
         var grant = workspace.owner(actor, Operation.IMPORT_WRITE, source);
         grant.get();
         if (!slots.tryAcquire()) throw new Rejected("VALIDATOR_BUSY",null);
@@ -388,9 +420,17 @@ public final class SemanticMappingService {
             if (!manifest.source().equals(source)) throw invalid("SOURCE_MISMATCH");
             var draft = JSON.fromJson(storage.readDraft(grant,source,manifest.artifact()),ImportWorkspace.Draft.class);
             if (!draft.contentFingerprint().equals(manifest.content())) throw invalid("CONTENT_MISMATCH");
+            if (supplement!=null && !manifest.artifact().equals(workspace.state(actor,source).head()))
+                throw invalid("STALE_REVISION");
             var metadata = draft.result().candidate();
             if (metadata.contractJson() == null) throw invalid("UNSUPPORTED_INVENTORY");
-            var contract = JsonParser.parseString(metadata.contractJson());
+            var contract = effectiveContract(draft,manifest.composition(),supplement,actor,null);
+            if (supplement!=null && manifest.entries().stream().noneMatch(entry -> entry.meaning()==Meaning.DENOTES
+                    && entry.selector().target()==Target.OUTPUT
+                    && entry.selector().path().size()==5
+                    && entry.selector().path().get(1).equals(supplement.tool())
+                    && entry.selector().path().get(2).equals("outputSchema")))
+                throw invalid("INCOMPLETE_OUTPUT_SUPPLEMENT");
             var findings = new ArrayList<Finding>();
             var prior = new HashMap<Selector,List<Entry>>();
             for (var entry : manifest.entries()) {
@@ -427,16 +467,50 @@ public final class SemanticMappingService {
             }
             currentEntry = null;
             var candidate = new Candidate(manifest,manifest.fingerprint(),origin,actor.issuer(),actor.client(),
-                    actor.subject(),findings,generation,link);
+                    actor.subject(),findings,generation,link,supplement);
             String payload = JSON.toJson(candidate);
             remaining(end);
-            if (commit==null)
-                storage.appendCandidate(grant,source,manifest.artifact(),manifest.id(),manifest.revision(),payload);
+            if (commit==null) {
+                if (supplement==null)
+                    storage.appendCandidate(grant,source,manifest.artifact(),manifest.id(),manifest.revision(),payload);
+                else storage.appendCurrentCandidate(grant,source,manifest.artifact(),manifest.id(),manifest.revision(),payload);
+            }
             else commit.accept(candidate);
             return candidate;
         } catch (OpenApiInput.Fault failure) {
             throw new Rejected(failure.getMessage(),currentEntry);
         } finally { slots.release(); }
+    }
+
+    /** Deterministic private view. Only a genuinely absent output schema may be filled; the
+     * acquired candidate and its diagnostic are never rewritten. */
+    static JsonObject effectiveContract(ImportWorkspace.Draft draft,String composition,OutputSupplement supplement,
+            Principal actor,Candidate candidate) {
+        var acquired=JsonParser.parseString(draft.result().candidate().contractJson()).getAsJsonObject();
+        if (supplement==null) return acquired;
+        if (supplement.id()==null || supplement.source()==null || supplement.draft()==null
+                || supplement.content()==null || supplement.composition()==null || supplement.tool()==null
+                || supplement.schemaJson()==null || supplement.schemaJson().length()>4096
+                || !supplement.source().equals(draft.source().id()) || !supplement.draft().equals(draft.revision())
+                || !supplement.content().equals(draft.contentFingerprint())
+                || !supplement.composition().equals(composition)
+                || !draft.source().format().equals(McpCatalogAdapter.FORMAT)
+                || candidate!=null && (!supplement.equals(candidate.supplement()) || actor!=null
+                    && (!actor.issuer().equals(candidate.issuer()) || !actor.client().equals(candidate.client())
+                        || !actor.subject().equals(candidate.subject())))) throw invalid("INVALID_OUTPUT_SUPPLEMENT");
+        var operations=acquired.getAsJsonObject("operations");
+        var tool=operations==null?null:operations.getAsJsonObject(supplement.tool());
+        if (tool==null || tool.has("outputSchema") || !supplement.tool().equals(tool.get("name").getAsString())
+                || draft.result().diagnostics().stream().noneMatch(d -> d.pointer().equals(supplement.tool())
+                        && d.code().equals("MISSING_OUTPUT_SCHEMA"))) throw invalid("CONTRADICTORY_OUTPUT_SUPPLEMENT");
+        JsonObject schema;
+        try {
+            schema=JSON.toJsonTree(new OpenApiInput().read("application/json",supplement.schemaJson())).getAsJsonObject();
+            OpenApiPublicationPacket.singleRequiredString(schema);
+        } catch (RuntimeException invalid) { throw invalid("UNSUPPORTED_OUTPUT_SUPPLEMENT"); }
+        acquired=acquired.deepCopy();
+        acquired.getAsJsonObject("operations").getAsJsonObject(supplement.tool()).add("outputSchema",schema);
+        return acquired;
     }
 
     private static Duration remaining(long end) {

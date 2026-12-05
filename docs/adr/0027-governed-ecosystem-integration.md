@@ -1,5 +1,22 @@
 # ADR 0027. Admit external metadata through governed registration
 
+## Maintainer-approved Step 24.7 MCP importer decisions
+
+MCP01–MCP17 were approved for Step 24.7. This record preserves the decisions separately from qualification.
+
+| Decision | Consequence |
+|---|---|
+| MCP01–MCP02 | Implement in `karabakom-integration`; preserve the 26-project reactor. |
+| MCP03–MCP06 | Use the pinned modern MCP wire profile with a restricted metadata client over Secure Acquisition, destination grants, credential resolution and TLS. Admit only required metadata operations. |
+| MCP07–MCP08 | Acquire tool names, descriptions, schemas and supported annotations with bounded pagination. |
+| MCP09–MCP10 | Store private immutable revisions and use the qualified English-3 matching service. |
+| MCP11 | Submit complete owner-asserted bindings through Step 24.6 independent review and transactional publication, including GP13.1 withdrawal. |
+| MCP12–MCP13 | Validate explicit owner supplements and keep incomplete or unsupported contracts private. |
+| MCP14–MCP15 | Metadata access conveys no runtime availability; preserve the inbound MCP Discovery Server. |
+| MCP16–MCP17 | Add no framework or synchronization mechanism for this increment. |
+
+The restricted first implementation uses `server/discover` and `tools/list` on 2026-07-28 Streamable HTTP. It accepts bounded JSON responses and rejects SSE and other response formats. This is a declared compatibility subset, not a claim of full protocol conformance. The [Step 24.7 acceptance record](../analysis/mcp-importer-acceptance.md) tracks qualification.
+
 **Accepted by the maintainer for Step 24.** External descriptions answer technical questions about an interface. Enterprise meaning, provider ownership and authority to publish come from the installation. Separate acquisition from the installed discovery service so network failures cannot decide semantic results.
 
 | Decision | Consequence |

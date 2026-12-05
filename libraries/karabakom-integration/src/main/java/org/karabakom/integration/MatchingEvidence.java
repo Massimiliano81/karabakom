@@ -33,8 +33,9 @@ final class MatchingEvidence {
             name=normalize(switch(selector.target()) {
                 case PROPERTY -> key;
                 case SCHEMA -> path.size()==2?schemaName:field(node,"title");
-                case CAPABILITY -> field(node,"operationId");
-                case PARAMETER -> field(node,"name");
+                case CAPABILITY -> node.has("name") ? field(node,"name") : field(node,"operationId");
+                case PARAMETER -> node.has("name") ? field(node,"name") : key;
+                case OUTPUT -> node.has("title") ? field(node,"title") : key;
                 default -> field(node,"title");
             });
             title=normalize(field(node,"title")); description=normalize(field(node,"description"));
@@ -44,11 +45,13 @@ final class MatchingEvidence {
             parentDescription=path.size()==2?"":normalize(field(root,"description")+" "+field(root,"summary"));
             var surrounding=new ArrayList<String>();
             if (path.size()>2) {
-                surrounding.add(path.getFirst().equals("schemas")?schemaName:field(root,"operationId"));
+                surrounding.add(path.getFirst().equals("schemas")?schemaName:
+                        root.has("name") ? field(root,"name") : field(root,"operationId"));
                 surrounding.add(parentDescription);
                 if (path.getFirst().equals("operations")) {
-                    if (path.contains("responses")) surrounding.add("output");
+                    if (path.contains("responses") || path.contains("outputSchema")) surrounding.add("output");
                     if (path.contains("requestBody")) surrounding.add("input");
+                    if (path.contains("inputSchema")) surrounding.add("input");
                     if (root.has("tags") && root.get("tags").isJsonArray()) {
                         var tags=root.getAsJsonArray("tags");
                         for (int i=0;i<Math.min(tags.size(),8);i++) {

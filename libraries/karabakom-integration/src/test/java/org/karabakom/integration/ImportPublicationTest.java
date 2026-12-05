@@ -41,6 +41,398 @@ class ImportPublicationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"banking", "insurance", "manufacturing"})
+    void acquiredMcpToolUsesGovernedPublication(String sector) throws Exception {
+        JsonObject oracle = JsonParser.parseString(Files.readString(Path.of("../../tests/governed-import-publication",
+                sector,"oracle.json"))).getAsJsonObject();
+        Map<String,String> ids=new TreeMap<>();
+        oracle.getAsJsonObject("assignments").entrySet().forEach(e->ids.put(e.getKey(),e.getValue().getAsString()));
+        var adapter=new McpCatalogAdapter();
+        var source=new ImportWorkspace.Source(UUID.fromString(oracle.get("source").getAsString()),"mcp",
+                McpCatalogAdapter.FORMAT,adapter.identity());
+        var assignments=List.of(new ImportWorkspace.Assignment(PROVIDER,source));
+        UUID acquisitionAttempt=UUID.randomUUID();
+        String[] historicalRevision=new String[1];
+        UUID[] historicalRegistration=new UUID[1];
+        String[] historicalPlan=new String[1];
+        String[] historicalIntent=new String[1];
+        UUID[] withdrawnSnapshot=new UUID[1];
+        String[] supplementFingerprint=new String[1];
+        UUID[] supplementId=new UUID[1];
+        String composition=oracle.get("composition").getAsString();
+        var key=new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("public-keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        configure(switch (sector) { case "banking" -> "fibo"; case "manufacturing" -> "iof"; default -> sector; },
+                ids,source.id());
+        var installation=new Installation(directory);
+        installation.apply();
+        try (var initialized=Tdb2KnowledgeStore.create(installation)) {
+            assertNotNull(initialized.current());
+        }
+        var fixture=AcquisitionTest.tlsFixture(directory,false);
+        var address=AcquisitionTest.fixtureAddress();
+        Files.writeString(directory.resolve("mcp-secret"),"fixture-metadata-only");
+        String tool="""
+                {"name":"lookupEntity","description":"Look up a sector entity",
+                 "inputSchema":{"type":"object","properties":{"value":{"type":"string"}},"required":["value"]},
+                 "outputSchema":{"type":"object","properties":{"entity":{"type":"string"}},"required":["entity"]}}
+                """;
+        if (sector.equals("banking")) {
+            var schemaLess=JsonParser.parseString(tool).getAsJsonObject();
+            schemaLess.remove("outputSchema");
+            tool=schemaLess.toString();
+        }
+        String discover="""
+                {"jsonrpc":"2.0","id":1,"result":{"supportedVersions":["2026-07-28"],
+                 "capabilities":{"tools":{}},"ttlMs":0,"cacheScope":"private","resultType":"complete"}}
+                """;
+        String listing="{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":["+tool+
+                "],\"ttlMs\":0,\"cacheScope\":\"private\",\"resultType\":\"complete\"}}";
+        String firstPage="""
+                {"jsonrpc":"2.0","id":1,"result":{"tools":[],"nextCursor":"next-page",
+                 "ttlMs":0,"cacheScope":"private","resultType":"complete"}}
+                """;
+        try (var service=RegistrationService.open(directory);
+             var listener=(javax.net.ssl.SSLServerSocket)fixture.context().getServerSocketFactory()
+                     .createServerSocket(0,2,address)) {
+            var auth=service.attachImportWorkspace((security,storage)->security);
+            var store=service.attachImportWorkspace((security,storage)->(EnterpriseKnowledgeStore)storage);
+            var registry=service.attach(SemanticRegistry::new);
+            var handoff=ImportPublication.attach(service,assignments,List.of(adapter));
+            var workspace=handoff.workspace();
+            var owner=WorkspaceTest.actor(auth,key,OWNER,OWNER_PERMISSIONS+" concepts:read "+REVIEW);
+            var reviewer=WorkspaceTest.actor(auth,key,"reviewer",REVIEW);
+            var publisher=WorkspaceTest.actor(auth,key,"publisher",PUBLISH);
+            workspace.create(owner,source);
+            var grant=new AcquisitionGrant(source,URI.create("https://fixture.test:"+listener.getLocalPort()+"/mcp"),
+                    Set.of(address),new CredentialReference.Mounted(directory,"mcp-secret"),fixture.trust());
+            var served=java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
+            try {
+                var server=served.submit(()->{
+                    var responses=new ArrayList<>(List.of(discover,firstPage,listing));
+                    if (sector.equals("banking")) responses.addAll(List.of(discover,firstPage,
+                            listing.replace("Look up a sector entity","Look up a changed sector entity")));
+                    for (String response:responses) {
+                        try (var peer=listener.accept()) {
+                            peer.setSoTimeout(5000);
+                            var reader=new java.io.BufferedReader(new java.io.InputStreamReader(peer.getInputStream(),
+                                    java.nio.charset.StandardCharsets.US_ASCII));
+                            var headers=new ArrayList<String>();
+                            for (String line;(line=reader.readLine())!=null && !line.isEmpty();) headers.add(line);
+                            assertTrue(headers.contains("Authorization: Bearer fixture-metadata-only"));
+                            assertTrue(headers.contains("Mcp-Method: "+(response==discover?"server/discover":"tools/list")));
+                            int length=headers.stream().filter(h->h.startsWith("Content-Length: "))
+                                    .mapToInt(h->Integer.parseInt(h.substring(16))).findFirst().orElseThrow();
+                            char[] body=new char[length];
+                            for (int count=0;count<length;) {
+                                int n=reader.read(body,count,length-count);
+                                if (n<0) throw new java.io.EOFException();
+                                count+=n;
+                            }
+                            String request=new String(body);
+                            assertFalse(request.contains("tools/call"));
+                            assertTrue(request.contains(response==discover?"server/discover":"tools/list"));
+                            if (response==listing) assertTrue(request.contains("\"cursor\":\"next-page\""));
+                            byte[] bytes=response.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+                            peer.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                                    +"Content-Length: "+bytes.length+"\r\n\r\n"+response)
+                                    .getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                        }
+                    }
+                    return null;
+                });
+                ImportWorkspace.Draft draft;
+                try (var secure=new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),
+                        event->{},host->new java.net.InetAddress[]{address})) {
+                    draft=new McpCatalogAcquisition(secure,workspace).acquire(owner,source,null,acquisitionAttempt);
+                }
+                if (!sector.equals("banking")) server.get(10,TimeUnit.SECONDS);
+                historicalRevision[0]=draft.revision();
+                if (sector.equals("insurance")) {
+                    var rejected=UUID.randomUUID();
+                    try (var denied=new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),
+                            event->{},host->new java.net.InetAddress[]{java.net.InetAddress.ofLiteral("10.0.0.1")})) {
+                        assertEquals("DNS_DENIED",assertThrows(IllegalStateException.class,()->
+                                new McpCatalogAcquisition(denied,workspace).acquire(owner,source,draft.revision(),rejected))
+                                .getMessage());
+                    }
+                    assertEquals(draft.revision(),workspace.state(owner,source.id()).head());
+                    assertThrows(NoSuchElementException.class,()->workspace.receipt(owner,source.id(),rejected));
+                    var entered=new CountDownLatch(1);
+                    var blocked=new SecureAcquisition.Limits(100,100,100,100,200,65536,8192,4096,1);
+                    try (var timeout=new SecureAcquisition(workspace,List.of(grant),blocked,event->{},host->{
+                        entered.countDown();
+                        try { Thread.sleep(1000); } catch (InterruptedException stopped) { Thread.currentThread().interrupt(); }
+                        return new java.net.InetAddress[]{address};
+                    })) {
+                        var timed=UUID.randomUUID();
+                        assertEquals("TIMEOUT",assertThrows(IllegalStateException.class,()->
+                                new McpCatalogAcquisition(timeout,workspace).acquire(owner,source,draft.revision(),timed))
+                                .getMessage());
+                        assertEquals(draft.revision(),workspace.state(owner,source.id()).head());
+                        assertThrows(NoSuchElementException.class,()->workspace.receipt(owner,source.id(),timed));
+                    }
+                    var interruptEntered=new CountDownLatch(1);
+                    try (var interrupted=new SecureAcquisition(workspace,List.of(grant),
+                            SecureAcquisition.Limits.defaults(),event->{},host->{
+                                interruptEntered.countDown();
+                                try { Thread.sleep(10000); } catch (InterruptedException stopped) { Thread.currentThread().interrupt(); }
+                                return new java.net.InetAddress[]{address};
+                            })) {
+                        var stoppedAttempt=UUID.randomUUID();
+                        var job=new FutureTask<ImportWorkspace.Draft>(()->new McpCatalogAcquisition(interrupted,workspace)
+                                .acquire(owner,source,draft.revision(),stoppedAttempt));
+                        var caller=Thread.ofVirtual().start(job);
+                        assertTrue(interruptEntered.await(3,TimeUnit.SECONDS));
+                        caller.interrupt();
+                        assertEquals("CANCELLED",assertThrows(ExecutionException.class,()->job.get(3,TimeUnit.SECONDS))
+                                .getCause().getMessage());
+                        assertEquals(draft.revision(),workspace.state(owner,source.id()).head());
+                        assertThrows(NoSuchElementException.class,()->workspace.receipt(owner,source.id(),stoppedAttempt));
+                    }
+                    String acceptedHead=workspace.state(owner,source.id()).head();
+                    String acceptedFingerprint=workspace.read(owner,source.id(),acceptedHead).contentFingerprint();
+                    String acceptedCatalog=workspace.read(owner,source.id(),acceptedHead).result().candidate().contractJson();
+                    UUID acceptedSnapshot=store.current().id();
+                    var oversizedAttempt=UUID.randomUUID();
+                    var largePages=new ArrayList<String>();
+                    for (int page=0;page<3;page++) {
+                        var pageTools=new ArrayList<String>();
+                        for (int item=0;item<13;item++)
+                            pageTools.add(tool.replace("lookupEntity","largeTool"+page+"_"+item)
+                                    .replace("Look up a sector entity","x".repeat(3900)));
+                        String next=page==2?"":",\"nextCursor\":\"page"+(page+1)+"\"";
+                        largePages.add("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"tools\":["+String.join(",",pageTools)+"]"
+                                +next+",\"ttlMs\":0,\"cacheScope\":\"private\",\"resultType\":\"complete\"}}");
+                    }
+                    assertTrue(discover.getBytes(java.nio.charset.StandardCharsets.UTF_8).length
+                            +largePages.stream().mapToInt(p->p.getBytes(java.nio.charset.StandardCharsets.UTF_8).length).sum()>131072);
+                    for (String page:largePages)
+                        assertTrue(page.getBytes(java.nio.charset.StandardCharsets.UTF_8).length<65536);
+                    var aggregateServer=served.submit(()->{
+                        var responses=new ArrayList<String>();
+                        responses.add(discover);
+                        responses.addAll(largePages);
+                        for (int index=0;index<responses.size();index++) {
+                            try (var peer=listener.accept()) {
+                                peer.setSoTimeout(5000);
+                                var reader=new java.io.BufferedReader(new java.io.InputStreamReader(peer.getInputStream(),
+                                        java.nio.charset.StandardCharsets.US_ASCII));
+                                var headers=new ArrayList<String>();
+                                for (String line;(line=reader.readLine())!=null && !line.isEmpty();) headers.add(line);
+                                assertEquals("POST /mcp HTTP/1.1",headers.getFirst());
+                                assertTrue(headers.contains("Authorization: Bearer fixture-metadata-only"));
+                                String method=index==0?"server/discover":"tools/list";
+                                assertTrue(headers.contains("Mcp-Method: "+method));
+                                int length=headers.stream().filter(h->h.startsWith("Content-Length: "))
+                                        .mapToInt(h->Integer.parseInt(h.substring(16))).findFirst().orElseThrow();
+                                char[] request=new char[length];
+                                for (int read=0;read<length;) {
+                                    int count=reader.read(request,read,length-read);
+                                    if (count<0) throw new java.io.EOFException();
+                                    read+=count;
+                                }
+                                String body=new String(request);
+                                assertTrue(body.contains("\"method\":\""+method+"\""));
+                                assertFalse(body.contains("tools/call"));
+                                if (index>1) assertTrue(body.contains("\"cursor\":\"page"+(index-1)+"\""));
+                                byte[] response=responses.get(index).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                                peer.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                                        +"Content-Length: "+response.length+"\r\n\r\n")
+                                        .getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                                peer.getOutputStream().write(response);
+                            }
+                        }
+                        return null;
+                    });
+                    try (var aggregate=new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),
+                            event->{},host->new java.net.InetAddress[]{address})) {
+                        assertEquals("CATALOG_LIMIT",assertThrows(IllegalStateException.class,()->
+                                new McpCatalogAcquisition(aggregate,workspace).acquire(owner,source,acceptedHead,oversizedAttempt))
+                                .getMessage());
+                    }
+                    aggregateServer.get(10,TimeUnit.SECONDS);
+                    assertEquals(acceptedHead,workspace.state(owner,source.id()).head());
+                    var retained=workspace.read(owner,source.id(),acceptedHead);
+                    assertEquals(draft.revision(),retained.revision());
+                    assertEquals(acceptedFingerprint,retained.contentFingerprint());
+                    assertEquals(acceptedCatalog,retained.result().candidate().contractJson());
+                    assertThrows(NoSuchElementException.class,()->workspace.receipt(owner,source.id(),oversizedAttempt));
+                    assertEquals(acceptedSnapshot,store.current().id());
+                }
+                assertEquals("lookupEntity",draft.result().candidate().operations().getFirst().key());
+                if (sector.equals("banking")) assertEquals("MISSING_OUTPUT_SCHEMA",draft.result().diagnostics().getFirst().code());
+                var entries=new ArrayList<Entry>();
+                var declarations=new EnumMap<Target,ImportPublication.Declaration>(Target.class);
+                var selectors=List.of(new Selector(Target.CAPABILITY,List.of("operations","lookupEntity")),
+                        new Selector(Target.PARAMETER,List.of("operations","lookupEntity","inputSchema","properties","value")),
+                        new Selector(Target.OUTPUT,List.of("operations","lookupEntity","outputSchema","properties","entity")));
+                if (!sector.equals("banking")) {
+                    var matching=MappingWorkflow.evaluate(workspace,owner,source.id(),draft.revision(),selectors);
+                    assertEquals(DeterministicMatching.POLICY,matching.matching().policy());
+                    assertEquals(3,matching.matching().decisions().size());
+                }
+                for (int i=0;i<3;i++) {
+                    var row=oracle.getAsJsonArray("positions").get(i).getAsJsonObject();
+                    var selector=selectors.get(i);
+                    entries.add(new Entry(UUID.randomUUID(),selector,Meaning.DENOTES,
+                            row.get("concept").getAsString(),row.get("edition").getAsString()));
+                    declarations.put(selector.target(),JSON.fromJson(row,ImportPublication.Declaration.class));
+                }
+                var manifest=new SemanticMappingManifest("1",UUID.randomUUID(),1,source.id(),draft.revision(),
+                        draft.contentFingerprint(),composition,entries);
+                SemanticMappingService.OutputSupplement supplement=null;
+                if (sector.equals("banking")) {
+                    String schema="{\"type\":\"object\",\"properties\":{\"entity\":{\"type\":\"string\"}},\"required\":[\"entity\"]}";
+                    supplement=new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),draft.revision(),
+                            draft.contentFingerprint(),composition,"lookupEntity",schema);
+                    var stale=new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),"0".repeat(64),
+                            draft.contentFingerprint(),composition,"lookupEntity",schema);
+                    assertThrows(IllegalArgumentException.class,()->workspace.mappings().manual(owner,manifest,stale));
+                    var incomplete=new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),draft.revision(),
+                            draft.contentFingerprint(),composition,"lookupEntity","{\"type\":\"object\"}");
+                    assertThrows(IllegalArgumentException.class,()->workspace.mappings().manual(owner,manifest,incomplete));
+                    var unsupported=new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),draft.revision(),
+                            draft.contentFingerprint(),composition,"lookupEntity",schema.replace("\"string\"","\"integer\""));
+                    assertThrows(IllegalArgumentException.class,()->workspace.mappings().manual(owner,manifest,unsupported));
+                    var unauthorized=supplement;
+                    assertThrows(SecurityException.class,()->workspace.mappings().manual(reviewer,manifest,unauthorized));
+                } else {
+                    var contradictory=new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),
+                            draft.revision(),draft.contentFingerprint(),composition,"lookupEntity",
+                            "{\"type\":\"object\",\"properties\":{\"entity\":{\"type\":\"string\"}},\"required\":[\"entity\"]}");
+                    assertThrows(IllegalArgumentException.class,
+                            ()->workspace.mappings().manual(owner,manifest,contradictory));
+                }
+                var assertion=supplement==null?workspace.mappings().manual(owner,manifest)
+                        :workspace.mappings().manual(owner,manifest,supplement);
+                var selections=entries.stream().map(e->new SemanticMappingService.Selection(
+                        new SemanticMappingService.Citation(manifest.id(),1,e.id()),assertion.fingerprint())).toList();
+                if (supplement!=null) {
+                    var otherOwner=WorkspaceTest.actor(auth,key,"other-owner",OWNER_PERMISSIONS+" concepts:read "+REVIEW);
+                    assertThrows(SecurityException.class,()->workspace.mappings().resolveSelection(otherOwner,
+                            source.id(),draft.revision(),composition,selections));
+                }
+                var contract=new ImportPublication.Contract("REQUEST_RESPONSE","READ","2026-07-28",true,
+                        "https://provider.example/mcp","Application","1","Lookup key","Entity");
+                UUID initial=store.current().id();
+                String intent=handoff.prepare(owner,source.id(),draft.revision(),initial,composition,"lookupEntity",
+                        selections,ids,contract,declarations);
+                historicalIntent[0]=intent;
+                if (supplement!=null) {
+                    var prepared=((RegistrationInbox)store).importIntent(owner.issuer(),PROVIDER,intent);
+                    var evidence=JsonParser.parseString(prepared.evidence()).getAsJsonObject()
+                            .getAsJsonObject("supplement");
+                    assertEquals(supplement.id().toString(),evidence.get("id").getAsString());
+                    assertEquals(supplement.fingerprint(),evidence.get("fingerprint").getAsString());
+                    supplementFingerprint[0]=supplement.fingerprint();
+                    supplementId[0]=supplement.id();
+                    assertEquals(owner.subject(),evidence.get("subject").getAsString());
+                    assertEquals(composition,evidence.get("composition").getAsString());
+                    var original=workspace.read(owner,source.id(),draft.revision());
+                    assertEquals(draft.contentFingerprint(),original.contentFingerprint());
+                    assertEquals("MISSING_OUTPUT_SCHEMA",original.result().diagnostics().getFirst().code());
+                    assertFalse(original.result().candidate().contractJson().contains("outputSchema"));
+                    var receipt=workspace.receipt(owner,source.id(),acquisitionAttempt);
+                    assertEquals(draft.revision(),receipt.revision());
+                    assertEquals("MISSING_OUTPUT_SCHEMA",receipt.diagnostics().getFirst().code());
+                }
+                var pending=handoff.submit(owner,source.id(),intent).receipt();
+                historicalRegistration[0]=pending.registrationId();
+                assertEquals(initial,store.current().id());
+                var validated=(RegistryJournal.Decision)registry.execute(reviewer,Operation.VALIDATE,
+                        pending.registrationId(),null,UUID.randomUUID());
+                assertThrows(SecurityException.class,()->registry.execute(owner,Operation.APPROVE,
+                        pending.registrationId(),validated.plan(),UUID.randomUUID()));
+                registry.execute(reviewer,Operation.APPROVE,pending.registrationId(),validated.plan(),UUID.randomUUID());
+                var published=(RegistryJournal.Decision)registry.execute(publisher,Operation.PUBLISH,
+                        pending.registrationId(),validated.plan(),UUID.randomUUID());
+                historicalPlan[0]=validated.plan();
+                assertEquals("PUBLISHED",published.state());
+                var owners=new HashMap<String,String>();
+                ids.values().forEach(id->owners.put(id,PROVIDER));
+                var policy=new RuntimePolicy(true,90,30,10,5,16,32,64,8192,10,60);
+                try (var runtime=new RuntimeRegistry((PublishedMembership)store,auth,owners,policy)) {
+                    var discovery=new DiscoveryService((PublishedDescription)store,auth,runtime,owners,
+                            new DiscoveryPolicy(true,4096,16,256,32,65536,1,2000));
+                    var consumer=WorkspaceTest.actor(auth,key,"consumer","discovery:read");
+                    var request=new DiscoveryService.Request(composition,ids.get("cap"),4,List.of(),List.of(),
+                            Set.of("MCP"),true,null);
+                    var found=discovery.search(consumer,request,UUID.randomUUID());
+                    var match=Stream.concat(found.conditional().stream(),found.compatible().stream())
+                            .findFirst().orElseThrow();
+                    assertEquals(ids.get("binding1"),match.binding());
+                    assertTrue(runtime.lookup(PROVIDER,ids.get("app1"),ids.get("offer1"),ids.get("binding1")).isEmpty());
+                    var removal=Set.of(ids.get("offer1"),ids.get("binding1"),ids.get("keyField"),ids.get("valueField"));
+                    assertThrows(IllegalArgumentException.class,()->registry.withdrawImported(publisher,
+                            pending.registrationId(),published.snapshot(),Set.of(ids.get("offer1"),ids.get("binding1")),
+                            "incomplete",UUID.randomUUID()));
+                    var withdrawn=(RegistryJournal.Decision)registry.withdrawImported(publisher,pending.registrationId(),
+                            published.snapshot(),removal,"retired",UUID.randomUUID());
+                    withdrawnSnapshot[0]=withdrawn.snapshot();
+                    assertEquals("WITHDRAWN",withdrawn.state());
+                    assertTrue(discovery.search(consumer,request,UUID.randomUUID()).compatible().isEmpty());
+                }
+                if (supplement!=null) {
+                    ImportWorkspace.Draft successor;
+                    try (var secure=new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),
+                            event->{},host->new java.net.InetAddress[]{address})) {
+                        successor=new McpCatalogAcquisition(secure,workspace).acquire(owner,source,draft.revision(),UUID.randomUUID());
+                    }
+                    assertNotEquals(draft.revision(),successor.revision());
+                    var oldSupplement=supplement;
+                    assertThrows(IllegalArgumentException.class,
+                            ()->workspace.mappings().manual(owner,manifest,oldSupplement));
+                    server.get(10,TimeUnit.SECONDS);
+                }
+            } finally { served.shutdownNow(); }
+        }
+        var archive=directory.resolve("mcp-history.nq");
+        WorkspaceTest.transfer("export",directory.resolve("db"),archive,null);
+        var restoredDirectory=Files.createDirectory(directory.resolve("cold-restored"));
+        String archiveDigest=OpenApiAdapter.fingerprint(Files.readAllBytes(archive));
+        WorkspaceTest.transfer("restore",restoredDirectory.resolve("db"),archive,archiveDigest);
+        WorkspaceTest.transfer("verify",restoredDirectory.resolve("db"),archive,archiveDigest);
+        Files.copy(directory.resolve("karabakom.yaml"),restoredDirectory.resolve("karabakom.yaml"));
+        Files.copy(directory.resolve("public-keys.json"),restoredDirectory.resolve("public-keys.json"));
+        new Installation(restoredDirectory).apply();
+        for (Path context:List.of(directory,restoredDirectory)) try (var reopened=RegistrationService.open(context)) {
+            var auth=reopened.attachImportWorkspace((security,storage)->security);
+            var store=reopened.attachImportWorkspace((security,storage)->(EnterpriseKnowledgeStore)storage);
+            var restoredHandoff=ImportPublication.attach(reopened,assignments,List.of(adapter));
+            var workspace=restoredHandoff.workspace();
+            var owner=WorkspaceTest.actor(auth,key,OWNER,OWNER_PERMISSIONS+" concepts:read "+REVIEW);
+            var restored=workspace.read(owner,source.id(),historicalRevision[0]);
+            assertEquals("lookupEntity",restored.result().candidate().operations().getFirst().key());
+            assertEquals(historicalRevision[0],workspace.receipt(owner,source.id(),acquisitionAttempt).revision());
+            if (sector.equals("banking")) assertEquals("MISSING_OUTPUT_SCHEMA",
+                    workspace.receipt(owner,source.id(),acquisitionAttempt).diagnostics().getFirst().code());
+            assertEquals(withdrawnSnapshot[0],store.current().id());
+            var foreign=WorkspaceTest.actor(auth,key,"other-owner",OWNER_PERMISSIONS+" concepts:read");
+            assertThrows(SecurityException.class,()->workspace.read(foreign,source.id(),historicalRevision[0]));
+            assertTrue(restoredHandoff.status(
+                    owner,source.id(),historicalIntent[0]).isPresent());
+            var history=((RegistryJournal)store).inspect(historicalRegistration[0]);
+            assertTrue(history.recent().stream().anyMatch(d->d.state().equals("PUBLISHED")));
+            assertTrue(history.recent().stream().anyMatch(d->d.state().equals("WITHDRAWN")));
+            var publisher=WorkspaceTest.actor(auth,key,"publisher",PUBLISH);
+            assertEquals("PUBLISHED",((RegistryJournal.Decision)reopened.attach(SemanticRegistry::new).execute(
+                    publisher,Operation.PUBLISH,historicalRegistration[0],historicalPlan[0],UUID.randomUUID())).state());
+            assertEquals(withdrawnSnapshot[0],store.current().id());
+            if (sector.equals("banking")) {
+                assertFalse(restored.result().candidate().contractJson().contains("outputSchema"));
+                var evidence=JsonParser.parseString(((RegistrationInbox)store).importIntent(
+                        owner.issuer(),PROVIDER,historicalIntent[0]).evidence()).getAsJsonObject()
+                        .getAsJsonObject("supplement");
+                assertEquals(supplementId[0].toString(),evidence.get("id").getAsString());
+                assertEquals(supplementFingerprint[0],evidence.get("fingerprint").getAsString());
+                assertEquals(owner.subject(),evidence.get("subject").getAsString());
+                assertEquals(composition,evidence.get("composition").getAsString());
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"banking", "insurance", "manufacturing"})
     void importedOperationSurvivesReviewWithdrawalAndRestart(String sector) throws Exception {
         Path fixture = Path.of("../../tests/governed-import-publication", sector);
         JsonObject oracle = JsonParser.parseString(Files.readString(fixture.resolve("oracle.json"))).getAsJsonObject();

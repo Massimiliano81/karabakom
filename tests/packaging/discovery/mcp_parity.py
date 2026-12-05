@@ -39,6 +39,9 @@ class Parity:
         for _ in range(35):
             code, _, data = client.protocol(context, self.resource, "tools/call", self.tokens[actor],
                                              "semantic_search", arguments)
+            if code == 429:
+                time.sleep(2)
+                continue
             result = json.loads(data)["result"]
             if result.get("isError") and result["content"][0]["text"] == "RATE_LIMITED":
                 time.sleep(2)

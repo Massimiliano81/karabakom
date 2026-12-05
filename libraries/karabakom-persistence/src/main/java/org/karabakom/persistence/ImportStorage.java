@@ -40,6 +40,12 @@ public interface ImportStorage {
         throw new UnsupportedOperationException("MAPPING_UNAVAILABLE");
     }
 
+    /** Append an owner supplement only while its exact acquired draft remains the source head. */
+    default String appendCurrentCandidate(Supplier<String> owner, UUID source, String draft, UUID manifest,
+            int revision, String payload) {
+        throw new UnsupportedOperationException("MAPPING_UNAVAILABLE");
+    }
+
     /** Return all immutable proposals against this exact technical draft within its owner scope. */
     default java.util.List<String> candidateHistory(Supplier<String> owner, UUID source, String draft) {
         throw new UnsupportedOperationException("MAPPING_UNAVAILABLE");

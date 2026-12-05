@@ -42,7 +42,12 @@ public final class SecureAcquisition implements AutoCloseable {
     }
 
     /** Fixed acquisition information attached to a private workspace receipt. */
-    public record Acquisition(String operation, String recorded, Evidence evidence) {}
+    public record Acquisition(String operation, String recorded, Evidence evidence, String requestFingerprint) {
+        /** Earlier GET and supplied-document receipts have no request fingerprint. */
+        public Acquisition(String operation, String recorded, Evidence evidence) {
+            this(operation,recorded,evidence,null);
+        }
+    }
     /** Correlated host audit event. Source and payload data are excluded. */
     public record Event(UUID attempt, String outcome) {}
 
@@ -79,21 +84,28 @@ public final class SecureAcquisition implements AutoCloseable {
 
     /** Fetch the installation-approved resource once. Interrupting the caller cancels its network operation. */
     public Document fetch(Principal actor, UUID source, UUID attempt) {
-        return acquire(actor, source, attempt, null);
+        return acquire(actor, source, attempt, null, null, null);
     }
 
     /** Fingerprint an explicitly supplied document within the same private source boundary. */
     public Document supplied(Principal actor, UUID source, UUID attempt, byte[] document) {
-        return acquire(actor, source, attempt, Objects.requireNonNull(document));
+        return acquire(actor, source, attempt, Objects.requireNonNull(document), null, null);
     }
 
-    private Document acquire(Principal actor, UUID id, UUID attempt, byte[] document) {
+    /** One modern MCP metadata operation. Each page has an independent immutable receipt. */
+    public Document mcp(Principal actor, UUID source, UUID attempt, String method, String cursor) {
+        if (!Set.of("server/discover", "tools/list").contains(method)) throw failure("METHOD_DENIED");
+        return acquire(actor, source, attempt, null, method, cursor);
+    }
+
+    private Document acquire(Principal actor, UUID id, UUID attempt, byte[] document, String method, String cursor) {
         Objects.requireNonNull(attempt);
         boolean admitted = false;
         try {
             workspace.requireAcquisitionOwner(actor, id);
             var grant = grants.get(id);
             if (grant == null) throw failure("RESOURCE_DENIED");
+            if (method != null && !grant.source.format().sourceType().equals("mcp")) throw failure("RESOURCE_DENIED");
             Runnable authorize = () -> workspace.authorizeConfiguredSource(actor, grant.source);
             synchronized (this) {
                 if (closed || active.size() >= limits.concurrency() || active.containsKey(id)) throw failure("BUSY");
@@ -112,7 +124,8 @@ public final class SecureAcquisition implements AutoCloseable {
                 try { addresses = names.get(limits.dnsMs(), TimeUnit.MILLISECONDS); }
                 catch (ExecutionException unavailable) { throw failure("DNS_FAILURE"); }
                 finally { names.cancel(true); }
-                return MetadataTransport.get(grant, addresses, limits, authorize);
+                return method == null ? MetadataTransport.get(grant, addresses, limits, authorize)
+                        : MetadataTransport.mcp(grant, addresses, limits, authorize, method, cursor);
             });
             Thread worker = start(id, task);
             Document result;
@@ -123,8 +136,9 @@ public final class SecureAcquisition implements AutoCloseable {
             } catch (ExecutionException e) { throw failure(code(e.getCause())); }
             catch (TimeoutException e) { throw failure("TIMEOUT"); }
             finally { worker.interrupt(); }
-            var acquisition = new Acquisition(document == null ? "METADATA_GET" : "SUPPLIED_DOCUMENT",
-                    Instant.now().toString(), result.evidence());
+            var acquisition = new Acquisition(method != null ? "MCP_" + method : document == null ? "METADATA_GET" : "SUPPLIED_DOCUMENT",
+                    Instant.now().toString(), result.evidence(),cursor == null ? null : OpenApiAdapter.fingerprint(
+                            cursor.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             workspace.recordAcquisition(actor, grant.source, attempt, acquisition);
             try { audit.accept(new Event(attempt,"ACQUIRED")); } catch (RuntimeException unavailable) { /* The committed receipt is authoritative. */ }
             return result;
@@ -169,7 +183,8 @@ public final class SecureAcquisition implements AutoCloseable {
         return switch (message) {
             case "ATTEMPT_USED","TLS_FAILURE","TIMEOUT","BUSY","CANCELLED","RESOURCE_DENIED","DNS_FAILURE","DNS_DENIED",
                  "INVALID_RESPONSE","REDIRECT_DENIED","UPSTREAM_STATUS","DOCUMENT_LIMIT","HEADER_LIMIT","ENCODING_DENIED",
-                 "FRAMING_DENIED","TRUNCATED_RESPONSE","CREDENTIAL_MISSING","CREDENTIAL_INVALID" -> message;
+                 "FRAMING_DENIED","TRUNCATED_RESPONSE","CREDENTIAL_MISSING","CREDENTIAL_INVALID",
+                 "METHOD_DENIED","INVALID_CURSOR" -> message;
             default -> "ACQUISITION_FAILED";
         };
     }

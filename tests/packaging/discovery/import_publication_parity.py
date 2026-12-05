@@ -6,8 +6,10 @@ import hashlib
 import http.client
 import json
 import os
+import ipaddress
 from pathlib import Path
 import secrets
+import shutil
 import socket
 import ssl
 import subprocess
@@ -36,7 +38,25 @@ def seed_classpath():
     return os.pathsep.join(map(str, jars))
 
 
-def exercise(work, sector):
+def private_address():
+    return next(address[4][0] for address in socket.getaddrinfo(socket.gethostname(), None, family=socket.AF_INET)
+                if ipaddress.ip_address(address[4][0]).is_private and not ipaddress.ip_address(address[4][0]).is_loopback)
+
+
+def acquisition_tls(work, address, password):
+    store = work / "acquisition.p12"
+    trust = work / "acquisition-trust.p12"
+    pem = work / "acquisition.pem"
+    for args, target in [(["-genkeypair", "-keyalg", "RSA", "-dname", "CN=packaged-acquisition",
+                          "-ext", "SAN=ip:" + address, "-validity", "2"], store),
+                         (["-exportcert", "-rfc", "-file", str(pem)], store),
+                         (["-importcert", "-noprompt", "-file", str(pem)], trust)]:
+        subprocess.run([qualify.KEYTOOL, *args, "-alias", "acquisition", "-keystore", target,
+                        "-storetype", "PKCS12", "-storepass:file", password], check=True, capture_output=True)
+    return store, trust
+
+
+def exercise(work, sector, source_type="mcp", cold_restore=False):
     fixture = qualify.ROOT / "tests/governed-import-publication" / sector
     oracle = json.loads((fixture / "oracle.json").read_bytes())
     ids = oracle["assignments"]
@@ -67,8 +87,9 @@ def exercise(work, sector):
     family_conf = f"{{version: 1, ontologies: {{{family}: {{}}}}}}"
     resources = sorted(ids.values())
     source = {"id":oracle["source"],"configuration":"parity",
-              "format":{"sourceType":"openapi","mediaType":"application/json","version":"3.2.0"},
-              "adapter":{"id":"openapi","version":"1"}}
+              "format":{"sourceType":source_type,"mediaType":"application/json",
+                        "version":"2026-07-28" if source_type == "mcp" else "3.2.0"},
+              "adapter":{"id":source_type,"version":"1"}}
     configuration_digest = hashlib.sha256(json.dumps(source,separators=(",",":")).encode()).hexdigest()
     config = f"""karabakom:
   setup: {family_conf}
@@ -94,7 +115,15 @@ def exercise(work, sector):
     import-configurations: {json.dumps({oracle["source"]:configuration_digest})}
 """ + parity.configuration()
     (directory / "karabakom.yaml").write_text(config)
-    result = subprocess.run([qualify.JAVA, "-cp", cp, qualify.HERE / "ImportPublicationSeed.java", directory, fixture],
+    acquisition_args = []
+    if source_type == "mcp":
+        address = private_address()
+        acquisition_password = work / "acquisition-password"
+        acquisition_password.write_text(secrets.token_hex(24))
+        acquisition_store, acquisition_trust = acquisition_tls(work, address, acquisition_password)
+        acquisition_args = ["mcp", address, acquisition_store, acquisition_trust, acquisition_password]
+    result = subprocess.run([qualify.JAVA, "-cp", cp, qualify.HERE / "ImportPublicationSeed.java", directory, fixture,
+                             *map(str, acquisition_args)],
                             input=tokens["owner"] + "\n", text=True, stdout=subprocess.PIPE, check=True)
     seed = json.loads(result.stdout.strip().splitlines()[-1])
     rejected, positive = seed["registrations"]
@@ -102,8 +131,26 @@ def exercise(work, sector):
     port = client.port()
     launcher = parity.launcher(False)
     launcher[1] += os.pathsep + os.pathsep.join(str(qualify.artifact(m)) for m in (qualify.ROOT / "ontology").glob("karabakom-ontology-*"))
-    server = subprocess.Popen([qualify.JAVA,"-Xmx3g",*launcher,directory,str(port),"https"], stdin=subprocess.PIPE,
-                              env={**os.environ,"KARABAKOM_TLS_KEYSTORE":str(store),"KARABAKOM_TLS_PASSWORD_FILE":str(password)})
+    def start_server(installation):
+        running = subprocess.Popen([qualify.JAVA,"-Xmx3g",*launcher,installation,str(port),"https"],
+                                   stdin=subprocess.PIPE,env={**os.environ,"KARABAKOM_TLS_KEYSTORE":str(store),
+                                                               "KARABAKOM_TLS_PASSWORD_FILE":str(password)})
+        for _ in range(600):
+            if running.poll() is not None:
+                raise RuntimeError("Packaged listener stopped at startup")
+            try:
+                with socket.create_connection(("127.0.0.1",port),timeout=.5):
+                    return running
+            except OSError:
+                time.sleep(.1)
+        raise RuntimeError("Packaged listener startup timed out")
+
+    def stop_server(running):
+        running.stdin.close()
+        if running.wait(timeout=60) != 0:
+            raise RuntimeError("Packaged listener failed")
+
+    server = start_server(directory)
     management = "/api/v1/registry/registrations/"
     runtime = "/api/v1/runtime/instances"
 
@@ -128,7 +175,7 @@ def exercise(work, sector):
             connection.close()
 
     def compare(stage, expected, catalog=True, actor="consumer"):
-        query = {"composition":seed["composition"],"capability":ids["cap"],"protocols":["REST"],
+        query = {"composition":seed["composition"],"capability":ids["cap"],"protocols":["MCP" if source_type == "mcp" else "REST"],
                  "inputs":[{"meaning":ids["keyRef"]}],"outputs":[{"meaning":ids["valueRef"]}],
                  "includeUnavailable":catalog}
         answer = request(actor,"POST","/api/v1/discovery/search",200,body=query,retry_budget=True)
@@ -140,10 +187,19 @@ def exercise(work, sector):
             assert len(rows)==1 and rows[0]["offering"]==ids["offer1"] and rows[0]["contract"]==ids["contract1"]
             assert rows[0]["binding"]==ids["binding1"] and rows[0]["availability"]==expected, rows[0]
             technical = rows[0]["technical"]
-            assert (technical["operation"],technical["method"],technical["routeTemplate"],technical["outputMediaType"]) == (
-                    ids["read"],"GET","/lookup","application/json")
+            if source_type == "mcp":
+                assert (technical["operation"],technical["operationIdentifier"],technical["endpoint"],
+                        technical["protocol"]) == (ids["read"],"lookupEntity","https://provider.example/mcp",
+                                                "https://karabakom.org/karabakom/ontology/interface/MCP"), technical
+                assert technical.get("method") is None and technical.get("routeTemplate") is None, technical
+            else:
+                assert (technical["operation"],technical["method"],technical["routeTemplate"],technical["outputMediaType"]) == (
+                        ids["read"],"GET","/lookup","application/json")
             fields = {(field["correspondence"],field["slot"],field["selector"]) for field in technical["fields"]}
-            assert fields == {(ids["keyField"],ids["key"],"value"),(ids["valueField"],ids["value"],"$")}
+            assert fields == ({(ids["keyField"],ids["key"],"value"),(ids["valueField"],ids["value"],"$")}
+                              if source_type == "openapi" else
+                              {(ids["keyField"],ids["key"],"/value"),
+                               (ids["valueField"],ids["value"],"/structuredContent/entity")}), fields
             conditions = rows[0]["contractAssessment"]["conditions"]
             assert {ids["key"],ids["value"]} <= {c.get("slot") for c in conditions if c["outcome"]=="ESTABLISHED"}, conditions
         print("IMPORT_DISCOVERY",sector,stage,answer["snapshot"],len(rows),flush=True)
@@ -177,17 +233,54 @@ def exercise(work, sector):
         print("IMPORT_MIXED",sector,"writes=12 reads=8 maxMillis=",max(latencies),flush=True)
         assert max(latencies) < 2000, latencies
 
-    try:
-        for attempt in range(600):
-            if server.poll() is not None:
-                raise RuntimeError("Packaged listener stopped at startup")
-            try:
-                with socket.create_connection(("127.0.0.1",port),timeout=.5):
-                    break
-            except OSError:
-                time.sleep(.1)
-        assert compare("pending",None) == seed["base"]
+    def private_probe(installation):
+        result=subprocess.check_output([qualify.JAVA,"-cp",cp,qualify.HERE / "ImportPublicationSeed.java",
+                                        installation,fixture,"inspect",seed["acquisitionAttempt"]],
+                                       input=tokens["owner"]+"\n"+tokens["restricted"]+"\n",text=True)
+        return json.loads(result.strip().splitlines()[-1])
+
+    transfer=[qualify.JAVA,"-cp",cp,qualify.ROOT / "tools/storage/org/karabakom/tools/StoreTransfer.java"]
+
+    def fresh_restore(source_installation,label):
+        archive=work/(label+".nq")
+        digest=subprocess.check_output([*transfer,"export",source_installation/"db",archive],text=True).strip()
+        target=work/label
+        shutil.copytree(source_installation,target,ignore=shutil.ignore_patterns("db"))
+        subprocess.run([*transfer,"restore",target/"db",archive,digest],check=True)
+        subprocess.run([*transfer,"verify",target/"db",archive,digest],check=True)
+        print("MCP_COLD_TRANSFER",sector,label,str(source_installation),str(target),digest,flush=True)
+        return target,digest
+
+    def verify_private(probe,original):
+        assert probe == original, "Immutable private evidence changed during transfer"
+        assert probe["composition"] == oracle["composition"]
+        receipt=probe["receipt"]
+        draft=probe["draft"]
+        assert receipt["revision"] == seed["sourceRevision"] == draft["revision"]
+        assert receipt["contentFingerprint"] == seed["contentFingerprint"] == draft["contentFingerprint"]
+        assert set(probe["acquisitions"]) == {"discover","page0","page1"}
+        assert receipt["members"] == {name:part["contentFingerprint"] for name,part in probe["acquisitions"].items()}
+        assert {part["acquisition"]["operation"] for part in probe["acquisitions"].values()} == {
+            "MCP_server/discover","MCP_tools/list"}
+        assert probe["acquisitions"]["page1"]["acquisition"]["requestFingerprint"] == hashlib.sha256(
+            b"next-page").hexdigest()
+        for part in probe["acquisitions"].values():
+            assert part["contentFingerprint"] == part["acquisition"]["evidence"]["sha256"]
+            assert part["acquisition"]["evidence"]["status"] == 200
+            assert part["acquisition"]["evidence"]["media"] == "application/json"
+        diagnostics={finding["code"] for finding in draft["result"]["diagnostics"]}
+        assert ("MISSING_OUTPUT_SCHEMA" in diagnostics) == (sector == "banking"), diagnostics
+        assert draft["source"]["id"] == oracle["source"]
+        assert draft["result"]["candidate"]["operations"][0]["key"] == "lookupEntity"
         if sector == "banking":
+            assert "outputSchema" not in draft["result"]["candidate"]["contractJson"]
+        else:
+            assert "outputSchema" in draft["result"]["candidate"]["contractJson"]
+        print("MCP_PRIVATE_RECOVERY",sector,seed["sourceRevision"],seed["contentFingerprint"],flush=True)
+
+    try:
+        assert compare("pending",None) == seed["base"]
+        if sector == "banking" and not cold_restore:
             mixed()
         request("reviewer","POST",management+rejected+"/reject",200)
         assert compare("rejected",None) == seed["base"]
@@ -195,32 +288,114 @@ def exercise(work, sector):
         plan = {"Publication-Plan":validations["plan"]}
         request("reviewer","POST",management+positive+"/approve",200,plan)
         published = request("reviewer","POST",management+positive+"/publish",200,plan)
+        receipt = request("owner","GET","/api/v1/registrations/"+positive,200)
+        assert receipt["registrationId"] == positive and receipt["composition"] == oracle["composition"]
+        request("owner","POST","/api/v1/discovery/search",403,
+                body={"composition":seed["composition"],"capability":ids["cap"],"includeUnavailable":True})
+        denied, _, _ = client.protocol(context,parity.resource,"tools/call",None,"semantic_search",
+                                       {"composition":seed["composition"],"capability":ids["cap"]})
+        assert denied == 401, denied
         assert compare("published","NO_ACTIVE_INSTANCE") == published["snapshot"]
         compare("before-lease",None,False)
         compare("scope-exclusion",None,True,"restricted")
-        instance = {"composition":seed["composition"],"instanceId":"imported","asset":ids["app1"],
-                    "offerings":[ids["offer1"]],"bindings":[ids["binding1"]]}
-        request("owner","POST",runtime,200,body=instance)
-        compare("active-lease","ACTIVE",False)
+        if cold_restore:
+            source_history=request("reviewer","GET",management+positive,200)
+            assert len(source_history["importIntent"])==64 and source_history["approval"]
+            source_receipt=receipt
+            stop_server(server)
+            server=None
+            original_private=private_probe(directory)
+            verify_private(original_private,original_private)
+            restored,_=fresh_restore(directory,"published-restored")
+            verify_private(private_probe(restored),original_private)
+            server=start_server(restored)
+            assert compare("restored-published","NO_ACTIVE_INSTANCE") == published["snapshot"]
+            assert request("reviewer","GET",management+positive,200) == source_history
+            assert request("owner","GET","/api/v1/registrations/"+positive,200) == source_receipt
+            request("owner","POST","/api/v1/discovery/search",403,
+                    body={"composition":seed["composition"],"capability":ids["cap"],"includeUnavailable":True})
+            denied,_,_=client.protocol(context,parity.resource,"tools/call",None,"semantic_search",
+                                       {"composition":seed["composition"],"capability":ids["cap"]})
+            assert denied == 401,denied
+            print("MCP_RESTORED_ACTIVE",sector,str(restored),published["snapshot"],flush=True)
+        if source_type == "openapi":
+            instance = {"composition":seed["composition"],"instanceId":"imported","asset":ids["app1"],
+                        "offerings":[ids["offer1"]],"bindings":[ids["binding1"]]}
+            request("owner","POST",runtime,200,body=instance)
+            compare("active-lease","ACTIVE",False)
         withdrawal = {"Withdrawal-Base":published["snapshot"],"Withdrawal-Reason":"packaged proof",
                       "Withdrawal-Members":",".join(ids[k] for k in ("offer1","binding1","keyField","valueField"))}
         removed = request("reviewer","POST",management+positive+"/withdraw",200,withdrawal)
+        recovered = request("owner","GET","/api/v1/registrations/"+positive,200)
+        assert recovered == receipt
+        history = request("reviewer","GET",management+positive,200)
+        if cold_restore:
+            assert history["importIntent"] == source_history["importIntent"]
+        assert history["source"]["draft"] == seed["sourceRevision"]
+        assert history["source"]["content"] == seed["contentFingerprint"]
+        assert history["importEvidence"]["converter"] == ("mcp-scalar-tool-1" if source_type == "mcp" else "openapi-scalar-get-1")
+        assert history["importEvidence"]["identities"] == ids
+        semantic_rows=history["importEvidence"]["rows"]
+        assert len(semantic_rows)==3
+        for row,position in zip(semantic_rows,oracle["positions"][:3]):
+            assert {key:row.get(key) for key in ("member","enclosing","correspondence","reference")} == {
+                key:position[key] for key in ("member","enclosing","correspondence","reference")}
+            assertion=row["assertion"]["entry"]
+            assert assertion["meaning"]==position["meaning"] and assertion["concept"]==position["concept"]
+            assert assertion["edition"]==position["edition"]
+        description = history["description"]
+        for position in oracle["positions"][:3]:
+            assert position["concept"] in description and position["sourceDocumentDigest"] in description
+        root = "https://karabakom.org/karabakom/ontology/"
+        for predicate, target in (("implementsContractRevision", "contract1"),
+                                  ("exposesOfferingRevision", "offer1")):
+            assert f'<{ids["binding1"]}> <{root}interface/{predicate}> <{ids[target]}>' in description
+        for member in ("binding", "contract", "offer"):
+            assert f'<{ids[member+"1"]}> <{root}core/isVersionOf> <{ids[member]}>' in description
+        if source_type == "mcp":
+            supplement = history["importEvidence"].get("supplement")
+            assert (supplement is not None) == (sector == "banking"), supplement
+            if supplement is not None:
+                assert supplement["source"] == oracle["source"] and supplement["tool"] == "lookupEntity"
+                assert supplement["draft"] == seed["sourceRevision"] and supplement["content"] == seed["contentFingerprint"]
+                assert supplement["composition"] == oracle["composition"]
+                assert supplement["schemaJson"] == '{"type":"object","properties":{"entity":{"type":"string"}},"required":["entity"]}'
+                assert supplement["fingerprint"] == hashlib.sha256(json.dumps([
+                    supplement[key] for key in ("id","source","draft","content","composition","tool","schemaJson")],
+                    separators=(",",":")).encode()).hexdigest()
+                assert [supplement[key] for key in ("issuer","client","subject")] == history["assertingActor"]
+        assert any(item["state"] == "PUBLISHED" for item in history["decisions"]), history["state"]
+        assert any(item["state"] == "WITHDRAWN" for item in history["decisions"]), history["state"]
         assert compare("withdrawn",None) == removed["snapshot"]
         compare("withdrawn-lease",None,False)
-        request("owner","POST",runtime,422,body={**instance,"instanceId":"withdrawn"})
+        if cold_restore:
+            stop_server(server)
+            server=None
+            withdrawn_restore,_=fresh_restore(restored,"withdrawn-restored")
+            verify_private(private_probe(withdrawn_restore),original_private)
+            server=start_server(withdrawn_restore)
+            assert compare("restored-withdrawn",None) == removed["snapshot"]
+            assert request("reviewer","GET",management+positive,200) == history
+            print("MCP_RESTORED_WITHDRAWN",sector,str(withdrawn_restore),removed["snapshot"],flush=True)
+        if source_type == "openapi":
+            request("owner","POST",runtime,422,body={**instance,"instanceId":"withdrawn"})
         replay = request("reviewer","POST",management+positive+"/publish",200,plan)
         assert replay == published
         assert compare("historical-replay",None) == removed["snapshot"]
         print("PASS",sector,"governed imported REST/MCP parity",flush=True)
     finally:
-        server.stdin.close()
-        if server.wait(timeout=60) != 0:
-            raise RuntimeError("Packaged listener failed")
+        if server is not None:
+            stop_server(server)
 
 
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sectors",nargs="*",default=["banking","insurance","manufacturing"])
-    for sector in parser.parse_args().sectors:
+    parser.add_argument("--source-type",choices=["mcp","openapi"],default="mcp")
+    parser.add_argument("--cold-restore",action="store_true",help="fresh-store published and withdrawn MCP recovery")
+    args=parser.parse_args()
+    if args.cold_restore and args.source_type != "mcp":
+        parser.error("cold restore requires MCP acquisition")
+    for sector in args.sectors:
         with tempfile.TemporaryDirectory(prefix="karabakom-import-parity-") as work:
-            exercise(Path(work),sector)
+            exercise(Path(work),sector,args.source_type,args.cold_restore)

@@ -36,6 +36,61 @@ final class MetadataTransport {
         }
     }
 
+    /** The only POST wire shape admitted by this transport. JSON-RPC is constructed here,
+     * so callers cannot submit an execution method or arbitrary request body. */
+    static SecureAcquisition.Document mcp(AcquisitionGrant grant, InetAddress[] answers,
+            SecureAcquisition.Limits limits, Runnable authorize, String method, String cursor) throws IOException {
+        if (!method.equals("server/discover") && !method.equals("tools/list"))
+            throw new IllegalArgumentException("METHOD_DENIED");
+        if (cursor != null && (!method.equals("tools/list") || cursor.length() > 512
+                || cursor.chars().anyMatch(Character::isISOControl)))
+            throw new IllegalArgumentException("INVALID_CURSOR");
+        var params = new com.google.gson.JsonObject();
+        if (cursor != null) params.addProperty("cursor", cursor);
+        var meta = new com.google.gson.JsonObject();
+        meta.addProperty("io.modelcontextprotocol/protocolVersion", "2026-07-28");
+        var client = new com.google.gson.JsonObject();
+        client.addProperty("name", "karabakom-importer");
+        client.addProperty("version", "1");
+        meta.add("io.modelcontextprotocol/clientInfo", client);
+        meta.add("io.modelcontextprotocol/clientCapabilities", new com.google.gson.JsonObject());
+        params.add("_meta", meta);
+        var request = new com.google.gson.JsonObject();
+        request.addProperty("jsonrpc", "2.0");
+        request.addProperty("id", 1);
+        request.addProperty("method", method);
+        request.add("params", params);
+        byte[] body = request.toString().getBytes(StandardCharsets.UTF_8);
+        if (body.length > limits.documentBytes()) throw new IOException("DOCUMENT_LIMIT");
+        try (var socket = grant.destination.connect(answers, limits.connectMs(), limits.handshakeMs())) {
+            authorize.run();
+            socket.setSoTimeout(limits.readMs());
+            var out = socket.getOutputStream();
+            ascii(out, "POST " + grant.destination.uri.getRawPath() + " HTTP/1.1\r\nHost: "
+                    + grant.destination.uri.getRawAuthority() + "\r\nConnection: close\r\n"
+                    + "Accept: application/json, text/event-stream\r\nAccept-Encoding: identity\r\n"
+                    + "Content-Type: application/json\r\nMCP-Protocol-Version: 2026-07-28\r\nMcp-Method: "
+                    + method + "\r\nContent-Length: " + body.length + "\r\n");
+            if (grant.credential != null) {
+                byte[] token = CredentialResolver.bearer(grant.credential, limits.secretBytes());
+                try {
+                    authorize.run();
+                    if (Thread.currentThread().isInterrupted()) throw new IOException("CANCELLED");
+                    ascii(out, "Authorization: Bearer ");
+                    out.write(token);
+                    ascii(out, "\r\n");
+                } finally { Arrays.fill(token, (byte) 0); }
+            }
+            ascii(out, "\r\n");
+            out.write(body);
+            out.flush();
+            var result = response(new BufferedInputStream(socket.getInputStream()),
+                    grant.destination.uri.getRawAuthority(), limits);
+            if (!result.evidence().media().equals("application/json")) throw new IOException("ENCODING_DENIED");
+            return result;
+        }
+    }
+
     private static void ascii(OutputStream stream, String s) throws IOException {
         stream.write(s.getBytes(StandardCharsets.US_ASCII));
     }

@@ -1187,6 +1187,19 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         });
     }
 
+    @Override public String appendCurrentCandidate(Supplier<String> owner, UUID source, String draft, UUID manifest,
+            int revision, String payload) {
+        if (!draft.matches("[0-9a-f]{64}") || revision < 1 || payload.length() > 131072)
+            throw new IllegalArgumentException("INVALID_CANDIDATE");
+        return transaction(true, () -> {
+            String grant=owner.get(), key=sourceKey(grant,source);
+            requireCurrentSource(grant,key,draft);
+            storeCandidate(grant,key,draft,manifest,revision,payload);
+            if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
+            return payload;
+        });
+    }
+
     private void storeCandidate(String grant,String key,String draft,UUID manifest,int revision,String payload) {
         value(workspaceRecord(grant, key + "/" + draft, false), "document");
         String series = key + "/mapping/" + Objects.requireNonNull(manifest);

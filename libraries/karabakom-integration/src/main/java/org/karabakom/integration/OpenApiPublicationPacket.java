@@ -12,8 +12,8 @@ import org.apache.jena.vocabulary.RDF;
 import org.apache.jena.vocabulary.RDFS;
 import static org.karabakom.integration.SemanticMappingManifest.*;
 
-/** Projects one normalized scalar GET contract and its three explicitly selected semantic
- * positions. Every published subject comes from the owner's complete exact assignment map. */
+/** Projects the qualified scalar GET contract or a bounded MCP tool contract and their
+ * explicitly selected semantic positions. Every subject comes from the owner's assignment. */
 final class OpenApiPublicationPacket {
     private static final String ROOT = "https://karabakom.org/karabakom/ontology/";
     private static final Set<String> ROLES = Set.of("app","app1","role","cap","offer","offer1","contract","contract1",
@@ -27,7 +27,15 @@ final class OpenApiPublicationPacket {
             String correspondence, String reference, List<String> wirePath) {}
     record Packet(Map<String,String> ids, byte[] bytes, String evidence) {}
     private record Evidence(String converter, String operation, ImportPublication.Contract contract,
-            Map<String,String> identities, List<Row> rows, Map<String,String> schemaDefinitions) {}
+            Map<String,String> identities, List<Row> rows, Map<String,String> schemaDefinitions,
+            SupplementProvenance supplement) {
+        Evidence(String converter,String operation,ImportPublication.Contract contract,Map<String,String> identities,
+                List<Row> rows,Map<String,String> schemaDefinitions) {
+            this(converter,operation,contract,identities,rows,schemaDefinitions,null);
+        }
+    }
+    private record SupplementProvenance(UUID id,String fingerprint,UUID source,String draft,String content,
+            String composition,String tool,String issuer,String client,String subject,String schemaJson) {}
 
     private OpenApiPublicationPacket(Map<String,String> identities, boolean grouped) {
         ids = Collections.unmodifiableSortedMap(new TreeMap<>(identities));
@@ -138,6 +146,101 @@ final class OpenApiPublicationPacket {
         byte[] bytes = (String.join("\n",packet.lines)+"\n").getBytes(StandardCharsets.UTF_8);
         require(bytes.length <= 131072 && packet.lines.size() <= 512);
         return new Packet(packet.ids,bytes,new Gson().toJson(new Evidence("openapi-scalar-get-1",operation,contract,packet.ids,packet.rows,packet.schemaDefinitions)));
+    }
+
+    /** MCP-specific projection reuses the same reviewed identity map, assertion rows and
+     * registration packet semantics without changing the qualified OpenAPI projection. */
+    static Packet convertMcp(ImportWorkspace.Draft draft, String composition, String operation,
+            List<SemanticMappingService.SelectedEntry> selected, Map<String,String> identities,
+            ImportPublication.Contract contract, Map<Target,ImportPublication.Declaration> declarations) {
+        org.apache.jena.sys.JenaSystem.init();
+        require(draft.source().format().equals(McpCatalogAdapter.FORMAT) && selected.size()==3);
+        var outputChoice=selected.stream().filter(s -> s.entry().selector().target()==Target.OUTPUT).findFirst().orElseThrow();
+        var candidate=outputChoice.candidate();
+        var supplement=candidate==null?null:candidate.supplement();
+        require(draft.result().diagnostics().stream().noneMatch(d -> d.pointer().equals("source")
+                || d.pointer().equals(operation) && !(supplement!=null && d.code().equals("MISSING_OUTPUT_SCHEMA"))));
+        var document = SemanticMappingService.effectiveContract(draft,composition,supplement,null,candidate);
+        var operations = document.getAsJsonObject("operations");
+        require(operations != null && operations.has(operation));
+        var tool = operations.getAsJsonObject(operation);
+        require(tool != null && operation.equals(string(tool,"name")));
+        require("REQUEST_RESPONSE".equals(contract.mode()) && "READ".equals(contract.operationKind())
+                && "2026-07-28".equals(contract.protocolVersion()) && contract.successBodyRequired()
+                && contract.observation()==null
+                && Set.of("Application","SoftwareService","AIAgent").contains(contract.assetKind()));
+        for (String value : List.of(contract.versionIdentifier(),contract.inputLabel(),contract.outputLabel()))
+            require(!value.isBlank() && value.length()<=128 && !OpenApiAdapter.sensitiveIdentifier(value)
+                    && value.chars().noneMatch(Character::isISOControl));
+        var input = tool.getAsJsonObject("inputSchema");
+        var output = tool.getAsJsonObject("outputSchema");
+        require(input != null && output != null);
+        var inputField = singleRequiredString(input);
+        var outputField = singleRequiredString(output);
+        String endpoint = safeLocation(contract.artifactLocation());
+        var packet = new OpenApiPublicationPacket(identities,false);
+        packet.revision("app","asset/"+contract.assetKind(),contract.versionIdentifier());
+        packet.type("role","asset/ProviderRole");
+        packet.link("app1","asset/hasProviderRole","role");
+        packet.type("cap","capability/Capability");
+        packet.revision("offer","capability/CapabilityOffering",contract.versionIdentifier());
+        packet.revision("contract","capability/CapabilityContract",contract.versionIdentifier());
+        packet.link("offer1","capability/providerDeclaration","role");
+        packet.link("offer1","capability/realizesCapability","cap");
+        packet.link("offer1","capability/commitsToContractRevision","contract1");
+        packet.term("contract1","capability/hasOperationKind","capability/READ");
+        packet.revision("interface","interface/TechnicalInterface",contract.versionIdentifier());
+        packet.revision("binding","interface/ProtocolBinding",contract.versionIdentifier());
+        packet.revision("spec","interface/InterfaceSpecification",contract.versionIdentifier());
+        packet.type("read","interface/InterfaceOperation");
+        packet.type("endpoint","interface/Endpoint");
+        packet.link("interface1","interface/hasOperation","read");
+        packet.link("read","interface/usesEndpoint","endpoint");
+        packet.link("read","interface/specifiedBy","spec1");
+        packet.term("read","interface/protocol","interface/MCP");
+        packet.literal("read","interface/protocolVersion",contract.protocolVersion());
+        packet.literal("read","interface/operationIdentifier",operation);
+        packet.literal("endpoint","interface/transport","HTTPS");
+        packet.typed("endpoint","interface/accessLocation",endpoint,XSDDatatype.XSDanyURI);
+        packet.literal("spec1","interface/artifactKind","MCP");
+        packet.literal("spec1","interface/dialectVersion",contract.protocolVersion());
+        packet.typed("spec1","interface/artifactLocation",endpoint,XSDDatatype.XSDanyURI);
+        packet.link("binding1","interface/usesOperation","read");
+        packet.link("binding1","interface/implementsContractRevision","contract1");
+        packet.link("binding1","interface/exposesOfferingRevision","offer1");
+        packet.term("binding1","interface/interactionMode","interface/REQUEST_RESPONSE");
+        var byTarget = new EnumMap<Target,SemanticMappingService.SelectedEntry>(Target.class);
+        for (var choice:selected) require(choice.entry().meaning()==Meaning.DENOTES
+                && byTarget.put(choice.entry().selector().target(),choice)==null);
+        var cap = List.of("operations",operation);
+        var key = List.of("operations",operation,"inputSchema","properties",inputField);
+        var value = List.of("operations",operation,"outputSchema","properties",outputField);
+        packet.position(byTarget.get(Target.CAPABILITY),cap,cap,"cap","offer1",null,declarations.get(Target.CAPABILITY));
+        packet.slot("key","INPUT","ARGUMENT","JSON Pointer","/"+inputField,contract.inputLabel(),true);
+        packet.position(byTarget.get(Target.PARAMETER),key,key,"key","contract1","keyField",declarations.get(Target.PARAMETER));
+        packet.slot("value","OUTPUT","RESULT","JSON Pointer","/structuredContent/"+outputField,
+                contract.outputLabel(),true);
+        packet.position(byTarget.get(Target.OUTPUT),value,value,"value","contract1","valueField",declarations.get(Target.OUTPUT));
+        packet.verifyRows();
+        byte[] bytes=(String.join("\n",packet.lines)+"\n").getBytes(StandardCharsets.UTF_8);
+        require(bytes.length<=131072 && packet.lines.size()<=512);
+        var provenance=supplement==null?null:new SupplementProvenance(supplement.id(),supplement.fingerprint(),
+                supplement.source(),supplement.draft(),supplement.content(),supplement.composition(),
+                supplement.tool(),candidate.issuer(),candidate.client(),candidate.subject(),supplement.schemaJson());
+        return new Packet(packet.ids,bytes,new Gson().toJson(new Evidence("mcp-scalar-tool-1",operation,
+                contract,packet.ids,packet.rows,packet.schemaDefinitions,provenance)));
+    }
+
+    static String singleRequiredString(JsonObject schema) {
+        require(schema.keySet().stream().allMatch(Set.of("type","properties","required","description","title")::contains)
+                && "object".equals(string(schema,"type")));
+        var properties = schema.getAsJsonObject("properties");
+        var required = schema.getAsJsonArray("required");
+        require(properties != null && properties.size()==1 && required != null && required.size()==1);
+        String name=properties.keySet().iterator().next();
+        require(name.matches("[A-Za-z][A-Za-z0-9_-]{0,63}") && required.get(0).getAsString().equals(name));
+        scalar(properties.getAsJsonObject(name));
+        return name;
     }
 
     private void slot(String slot,String direction,String location,String notation,String selector,String label,boolean required) {

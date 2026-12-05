@@ -1,8 +1,14 @@
 # Ecosystem Integration architecture assessment
 
+## Step 24.7 MCP catalog subset
+
+`McpCatalogAcquisition` uses the installation's `SecureAcquisition` grants for one `server/discover` request and at most eight `tools/list` pages. Each response has a private acquisition receipt. Only a terminal, bounded catalog may advance an immutable workspace revision. The compiled `McpCatalogAdapter` retains source-local tool names, descriptions, supported annotations and bounded input and optional output schemas. A missing output schema remains unknown. Selectors identify the operation and exact input or output property in that revision.
+
+The first publication conversion accepts a reviewed request-response READ tool with one required string input property and one required string `structuredContent` output property. The owner supplies the reviewed endpoint, asset kind, version and labels. Its MCP protocol binding uses the existing offering, contract, correspondence and intent pipeline; the publication service still requires independent review. This subset does not execute or proxy the tool. Metadata acquisition creates no native availability lease. The [acceptance record](../analysis/mcp-importer-acceptance.md) distinguishes implemented behavior from qualified behavior.
+
 The lowest-risk first integration is an OpenAPI description that can produce one reviewable offering with an exact contract and binding. A successful fetch proves possession of a description. A successful publication additionally requires an authorized owner, validated definitions and a decision against the current installation. The existing Interface model already distinguishes REST, MCP and A2A. Introducing three semantic models would discard that distinction between a capability and its exposures. [Interface model](../semantic-metamodel-interface.md)
 
-[Approved decisions](../adr/0027-governed-ecosystem-integration.md) Ã‚Â· [Standards and interoperability](ecosystem-standards.md) Ã‚Â· [Import controls and lifecycle](ecosystem-import-controls.md) Ã‚Â· [Roadmap](../../ROADMAP.md)
+[Approved decisions](../adr/0027-governed-ecosystem-integration.md) · [Standards and interoperability](ecosystem-standards.md) · [Import controls and lifecycle](ecosystem-import-controls.md) · [Roadmap](../../ROADMAP.md)
 
 ## First-release publication boundary
 

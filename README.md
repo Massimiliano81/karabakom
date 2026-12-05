@@ -89,7 +89,7 @@ flowchart LR
     B -->|Exact composition identity| PDB
 ```
 
-Discovery evaluates authorized requests against published resource descriptions. OpenAPI ingestion produces private drafts. An owner may submit a supported operation for independent registry review and publication. The first release requires a shared governed publication path for OpenAPI operations, read-only MCP tool catalogs and A2A Agent Cards and skills, plus a free, internationalized Studio. The [governed publication contract](docs/design/governed-import-publication.md) describes the callable subset and its qualification. [First-release scope](docs/adr/0028-first-release-scope.md) Callers remain responsible for provider invocation and access control.
+Discovery evaluates authorized requests against published resource descriptions. OpenAPI ingestion produces private drafts. An owner may submit a supported operation for independent registry review and publication. A restricted MCP catalog importer is under Step 24.7 qualification: it reads only modern JSON metadata and can prepare narrowly supported tool contracts through the same governed handoff. The first release requires a shared governed publication path for OpenAPI operations, read-only MCP tool catalogs and A2A Agent Cards and skills, plus a free, internationalized Studio. The [governed publication contract](docs/design/governed-import-publication.md) describes the callable subset and its qualification. [First-release scope](docs/adr/0028-first-release-scope.md) Callers remain responsible for provider invocation and access control.
 
 ### Semantic foundations
 
