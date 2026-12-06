@@ -62,6 +62,16 @@ final class PersistenceExecution {
     }
 
     <T> T call(Supplier<T> work, Runnable finished, Runnable admissionCheck, long deadline) {
+        return call(work, finished, admissionCheck, deadline, null);
+    }
+
+    <T> T call(Supplier<T> work, Runnable finished, Runnable admissionCheck, long deadline,
+            Runnable abandonedCleanup) {
+        return call(work, finished, admissionCheck, deadline, abandonedCleanup, false);
+    }
+
+    <T> T call(Supplier<T> work, Runnable finished, Runnable admissionCheck, long deadline,
+            Runnable abandonedCleanup, boolean borrowedInput) {
         try {
             if (!capacity.tryAcquire(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS))
                 throw new IllegalStateException("PERSISTENCE_ADMISSION_TIMEOUT");
@@ -78,7 +88,7 @@ final class PersistenceExecution {
             finished.run();
             throw new IllegalStateException("PERSISTENCE_ADMISSION_TIMEOUT");
         }
-        var task = new Task<>(work, finished);
+        var task = new Task<>(work, finished, abandonedCleanup);
         try {
             synchronized (this) {
                 admissionCheck.run();
@@ -94,21 +104,33 @@ final class PersistenceExecution {
                     || "PERSISTENCE_ADMISSION_TIMEOUT".equals(rejected.getMessage())) throw rejected;
             throw new IllegalStateException("PERSISTENCE_ADMISSION_REJECTED", rejected);
         }
-        try { return task.result.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS); }
-        catch (TimeoutException expired) {
-            boolean beforeEntry = task.cancel();
-            throw new IllegalStateException(beforeEntry ? "PERSISTENCE_DEADLINE_CANCELLED"
-                    : "PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN", expired);
-        }
-        catch (InterruptedException interrupted) {
-            boolean beforeEntry = task.cancel();
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException(beforeEntry ? "PERSISTENCE_CALLER_INTERRUPTED_CANCELLED"
-                    : "PERSISTENCE_CALLER_INTERRUPTED_OUTCOME_UNKNOWN", interrupted);
-        } catch (ExecutionException failed) {
-            if (failed.getCause() instanceof RuntimeException runtime) throw runtime;
-            if (failed.getCause() instanceof Error error) throw error;
-            throw new IllegalStateException("PERSISTENCE_EXECUTION_FAILED", failed.getCause());
+        try {
+            try { return task.result.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS); }
+            catch (TimeoutException expired) {
+                boolean beforeEntry = task.cancel();
+                var failure = new IllegalStateException(beforeEntry ? "PERSISTENCE_DEADLINE_CANCELLED"
+                        : "PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN", expired);
+                task.noteAbandonment(failure);
+                if (borrowedInput) task.throwNativeFailureAfterRelease();
+                throw failure;
+            }
+            catch (InterruptedException interrupted) {
+                boolean beforeEntry = task.cancel();
+                Thread.currentThread().interrupt();
+                var failure = new IllegalStateException(beforeEntry ? "PERSISTENCE_CALLER_INTERRUPTED_CANCELLED"
+                        : "PERSISTENCE_CALLER_INTERRUPTED_OUTCOME_UNKNOWN", interrupted);
+                task.noteAbandonment(failure);
+                if (borrowedInput) task.throwNativeFailureAfterRelease();
+                throw failure;
+            } catch (ExecutionException failed) {
+                if (failed.getCause() instanceof RuntimeException runtime) throw runtime;
+                if (failed.getCause() instanceof Error error) throw error;
+                throw new IllegalStateException("PERSISTENCE_EXECUTION_FAILED", failed.getCause());
+            }
+        } finally {
+            // Task release follows the last protected use, including transaction cleanup.
+            // join does not abandon the borrow on repeated caller interruption.
+            if (borrowedInput) task.inputReleased.join();
         }
     }
 
@@ -158,29 +180,78 @@ final class PersistenceExecution {
         private final PersistenceExecution owner = PersistenceExecution.this;
         private final Supplier<T> work;
         private final Runnable finished;
+        private final Runnable abandonedCleanup;
         private final CompletableFuture<T> result = new CompletableFuture<>();
+        private final CompletableFuture<Void> inputReleased = new CompletableFuture<>();
         private boolean entered;
         private boolean cancelled;
         private boolean committing;
         private boolean released;
+        private boolean abandoned;
+        private boolean cleaned;
+        private Throwable cleanupFailure;
+        private IllegalStateException abandonmentFailure;
 
-        Task(Supplier<T> work, Runnable finished) { this.work = work; this.finished = finished; }
+        Task(Supplier<T> work, Runnable finished) { this(work, finished, null); }
+
+        Task(Supplier<T> work, Runnable finished, Runnable abandonedCleanup) {
+            this.work = work;
+            this.finished = finished;
+            this.abandonedCleanup = abandonedCleanup;
+        }
+
+        void throwNativeFailureAfterRelease() {
+            inputReleased.join();
+            try { result.join(); }
+            catch (CompletionException failed) {
+                Throwable cause = failed.getCause();
+                if (cause instanceof IllegalStateException state
+                        && "PERSISTENCE_CANCELLED".equals(state.getMessage())) return;
+                if (cause instanceof RuntimeException runtime) throw runtime;
+                if (cause instanceof Error error) throw error;
+                throw new IllegalStateException("PERSISTENCE_EXECUTION_FAILED", cause);
+            }
+        }
 
         synchronized boolean cancel() {
             boolean beforeEntry = !entered;
             if (!committing) cancelled = true;
+            abandoned = true;
             if (!entered && workers.remove(this)) {
                 try { result.completeExceptionally(new IllegalStateException("PERSISTENCE_CANCELLED")); }
                 finally { release(); }
             }
+            cleanupIfAbandoned();
             return beforeEntry;
+        }
+
+        synchronized void noteAbandonment(IllegalStateException failure) {
+            abandonmentFailure = failure;
+            if (cleanupFailure != null) failure.addSuppressed(cleanupFailure);
+        }
+
+        private void cleanupIfAbandoned() {
+            if (released && abandoned && !cleaned && abandonedCleanup != null) {
+                cleaned = true;
+                try { abandonedCleanup.run(); }
+                catch (RuntimeException | Error failure) {
+                    cleanupFailure = failure;
+                    if (abandonmentFailure != null) abandonmentFailure.addSuppressed(failure);
+                }
+            }
         }
 
         private synchronized void release() {
             if (!released) {
                 released = true;
-                capacity.release();
-                finished.run();
+                try { cleanupIfAbandoned(); }
+                finally {
+                    try { finished.run(); }
+                    finally {
+                        capacity.release();
+                        inputReleased.complete(null);
+                    }
+                }
             }
         }
 

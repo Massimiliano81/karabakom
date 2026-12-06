@@ -35,6 +35,75 @@ class StoreTest {
         return m;
     }
 
+    @Test void callerThreadTransactionalModelCannotBeBorrowedByWorker() throws Exception {
+        var installation = install();
+        var source = org.apache.jena.tdb2.TDB2Factory.createDataset();
+        try {
+            source.begin(org.apache.jena.query.ReadWrite.WRITE);
+            try {
+                source.getNamedModel("urn:test:source").createResource("urn:test:asset")
+                        .addProperty(RDFS.label,"transaction backed");
+                source.commit();
+            } finally { source.end(); }
+            source.begin(org.apache.jena.query.ReadWrite.READ);
+            try {
+                var borrowed = source.getNamedModel("urn:test:source");
+                try (var store = Tdb2KnowledgeStore.create(installation)) {
+                    var base = store.current().id();
+                    assertThrows(org.apache.jena.dboe.transaction.txn.TransactionException.class,
+                            () -> store.commit(base,Map.of(GRAPH,borrowed),Set.of(GRAPH),Set.of()));
+                    assertFalse(borrowed.isClosed());
+                    assertEquals(base,store.current().id());
+                }
+            } finally { source.end(); }
+        } finally { source.close(); }
+    }
+
+    @Test void interruptedPublicCommitRetainsBorrowUntilModelUseEnds() throws Exception {
+        var installation = install();
+        var underlying = packet();
+        var consuming = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var returned = new CountDownLatch(1);
+        var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+        var borrowed = (Model)java.lang.reflect.Proxy.newProxyInstance(Model.class.getClassLoader(),
+                new Class<?>[]{Model.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("isEmpty")) {
+                        consuming.countDown();
+                        if (!release.await(10, TimeUnit.SECONDS)) throw new AssertionError("model barrier expired");
+                    }
+                    try { return method.invoke(underlying, args); }
+                    catch (java.lang.reflect.InvocationTargetException thrown) { throw thrown.getCause(); }
+                });
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            var base = store.current().id();
+            var caller = new Thread(() -> {
+                try { store.commit(base, Map.of(GRAPH, borrowed), Set.of(GRAPH), Set.of()); }
+                catch (Throwable thrown) { failure.set(thrown); }
+                finally { returned.countDown(); }
+            });
+            try {
+                caller.start();
+                assertTrue(consuming.await(10, TimeUnit.SECONDS));
+                caller.interrupt();
+                long waitingDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+                while (Arrays.stream(caller.getStackTrace()).noneMatch(frame ->
+                        frame.getClassName().equals("java.util.concurrent.CompletableFuture")
+                                && frame.getMethodName().equals("join"))
+                        && System.nanoTime() < waitingDeadline) Thread.onSpinWait();
+                assertTrue(Arrays.stream(caller.getStackTrace()).anyMatch(frame ->
+                        frame.getClassName().equals("java.util.concurrent.CompletableFuture")
+                                && frame.getMethodName().equals("join")));
+                caller.interrupt();
+                assertFalse(returned.await(200, TimeUnit.MILLISECONDS));
+            } finally { release.countDown(); caller.join(10_000); }
+            assertEquals(0, returned.getCount());
+            assertTrue(caller.isInterrupted());
+            assertNotNull(failure.get());
+            underlying.close();
+        } finally { underlying.close(); }
+    }
+
     @Test void interruptedCloseCallerLeavesOneOwnerAndAllowsReopenAfterDrain() throws Exception {
         var installation = install();
         var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
@@ -446,6 +515,161 @@ class StoreTest {
         }
     }
 
+    @ParameterizedTest @ValueSource(ints = {0, 1, 2, 3})
+    void borrowedRegistryModelsRemainOwnedUntilInterruptedCallReleasesThem(int mode) throws Exception {
+        var installation = install();
+        var model = ModelFactory.createDefaultModel();
+        model.createResource("urn:test:item").addProperty(RDFS.label,"borrowed");
+        var accessing = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var returned = new CountDownLatch(1);
+        var accesses = new java.util.concurrent.atomic.AtomicInteger();
+        var closes = new java.util.concurrent.atomic.AtomicInteger();
+        var outcome = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+        var borrowed = (Model)java.lang.reflect.Proxy.newProxyInstance(Model.class.getClassLoader(),
+                new Class<?>[]{Model.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("close")) closes.incrementAndGet();
+                    if (accesses.incrementAndGet() == 1) {
+                        accessing.countDown();
+                        if (!release.await(10, TimeUnit.SECONDS)) throw new AssertionError("model barrier expired");
+                    }
+                    try { return method.invoke(model,args); }
+                    catch (java.lang.reflect.InvocationTargetException failure) { throw failure.getCause(); }
+                });
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            var snapshot = store.current();
+            var inbox = (RegistrationInbox)store;
+            var journal = (RegistryJournal)store;
+            var packet = new RegistrationInbox.Packet("issuer","client","subject","provider","1",
+                    snapshot.metadata().composition(),"key","fingerprint","digest","",UUID.randomUUID(),snapshot.id());
+            UUID id = null;
+            if (mode >= 2) {
+                id = inbox.admit(packet,model,() -> {}).pending().id();
+                if (mode == 3) {
+                    journal.validate(id,snapshot.id(),"plan","reviewer","policy","fixture",model,
+                            Map.of(GRAPH,model),() -> {});
+                    journal.approve(id,snapshot.id(),"plan","reviewer","policy",() -> {});
+                }
+            }
+            UUID registration = id;
+            var caller = new Thread(() -> {
+                try {
+                    switch (mode) {
+                        case 0 -> journal.existingGraphs(snapshot.id(),Set.of("urn:test:item"),borrowed);
+                        case 1 -> inbox.admit(packet,borrowed,() -> {});
+                        case 2 -> journal.validate(registration,snapshot.id(),"plan","reviewer","policy",
+                                "fixture",borrowed,Map.of(GRAPH,borrowed),() -> {});
+                        case 3 -> journal.publishApproved(registration,snapshot.id(),"plan","publisher",
+                                "policy",Map.of(GRAPH,borrowed),() -> {});
+                        default -> throw new AssertionError(mode);
+                    }
+                } catch (Throwable failure) { outcome.set(failure); }
+                finally { returned.countDown(); }
+            });
+            try {
+                caller.start();
+                assertTrue(accessing.await(10,TimeUnit.SECONDS));
+                caller.interrupt();
+                long waitingDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+                while (Arrays.stream(caller.getStackTrace()).noneMatch(frame ->
+                        frame.getClassName().equals("java.util.concurrent.CompletableFuture")
+                                && frame.getMethodName().equals("join"))
+                        && System.nanoTime() < waitingDeadline) Thread.onSpinWait();
+                assertTrue(Arrays.stream(caller.getStackTrace()).anyMatch(frame ->
+                        frame.getClassName().equals("java.util.concurrent.CompletableFuture")
+                                && frame.getMethodName().equals("join")));
+                assertEquals(1, returned.getCount());
+                assertFalse(model.isClosed());
+            } finally { release.countDown(); caller.join(10_000); }
+            assertEquals(0, returned.getCount());
+            assertTrue(caller.isInterrupted());
+            assertNotNull(outcome.get());
+            assertEquals(0, closes.get());
+            assertFalse(model.isClosed());
+            int afterReturn = accesses.get();
+            var head = store.current();
+            if (mode != 0) assertNotNull(store.commit(head.id(),Map.of(),head.active(),head.references()));
+            assertEquals(afterReturn, accesses.get());
+        } finally { model.close(); }
+    }
+
+    @ParameterizedTest @ValueSource(ints = {0, 1, 2, 3})
+    void abandonedInternalReadOrAdmissionKeepsItsModelUntilWorkerCompletion(int mode) throws Exception {
+        boolean write = mode == 1 || mode == 3;
+        var installation = install();
+        var model = ModelFactory.createDefaultModel();
+        model.createResource("urn:test:item").addProperty(RDFS.label,"owned");
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var ended = new CountDownLatch(1);
+        try (var store = (Tdb2KnowledgeStore)Tdb2KnowledgeStore.create(installation)) {
+            var snapshot = store.current();
+            var datasetField = Tdb2KnowledgeStore.class.getDeclaredField("dataset");
+            datasetField.setAccessible(true);
+            var original = (org.apache.jena.query.Dataset)datasetField.get(store);
+            var observed = (org.apache.jena.query.Dataset)java.lang.reflect.Proxy.newProxyInstance(
+                    org.apache.jena.query.Dataset.class.getClassLoader(),
+                    new Class<?>[]{org.apache.jena.query.Dataset.class}, (proxy, method, args) -> {
+                        if (method.getName().equals("begin") && args != null && args.length == 1
+                                && args[0] == (write ? org.apache.jena.query.ReadWrite.WRITE : org.apache.jena.query.ReadWrite.READ)) {
+                            entered.countDown();
+                            if (!release.await(10,TimeUnit.SECONDS)) throw new AssertionError("worker barrier expired");
+                        }
+                        try { return method.invoke(original,args); }
+                        catch (java.lang.reflect.InvocationTargetException failure) { throw failure.getCause(); }
+                        finally { if (method.getName().equals("end")) ended.countDown(); }
+                    });
+            datasetField.set(store,observed);
+            var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+            var closeFailure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+            Thread closer = null;
+            var caller = new Thread(() -> {
+                try {
+                    if (write) {
+                        var packet = new RegistrationInbox.Packet("issuer","client","subject","provider","1",
+                                snapshot.metadata().composition(),"key","fingerprint","digest","",UUID.randomUUID(),snapshot.id());
+                        ((RegistrationInbox)store).admit(packet,model,() -> {},model::close);
+                    } else ((RegistryJournal)store).existingGraphs(snapshot.id(),Set.of("urn:test:item"),model,model::close);
+                } catch (Throwable thrown) { failure.set(thrown); }
+            });
+            try {
+                caller.start();
+                assertTrue(entered.await(10,TimeUnit.SECONDS));
+                caller.interrupt();
+                caller.join(10_000);
+                assertFalse(caller.isAlive());
+                assertNotNull(failure.get());
+                assertFalse(model.isClosed());
+                if (mode == 2) {
+                    var retired = Tdb2KnowledgeStore.class.getDeclaredField("retired");
+                    retired.setAccessible(true);
+                    retired.setBoolean(store,true);
+                }
+                if (mode == 3) {
+                    var closing = Tdb2KnowledgeStore.class.getDeclaredField("closing");
+                    closing.setAccessible(true);
+                    closer = new Thread(() -> {
+                        try { store.close(); }
+                        catch (Throwable thrown) { closeFailure.set(thrown); }
+                    });
+                    closer.start();
+                    long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+                    while (!closing.getBoolean(store) && System.nanoTime() < until) Thread.onSpinWait();
+                    assertTrue(closing.getBoolean(store));
+                    assertTrue(closer.isAlive());
+                    assertFalse(model.isClosed());
+                }
+            } finally { release.countDown(); }
+            assertTrue(ended.await(10,TimeUnit.SECONDS));
+            if (closer != null) {
+                closer.join(10_000);
+                assertFalse(closer.isAlive());
+            }
+            assertNull(closeFailure.get());
+        }
+        assertTrue(model.isClosed());
+    }
+
     @Test void immutableDefinitionsAndRollbackSurviveReopen() throws Exception {
         var installation = install();
         EnterpriseKnowledgeStore.Snapshot accepted;
@@ -690,6 +914,77 @@ class StoreTest {
                 for (var reader : readers) assertEquals(List.of(base), reader.get(30, TimeUnit.SECONDS));
             } finally { inspected.countDown(); }
             assertEquals(writer.get().snapshot(), store.current());
+        }
+    }
+
+    @Test void independentNativeReadersOverlapAndReleaseTheirTransactions() throws Exception {
+        var installation = install();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var source = UUID.randomUUID();
+            store.createSource(() -> "owner", source, "config");
+            var entered = new CountDownLatch(2);
+            var release = new CountDownLatch(1);
+            var outcomes = new java.util.concurrent.ConcurrentLinkedQueue<Throwable>();
+            var threads = new Thread[2];
+            try {
+                for (int i = 0; i < threads.length; i++) {
+                    threads[i] = new Thread(() -> {
+                        try { assertNotNull(store.sourceState(() -> {
+                            entered.countDown();
+                            try { assertTrue(release.await(10, TimeUnit.SECONDS)); }
+                            catch (InterruptedException interrupted) { throw new AssertionError(interrupted); }
+                            return "owner";
+                        }, source)); }
+                        catch (Throwable failure) { outcomes.add(failure); }
+                    });
+                    threads[i].start();
+                }
+                assertTrue(entered.await(10, TimeUnit.SECONDS), "both native read transactions must enter");
+            } finally {
+                release.countDown();
+                for (var thread : threads) if (thread != null) thread.join(10_000);
+            }
+            for (var thread : threads) assertFalse(thread.isAlive());
+            assertTrue(outcomes.isEmpty(), outcomes::toString);
+            assertNotNull(store.sourceState(() -> "owner", source));
+        }
+    }
+
+    @Test void returnedViewRemainsQueryableAfterStoreClose() throws Exception {
+        var installation = install();
+        var store = Tdb2KnowledgeStore.create(installation);
+        org.karabakom.engine.SemanticEngine view = null;
+        try {
+            var committed = store.commit(store.current().id(), Map.of(GRAPH, packet()), Set.of(GRAPH), Set.of());
+            view = store.view(committed.snapshot().id(), false);
+            assertTrue(ask(view, "ASK { <urn:test:asset> <" + RDFS.label.getURI() + "> ?label }"));
+        } finally { store.close(); }
+        try (var detached = view) {
+            assertTrue(ask(detached, "ASK { <urn:test:asset> <" + RDFS.label.getURI() + "> ?label }"));
+        }
+    }
+
+    @Test void sameStoreNestedTransactionsReuseWorkerAndRejectPromotion() throws Exception {
+        var installation = install();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var source = UUID.randomUUID();
+            store.createSource(() -> "owner", source, "config");
+            var nestedRead = store.sourceState(() -> {
+                assertNotNull(store.sourceState(() -> "owner", source));
+                var failure = assertThrows(IllegalStateException.class,
+                        () -> store.createSource(() -> "owner", UUID.randomUUID(), "config"));
+                assertEquals("READ_TO_WRITE_PROMOTION", failure.getMessage());
+                return "owner";
+            }, source);
+            assertNotNull(nestedRead);
+            var nestedWrite = UUID.randomUUID();
+            store.createSource(() -> {
+                store.createSource(() -> "owner", nestedWrite, "config");
+                assertNotNull(store.sourceState(() -> "owner", source));
+                return "owner";
+            }, UUID.randomUUID(), "config");
+            assertNotNull(store.sourceState(() -> "owner", nestedWrite));
+            assertNotNull(store.current());
         }
     }
 

@@ -57,6 +57,8 @@ final class MappingReviews {
         var packet = entry.orElseThrow().packet();
         if (!scope.owner().equals(packet.provider())) deny();
         var model = ModelFactory.createDefaultModel();
+        boolean callerCloses = true;
+        Throwable primary = null;
         try {
             var bytes = Base64.getDecoder().decode(packet.payloadBase64());
             grammar.parse(bytes,model);
@@ -66,7 +68,12 @@ final class MappingReviews {
             var publication = journal.latest(receipt).filter(d -> d.state().equals("PUBLISHED")).orElseThrow(MappingReviews::denied);
             String revisionGraph = SemanticRegistry.graphFor(scope.revision());
             if (store.snapshot(publication.base()).active().contains(revisionGraph)) deny();
-            var graphs = journal.existingGraphs(head.id(),subjects,model);
+            Map<String,String> graphs;
+            try { graphs = journal.existingGraphs(head.id(),subjects,model,model::close); }
+            catch (RuntimeException failure) {
+                if (SemanticRegistry.transferred(failure)) callerCloses = false;
+                throw failure;
+            }
             if (!graphs.keySet().equals(subjects) || !head.active().containsAll(graphs.values())
                     || !revisionGraph.equals(graphs.get(scope.revision()))) deny();
             var r = model.getResource(scope.revision());
@@ -78,7 +85,10 @@ final class MappingReviews {
             checkEndpoint(model.getResource(scope.source()),scope.sourceRole());
             checkEndpoint(model.getResource(scope.target()),scope.targetRole());
             return new Binding(packet,iri(r,M+"relation"),new String(bytes,StandardCharsets.UTF_8).lines().toList(),null);
-        } finally { model.close(); }
+        } catch (RuntimeException | Error failure) {
+            primary = failure;
+            throw failure;
+        } finally { if (callerCloses) SemanticRegistry.closePreserving(model,primary); }
     }
 
     private static final Set<String> ORIGINAL_PREDICATES=Set.of(RDF.type.getURI(), CORE+"isVersionOf",

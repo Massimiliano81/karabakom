@@ -235,44 +235,92 @@ public final class RegistrationService implements AutoCloseable {
         }
         if (intent != null && !base.id().equals(intent.base())) throw new ConcurrentModificationException("STALE_SNAPSHOT");
         var assertions = ModelFactory.createDefaultModel();
+        var cleanup = new ModelCleanup();
+        Throwable primary = null;
         try {
             Set<String> affected;
             try { affected = policy.parse(bytes, assertions); }
             catch (RiotException invalid) { throw new IllegalArgumentException("MALFORMED_RDF"); }
             SubmissionPolicy.requireMappingProposal(assertions);
-            authorizeDefinitions(principal,provider,base.id(),affected,assertions,correlation);
+            authorizeDefinitions(principal,provider,base.id(),affected,assertions,correlation,cleanup);
             var packet = new RegistrationInbox.Packet(principal.issuer(), principal.client(), principal.subject(), provider,
                     version, composition, key, fingerprint, digest, Base64.getEncoder().encodeToString(bytes), correlation, base.id(),
                     intent == null ? null : intent.digest());
-            var result = inbox.admit(packet, assertions, () -> {
-                provider(principal, Operation.CREATE, correlation);
-                if (intent != null) {
-                    provider(principal, Operation.IMPORT_WRITE, correlation);
-                    provider(principal, Operation.IMPORT_READ, correlation);
-                }
-            });
+            RegistrationInbox.Result result;
+            try {
+                result = inbox.admit(packet, assertions, () -> {
+                    provider(principal, Operation.CREATE, correlation);
+                    if (intent != null) {
+                        provider(principal, Operation.IMPORT_WRITE, correlation);
+                        provider(principal, Operation.IMPORT_READ, correlation);
+                    }
+                }, assertions::close);
+            } catch (RuntimeException failure) {
+                if (transferred(failure)) cleanup.callerCloses = false;
+                throw failure;
+            }
             return new Submission(result.created(), receipt(result.pending()));
-        } finally { assertions.close(); }
+        } catch (RuntimeException | Error failure) {
+            primary = failure;
+            throw failure;
+        } finally {
+            if (cleanup.callerCloses) {
+                try { assertions.close(); }
+                catch (RuntimeException | Error closeFailure) {
+                    if (primary == null) throw closeFailure;
+                    primary.addSuppressed(closeFailure);
+                }
+            }
+        }
     }
 
     /** Check preassigned resources and exact prior definitions before private import preparation. */
     public void authorizeImportDefinitions(ResourceServer.Principal principal, UUID base, byte[] description, UUID correlation) {
         String provider = provider(principal,Operation.CREATE,correlation);
         var assertions = ModelFactory.createDefaultModel();
+        var cleanup = new ModelCleanup();
+        Throwable primary = null;
         try {
             var affected = policy.parse(description,assertions);
-            authorizeDefinitions(principal,provider,base,affected,assertions,correlation);
-        } finally { assertions.close(); }
+            authorizeDefinitions(principal,provider,base,affected,assertions,correlation,cleanup);
+        } catch (RuntimeException | Error failure) {
+            primary = failure;
+            throw failure;
+        } finally {
+            if (cleanup.callerCloses) {
+                try { assertions.close(); }
+                catch (RuntimeException | Error closeFailure) {
+                    if (primary == null) throw closeFailure;
+                    primary.addSuppressed(closeFailure);
+                }
+            }
+        }
+    }
+
+    private static final class ModelCleanup { boolean callerCloses = true; }
+
+    private static boolean transferred(RuntimeException failure) {
+        return failure.getCause() instanceof java.util.concurrent.TimeoutException
+                && Set.of("PERSISTENCE_DEADLINE_CANCELLED", "PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN")
+                        .contains(failure.getMessage())
+                || failure.getCause() instanceof InterruptedException
+                && Set.of("PERSISTENCE_CALLER_INTERRUPTED_CANCELLED", "PERSISTENCE_CALLER_INTERRUPTED_OUTCOME_UNKNOWN")
+                        .contains(failure.getMessage());
     }
 
     private void authorizeDefinitions(ResourceServer.Principal principal, String provider, UUID base, Set<String> affected,
-            org.apache.jena.rdf.model.Model assertions, UUID correlation) {
+            org.apache.jena.rdf.model.Model assertions, UUID correlation, ModelCleanup cleanup) {
         for (String id : affected) {
             var assigned = owners.get(id);
             if (assigned == null) throw new SecurityException("UNKNOWN_OWNERSHIP");
             if (!assigned.equals(provider)) throw new SecurityException("RESOURCE_DENIED");
         }
-        var committed = inbox.existing(base, affected, assertions);
+        Set<String> committed;
+        try { committed = inbox.existing(base, affected, assertions, assertions::close); }
+        catch (RuntimeException failure) {
+            if (transferred(failure)) cleanup.callerCloses = false;
+            throw failure;
+        }
         for (String id : affected) {
             boolean existing = committed.contains(id);
             security.authorize(principal, existing ? Operation.REVISE : Operation.CREATE, id,

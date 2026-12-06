@@ -10,8 +10,12 @@ import org.karabakom.engine.validation.ValidationResult;
 
 /** Owns the enterprise history for one verified installation composition. A commit
  * proposes the entire active graph membership plus explicitly pinned historical graphs.
- * New graphs are immutable description packets. Callers stabilize their models during
- * submission and own each independently closeable read view. All methods except close
+ * New graphs are immutable description packets. Commit borrows caller models; callers
+ * keep them stable and accessible until the method returns or throws. A call may remain
+ * blocked beyond its operational deadline while protected work still requires a borrowed
+ * model; afterward the caller may mutate or close it. The store never closes caller models.
+ * Transaction-backed models must independently support access on the protected worker.
+ * Callers own each independently closeable read view. All methods except close
  * require an open handle. Concurrent callers must supply the snapshot they inspected. */
 public interface EnterpriseKnowledgeStore extends AutoCloseable {
     /** Persistent store identity and the ontology composition applicable to this snapshot. */
@@ -31,7 +35,9 @@ public interface EnterpriseKnowledgeStore extends AutoCloseable {
     /** Looks up an exact committed identity. */
     Snapshot snapshot(UUID id);
     /** Publishes immutable descriptions and complete membership in one transaction.
-     * Previously submitted graph names may be reused with isomorphic contents. */
+     * Previously submitted graph names may be reused with isomorphic contents. The caller
+     * owns each model and must keep it stable and accessible for the entire invocation.
+     * Timeout or interruption requests cancellation but return may wait for final model use. */
     Commit commit(UUID base, Map<String, Model> definitions, Set<String> active, Set<String> references);
     /** Copies ontology and selected membership into an independent semantic engine.
      * Set includeReferences only for explicit historical inspection. */

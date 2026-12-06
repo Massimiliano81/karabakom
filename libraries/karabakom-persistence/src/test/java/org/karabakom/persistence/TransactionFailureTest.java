@@ -9,8 +9,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.apache.jena.query.Dataset;
+import org.apache.jena.rdf.model.ModelFactory;
 import org.karabakom.setup.Installation;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Injects failures at the native transaction calls to check phase and exception accounting.
@@ -58,6 +61,18 @@ class TransactionFailureTest {
         <T> T write(Supplier<T> body) throws Exception { return call(true, body); }
         <T> T read(Supplier<T> body) throws Exception { return call(false, body); }
 
+        <T> T borrowedWrite(Supplier<T> body) throws Exception {
+            var transaction = Tdb2KnowledgeStore.class.getDeclaredMethod("transaction", boolean.class,
+                    Supplier.class, long.class, Runnable.class, boolean.class);
+            transaction.setAccessible(true);
+            try { return (T)transaction.invoke(store, true, body,
+                    System.nanoTime() + PersistenceExecution.WAIT_NANOS, null, true); }
+            catch (InvocationTargetException failed) {
+                if (failed.getCause() instanceof RuntimeException runtime) throw runtime;
+                throw failed;
+            }
+        }
+
         @Override public void close() {
             execution.stopAdmission();
             assertTrue(execution.awaitDrain(TimeUnit.SECONDS.toNanos(10)));
@@ -80,6 +95,81 @@ class TransactionFailureTest {
             assertEquals("PERSISTENCE_UNAVAILABLE", assertThrows(IllegalStateException.class,
                     () -> nativeCalls.write(() -> "later")).getMessage());
         }
+    }
+
+    @ParameterizedTest @ValueSource(ints = {0, 1, 2, 3, 4})
+    void borrowedCancellationPreservesNativeFailureAfterInputRelease(int mode) throws Exception {
+        var model = ModelFactory.createDefaultModel();
+        try (var nativeCalls = new NativeCalls()) {
+            var entered = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            var returned = new CountDownLatch(1);
+            var outcome = new AtomicReference<Throwable>();
+            var domain = new IllegalArgumentException("domain primary");
+            var commit = new IllegalStateException("native commit");
+            var abort = new IllegalStateException("native abort");
+            var end = new IllegalStateException("native end");
+            if (mode == 1) nativeCalls.commitFailure = commit;
+            if (mode == 2) { nativeCalls.abortFailure = abort; nativeCalls.endFailure = end; }
+            if (mode == 3) nativeCalls.endFailure = end;
+            var caller = new Thread(() -> {
+                try { nativeCalls.borrowedWrite(() -> {
+                    model.isEmpty();
+                    if (mode == 1 || mode == 3 || mode == 4) assertTrue(nativeCalls.execution.commitDecision());
+                    entered.countDown();
+                    try { assertTrue(release.await(10,TimeUnit.SECONDS)); }
+                    catch (InterruptedException interrupted) { throw new AssertionError(interrupted); }
+                    model.size();
+                    if (mode == 0 || mode == 2) throw domain;
+                    return "committed";
+                }); }
+                catch (Throwable failure) { outcome.set(failure); }
+                finally { returned.countDown(); }
+            });
+            try {
+                caller.start();
+                assertTrue(entered.await(10,TimeUnit.SECONDS));
+                caller.interrupt();
+                long waitingDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+                while (java.util.Arrays.stream(caller.getStackTrace()).noneMatch(frame ->
+                        frame.getClassName().equals("java.util.concurrent.CompletableFuture")
+                                && frame.getMethodName().equals("join"))
+                        && System.nanoTime() < waitingDeadline) Thread.onSpinWait();
+                assertTrue(java.util.Arrays.stream(caller.getStackTrace()).anyMatch(frame ->
+                        frame.getClassName().equals("java.util.concurrent.CompletableFuture")
+                                && frame.getMethodName().equals("join")));
+                assertEquals(1,returned.getCount());
+                assertFalse(model.isClosed());
+            } finally { release.countDown(); caller.join(10_000); }
+            assertEquals(0,returned.getCount());
+            assertTrue(caller.isInterrupted());
+            assertFalse(model.isClosed());
+            if (mode == 0) {
+                assertSame(domain,outcome.get());
+                assertEquals(1,nativeCalls.aborts);
+                return;
+            }
+            var failure = assertInstanceOf(IllegalStateException.class,outcome.get());
+            if (mode == 4) {
+                assertEquals("PERSISTENCE_CALLER_INTERRUPTED_OUTCOME_UNKNOWN",failure.getMessage());
+                assertEquals(1,nativeCalls.commits);
+                nativeCalls.store.requireAvailable();
+                return;
+            }
+            switch (mode) {
+                case 1 -> { assertEquals("PERSISTENCE_OUTCOME_UNCERTAIN_COMMIT",failure.getMessage());
+                    assertSame(commit,failure.getCause()); }
+                case 2 -> { assertEquals("PERSISTENCE_OUTCOME_UNCERTAIN_CLEANUP",failure.getMessage());
+                    assertSame(domain,failure.getCause());
+                    assertSame(abort,domain.getSuppressed()[0]);
+                    assertSame(end,abort.getSuppressed()[0]); }
+                case 3 -> { assertEquals("PERSISTENCE_COMMITTED_STORE_UNAVAILABLE",failure.getMessage());
+                    assertSame(end,failure.getCause()); }
+                default -> throw new AssertionError(mode);
+            }
+            assertEquals("PERSISTENCE_UNAVAILABLE",assertThrows(IllegalStateException.class,
+                    nativeCalls.store::requireAvailable).getMessage());
+        } finally { model.close(); }
     }
 
     @Test void abortAndEndFailurePreserveDomainPrimaryAndRetire() throws Exception {

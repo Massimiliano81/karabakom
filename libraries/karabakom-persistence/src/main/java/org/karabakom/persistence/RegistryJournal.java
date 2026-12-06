@@ -104,12 +104,26 @@ public interface RegistryJournal {
     /** Record a failed scoped operation without replacing an applicable decision or publication outcome. */
     void recordFailure(UUID registration, UUID base, String actor, String policy, String operation, String diagnostic);
 
-    /** Check subject equivalence and resolve each existing definition to its immutable graph, including legacy packets. */
+    /** Check subject equivalence and resolve each existing definition to its immutable graph, including legacy packets.
+     * The caller owns and stabilizes assertions until this method returns, even after cancellation. */
     Map<String,String> existingGraphs(UUID base, Set<String> affected, Model assertions);
 
-    /** Validate and record a publication effect for an admitted packet. */
+    /** Internal request handoff: after accepted-task abandonment, close the supplied models
+     * only after protected execution's final use. The ordinary overload remains borrowed. */
+    default Map<String,String> existingGraphs(UUID base, Set<String> affected, Model assertions, Runnable abandonedCleanup) {
+        throw new UnsupportedOperationException("Internal Model handoff unavailable");
+    }
+
+    /** Validate and record a publication effect for an admitted packet. The caller owns and
+     * stabilizes proposed and additions throughout this call, including deferred return. */
     Decision validate(UUID registration, UUID base, String plan, String actor, String policy, String description, Model proposed, Map<String,Model> additions,
             Runnable authorize);
+
+    /** Internal request handoff for the final validation use of its supplied models. */
+    default Decision validate(UUID registration, UUID base, String plan, String actor, String policy, String description, Model proposed,
+            Map<String,Model> additions, Runnable authorize, Runnable abandonedCleanup) {
+        throw new UnsupportedOperationException("Internal Model handoff unavailable");
+    }
 
     /** Record explicit approval for the exact valid plan. */
     Decision approve(UUID registration, UUID base, String plan, String actor, String policy, Runnable authorize);
@@ -117,14 +131,22 @@ public interface RegistryJournal {
     /** Terminate an unpublished workflow while preserving the original intake facts. */
     Decision reject(UUID registration, UUID base, String actor, String policy, Runnable authorize);
 
-    /** Publish the exact import approval whose retained reviewer the caller rechecked. */
+    /** Publish the exact import approval whose retained reviewer the caller rechecked.
+     * The caller owns and stabilizes definitions until this method returns. */
     default Decision publishApproved(UUID registration, UUID base, String plan, String actor,String policy,
             Map<String,Model> definitions, UUID approval, Runnable authorize) {
         if (approval != null) throw new UnsupportedOperationException();
         return publishApproved(registration,base,plan,actor,policy,definitions,authorize);
     }
 
-    /** Commit immutable packets, snapshot membership and the outcome under one writer. */
+    /** Commit immutable packets, snapshot membership and the outcome under one writer.
+     * The caller owns and stabilizes definitions until this method returns. */
     Decision publishApproved(UUID registration, UUID base, String plan, String actor, String policy,
             Map<String,Model> definitions, Runnable authorize);
+
+    /** Internal request handoff for the final publication use of its supplied models. */
+    default Decision publishApproved(UUID registration, UUID base, String plan, String actor, String policy,
+            Map<String,Model> definitions, UUID approval, Runnable authorize, Runnable abandonedCleanup) {
+        throw new UnsupportedOperationException("Internal Model handoff unavailable");
+    }
 }

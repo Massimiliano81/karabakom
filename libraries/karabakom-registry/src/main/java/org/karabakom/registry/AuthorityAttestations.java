@@ -82,6 +82,8 @@ final class AuthorityAttestations {
         var publication=journal.latest(receipt).filter(d -> d.state().equals("PUBLISHED"))
                 .orElseThrow(AuthorityAttestations::denied);
         var model=ModelFactory.createDefaultModel();
+        boolean callerCloses = true;
+        Throwable primary = null;
         try {
             var bytes=Base64.getDecoder().decode(packet.payloadBase64());
             if (!SemanticRegistry.digest(bytes).equals(packet.digest())) throw denied();
@@ -150,7 +152,12 @@ final class AuthorityAttestations {
             jurisdiction.add(history);
             definitions.add(history);
             definitions.add(edition.getURI());
-            var graphs=journal.existingGraphs(head.id(),definitions,model);
+            Map<String,String> graphs;
+            try { graphs=journal.existingGraphs(head.id(),definitions,model,model::close); }
+            catch (RuntimeException failure) {
+                if (SemanticRegistry.transferred(failure)) callerCloses = false;
+                throw failure;
+            }
             if (!graphs.keySet().equals(definitions) || !head.active().containsAll(graphs.values())) throw denied();
             // Repeating another receipt's immutable definition does not change who first proposed it.
             var prior=store.snapshot(publication.base());
@@ -163,7 +170,10 @@ final class AuthorityAttestations {
             collectBound(edition,core+"effectiveFrom",starts);
             collectBound(edition,core+"effectiveUntil",ends);
             return new Binding(packet,Set.copyOf(jurisdiction),List.copyOf(starts),List.copyOf(ends));
-        } finally { model.close(); }
+        } catch (RuntimeException | Error failure) {
+            primary = failure;
+            throw failure;
+        } finally { if (callerCloses) SemanticRegistry.closePreserving(model,primary); }
     }
 
     Object execute(Principal caller,String action,Map<String,String> fields,UUID correlation) {

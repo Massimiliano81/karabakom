@@ -65,8 +65,18 @@ public interface RegistrationInbox {
     /** Resolve a submit key within one trusted provider and issuer. */
     Optional<Pending> retry(String issuer, String provider, String key);
     /** Compare submitted definitions with all committed immutable definitions, including history.
-     * Returns the matching committed identities. Missing identities are confirmed absent. */
+     * Returns the matching committed identities. Missing identities are confirmed absent.
+     * The caller owns and stabilizes assertions until this method returns. */
     Set<String> existing(UUID base, Set<String> affected, Model assertions);
-    /** Validate and stage against the authorized snapshot, rechecking permission before commit. */
+    /** Internal request handoff after accepted-task abandonment; ordinary calls remain borrowed. */
+    default Set<String> existing(UUID base, Set<String> affected, Model assertions, Runnable abandonedCleanup) {
+        throw new UnsupportedOperationException("Internal Model handoff unavailable");
+    }
+    /** Validate and stage against the authorized snapshot, rechecking permission before commit.
+     * The caller owns and stabilizes assertions until this method returns. */
     Result admit(Packet packet, Model assertions, Runnable reauthorize);
+    /** Internal request handoff after accepted-task abandonment; ordinary calls remain borrowed. */
+    default Result admit(Packet packet, Model assertions, Runnable reauthorize, Runnable abandonedCleanup) {
+        throw new UnsupportedOperationException("Internal Model handoff unavailable");
+    }
 }

@@ -85,6 +85,47 @@ class RegistryTest {
         run(false,true);
     }
 
+    @Test void internalPublicationPreservesTypedAndLanguageLiteralsAndApprovalDigest() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        Files.writeString(directory.resolve("karabakom.yaml"),YAML);
+        var installation = new Installation(directory);
+        installation.apply();
+        try (var initialized = Tdb2KnowledgeStore.create(installation)) { assertNotNull(initialized.current()); }
+        try (var service = RegistrationService.open(directory)) {
+            var correlation = UUID.randomUUID();
+            var provider = service.authenticate(issue(key,"native","registration:submit"),correlation);
+            var reviewer = service.authenticate(issue(key,"reviewer","registry:validate registry:approve registry:publish"),correlation);
+            var registry = service.attach(SemanticRegistry::new);
+            String body = BODY.replace("\"1\"", "\"1\"^^<http://www.w3.org/2001/XMLSchema#string>")
+                    + quad(ASSET,"<http://www.w3.org/2000/01/rdf-schema#label>","\"Asset\"@en");
+            var storeField = RegistrationService.class.getDeclaredField("store");
+            storeField.setAccessible(true);
+            var store = (Tdb2KnowledgeStore)storeField.get(service);
+            var id = service.submit(provider,"1",store.current().metadata().composition(),"literal-identity",
+                    body.getBytes(StandardCharsets.UTF_8),correlation).receipt().registrationId();
+            var validation = (RegistryJournal.Decision)registry.execute(reviewer,Operation.VALIDATE,id,null,correlation);
+            registry.execute(reviewer,Operation.APPROVE,id,validation.plan(),correlation);
+            var published = (RegistryJournal.Decision)registry.execute(reviewer,Operation.PUBLISH,id,validation.plan(),correlation);
+            try (var view = store.view(published.snapshot(),false);
+                    var result = view.sparql().execute("ASK { <" + ASSET + "> <http://www.w3.org/2000/01/rdf-schema#label> \"Asset\"@en . "
+                            + "<" + REV + "> <" + ROOT + "core/versionIdentifier> \"1\"^^<http://www.w3.org/2001/XMLSchema#string> }",
+                            org.karabakom.engine.query.QueryScope.semanticUnion(),
+                            org.karabakom.engine.query.QueryOptions.defaults())) {
+                assertTrue(((org.karabakom.engine.query.AskQueryResult)result).answer());
+                try (var named = view.sparql().execute("ASK { GRAPH <" + SemanticRegistry.graphFor(ASSET)
+                                + "> { <" + ASSET + "> <http://www.w3.org/2000/01/rdf-schema#label> \"Asset\"@en } "
+                                + "GRAPH <" + SemanticRegistry.graphFor(REV) + "> { <" + REV + "> <" + ROOT
+                                + "core/versionIdentifier> \"1\"^^<http://www.w3.org/2001/XMLSchema#string> } }",
+                        org.karabakom.engine.query.QueryScope.selectedGraphs(List.of(
+                                SemanticRegistry.graphFor(ASSET), SemanticRegistry.graphFor(REV))),
+                        org.karabakom.engine.query.QueryOptions.defaults())) {
+                    assertTrue(((org.karabakom.engine.query.AskQueryResult)named).answer());
+                }
+            }
+        }
+    }
+
     private static byte[] description(String domain, String body) {
         String prefixes = "@prefix ex: <urn:fixture:" + domain + ":> .\n"
                 + "@prefix k: <" + ROOT + "core/> . @prefix a: <" + ROOT + "asset/> . "
@@ -97,6 +138,89 @@ class RegistryTest {
             org.apache.jena.riot.RDFDataMgr.write(bytes,dataset,org.apache.jena.riot.Lang.NQUADS);
             return bytes.toByteArray();
         } finally { dataset.close(); }
+    }
+
+    @Test void interruptedRegistryValidationKeepsModelsUntilProtectedUseCompletes() throws Exception {
+        runAbandonedRegistryModelUse(Operation.VALIDATE, true);
+    }
+
+    @Test void timedOutRegistryPublicationKeepsModelsUntilProtectedUseCompletes() throws Exception {
+        runAbandonedRegistryModelUse(Operation.PUBLISH, false);
+    }
+
+    private void runAbandonedRegistryModelUse(Operation operation, boolean interrupt) throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        Files.writeString(directory.resolve("karabakom.yaml"),YAML);
+        var installation = new Installation(directory);
+        installation.apply();
+        try (var initialized = Tdb2KnowledgeStore.create(installation)) { assertNotNull(initialized.current()); }
+        var models = new java.util.concurrent.CopyOnWriteArrayList<org.apache.jena.rdf.model.Model>();
+        try (var service = RegistrationService.open(directory)) {
+            var correlation = UUID.randomUUID();
+            var provider = service.authenticate(issue(key,"native","registration:submit"),correlation);
+            var reviewer = service.authenticate(issue(key,"reviewer","registry:validate registry:approve registry:publish"),correlation);
+            var storeField = RegistrationService.class.getDeclaredField("store");
+            storeField.setAccessible(true);
+            var store = (Tdb2KnowledgeStore)storeField.get(service);
+            var id = service.submit(provider,"1",store.current().metadata().composition(),"lifetime",
+                    BODY.getBytes(StandardCharsets.UTF_8),correlation).receipt().registrationId();
+            var registry = service.attach((security, owned, owners) ->
+                    new SemanticRegistry(security, owned, owners, models::add));
+            String plan = null;
+            if (operation == Operation.PUBLISH) {
+                plan = ((RegistryJournal.Decision)registry.execute(reviewer,Operation.VALIDATE,id,null,correlation)).plan();
+                registry.execute(reviewer,Operation.APPROVE,id,plan,correlation);
+                models.clear();
+            }
+            String expected = plan;
+            var datasetField = Tdb2KnowledgeStore.class.getDeclaredField("dataset");
+            datasetField.setAccessible(true);
+            var original = (org.apache.jena.query.Dataset)datasetField.get(store);
+            var entered = new java.util.concurrent.CountDownLatch(1);
+            var release = new java.util.concurrent.CountDownLatch(1);
+            var ended = new java.util.concurrent.CountDownLatch(1);
+            var blocked = new java.util.concurrent.atomic.AtomicBoolean();
+            var observed = (org.apache.jena.query.Dataset)java.lang.reflect.Proxy.newProxyInstance(
+                    org.apache.jena.query.Dataset.class.getClassLoader(),
+                    new Class<?>[]{org.apache.jena.query.Dataset.class}, (proxy, method, args) -> {
+                        if (method.getName().equals("begin") && args != null && args.length == 1
+                                && args[0] == org.apache.jena.query.ReadWrite.WRITE && blocked.compareAndSet(false,true)) {
+                            entered.countDown();
+                            if (!release.await(145,java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("worker barrier expired");
+                        }
+                        try { return method.invoke(original,args); }
+                        catch (java.lang.reflect.InvocationTargetException failure) { throw failure.getCause(); }
+                        finally { if (method.getName().equals("end") && blocked.get()) ended.countDown(); }
+                    });
+            datasetField.set(store,observed);
+            var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+            var caller = new Thread(() -> {
+                try { registry.execute(reviewer,operation,id,expected,correlation); }
+                catch (Throwable thrown) { failure.set(thrown); }
+            });
+            try {
+                caller.start();
+                assertTrue(entered.await(10,java.util.concurrent.TimeUnit.SECONDS));
+                assertTrue(models.size() >= 2, "registry created the parsed and definition models");
+                if (interrupt) caller.interrupt();
+                caller.join(interrupt ? 10_000 : 135_000);
+                assertFalse(caller.isAlive());
+                assertNotNull(failure.get());
+                assertEquals(interrupt ? "PERSISTENCE_CALLER_INTERRUPTED_OUTCOME_UNKNOWN"
+                        : "PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN", failure.get().getMessage());
+                if (operation == Operation.PUBLISH) assertTrue(models.getFirst().isClosed(),
+                        "the parsed model has no publication worker use");
+                assertTrue(models.stream().skip(operation == Operation.PUBLISH ? 1 : 0)
+                        .noneMatch(org.apache.jena.rdf.model.Model::isClosed),
+                        "transferred models remain open while protected execution is paused");
+            } finally { release.countDown(); }
+            assertTrue(ended.await(10,java.util.concurrent.TimeUnit.SECONDS));
+            assertTrue(blocked.get());
+            assertNotNull(registry.execute(reviewer,operation,id,expected,correlation),
+                    "a later valid request must succeed after abandoned work drains");
+        }
+        assertTrue(models.stream().allMatch(org.apache.jena.rdf.model.Model::isClosed));
     }
 
     @Test void fourthProviderAndOfferingWithdrawalPreserveExactHistory() throws Exception {

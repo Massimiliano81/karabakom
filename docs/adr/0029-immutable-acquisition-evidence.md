@@ -1,5 +1,13 @@
 # ADR 0029. Immutable acquisition evidence
 
+## B.2.2-D internal Model ownership decisions
+
+The maintainer approved MO10–MO16 for the internal registry lifetime correction. Keep the original Apache Jena `Model` representation. An internally constructed model may transfer exclusive ownership to protected processing; its authoritative owner closes it only after the final actual use. Caller timeout or interruption must not close a model still in use by protected execution. Do not copy RDF triples, add graph-size limits, proprietary model locks, or a general model-lifecycle framework. Public `EnterpriseKnowledgeStore.commit` continues to borrow externally supplied models under MO17–MO22 below. These decisions preserve TX01–TX09, TS01–TS06 and SD01–SD07 and do not accept complete B.2.2-D.
+
+## Public borrowing decision (MO17–MO22)
+
+MO17–MO18: External Java callers retain ownership of their supplied Models; Karabakom never closes them. MO19: A public borrowed-input method must not return or throw while protected execution can still access that input. MO20: Timeout and caller interruption request cooperative cancellation, but an entered borrowed task keeps the caller waiting until its input is released. This is the narrow exception to bounded caller waiting; ordinary admission and operation deadlines remain effective. MO21: Do not add defensive RDF copies, Model locks, or graph-size limits. MO22: Trusted internal ownership transfer and REST, MCP, registry submission, and publication deadlines retain their accepted behavior. Transaction-backed Models must independently permit access on the protected worker; a longer borrowing interval does not make cross-thread transaction access valid. An arbitrarily stalled native operation can therefore stall a public borrowed call beyond its deadline. This decision does not accept complete B.2.2-D or Gate B.2.
+
 **Accepted by the maintainer for Step 24.8.1.1 (ER01–ER06).** The implementation and qualification outcome is recorded separately in the [acceptance report](../analysis/immutable-acquisition-evidence-retention-acceptance.md).
 
 Successful bounded metadata acquisitions retain the exact payload bytes covered by the acquisition SHA-256, alongside the immutable acquisition receipt in the private TDB2 workspace graph. The existing issuer, provider, source and attempt key identifies both records. A single store transaction commits them. Base64 is a reversible RDF literal representation; it does not normalize the document. The normalized private draft and published graphs remain separate. Existing store archive and restore operations include the workspace graph.

@@ -34,9 +34,16 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     private final String policy;
     private final MappingReviews reviews;
     private final AuthorityAttestations attestations;
+    private final java.util.function.Consumer<Model> modelObserver;
 
     /** Assemble within the trusted process that owns the open enterprise store. */
     public SemanticRegistry(ResourceServer security, EnterpriseKnowledgeStore store, Map<String,String> owners) {
+        this(security, store, owners, null);
+    }
+
+    // Per-instance test observation of request-local model creation.
+    SemanticRegistry(ResourceServer security, EnterpriseKnowledgeStore store, Map<String,String> owners,
+            java.util.function.Consumer<Model> modelObserver) {
         this.security = security;
         this.store = store;
         this.journal = (RegistryJournal)store;
@@ -45,6 +52,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         this.policy = RegistrationService.publicationPolicyIdentity(security, owners);
         this.attestations=new AuthorityAttestations(store,security,this.owners,policy,grammar);
         this.reviews = new MappingReviews(security,store,this.owners,policy,grammar);
+        this.modelObserver = modelObserver;
     }
 
     /** Resolve authenticated review evidence for an exact mapping revision. */
@@ -132,7 +140,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         var packet = pending.packet();
         var model = ModelFactory.createDefaultModel();
         var definitions = new TreeMap<String,Model>();
+        var cleanup = new ModelCleanup();
+        Throwable primary = null;
         try {
+            if (modelObserver != null) modelObserver.accept(model);
             var bytes = Base64.getDecoder().decode(packet.payloadBase64());
             var affected = grammar.parse(bytes, model);
             try { security.govern(caller, operation, affected, correlation); }
@@ -173,32 +184,89 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             String actor = actor(caller);
             try {
                 return transition(caller, operation, id, expected, correlation, packet, model, definitions, affected,
-                        authorize, prior, base, actor, offering);
+                        authorize, prior, base, actor, offering, cleanup);
             } catch (RuntimeException failure) {
                 String diagnostic = Objects.toString(failure.getMessage(), "");
                 if (!Set.of("RESOURCE_DENIED","IMMUTABLE_REVISION_CONFLICT","PROHIBITED_ASSERTION",
                         "PLAN_MISMATCH","PLAN_REQUIRED","STALE_SNAPSHOT","TERMINAL_REGISTRATION",
                         "REQUIRED_CURRENT_DEPENDENCY","INACTIVE_DEFINITION","WITHDRAWAL_REQUIRES_INDEPENDENT_PACKET","SEMANTIC_ADMISSION_FAILED").contains(diagnostic))
                     diagnostic = "OPERATION_FAILED";
-                journal.recordFailure(id, base.id(), actor, policy, operation.name(), diagnostic);
+                if (!transferred(failure))
+                    journal.recordFailure(id, base.id(), actor, policy, operation.name(), diagnostic);
                 throw failure;
             }
+        } catch (RuntimeException | Error failure) {
+            primary = failure;
+            throw failure;
         } finally {
-            definitions.values().forEach(Model::close);
-            model.close();
+            try { closeModels(cleanup.definitions ? definitions.values() : List.of(), cleanup.model ? model : null); }
+            catch (RuntimeException | Error closeFailure) {
+                if (primary == null) throw closeFailure;
+                primary.addSuppressed(closeFailure);
+            }
         }
+    }
+
+    private static void closeModels(Collection<Model> models, Model additional) {
+        var seen = new IdentityHashMap<Model,Boolean>();
+        Throwable failure = null;
+        for (Model model : models) {
+            if (seen.put(model,Boolean.TRUE) != null) continue;
+            try { model.close(); }
+            catch (RuntimeException | Error closeFailure) {
+                if (failure == null) failure = closeFailure;
+                else failure.addSuppressed(closeFailure);
+            }
+        }
+        if (additional != null && seen.put(additional,Boolean.TRUE) == null) {
+            try { additional.close(); }
+            catch (RuntimeException | Error closeFailure) {
+                if (failure == null) failure = closeFailure;
+                else failure.addSuppressed(closeFailure);
+            }
+        }
+        if (failure instanceof Error error) throw error;
+        if (failure instanceof RuntimeException runtime) throw runtime;
+    }
+
+    static void closePreserving(Model model, Throwable primary) {
+        try { model.close(); }
+        catch (RuntimeException | Error closeFailure) {
+            if (primary == null) throw closeFailure;
+            primary.addSuppressed(closeFailure);
+        }
+    }
+
+    private static final class ModelCleanup {
+        boolean model = true;
+        boolean definitions = true;
+    }
+
+    static boolean transferred(RuntimeException failure) {
+        return failure.getCause() instanceof java.util.concurrent.TimeoutException
+                && Set.of("PERSISTENCE_DEADLINE_CANCELLED", "PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN")
+                        .contains(failure.getMessage())
+                || failure.getCause() instanceof InterruptedException
+                && Set.of("PERSISTENCE_CALLER_INTERRUPTED_CANCELLED", "PERSISTENCE_CALLER_INTERRUPTED_OUTCOME_UNKNOWN")
+                        .contains(failure.getMessage());
     }
 
     private Object transition(ResourceServer.Principal caller, Operation operation, UUID id, String expected,
             UUID correlation, RegistrationInbox.Packet packet, Model model, Map<String,Model> definitions, Set<String> affected,
-            Runnable authorize, Optional<RegistryJournal.Decision> prior, EnterpriseKnowledgeStore.Snapshot base, String actor, String offering) {
+            Runnable authorize, Optional<RegistryJournal.Decision> prior, EnterpriseKnowledgeStore.Snapshot base, String actor,
+            String offering, ModelCleanup cleanup) {
         if (operation == Operation.WITHDRAW) {
             if (expected == null || !expected.matches("[A-Za-z0-9 ._-]{1,160}") || expected.isBlank())
                 throw new IllegalArgumentException("MALFORMED_REQUEST");
             if (offering == null || !affected.contains(offering) || !model.getResource(offering).hasProperty(model.getProperty(
                     "https://karabakom.org/karabakom/ontology/capability/providerDeclaration")))
                 throw new IllegalArgumentException("MALFORMED_REQUEST");
-            String graph = journal.existingGraphs(base.id(),Set.of(offering),model).get(offering);
+            String graph;
+            try { graph = journal.existingGraphs(base.id(),Set.of(offering),model,model::close).get(offering); }
+            catch (RuntimeException failure) {
+                if (transferred(failure)) cleanup.model = false;
+                throw failure;
+            }
             return journal.withdraw(id, base.id(), graph, offering, actor, policy, expected, authorize);
         }
         if (operation == Operation.REJECT) return journal.reject(id, base.id(), actor, policy, authorize);
@@ -219,7 +287,13 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         if (!base.metadata().composition().equals(packet.composition())) throw new IllegalArgumentException("COMPOSITION_MISMATCH");
         var subjects = new TreeSet<String>();
         model.listSubjects().forEachRemaining(subject -> subjects.add(subject.getURI()));
-        var existing = new TreeMap<>(journal.existingGraphs(base.id(), affected, model));
+        Map<String,String> found;
+        try { found = journal.existingGraphs(base.id(), affected, model, model::close); }
+        catch (RuntimeException failure) {
+            if (transferred(failure)) cleanup.model = false;
+            throw failure;
+        }
+        var existing = new TreeMap<>(found);
         for (var subject : model.listSubjects().toList()) {
             String iri = subject.getURI();
             String graph = graphFor(iri);
@@ -228,6 +302,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             } else {
                 var definition = ModelFactory.createDefaultModel();
                 definitions.put(graph, definition);
+                if (modelObserver != null) modelObserver.accept(definition);
                 definition.add(subject.listProperties());
             }
         }
@@ -279,16 +354,30 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }
         String plan = digest(description.getBytes(StandardCharsets.UTF_8));
         if (operation == Operation.VALIDATE) {
-            var validation = journal.validate(id, base.id(), plan, actor, policy, description,
-                    model, definitions, authorize);
-            if (packet.intent() == null && existing.isEmpty() && security.permitsAutomaticApplication(packet.provider(), packet.composition(), affected)
-                    && initialApplication(model))
+            boolean initial = packet.intent() == null && existing.isEmpty() && initialApplication(model);
+            RegistryJournal.Decision validation;
+            try {
+                validation = journal.validate(id, base.id(), plan, actor, policy, description,
+                        model, definitions, authorize, () -> closeModels(definitions.values(), model));
+            } catch (RuntimeException failure) {
+                if (transferred(failure)) { cleanup.model = false; cleanup.definitions = false; }
+                throw failure;
+            }
+            if (initial && security.permitsAutomaticApplication(packet.provider(), packet.composition(), affected))
                 return journal.approve(id, base.id(), plan, "system:automatic-application-v1", policy, authorize);
             return validation;
         }
         if (!plan.equals(expected)) throw new IllegalStateException("PLAN_MISMATCH");
         if (operation == Operation.APPROVE) return journal.approve(id, base.id(), plan, actor, policy, authorize);
-        if (operation == Operation.PUBLISH) return journal.publishApproved(id, base.id(), plan, actor, policy, definitions, expectedApproval, authorize);
+        if (operation == Operation.PUBLISH) {
+            try {
+                return journal.publishApproved(id, base.id(), plan, actor, policy, definitions, expectedApproval, authorize,
+                        () -> closeModels(definitions.values(), null));
+            } catch (RuntimeException failure) {
+                if (transferred(failure)) cleanup.definitions = false;
+                throw failure;
+            }
+        }
         throw new SecurityException("RESOURCE_DENIED");
     }
 

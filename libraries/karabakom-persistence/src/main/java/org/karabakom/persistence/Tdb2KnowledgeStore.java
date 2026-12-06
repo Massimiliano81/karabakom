@@ -353,6 +353,15 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     private <T> T transaction(boolean write, Supplier<T> work, long deadline) {
+        return transaction(write, work, deadline, null);
+    }
+
+    private <T> T transaction(boolean write, Supplier<T> work, long deadline, Runnable abandonedCleanup) {
+        return transaction(write, work, deadline, abandonedCleanup, false);
+    }
+
+    private <T> T transaction(boolean write, Supplier<T> work, long deadline, Runnable abandonedCleanup,
+            boolean borrowedInput) {
         if (activeWrite.get() != null) {
             if (write && !activeWrite.get()) throw new IllegalStateException("READ_TO_WRITE_PROMOTION");
             return work.get();
@@ -368,7 +377,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             }
         }
         T result = execution.call(() -> executeTransaction(write, work), write ? writers::release : () -> {},
-                this::requireAvailable, deadline);
+                this::requireAvailable, deadline, abandonedCleanup, borrowedInput);
         synchronized (execution) {
             if (retired) throw new IllegalStateException(write ? "PERSISTENCE_COMMITTED_STORE_UNAVAILABLE"
                     : "PERSISTENCE_UNAVAILABLE");
@@ -843,7 +852,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 beforeCommit.run();
                 return new Commit(snapshot, report);
             }
-        });
+        }, System.nanoTime() + PersistenceExecution.WAIT_NANOS, null, true);
     }
 
     private Resource workflow(UUID id) { return inbox().getResource(INBOX + ":workflow:" + id); }
@@ -1131,6 +1140,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     @Override public Decision validate(UUID id, UUID base, String plan, String actor, String policy, String description,
             Model proposed, Map<String,Model> additions, Runnable authorize) {
+        return validate(id,base,plan,actor,policy,description,proposed,additions,authorize,null);
+    }
+
+    @Override public Decision validate(UUID id, UUID base, String plan, String actor, String policy, String description,
+            Model proposed, Map<String,Model> additions, Runnable authorize, Runnable abandonedCleanup) {
         return transaction(true, () -> {
             var previous = openWorkflow(id, base);
             var snapshot = load(base);
@@ -1145,7 +1159,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             event(validated.id()).addProperty(field("effectDigest"),effectDigest(additions));
             for (String pin : pins) event(validated.id()).addProperty(field("reference"),pin);
             return validated;
-        });
+        }, System.nanoTime() + PersistenceExecution.WAIT_NANOS, abandonedCleanup, abandonedCleanup == null);
     }
 
     private Decision requirePlan(UUID id, UUID base, String plan, String policy, String state) {
@@ -1180,6 +1194,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     @Override public Decision publishApproved(UUID id, UUID base, String plan, String actor, String policy,
             Map<String,Model> definitions, UUID expectedApproval, Runnable authorize) {
+        return publishApproved(id,base,plan,actor,policy,definitions,expectedApproval,authorize,null);
+    }
+
+    @Override public Decision publishApproved(UUID id, UUID base, String plan, String actor, String policy,
+            Map<String,Model> definitions, UUID expectedApproval, Runnable authorize, Runnable abandonedCleanup) {
         var inputs = Map.copyOf(definitions);
         return transaction(true, () -> {
             var previous = decision(id);
@@ -1216,7 +1235,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     ? snapshot : publish(base, active, pins);
             return append(id, "PUBLISHED", base, result.id(), plan, actor, policy,
                     approval.id() + (result.id().equals(base) ? " NO_OP" : " PUBLISHED"), authorize);
-        });
+        }, System.nanoTime() + PersistenceExecution.WAIT_NANOS, abandonedCleanup, abandonedCleanup == null);
     }
 
     private Resource reviewRecord(UUID id) { return inbox().getResource(INBOX + ":review:" + id); }
@@ -1875,7 +1894,16 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return existingGraphs(base,affected,assertions).keySet();
     }
 
+    @Override public Set<String> existing(UUID base, Set<String> affected, Model assertions, Runnable abandonedCleanup) {
+        return existingGraphs(base,affected,assertions,abandonedCleanup).keySet();
+    }
+
     @Override public Map<String,String> existingGraphs(UUID base, Set<String> affected, Model assertions) {
+        return existingGraphs(base,affected,assertions,null);
+    }
+
+    @Override public Map<String,String> existingGraphs(UUID base, Set<String> affected, Model assertions,
+            Runnable abandonedCleanup) {
         return transaction(false, () -> {
             requireBase(base);
             var ids = List.copyOf(affected);
@@ -1915,7 +1943,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 } finally { org.apache.jena.atlas.iterator.Iter.close(iter); }
             }
             return Map.copyOf(existing);
-        });
+        }, System.nanoTime() + PersistenceExecution.WAIT_NANOS, abandonedCleanup, abandonedCleanup == null);
     }
 
     /** Step 18.2 stores predate the counter. Count under the single writer and stop
@@ -1962,6 +1990,10 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     @Override public Result admit(Packet packet, Model assertions, Runnable reauthorize) {
+        return admit(packet,assertions,reauthorize,null);
+    }
+
+    @Override public Result admit(Packet packet, Model assertions, Runnable reauthorize, Runnable abandonedCleanup) {
         return transaction(true, () -> {
             var slot = key(packet.issuer(), packet.provider(), packet.key());
             var previous = lookup(slot);
@@ -1995,7 +2027,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             ledger.removeAll(field("count")).addLiteral(field("count"), count + 1);
             reauthorize.run();
             return new Result(accepted, true);
-        });
+        }, System.nanoTime() + PersistenceExecution.WAIT_NANOS, abandonedCleanup, abandonedCleanup == null);
     }
 
     private static void release(Dataset dataset) {
