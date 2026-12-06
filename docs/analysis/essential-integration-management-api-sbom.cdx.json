@@ -1,0 +1,1536 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-06T20:40:24Z",
+    "component": {
+      "type": "application",
+      "group": "org.karabakom",
+      "name": "karabakom-mcp-server",
+      "version": "0.1.0-SNAPSHOT",
+      "bom-ref": "pkg:maven/org.karabakom/karabakom-mcp-server@0.1.0-SNAPSHOT",
+      "purl": "pkg:maven/org.karabakom/karabakom-mcp-server@0.1.0-SNAPSHOT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "eecb9231503bfbe35af2d597d6c80f4e0dbb3ddf4a43e332fe19abee15ef8749"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "group": "com.apicatalog",
+      "name": "titanium-jcs",
+      "version": "1.1.1",
+      "bom-ref": "pkg:maven/com.apicatalog/titanium-jcs@1.1.1",
+      "purl": "pkg:maven/com.apicatalog/titanium-jcs@1.1.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2e10d36721b19957ef414555b79507364a31554d282b5e41a54b0108cec8939a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "com.apicatalog",
+      "name": "titanium-json-ld",
+      "version": "1.7.0",
+      "bom-ref": "pkg:maven/com.apicatalog/titanium-json-ld@1.7.0",
+      "purl": "pkg:maven/com.apicatalog/titanium-json-ld@1.7.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "739918b6618da79d99bd39bcf4f9d16cbcb2147a44b686ca8bdb9e4fed2ed231"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "com.apicatalog",
+      "name": "titanium-rdf-api",
+      "version": "1.0.0",
+      "bom-ref": "pkg:maven/com.apicatalog/titanium-rdf-api@1.0.0",
+      "purl": "pkg:maven/com.apicatalog/titanium-rdf-api@1.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1c414428e51cc08f3147f154d955860422e491c4856d2613bb63797a0450b161"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "com.apicatalog",
+      "name": "titanium-rdf-n-quads",
+      "version": "1.0.2",
+      "bom-ref": "pkg:maven/com.apicatalog/titanium-rdf-n-quads@1.0.2",
+      "purl": "pkg:maven/com.apicatalog/titanium-rdf-n-quads@1.0.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "325ba3413deb96b7cf7f8c64cd6ed23035e3f8133a7ebb401cd6b763dff889c6"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "com.ethlo.time",
+      "name": "itu",
+      "version": "1.14.0",
+      "bom-ref": "pkg:maven/com.ethlo.time/itu@1.14.0",
+      "purl": "pkg:maven/com.ethlo.time/itu@1.14.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5cf40ab0cc77828ab2b875b1f3ecd71c8295d7721933476abc2e08fddcea164a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "com.fasterxml.jackson.core",
+      "name": "jackson-annotations",
+      "version": "2.22",
+      "bom-ref": "pkg:maven/com.fasterxml.jackson.core/jackson-annotations@2.22",
+      "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-annotations@2.22",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "21ddb598807d3a51a876704eb979d9296e1c6a6f47ab1826ff88c6d6a127a2d0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "com.github.andrewoma.dexx",
+      "name": "collection",
+      "version": "0.7",
+      "bom-ref": "pkg:maven/com.github.andrewoma.dexx/collection@0.7",
+      "purl": "pkg:maven/com.github.andrewoma.dexx/collection@0.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e50cbc8379325ee17e8127eed7eb88fb70b94ba16e5e3d97e12401a1fc248fb8"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "com.github.ben-manes.caffeine",
+      "name": "caffeine",
+      "version": "3.3.1",
+      "bom-ref": "pkg:maven/com.github.ben-manes.caffeine/caffeine@3.3.1",
+      "purl": "pkg:maven/com.github.ben-manes.caffeine/caffeine@3.3.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1f916d052a3f8c0c10951f343f043f176ff2d3c2f9e380e15f0be673c5e67c48"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "com.google.code.gson",
+      "name": "gson",
+      "version": "2.15.0",
+      "bom-ref": "pkg:maven/com.google.code.gson/gson@2.15.0",
+      "purl": "pkg:maven/com.google.code.gson/gson@2.15.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "96d3dd843dc2911de01cdabcd50064cb9e860353102a0a78c96fd833d396fc7d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "com.google.errorprone",
+      "name": "error_prone_annotations",
+      "version": "2.50.0",
+      "bom-ref": "pkg:maven/com.google.errorprone/error_prone_annotations@2.50.0",
+      "purl": "pkg:maven/com.google.errorprone/error_prone_annotations@2.50.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4667724877f1d37a689202da191e23efa7657c62eef93ccdac406eccfe5cdd0a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "com.google.protobuf",
+      "name": "protobuf-java",
+      "version": "4.36.2",
+      "bom-ref": "pkg:maven/com.google.protobuf/protobuf-java@4.36.2",
+      "purl": "pkg:maven/com.google.protobuf/protobuf-java@4.36.2",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0773e72eaf375e1285df330575bfec5bda5da674d544d0e142a17f89c8f754da"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "com.networknt",
+      "name": "json-schema-validator",
+      "version": "3.0.8",
+      "bom-ref": "pkg:maven/com.networknt/json-schema-validator@3.0.8",
+      "purl": "pkg:maven/com.networknt/json-schema-validator@3.0.8",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d3f4c61ba35c3543bdf1ab42462bf89721542f4adea5b092ee7b430dfd467181"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "com.nimbusds",
+      "name": "nimbus-jose-jwt",
+      "version": "10.9.1",
+      "bom-ref": "pkg:maven/com.nimbusds/nimbus-jose-jwt@10.9.1",
+      "purl": "pkg:maven/com.nimbusds/nimbus-jose-jwt@10.9.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "33152ea83ec50d22706fdaf3b07acbcd716f9a68edcabdd7c4d02843cbdcdcf6"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "commons-codec",
+      "name": "commons-codec",
+      "version": "1.23.0",
+      "bom-ref": "pkg:maven/commons-codec/commons-codec@1.23.0",
+      "purl": "pkg:maven/commons-codec/commons-codec@1.23.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "47504a3ce71d73a1b0af07675546b8d8c5af87f82ef12b6381f9eb3c17dd5a5b"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "commons-io",
+      "name": "commons-io",
+      "version": "2.22.0",
+      "bom-ref": "pkg:maven/commons-io/commons-io@2.22.0",
+      "purl": "pkg:maven/commons-io/commons-io@2.22.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2b9a7b1f726fb86216dbd2c8321eabe0221dbd5b1be81c18e1cb53811b104758"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "io.modelcontextprotocol.sdk",
+      "name": "mcp-core",
+      "version": "2.2.0",
+      "bom-ref": "pkg:maven/io.modelcontextprotocol.sdk/mcp-core@2.2.0",
+      "purl": "pkg:maven/io.modelcontextprotocol.sdk/mcp-core@2.2.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "92859034871b85dde8e2d1523c8d0b5764f282255e6af145e804a6d6419ce672"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "io.modelcontextprotocol.sdk",
+      "name": "mcp-json-jackson3",
+      "version": "2.2.0",
+      "bom-ref": "pkg:maven/io.modelcontextprotocol.sdk/mcp-json-jackson3@2.2.0",
+      "purl": "pkg:maven/io.modelcontextprotocol.sdk/mcp-json-jackson3@2.2.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "22fdf263183f2b497f58d193716dcac9364233d93df864c2e8319093a13b2f3c"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "io.openapiprocessor",
+      "name": "io-interfaces",
+      "version": "2026.3",
+      "bom-ref": "pkg:maven/io.openapiprocessor/io-interfaces@2026.3",
+      "purl": "pkg:maven/io.openapiprocessor/io-interfaces@2026.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "07616c54ef237d715586529da20a968428dd2fe909cce0ec7501183f204630b8"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "io.openapiprocessor",
+      "name": "json-schema-validator",
+      "version": "2026.3",
+      "bom-ref": "pkg:maven/io.openapiprocessor/json-schema-validator@2026.3",
+      "purl": "pkg:maven/io.openapiprocessor/json-schema-validator@2026.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e5352e5ff88c1a0c35f33b5266560093f038de4bd75158fa7a64fa482f9d976c"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "io.openapiprocessor",
+      "name": "openapi-parser",
+      "version": "2026.3",
+      "bom-ref": "pkg:maven/io.openapiprocessor/openapi-parser@2026.3",
+      "purl": "pkg:maven/io.openapiprocessor/openapi-parser@2026.3",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5dbca176e9c6d3c4609ea2a2c32197c4969803dcd3718d37cf49225375e1fbb9"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "io.projectreactor",
+      "name": "reactor-core",
+      "version": "3.9.0",
+      "bom-ref": "pkg:maven/io.projectreactor/reactor-core@3.9.0",
+      "purl": "pkg:maven/io.projectreactor/reactor-core@3.9.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "545d1f6da7e326568bbf71b56954785c4a88c4256206bb6f3294b79a7577c792"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "jakarta.servlet",
+      "name": "jakarta.servlet-api",
+      "version": "6.1.0",
+      "bom-ref": "pkg:maven/jakarta.servlet/jakarta.servlet-api@6.1.0",
+      "purl": "pkg:maven/jakarta.servlet/jakarta.servlet-api@6.1.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8a31f465f3593bf2351531a5c952014eb839da96a605b5825b93dd54714c48c4"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.commons",
+      "name": "commons-collections4",
+      "version": "4.6.0",
+      "bom-ref": "pkg:maven/org.apache.commons/commons-collections4@4.6.0",
+      "purl": "pkg:maven/org.apache.commons/commons-collections4@4.6.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4e0d0896bac5356cead277bac0283f09813e14417e3e84e0c86b573b54d218a3"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.commons",
+      "name": "commons-compress",
+      "version": "1.28.0",
+      "bom-ref": "pkg:maven/org.apache.commons/commons-compress@1.28.0",
+      "purl": "pkg:maven/org.apache.commons/commons-compress@1.28.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e1522945218456f3649a39bc4afd70ce4bd466221519dba7d378f2141a4642ca"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.commons",
+      "name": "commons-csv",
+      "version": "1.14.1",
+      "bom-ref": "pkg:maven/org.apache.commons/commons-csv@1.14.1",
+      "purl": "pkg:maven/org.apache.commons/commons-csv@1.14.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "32be0e1e76673092f5d12cb790bd2acb6c2ab04c4ea6efc69ea5ee17911c24fe"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.commons",
+      "name": "commons-lang3",
+      "version": "3.22.0",
+      "bom-ref": "pkg:maven/org.apache.commons/commons-lang3@3.22.0",
+      "purl": "pkg:maven/org.apache.commons/commons-lang3@3.22.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2ea88052c8662bf51874f4159467ba24b040b22dfd54d2596e11936896c76192"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.jena",
+      "name": "jena-arq",
+      "version": "6.3.0",
+      "bom-ref": "pkg:maven/org.apache.jena/jena-arq@6.3.0",
+      "purl": "pkg:maven/org.apache.jena/jena-arq@6.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "00e6d572d4c565dc53bd4753139f32fd09212d0c715dec3276b639ec994e59b4"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.jena",
+      "name": "jena-base",
+      "version": "6.3.0",
+      "bom-ref": "pkg:maven/org.apache.jena/jena-base@6.3.0",
+      "purl": "pkg:maven/org.apache.jena/jena-base@6.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "145aea9d46a1b76d1cd4fe8d51a56d084f5ece3fa77400fd2b60d9f9bc90b18a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.jena",
+      "name": "jena-core",
+      "version": "6.3.0",
+      "bom-ref": "pkg:maven/org.apache.jena/jena-core@6.3.0",
+      "purl": "pkg:maven/org.apache.jena/jena-core@6.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "17896eee704c2c98157e978979992011bbaff76dca2ace578c0e0523d1c6174f"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.jena",
+      "name": "jena-dboe-base",
+      "version": "6.3.0",
+      "bom-ref": "pkg:maven/org.apache.jena/jena-dboe-base@6.3.0",
+      "purl": "pkg:maven/org.apache.jena/jena-dboe-base@6.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b3cdec5f1a58750463010201421882796adc46000a24eeb567bb98a61a627f4e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.jena",
+      "name": "jena-dboe-index",
+      "version": "6.3.0",
+      "bom-ref": "pkg:maven/org.apache.jena/jena-dboe-index@6.3.0",
+      "purl": "pkg:maven/org.apache.jena/jena-dboe-index@6.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fae9f62cbbddea385eb1b7e5cad1c4ebb8fb597565ecadb2009401a258be50f0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.jena",
+      "name": "jena-dboe-storage",
+      "version": "6.3.0",
+      "bom-ref": "pkg:maven/org.apache.jena/jena-dboe-storage@6.3.0",
+      "purl": "pkg:maven/org.apache.jena/jena-dboe-storage@6.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cb863d354da0c96b3f7a6a885515ca2b21d31dd26bb336e545a30d22bb6f45fc"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.jena",
+      "name": "jena-dboe-trans-data",
+      "version": "6.3.0",
+      "bom-ref": "pkg:maven/org.apache.jena/jena-dboe-trans-data@6.3.0",
+      "purl": "pkg:maven/org.apache.jena/jena-dboe-trans-data@6.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "30e34dbc37028860e633204645572259d4af028f07012a51d69a419bbd1e57ee"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.jena",
+      "name": "jena-dboe-transaction",
+      "version": "6.3.0",
+      "bom-ref": "pkg:maven/org.apache.jena/jena-dboe-transaction@6.3.0",
+      "purl": "pkg:maven/org.apache.jena/jena-dboe-transaction@6.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2a0d5e864e33aa35b93ef4f8fc8b12d3cf4f73611fca9779355172115670dd86"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.jena",
+      "name": "jena-iri3986",
+      "version": "6.3.0",
+      "bom-ref": "pkg:maven/org.apache.jena/jena-iri3986@6.3.0",
+      "purl": "pkg:maven/org.apache.jena/jena-iri3986@6.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "88bbb1b7212cfea1e29192cd10297bcea3a6af29ec523325592420db352c05f2"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.jena",
+      "name": "jena-langtag",
+      "version": "6.3.0",
+      "bom-ref": "pkg:maven/org.apache.jena/jena-langtag@6.3.0",
+      "purl": "pkg:maven/org.apache.jena/jena-langtag@6.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "725d23ed469ba0a8271d3a6326b7491e7044a462fb474cf057c1f4dd9779f099"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.jena",
+      "name": "jena-shacl",
+      "version": "6.3.0",
+      "bom-ref": "pkg:maven/org.apache.jena/jena-shacl@6.3.0",
+      "purl": "pkg:maven/org.apache.jena/jena-shacl@6.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5afbac6b2887ce9a1859cc77abb30a2c08fd314d33d848c99f88d0a451f3e46c"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.jena",
+      "name": "jena-tdb2",
+      "version": "6.3.0",
+      "bom-ref": "pkg:maven/org.apache.jena/jena-tdb2@6.3.0",
+      "purl": "pkg:maven/org.apache.jena/jena-tdb2@6.3.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "89dc74833d91df3804f5cbc04612a570038f1cb9c06c7c2253597c8696393520"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.apache.thrift",
+      "name": "libthrift",
+      "version": "0.25.0",
+      "bom-ref": "pkg:maven/org.apache.thrift/libthrift@0.25.0",
+      "purl": "pkg:maven/org.apache.thrift/libthrift@0.25.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0d79412164e2f48dcaab541e23a324dac44ea4574c8aa4ea1261c72fc69e73c0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.checkerframework",
+      "name": "checker-qual",
+      "version": "4.4.0",
+      "bom-ref": "pkg:maven/org.checkerframework/checker-qual@4.4.0",
+      "purl": "pkg:maven/org.checkerframework/checker-qual@4.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5fcfce0ac50f42b17b7d75023d5afd64211f1bc8ee9a1dea3b4d9e637ae97e9e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.eclipse.jetty",
+      "name": "jetty-http",
+      "version": "12.1.15",
+      "bom-ref": "pkg:maven/org.eclipse.jetty/jetty-http@12.1.15",
+      "purl": "pkg:maven/org.eclipse.jetty/jetty-http@12.1.15",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "641774717e2fa668ce3a8915c51ce1f4503037a1209620d7bbd074e70b23b7fd"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.eclipse.jetty",
+      "name": "jetty-io",
+      "version": "12.1.15",
+      "bom-ref": "pkg:maven/org.eclipse.jetty/jetty-io@12.1.15",
+      "purl": "pkg:maven/org.eclipse.jetty/jetty-io@12.1.15",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b5f940782fe61bb1b51269eba7cadd1afa771e2bd649e1fa48057d1647ec9212"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.eclipse.jetty",
+      "name": "jetty-security",
+      "version": "12.1.15",
+      "bom-ref": "pkg:maven/org.eclipse.jetty/jetty-security@12.1.15",
+      "purl": "pkg:maven/org.eclipse.jetty/jetty-security@12.1.15",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d7f5f68366310075a05596d40ce22e745b7412852112bab8b05d2b092cd565f7"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.eclipse.jetty",
+      "name": "jetty-server",
+      "version": "12.1.15",
+      "bom-ref": "pkg:maven/org.eclipse.jetty/jetty-server@12.1.15",
+      "purl": "pkg:maven/org.eclipse.jetty/jetty-server@12.1.15",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "38a76ffcd2404dad9a5395d35e741934dcff4ae9d9ab34336d3565582ed1f5ef"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.eclipse.jetty",
+      "name": "jetty-session",
+      "version": "12.1.15",
+      "bom-ref": "pkg:maven/org.eclipse.jetty/jetty-session@12.1.15",
+      "purl": "pkg:maven/org.eclipse.jetty/jetty-session@12.1.15",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fa13ef70d76f312c4850d9fdaefba7c41a3ccb5a5fe15c54fd1f8710d599c47b"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.eclipse.jetty",
+      "name": "jetty-util",
+      "version": "12.1.15",
+      "bom-ref": "pkg:maven/org.eclipse.jetty/jetty-util@12.1.15",
+      "purl": "pkg:maven/org.eclipse.jetty/jetty-util@12.1.15",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "74cb58a645f9d265d8e061b9227ec13c7acbb16c34bd6610eca229f58e928f37"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.eclipse.jetty.ee11",
+      "name": "jetty-ee11-servlet",
+      "version": "12.1.15",
+      "bom-ref": "pkg:maven/org.eclipse.jetty.ee11/jetty-ee11-servlet@12.1.15",
+      "purl": "pkg:maven/org.eclipse.jetty.ee11/jetty-ee11-servlet@12.1.15",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "91715c0262fabb8ee95208a2646d5257bad8f211456f062974cad2f60a4b4d19"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.glassfish",
+      "name": "jakarta.json",
+      "version": "2.0.1",
+      "bom-ref": "pkg:maven/org.glassfish/jakarta.json@2.0.1",
+      "purl": "pkg:maven/org.glassfish/jakarta.json@2.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "52539b39498b86ca9910b0eacc608a8c78de8db3842caa84bc87169372202cc0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.jspecify",
+      "name": "jspecify",
+      "version": "1.0.1",
+      "bom-ref": "pkg:maven/org.jspecify/jspecify@1.0.1",
+      "purl": "pkg:maven/org.jspecify/jspecify@1.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.karabakom",
+      "name": "karabakom-discovery",
+      "version": "0.1.0-SNAPSHOT",
+      "bom-ref": "pkg:maven/org.karabakom/karabakom-discovery@0.1.0-SNAPSHOT",
+      "purl": "pkg:maven/org.karabakom/karabakom-discovery@0.1.0-SNAPSHOT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "78338434ee6e73f16adacb27b747a17fa63354843455a10e095ca38a56dbefab"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "internal"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.karabakom",
+      "name": "karabakom-duration",
+      "version": "0.1.0-SNAPSHOT",
+      "bom-ref": "pkg:maven/org.karabakom/karabakom-duration@0.1.0-SNAPSHOT",
+      "purl": "pkg:maven/org.karabakom/karabakom-duration@0.1.0-SNAPSHOT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dc5f08e1ed96ad7af787140b5d717f1c8d4aacd739281442ccb0fec6b2a40bdd"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "internal"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.karabakom",
+      "name": "karabakom-engine",
+      "version": "0.1.0-SNAPSHOT",
+      "bom-ref": "pkg:maven/org.karabakom/karabakom-engine@0.1.0-SNAPSHOT",
+      "purl": "pkg:maven/org.karabakom/karabakom-engine@0.1.0-SNAPSHOT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4c542e78b103b859db86bf2ecc4094d269b611b3dcfab9ea89d16c5457f9cb51"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "internal"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.karabakom",
+      "name": "karabakom-integration",
+      "version": "0.1.0-SNAPSHOT",
+      "bom-ref": "pkg:maven/org.karabakom/karabakom-integration@0.1.0-SNAPSHOT",
+      "purl": "pkg:maven/org.karabakom/karabakom-integration@0.1.0-SNAPSHOT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "eeaffd1356b7586bdb4d35c2cb6506bc7a657b5e06c381a012a49b7c2cee27c8"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "internal"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.karabakom",
+      "name": "karabakom-ontology",
+      "version": "0.1.0-SNAPSHOT",
+      "bom-ref": "pkg:maven/org.karabakom/karabakom-ontology@0.1.0-SNAPSHOT",
+      "purl": "pkg:maven/org.karabakom/karabakom-ontology@0.1.0-SNAPSHOT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9093d981adfb2855a29a1bf85ed1b88430cbf7f7c8b2b5ebc59bf5afe9148c07"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "internal"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.karabakom",
+      "name": "karabakom-persistence",
+      "version": "0.1.0-SNAPSHOT",
+      "bom-ref": "pkg:maven/org.karabakom/karabakom-persistence@0.1.0-SNAPSHOT",
+      "purl": "pkg:maven/org.karabakom/karabakom-persistence@0.1.0-SNAPSHOT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "200f253ce65a45f4a827a7947d9a96d2a2c9734105cfbaabc1d58227fb6041fa"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "internal"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.karabakom",
+      "name": "karabakom-registration",
+      "version": "0.1.0-SNAPSHOT",
+      "bom-ref": "pkg:maven/org.karabakom/karabakom-registration@0.1.0-SNAPSHOT",
+      "purl": "pkg:maven/org.karabakom/karabakom-registration@0.1.0-SNAPSHOT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "83b94b451b4b36f915d86138b38b3163a86a645a94779779ee06b10a4a3ebf51"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "internal"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.karabakom",
+      "name": "karabakom-registry",
+      "version": "0.1.0-SNAPSHOT",
+      "bom-ref": "pkg:maven/org.karabakom/karabakom-registry@0.1.0-SNAPSHOT",
+      "purl": "pkg:maven/org.karabakom/karabakom-registry@0.1.0-SNAPSHOT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9441e0b533d3e1556d49b208172625bd194143d7487f1c7fc9ba395eabb9d099"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "internal"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.karabakom",
+      "name": "karabakom-runtime",
+      "version": "0.1.0-SNAPSHOT",
+      "bom-ref": "pkg:maven/org.karabakom/karabakom-runtime@0.1.0-SNAPSHOT",
+      "purl": "pkg:maven/org.karabakom/karabakom-runtime@0.1.0-SNAPSHOT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6c661e16cc1a517d87ee4b9ae4da96741e0402fcb5cc7043aefce55f108134e0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "internal"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.karabakom",
+      "name": "karabakom-security",
+      "version": "0.1.0-SNAPSHOT",
+      "bom-ref": "pkg:maven/org.karabakom/karabakom-security@0.1.0-SNAPSHOT",
+      "purl": "pkg:maven/org.karabakom/karabakom-security@0.1.0-SNAPSHOT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ff9a507babc4c75db84fe6f98f62365710072270283afd8ae60ba3c0b63ae97d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "internal"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.karabakom",
+      "name": "karabakom-setup",
+      "version": "0.1.0-SNAPSHOT",
+      "bom-ref": "pkg:maven/org.karabakom/karabakom-setup@0.1.0-SNAPSHOT",
+      "purl": "pkg:maven/org.karabakom/karabakom-setup@0.1.0-SNAPSHOT",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "03a7a7c697757c142d84dd7bcdf74a5757bd16daa1c35dde916a7d12868eb9b1"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "internal"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.reactivestreams",
+      "name": "reactive-streams",
+      "version": "1.0.4",
+      "bom-ref": "pkg:maven/org.reactivestreams/reactive-streams@1.0.4",
+      "purl": "pkg:maven/org.reactivestreams/reactive-streams@1.0.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f75ca597789b3dac58f61857b9ac2e1034a68fa672db35055a8fb4509e325f28"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.roaringbitmap",
+      "name": "RoaringBitmap",
+      "version": "1.6.29",
+      "bom-ref": "pkg:maven/org.roaringbitmap/RoaringBitmap@1.6.29",
+      "purl": "pkg:maven/org.roaringbitmap/RoaringBitmap@1.6.29",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "db39cb8c71709e22d6746fc6c7588f6531a7ead0e253f671d4942f8857a56eb3"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.slf4j",
+      "name": "jcl-over-slf4j",
+      "version": "2.0.20",
+      "bom-ref": "pkg:maven/org.slf4j/jcl-over-slf4j@2.0.20",
+      "purl": "pkg:maven/org.slf4j/jcl-over-slf4j@2.0.20",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "32f95628a4baa60ea8a5b052c8cb6e51d07b0fee3e6092414070874f69daf710"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.slf4j",
+      "name": "slf4j-api",
+      "version": "2.0.20",
+      "bom-ref": "pkg:maven/org.slf4j/slf4j-api@2.0.20",
+      "purl": "pkg:maven/org.slf4j/slf4j-api@2.0.20",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.slf4j",
+      "name": "slf4j-simple",
+      "version": "2.0.20",
+      "bom-ref": "pkg:maven/org.slf4j/slf4j-simple@2.0.20",
+      "purl": "pkg:maven/org.slf4j/slf4j-simple@2.0.20",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8e701404786a4f87219d39d4853c86dfe4e86ae99376a39749df6c08e75022e0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.snakeyaml",
+      "name": "snakeyaml-engine",
+      "version": "3.0.1",
+      "bom-ref": "pkg:maven/org.snakeyaml/snakeyaml-engine@3.0.1",
+      "purl": "pkg:maven/org.snakeyaml/snakeyaml-engine@3.0.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0b638c8806112215e02e58e95cbd9e9a69d4bd540991f47553d053919994cc94"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "org.yaml",
+      "name": "snakeyaml",
+      "version": "2.7",
+      "bom-ref": "pkg:maven/org.yaml/snakeyaml@2.7",
+      "purl": "pkg:maven/org.yaml/snakeyaml@2.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2e194eba45a67dee19a4e272f4a04b18de8054e9f598b094382f6dae0b0e4b5e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "tools.jackson.core",
+      "name": "jackson-core",
+      "version": "3.2.4",
+      "bom-ref": "pkg:maven/tools.jackson.core/jackson-core@3.2.4",
+      "purl": "pkg:maven/tools.jackson.core/jackson-core@3.2.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "494b9f5fccf008042d5a72c5bf00629b144c0ba7362a9864cbb02234c9772651"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "tools.jackson.core",
+      "name": "jackson-databind",
+      "version": "3.2.4",
+      "bom-ref": "pkg:maven/tools.jackson.core/jackson-databind@3.2.4",
+      "purl": "pkg:maven/tools.jackson.core/jackson-databind@3.2.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c4af37223d5024f1294a5450598b01b65f30c53d9e906f02c3955ba1fb14a67d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "tools.jackson.dataformat",
+      "name": "jackson-dataformat-yaml",
+      "version": "3.2.4",
+      "bom-ref": "pkg:maven/tools.jackson.dataformat/jackson-dataformat-yaml@3.2.4",
+      "purl": "pkg:maven/tools.jackson.dataformat/jackson-dataformat-yaml@3.2.4",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b5edac76d73f983dee7bc929557aa68c38424b9a3b851caf8a382aaca67a9f32"
+        }
+      ],
+      "properties": [
+        {
+          "name": "karabakom:packaged-kind",
+          "value": "external"
+        }
+      ]
+    }
+  ]
+}
