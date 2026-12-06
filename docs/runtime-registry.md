@@ -46,7 +46,9 @@ A TDB2 read captures active subject facts and the snapshot UUID. Runtime operati
 
 The runtime settings themselves are outside ontology selection and the registry policy digest. Adding runtime permissions to a provider's local security grant does change the existing registry policy digest. After restarting with changed grants, inspect outstanding validation and approval plans for staleness before publishing.
 
-The trusted Java lookup takes provider, asset revision, offering revision and binding revision. A null trailing pin selects a less specific lookup. Results expose the supported sets, snapshot and wall-clock expiration. Empty results indicate absence. A store failure means unknown. Future discovery must enforce independent access policy. ACTIVE means the server observed an unexpired lease with eligible pins. Endpoint reachability, latency, health, SLAs and invocation authorization require separate evidence.
+The trusted Java lookup takes provider, asset revision, offering revision and binding revision. A null trailing pin selects a less specific lookup. Results expose the supported sets, snapshot and wall-clock expiration. Empty results indicate absence. A store failure means unknown. Discovery enforces its independent consumer access policy. ACTIVE means the server observed an unexpired lease with eligible pins. Endpoint reachability, latency, health, SLAs and invocation authorization require separate evidence.
+
+The same explicit registration accepts eligible published OpenAPI, MCP and A2A binding revisions when the authenticated provider controls their assigned resources. Acquisition and publication do not create instances or leases. A published imported binding remains visible to authorized catalog discovery without a lease. An expired lease no longer satisfies operational discovery, but does not withdraw the binding or prove that its endpoint is unreachable. Discovery reports `NO_ACTIVE_INSTANCE` for both never-established and expired lease evidence; the runtime API can report `EXPIRED_LEASE` before an expired entry is reclaimed.
 
 ## Runtime HTTPS API
 

@@ -100,7 +100,7 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
     context = ssl.create_default_context(cafile=str(ca))
     cp = seed_classpath()
     scopes = {
-        "owner": "integration:read integration:write concepts:read registration:submit registration:read runtime:register runtime:read",
+        "owner": "integration:read integration:write concepts:read registration:submit registration:read runtime:register runtime:read runtime:heartbeat",
         "reviewer": "registry:read registry:validate registry:approve registry:publish registry:reject registry:withdraw",
         "consumer": "discovery:read concepts:read describe:read" if gate_c else "discovery:read",
         "restricted": "discovery:read",
@@ -218,6 +218,20 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
     server = None if source_type == "a2a" else start_server(directory)
     management = "/api/v1/registry/registrations/"
     runtime = "/api/v1/runtime/instances"
+
+    def qualify_lease():
+        instance = {"composition":seed["composition"],"instanceId":"imported","asset":ids["app1"],
+                    "offerings":[ids["offer1"]],"bindings":[ids["binding1"]]}
+        request("reviewer","POST",runtime,403,body=instance)
+        lease = request("owner","POST",runtime,200,body=instance)
+        compare("active-lease","ACTIVE",False)
+        request("reviewer","PUT",runtime+"/imported/heartbeat",403,
+                headers={"Runtime-Lease":lease["generation"]})
+        renewed = request("owner","PUT",runtime+"/imported/heartbeat",200,
+                          headers={"Runtime-Lease":lease["generation"]})
+        assert renewed["generation"] == lease["generation"] and renewed["expires"] > lease["expires"]
+        compare("renewed-lease","ACTIVE",False)
+        return instance
 
     def request(actor, method, path, status, headers=None, body=None, retry_budget=False):
         connection = http.client.HTTPSConnection("127.0.0.1",port,context=context,timeout=30)
@@ -581,10 +595,14 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
                                          ("value2",field_types[output_fields[1]],True)):
                 assert f'<{ids[role]}> <{datatype}> "http://www.w3.org/2001/XMLSchema#{local}"^^<http://www.w3.org/2001/XMLSchema#anyURI>' in description
                 assert f'<{ids[role]}> <{minimum}> "{1 if mandatory else 0}"^^<http://www.w3.org/2001/XMLSchema#integer>' in description
+            assert compare("before-lease",None,False) == published["snapshot"]
+            instance = qualify_lease()
             withdrawal = {"Withdrawal-Base":published["snapshot"],"Withdrawal-Reason":"packaged proof",
                           "Withdrawal-Members":",".join(ids[k] for k in ("offer1","binding1","keyField","valueField","key2Field","value2Field"))}
             removed = request("reviewer","POST",management+positive+"/withdraw",200,withdrawal)
             assert compare("withdrawn",None) == removed["snapshot"]
+            compare("withdrawn-lease",None,False)
+            request("owner","POST",runtime,422,body={**instance,"instanceId":"withdrawn"})
             if cold_restore:
                 stop_server(server)
                 withdrawn_private=private_probe(restored)
@@ -737,11 +755,7 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
                                        {"composition":seed["composition"],"capability":ids["cap"]})
             assert denied == 401,denied
             print("MCP_RESTORED_ACTIVE",sector,str(restored),published["snapshot"],flush=True)
-        if source_type == "openapi":
-            instance = {"composition":seed["composition"],"instanceId":"imported","asset":ids["app1"],
-                        "offerings":[ids["offer1"]],"bindings":[ids["binding1"]]}
-            request("owner","POST",runtime,200,body=instance)
-            compare("active-lease","ACTIVE",False)
+        instance = qualify_lease()
         withdrawal = {"Withdrawal-Base":published["snapshot"],"Withdrawal-Reason":"packaged proof",
                       "Withdrawal-Members":",".join(ids[k] for k in ("offer1","binding1","keyField","valueField"))}
         removed = request("reviewer","POST",management+positive+"/withdraw",200,withdrawal)
@@ -796,8 +810,7 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
             assert compare("restored-withdrawn",None) == removed["snapshot"]
             assert request("reviewer","GET",management+positive,200) == history
             print("MCP_RESTORED_WITHDRAWN",sector,str(withdrawn_restore),removed["snapshot"],flush=True)
-        if source_type == "openapi":
-            request("owner","POST",runtime,422,body={**instance,"instanceId":"withdrawn"})
+        request("owner","POST",runtime,422,body={**instance,"instanceId":"withdrawn"})
         replay = request("reviewer","POST",management+positive+"/publish",200,plan)
         assert replay == published
         assert compare("historical-replay",None) == removed["snapshot"]
