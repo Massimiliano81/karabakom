@@ -4,6 +4,8 @@ package org.karabakom.mcp;
 import java.io.IOException;
 import java.nio.file.Path;
 import org.karabakom.discovery.DiscoveryHttp;
+import org.karabakom.integration.IntegrationManagement;
+import org.karabakom.integration.IntegrationProfile;
 import org.karabakom.registration.RegistrationHttp;
 import org.karabakom.registry.SemanticRegistry;
 import org.karabakom.setup.Installation;
@@ -29,7 +31,9 @@ public final class McpApplication {
         }
         if (policy.enabled() && policy.port() == Integer.parseInt(args[1]))
             throw new IllegalArgumentException("MCP and REST require separate ports");
+        var profile = IntegrationProfile.load(Path.of(args[0]));
         RegistrationHttp.startDiscovery(args, SemanticRegistry::new, DiscoveryHttp.routes(installation),
-                policy.enabled() ? (tls, verifier, search) -> McpListener.start(policy, tls, verifier, search)::close : null);
+                policy.enabled() ? (tls, verifier, search) -> McpListener.start(policy, tls, verifier, search)::close : null,
+                profile == null ? null : service -> IntegrationManagement.attach(service,profile));
     }
 }

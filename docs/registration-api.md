@@ -1,5 +1,10 @@
 # Registration API v1
 
+The [integration management API](integration-management-api.md) exposes private source
+acquisition, mapping and governed submission through the same authenticated HTTPS
+application. Registration and registry governance routes remain authoritative for
+validation, independent approval, publication and withdrawal.
+
 The Java Provider SDK prepares immutable v1 envelopes, submits them over HTTPS and reads provider-owned receipts. [Integration guide and runnable consumer](provider-sdk.md)
 
 The registration service accepts pending semantic descriptions for one verified installation. A successful receipt records intake against an enterprise snapshot. Publication, discovery eligibility and runtime availability require separate decisions. The contract applies to a REST service, MCP server, A2A agent or other digital asset using the same universal vocabulary. [OpenAPI contract](registration-v1.yaml)

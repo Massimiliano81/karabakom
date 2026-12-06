@@ -19,6 +19,7 @@ import sys
 import tempfile
 import threading
 import time
+import uuid
 import xml.etree.ElementTree as ET
 
 sys.dont_write_bytecode = True
@@ -121,6 +122,14 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
                         "version":"1.0.1" if source_type == "a2a" else "2026-07-28" if source_type == "mcp" else "3.2.0"},
               "adapter":{"id":source_type,"version":"1"}}
     configuration_digest = hashlib.sha256(json.dumps(source,separators=(",",":")).encode()).hexdigest()
+    integration_profile = {"version":"1","sources":[{
+        "id":oracle["source"],"configuration":"parity","type":source_type,
+        "mediaType":"application/json","formatVersion":source["format"]["version"],
+        "destination":"https://provider.example/" + (".well-known/agent-card.json" if source_type == "a2a" else "catalog"),
+        "peers":["10.13.4.5"]}]}
+    profile_bytes = json.dumps(integration_profile,separators=(",",":")).encode()
+    (directory / "integration-sources.json").write_bytes(profile_bytes)
+    profile_digest = hashlib.sha256(profile_bytes).hexdigest()
     config = f"""karabakom:
   setup: {family_conf}
   persistence: {{version: 1, type: tdb2, directory: db}}
@@ -143,6 +152,7 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
     assignments: {json.dumps(dict.fromkeys(resources,"owner"))}
     import-sources: {json.dumps({ids[k]:oracle["source"] for k in ("binding","binding1","offer","offer1")})}
     import-configurations: {json.dumps({oracle["source"]:configuration_digest})}
+    integration-profile-sha256: '{profile_digest}'
 """ + parity.configuration()
     (directory / "karabakom.yaml").write_text(config)
     acquisition_args = []
@@ -169,6 +179,30 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
     seed = json.loads(result.stdout.strip().splitlines()[-1])
     rejected, positive = seed["registrations"]
     assert seed["composition"] == oracle["composition"]
+    if not acquisition_args:
+        address = private_address()
+        acquisition_password = work / "acquisition-password"
+        acquisition_password.write_text(secrets.token_hex(24))
+        acquisition_store, acquisition_trust = acquisition_tls(work, address, acquisition_password)
+    else:
+        _, address, acquisition_store, acquisition_trust, acquisition_password = acquisition_args
+    mock = subprocess.Popen([qualify.JAVA,"-cp",cp,qualify.HERE / "ImportPublicationSeed.java",
+                             directory,fixture,"serve",source_type,address,acquisition_store,acquisition_password],
+                            stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    mock_port = int(mock.stdout.readline().strip())
+    configured = integration_profile["sources"][0]
+    configured["destination"] = f"https://{address}:{mock_port}/" + (
+        ".well-known/agent-card.json" if source_type == "a2a" else "mcp" if source_type == "mcp" else "openapi.json")
+    configured["peers"] = [address]
+    configured["trustStore"] = str(acquisition_trust)
+    configured["trustPasswordFile"] = str(acquisition_password)
+    if source_type == "mcp":
+        configured["credentialMountRoot"] = str(directory)
+        configured["credentialMountKey"] = "acquisition-token"
+    live_profile = json.dumps(integration_profile,separators=(",",":")).encode()
+    (directory / "integration-sources.json").write_bytes(live_profile)
+    live_digest = hashlib.sha256(live_profile).hexdigest()
+    (directory / "karabakom.yaml").write_text(config.replace(profile_digest,live_digest))
     port = client.port()
     launcher = parity.launcher(False)
     launcher[1] += os.pathsep + os.pathsep.join(str(qualify.artifact(m)) for m in (qualify.ROOT / "ontology").glob("karabakom-ontology-*"))
@@ -256,6 +290,65 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
             raise AssertionError("Search budget did not reopen")
         finally:
             connection.close()
+
+    def management_smoke():
+        base = "/api/v1/integrations/sources"
+        sources = request("owner","GET",base,200)
+        assert len(sources) == 1 and sources[0]["id"] == oracle["source"]
+        assert sources[0]["head"] == seed["sourceRevision"]
+        assert sources[0]["acquisition"]["allowedPeerCount"] == 1
+        assert all(secret not in str(sources) for secret in
+                   ("destination","credentialEnvironment","credentialMountRoot","credentialMountKey","trustStore"))
+        detail = request("owner","GET",base+"/"+oracle["source"],200)
+        assert detail == sources[0]
+        draft = request("owner","GET",base+"/"+oracle["source"]+"/drafts/"+seed["sourceRevision"],200)
+        assert draft["revision"] == seed["sourceRevision"] and draft["metadata"]["operations"]
+        receipt = request("owner","GET",base+"/"+oracle["source"]+"/receipts/"+seed["acquisitionAttempt"],200)
+        assert receipt["revision"] == seed["sourceRevision"] and receipt["acquisitionAttempts"]
+        proposal = request("owner","POST",base+"/"+oracle["source"]+"/mappings/proposals",200,
+                           body={"revision":seed["sourceRevision"],"selectors":[{"target":"CAPABILITY",
+                           "path":["operations",draft["metadata"]["operations"][0]["key"]]}]})
+        assert proposal["policy"] == "english-3" and proposal["decisions"]
+        invalid_proposal = request("owner","POST",base+"/"+oracle["source"]+"/mappings/proposals",422,
+                                   body={"revision":seed["sourceRevision"],"selectors":[None]})
+        assert invalid_proposal["code"] == "INVALID_SELECTOR"
+        invalid_intent = request("owner","POST",base+"/"+oracle["source"]+"/intents",400,
+                                 body={**seed["prepares"][1],"selections":[None]})
+        assert invalid_intent["code"] == "MALFORMED_REQUEST"
+        request("owner","GET",base+"/"+oracle["source"]+"/drafts/not-a-revision",400)
+        request("reviewer","GET",base+"/"+oracle["source"],403)
+        request("reviewer","POST",base+"/"+oracle["source"]+"/acquire",403,
+                body={"expected":seed["sourceRevision"],"attempt":str(uuid.uuid4())})
+        acquired = request("owner","POST",base+"/"+oracle["source"]+"/acquire",200,
+                           body={"expected":seed["sourceRevision"],"attempt":str(uuid.uuid4())})
+        assert acquired["revision"] == seed["sourceRevision"]
+        assert mock.wait(timeout=20) == 0
+        unavailable = request("owner","POST",base+"/"+oracle["source"]+"/acquire",503,
+                              body={"expected":seed["sourceRevision"],"attempt":str(uuid.uuid4())})
+        assert unavailable["code"] in ("ACQUISITION_FAILED","TLS_FAILURE","TIMEOUT"), unavailable
+        assertion = request("owner","POST",base+"/"+oracle["source"]+"/mappings/assertions",200,
+                            body={"version":"1","id":str(uuid.uuid4()),"revision":1,
+                                  "source":oracle["source"],"artifact":seed["sourceRevision"],
+                                  "content":seed["contentFingerprint"],"composition":seed["composition"],
+                                  "entries":seed["entries"][:1] if source_type == "a2a" or
+                                  (source_type == "mcp" and sector == "banking") else seed["entries"]})
+        assert assertion["origin"] == "MANUAL" and assertion["manifest"]["artifact"] == seed["sourceRevision"]
+        prepare = seed["prepares"][1]
+        if source_type != "a2a" and not (source_type == "mcp" and sector == "banking"):
+            prepare["selections"] = [{"citation":{**entry["citation"],"manifest":assertion["manifest"]["id"]},
+                                      "fingerprint":assertion["fingerprint"]} for entry in prepare["selections"]]
+        intent = request("owner","POST",base+"/"+oracle["source"]+"/intents",200,body=prepare)["intent"]
+        submitted = request("owner","POST",base+"/"+oracle["source"]+"/intents/"+intent+"/submit",200,body={})
+        linked_new = request("owner","GET",base+"/"+oracle["source"]+"/intents/"+intent,200)
+        assert submitted["receipt"]["registrationId"] == linked_new["registrationId"]
+        request("owner","POST",base+"/"+oracle["source"]+"/intents",409,
+                body={**prepare,"base":str(uuid.uuid4())})
+        for digest, registration in zip(seed["intents"], seed["registrations"], strict=True):
+            linked = request("owner","GET",base+"/"+oracle["source"]+"/intents/"+digest,200)
+            assert linked["registrationId"] == registration
+
+    if server is not None:
+        management_smoke()
 
     def compare(stage, expected, catalog=True, actor="consumer"):
         query = {"composition":seed["composition"],"capability":ids["cap"],"protocols":["A2A" if source_type == "a2a" else "MCP" if source_type == "mcp" else "REST"],
@@ -511,6 +604,7 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
             assert source_url.startswith("https://") and source_url.endswith("/.well-known/agent-card.json")
             assert not any(part in source_url for part in ("?", "#", "@", "token", "secret"))
             server = start_server(directory)
+            management_smoke()
             assert compare("pending",None) == seed["base"]
             request("reviewer","POST",management+rejected+"/reject",200)
             validated = request("reviewer","POST",management+positive+"/validate",200)
@@ -818,6 +912,9 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
     finally:
         if server is not None:
             stop_server(server)
+        if mock.poll() is None:
+            mock.terminate()
+            mock.wait(timeout=10)
         for log in server_logs:
             log.close()
             if gate_c:

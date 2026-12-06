@@ -21,6 +21,10 @@ class ImportPublicationSeed {
     public static void main(String[] args) throws Exception {
         Path directory = Path.of(args[0]), fixture = Path.of(args[1]);
         var oracle = JsonParser.parseString(Files.readString(fixture.resolve("oracle.json"))).getAsJsonObject();
+        if (args.length > 2 && args[2].equals("serve")) {
+            serveMetadata(fixture,args);
+            return;
+        }
         if (args.length > 2 && args[2].equals("inspect")) {
             inspect(directory,oracle,UUID.fromString(args[3]),args.length > 4 ? args[4] : "mcp");
             return;
@@ -155,6 +159,8 @@ class ImportPublicationSeed {
                     a2a ? "https://provider.example/a2a" : mcp ? "https://provider.example/mcp" : oracle.getAsJsonObject("supplements").get("artifactLocation").getAsString(),
                     a2a ? "AIAgent" : "Application","1","lookup value","entity IRI");
             var registrations = new ArrayList<UUID>();
+            var intents = new ArrayList<String>();
+            var prepares = new ArrayList<Map<String,Object>>();
             for (int i=0;i<2;i++) {
                 var manifest = new SemanticMappingManifest("1",UUID.randomUUID(),1,source.id(),draft.revision(),
                         draft.contentFingerprint(),composition,entries);
@@ -180,15 +186,21 @@ class ImportPublicationSeed {
                         : workspace.mappings().manual(owner,manifest);
                 var selected = entries.stream().map(entry -> new SemanticMappingService.Selection(
                         new SemanticMappingService.Citation(manifest.id(),1,entry.id()),assertion.fingerprint())).toList();
-                var digest = publication.prepare(owner,source.id(),draft.revision(),base,composition,a2a ? skill : mcp ? "lookupEntity" : oracle.get("operationKey").getAsString(),
+                String operation=a2a ? skill : mcp ? "lookupEntity" : oracle.get("operationKey").getAsString();
+                prepares.add(Map.of("revision",draft.revision(),"base",base,"composition",composition,
+                        "operation",operation,"selections",selected,"identities",ids,"contract",contract,
+                        "declarations",declarations));
+                var digest = publication.prepare(owner,source.id(),draft.revision(),base,composition,operation,
                         selected,ids,contract,declarations);
+                intents.add(digest);
                 var receipt = publication.submit(owner,source.id(),digest).receipt();
                 if (!mcp && !a2a && !receipt.digest().equals(oracle.get("packetSha256").getAsString())) throw new AssertionError("Oracle packet digest");
                 registrations.add(receipt.registrationId());
             }
             System.out.println(gson.toJson(Map.of("base",base,"registrations",registrations,"composition",composition,
                     "sourceRevision",draft.revision(),"contentFingerprint",draft.contentFingerprint(),
-                    "acquisitionAttempt",acquisitionAttempt)));
+                    "acquisitionAttempt",acquisitionAttempt,"intents",intents,"entries",entries,
+                    "prepares",prepares)));
         }
     }
 
@@ -274,5 +286,38 @@ class ImportPublicationSeed {
             peer.getOutputStream().write(body);
         }
         return null;
+    }
+
+    private static void serveMetadata(Path fixture, String[] args) throws Exception {
+        String kind=args[3];
+        InetAddress address=InetAddress.ofLiteral(args[4]);
+        char[] password=Files.readString(Path.of(args[6])).trim().toCharArray();
+        try {
+            var keys=KeyStore.getInstance(Path.of(args[5]).toFile(),password);
+            var managers=KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+            managers.init(keys,password);
+            var tls=SSLContext.getInstance("TLS");
+            tls.init(managers.getKeyManagers(),null,null);
+            try (var listener=(SSLServerSocket)tls.getServerSocketFactory().createServerSocket(0,3,address)) {
+                listener.setSoTimeout(15000);
+                System.out.println(listener.getLocalPort());
+                System.out.flush();
+                if (kind.equals("mcp")) serveCatalog(listener,fixture.getFileName().toString().equals("banking"));
+                else if (kind.equals("a2a")) serveCard(listener);
+                else if (kind.equals("openapi")) {
+                    try (var peer=(SSLSocket)listener.accept()) {
+                        peer.setSoTimeout(5000);
+                        var input=new BufferedReader(new InputStreamReader(peer.getInputStream(),StandardCharsets.US_ASCII));
+                        if (!"GET /openapi.json HTTP/1.1".equals(input.readLine())) throw new AssertionError("Unexpected acquisition request");
+                        for (String line;(line=input.readLine())!=null && !line.isEmpty();)
+                            if (line.startsWith("Authorization:")) throw new AssertionError("Unexpected credential");
+                        byte[] body=Files.readAllBytes(fixture.resolve("openapi.json"));
+                        peer.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                                +body.length+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                        peer.getOutputStream().write(body);
+                    }
+                } else throw new IllegalArgumentException("Unsupported fixture");
+            }
+        } finally { Arrays.fill(password,'\0'); }
     }
 }

@@ -113,6 +113,29 @@ public final class RegistrationService implements AutoCloseable {
         RuntimeRoutes create(ResourceServer verifier, EnterpriseKnowledgeStore store, Map<String,String> owners);
     }
 
+    /** Installation-owned private integration routes attached to this verifier and store. */
+    public interface IntegrationRoutes extends AutoCloseable {
+        /** Execute one bounded authenticated management request. */
+        Object execute(ResourceServer.Principal actor, String method, String path, byte[] body);
+        @Override void close();
+    }
+
+    /** Safe structured diagnostics from a private integration application service. */
+    public static final class IntegrationDiagnostics extends IllegalArgumentException {
+        private final Object diagnostics;
+        public IntegrationDiagnostics(String code, Object diagnostics) {
+            super(code);
+            this.diagnostics = diagnostics;
+        }
+        public Object diagnostics() { return diagnostics; }
+    }
+
+    /** Compose integration routes only inside the trusted HTTPS installation host. */
+    @FunctionalInterface
+    public interface IntegrationFactory {
+        IntegrationRoutes create(RegistrationService service);
+    }
+
     /** Authenticated operational extension of the shared bounded listener. */
     public interface RuntimeRoutes extends AutoCloseable {
         /** Maximum registration envelope size. */

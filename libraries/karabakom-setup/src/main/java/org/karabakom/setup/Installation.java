@@ -73,6 +73,23 @@ public final class Installation {
         return Intent.configuration(yaml).assignments();
     }
 
+    /** Installation-controlled import source pins and profile digest. */
+    public IntegrationConfiguration integrationConfiguration() throws IOException {
+        var config = Intent.configuration(yaml);
+        return new IntegrationConfiguration(config.assignments(), config.importSources(),
+                config.importConfigurations(), config.integrationProfileDigest());
+    }
+
+    /** Static source assignment and immutable profile pins, without credential values. */
+    public record IntegrationConfiguration(Map<String,String> assignments, Map<String,java.util.UUID> sources,
+            Map<java.util.UUID,String> configurations, java.util.Optional<String> profileDigest) {
+        public IntegrationConfiguration {
+            assignments = Map.copyOf(assignments);
+            sources = Map.copyOf(sources);
+            configurations = Map.copyOf(configurations);
+        }
+    }
+
     /** Reads storage and ontology intent together, then verifies the accepted composition.
      * The caller owns the returned engine. This operation never touches the storage directory. */
     public ConfiguredStorage configuredStorage() throws IOException {
