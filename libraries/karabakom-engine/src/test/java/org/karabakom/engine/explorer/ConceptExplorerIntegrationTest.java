@@ -100,8 +100,8 @@ class ConceptExplorerIntegrationTest {
                 var baseline = graph.statistics();
                 assertEquals(202, baseline.documentCount());
                 assertEquals(16, baseline.namedGraphCount());
-                assertEquals(164927, baseline.quadCount());
-                assertEquals(155960, baseline.unionTripleCount());
+                assertEquals(164930, baseline.quadCount());
+                assertEquals(155963, baseline.unionTripleCount());
                 assertEquals(0, baseline.unresolvedImportCount());
                 var vocabulary = AnnotationVocabulary.defaults()
                         .with(AnnotationVocabulary.Role.ALTERNATIVE_LABEL, List.of("http://www.w3.org/2004/02/skos/core#altLabel",
@@ -198,7 +198,7 @@ class ConceptExplorerIntegrationTest {
 
                 measure("concurrent-16-lookups-4-threads", () -> concurrent(explorer));
                 assertEquals(baseline, graph.statistics());
-                assertEquals(155960, ((Number) ((org.karabakom.engine.query.SelectQueryResult)
+                assertEquals(155963, ((Number) ((org.karabakom.engine.query.SelectQueryResult)
                         query.execute("SELECT (COUNT(*) AS ?n) { ?s ?p ?o }")).rows().getFirst().get("n").getLiteralValue()).longValue());
                 assertEquals(0, attempts.get());
                 System.out.printf("EXPLORER RESULTS person=%s definition=%s parent=%s children=%s italy=%s countryIndividuals=%d financialAncestors=%s directProperties=%s provenance=%s ontologies=%d peopleImports=%d%n",

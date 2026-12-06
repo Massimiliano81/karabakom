@@ -98,7 +98,7 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
     resources = sorted(ids.values())
     source = {"id":oracle["source"],"configuration":"parity",
               "format":{"sourceType":source_type,"mediaType":"application/json",
-                        "version":"2026-07-28" if source_type == "mcp" else "3.2.0"},
+                        "version":"1.0.1" if source_type == "a2a" else "2026-07-28" if source_type == "mcp" else "3.2.0"},
               "adapter":{"id":source_type,"version":"1"}}
     configuration_digest = hashlib.sha256(json.dumps(source,separators=(",",":")).encode()).hexdigest()
     config = f"""karabakom:
@@ -126,12 +126,12 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
 """ + parity.configuration()
     (directory / "karabakom.yaml").write_text(config)
     acquisition_args = []
-    if source_type == "mcp":
+    if source_type in ("mcp", "a2a"):
         address = private_address()
         acquisition_password = work / "acquisition-password"
         acquisition_password.write_text(secrets.token_hex(24))
         acquisition_store, acquisition_trust = acquisition_tls(work, address, acquisition_password)
-        acquisition_args = ["mcp", address, acquisition_store, acquisition_trust, acquisition_password]
+        acquisition_args = [source_type, address, acquisition_store, acquisition_trust, acquisition_password]
     result = subprocess.run([qualify.JAVA, "-cp", cp, qualify.HERE / "ImportPublicationSeed.java", directory, fixture,
                              *map(str, acquisition_args)],
                             input=tokens["owner"] + "\n", text=True, stdout=subprocess.PIPE,
@@ -195,7 +195,7 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
         if running.wait(timeout=60) != 0:
             raise RuntimeError("Packaged listener failed")
 
-    server = start_server(directory)
+    server = None if source_type == "a2a" else start_server(directory)
     management = "/api/v1/registry/registrations/"
     runtime = "/api/v1/runtime/instances"
 
@@ -224,11 +224,20 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
             connection.close()
 
     def compare(stage, expected, catalog=True, actor="consumer"):
-        query = {"composition":seed["composition"],"capability":ids["cap"],"protocols":["MCP" if source_type == "mcp" else "REST"],
+        query = {"composition":seed["composition"],"capability":ids["cap"],"protocols":["A2A" if source_type == "a2a" else "MCP" if source_type == "mcp" else "REST"],
                  "inputs":[{"meaning":ids["keyRef"]}],"outputs":[{"meaning":ids["valueRef"]}],
                  "includeUnavailable":catalog}
+        started = time.perf_counter_ns()
         answer = request(actor,"POST","/api/v1/discovery/search",200,body=query,retry_budget=True)
+        rest_ms = (time.perf_counter_ns()-started)/1e6
+        started = time.perf_counter_ns()
         parity.compare(context,actor,query,answer)
+        mcp_ms = (time.perf_counter_ns()-started)/1e6
+        if source_type == "a2a" and stage == "published":
+            for transport, elapsed in (("REST",rest_ms),("MCP",mcp_ms)):
+                assert elapsed <= 4000, (transport,stage,elapsed)
+                print("A2A_DEADLINE",sector,transport,round(elapsed,3),
+                      "WARNING" if elapsed > 2000 else "PASS",flush=True)
         rows = [r for key in ("compatible","conditional","rejected") for r in answer[key]]
         if expected is None:
             assert not rows, (stage, rows)
@@ -236,7 +245,15 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
             assert len(rows)==1 and rows[0]["offering"]==ids["offer1"] and rows[0]["contract"]==ids["contract1"]
             assert rows[0]["binding"]==ids["binding1"] and rows[0]["availability"]==expected, rows[0]
             technical = rows[0]["technical"]
-            if source_type == "mcp":
+            if source_type == "a2a":
+                assert (technical["operation"],technical["operationIdentifier"],technical["advertisedSkill"],technical["advertisedAgent"],
+                        technical["endpoint"],technical["transport"],technical["declarationStatus"]) == (
+                        ids["read"],"SendMessage","lookupEntity","Sector Agent","https://provider.example/a2a",
+                        "HTTPS JSON-RPC","PUBLISHED_DECLARATION_UNVERIFIED"), technical
+                assert json.loads(technical["securityMetadata"]) == {
+                    "requirements":[{"schemes":{"bearer":{"list":[]}}}],
+                    "schemes":{"bearer":{"httpAuthSecurityScheme":{"scheme":"Bearer"}}}}, technical
+            elif source_type == "mcp":
                 assert (technical["operation"],technical["operationIdentifier"],technical["endpoint"],
                         technical["protocol"]) == (ids["read"],"lookupEntity","https://provider.example/mcp",
                                                 "https://karabakom.org/karabakom/ontology/interface/MCP"), technical
@@ -247,6 +264,9 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
             fields = {(field["correspondence"],field["slot"],field["selector"]) for field in technical["fields"]}
             assert fields == ({(ids["keyField"],ids["key"],"value"),(ids["valueField"],ids["value"],"$")}
                               if source_type == "openapi" else
+                              {(ids["keyField"],ids["key"],"/params/message/parts/0/data/value"),
+                               (ids["valueField"],ids["value"],"/result/message/parts/0/data/entity")}
+                              if source_type == "a2a" else
                               {(ids["keyField"],ids["key"],"/value"),
                                (ids["valueField"],ids["value"],"/structuredContent/entity")}), fields
             conditions = rows[0]["contractAssessment"]["conditions"]
@@ -434,6 +454,36 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
         print("MCP_PRIVATE_RECOVERY",sector,seed["sourceRevision"],seed["contentFingerprint"],flush=True)
 
     try:
+        if source_type == "a2a":
+            private = private_probe(directory)
+            assert set(private["originals"]) == {"card"}
+            original = base64.b64decode(private["originals"]["card"], validate=True)
+            card = json.loads(original)
+            assert card["name"] == "Sector Agent" and card["skills"][0]["id"] == "lookupEntity"
+            assert hashlib.sha256(original).hexdigest() == private["acquisitions"]["card"]["acquisition"]["evidence"]["sha256"]
+            assert private["acquisitions"]["card"]["acquisition"]["operation"] == "METADATA_GET"
+            server = start_server(directory)
+            assert compare("pending",None) == seed["base"]
+            request("reviewer","POST",management+rejected+"/reject",200)
+            validated = request("reviewer","POST",management+positive+"/validate",200)
+            plan = {"Publication-Plan": validated["plan"]}
+            request("reviewer","POST",management+positive+"/approve",200,plan)
+            published = request("reviewer","POST",management+positive+"/publish",200,plan)
+            assert compare("published","NO_ACTIVE_INSTANCE") == published["snapshot"]
+            history = request("reviewer","GET",management+positive,200)
+            evidence = history["importEvidence"]
+            assert evidence["converter"] == "a2a-direct-message-1"
+            assert evidence["supplement"]["source"] == oracle["source"]
+            assert evidence["supplement"]["content"] == seed["contentFingerprint"]
+            assert "requestSelector" in evidence["supplement"]["schemaJson"]
+            withdrawal = {"Withdrawal-Base":published["snapshot"],"Withdrawal-Reason":"packaged proof",
+                          "Withdrawal-Members":",".join(ids[k] for k in ("offer1","binding1","keyField","valueField"))}
+            removed = request("reviewer","POST",management+positive+"/withdraw",200,withdrawal)
+            assert compare("withdrawn",None) == removed["snapshot"]
+            replay = request("reviewer","POST",management+positive+"/publish",200,plan)
+            assert replay["state"] == "PUBLISHED" and compare("historical-replay",None) == removed["snapshot"]
+            print("A2A_PACKAGED_PASS",sector,published["snapshot"],removed["snapshot"],flush=True)
+            return
         assert compare("pending",None) == seed["base"]
         if sector == "banking" and not cold_restore and not gate_c and not contention:
             mixed()
@@ -654,7 +704,7 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sectors",nargs="*",default=["banking","insurance","manufacturing"])
-    parser.add_argument("--source-type",choices=["mcp","openapi"],default="mcp")
+    parser.add_argument("--source-type",choices=["mcp","openapi","a2a"],default="mcp")
     parser.add_argument("--cold-restore",action="store_true",help="fresh-store published and withdrawn MCP recovery")
     parser.add_argument("--gate-c-isolation",action="store_true",help="probe private original evidence on REST/MCP wires and logs")
     parser.add_argument("--contention",action="store_true",help="measure representative REST/MCP contention")

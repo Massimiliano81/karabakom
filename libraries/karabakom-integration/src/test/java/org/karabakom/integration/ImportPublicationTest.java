@@ -41,6 +41,185 @@ class ImportPublicationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"banking", "insurance", "manufacturing"})
+    void acquiredA2aSkillUsesGovernedPublication(String sector) throws Exception {
+        JsonObject oracle=JsonParser.parseString(Files.readString(Path.of("../../tests/governed-import-publication",
+                sector,"oracle.json"))).getAsJsonObject();
+        Map<String,String> ids=new TreeMap<>();
+        oracle.getAsJsonObject("assignments").entrySet().forEach(e->ids.put(e.getKey(),e.getValue().getAsString()));
+        var adapter=new A2aCardAdapter();
+        var source=new ImportWorkspace.Source(UUID.fromString(oracle.get("source").getAsString()),"a2a",
+                A2aCardAdapter.FORMAT,adapter.identity());
+        String composition=oracle.get("composition").getAsString();
+        var assignments=List.of(new ImportWorkspace.Assignment(PROVIDER,source));
+        var key=new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("public-keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        configure(switch(sector) { case "banking" -> "fibo"; case "manufacturing" -> "iof"; default -> sector; },ids,source.id());
+        var installation=new Installation(directory);
+        installation.apply();
+        try (var initialized=Tdb2KnowledgeStore.create(installation)) {
+            assertNotNull(initialized.current());
+            assertEquals(composition,initialized.current().metadata().composition());
+        }
+        var address=AcquisitionTest.fixtureAddress();
+        var fixture=AcquisitionTest.tlsFixture(directory,false);
+        String endpoint="https://provider.example/"+sector+"/a2a";
+        String card="""
+                {"name":"Sector Agent","description":"Semantic capability provider","version":"1.0",
+                 "supportedInterfaces":[{"url":"%s","protocolBinding":"JSONRPC","protocolVersion":"1.0"}],
+                 "securitySchemes":{"bearer":{"httpAuthSecurityScheme":{"scheme":"Bearer"}}},
+                 "securityRequirements":[{"schemes":{"bearer":{"list":[]}}}],
+                 "capabilities":{},"defaultInputModes":["application/json"],
+                 "defaultOutputModes":["application/json"],
+                 "skills":[{"id":"lookupEntity","name":"Lookup Entity","description":"Sector capability",
+                            "tags":["lookup"]}]}
+                """.formatted(endpoint);
+        byte[] original=card.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        try (var service=RegistrationService.open(directory);
+             var listener=(javax.net.ssl.SSLServerSocket)fixture.context().getServerSocketFactory()
+                     .createServerSocket(0,1,address)) {
+            listener.setSoTimeout(10000);
+            var auth=service.attachImportWorkspace((security,storage)->security);
+            var store=service.attachImportWorkspace((security,storage)->(EnterpriseKnowledgeStore)storage);
+            var registry=service.attach(SemanticRegistry::new);
+            var handoff=ImportPublication.attach(service,assignments,List.of(adapter));
+            var workspace=handoff.workspace();
+            var owner=WorkspaceTest.actor(auth,key,OWNER,OWNER_PERMISSIONS+" concepts:read "+REVIEW);
+            var reviewer=WorkspaceTest.actor(auth,key,"reviewer",REVIEW);
+            var publisher=WorkspaceTest.actor(auth,key,"publisher",PUBLISH);
+            var foreign=WorkspaceTest.actor(auth,key,"other-client",OWNER_PERMISSIONS+" concepts:read");
+            workspace.create(owner,source);
+            var grant=new AcquisitionGrant(source,URI.create("https://fixture.test:"+listener.getLocalPort()+
+                    "/.well-known/agent-card.json"),Set.of(address),null,fixture.trust());
+            ImportWorkspace.Draft draft;
+            try (var served=Executors.newVirtualThreadPerTaskExecutor();
+                 var secure=new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),
+                         event->{},host->new java.net.InetAddress[]{address})) {
+                var server=served.submit(()->{
+                    try (var peer=listener.accept()) {
+                        peer.setSoTimeout(5000);
+                        var reader=new java.io.BufferedReader(new java.io.InputStreamReader(peer.getInputStream(),
+                                java.nio.charset.StandardCharsets.US_ASCII));
+                        assertEquals("GET /.well-known/agent-card.json HTTP/1.1",reader.readLine());
+                        for (String line;(line=reader.readLine())!=null && !line.isEmpty();)
+                            assertFalse(line.startsWith("Authorization:"));
+                        peer.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                                +original.length+"\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                        peer.getOutputStream().write(original);
+                    }
+                    return null;
+                });
+                draft=new A2aCardAcquisition(secure,workspace).acquire(owner,source,null,UUID.randomUUID());
+                server.get(10,TimeUnit.SECONDS);
+            }
+            var owners=new HashMap<String,String>();
+            ids.values().forEach(id->owners.put(id,PROVIDER));
+            try (var runtime=new RuntimeRegistry((PublishedMembership)store,auth,owners,
+                    new RuntimePolicy(true,90,30,10,5,16,32,64,8192,10,60))) {
+                var discovery=new DiscoveryService((PublishedDescription)store,auth,runtime,owners,
+                        new DiscoveryPolicy(true,4096,16,256,32,65536,1,2000));
+                var consumer=WorkspaceTest.actor(auth,key,"consumer","discovery:read");
+                var request=new DiscoveryService.Request(composition,ids.get("cap"),4,List.of(),List.of(),
+                        Set.of("A2A"),true,null);
+                assertTrue(discovery.search(consumer,request,UUID.randomUUID()).compatible().isEmpty());
+                String skill=draft.result().candidate().operations().getFirst().key();
+                String declaration="""
+                        {"interfaceSelector":"supportedInterfaces.0",
+                         "inputSchema":{"type":"object","properties":{"value":{"type":"string"}},"required":["value"]},
+                         "outputSchema":{"type":"object","properties":{"entity":{"type":"string"}},"required":["entity"]},
+                         "requestSelector":"/params/message/parts/0/data/value",
+                         "responseSelector":"/result/message/parts/0/data/entity"}
+                        """;
+                var supplement=new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),draft.revision(),
+                        draft.contentFingerprint(),composition,skill,declaration);
+                var selectors=List.of(new Selector(Target.CAPABILITY,List.of("operations",skill)),
+                        new Selector(Target.PARAMETER,List.of("operations",skill,"inputSchema","properties","value")),
+                        new Selector(Target.OUTPUT,List.of("operations",skill,"outputSchema","properties","entity")));
+                assertThrows(SecurityException.class,()->workspace.mappings().match(foreign,source.id(),draft.revision(),selectors,supplement));
+                var matching=workspace.mappings().match(owner,source.id(),draft.revision(),selectors,supplement);
+                assertEquals(DeterministicMatching.POLICY,matching.policy());
+                assertEquals(3,matching.decisions().size());
+                assertTrue(matching.decisions().stream().anyMatch(d ->
+                        d.outcome()==DeterministicMatching.Outcome.AMBIGUOUS
+                                && !d.reason().isBlank()));
+                var entries=new ArrayList<Entry>();
+                var declarations=new EnumMap<Target,ImportPublication.Declaration>(Target.class);
+                for (int i=0;i<3;i++) {
+                    var row=oracle.getAsJsonArray("positions").get(i).getAsJsonObject();
+                    entries.add(new Entry(UUID.randomUUID(),selectors.get(i),Meaning.DENOTES,
+                            row.get("concept").getAsString(),row.get("edition").getAsString()));
+                    declarations.put(selectors.get(i).target(),JSON.fromJson(row,ImportPublication.Declaration.class));
+                }
+                var manifest=new SemanticMappingManifest("1",UUID.randomUUID(),1,source.id(),draft.revision(),
+                        draft.contentFingerprint(),composition,entries);
+                var assertion=workspace.mappings().manual(owner,manifest,supplement);
+                var selections=entries.stream().map(e->new SemanticMappingService.Selection(
+                        new SemanticMappingService.Citation(manifest.id(),1,e.id()),assertion.fingerprint())).toList();
+                var contract=new ImportPublication.Contract("REQUEST_RESPONSE","READ","1.0",true,endpoint,
+                        "AIAgent","1","Lookup key","Entity");
+                String intent=handoff.prepare(owner,source.id(),draft.revision(),store.current().id(),composition,
+                        skill,selections,ids,contract,declarations);
+                var prepared=((RegistrationInbox)store).importIntent(owner.issuer(),PROVIDER,intent);
+                assertEquals(supplement.fingerprint(),JsonParser.parseString(prepared.evidence()).getAsJsonObject()
+                        .getAsJsonObject("supplement").get("fingerprint").getAsString());
+                var pending=handoff.submit(owner,source.id(),intent).receipt();
+                assertArrayEquals(original,handoff.reviewEvidence(reviewer,pending.registrationId(),"card"));
+                assertEquals(supplement.fingerprint(),JsonParser.parseString(handoff.reviewA2aDeclaration(
+                        reviewer,pending.registrationId())).getAsJsonObject().getAsJsonObject("supplement")
+                        .get("fingerprint").getAsString());
+                assertThrows(SecurityException.class,()->handoff.reviewEvidence(owner,pending.registrationId(),"card"));
+                assertThrows(SecurityException.class,()->handoff.reviewA2aDeclaration(owner,pending.registrationId()));
+                var validated=(RegistryJournal.Decision)registry.execute(reviewer,Operation.VALIDATE,
+                        pending.registrationId(),null,UUID.randomUUID());
+                assertThrows(SecurityException.class,()->registry.execute(owner,Operation.APPROVE,
+                        pending.registrationId(),validated.plan(),UUID.randomUUID()));
+                registry.execute(reviewer,Operation.APPROVE,pending.registrationId(),validated.plan(),UUID.randomUUID());
+                var published=(RegistryJournal.Decision)registry.execute(publisher,Operation.PUBLISH,
+                        pending.registrationId(),validated.plan(),UUID.randomUUID());
+                assertEquals("PUBLISHED",published.state());
+                var found=discovery.search(consumer,request,UUID.randomUUID());
+                var match=Stream.concat(found.conditional().stream(),found.compatible().stream()).findFirst().orElseThrow();
+                assertEquals(ids.get("binding1"),match.binding());
+                assertEquals("SendMessage",match.technical().operationIdentifier());
+                assertEquals("lookupEntity",match.technical().advertisedSkill());
+                assertEquals("Sector Agent",match.technical().advertisedAgent());
+                assertEquals(endpoint,match.technical().endpoint());
+                assertEquals("HTTPS JSON-RPC",match.technical().transport());
+                assertEquals("PUBLISHED_DECLARATION_UNVERIFIED",match.technical().declarationStatus());
+                assertEquals("Bearer",JsonParser.parseString(match.technical().securityMetadata()).getAsJsonObject()
+                        .getAsJsonObject("schemes").getAsJsonObject("bearer")
+                        .getAsJsonObject("httpAuthSecurityScheme").get("scheme").getAsString());
+                assertEquals(Set.of("/params/message/parts/0/data/value","/result/message/parts/0/data/entity"),
+                        match.technical().fields().stream().map(org.karabakom.discovery.TechnicalBinding.Field::selector)
+                                .collect(java.util.stream.Collectors.toSet()));
+                assertTrue(runtime.lookup(PROVIDER,ids.get("app1"),ids.get("offer1"),ids.get("binding1")).isEmpty());
+                var removal=Set.of(ids.get("offer1"),ids.get("binding1"),ids.get("keyField"),ids.get("valueField"));
+                var withdrawn=(RegistryJournal.Decision)registry.withdrawImported(publisher,pending.registrationId(),
+                        published.snapshot(),removal,"retired",UUID.randomUUID());
+                assertTrue(discovery.search(consumer,request,UUID.randomUUID()).compatible().isEmpty());
+                assertEquals("PUBLISHED",((RegistryJournal.Decision)registry.execute(publisher,Operation.PUBLISH,
+                        pending.registrationId(),validated.plan(),UUID.randomUUID())).state());
+                assertEquals(withdrawn.snapshot(),store.current().id());
+                var changed=new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),draft.revision(),
+                        draft.contentFingerprint(),composition,skill,
+                        declaration.replace("\"type\":\"string\"}}", "\"type\":\"string\",\"description\":\"Revised owner declaration\"}}"));
+                assertNotEquals(supplement.fingerprint(),changed.fingerprint());
+                var changedManifest=new SemanticMappingManifest("1",UUID.randomUUID(),1,source.id(),draft.revision(),
+                        draft.contentFingerprint(),composition,entries);
+                var changedAssertion=workspace.mappings().manual(owner,changedManifest,changed);
+                var changedSelections=entries.stream().map(e->new SemanticMappingService.Selection(
+                        new SemanticMappingService.Citation(changedManifest.id(),1,e.id()),changedAssertion.fingerprint())).toList();
+                assertThrows(IllegalArgumentException.class,()->handoff.prepare(owner,source.id(),draft.revision(),
+                        store.current().id(),composition,skill,List.of(selections.get(0),selections.get(1),
+                                changedSelections.get(2)),ids,contract,declarations));
+                String changedIntent=handoff.prepare(owner,source.id(),draft.revision(),store.current().id(),
+                        composition,skill,changedSelections,ids,contract,declarations);
+                assertNotEquals(intent,changedIntent);
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"banking", "insurance", "manufacturing"})
     void acquiredMcpToolUsesGovernedPublication(String sector) throws Exception {
         JsonObject oracle = JsonParser.parseString(Files.readString(Path.of("../../tests/governed-import-publication",
                 sector,"oracle.json"))).getAsJsonObject();

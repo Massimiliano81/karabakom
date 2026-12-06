@@ -2,7 +2,7 @@
   "sector": "banking",
   "source": "0d09ccee-6f8b-32af-b825-94ed51d3e1a7",
   "operationKey": "op-03347e96292d21a56a3e8c1d2b96bc65144a66a31fc50c6eca889a429c5cd54a",
-  "composition": "a5bfe7e88659a43d681a88bd58ef82230d5b65bb09508bcb055d52f03f764036",
+  "composition": "69613941fed0aeee5b12d3e73750d74ca4f7123f1a6a752f13ae73014977c8ed",
   "sourceSha256": "36c37474048c246365348cf61e37350cd3d2ff9749ee70217d56447f5a86a2db",
   "packetSha256": "d74b1176dadc3020722a34c325dbcefe70dcf22bd3abeca2e259c0215a94aa4b",
   "assignments": {

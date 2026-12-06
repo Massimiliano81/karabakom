@@ -77,7 +77,7 @@ class InterfaceModelIntegrationTest {
                 var m = closure.model();
                 var header = m.getResource(NS);
                 assertEquals(4, closure.documentCount());
-                assertEquals(452, m.size());
+                assertEquals(455, m.size());
                 assertEquals(Set.of(header, m.getResource(BASE + "core/"), m.getResource(BASE + "asset/"),
                         m.getResource(BASE + "capability/")), m.listSubjectsWithProperty(RDF.type, OWL.Ontology).toSet());
                 assertEquals(Set.of(m.getResource(BASE + "core/" + RELEASE), m.getResource(BASE + "capability/" + RELEASE)),
@@ -91,7 +91,7 @@ class InterfaceModelIntegrationTest {
                         OWL.ObjectProperty, "hasOperation usesEndpoint specifiedBy protocol exposesOfferingRevision "
                                 + "implementsContractRevision usesOperation interactionMode hasCorrespondence "
                                 + "hasContainer unsupportedSlot contractSlot withinContainer location",
-                        OWL.DatatypeProperty, "operationIdentifier protocolVersion httpMethod routeTemplate advertisedSkill "
+                        OWL.DatatypeProperty, "operationIdentifier protocolVersion httpMethod routeTemplate advertisedSkill securityMetadata "
                                 + "inputMediaType outputMediaType accessLocation transport artifactLocation artifactKind "
                                 + "dialectVersion artifactDigest selector selectorNotation");
                 inventory.forEach((type, names) -> assertEquals(Set.copyOf(Arrays.asList(names.split(" "))),
@@ -105,6 +105,9 @@ class InterfaceModelIntegrationTest {
     void declaredBindingsConformWithKnownFocusPopulations() {
         var data = descriptions();
         try {
+            var operation=data.getResource(EX+"agent1Op");
+            var security=data.getProperty(NS+"securityMetadata");
+            operation.addLiteral(security,"{\"requirements\":[{\"schemes\":{}}],\"schemes\":{}}");
             var types = Map.of("TechnicalInterface", 3, "ProtocolBinding", 4, "InterfaceOperation", 5, "Endpoint", 4,
                     "InterfaceSpecification", 3, "ParameterCorrespondence", 20, "ObservationContainer", 1);
             types.forEach((type, count) -> assertEquals(count.intValue(),
@@ -112,6 +115,14 @@ class InterfaceModelIntegrationTest {
             assertEquals(5, data.listSubjectsWithProperty(data.getProperty(NS + "exposesOfferingRevision")).toList().size());
             var result = validate(data, profiles(false));
             assertEquals(ValidationResult.Outcome.CONFORMANT, result.outcome(), result::toString);
+            var malformed=ModelFactory.createDefaultModel();
+            try {
+                malformed.add(data);
+                malformed.removeAll(operation,security,null);
+                malformed.add(operation,security,malformed.createTypedLiteral(7));
+                assertEquals(ValidationResult.Outcome.NON_CONFORMANT,
+                        validate(malformed,profiles(false)).outcome());
+            } finally { malformed.close(); }
         } finally { data.close(); }
     }
 

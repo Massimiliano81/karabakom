@@ -88,9 +88,11 @@ public final class ImportPublication {
         var revision = workspace.read(owner,source,draft);
         var chosen = workspace.mappings().resolveSelection(owner,source,draft,composition,selections);
         OpenApiPublicationPacket.Packet packet;
-        try { packet = revision.source().format().sourceType().equals("mcp")
-                ? OpenApiPublicationPacket.convertMcp(revision,composition,operation,chosen,identities,contract,declarations)
-                : OpenApiPublicationPacket.convert(revision,operation,chosen,identities,contract,declarations); }
+        try { packet = switch (revision.source().format().sourceType()) {
+            case "mcp" -> OpenApiPublicationPacket.convertMcp(revision,composition,operation,chosen,identities,contract,declarations);
+            case "a2a" -> OpenApiPublicationPacket.convertA2a(revision,composition,operation,chosen,identities,contract,declarations);
+            default -> OpenApiPublicationPacket.convert(revision,operation,chosen,identities,contract,declarations);
+        }; }
         catch (IllegalArgumentException invalid) { throw new Rejected(operation); }
         registration.authorizeImportDefinitions(owner,base,packet.bytes(),UUID.randomUUID());
         for (var entry : chosen) {
@@ -158,10 +160,11 @@ public final class ImportPublication {
         authorize.run();
         var evidence = com.google.gson.JsonParser.parseString(intent.evidence()).getAsJsonObject();
         String converter = evidence.get("converter").getAsString();
-        if (!Set.of("openapi-scalar-get-1", "mcp-scalar-tool-1").contains(converter))
+        if (!Set.of("openapi-scalar-get-1", "mcp-scalar-tool-1", "a2a-direct-message-1").contains(converter))
             throw new SecurityException("RESOURCE_DENIED");
         if (converter.startsWith("openapi-") && !member.equals("root")
-                || converter.startsWith("mcp-") && !member.equals("discover") && !member.matches("page[0-7]"))
+                || converter.startsWith("mcp-") && !member.equals("discover") && !member.matches("page[0-7]")
+                || converter.startsWith("a2a-") && !member.equals("card"))
             throw new SecurityException("RESOURCE_DENIED");
         byte[] bytes = workspace.reviewEvidence(intent, member, authorize);
         if (converter.startsWith("mcp-") && member.startsWith("page")) {
@@ -173,5 +176,20 @@ public final class ImportPublication {
         }
         authorize.run();
         return bytes;
+    }
+
+    /** Return the exact immutable owner declaration and semantic rows to an eligible reviewer.
+     * The same card-byte integrity and live independent grants are required first. */
+    public String reviewA2aDeclaration(Principal reviewer, UUID registration) {
+        reviewEvidence(reviewer,registration,"card");
+        var pending=inbox.pending(registration).orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
+        if (!"ADMITTED".equals(pending.status()) || pending.packet().intent()==null)
+            throw new SecurityException("RESOURCE_DENIED");
+        var intent=inbox.importIntent(pending.packet().issuer(),pending.packet().provider(),pending.packet().intent());
+        var evidence=JsonParser.parseString(intent.evidence()).getAsJsonObject();
+        if (!"a2a-direct-message-1".equals(evidence.get("converter").getAsString()))
+            throw new SecurityException("RESOURCE_DENIED");
+        reviewEvidence(reviewer,registration,"card");
+        return intent.evidence();
     }
 }

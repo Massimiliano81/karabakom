@@ -386,6 +386,24 @@ components:
         outputMediaType:
           type: string
           maxLength: 512
+        advertisedSkill:
+          type: string
+          maxLength: 512
+        advertisedAgent:
+          type: string
+          maxLength: 512
+          description: Advertised Agent Card display name, not authenticated provider or signer identity.
+        transport:
+          type: string
+          maxLength: 128
+        declarationStatus:
+          type: string
+          enum: [PUBLISHED_DECLARATION_UNVERIFIED]
+          description: Owner interaction declaration passed governance; remote behavior was not verified.
+        securityMetadata:
+          type: string
+          maxLength: 4096
+          description: JSON encoding of bounded nonsecret security facts from the acquired public Agent Card.
       required:
       - operation
       - fields

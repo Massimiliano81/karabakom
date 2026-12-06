@@ -1,5 +1,9 @@
 # ADR 0029. Immutable acquisition evidence
 
+## Step 24.8.1.1 maintainer disposition (2026-12-06)
+
+The maintainer conditionally accepts the qualified immutable acquisition evidence retention implementation and protected persistence execution boundary. Gates A–H are accepted within their documented qualified scope, including the reconstructed 890-test identity comparison, representative mixed-store compatibility and independent read-only review. Genuine physical storage failure and supported recovery remain **DEFERRED — NOT_RUN** to Step 27 Production Readiness and are mandatory before the first public release. This is not unconditional persistence Full Qualification. Step 24.8.2 implementation is authorized. Historical PASS, FAIL and BLOCKED reports retain their original meaning.
+
 ## B.2.2-E discovery deadline qualification decision
 
 The maintainer preserves the configured 2,000 ms discovery deadline and accepts the existing remaining-duration handoff for concepts. Observed response completion at or below 2,000 ms passes; greater than 2,000 ms through 4,000 ms is a non-blocking warning; greater than 4,000 ms fails and requires investigation. This tolerance does not reset or enlarge the request budget, permit a successful result after a required timeout, or weaken cancellation, authorization or store-retirement behavior. No new public or internal absolute-deadline API, replacement concepts interface, deadline framework or further deadline hardening is authorized. The [B.2 acceptance report](../analysis/persistence-execution-boundary-acceptance.md) records qualification results. Parent B.2 Full Qualification and final Gate H remain mandatory.

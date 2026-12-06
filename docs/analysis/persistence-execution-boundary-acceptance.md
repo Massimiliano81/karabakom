@@ -1,5 +1,9 @@
 # Gate B.2 persistence execution boundary acceptance
 
+## Maintainer disposition after final evidence closure (2026-12-06)
+
+**Step 24.8.1.1: CONDITIONAL ACCEPTANCE.** The maintainer accepts Gates A–H within the qualified scope below, including the reconstructed 890-test identity comparison, representative mixed-store compatibility evidence and independent read-only review within their stated limitations. Genuine physical storage failure and supported recovery are **DEFERRED — NOT_RUN** to Step 27 Production Readiness and remain mandatory before the first public release. The 956 distinct passing identities across 26 projects and 55 verified external runtime dependencies are the accepted reactor baseline, with zero failures, errors or skips. This disposition authorizes Step 24.8.2 but does not claim unconditional persistence Full Qualification or alter historical reports below. No new persistence qualification campaign was executed for this disposition.
+
 ## Step 24.8.1.1 final evidence closure (2026-12-06)
 
 **Decision: conditional implementation acceptance for maintainer review; overall Full Qualification remains BLOCKED.** The genuine physical storage-failure and supported-recovery requirement is **NOT_RUN**. The unprivileged `New-VHD` attempt documented below failed for lack of authorization. It was not repeated, and no exception injection is counted as a media failure. Explicit maintainer disposition, potentially deferral to Step 27 Production Readiness, is required; this record grants no waiver and does not authorize Step 24.8.2.

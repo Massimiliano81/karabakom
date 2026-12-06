@@ -9,7 +9,7 @@
     "shapes/karabakom-data-shapes.ttl": "2002edaba0311868426235101585bdb29606d6c7f03d6e577533156cd38b256f",
     "shapes/karabakom-governance-shapes.ttl": "8b19fdd0c10eb403e7c5833ed2b046d0204330fcf4c85a666bef63c84e6126f6",
     "shapes/karabakom-grouped-publication-shapes.ttl": "42d7598c4b4f98137198d62b5100413420af6abea2e8d252dd3c8434c4d41b29",
-    "shapes/karabakom-interface-shapes.ttl": "27ae7d2bf0d4372367f9bd904a3871d8beda99142520886f540fd24f361695f5",
+    "shapes/karabakom-interface-shapes.ttl": "0393fbd1f41ac8ab106234975f3c0572e6df22a488b6460aef2fc9ad7dba4d38",
     "shapes/karabakom-mapping-shapes.ttl": "7d856237170326cf26988caca4fc90a63c10ac781069dcf28d9680fc8f8a4640",
     "shapes/karabakom-publication-shapes.ttl": "7f64ef835c5a76333e00819003578910ff97d3bd82ab865c38710c4422728703",
     "shapes/karabakom-reviewed-publication-shapes.ttl": "19ca5ab0e4876d14c0cf15ed1174b83e48bb77e16f7ea7cbdb755aae84292c71"

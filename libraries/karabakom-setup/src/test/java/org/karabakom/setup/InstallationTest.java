@@ -26,7 +26,7 @@ class InstallationTest {
         String equivalent = "# comment\n" + BASE + "    ontologies: {native: {enabled: true}}\n    profiles: [core]\n";
         write(equivalent);
         try (var loaded = service().startup()) {
-            assertEquals(829, loaded.engine().statistics().graph().quadCount());
+            assertEquals(832, loaded.engine().statistics().graph().quadCount());
             assertEquals(8, loaded.engine().statistics().graph().namedGraphCount());
             assertEquals(loaded.identity(), service().verify());
         }

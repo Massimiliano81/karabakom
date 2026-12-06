@@ -65,8 +65,8 @@ public final class SemanticMappingService {
         }
     }
 
-    /** Owner-provided scalar result shape for one schema-less acquired MCP tool. Actor identity is
-     * recorded on the enclosing candidate, and the original draft remains unchanged. */
+    /** Owner-provided contract for one incomplete imported selection. MCP uses a result schema;
+     * A2A uses input/output schemas and declared message-field correspondences. The original draft is unchanged. */
     public record OutputSupplement(UUID id, UUID source, String draft, String content, String composition,
             String tool, String schemaJson) {
         /** Content fingerprint for the exact submitted supplement fields. */
@@ -309,12 +309,23 @@ public final class SemanticMappingService {
      * admits one synchronous matching caller and has no pending queue. Replay uses a stable
      * manifest identity. Unmatched and unsupported selectors do not create empty artifacts. */
     public DeterministicMatching.Result match(Principal actor, UUID source, String artifact, List<Selector> selectors) {
-        return match(actor,source,artifact,selectors,null);
+        return match(actor,source,artifact,selectors,null,null);
+    }
+
+    /** Match owner-supplied A2A fields in the same private deterministic workflow. */
+    public DeterministicMatching.Result match(Principal actor, UUID source, String artifact, List<Selector> selectors,
+            OutputSupplement supplement) {
+        return match(actor,source,artifact,selectors,null,supplement);
     }
 
     /** Collect optional bounded retrieval observations during an authorized evaluation. */
     DeterministicMatching.Result match(Principal actor, UUID source, String artifact, List<Selector> selectors,
             DeterministicMatching.Trace trace) {
+        return match(actor,source,artifact,selectors,trace,null);
+    }
+
+    private DeterministicMatching.Result match(Principal actor, UUID source, String artifact, List<Selector> selectors,
+            DeterministicMatching.Trace trace, OutputSupplement supplement) {
         var grant=workspace.owner(actor,Operation.IMPORT_WRITE,source);
         grant.get();
         if (selectors.isEmpty() || selectors.size()>6) throw invalid("MATCH_TARGET_LIMIT");
@@ -328,7 +339,8 @@ public final class SemanticMappingService {
             long end=System.nanoTime()+Duration.ofSeconds(30).toNanos();
             if (installed==null) installed=new InstalledConceptIndex(storage,end);
             var inventory=draft.result().candidate().contractJson();
-            var contract=inventory==null?com.google.gson.JsonNull.INSTANCE:JsonParser.parseString(inventory);
+            var contract=inventory==null?com.google.gson.JsonNull.INSTANCE
+                    :effectiveContract(draft,installed.composition,supplement,actor,null);
             var entries=new ArrayList<Entry>();
             var decisions=new ArrayList<DeterministicMatching.Decision>();
             long[] retrievalNanos={0};
@@ -350,11 +362,11 @@ public final class SemanticMappingService {
             }
             InstalledConceptIndex.check(end);
             Candidate candidate=null;
-            if (!entries.isEmpty()) {
+            if (!entries.isEmpty() && (supplement==null || entries.stream().anyMatch(e -> e.selector().target()==Target.OUTPUT))) {
                 var generation=new Generation(DeterministicMatching.POLICY,decisions);
                 var id=stableId(JSON.toJson(Arrays.asList(source,artifact,installed.composition,actor.issuer(),actor.client(),actor.subject(),generation)));
                 candidate=validate(actor,source,Origin.DETERMINISTIC,() -> new SemanticMappingManifest("1",id,1,source,
-                        artifact,draft.contentFingerprint(),installed.composition,entries),generation);
+                        artifact,draft.contentFingerprint(),installed.composition,entries),generation,null,null,supplement);
             }
             grant.get();
             int strong=0,ambiguous=0,unsupported=0,unmatched=0,contradictory=0,conflicting=0;
@@ -494,12 +506,46 @@ public final class SemanticMappingService {
                 || !supplement.source().equals(draft.source().id()) || !supplement.draft().equals(draft.revision())
                 || !supplement.content().equals(draft.contentFingerprint())
                 || !supplement.composition().equals(composition)
-                || !draft.source().format().equals(McpCatalogAdapter.FORMAT)
+                || !Set.of(McpCatalogAdapter.FORMAT,A2aCardAdapter.FORMAT).contains(draft.source().format())
                 || candidate!=null && (!supplement.equals(candidate.supplement()) || actor!=null
                     && (!actor.issuer().equals(candidate.issuer()) || !actor.client().equals(candidate.client())
                         || !actor.subject().equals(candidate.subject())))) throw invalid("INVALID_OUTPUT_SUPPLEMENT");
         var operations=acquired.getAsJsonObject("operations");
         var tool=operations==null?null:operations.getAsJsonObject(supplement.tool());
+        if (draft.source().format().equals(A2aCardAdapter.FORMAT)) {
+            if (tool==null || tool.has("inputSchema") || tool.has("outputSchema")
+                    || draft.result().diagnostics().stream().noneMatch(d -> d.pointer().equals("operations."+supplement.tool())
+                            && d.code().equals("MISSING_STRUCTURED_CONTRACT")))
+                throw invalid("CONTRADICTORY_OUTPUT_SUPPLEMENT");
+            try {
+                var supplied=JSON.toJsonTree(new OpenApiInput().read("application/json",supplement.schemaJson())).getAsJsonObject();
+                if (!supplied.keySet().equals(Set.of("interfaceSelector","inputSchema","outputSchema",
+                        "requestSelector","responseSelector"))) throw invalid("UNSUPPORTED_OUTPUT_SUPPLEMENT");
+                String selector=supplied.get("interfaceSelector").getAsString();
+                var interfaces=acquired.getAsJsonArray("supportedInterfaces");
+                boolean supported=interfaces.asList().stream().anyMatch(i -> {
+                    var binding=i.getAsJsonObject();
+                    return selector.equals(binding.get("selector").getAsString())
+                            && "JSONRPC".equals(binding.get("protocolBinding").getAsString())
+                            && "1.0".equals(binding.get("protocolVersion").getAsString())
+                            && binding.get("url").getAsString().startsWith("https://") && !binding.has("tenant");
+                });
+                if (!supported) throw invalid("UNSUPPORTED_OUTPUT_SUPPLEMENT");
+                String input=OpenApiPublicationPacket.singleRequiredString(supplied.getAsJsonObject("inputSchema"));
+                String output=OpenApiPublicationPacket.singleRequiredString(supplied.getAsJsonObject("outputSchema"));
+                if (!("/params/message/parts/0/data/"+input).equals(supplied.get("requestSelector").getAsString())
+                        || !("/result/message/parts/0/data/"+output).equals(supplied.get("responseSelector").getAsString()))
+                    throw invalid("UNSUPPORTED_OUTPUT_SUPPLEMENT");
+                acquired=acquired.deepCopy();
+                var completed=acquired.getAsJsonObject("operations").getAsJsonObject(supplement.tool());
+                completed.add("inputSchema",supplied.get("inputSchema"));
+                completed.add("outputSchema",supplied.get("outputSchema"));
+                completed.addProperty("selectedInterface",selector);
+                completed.addProperty("requestSelector",supplied.get("requestSelector").getAsString());
+                completed.addProperty("responseSelector",supplied.get("responseSelector").getAsString());
+                return acquired;
+            } catch (RuntimeException invalid) { throw invalid("UNSUPPORTED_OUTPUT_SUPPLEMENT"); }
+        }
         if (tool==null || tool.has("outputSchema") || !supplement.tool().equals(tool.get("name").getAsString())
                 || draft.result().diagnostics().stream().noneMatch(d -> d.pointer().equals(supplement.tool())
                         && d.code().equals("MISSING_OUTPUT_SCHEMA"))) throw invalid("CONTRADICTORY_OUTPUT_SUPPLEMENT");

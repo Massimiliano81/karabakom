@@ -231,6 +231,155 @@ final class OpenApiPublicationPacket {
                 contract,packet.ids,packet.rows,packet.schemaDefinitions,provenance)));
     }
 
+    /** A declared direct-message A2A interaction. The card advertises the skill and interface;
+     * the owner supplies schemas and exact message-field correspondences. No remote call occurs. */
+    static Packet convertA2a(ImportWorkspace.Draft draft, String composition, String operation,
+            List<SemanticMappingService.SelectedEntry> selected, Map<String,String> identities,
+            ImportPublication.Contract contract, Map<Target,ImportPublication.Declaration> declarations) {
+        org.apache.jena.sys.JenaSystem.init();
+        require(draft.source().format().equals(A2aCardAdapter.FORMAT) && selected.size()==3);
+        require(draft.result().diagnostics().stream().allMatch(d -> d.code().equals("MISSING_STRUCTURED_CONTRACT")
+                || d.code().equals("UNSUPPORTED_INTERFACE") && !d.pointer().equals("supportedInterfaces.0")));
+        var byTarget=new EnumMap<Target,SemanticMappingService.SelectedEntry>(Target.class);
+        for (var choice:selected) require(choice.entry().meaning()==Meaning.DENOTES
+                && byTarget.put(choice.entry().selector().target(),choice)==null);
+        require(byTarget.keySet().equals(Set.of(Target.CAPABILITY,Target.PARAMETER,Target.OUTPUT)));
+        var owner=byTarget.get(Target.OUTPUT).candidate();
+        require(owner!=null && owner.supplement()!=null);
+        var supplement=owner.supplement();
+        for (var choice:selected) require(choice.candidate()!=null
+                && supplement.equals(choice.candidate().supplement())
+                && owner.issuer().equals(choice.candidate().issuer())
+                && owner.client().equals(choice.candidate().client())
+                && owner.subject().equals(choice.candidate().subject()));
+        var card=SemanticMappingService.effectiveContract(draft,composition,supplement,null,owner);
+        var skill=card.getAsJsonObject("operations").getAsJsonObject(operation);
+        require(skill!=null && operation.equals(supplement.tool())
+                && operation.equals("skill-"+OpenApiAdapter.fingerprint(string(skill,"advertisedSkillId").getBytes(StandardCharsets.UTF_8)))
+                && !"UNVERIFIED".equals(string(card,"signatureStatus")));
+        String interfaceSelector=string(skill,"selectedInterface");
+        var interfaces=card.getAsJsonArray("supportedInterfaces").asList().stream()
+                .map(JsonElement::getAsJsonObject).filter(i -> interfaceSelector.equals(string(i,"selector"))).toList();
+        require(interfaces.size()==1 && "JSONRPC".equals(string(interfaces.getFirst(),"protocolBinding"))
+                && "1.0".equals(string(interfaces.getFirst(),"protocolVersion"))
+                && !interfaces.getFirst().has("tenant"));
+        require(draft.result().diagnostics().stream().noneMatch(d -> d.pointer().equals(interfaceSelector)));
+        require(supportedDirectMessageProfile(card,skill));
+        require("REQUEST_RESPONSE".equals(contract.mode()) && "READ".equals(contract.operationKind())
+                && "1.0".equals(contract.protocolVersion()) && contract.successBodyRequired()
+                && contract.observation()==null && "AIAgent".equals(contract.assetKind()));
+        for (String value:List.of(contract.versionIdentifier(),contract.inputLabel(),contract.outputLabel()))
+            require(!value.isBlank() && value.length()<=128 && !OpenApiAdapter.sensitiveIdentifier(value)
+                    && value.chars().noneMatch(Character::isISOControl));
+        String endpoint=safeLocation(string(interfaces.getFirst(),"url"));
+        require(endpoint.equals(safeLocation(contract.artifactLocation())));
+        String input=singleRequiredString(skill.getAsJsonObject("inputSchema"));
+        String output=singleRequiredString(skill.getAsJsonObject("outputSchema"));
+        String request=string(skill,"requestSelector"),response=string(skill,"responseSelector");
+        require(request.equals("/params/message/parts/0/data/"+input)
+                && response.equals("/result/message/parts/0/data/"+output));
+        var packet=new OpenApiPublicationPacket(identities,false);
+        packet.revision("app","asset/AIAgent",contract.versionIdentifier());
+        packet.type("role","asset/ProviderRole");
+        packet.link("app1","asset/hasProviderRole","role");
+        packet.type("cap","capability/Capability");
+        packet.revision("offer","capability/CapabilityOffering",contract.versionIdentifier());
+        packet.revision("contract","capability/CapabilityContract",contract.versionIdentifier());
+        packet.link("offer1","capability/providerDeclaration","role");
+        packet.link("offer1","capability/realizesCapability","cap");
+        packet.link("offer1","capability/commitsToContractRevision","contract1");
+        packet.term("contract1","capability/hasOperationKind","capability/READ");
+        packet.revision("interface","interface/TechnicalInterface",contract.versionIdentifier());
+        packet.revision("binding","interface/ProtocolBinding",contract.versionIdentifier());
+        packet.revision("spec","interface/InterfaceSpecification",contract.versionIdentifier());
+        packet.type("read","interface/InterfaceOperation");
+        packet.type("endpoint","interface/Endpoint");
+        packet.link("interface1","interface/hasOperation","read");
+        packet.link("read","interface/usesEndpoint","endpoint");
+        packet.link("read","interface/specifiedBy","spec1");
+        packet.term("read","interface/protocol","interface/A2A");
+        packet.literal("read","interface/protocolVersion","1.0");
+        packet.literal("read","interface/operationIdentifier","SendMessage");
+        packet.literal("read","interface/advertisedSkill",string(skill,"advertisedSkillId"));
+        packet.literal("read","interface/inputMediaType","application/json");
+        packet.literal("read","interface/outputMediaType","application/json");
+        String security=securityDeclaration(card,skill);
+        if (security!=null) packet.literal("read","interface/securityMetadata",security);
+        packet.literal("endpoint","interface/transport","HTTPS JSON-RPC");
+        packet.typed("endpoint","interface/accessLocation",endpoint,XSDDatatype.XSDanyURI);
+        packet.literal("spec1","interface/artifactKind","Owner-declared A2A interaction");
+        packet.add("spec1",RDFS.label.getURI(),NodeFactory.createLiteralString(string(card,"name")));
+        packet.literal("spec1","interface/dialectVersion","1.0.1");
+        packet.typed("spec1","interface/artifactLocation",endpoint,XSDDatatype.XSDanyURI);
+        packet.link("binding1","interface/usesOperation","read");
+        packet.link("binding1","interface/implementsContractRevision","contract1");
+        packet.link("binding1","interface/exposesOfferingRevision","offer1");
+        packet.term("binding1","interface/interactionMode","interface/REQUEST_RESPONSE");
+        var cap=List.of("operations",operation);
+        var key=List.of("operations",operation,"inputSchema","properties",input);
+        var value=List.of("operations",operation,"outputSchema","properties",output);
+        packet.position(byTarget.get(Target.CAPABILITY),cap,cap,"cap","offer1",null,declarations.get(Target.CAPABILITY));
+        packet.slot("key","INPUT","MESSAGE_INPUT","JSON Pointer",request,contract.inputLabel(),true);
+        packet.position(byTarget.get(Target.PARAMETER),key,key,"key","contract1","keyField",declarations.get(Target.PARAMETER));
+        packet.slot("value","OUTPUT","MESSAGE_OUTPUT","JSON Pointer",response,contract.outputLabel(),true);
+        packet.position(byTarget.get(Target.OUTPUT),value,value,"value","contract1","valueField",declarations.get(Target.OUTPUT));
+        packet.verifyRows();
+        byte[] bytes=(String.join("\n",packet.lines)+"\n").getBytes(StandardCharsets.UTF_8);
+        require(bytes.length<=131072 && packet.lines.size()<=512);
+        var provenance=new SupplementProvenance(supplement.id(),supplement.fingerprint(),supplement.source(),
+                supplement.draft(),supplement.content(),supplement.composition(),supplement.tool(),
+                owner.issuer(),owner.client(),owner.subject(),supplement.schemaJson());
+        return new Packet(packet.ids,bytes,new Gson().toJson(new Evidence("a2a-direct-message-1",operation,
+                contract,packet.ids,packet.rows,packet.schemaDefinitions,provenance)));
+    }
+
+    /** The published declaration describes one JSON data part in each direction. */
+    static boolean supportedDirectMessageProfile(JsonObject card,JsonObject skill) {
+        var input=skill.getAsJsonArray("effectiveInputModes");
+        var output=skill.getAsJsonArray("effectiveOutputModes");
+        if (input==null || output==null || !input.contains(new com.google.gson.JsonPrimitive("application/json"))
+                || !output.contains(new com.google.gson.JsonPrimitive("application/json"))) return false;
+        try { securityDeclaration(card,skill); return true; }
+        catch (RuntimeException unsupported) { return false; }
+    }
+
+    /** Bounded public-card security facts, never credentials or remote verification. */
+    static String securityDeclaration(JsonObject card,JsonObject skill) {
+        var requirements=skill.has("securityRequirements") ? skill.getAsJsonArray("securityRequirements")
+                : card.getAsJsonArray("securityRequirements");
+        if (requirements==null || requirements.isEmpty()) return null;
+        require(requirements.size()<=16);
+        var schemes=card.getAsJsonObject("securitySchemes");
+        var used=new JsonObject();
+        for (var alternative:requirements) {
+            require(alternative.isJsonObject());
+            var requirement=alternative.getAsJsonObject();
+            require(requirement.keySet().stream().allMatch("schemes"::equals));
+            var entries=requirement.has("schemes") ? requirement.getAsJsonObject("schemes") : new JsonObject();
+            require(entries!=null);
+            for (var item:entries.entrySet()) {
+                require(item.getValue().isJsonObject());
+                var scopes=item.getValue().getAsJsonObject();
+                require(item.getKey().matches("[A-Za-z][A-Za-z0-9_-]{0,63}")
+                        && scopes.keySet().stream().allMatch("list"::equals)
+                        && (!scopes.has("list") || scopes.getAsJsonArray("list").isEmpty())
+                        && schemes!=null && schemes.has(item.getKey()));
+                var definition=schemes.getAsJsonObject(item.getKey());
+                require(definition!=null && definition.keySet().equals(Set.of("httpAuthSecurityScheme")));
+                var http=definition.getAsJsonObject("httpAuthSecurityScheme");
+                require(http!=null && http.keySet().equals(Set.of("scheme"))
+                        && "bearer".equalsIgnoreCase(string(http,"scheme")));
+                used.add(item.getKey(),definition.deepCopy());
+            }
+        }
+        var declaration=new JsonObject();
+        declaration.add("requirements",requirements.deepCopy());
+        declaration.add("schemes",used);
+        String json=declaration.toString();
+        require(json.length()<=4096);
+        return json;
+    }
+
     static String singleRequiredString(JsonObject schema) {
         require(schema.keySet().stream().allMatch(Set.of("type","properties","required","description","title")::contains)
                 && "object".equals(string(schema,"type")));

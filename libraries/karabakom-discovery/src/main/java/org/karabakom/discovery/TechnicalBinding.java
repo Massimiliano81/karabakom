@@ -10,7 +10,24 @@ import org.apache.jena.rdf.model.*;
  * probes or invokes an address. Absence of a published field leaves its value unknown. */
 public record TechnicalBinding(String operation, String protocol, String operationIdentifier,
                                String method, String routeTemplate, String endpoint,
-                               List<Field> fields, List<String> unsupportedSlots,String inputMediaType,String outputMediaType) {
+                               List<Field> fields, List<String> unsupportedSlots,String inputMediaType,String outputMediaType,
+                               String advertisedSkill,String advertisedAgent,String transport,String declarationStatus,
+                               String securityMetadata) {
+    /** Preserve the A2A projection constructor before security metadata was added. */
+    public TechnicalBinding(String operation,String protocol,String operationIdentifier,String method,String routeTemplate,
+                            String endpoint,List<Field> fields,List<String> unsupportedSlots,String inputMediaType,
+                            String outputMediaType,String advertisedSkill,String advertisedAgent,String transport,
+                            String declarationStatus) {
+        this(operation,protocol,operationIdentifier,method,routeTemplate,endpoint,fields,unsupportedSlots,
+                inputMediaType,outputMediaType,advertisedSkill,advertisedAgent,transport,declarationStatus,null);
+    }
+    /** Preserve the previously published projection constructor. */
+    public TechnicalBinding(String operation,String protocol,String operationIdentifier,String method,String routeTemplate,
+                            String endpoint,List<Field> fields,List<String> unsupportedSlots,String inputMediaType,
+                            String outputMediaType) {
+        this(operation,protocol,operationIdentifier,method,routeTemplate,endpoint,fields,unsupportedSlots,
+                inputMediaType,outputMediaType,null,null,null,null,null);
+    }
     /** Retain the initial projection constructor. */
     public TechnicalBinding(String operation,String protocol,String operationIdentifier,String method,String routeTemplate,
                             String endpoint,List<Field> fields,List<String> unsupportedSlots) {
@@ -37,6 +54,7 @@ public record TechnicalBinding(String operation, String protocol, String operati
         var operation = granted(subject,"usesOperation",grants);
         if (operation == null) return null;
         var endpoint = granted(operation,"usesEndpoint",grants);
+        var specification = granted(operation,"specifiedBy",grants);
         String protocol = term(operation,"protocol");
         if (!Set.of(I+"REST",I+"MCP",I+"A2A").contains(Objects.toString(protocol,""))) protocol = null;
         var fields = new ArrayList<Field>();
@@ -61,7 +79,11 @@ public record TechnicalBinding(String operation, String protocol, String operati
         }
         return new TechnicalBinding(operation.getURI(),protocol,literal(operation,"operationIdentifier"),
                 literal(operation,"httpMethod"),literal(operation,"routeTemplate"),endpoint==null ? null : literal(endpoint,"accessLocation"),
-                fields,visible(subject,"unsupportedSlot",grants),literal(operation,"inputMediaType"),literal(operation,"outputMediaType"));
+                fields,visible(subject,"unsupportedSlot",grants),literal(operation,"inputMediaType"),literal(operation,"outputMediaType"),
+                literal(operation,"advertisedSkill"),specification==null ? null : label(specification),
+                endpoint==null ? null : literal(endpoint,"transport"),
+                I.concat("A2A").equals(protocol) ? "PUBLISHED_DECLARATION_UNVERIFIED" : null,
+                literal(operation,"securityMetadata"));
     }
 
     private static Resource granted(Resource subject,String predicate,Set<String> grants) {
@@ -87,5 +109,10 @@ public record TechnicalBinding(String operation, String protocol, String operati
     private static String literal(Resource subject,String predicate) {
         var value = single(subject,predicate);
         return value != null && value.isLiteral() ? value.asLiteral().getLexicalForm() : null;
+    }
+
+    private static String label(Resource subject) {
+        var labels=subject.getModel().listObjectsOfProperty(subject,org.apache.jena.vocabulary.RDFS.label).toList();
+        return labels.size()==1 && labels.getFirst().isLiteral() ? labels.getFirst().asLiteral().getLexicalForm() : null;
     }
 }

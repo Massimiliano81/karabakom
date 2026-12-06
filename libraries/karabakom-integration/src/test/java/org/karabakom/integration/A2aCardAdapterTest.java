@@ -20,7 +20,7 @@ class A2aCardAdapterTest {
              "capabilities":{"streaming":false,"extendedAgentCard":true},
              "defaultInputModes":["text/plain"],"defaultOutputModes":["text/plain"],
              "securitySchemes":{"bearer":{"httpAuthSecurityScheme":{"scheme":"Bearer"}}},
-             "securityRequirements":[{"bearer":[]},{}],
+             "securityRequirements":[{"schemes":{"bearer":{"list":[]}}},{"schemes":{}}],
              "skills":[{"id":"lookup","name":"Lookup","description":"Sector operation",
                         "tags":["lookup"],"outputModes":["application/json"]}]}
             """;
@@ -60,6 +60,58 @@ class A2aCardAdapterTest {
             assertTrue(result.diagnostics().stream().anyMatch(d->d.code().equals("MISSING_STRUCTURED_CONTRACT")));
             assertEquals(result.candidate().contractJson(),ADAPTER.normalize(A2aCardAdapter.FORMAT,
                     CARD.replace("Sector operation",sector)).candidate().contractJson());
+        }
+    }
+
+    @Test void ownerDeclarationRequiresExactRevisionInterfaceAndMessagePointers() {
+        String card=CARD.replace("\"securityRequirements\":[{\"schemes\":{\"bearer\":{\"list\":[]}}},{\"schemes\":{}}],","")
+                .replace("\"extendedAgentCard\":true","\"extendedAgentCard\":false");
+        var source=new ImportWorkspace.Source(UUID.randomUUID(),"a2a",A2aCardAdapter.FORMAT,ADAPTER.identity());
+        var result=ADAPTER.normalize(A2aCardAdapter.FORMAT,card);
+        var draft=new ImportWorkspace.Draft(source,"revision","content",ADAPTER.identity(),"recorded",result);
+        String skill=result.candidate().operations().getFirst().key();
+        String declaration="""
+                {"interfaceSelector":"supportedInterfaces.0",
+                 "inputSchema":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]},
+                 "outputSchema":{"type":"object","properties":{"entity":{"type":"string"}},"required":["entity"]},
+                 "requestSelector":"/params/message/parts/0/data/query",
+                 "responseSelector":"/result/message/parts/0/data/entity"}
+                """;
+        var supplement=new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),"revision","content",
+                "composition",skill,declaration);
+        var effective=SemanticMappingService.effectiveContract(draft,"composition",supplement,null,null);
+        assertEquals("supportedInterfaces.0",effective.getAsJsonObject("operations").getAsJsonObject(skill)
+                .get("selectedInterface").getAsString());
+        assertEquals("/params/message/parts/0/data/query",effective.getAsJsonObject("operations")
+                .getAsJsonObject(skill).get("requestSelector").getAsString());
+        assertFalse(result.candidate().contractJson().contains("inputSchema"));
+        for (String invalid:List.of(declaration.replace("/data/query","/data/other"),
+                declaration.replace("supportedInterfaces.0","supportedInterfaces.1")))
+            assertThrows(IllegalArgumentException.class,()->SemanticMappingService.effectiveContract(draft,"composition",
+                    new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),"revision","content",
+                            "composition",skill,invalid),null,null));
+        assertThrows(IllegalArgumentException.class,()->SemanticMappingService.effectiveContract(draft,"composition",
+                new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),"other","content",
+                        "composition",skill,declaration),null,null));
+    }
+
+    @Test void directMessagePublicationRequiresJsonModesAndRepresentableSecurity() {
+        String base=CARD.replace("\"securityRequirements\":[{\"schemes\":{\"bearer\":{\"list\":[]}}},{\"schemes\":{}}],","")
+                .replace("\"defaultInputModes\":[\"text/plain\"]","\"defaultInputModes\":[\"application/json\"]");
+        String secured=base.replace("\"securitySchemes\"",
+                "\"securityRequirements\":[{\"schemes\":{\"bearer\":{\"list\":[]}}}],\"securitySchemes\"");
+        for (String card:List.of(base,secured,
+                base.replace("\"defaultInputModes\":[\"application/json\"]",
+                        "\"defaultInputModes\":[\"text/plain\"]"),
+                base.replace("\"outputModes\":[\"application/json\"]",
+                        "\"outputModes\":[\"text/plain\"]"),
+                secured.replace("\"scheme\":\"Bearer\"","\"scheme\":\"Basic\""))) {
+            var normalized=JsonParser.parseString(ADAPTER.normalize(A2aCardAdapter.FORMAT,card)
+                    .candidate().contractJson()).getAsJsonObject();
+            var skill=normalized.getAsJsonObject("operations").entrySet().iterator().next().getValue().getAsJsonObject();
+            assertEquals(card.equals(base) || card.equals(secured),
+                    OpenApiPublicationPacket.supportedDirectMessageProfile(normalized,skill));
+            if (card.equals(secured)) assertNotNull(OpenApiPublicationPacket.securityDeclaration(normalized,skill));
         }
     }
 

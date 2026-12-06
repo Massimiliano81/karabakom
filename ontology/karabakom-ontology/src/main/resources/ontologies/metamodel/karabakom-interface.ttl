@@ -94,6 +94,10 @@ kif:advertisedSkill a owl:DatatypeProperty ;
     rdfs:label "advertised skill"@en ;
     rdfs:comment "Names an advertised agent skill providing context for this interaction entry."@en .
 
+kif:securityMetadata a owl:DatatypeProperty ;
+    rdfs:label "security metadata"@en ;
+    rdfs:comment "Bounded nonsecret security requirements and referenced scheme definitions from an acquired public description; does not establish authentication or remote conformance."@en .
+
 kif:inputMediaType a owl:DatatypeProperty ;
     rdfs:label "input media type"@en ;
     rdfs:comment "Declares a media type accepted by the operation."@en .

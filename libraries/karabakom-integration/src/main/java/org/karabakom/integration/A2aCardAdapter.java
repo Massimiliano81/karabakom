@@ -154,10 +154,16 @@ public final class A2aCardAdapter implements IntegrationAdapter {
         JsonObject schemes=card.has("securitySchemes") ? object(card,"securitySchemes") : new JsonObject();
         for (var alternative:alternatives) {
             if (!alternative.isJsonObject()) throw new IllegalArgumentException("INVALID_CARD");
-            for (var requirement:alternative.getAsJsonObject().entrySet()) {
-                if (!requirement.getValue().isJsonArray()) throw new IllegalArgumentException("INVALID_CARD");
-                modes(requirement.getValue().getAsJsonArray());
-                if (!schemes.has(requirement.getKey()))
+            var requirement=alternative.getAsJsonObject();
+            if (!requirement.keySet().stream().allMatch("schemes"::equals))
+                throw new IllegalArgumentException("INVALID_CARD");
+            var entries=requirement.has("schemes") ? object(requirement,"schemes") : new JsonObject();
+            for (var item:entries.entrySet()) {
+                if (!item.getValue().isJsonObject()) throw new IllegalArgumentException("INVALID_CARD");
+                var scopes=item.getValue().getAsJsonObject();
+                if (!scopes.keySet().stream().allMatch("list"::equals)) throw new IllegalArgumentException("INVALID_CARD");
+                if (scopes.has("list")) modes(array(scopes,"list"));
+                if (!schemes.has(item.getKey()))
                     findings.add(diagnostic(Severity.UNSUPPORTED,"UNRESOLVED_SECURITY_SCHEME",pointer));
             }
         }

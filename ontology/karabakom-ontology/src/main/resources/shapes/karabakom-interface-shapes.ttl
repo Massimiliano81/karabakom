@@ -29,7 +29,7 @@ profile:Interface a sh:NodeShape ;
     sh:property [ sh:path kif:hasOperation ; sh:minCount 1 ; sh:nodeKind sh:IRI ; sh:class kif:InterfaceOperation ] .
 
 profile:Operation a sh:NodeShape ;
-    sh:targetSubjectsOf kif:operationIdentifier, kif:usesEndpoint, kif:specifiedBy, kif:protocol, kif:protocolVersion, kif:httpMethod, kif:routeTemplate, kif:advertisedSkill, kif:inputMediaType, kif:outputMediaType ;
+    sh:targetSubjectsOf kif:operationIdentifier, kif:usesEndpoint, kif:specifiedBy, kif:protocol, kif:protocolVersion, kif:httpMethod, kif:routeTemplate, kif:advertisedSkill, kif:securityMetadata, kif:inputMediaType, kif:outputMediaType ;
     sh:targetClass kif:InterfaceOperation ;
     sh:class kif:InterfaceOperation ;
     sh:nodeKind sh:IRI ;
@@ -42,6 +42,7 @@ profile:Operation a sh:NodeShape ;
     sh:property [ sh:path kif:httpMethod ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
     sh:property [ sh:path kif:routeTemplate ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
     sh:property [ sh:path kif:advertisedSkill ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kif:securityMetadata ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxLength 4096 ] ;
     sh:property [ sh:path kif:inputMediaType ; sh:datatype xsd:string ; sh:minLength 1 ] ;
     sh:property [ sh:path kif:outputMediaType ; sh:datatype xsd:string ; sh:minLength 1 ] .
 
