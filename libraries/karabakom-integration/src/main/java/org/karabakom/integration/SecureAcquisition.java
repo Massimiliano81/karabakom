@@ -42,7 +42,12 @@ public final class SecureAcquisition implements AutoCloseable {
     }
 
     /** Fixed acquisition information attached to a private workspace receipt. */
-    public record Acquisition(String operation, String recorded, Evidence evidence, String requestFingerprint) {
+    public record Acquisition(String operation, String recorded, Evidence evidence, String requestFingerprint,
+                              String sourceUrl) {
+        /** Historical receipts have no retained source URL. */
+        public Acquisition(String operation,String recorded,Evidence evidence,String requestFingerprint) {
+            this(operation,recorded,evidence,requestFingerprint,null);
+        }
         /** Earlier GET and supplied-document receipts have no request fingerprint. */
         public Acquisition(String operation, String recorded, Evidence evidence) {
             this(operation,recorded,evidence,null);
@@ -140,7 +145,11 @@ public final class SecureAcquisition implements AutoCloseable {
             finally { worker.interrupt(); }
             var acquisition = new Acquisition(method != null ? "MCP_" + method : document == null ? "METADATA_GET" : "SUPPLIED_DOCUMENT",
                     Instant.now().toString(), result.evidence(),cursor == null ? null : OpenApiAdapter.fingerprint(
-                            cursor.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                            cursor.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                    method==null && document==null && A2aCardAdapter.FORMAT.equals(grant.source.format())
+                            && "/.well-known/agent-card.json".equals(grant.destination.uri.getRawPath())
+                            && !OpenApiAdapter.sensitiveIdentifier(grant.destination.uri.toString())
+                            ? grant.destination.uri.toString() : null);
             workspace.recordAcquisition(actor, grant.source, attempt, acquisition, result.bytes());
             try { audit.accept(new Event(attempt,"ACQUIRED")); } catch (RuntimeException unavailable) { /* The committed receipt is authoritative. */ }
             return result;

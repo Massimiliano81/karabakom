@@ -519,8 +519,11 @@ public final class SemanticMappingService {
                 throw invalid("CONTRADICTORY_OUTPUT_SUPPLEMENT");
             try {
                 var supplied=JSON.toJsonTree(new OpenApiInput().read("application/json",supplement.schemaJson())).getAsJsonObject();
-                if (!supplied.keySet().equals(Set.of("interfaceSelector","inputSchema","outputSchema",
-                        "requestSelector","responseSelector"))) throw invalid("UNSUPPORTED_OUTPUT_SUPPLEMENT");
+                boolean singular=supplied.keySet().equals(Set.of("interfaceSelector","inputSchema","outputSchema",
+                        "requestSelector","responseSelector"));
+                boolean plural=supplied.keySet().equals(Set.of("interfaceSelector","inputSchema","outputSchema",
+                        "requestSelectors","responseSelectors"));
+                if (!singular && !plural) throw invalid("UNSUPPORTED_OUTPUT_SUPPLEMENT");
                 String selector=supplied.get("interfaceSelector").getAsString();
                 var interfaces=acquired.getAsJsonArray("supportedInterfaces");
                 boolean supported=interfaces.asList().stream().anyMatch(i -> {
@@ -531,18 +534,24 @@ public final class SemanticMappingService {
                             && binding.get("url").getAsString().startsWith("https://") && !binding.has("tenant");
                 });
                 if (!supported) throw invalid("UNSUPPORTED_OUTPUT_SUPPLEMENT");
-                String input=OpenApiPublicationPacket.singleRequiredString(supplied.getAsJsonObject("inputSchema"));
-                String output=OpenApiPublicationPacket.singleRequiredString(supplied.getAsJsonObject("outputSchema"));
-                if (!("/params/message/parts/0/data/"+input).equals(supplied.get("requestSelector").getAsString())
-                        || !("/result/message/parts/0/data/"+output).equals(supplied.get("responseSelector").getAsString()))
-                    throw invalid("UNSUPPORTED_OUTPUT_SUPPLEMENT");
+                var input=OpenApiPublicationPacket.structuredFields(supplied.getAsJsonObject("inputSchema"));
+                var output=OpenApiPublicationPacket.structuredFields(supplied.getAsJsonObject("outputSchema"));
+                OpenApiPublicationPacket.messageSelectors(supplied,singular ? "requestSelector" : "unused",
+                        "requestSelectors",input,"/params/message/parts/0/data/");
+                OpenApiPublicationPacket.messageSelectors(supplied,singular ? "responseSelector" : "unused",
+                        "responseSelectors",output,"/result/message/parts/0/data/");
                 acquired=acquired.deepCopy();
                 var completed=acquired.getAsJsonObject("operations").getAsJsonObject(supplement.tool());
                 completed.add("inputSchema",supplied.get("inputSchema"));
                 completed.add("outputSchema",supplied.get("outputSchema"));
                 completed.addProperty("selectedInterface",selector);
-                completed.addProperty("requestSelector",supplied.get("requestSelector").getAsString());
-                completed.addProperty("responseSelector",supplied.get("responseSelector").getAsString());
+                if (singular) {
+                    completed.add("requestSelector",supplied.get("requestSelector"));
+                    completed.add("responseSelector",supplied.get("responseSelector"));
+                } else {
+                    completed.add("requestSelectors",supplied.get("requestSelectors"));
+                    completed.add("responseSelectors",supplied.get("responseSelectors"));
+                }
                 return acquired;
             } catch (RuntimeException invalid) { throw invalid("UNSUPPORTED_OUTPUT_SUPPLEMENT"); }
         }
@@ -575,11 +584,15 @@ public final class SemanticMappingService {
     }
 
     static boolean compatible(Entry entry, List<String> types) {
+        boolean scalarField=entry.selector().target()==Target.OUTPUT && entry.selector().path().size()==5
+                && entry.selector().path().get(2).equals("outputSchema")
+                && entry.selector().path().get(3).equals("properties");
         if (entry.meaning() == Meaning.TOPIC || entry.selector().target() != Target.PROPERTY
-                && entry.selector().target() != Target.PARAMETER)
+                && entry.selector().target() != Target.PARAMETER && !scalarField)
             return types.stream().anyMatch(Set.of("OWL_CLASS","RDFS_CLASS","SKOS_CONCEPT")::contains)
                     || entry.meaning() == Meaning.DENOTES && entry.selector().target() == Target.SCHEMA
                         && types.contains("DATATYPE");
-        return types.stream().anyMatch(Set.of("OBJECT_PROPERTY","DATATYPE_PROPERTY","DATATYPE")::contains);
+        return types.stream().anyMatch(Set.of("OBJECT_PROPERTY","DATATYPE_PROPERTY","DATATYPE")::contains)
+                || scalarField && types.stream().anyMatch(Set.of("OWL_CLASS","RDFS_CLASS","SKOS_CONCEPT")::contains);
     }
 }

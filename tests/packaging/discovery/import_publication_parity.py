@@ -70,6 +70,26 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
         (fixture / "openapi.json").write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
     oracle = json.loads((fixture / "oracle.json").read_bytes())
     ids = oracle["assignments"]
+    if source_type == "a2a":
+        ids = dict(ids)
+        ids.update({role:f"urn:fixture:import:{sector}:{role}" for role in
+                    ("key2","key2Field","key2Ref","value2","value2Field","value2Ref")})
+    input_name,date_name,output_name,unit_name = ({
+        "banking": ("transactionDescription","recordStatus","transactionDescription","recordStatus"),
+        "insurance": ("legalName","registrationStart","internationalName","registrationEnd"),
+        "manufacturing": ("requestedQuantity","requestedAt","availableQuantity","measuredAt")
+    } if source_type == "a2a" else {
+        "banking": ("loanId","referenceDate","balance","currency"),
+        "insurance": ("policyId","effectiveDate","premium","currency"),
+        "manufacturing": ("orderId","asOfDate","quantity","unit")
+    })[sector]
+    input_fields=sorted((input_name,date_name))
+    output_fields=sorted((output_name,unit_name))
+    field_types = ({
+        "banking": {input_name:"string", date_name:"string", output_name:"string", unit_name:"string"},
+        "insurance": {input_name:"string", date_name:"date", output_name:"string", unit_name:"date"},
+        "manufacturing": {input_name:"decimal", date_name:"dateTime", output_name:"decimal", unit_name:"dateTime"}
+    }[sector] if source_type == "a2a" else {})
     family = oracle["positions"][0]["edition"].rsplit(":", 1)[1]
     parity = Parity()
     directory = work / "installation"
@@ -227,6 +247,12 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
         query = {"composition":seed["composition"],"capability":ids["cap"],"protocols":["A2A" if source_type == "a2a" else "MCP" if source_type == "mcp" else "REST"],
                  "inputs":[{"meaning":ids["keyRef"]}],"outputs":[{"meaning":ids["valueRef"]}],
                  "includeUnavailable":catalog}
+        if source_type == "a2a":
+            xsd="http://www.w3.org/2001/XMLSchema#"
+            query["inputs"][0]["datatype"]=xsd+field_types[input_fields[0]]
+            query["outputs"][0]["datatype"]=xsd+field_types[output_fields[0]]
+            query["inputs"].append({"meaning":ids["key2Ref"],"datatype":xsd+field_types[input_fields[1]]})
+            query["outputs"].append({"meaning":ids["value2Ref"],"datatype":xsd+field_types[output_fields[1]]})
         started = time.perf_counter_ns()
         answer = request(actor,"POST","/api/v1/discovery/search",200,body=query,retry_budget=True)
         rest_ms = (time.perf_counter_ns()-started)/1e6
@@ -264,13 +290,18 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
             fields = {(field["correspondence"],field["slot"],field["selector"]) for field in technical["fields"]}
             assert fields == ({(ids["keyField"],ids["key"],"value"),(ids["valueField"],ids["value"],"$")}
                               if source_type == "openapi" else
-                              {(ids["keyField"],ids["key"],"/params/message/parts/0/data/value"),
-                               (ids["valueField"],ids["value"],"/result/message/parts/0/data/entity")}
+                              {(ids["keyField"],ids["key"],"/params/message/parts/0/data/"+input_fields[0]),
+                               (ids["key2Field"],ids["key2"],"/params/message/parts/0/data/"+input_fields[1]),
+                               (ids["valueField"],ids["value"],"/result/message/parts/0/data/"+output_fields[0]),
+                               (ids["value2Field"],ids["value2"],"/result/message/parts/0/data/"+output_fields[1])}
                               if source_type == "a2a" else
                               {(ids["keyField"],ids["key"],"/value"),
                                (ids["valueField"],ids["value"],"/structuredContent/entity")}), fields
             conditions = rows[0]["contractAssessment"]["conditions"]
-            assert {ids["key"],ids["value"]} <= {c.get("slot") for c in conditions if c["outcome"]=="ESTABLISHED"}, conditions
+            expected_slots={ids["key"],ids["value"]}
+            if source_type == "a2a":
+                expected_slots={ids["key" if input_fields[0]==input_name else "key2"],ids["value"],ids["value2"]}
+            assert expected_slots <= {c.get("slot") for c in conditions if c["outcome"]=="ESTABLISHED"}, conditions
         print("IMPORT_DISCOVERY",sector,stage,answer["snapshot"],len(rows),flush=True)
         return answer["snapshot"]
 
@@ -397,7 +428,7 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
         shutil.copytree(source_installation,target,ignore=shutil.ignore_patterns("db"))
         subprocess.run([*transfer,"restore",target/"db",archive,digest],check=True)
         subprocess.run([*transfer,"verify",target/"db",archive,digest],check=True)
-        print("MCP_COLD_TRANSFER",sector,label,str(source_installation),str(target),digest,flush=True)
+        print("IMPORT_COLD_TRANSFER",sector,label,str(source_installation),str(target),digest,flush=True)
         return target,digest
 
     def verify_private(probe,original):
@@ -462,6 +493,9 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
             assert card["name"] == "Sector Agent" and card["skills"][0]["id"] == "lookupEntity"
             assert hashlib.sha256(original).hexdigest() == private["acquisitions"]["card"]["acquisition"]["evidence"]["sha256"]
             assert private["acquisitions"]["card"]["acquisition"]["operation"] == "METADATA_GET"
+            source_url = private["acquisitions"]["card"]["acquisition"]["sourceUrl"]
+            assert source_url.startswith("https://") and source_url.endswith("/.well-known/agent-card.json")
+            assert not any(part in source_url for part in ("?", "#", "@", "token", "secret"))
             server = start_server(directory)
             assert compare("pending",None) == seed["base"]
             request("reviewer","POST",management+rejected+"/reject",200)
@@ -470,16 +504,94 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
             request("reviewer","POST",management+positive+"/approve",200,plan)
             published = request("reviewer","POST",management+positive+"/publish",200,plan)
             assert compare("published","NO_ACTIVE_INSTANCE") == published["snapshot"]
+            if cold_restore:
+                source_history=request("reviewer","GET",management+positive,200)
+                stop_server(server)
+                original_private=private_probe(directory)
+                server=start_server(directory)
+                assert compare("ordinary-restart","NO_ACTIVE_INSTANCE")==published["snapshot"]
+                assert request("reviewer","GET",management+positive,200)==source_history
+                stop_server(server)
+                restored,_=fresh_restore(directory,"a2a-published-restored")
+                assert private_probe(restored)==original_private
+                server=start_server(restored)
+                assert compare("restored-published","NO_ACTIVE_INSTANCE") == published["snapshot"]
+                assert request("reviewer","GET",management+positive,200)==source_history
             history = request("reviewer","GET",management+positive,200)
             evidence = history["importEvidence"]
             assert evidence["converter"] == "a2a-direct-message-1"
             assert evidence["supplement"]["source"] == oracle["source"]
             assert evidence["supplement"]["content"] == seed["contentFingerprint"]
-            assert "requestSelector" in evidence["supplement"]["schemaJson"]
+            assert "requestSelectors" in evidence["supplement"]["schemaJson"]
+            assert len(evidence["rows"]) == 5
+            description=history["description"]
+            expected_terms={
+                "banking": ("hasTransactionRecordStatus","hasTransactionDescription",
+                            "hasTransactionRecordStatus","hasTransactionDescription"),
+                "insurance": ("legalName","registrationStart","internationalName","registrationEnd"),
+                "manufacturing": ("hasDateTimeInstantValue","hasSimpleExpressionValue",
+                                  "hasSimpleExpressionValue","hasDateTimeInstantValue")
+            }[sector]
+            expected_prefix={
+                "banking": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/",
+                "insurance": "https://gov.tesseract.academy/def/insurance#",
+                "manufacturing": "https://spec.industrialontologies.org/ontology/construct/"
+            }[sector]
+            expected_digest={
+                "banking": "e77d10859802245981f0b2ca2d55cff26066f71f563314da050950d98f443f31",
+                "insurance": "9ab7ca5c43667f305fe3fe4599b744f97455ed2e39c015ac1339bd95bed2975c",
+                "manufacturing": "cda4601f472d7d73ce7e4d17540c126f742452ada09402b93987613688eba55d"
+            }[sector]
+            expected_ontology={
+                "banking": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/",
+                "insurance": "https://gov.tesseract.academy/def/insurance",
+                "manufacturing": "https://spec.industrialontologies.org/ontology/core/Core/"
+            }[sector]
+            capability_term={
+                "banking": "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/TransactionRecord",
+                "insurance": "https://gov.tesseract.academy/def/insurance#InsuranceUndertaking",
+                "manufacturing": "https://spec.industrialontologies.org/ontology/construct/ValueExpression"
+            }[sector]
+            capability_row=next(row for row in evidence["rows"] if row["member"]==ids["cap"])
+            assert capability_row["assertion"]["entry"]["concept"]==capability_term
+            assert f'<{ids["capRef"]}> <https://karabakom.org/karabakom/ontology/core/referencedTermIRI> "{capability_term}"' in description
+            assert f'<{ids["capRef"]}> <https://karabakom.org/karabakom/ontology/core/referencedTermKind> <https://karabakom.org/karabakom/ontology/core/CLASS>' in description
+            assert f'<{ids["capRef"]}> <https://karabakom.org/karabakom/ontology/core/sourceDocumentDigest> "{expected_digest}"' in description
+            for role,term in zip(("key","key2","value","value2"),expected_terms):
+                member=ids[role]
+                row=next(row for row in evidence["rows"] if row["member"]==member)
+                assert row["assertion"]["entry"]["concept"]==expected_prefix+term
+                direction,field=("inputSchema",input_fields[0 if role=="key" else 1]) if role.startswith("key") else (
+                    "outputSchema",output_fields[0 if role=="value" else 1])
+                assert row["assertion"]["entry"]["selector"]=={
+                    "target":"PARAMETER" if role.startswith("key") else "OUTPUT",
+                    "path":["operations", "skill-"+hashlib.sha256(b"lookupEntity").hexdigest(), direction, "properties", field]}
+                assert row["correspondence"]==ids[role+"Field"] and row["reference"]==ids[role+"Ref"]
+                ref=ids[role+"Ref"]
+                assert f'<{ref}> <https://karabakom.org/karabakom/ontology/core/referencedTermIRI> "{expected_prefix+term}"' in description
+                assert f'<{ref}> <https://karabakom.org/karabakom/ontology/core/referencedOntologyIRI> "{expected_ontology}"' in description
+                assert f'<{ref}> <https://karabakom.org/karabakom/ontology/core/referencedTermKind> <https://karabakom.org/karabakom/ontology/core/DATATYPE_PROPERTY>' in description
+                assert f'<{ref}> <https://karabakom.org/karabakom/ontology/core/sourceDocumentDigest> "{expected_digest}"' in description
+            datatype="https://karabakom.org/karabakom/ontology/capability/valueDatatype"
+            minimum="https://karabakom.org/karabakom/ontology/capability/minimumCardinality"
+            assert description.count(f"<{datatype}>")==4
+            for role,local,mandatory in (("key",field_types[input_fields[0]],input_fields[0]==input_name),
+                                         ("key2",field_types[input_fields[1]],input_fields[1]==input_name),
+                                         ("value",field_types[output_fields[0]],True),
+                                         ("value2",field_types[output_fields[1]],True)):
+                assert f'<{ids[role]}> <{datatype}> "http://www.w3.org/2001/XMLSchema#{local}"^^<http://www.w3.org/2001/XMLSchema#anyURI>' in description
+                assert f'<{ids[role]}> <{minimum}> "{1 if mandatory else 0}"^^<http://www.w3.org/2001/XMLSchema#integer>' in description
             withdrawal = {"Withdrawal-Base":published["snapshot"],"Withdrawal-Reason":"packaged proof",
-                          "Withdrawal-Members":",".join(ids[k] for k in ("offer1","binding1","keyField","valueField"))}
+                          "Withdrawal-Members":",".join(ids[k] for k in ("offer1","binding1","keyField","valueField","key2Field","value2Field"))}
             removed = request("reviewer","POST",management+positive+"/withdraw",200,withdrawal)
             assert compare("withdrawn",None) == removed["snapshot"]
+            if cold_restore:
+                stop_server(server)
+                withdrawn_private=private_probe(restored)
+                withdrawn_restore,_=fresh_restore(restored,"a2a-withdrawn-restored")
+                assert private_probe(withdrawn_restore)==withdrawn_private
+                server=start_server(withdrawn_restore)
+                assert compare("restored-withdrawn",None)==removed["snapshot"]
             replay = request("reviewer","POST",management+positive+"/publish",200,plan)
             assert replay["state"] == "PUBLISHED" and compare("historical-replay",None) == removed["snapshot"]
             print("A2A_PACKAGED_PASS",sector,published["snapshot"],removed["snapshot"],flush=True)

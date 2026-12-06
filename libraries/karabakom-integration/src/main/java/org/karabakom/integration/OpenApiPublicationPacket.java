@@ -38,9 +38,14 @@ final class OpenApiPublicationPacket {
             String composition,String tool,String issuer,String client,String subject,String schemaJson) {}
 
     private OpenApiPublicationPacket(Map<String,String> identities, boolean grouped) {
+        this(identities,grouped,Set.of());
+    }
+
+    private OpenApiPublicationPacket(Map<String,String> identities, boolean grouped, Set<String> additionalRoles) {
         ids = Collections.unmodifiableSortedMap(new TreeMap<>(identities));
         var required = new HashSet<>(ROLES);
         if (grouped) required.addAll(List.of("schema","schema1","element","container","schemaPin","elementPin","schema1Ref","elementRef"));
+        required.addAll(additionalRoles);
         require(ids.keySet().equals(required) && new HashSet<>(ids.values()).size() == required.size());
         for (String id : ids.values()) require(id.length() <= 512 && id.matches("urn:[a-z0-9][a-z0-9-]{0,30}[a-z0-9]:(?:[A-Za-z0-9_-]+:)*[A-Za-z0-9_-]+")
                 && !id.startsWith("urn:karabakom:"));
@@ -237,14 +242,14 @@ final class OpenApiPublicationPacket {
             List<SemanticMappingService.SelectedEntry> selected, Map<String,String> identities,
             ImportPublication.Contract contract, Map<Target,ImportPublication.Declaration> declarations) {
         org.apache.jena.sys.JenaSystem.init();
-        require(draft.source().format().equals(A2aCardAdapter.FORMAT) && selected.size()==3);
+        require(draft.source().format().equals(A2aCardAdapter.FORMAT));
         require(draft.result().diagnostics().stream().allMatch(d -> d.code().equals("MISSING_STRUCTURED_CONTRACT")
                 || d.code().equals("UNSUPPORTED_INTERFACE") && !d.pointer().equals("supportedInterfaces.0")));
-        var byTarget=new EnumMap<Target,SemanticMappingService.SelectedEntry>(Target.class);
+        var byPath=new HashMap<List<String>,SemanticMappingService.SelectedEntry>();
         for (var choice:selected) require(choice.entry().meaning()==Meaning.DENOTES
-                && byTarget.put(choice.entry().selector().target(),choice)==null);
-        require(byTarget.keySet().equals(Set.of(Target.CAPABILITY,Target.PARAMETER,Target.OUTPUT)));
-        var owner=byTarget.get(Target.OUTPUT).candidate();
+                && byPath.put(choice.entry().selector().path(),choice)==null);
+        var owner=selected.stream().filter(s -> s.entry().selector().target()==Target.OUTPUT)
+                .findFirst().orElseThrow().candidate();
         require(owner!=null && owner.supplement()!=null);
         var supplement=owner.supplement();
         for (var choice:selected) require(choice.candidate()!=null
@@ -273,12 +278,18 @@ final class OpenApiPublicationPacket {
                     && value.chars().noneMatch(Character::isISOControl));
         String endpoint=safeLocation(string(interfaces.getFirst(),"url"));
         require(endpoint.equals(safeLocation(contract.artifactLocation())));
-        String input=singleRequiredString(skill.getAsJsonObject("inputSchema"));
-        String output=singleRequiredString(skill.getAsJsonObject("outputSchema"));
-        String request=string(skill,"requestSelector"),response=string(skill,"responseSelector");
-        require(request.equals("/params/message/parts/0/data/"+input)
-                && response.equals("/result/message/parts/0/data/"+output));
-        var packet=new OpenApiPublicationPacket(identities,false);
+        var inputs=structuredFields(skill.getAsJsonObject("inputSchema"));
+        var outputs=structuredFields(skill.getAsJsonObject("outputSchema"));
+        var requests=messageSelectors(skill,"requestSelector","requestSelectors",inputs,
+                "/params/message/parts/0/data/");
+        var responses=messageSelectors(skill,"responseSelector","responseSelectors",outputs,
+                "/result/message/parts/0/data/");
+        boolean legacy=skill.has("requestSelector");
+        require(selected.size()==1+inputs.size()+outputs.size());
+        var extraRoles=new HashSet<String>();
+        for (int i=1;i<inputs.size();i++) Collections.addAll(extraRoles,"key"+(i+1),"key"+(i+1)+"Field","key"+(i+1)+"Ref");
+        for (int i=1;i<outputs.size();i++) Collections.addAll(extraRoles,"value"+(i+1),"value"+(i+1)+"Field","value"+(i+1)+"Ref");
+        var packet=new OpenApiPublicationPacket(identities,false,extraRoles);
         packet.revision("app","asset/AIAgent",contract.versionIdentifier());
         packet.type("role","asset/ProviderRole");
         packet.link("app1","asset/hasProviderRole","role");
@@ -316,13 +327,25 @@ final class OpenApiPublicationPacket {
         packet.link("binding1","interface/exposesOfferingRevision","offer1");
         packet.term("binding1","interface/interactionMode","interface/REQUEST_RESPONSE");
         var cap=List.of("operations",operation);
-        var key=List.of("operations",operation,"inputSchema","properties",input);
-        var value=List.of("operations",operation,"outputSchema","properties",output);
-        packet.position(byTarget.get(Target.CAPABILITY),cap,cap,"cap","offer1",null,declarations.get(Target.CAPABILITY));
-        packet.slot("key","INPUT","MESSAGE_INPUT","JSON Pointer",request,contract.inputLabel(),true);
-        packet.position(byTarget.get(Target.PARAMETER),key,key,"key","contract1","keyField",declarations.get(Target.PARAMETER));
-        packet.slot("value","OUTPUT","MESSAGE_OUTPUT","JSON Pointer",response,contract.outputLabel(),true);
-        packet.position(byTarget.get(Target.OUTPUT),value,value,"value","contract1","valueField",declarations.get(Target.OUTPUT));
+        packet.position(byPath.get(cap),cap,cap,"cap","offer1",null,declarations.get(Target.CAPABILITY));
+        int index=0;
+        for (var entry:inputs.entrySet()) {
+            String member=index++==0 ? "key" : "key"+index;
+            var path=List.of("operations",operation,"inputSchema","properties",entry.getKey());
+            packet.slot(member,"INPUT","MESSAGE_INPUT","JSON Pointer",requests.get(entry.getKey()),
+                    legacy ? contract.inputLabel() : entry.getKey(),entry.getValue().required());
+            if (!legacy) packet.typed(member,"capability/valueDatatype",entry.getValue().datatype(),XSDDatatype.XSDanyURI);
+            packet.position(byPath.get(path),path,path,member,"contract1",member+"Field",declarations.get(Target.PARAMETER));
+        }
+        index=0;
+        for (var entry:outputs.entrySet()) {
+            String member=index++==0 ? "value" : "value"+index;
+            var path=List.of("operations",operation,"outputSchema","properties",entry.getKey());
+            packet.slot(member,"OUTPUT","MESSAGE_OUTPUT","JSON Pointer",responses.get(entry.getKey()),
+                    legacy ? contract.outputLabel() : entry.getKey(),entry.getValue().required());
+            if (!legacy) packet.typed(member,"capability/valueDatatype",entry.getValue().datatype(),XSDDatatype.XSDanyURI);
+            packet.position(byPath.get(path),path,path,member,"contract1",member+"Field",declarations.get(Target.OUTPUT));
+        }
         packet.verifyRows();
         byte[] bytes=(String.join("\n",packet.lines)+"\n").getBytes(StandardCharsets.UTF_8);
         require(bytes.length<=131072 && packet.lines.size()<=512);
@@ -390,6 +413,59 @@ final class OpenApiPublicationPacket {
         require(name.matches("[A-Za-z][A-Za-z0-9_-]{0,63}") && required.get(0).getAsString().equals(name));
         scalar(properties.getAsJsonObject(name));
         return name;
+    }
+
+    record StructuredField(String datatype, boolean required) {}
+
+    /** Bounded scalar object schema. Every material constraint must be represented or rejected. */
+    static Map<String,StructuredField> structuredFields(JsonObject schema) {
+        require(schema!=null && schema.keySet().stream().allMatch(Set.of("type","properties","required","description","title")::contains)
+                && "object".equals(string(schema,"type")));
+        var properties=schema.getAsJsonObject("properties");
+        require(properties!=null && !properties.isEmpty() && properties.size()<=16);
+        var required=schema.getAsJsonArray("required");
+        var mandatory=new HashSet<String>();
+        if (required!=null) for (var item:required) {
+            require(item.isJsonPrimitive() && item.getAsJsonPrimitive().isString() && mandatory.add(item.getAsString()));
+        }
+        require(properties.keySet().containsAll(mandatory));
+        var fields=new LinkedHashMap<String,StructuredField>();
+        for (var property:properties.entrySet()) {
+            String name=property.getKey();
+            require(name.matches("[A-Za-z][A-Za-z0-9_-]{0,63}") && property.getValue().isJsonObject());
+            var value=property.getValue().getAsJsonObject();
+            require(value.keySet().stream().allMatch(Set.of("type","format","description","title")::contains));
+            String type=string(value,"type");
+            String format=value.has("format") ? string(value,"format") : null;
+            String datatype=switch (type) {
+                case "string" -> format==null ? XSDDatatype.XSDstring.getURI() : switch (format) {
+                    case "date" -> XSDDatatype.XSDdate.getURI();
+                    case "date-time" -> XSDDatatype.XSDdateTime.getURI();
+                    default -> throw new IllegalArgumentException("UNSUPPORTED_IMPORT_CONTRACT");
+                };
+                case "integer" -> { require(format==null); yield XSDDatatype.XSDinteger.getURI(); }
+                case "number" -> { require(format==null); yield XSDDatatype.XSDdecimal.getURI(); }
+                case "boolean" -> { require(format==null); yield XSDDatatype.XSDboolean.getURI(); }
+                default -> throw new IllegalArgumentException("UNSUPPORTED_IMPORT_CONTRACT");
+            };
+            fields.put(name,new StructuredField(datatype,mandatory.contains(name)));
+        }
+        return fields;
+    }
+
+    static Map<String,String> messageSelectors(JsonObject skill,String singular,String plural,
+            Map<String,StructuredField> fields,String prefix) {
+        var result=new LinkedHashMap<String,String>();
+        if (skill.has(singular)) {
+            require(fields.size()==1 && !skill.has(plural));
+            result.put(fields.keySet().iterator().next(),string(skill,singular));
+        } else {
+            var selectors=skill.getAsJsonObject(plural);
+            require(selectors!=null && selectors.keySet().equals(fields.keySet()));
+            for (String name:fields.keySet()) result.put(name,string(selectors,name));
+        }
+        for (var entry:result.entrySet()) require(entry.getValue().equals(prefix+entry.getKey()));
+        return result;
     }
 
     private void slot(String slot,String direction,String location,String notation,String selector,String label,boolean required) {

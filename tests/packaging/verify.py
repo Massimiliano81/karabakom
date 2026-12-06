@@ -231,7 +231,9 @@ class NativeScenario {
         identity=subprocess.check_output([*setup_command,"verify","--config-dir",upgraded],text=True).strip()
         previous=json.loads((installation/"karabakom.lock.json").read_bytes())["compositionIdentity"]
         with zipfile.ZipFile(duration_edition) as archive:
-            transitions=archive.read("META-INF/karabakom/aggregation-duration-upgrades.properties").decode().splitlines()
+            retained=archive.read("META-INF/karabakom/aggregation-duration-upgrades.properties").decode().splitlines()
+            transitions=archive.read("META-INF/karabakom/aggregation-duration-current-upgrades.properties").decode().splitlines()
+        assert len([line for line in retained if line and not line.startswith("#")])==13
         assert previous+"="+identity in transitions
         print("DURATION_COMPOSITION",mode,previous,identity,flush=True)
         if mode == "banking":

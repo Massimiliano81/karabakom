@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
 
 import com.google.gson.Gson;
@@ -40,12 +41,25 @@ class ImportPublicationTest {
     @TempDir Path directory;
 
     @ParameterizedTest
-    @ValueSource(strings = {"banking", "insurance", "manufacturing"})
-    void acquiredA2aSkillUsesGovernedPublication(String sector) throws Exception {
+    @ValueSource(strings = {"banking", "insurance", "manufacturing",
+            "banking:multi", "insurance:multi", "manufacturing:multi"})
+    void acquiredA2aSkillUsesGovernedPublication(String scenario) throws Exception {
+        boolean multi=scenario.endsWith(":multi");
+        String sector=scenario.replace(":multi","");
+        String inputName=multi ? switch (sector) { case "banking" -> "transactionDescription"; case "insurance" -> "legalName"; default -> "requestedQuantity"; }
+                : switch (sector) { case "banking" -> "loanId"; case "insurance" -> "policyId"; default -> "orderId"; };
+        String dateName=multi ? switch (sector) { case "banking" -> "recordStatus"; case "insurance" -> "registrationStart"; default -> "requestedAt"; }
+                : switch (sector) { case "banking" -> "referenceDate"; case "insurance" -> "effectiveDate"; default -> "asOfDate"; };
+        String outputName=multi ? switch (sector) { case "banking" -> "transactionDescription"; case "insurance" -> "internationalName"; default -> "availableQuantity"; }
+                : switch (sector) { case "banking" -> "balance"; case "insurance" -> "premium"; default -> "quantity"; };
+        String unitName=multi ? switch (sector) { case "banking" -> "recordStatus"; case "insurance" -> "registrationEnd"; default -> "measuredAt"; }
+                : sector.equals("manufacturing") ? "unit" : "currency";
         JsonObject oracle=JsonParser.parseString(Files.readString(Path.of("../../tests/governed-import-publication",
                 sector,"oracle.json"))).getAsJsonObject();
         Map<String,String> ids=new TreeMap<>();
         oracle.getAsJsonObject("assignments").entrySet().forEach(e->ids.put(e.getKey(),e.getValue().getAsString()));
+        if (multi) for (String role:List.of("key2","key2Field","key2Ref","value2","value2Field","value2Ref"))
+            ids.put(role,"urn:fixture:import:"+sector+":"+role);
         var adapter=new A2aCardAdapter();
         var source=new ImportWorkspace.Source(UUID.fromString(oracle.get("source").getAsString()),"a2a",
                 A2aCardAdapter.FORMAT,adapter.identity());
@@ -90,6 +104,7 @@ class ImportPublicationTest {
             workspace.create(owner,source);
             var grant=new AcquisitionGrant(source,URI.create("https://fixture.test:"+listener.getLocalPort()+
                     "/.well-known/agent-card.json"),Set.of(address),null,fixture.trust());
+            UUID acquisitionAttempt=UUID.randomUUID();
             ImportWorkspace.Draft draft;
             try (var served=Executors.newVirtualThreadPerTaskExecutor();
                  var secure=new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),
@@ -108,9 +123,12 @@ class ImportPublicationTest {
                     }
                     return null;
                 });
-                draft=new A2aCardAcquisition(secure,workspace).acquire(owner,source,null,UUID.randomUUID());
+                draft=new A2aCardAcquisition(secure,workspace).acquire(owner,source,null,acquisitionAttempt);
                 server.get(10,TimeUnit.SECONDS);
             }
+            var rootReceipt=workspace.receipt(owner,source.id(),acquisitionAttempt);
+            assertEquals(grant.destination.uri.toString(),workspace.receipt(owner,source.id(),
+                    rootReceipt.acquisitionAttempts().get("card")).acquisition().sourceUrl());
             var owners=new HashMap<String,String>();
             ids.values().forEach(id->owners.put(id,PROVIDER));
             try (var runtime=new RuntimeRegistry((PublishedMembership)store,auth,owners,
@@ -122,32 +140,83 @@ class ImportPublicationTest {
                         Set.of("A2A"),true,null);
                 assertTrue(discovery.search(consumer,request,UUID.randomUUID()).compatible().isEmpty());
                 String skill=draft.result().candidate().operations().getFirst().key();
-                String declaration="""
+                String declaration=multi ? """
+                        {"interfaceSelector":"supportedInterfaces.0",
+                         "inputSchema":{"type":"object","properties":{"value":{"type":"string"},"referenceDate":{"type":"string","format":"date"}},"required":["value"]},
+                         "outputSchema":{"type":"object","properties":{"entity":{"type":"number"},"currency":{"type":"string"}},"required":["entity","currency"]},
+                         "requestSelectors":{"value":"/params/message/parts/0/data/value","referenceDate":"/params/message/parts/0/data/referenceDate"},
+                         "responseSelectors":{"entity":"/result/message/parts/0/data/entity","currency":"/result/message/parts/0/data/currency"}}
+                        """ : """
                         {"interfaceSelector":"supportedInterfaces.0",
                          "inputSchema":{"type":"object","properties":{"value":{"type":"string"}},"required":["value"]},
                          "outputSchema":{"type":"object","properties":{"entity":{"type":"string"}},"required":["entity"]},
                          "requestSelector":"/params/message/parts/0/data/value",
                          "responseSelector":"/result/message/parts/0/data/entity"}
                         """;
+                if (multi) {
+                    declaration=declaration.replace("value",inputName).replace("referenceDate",dateName)
+                            .replace("entity",outputName).replace("currency",unitName);
+                    if (sector.equals("banking")) declaration=declaration.replace(",\"format\":\"date\"","")
+                            .replace("\"type\":\"number\"","\"type\":\"string\"");
+                    if (sector.equals("insurance")) declaration=declaration.replace("\"type\":\"number\"","\"type\":\"string\"")
+                            .replace("\""+unitName+"\":{\"type\":\"string\"}","\""+unitName+"\":{\"type\":\"string\",\"format\":\"date\"}");
+                    if (sector.equals("manufacturing")) declaration=declaration.replace("\""+inputName+"\":{\"type\":\"string\"}","\""+inputName+"\":{\"type\":\"number\"}")
+                            .replace("\"format\":\"date\"","\"format\":\"date-time\"")
+                            .replace("\""+unitName+"\":{\"type\":\"string\"}","\""+unitName+"\":{\"type\":\"string\",\"format\":\"date-time\"}");
+                }
                 var supplement=new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),draft.revision(),
                         draft.contentFingerprint(),composition,skill,declaration);
-                var selectors=List.of(new Selector(Target.CAPABILITY,List.of("operations",skill)),
-                        new Selector(Target.PARAMETER,List.of("operations",skill,"inputSchema","properties","value")),
-                        new Selector(Target.OUTPUT,List.of("operations",skill,"outputSchema","properties","entity")));
+                var selectors=new ArrayList<>(List.of(new Selector(Target.CAPABILITY,List.of("operations",skill)),
+                        new Selector(Target.PARAMETER,List.of("operations",skill,"inputSchema","properties",multi ? inputName : "value")),
+                        new Selector(Target.OUTPUT,List.of("operations",skill,"outputSchema","properties",multi ? outputName : "entity"))));
+                if (multi) {
+                    selectors.add(new Selector(Target.PARAMETER,List.of("operations",skill,"inputSchema","properties",dateName)));
+                    selectors.add(new Selector(Target.OUTPUT,List.of("operations",skill,"outputSchema","properties",unitName)));
+                }
                 assertThrows(SecurityException.class,()->workspace.mappings().match(foreign,source.id(),draft.revision(),selectors,supplement));
                 var matching=workspace.mappings().match(owner,source.id(),draft.revision(),selectors,supplement);
                 assertEquals(DeterministicMatching.POLICY,matching.policy());
-                assertEquals(3,matching.decisions().size());
+                assertEquals(selectors.size(),matching.decisions().size());
                 assertTrue(matching.decisions().stream().anyMatch(d ->
                         d.outcome()==DeterministicMatching.Outcome.AMBIGUOUS
                                 && !d.reason().isBlank()));
                 var entries=new ArrayList<Entry>();
                 var declarations=new EnumMap<Target,ImportPublication.Declaration>(Target.class);
-                for (int i=0;i<3;i++) {
-                    var row=oracle.getAsJsonArray("positions").get(i).getAsJsonObject();
+                for (int i=0;i<selectors.size();i++) {
+                    var row=oracle.getAsJsonArray("positions").get(i<3 ? i : i==3 ? 1 : 2).getAsJsonObject();
                     entries.add(new Entry(UUID.randomUUID(),selectors.get(i),Meaning.DENOTES,
-                            row.get("concept").getAsString(),row.get("edition").getAsString()));
-                    declarations.put(selectors.get(i).target(),JSON.fromJson(row,ImportPublication.Declaration.class));
+                            multi && i==0 && sector.equals("banking")
+                                    ? "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/TransactionRecord"
+                                    : multi && i==0 && sector.equals("manufacturing")
+                                    ? "https://spec.industrialontologies.org/ontology/construct/ValueExpression"
+                                    : multi && i==1 && sector.equals("manufacturing")
+                                    ? "https://spec.industrialontologies.org/ontology/construct/hasSimpleExpressionValue"
+                                    : multi && i==2 && sector.equals("banking")
+                                    ? "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/hasTransactionDescription"
+                                    : multi && i==2 && sector.equals("insurance")
+                                    ? "https://gov.tesseract.academy/def/insurance#internationalName"
+                                    : multi && i==2 && sector.equals("manufacturing")
+                                    ? "https://spec.industrialontologies.org/ontology/construct/hasSimpleExpressionValue"
+                                    : i==3 && sector.equals("banking")
+                                    ? "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/hasTransactionRecordStatus"
+                                    : i==3 && sector.equals("insurance")
+                                    ? "https://gov.tesseract.academy/def/insurance#registrationStart"
+                                    : i==3 && sector.equals("manufacturing")
+                                    ? "https://spec.industrialontologies.org/ontology/construct/hasDateTimeInstantValue"
+                                    : i==4 && sector.equals("banking")
+                                    ? "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/hasTransactionRecordStatus"
+                                    : i==4 && sector.equals("insurance")
+                                    ? "https://gov.tesseract.academy/def/insurance#registrationEnd"
+                                    : i==4 && sector.equals("manufacturing")
+                                    ? "https://spec.industrialontologies.org/ontology/construct/hasDateTimeInstantValue"
+                                    : row.get("concept").getAsString(),row.get("edition").getAsString()));
+                    if (multi && sector.equals("manufacturing") && selectors.get(i).target()!=Target.CAPABILITY) {
+                        var core=oracle.getAsJsonArray("positions").get(0).getAsJsonObject();
+                        declarations.put(selectors.get(i).target(),new ImportPublication.Declaration("DATATYPE_PROPERTY",
+                                core.get("ontology").getAsString(),core.get("sourceDocumentDigest").getAsString()));
+                    } else if (multi && selectors.get(i).target()==Target.OUTPUT)
+                        declarations.put(Target.OUTPUT,JSON.fromJson(oracle.getAsJsonArray("positions").get(1),ImportPublication.Declaration.class));
+                    else declarations.put(selectors.get(i).target(),JSON.fromJson(row,ImportPublication.Declaration.class));
                 }
                 var manifest=new SemanticMappingManifest("1",UUID.randomUUID(),1,source.id(),draft.revision(),
                         draft.contentFingerprint(),composition,entries);
@@ -188,11 +257,14 @@ class ImportPublicationTest {
                 assertEquals("Bearer",JsonParser.parseString(match.technical().securityMetadata()).getAsJsonObject()
                         .getAsJsonObject("schemes").getAsJsonObject("bearer")
                         .getAsJsonObject("httpAuthSecurityScheme").get("scheme").getAsString());
-                assertEquals(Set.of("/params/message/parts/0/data/value","/result/message/parts/0/data/entity"),
+                assertEquals(multi ? Set.of("/params/message/parts/0/data/"+inputName,"/params/message/parts/0/data/"+dateName,
+                                "/result/message/parts/0/data/"+outputName,"/result/message/parts/0/data/"+unitName)
+                                : Set.of("/params/message/parts/0/data/value","/result/message/parts/0/data/entity"),
                         match.technical().fields().stream().map(org.karabakom.discovery.TechnicalBinding.Field::selector)
                                 .collect(java.util.stream.Collectors.toSet()));
                 assertTrue(runtime.lookup(PROVIDER,ids.get("app1"),ids.get("offer1"),ids.get("binding1")).isEmpty());
-                var removal=Set.of(ids.get("offer1"),ids.get("binding1"),ids.get("keyField"),ids.get("valueField"));
+                var removal=new HashSet<>(Set.of(ids.get("offer1"),ids.get("binding1"),ids.get("keyField"),ids.get("valueField")));
+                if (multi) removal.addAll(Set.of(ids.get("key2Field"),ids.get("value2Field")));
                 var withdrawn=(RegistryJournal.Decision)registry.withdrawImported(publisher,pending.registrationId(),
                         published.snapshot(),removal,"retired",UUID.randomUUID());
                 assertTrue(discovery.search(consumer,request,UUID.randomUUID()).compatible().isEmpty());
@@ -201,7 +273,8 @@ class ImportPublicationTest {
                 assertEquals(withdrawn.snapshot(),store.current().id());
                 var changed=new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),draft.revision(),
                         draft.contentFingerprint(),composition,skill,
-                        declaration.replace("\"type\":\"string\"}}", "\"type\":\"string\",\"description\":\"Revised owner declaration\"}}"));
+                        multi ? declaration.replace("\"required\":[", "\"description\":\"Revised owner declaration\",\"required\":[")
+                                : declaration.replace("\"type\":\"string\"}}", "\"type\":\"string\",\"description\":\"Revised owner declaration\"}}"));
                 assertNotEquals(supplement.fingerprint(),changed.fingerprint());
                 var changedManifest=new SemanticMappingManifest("1",UUID.randomUUID(),1,source.id(),draft.revision(),
                         draft.contentFingerprint(),composition,entries);

@@ -89,6 +89,15 @@ class ImportPublicationSeed {
             var declarations = new EnumMap<SemanticMappingManifest.Target,ImportPublication.Declaration>(SemanticMappingManifest.Target.class);
             var ids = new TreeMap<String,String>();
             oracle.getAsJsonObject("assignments").entrySet().forEach(e -> ids.put(e.getKey(),e.getValue().getAsString()));
+            String sector=fixture.getFileName().toString();
+            String inputName=a2a ? switch (sector) { case "banking" -> "transactionDescription"; case "insurance" -> "legalName"; default -> "requestedQuantity"; }
+                    : switch (sector) { case "banking" -> "loanId"; case "insurance" -> "policyId"; default -> "orderId"; };
+            String dateName=switch (sector) { case "banking" -> "recordStatus"; case "insurance" -> "registrationStart"; default -> "requestedAt"; };
+            String outputName=a2a ? switch (sector) { case "banking" -> "transactionDescription"; case "insurance" -> "internationalName"; default -> "availableQuantity"; }
+                    : switch (sector) { case "banking" -> "balance"; case "insurance" -> "premium"; default -> "quantity"; };
+            String unitName=switch (sector) { case "banking" -> "recordStatus"; case "insurance" -> "registrationEnd"; default -> "measuredAt"; };
+            if (a2a) for (String role:List.of("key2","key2Field","key2Ref","value2","value2Field","value2Ref"))
+                ids.put(role,"urn:fixture:import:"+sector+":"+role);
             int positionIndex=0;
             String skill=a2a ? "skill-"+HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
                     .digest("lookupEntity".getBytes(StandardCharsets.UTF_8))) : null;
@@ -96,14 +105,51 @@ class ImportPublicationSeed {
                 var row = position.getAsJsonObject();
                 var selector = (mcp || a2a) ? switch(positionIndex) {
                     case 0 -> new SemanticMappingManifest.Selector(SemanticMappingManifest.Target.CAPABILITY,List.of("operations",a2a ? skill : "lookupEntity"));
-                    case 1 -> new SemanticMappingManifest.Selector(SemanticMappingManifest.Target.PARAMETER,List.of("operations",a2a ? skill : "lookupEntity","inputSchema","properties","value"));
-                    default -> new SemanticMappingManifest.Selector(SemanticMappingManifest.Target.OUTPUT,List.of("operations",a2a ? skill : "lookupEntity","outputSchema","properties","entity"));
+                    case 1 -> new SemanticMappingManifest.Selector(SemanticMappingManifest.Target.PARAMETER,List.of("operations",a2a ? skill : "lookupEntity","inputSchema","properties",a2a ? inputName : "value"));
+                    default -> new SemanticMappingManifest.Selector(SemanticMappingManifest.Target.OUTPUT,List.of("operations",a2a ? skill : "lookupEntity","outputSchema","properties",a2a ? outputName : "entity"));
                 } : gson.fromJson(row.get("selector"),SemanticMappingManifest.Selector.class);
                 positionIndex++;
+                String concept=a2a && selector.target()==SemanticMappingManifest.Target.CAPABILITY && sector.equals("banking")
+                        ? "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/TransactionRecord"
+                        : a2a && selector.target()==SemanticMappingManifest.Target.CAPABILITY && sector.equals("manufacturing")
+                        ? "https://spec.industrialontologies.org/ontology/construct/ValueExpression"
+                        : a2a && selector.target()==SemanticMappingManifest.Target.PARAMETER && sector.equals("manufacturing")
+                        ? "https://spec.industrialontologies.org/ontology/construct/hasSimpleExpressionValue"
+                        : a2a && selector.target()==SemanticMappingManifest.Target.OUTPUT
+                        ? switch (sector) {
+                            case "banking" -> "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/hasTransactionDescription";
+                            case "insurance" -> "https://gov.tesseract.academy/def/insurance#internationalName";
+                            default -> "https://spec.industrialontologies.org/ontology/construct/hasSimpleExpressionValue";
+                        } : row.get("concept").getAsString();
                 entries.add(new SemanticMappingManifest.Entry(UUID.randomUUID(),selector,SemanticMappingManifest.Meaning.DENOTES,
-                        row.get("concept").getAsString(),row.get("edition").getAsString()));
-                declarations.put(selector.target(),new ImportPublication.Declaration(row.get("termKind").getAsString(),
-                        row.get("ontology").getAsString(),row.get("sourceDocumentDigest").getAsString()));
+                        concept,row.get("edition").getAsString()));
+                var witness=a2a && selector.target()!=SemanticMappingManifest.Target.CAPABILITY && sector.equals("manufacturing")
+                        ? oracle.getAsJsonArray("positions").get(0).getAsJsonObject()
+                        : a2a && selector.target()==SemanticMappingManifest.Target.OUTPUT
+                        ? oracle.getAsJsonArray("positions").get(1).getAsJsonObject() : row;
+                declarations.put(selector.target(),new ImportPublication.Declaration(a2a && sector.equals("manufacturing")
+                        && selector.target()!=SemanticMappingManifest.Target.CAPABILITY ? "DATATYPE_PROPERTY" : witness.get("termKind").getAsString(),
+                        witness.get("ontology").getAsString(),witness.get("sourceDocumentDigest").getAsString()));
+            }
+            if (a2a) {
+                var input=oracle.getAsJsonArray("positions").get(1).getAsJsonObject();
+                var output=oracle.getAsJsonArray("positions").get(2).getAsJsonObject();
+                String dateConcept=switch (sector) {
+                    case "banking" -> "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/hasTransactionRecordStatus";
+                    case "insurance" -> "https://gov.tesseract.academy/def/insurance#registrationStart";
+                    default -> "https://spec.industrialontologies.org/ontology/construct/hasDateTimeInstantValue";
+                };
+                String unitConcept=switch (sector) {
+                    case "banking" -> "https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/hasTransactionRecordStatus";
+                    case "insurance" -> "https://gov.tesseract.academy/def/insurance#registrationEnd";
+                    default -> "https://spec.industrialontologies.org/ontology/construct/hasDateTimeInstantValue";
+                };
+                entries.add(new SemanticMappingManifest.Entry(UUID.randomUUID(),new SemanticMappingManifest.Selector(
+                        SemanticMappingManifest.Target.PARAMETER,List.of("operations",skill,"inputSchema","properties",dateName)),
+                        SemanticMappingManifest.Meaning.DENOTES,dateConcept,input.get("edition").getAsString()));
+                entries.add(new SemanticMappingManifest.Entry(UUID.randomUUID(),new SemanticMappingManifest.Selector(
+                        SemanticMappingManifest.Target.OUTPUT,List.of("operations",skill,"outputSchema","properties",unitName)),
+                        SemanticMappingManifest.Meaning.DENOTES,unitConcept,output.get("edition").getAsString()));
             }
             var contract = new ImportPublication.Contract("REQUEST_RESPONSE","READ",a2a ? "1.0" : mcp ? "2026-07-28" : "HTTP/1.1",true,
                     a2a ? "https://provider.example/a2a" : mcp ? "https://provider.example/mcp" : oracle.getAsJsonObject("supplements").get("artifactLocation").getAsString(),
@@ -114,7 +160,19 @@ class ImportPublicationSeed {
                         draft.contentFingerprint(),composition,entries);
                 var assertion = a2a ? workspace.mappings().manual(owner,manifest,new SemanticMappingService.OutputSupplement(
                         UUID.randomUUID(),source.id(),draft.revision(),draft.contentFingerprint(),composition,skill,
-                        "{\"interfaceSelector\":\"supportedInterfaces.0\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"string\"}},\"required\":[\"value\"]},\"outputSchema\":{\"type\":\"object\",\"properties\":{\"entity\":{\"type\":\"string\"}},\"required\":[\"entity\"]},\"requestSelector\":\"/params/message/parts/0/data/value\",\"responseSelector\":\"/result/message/parts/0/data/entity\"}"))
+                        ("""
+                        {"interfaceSelector":"supportedInterfaces.0",
+                         "inputSchema":{"type":"object","properties":{"value":{"type":"string"},"referenceDate":{"type":"string","format":"date"}},"required":["value"]},
+                         "outputSchema":{"type":"object","properties":{"entity":{"type":"number"},"currency":{"type":"string"}},"required":["entity","currency"]},
+                         "requestSelectors":{"value":"/params/message/parts/0/data/value","referenceDate":"/params/message/parts/0/data/referenceDate"},
+                         "responseSelectors":{"entity":"/result/message/parts/0/data/entity","currency":"/result/message/parts/0/data/currency"}}
+                        """).replace("value",inputName).replace("referenceDate",dateName)
+                                .replace("entity",outputName).replace("currency",unitName)
+                                .replace(",\"format\":\"date\"",sector.equals("banking") ? "" : sector.equals("manufacturing") ? ",\"format\":\"date-time\"" : ",\"format\":\"date\"")
+                                .replace("\""+inputName+"\":{\"type\":\"string\"}","\""+inputName+"\":{\"type\":\""+(sector.equals("manufacturing") ? "number" : "string")+"\"}")
+                                .replace("\""+outputName+"\":{\"type\":\"number\"}","\""+outputName+"\":{\"type\":\""+(sector.equals("manufacturing") ? "number" : "string")+"\"}")
+                                .replace("\""+unitName+"\":{\"type\":\"string\"}","\""+unitName+"\":{\"type\":\"string\""+
+                                        (sector.equals("insurance") ? ",\"format\":\"date\"" : sector.equals("manufacturing") ? ",\"format\":\"date-time\"" : "")+"}")))
                         : mcp && fixture.getFileName().toString().equals("banking")
                         ? workspace.mappings().manual(owner,manifest,new SemanticMappingService.OutputSupplement(
                                 UUID.randomUUID(),source.id(),draft.revision(),draft.contentFingerprint(),composition,"lookupEntity",

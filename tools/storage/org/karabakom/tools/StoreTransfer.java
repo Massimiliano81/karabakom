@@ -75,12 +75,12 @@ public final class StoreTransfer {
                         try (var input = new DigestInputStream(Files.newInputStream(archive), hash)) {
                             verify(database, input, digest, hash);
                         }
-                        var editions = new java.util.Properties();
-                        try (var input = StoreTransfer.class.getResourceAsStream("/META-INF/karabakom/aggregation-duration-upgrades.properties")) {
-                            if (input == null) throw new IOException("Missing duration edition upgrade inventory");
-                            editions.load(input);
-                        }
-                        Txn.executeWrite(database, () -> adoptDurationEdition(database, editions, target));
+                        var duration = transitions("/META-INF/karabakom/aggregation-duration-upgrades.properties");
+                        var currentDuration = transitions("/META-INF/karabakom/aggregation-duration-current-upgrades.properties");
+                        var ontology = transitions("/META-INF/karabakom/interface-extension-upgrades.properties");
+                        if (duration.isEmpty() && currentDuration.isEmpty() && ontology.isEmpty())
+                            throw new IOException("Missing edition upgrade inventory");
+                        Txn.executeWrite(database, () -> adoptEdition(database, duration, currentDuration, ontology, target));
                     }
                 }
             } finally { database.close(); }
@@ -96,7 +96,16 @@ public final class StoreTransfer {
     /** Establish the new edition only in the verified, freshly restored destination. Old
      * snapshot records keep their original bytes. The new head inherits membership from
      * the previous head, and its own composition distinguishes it from the historical lineage. */
-    private static void adoptDurationEdition(Dataset database, java.util.Properties editions, String target) {
+    private static java.util.Properties transitions(String resource) throws IOException {
+        var result = new java.util.Properties();
+        try (var input = StoreTransfer.class.getResourceAsStream(resource)) {
+            if (input != null) result.load(input);
+        }
+        return result;
+    }
+
+    private static void adoptEdition(Dataset database, java.util.Properties duration,
+            java.util.Properties currentDuration, java.util.Properties ontology, String target) {
         String ns = "urn:karabakom:storage:";
         var index = database.getNamedModel(ns + "index");
         var root = index.getResource(ns + "store");
@@ -107,7 +116,8 @@ public final class StoreTransfer {
         if (bindings.size() != 1 || root.hasProperty(previous))
             throw new IllegalStateException("Expected an original store composition");
         String source = bindings.getFirst().getString();
-        if (!target.equals(editions.getProperty(source)))
+        if (!target.equals(duration.getProperty(source)) && !target.equals(currentDuration.getProperty(source))
+                && !target.equals(ontology.getProperty(source)))
             throw new IllegalStateException("Unqualified composition transition");
         String parent = root.getRequiredProperty(current).getString();
         var original = index.getResource(ns + java.util.UUID.fromString(parent));
