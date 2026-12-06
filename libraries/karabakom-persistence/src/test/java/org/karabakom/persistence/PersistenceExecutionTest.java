@@ -12,6 +12,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises cancellation decisions against bounded protected workers without a TDB2 installation. */
 class PersistenceExecutionTest {
+    @Test void rejectedSubmissionReleasesAdmissionAndRunsCallerCleanup() throws Exception {
+        var execution = new PersistenceExecution();
+        var finished = new java.util.concurrent.atomic.AtomicInteger();
+        var ran = new AtomicBoolean();
+        execution.stopAdmission();
+        var failure = assertThrows(IllegalStateException.class, () -> execution.call(
+                () -> { ran.set(true); return null; }, finished::incrementAndGet, () -> {}));
+        assertEquals("PERSISTENCE_ADMISSION_REJECTED", failure.getMessage());
+        assertFalse(ran.get());
+        assertEquals(1, finished.get());
+        assertTrue(execution.awaitIdle(TimeUnit.SECONDS.toNanos(1)));
+        assertTrue(execution.awaitDrain(TimeUnit.SECONDS.toNanos(1)));
+    }
+
     @Test void borrowedPreAdmissionInterruptionNeverEntersWorker() throws Exception {
         var execution = new PersistenceExecution();
         var ran = new AtomicBoolean();

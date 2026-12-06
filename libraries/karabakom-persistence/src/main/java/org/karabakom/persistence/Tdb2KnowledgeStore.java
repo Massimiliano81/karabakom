@@ -513,11 +513,16 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     @Override public org.karabakom.engine.explorer.OntologyLookup.Result concepts(
             org.karabakom.engine.explorer.OntologyLookup.Request request, java.time.Duration budget) {
-        lifecycle.readLock().lock();
+        long deadline = System.nanoTime() + budget.toNanos();
+        acquire(lifecycle.readLock(), deadline);
         try {
             requireAvailable();
             var ontology = configuration.ontology();
-            var result = org.karabakom.engine.explorer.OntologyLookup.read(ontology.engine(), ontology.identity(), request, budget);
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+            var result = org.karabakom.engine.explorer.OntologyLookup.read(ontology.engine(), ontology.identity(), request,
+                    Duration.ofNanos(remaining));
+            if (deadline - System.nanoTime() <= 0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
             requireAvailable();
             return result;
         } finally { lifecycle.readLock().unlock(); }

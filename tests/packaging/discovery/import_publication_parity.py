@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Exercise governed imported registrations through packaged HTTPS REST and MCP discovery."""
 import argparse
+import base64
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import http.client
@@ -9,6 +10,7 @@ import os
 import ipaddress
 from pathlib import Path
 import secrets
+import statistics
 import shutil
 import socket
 import ssl
@@ -56,7 +58,7 @@ def acquisition_tls(work, address, password):
     return store, trust
 
 
-def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False):
+def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, contention=False):
     fixture = qualify.ROOT / "tests/governed-import-publication" / sector
     marker = "C_GATE_PRIVATE_ORIGINAL_BYTES_7f46" if gate_c else None
     if gate_c:
@@ -151,18 +153,33 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False):
     launcher = parity.launcher(False)
     launcher[1] += os.pathsep + os.pathsep.join(str(qualify.artifact(m)) for m in (qualify.ROOT / "ontology").glob("karabakom-ontology-*"))
     server_logs = []
-    def start_server(installation):
+    def start_server(installation, e_failure=False):
         output = {}
         if gate_c:
             log = (work / f"listener-{len(server_logs)}.log").open("w", encoding="utf-8")
             server_logs.append(log)
             output = {"stdout":log, "stderr":subprocess.STDOUT}
-        running = subprocess.Popen([qualify.JAVA,"-Xmx3g",*launcher,installation,str(port),"https"],
+        selected = [*launcher]
+        if e_failure:
+            classes = work / "e-launcher-classes"
+            classes.mkdir(exist_ok=True)
+            source = qualify.ROOT / "tests/packaging/discovery/org/karabakom/mcp/DiscoveryFailureCheck.java"
+            javac = Path(qualify.JAVA).with_name("javac.exe" if os.name == "nt" else "javac")
+            subprocess.run([javac,"-cp",selected[1],"-d",classes,source],check=True)
+            selected = ["-cp",str(classes)+os.pathsep+selected[1],"org.karabakom.mcp.DiscoveryFailureCheck"]
+        running = subprocess.Popen([qualify.JAVA,"-Xmx3g",*selected,installation,str(port),"https"],
                                    stdin=subprocess.PIPE,env={**os.environ,"KARABAKOM_TLS_KEYSTORE":str(store),
                                                                "KARABAKOM_TLS_PASSWORD_FILE":str(password)}, **output)
         for _ in range(600):
             if running.poll() is not None:
-                raise RuntimeError("Packaged listener stopped at startup")
+                diagnostic = ""
+                if gate_c:
+                    log.flush()
+                    diagnostic = Path(log.name).read_text(encoding="utf-8", errors="replace")[-1600:]
+                    diagnostic = diagnostic.replace(marker, "[payload]")
+                    for token in tokens.values():
+                        diagnostic = diagnostic.replace(token, "[token]")
+                raise RuntimeError("Packaged listener stopped at startup: " + diagnostic)
             try:
                 with socket.create_connection(("127.0.0.1",port),timeout=.5):
                     return running
@@ -171,6 +188,9 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False):
         raise RuntimeError("Packaged listener startup timed out")
 
     def stop_server(running):
+        if "DiscoveryFailureCheck" in " ".join(map(str, running.args)) and running.poll() is None:
+            running.stdin.write(b"Q")
+            running.stdin.flush()
         running.stdin.close()
         if running.wait(timeout=60) != 0:
             raise RuntimeError("Packaged listener failed")
@@ -262,9 +282,89 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False):
         print("IMPORT_MIXED",sector,"writes=12 reads=8 maxMillis=",max(latencies),flush=True)
         assert max(latencies) < 2000, latencies
 
+    def measure_contention(published):
+        query = {"composition":seed["composition"],"capability":ids["cap"],
+                 "protocols":["MCP" if source_type == "mcp" else "REST"],
+                 "inputs":[{"meaning":ids["keyRef"]}],"outputs":[{"meaning":ids["valueRef"]}],
+                 "includeUnavailable":True}
+        observations = {transport:{phase:[] for phase in ("uncontended","readers","writer","mixed")}
+                        for transport in ("REST","MCP")}
+
+        def discovery(transport, phase, barrier=None):
+            if barrier: barrier.wait()
+            start = time.perf_counter_ns()
+            try:
+                if transport == "REST":
+                    status, raw = qualify.exchange(f"https://127.0.0.1:{port}", "/api/v1/discovery/search",
+                                                   str(ca), tokens["consumer"], json.dumps(query).encode())
+                    result = json.loads(raw)
+                    code = result.get("code")
+                    answer = result
+                else:
+                    status, _, raw = client.protocol(context, parity.resource, "tools/call",
+                                                     parity.tokens["consumer"], "semantic_search", query)
+                    result = json.loads(raw)
+                    content = result.get("result", {})
+                    code = content.get("content", [{}])[0].get("text") if content.get("isError") else None
+                    answer = content.get("structuredContent", {})
+                rows = [row for key in ("compatible","conditional","rejected") for row in answer.get(key, [])]
+                success = (status == 200 and answer.get("snapshot") == published["snapshot"]
+                           and len(rows) == 1 and rows[0].get("offering") == ids["offer1"]
+                           and rows[0].get("binding") == ids["binding1"])
+                outcome = "success" if success else ("deadline" if code in ("DISCOVERY_TIMEOUT", "PERSISTENCE_DEADLINE_CANCELLED")
+                        else "rejection" if status == 429 or code in ("RATE_LIMITED", "MATCH_BUSY", "PERSISTENCE_ADMISSION_REJECTED")
+                        else "unexpected")
+            except Exception as failure:
+                outcome = "unexpected"
+                code = type(failure).__name__
+            end = time.perf_counter_ns()
+            observations[transport][phase].append(((end-start)/1e6, outcome, code, start, end))
+
+        def writer(barrier):
+            # A stale validation records its failure in a protected audit write.
+            barrier.wait()
+            start = time.perf_counter_ns()
+            request("reviewer", "POST", management+rejected+"/validate", 409)
+            return start, time.perf_counter_ns()
+
+        for transport in observations:
+            if transport == "MCP":
+                # The packaged listener admits ten discovery requests per minute
+                # across both transports. Start the second transport in a fresh window.
+                time.sleep(61)
+            for _ in range(2): discovery(transport, "uncontended")
+            with ThreadPoolExecutor(2) as pool:
+                list(pool.map(lambda _: discovery(transport, "readers"), range(2)))
+            with ThreadPoolExecutor(4) as pool:
+                barrier = threading.Barrier(4)
+                writes = [pool.submit(writer, barrier) for _ in range(2)]
+                list(pool.map(lambda _: discovery(transport, "writer", barrier), range(2)))
+                intervals = [write.result() for write in writes]
+                assert any(a < row[4] and row[3] < b for a,b in intervals
+                           for row in observations[transport]["writer"]), "writer/search requests did not overlap"
+            with ThreadPoolExecutor(5) as pool:
+                barrier = threading.Barrier(4)
+                writes = [pool.submit(writer, barrier) for _ in range(2)]
+                reads = [pool.submit(lambda: request("owner", "GET", "/api/v1/registrations/"+positive, 200))]
+                list(pool.map(lambda _: discovery(transport, "mixed", barrier), range(2)))
+                intervals = [write.result() for write in writes]
+                for task in reads: task.result()
+                assert any(a < row[4] and row[3] < b for a,b in intervals
+                           for row in observations[transport]["mixed"]), "mixed writer/search requests did not overlap"
+            for phase, samples in observations[transport].items():
+                ordered = sorted(row[0] for row in samples)
+                counts = {kind:sum(row[1] == kind for row in samples)
+                          for kind in ("success", "deadline", "rejection", "unexpected")}
+                print("D_CONTENTION", json.dumps({"transport":transport,"phase":phase,"samples":len(samples),
+                      "medianMs":round(statistics.median(ordered),3),
+                      "p95Ms":round(ordered[max(0, (95*len(ordered)+99)//100-1)],3),
+                      "maxMs":round(ordered[-1],3),"rejectionCodes":sorted({str(row[2]) for row in samples
+                      if row[1] == "rejection"}),**counts},sort_keys=True),flush=True)
+        assert all(row[1] != "unexpected" for phases in observations.values() for rows in phases.values() for row in rows)
+
     def private_probe(installation):
         result=subprocess.check_output([qualify.JAVA,"-cp",cp,qualify.HERE / "ImportPublicationSeed.java",
-                                        installation,fixture,"inspect",seed["acquisitionAttempt"]],
+                                        installation,fixture,"inspect",seed["acquisitionAttempt"],source_type],
                                        input=tokens["owner"]+"\n"+tokens["restricted"]+"\n",text=True)
         return json.loads(result.strip().splitlines()[-1])
 
@@ -287,30 +387,63 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False):
         draft=probe["draft"]
         assert receipt["revision"] == seed["sourceRevision"] == draft["revision"]
         assert receipt["contentFingerprint"] == seed["contentFingerprint"] == draft["contentFingerprint"]
-        assert set(probe["acquisitions"]) == {"discover","page0","page1"}
+        expected_members = {"discover","page0","page1"} if source_type == "mcp" else {"root"}
+        assert set(probe["acquisitions"]) == expected_members
         assert receipt["members"] == {name:part["contentFingerprint"] for name,part in probe["acquisitions"].items()}
-        assert {part["acquisition"]["operation"] for part in probe["acquisitions"].values()} == {
-            "MCP_server/discover","MCP_tools/list"}
-        assert probe["acquisitions"]["page1"]["acquisition"]["requestFingerprint"] == hashlib.sha256(
-            b"next-page").hexdigest()
+        if source_type == "mcp":
+            assert {part["acquisition"]["operation"] for part in probe["acquisitions"].values()} == {
+                "MCP_server/discover","MCP_tools/list"}
+            assert probe["acquisitions"]["page1"]["acquisition"]["requestFingerprint"] == hashlib.sha256(
+                b"next-page").hexdigest()
         for part in probe["acquisitions"].values():
             assert part["contentFingerprint"] == part["acquisition"]["evidence"]["sha256"]
-            assert part["acquisition"]["evidence"]["status"] == 200
-            assert part["acquisition"]["evidence"]["media"] == "application/json"
+            if source_type == "mcp":
+                assert part["acquisition"]["evidence"]["status"] == 200
+            if source_type == "mcp":
+                assert part["acquisition"]["evidence"]["media"] == "application/json"
+        for name,part in probe["acquisitions"].items():
+            raw = base64.b64decode(probe["originals"][name], validate=True)
+            assert hashlib.sha256(raw).hexdigest() == part["acquisition"]["evidence"]["sha256"]
+            assert part["attempt"] == receipt["acquisitionAttempts"][name]
+            if source_type == "openapi":
+                assert raw == (fixture / "openapi.json").read_bytes()
+            else:
+                tool = ('{"name":"lookupEntity","description":"Look up a sector entity",'
+                        '"inputSchema":{"type":"object","properties":{"value":{"type":"string"}},'
+                        '"required":["value"]}' + ('' if sector == "banking" else
+                        ',"outputSchema":{"type":"object","properties":{"entity":{"type":"string"}},'
+                        '"required":["entity"]}') + '}')
+                results = {
+                    "discover": '{"supportedVersions":["2026-07-28"],"capabilities":{"tools":{}},"ttlMs":0,"cacheScope":"private","resultType":"complete"}',
+                    "page0": '{"tools":[],"nextCursor":"next-page","ttlMs":0,"cacheScope":"private","resultType":"complete"}',
+                    "page1": '{"tools":[' + tool + '],"ttlMs":0,"cacheScope":"private","resultType":"complete"}',
+                }
+                assert raw == ('{"jsonrpc":"2.0","id":1,"result":' + results[name] + '}').encode("ascii")
+            print("EXACT_RESTORED_EVIDENCE",sector,source_type,name,
+                  part["acquisition"]["evidence"]["sha256"],flush=True)
         diagnostics={finding["code"] for finding in draft["result"]["diagnostics"]}
-        assert ("MISSING_OUTPUT_SCHEMA" in diagnostics) == (sector == "banking"), diagnostics
+        if source_type == "mcp":
+            assert ("MISSING_OUTPUT_SCHEMA" in diagnostics) == (sector == "banking"), diagnostics
         assert draft["source"]["id"] == oracle["source"]
-        assert draft["result"]["candidate"]["operations"][0]["key"] == "lookupEntity"
-        if sector == "banking":
+        if source_type == "mcp":
+            assert draft["result"]["candidate"]["operations"][0]["key"] == "lookupEntity"
+        if source_type == "mcp" and sector == "banking":
             assert "outputSchema" not in draft["result"]["candidate"]["contractJson"]
-        else:
+        elif source_type == "mcp":
             assert "outputSchema" in draft["result"]["candidate"]["contractJson"]
         print("MCP_PRIVATE_RECOVERY",sector,seed["sourceRevision"],seed["contentFingerprint"],flush=True)
 
     try:
         assert compare("pending",None) == seed["base"]
-        if sector == "banking" and not cold_restore and not gate_c:
+        if sector == "banking" and not cold_restore and not gate_c and not contention:
             mixed()
+        if contention:
+            validations = request("reviewer","POST",management+positive+"/validate",200)
+            plan = {"Publication-Plan":validations["plan"]}
+            request("reviewer","POST",management+positive+"/approve",200,plan)
+            published = request("reviewer","POST",management+positive+"/publish",200,plan)
+            measure_contention(published)
+            return
         request("reviewer","POST",management+rejected+"/reject",200)
         assert compare("rejected",None) == seed["base"]
         validations = request("reviewer","POST",management+positive+"/validate",200)
@@ -328,12 +461,97 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False):
             assert marker.encode() not in denied_body and b"metadata-only-fixture" not in denied_body
         assert compare("published","NO_ACTIVE_INSTANCE") == published["snapshot"]
         if gate_c:
+            # Earlier publication and authorization probes share this listener's
+            # ten-request discovery window; isolate the E observations from them.
+            time.sleep(61)
+            query = {"composition":seed["composition"],"capability":ids["cap"],"includeUnavailable":True}
+            began = time.perf_counter_ns()
+            rest = request("consumer","POST","/api/v1/discovery/search",200,body=query)
+            elapsed = (time.perf_counter_ns()-began)/1e6
+            rest_rows = [row for key in ("compatible","conditional","rejected") for row in rest[key]]
+            assert (rest["snapshot"] == published["snapshot"] and len(rest_rows) == 1
+                    and rest_rows[0]["offering"] == ids["offer1"]
+                    and rest_rows[0]["binding"] == ids["binding1"] and elapsed <= 4000), (rest,elapsed)
+            print("E_WIRE",json.dumps({"transport":"REST","request":"search","outcome":"success",
+                  "milliseconds":round(elapsed,3),"qualification":"PASS" if elapsed <= 2000 else "WARNING"}),flush=True)
             for name, arguments in (("semantic_search", {"composition":seed["composition"],"capability":ids["cap"],"includeUnavailable":True}),
                                     ("semantic_describe", {"kind":"BINDING","iri":ids["binding1"]}),
                                     ("semantic_concepts", {"mode":"LABEL","value":"asset"})):
+                began = time.perf_counter_ns()
                 code, _, raw = client.protocol(context, parity.resource, "tools/call", parity.tokens["consumer"], name, arguments)
+                elapsed = (time.perf_counter_ns()-began)/1e6
                 assert code == 200 and marker.encode() not in raw and all(token.encode() not in raw for token in tokens.values()), (name, code)
+                result = json.loads(raw).get("result", {})
+                assert result.get("isError") is False and elapsed <= 4000, (name,result,elapsed)
+                content = result["structuredContent"]
+                if name == "semantic_search":
+                    rows = [row for key in ("compatible","conditional","rejected") for row in content[key]]
+                    assert (content["snapshot"] == published["snapshot"] and len(rows) == 1
+                            and rows[0]["offering"] == ids["offer1"] and rows[0]["binding"] == ids["binding1"]), content
+                elif name == "semantic_describe":
+                    assert content["snapshot"] == published["snapshot"] and content["iri"] == ids["binding1"], content
+                else:
+                    assert content["concepts"] and content["composition"] == seed["composition"], content
+                print("E_WIRE",json.dumps({"transport":"MCP","request":name,"outcome":"success",
+                      "milliseconds":round(elapsed,3),"qualification":"PASS" if elapsed <= 2000 else "WARNING"}),flush=True)
             print("GATE_C_WIRE", sector, "REST and MCP search/describe/concepts isolated", flush=True)
+            stop_server(server)
+            server = start_server(directory, True)
+            def wait_marker(marker):
+                until = time.monotonic() + 10
+                while time.monotonic() < until:
+                    server_logs[-1].flush()
+                    if marker in Path(server_logs[-1].name).read_text(encoding="utf-8", errors="replace"):
+                        return
+                    time.sleep(.02)
+                raise AssertionError("Packaged failure barrier did not arrive: " + marker)
+            def timed_rest():
+                start = time.perf_counter_ns()
+                status, raw = qualify.exchange(f"https://127.0.0.1:{port}", "/api/v1/discovery/search",
+                                               str(ca), tokens["consumer"], json.dumps(query).encode())
+                return f"{status}:{json.loads(raw).get('code')}", (time.perf_counter_ns()-start)/1e6
+            def timed_mcp(name, args):
+                start = time.perf_counter_ns()
+                status, _, raw = client.protocol(context, parity.resource, "tools/call",
+                                                 parity.tokens["consumer"], name, args)
+                envelope = json.loads(raw)
+                result = envelope.get("result", {})
+                code = result.get("content", [{}])[0].get("text") if result.get("isError") else None
+                return f"{status}:{code}", (time.perf_counter_ns()-start)/1e6
+            def expired_probe(generation, action):
+                server.stdin.write(b"H")
+                server.stdin.flush()
+                with ThreadPoolExecutor(1) as pool:
+                    result = pool.submit(action)
+                    try:
+                        wait_marker("E_DISCOVERY_HELD_" + str(generation))
+                        time.sleep(2.2)
+                    finally:
+                        server.stdin.write(b"U")
+                        server.stdin.flush()
+                    wait_marker("E_DISCOVERY_RELEASED_" + str(generation))
+                    return result.result(timeout=10)
+            timed = [("REST","search",*expired_probe(1,timed_rest)),
+                     ("MCP","semantic_concepts",*expired_probe(2,
+                        lambda: timed_mcp("semantic_concepts",{"mode":"LABEL","value":"asset"})))]
+            for transport, name, code, elapsed in timed:
+                print("E_WIRE",json.dumps({"transport":transport,"request":name,"outcome":code,
+                      "milliseconds":round(elapsed,3),"qualification":"PASS" if elapsed <= 2000 else "WARNING"
+                      if elapsed <= 4000 else "FAIL"}),flush=True)
+                expected = "503:DISCOVERY_TIMEOUT" if transport == "REST" else "200:DISCOVERY_TIMEOUT"
+                assert code == expected and elapsed <= 4000, (transport,name,code,elapsed)
+            server.stdin.write(b"R")
+            server.stdin.flush()
+            wait_marker("E_STORE_RETIRED")
+            for transport, name, outcome in (("REST","search",timed_rest()),
+                    ("MCP","semantic_describe",timed_mcp("semantic_describe",{"kind":"BINDING","iri":ids["binding1"]}))):
+                code, elapsed = outcome
+                print("E_WIRE",json.dumps({"transport":transport,"request":name,"outcome":code,
+                      "milliseconds":round(elapsed,3),"qualification":"PASS" if elapsed <= 2000 else "WARNING"
+                      if elapsed <= 4000 else "FAIL"}),flush=True)
+                expected = "503:PERSISTENCE_FAILURE" if transport == "REST" else "200:DISCOVERY_UNAVAILABLE"
+                assert code == expected and elapsed <= 4000, (transport,name,code,elapsed)
+            print("E_FAILURE_WIRE", sector, "deadline and retirement", flush=True)
             return
         compare("before-lease",None,False)
         compare("scope-exclusion",None,True,"restricted")
@@ -439,9 +657,8 @@ if __name__ == "__main__":
     parser.add_argument("--source-type",choices=["mcp","openapi"],default="mcp")
     parser.add_argument("--cold-restore",action="store_true",help="fresh-store published and withdrawn MCP recovery")
     parser.add_argument("--gate-c-isolation",action="store_true",help="probe private original evidence on REST/MCP wires and logs")
+    parser.add_argument("--contention",action="store_true",help="measure representative REST/MCP contention")
     args=parser.parse_args()
-    if args.cold_restore and args.source_type != "mcp":
-        parser.error("cold restore requires MCP acquisition")
     for sector in args.sectors:
         with tempfile.TemporaryDirectory(prefix="karabakom-import-parity-") as work:
-            exercise(Path(work),sector,args.source_type,args.cold_restore,args.gate_c_isolation)
+            exercise(Path(work),sector,args.source_type,args.cold_restore,args.gate_c_isolation,args.contention)

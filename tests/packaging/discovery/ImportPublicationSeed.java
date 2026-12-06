@@ -15,13 +15,14 @@ import org.karabakom.registration.RegistrationService;
 import org.karabakom.setup.Installation;
 
 /** Creates two independent, pending imports for a packaged discovery rehearsal.
- * The private pipe carries the owner credential. The output contains receipt identities only. */
+ * The private pipe carries the owner credential. Inspection emits original bytes only to the local
+ * qualification process, which captures output and reports digests rather than payloads. */
 class ImportPublicationSeed {
     public static void main(String[] args) throws Exception {
         Path directory = Path.of(args[0]), fixture = Path.of(args[1]);
         var oracle = JsonParser.parseString(Files.readString(fixture.resolve("oracle.json"))).getAsJsonObject();
         if (args.length > 2 && args[2].equals("inspect")) {
-            inspect(directory,oracle,UUID.fromString(args[3]));
+            inspect(directory,oracle,UUID.fromString(args[3]),args.length > 4 && args[4].equals("openapi"));
             return;
         }
         var installation = new Installation(directory);
@@ -75,7 +76,7 @@ class ImportPublicationSeed {
                 try (var acquisition = new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),event -> {})) {
                     UUID member = UUID.randomUUID();
                     var input = acquisition.supplied(owner,source.id(),member,Files.readAllBytes(fixture.resolve("openapi.json")));
-                    draft = workspace.submitAcquired(owner,source,null,UUID.randomUUID(),"root",Map.of("root",member),Map.of("root",input));
+                    draft = workspace.submitAcquired(owner,source,null,acquisitionAttempt,"root",Map.of("root",member),Map.of("root",input));
                 }
             }
             var gson = new Gson();
@@ -123,10 +124,11 @@ class ImportPublicationSeed {
         }
     }
 
-    private static void inspect(Path directory,JsonObject oracle,UUID attempt) throws Exception {
-        var adapter=new McpCatalogAdapter();
+    private static void inspect(Path directory,JsonObject oracle,UUID attempt,boolean openapi) throws Exception {
+        IntegrationAdapter adapter=openapi ? new OpenApiAdapter() : new McpCatalogAdapter();
         var source=new ImportWorkspace.Source(UUID.fromString(oracle.get("source").getAsString()),"parity",
-                new IntegrationAdapter.Format("mcp","application/json","2026-07-28"),adapter.identity());
+                new IntegrationAdapter.Format(openapi ? "openapi" : "mcp","application/json",
+                        openapi ? "3.2.0" : "2026-07-28"),adapter.identity());
         try (var service=RegistrationService.open(directory)) {
             var input=new BufferedReader(new InputStreamReader(System.in));
             var owner=service.authenticate(input.readLine(),UUID.randomUUID());
@@ -137,13 +139,17 @@ class ImportPublicationSeed {
             var receipt=workspace.receipt(owner,source.id(),attempt);
             var draft=workspace.read(owner,source.id(),receipt.revision());
             var acquisitions=new TreeMap<String,ImportWorkspace.Receipt>();
+            var originals=new TreeMap<String,String>();
             for (var entry:receipt.acquisitionAttempts().entrySet())
-                acquisitions.put(entry.getKey(),workspace.receipt(owner,source.id(),entry.getValue()));
+                { acquisitions.put(entry.getKey(),workspace.receipt(owner,source.id(),entry.getValue()));
+                  originals.put(entry.getKey(),Base64.getEncoder().encodeToString(
+                          workspace.originalEvidence(owner,source.id(),entry.getValue()))); }
             try { workspace.read(outsider,source.id(),receipt.revision()); throw new AssertionError("Cross-owner read"); }
             catch (SecurityException expected) { }
             try { workspace.receipt(outsider,source.id(),attempt); throw new AssertionError("Cross-owner receipt"); }
             catch (SecurityException expected) { }
             System.out.println(new Gson().toJson(Map.of("draft",draft,"receipt",receipt,"acquisitions",acquisitions,
+                    "originals",originals,
                     "sourceState",workspace.state(owner,source.id()),
                     "composition",store.current().metadata().composition())));
         }

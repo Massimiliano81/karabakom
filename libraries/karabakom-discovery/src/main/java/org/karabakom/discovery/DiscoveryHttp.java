@@ -20,13 +20,16 @@ import org.karabakom.setup.*;
  * keys and types are closed; unsupported criteria cannot disappear during decoding. */
 public final class DiscoveryHttp extends RuntimeHttp implements RegistrationService.DiscoveryRoutes {
     private final DiscoveryService discovery;
+    private final PublishedDescription descriptions;
     private final DiscoveryPolicy limits;
     @Override public int concurrency() { return limits.concurrency(); }
     @Override public int discoveryBytes() { return limits.requestBytes(); }
 
-    private DiscoveryHttp(RuntimeRegistry runtime, RuntimePolicy policy, DiscoveryService discovery, DiscoveryPolicy limits) {
+    private DiscoveryHttp(RuntimeRegistry runtime, RuntimePolicy policy, DiscoveryService discovery,
+            PublishedDescription descriptions, DiscoveryPolicy limits) {
         super(runtime,policy);
         this.discovery = discovery;
+        this.descriptions = descriptions;
         this.limits = limits;
     }
 
@@ -48,7 +51,7 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
             var registry = new RuntimeRegistry(membership,security,owners,policy);
             try {
                 var discovery = new DiscoveryService(descriptions, security, registry, owners, limits);
-                return new DiscoveryHttp(registry, policy, discovery, limits);
+                return new DiscoveryHttp(registry, policy, discovery, descriptions, limits);
             } catch (RuntimeException | Error failure) {
                 registry.close();
                 throw failure;
@@ -58,9 +61,7 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
 
     @Override public Object search(Principal caller,byte[] body,UUID correlation) {
         var response = discovery.search(caller,parse(body),correlation);
-        if (new com.google.gson.Gson().toJson(response).getBytes(StandardCharsets.UTF_8).length > limits.explanationBytes())
-            throw new IllegalStateException("DISCOVERY_LIMIT");
-        return response;
+        return trustedRelease(descriptions, response, limits.explanationBytes(), null);
     }
 
     @Override public Object explore(String operation, Principal caller, byte[] body, UUID correlation) {
@@ -76,8 +77,15 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
                     text(fields, "iri"), correlation);
             default -> throw new IllegalArgumentException("UNSUPPORTED_CRITERION");
         };
-        if (new com.google.gson.Gson().toJson(response).getBytes(StandardCharsets.UTF_8).length > limits.explanationBytes())
+        return trustedRelease(descriptions, response, limits.explanationBytes(), null);
+    }
+
+    // The per-call observer is used only by the deterministic release-order test.
+    static Object trustedRelease(PublishedDescription descriptions, Object response, int maximumBytes, Runnable beforeRelease) {
+        if (new com.google.gson.Gson().toJson(response).getBytes(StandardCharsets.UTF_8).length > maximumBytes)
             throw new IllegalStateException("DISCOVERY_LIMIT");
+        if (beforeRelease != null) beforeRelease.run();
+        descriptions.requireAvailable();
         return response;
     }
 

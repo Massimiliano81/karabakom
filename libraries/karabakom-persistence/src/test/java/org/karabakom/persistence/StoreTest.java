@@ -35,6 +35,39 @@ class StoreTest {
         return m;
     }
 
+    @Test void conceptsDeadlineIncludesLifecycleContention() throws Exception {
+        var installation = install();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var field = Tdb2KnowledgeStore.class.getDeclaredField("lifecycle");
+            field.setAccessible(true);
+            var lifecycle = (java.util.concurrent.locks.ReadWriteLock) field.get(store);
+            var held = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            var holder = new Thread(() -> {
+                lifecycle.writeLock().lock();
+                try {
+                    held.countDown();
+                    if (!release.await(10, TimeUnit.SECONDS)) throw new AssertionError("lock barrier expired");
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                } finally { lifecycle.writeLock().unlock(); }
+            });
+            holder.start();
+            try {
+                assertTrue(held.await(10, TimeUnit.SECONDS));
+                var request = new org.karabakom.engine.explorer.OntologyLookup.Request(
+                        org.karabakom.engine.explorer.OntologyLookup.Mode.EXACT,
+                        "https://karabakom.org/karabakom/ontology/asset/Application", null, null, null, 1, 0);
+                assertEquals("DISCOVERY_TIMEOUT", assertThrows(IllegalStateException.class,
+                        () -> store.concepts(request, java.time.Duration.ofMillis(20))).getMessage());
+            } finally {
+                release.countDown();
+                holder.join(10_000);
+                assertFalse(holder.isAlive());
+            }
+        }
+    }
+
     @Test void callerThreadTransactionalModelCannotBeBorrowedByWorker() throws Exception {
         var installation = install();
         var source = org.apache.jena.tdb2.TDB2Factory.createDataset();
@@ -515,6 +548,48 @@ class StoreTest {
         }
     }
 
+    @Test void concurrentPublicationExposesOnlyCommittedHeadAndReceipt() throws Exception {
+        var installation = install();
+        var definition = ModelFactory.createDefaultModel();
+        definition.createResource("urn:test:item").addProperty(RDFS.label, "synthetic");
+        try (var store = Tdb2KnowledgeStore.create(installation);
+                var pool = Executors.newFixedThreadPool(3)) {
+            var base = store.current();
+            var inbox = (RegistrationInbox) store;
+            var journal = (RegistryJournal) store;
+            var packet = new RegistrationInbox.Packet("issuer", "client", "subject", "provider", "1",
+                    base.metadata().composition(), "key", "fingerprint", "digest", "", UUID.randomUUID(), base.id());
+            var receipt = inbox.admit(packet, definition, () -> {}).pending();
+            journal.validate(receipt.id(), base.id(), "plan", "reviewer", "policy", "fixture",
+                    definition, Map.of(GRAPH, definition), () -> {});
+            var approval = journal.approve(receipt.id(), base.id(), "plan", "reviewer", "policy", () -> {});
+            var staged = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            var publisher = pool.submit(() -> journal.publishApproved(receipt.id(), base.id(), "plan", "publisher",
+                    "policy", Map.of(GRAPH, definition), () -> {
+                        staged.countDown();
+                        try { assertTrue(release.await(10, TimeUnit.SECONDS)); }
+                        catch (InterruptedException interrupted) { throw new AssertionError(interrupted); }
+                    }));
+            try {
+                assertTrue(staged.await(10, TimeUnit.SECONDS));
+                assertEquals(base, pool.submit(store::current).get(10, TimeUnit.SECONDS));
+                assertEquals(approval, pool.submit(() -> journal.latest(receipt.id()).orElseThrow()).get(10, TimeUnit.SECONDS));
+                assertEquals(receipt, inbox.pending(receipt.id()).orElseThrow());
+            } finally { release.countDown(); }
+            var published = publisher.get(10, TimeUnit.SECONDS);
+            assertEquals("PUBLISHED", published.state());
+            assertEquals(published.snapshot(), store.current().id());
+            assertEquals(published, journal.latest(receipt.id()).orElseThrow());
+            assertEquals(receipt, inbox.pending(receipt.id()).orElseThrow());
+            assertEquals(published, journal.publishApproved(receipt.id(), base.id(), "plan", "publisher",
+                    "policy", Map.of(GRAPH, definition), () -> {}));
+            assertThrows(IllegalStateException.class, () -> store.commit(base.id(),
+                    Map.of(GRAPH, definition), Set.of(GRAPH), Set.of()));
+            assertEquals(published.snapshot(), store.current().id());
+        } finally { definition.close(); }
+    }
+
     @ParameterizedTest @ValueSource(ints = {0, 1, 2, 3})
     void borrowedRegistryModelsRemainOwnedUntilInterruptedCallReleasesThem(int mode) throws Exception {
         var installation = install();
@@ -950,6 +1025,85 @@ class StoreTest {
         }
     }
 
+    @Test void failedReadAndNestedFailureReleaseTransactionContext() throws Exception {
+        var installation = install();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var source = UUID.randomUUID();
+            store.createSource(() -> "owner", source, "config");
+            var failure = assertThrows(IllegalArgumentException.class, () -> store.sourceState(() -> {
+                assertThrows(IllegalArgumentException.class, () -> store.sourceState(() -> {
+                    throw new IllegalArgumentException("nested read failure");
+                }, source));
+                throw new IllegalArgumentException("outer read failure");
+            }, source));
+            assertEquals("outer read failure", failure.getMessage());
+            assertNotNull(store.sourceState(() -> "owner", source));
+            var written = UUID.randomUUID();
+            store.createSource(() -> "owner", written, "config");
+            assertNotNull(store.sourceState(() -> "owner", written));
+        }
+    }
+
+    @Test void detachedViewSurvivesConcurrentReadAndSubsequentWrite() throws Exception {
+        var installation = install();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
+                var threads = Executors.newFixedThreadPool(2)) {
+            var base = store.commit(store.current().id(), Map.of(GRAPH, packet()), Set.of(GRAPH), Set.of());
+            try (var view = store.view(base.snapshot().id(), false)) {
+                var entered = new CountDownLatch(1);
+                var release = new CountDownLatch(1);
+                var source = UUID.randomUUID();
+                store.createSource(() -> "owner", source, "config");
+                var reader = threads.submit(() -> store.sourceState(() -> {
+                    entered.countDown();
+                    try { assertTrue(release.await(10, TimeUnit.SECONDS)); }
+                    catch (InterruptedException interrupted) { throw new AssertionError(interrupted); }
+                    return "owner";
+                }, source));
+                try {
+                    assertTrue(entered.await(10, TimeUnit.SECONDS));
+                    assertTrue(ask(view, "ASK { <urn:test:asset> <" + RDFS.label.getURI() + "> ?label }"));
+                } finally { release.countDown(); }
+                assertNotNull(reader.get(10, TimeUnit.SECONDS));
+                store.commit(base.snapshot().id(), Map.of(GRAPH, packet()), Set.of(GRAPH), Set.of());
+                assertTrue(ask(view, "ASK { <urn:test:asset> <" + RDFS.label.getURI() + "> ?label }"));
+            }
+        }
+    }
+
+    @Test void acquisitionBytesAndPublishedFactsStayDetachedAfterClose() throws Exception {
+        var installation = install();
+        var source = UUID.randomUUID();
+        var attempt = UUID.randomUUID();
+        var evidence = "original evidence".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var digest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(evidence));
+        byte[] returned;
+        PublishedMembership.PublishedFacts facts;
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            store.createSource(() -> "owner", source, "config");
+            store.recordAcquisition(() -> "owner", source, "config", attempt, "receipt", digest, evidence);
+            evidence[0] = 'X';
+            returned = store.readEvidence(() -> "owner", source, attempt, digest);
+            assertEquals("original evidence", new String(returned, java.nio.charset.StandardCharsets.UTF_8));
+            var model = packet();
+            try {
+                model.createResource("urn:test:asset").addProperty(RDFS.seeAlso, model.createResource("urn:test:related"));
+                store.commit(store.current().id(), Map.of(GRAPH, model), Set.of(GRAPH), Set.of());
+            } finally { model.close(); }
+            facts = store.publishedFacts(Set.of("urn:test:asset"));
+            assertEquals(Set.of("urn:test:related"), facts.subjects().get("urn:test:asset").get(RDFS.seeAlso.getURI()));
+            returned[0] = 'Y';
+            assertEquals("original evidence", new String(store.readEvidence(() -> "owner", source, attempt, digest),
+                    java.nio.charset.StandardCharsets.UTF_8));
+        }
+        assertEquals('Y', returned[0]);
+        assertEquals(Set.of("urn:test:related"), facts.subjects().get("urn:test:asset").get(RDFS.seeAlso.getURI()));
+        assertThrows(UnsupportedOperationException.class, () -> facts.subjects().clear());
+        assertThrows(UnsupportedOperationException.class, () -> facts.subjects().get("urn:test:asset").clear());
+        assertThrows(UnsupportedOperationException.class,
+                () -> facts.subjects().get("urn:test:asset").get(RDFS.seeAlso.getURI()).clear());
+    }
+
     @Test void returnedViewRemainsQueryableAfterStoreClose() throws Exception {
         var installation = install();
         var store = Tdb2KnowledgeStore.create(installation);
@@ -1011,6 +1165,114 @@ class StoreTest {
             assertNotEquals(results.get(0).get(), results.get(1).get());
             assertTrue(results.get(2).get() && results.get(3).get());
             assertEquals(2, store.snapshots().size());
+        }
+    }
+
+    @Test void queuedWritersEnterInFairOrderWhileReadersRemainAvailable() throws Exception {
+        var installation = install();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
+                var pool = Executors.newFixedThreadPool(4)) {
+            var writersField = Tdb2KnowledgeStore.class.getDeclaredField("writers");
+            writersField.setAccessible(true);
+            var permit = (Semaphore) writersField.get(store);
+            var entered = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            var first = pool.submit(() -> store.createSource(() -> {
+                entered.countDown();
+                try { assertTrue(release.await(10, TimeUnit.SECONDS)); }
+                catch (InterruptedException interrupted) { throw new AssertionError(interrupted); }
+                return "owner";
+            }, UUID.randomUUID(), "config"));
+            try {
+                assertTrue(entered.await(10, TimeUnit.SECONDS));
+                var order = new java.util.concurrent.ConcurrentLinkedQueue<Integer>();
+                var secondEntered = new java.util.concurrent.atomic.AtomicBoolean();
+                var second = pool.submit(() -> store.createSource(() -> {
+                    if (secondEntered.compareAndSet(false, true)) order.add(2);
+                    return "owner";
+                }, UUID.randomUUID(), "config"));
+                awaitWriterQueue(permit, 1);
+                var thirdEntered = new java.util.concurrent.atomic.AtomicBoolean();
+                var third = pool.submit(() -> store.createSource(() -> {
+                    if (thirdEntered.compareAndSet(false, true)) order.add(3);
+                    return "owner";
+                }, UUID.randomUUID(), "config"));
+                awaitWriterQueue(permit, 2);
+                assertNotNull(pool.submit(store::current).get(10, TimeUnit.SECONDS));
+                release.countDown();
+                assertNotNull(first.get(10, TimeUnit.SECONDS));
+                assertNotNull(second.get(10, TimeUnit.SECONDS));
+                assertNotNull(third.get(10, TimeUnit.SECONDS));
+                assertEquals(List.of(2, 3), List.copyOf(order));
+                assertEquals(1, permit.availablePermits());
+                assertNotNull(store.current());
+            } finally { release.countDown(); }
+        }
+    }
+
+    private static void awaitWriterQueue(Semaphore permit, int count) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (permit.getQueueLength() < count && System.nanoTime() < deadline) Thread.onSpinWait();
+        assertEquals(count, permit.getQueueLength());
+    }
+
+    @Test void waitingWriterProgressesThroughSustainedReadersAndFailedWriterRecoversPermit() throws Exception {
+        var installation = install();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
+                var pool = Executors.newFixedThreadPool(4)) {
+            var writersField = Tdb2KnowledgeStore.class.getDeclaredField("writers");
+            writersField.setAccessible(true);
+            var permit = (Semaphore) writersField.get(store);
+            var source = UUID.randomUUID();
+            store.createSource(() -> "owner", source, "config");
+            var entered = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            var first = pool.submit(() -> assertThrows(IllegalArgumentException.class,
+                    () -> store.createSource(() -> {
+                        entered.countDown();
+                        try { assertTrue(release.await(10, TimeUnit.SECONDS)); }
+                        catch (InterruptedException interrupted) { throw new AssertionError(interrupted); }
+                        throw new IllegalArgumentException("writer failed");
+                    }, UUID.randomUUID(), "config")));
+            try {
+                assertTrue(entered.await(10, TimeUnit.SECONDS));
+                var interruptedFailure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+                var interrupted = new Thread(() -> {
+                    try { store.createSource(() -> "owner", UUID.randomUUID(), "config"); }
+                    catch (Throwable failure) { interruptedFailure.set(failure); }
+                });
+                interrupted.start();
+                awaitWriterQueue(permit, 1);
+                interrupted.interrupt();
+                interrupted.join(10_000);
+                assertFalse(interrupted.isAlive());
+                assertEquals("PERSISTENCE_CALLER_INTERRUPTED", interruptedFailure.get().getMessage());
+                assertEquals(0, permit.availablePermits());
+                var next = pool.submit(() -> store.createSource(() -> "owner", UUID.randomUUID(), "config"));
+                awaitWriterQueue(permit, 1);
+                var keepReading = new java.util.concurrent.atomic.AtomicBoolean(true);
+                var readCount = new java.util.concurrent.atomic.AtomicInteger();
+                var readers = pool.submit(() -> {
+                    while (keepReading.get()) {
+                        assertNotNull(store.sourceState(() -> "owner", source));
+                        readCount.incrementAndGet();
+                    }
+                });
+                try {
+                    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+                    while (readCount.get() < 32 && System.nanoTime() < deadline) Thread.onSpinWait();
+                    assertTrue(readCount.get() >= 32);
+                    release.countDown();
+                    first.get(10, TimeUnit.SECONDS);
+                    assertNotNull(next.get(10, TimeUnit.SECONDS));
+                    assertFalse(readers.isDone(), "reader workload must remain active through writer completion");
+                } finally {
+                    keepReading.set(false);
+                    readers.get(10, TimeUnit.SECONDS);
+                }
+                assertEquals(1, permit.availablePermits());
+                assertNotNull(store.current());
+            } finally { release.countDown(); }
         }
     }
 

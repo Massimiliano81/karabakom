@@ -156,7 +156,7 @@ public final class DiscoveryService {
             if (request.capability()!=null) query.setIri("requested",request.capability());
             if (alternative!=null) query.setIri("reviewed",alternative.offered());
             try (var execution = QueryExecution.model(description.model()).query(query.asQuery())
-                    .timeout(policy.deadlineMillis(),java.util.concurrent.TimeUnit.MILLISECONDS).build()) {
+                    .timeout(remaining(deadline),java.util.concurrent.TimeUnit.NANOSECONDS).build()) {
                 var rows = execution.execSelect();
                 int scanned = 0;
                 while (rows.hasNext()) {
@@ -244,6 +244,7 @@ public final class DiscoveryService {
                     page.stream().filter(c -> c.outcome()!=Compatibility.ESTABLISHED && c.outcome()!=Compatibility.INCOMPATIBLE).toList(),
                     size<matches.size(),page.stream().filter(c -> c.outcome()==Compatibility.ESTABLISHED).toList(),
                     page.stream().filter(c -> c.outcome()==Compatibility.INCOMPATIBLE).toList());
+            if (System.nanoTime() - deadline >= 0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
             membership.requireAvailable();
             return response;
         }
@@ -253,8 +254,10 @@ public final class DiscoveryService {
     public org.karabakom.engine.explorer.OntologyLookup.Result concepts(ResourceServer.Principal caller,
             org.karabakom.engine.explorer.OntologyLookup.Request request, UUID correlation) {
         security.consumerGrant(caller, "concepts:read", false, correlation);
+        long deadline = System.nanoTime() + policy.deadlineMillis() * 1_000_000L;
         try {
-            var result = membership.concepts(request, java.time.Duration.ofMillis(policy.deadlineMillis()));
+            var result = membership.concepts(request, java.time.Duration.ofNanos(remaining(deadline)));
+            remaining(deadline);
             membership.requireAvailable();
             return result;
         } catch (org.karabakom.engine.exception.ConceptExplorerException exhausted) {
@@ -287,7 +290,7 @@ public final class DiscoveryService {
                     "VALUES ?" + variable + " { ?target }").replace("# binding pattern", kind == Kind.BINDING ? BINDING_PATTERN : "OPTIONAL { " + BINDING_PATTERN + " }"));
             query.setIri("target", iri);
             try (var execution = QueryExecution.model(description.model()).query(query.asQuery())
-                    .timeout(policy.deadlineMillis(), java.util.concurrent.TimeUnit.MILLISECONDS).build()) {
+                    .timeout(remaining(deadline), java.util.concurrent.TimeUnit.NANOSECONDS).build()) {
                 var rows = execution.execSelect();
                 int scanned = 0;
                 while (rows.hasNext()) {
@@ -302,12 +305,20 @@ public final class DiscoveryService {
                             kind == Kind.BINDING && candidate.technical() != null ? candidate.technical().protocol() : null,
                             kind == Kind.CONTRACT ? null : candidate.contract(),
                             kind == Kind.CONTRACT ? currentParameters(description.model(), iri, consumer.resources()) : List.of());
+                    remaining(deadline);
                     membership.requireAvailable();
                     return detail;
                 }
             } catch (QueryCancelledException timeout) { throw new IllegalStateException("DISCOVERY_TIMEOUT"); }
         }
+        remaining(deadline);
         throw new IllegalArgumentException("RESOURCE_NOT_AVAILABLE");
+    }
+
+    private static long remaining(long deadline) {
+        long nanos = deadline - System.nanoTime();
+        if (nanos <= 0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+        return nanos;
     }
 
     private static List<String> currentParameters(Model model, String contract, Set<String> grants) {
@@ -395,8 +406,8 @@ public final class DiscoveryService {
                 } ORDER BY ?slot ?reference ?term
                 """);
         query.setIri("contract",contract);
-        try (var execution = QueryExecution.model(model).query(query.asQuery()).timeout(policy.deadlineMillis(),
-                java.util.concurrent.TimeUnit.MILLISECONDS).build()) {
+        try (var execution = QueryExecution.model(model).query(query.asQuery()).timeout(remaining(deadline),
+                java.util.concurrent.TimeUnit.NANOSECONDS).build()) {
             var rows = execution.execSelect();
             while (rows.hasNext()) {
                 var row = rows.next();
@@ -409,7 +420,7 @@ public final class DiscoveryService {
                         offered,required,match.relationships().stream().map(Enum::name).sorted().findFirst().orElseThrow(),
                         match.evidence().stream().map(e -> e.kind().name()).distinct().sorted().collect(java.util.stream.Collectors.joining(",")));
             }
-        }
+        } catch (QueryCancelledException timeout) { throw new IllegalStateException("DISCOVERY_TIMEOUT", timeout); }
         return null;
     }
 

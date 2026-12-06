@@ -1,5 +1,13 @@
 # ADR 0029. Immutable acquisition evidence
 
+## B.2.2-E discovery deadline qualification decision
+
+The maintainer preserves the configured 2,000 ms discovery deadline and accepts the existing remaining-duration handoff for concepts. Observed response completion at or below 2,000 ms passes; greater than 2,000 ms through 4,000 ms is a non-blocking warning; greater than 4,000 ms fails and requires investigation. This tolerance does not reset or enlarge the request budget, permit a successful result after a required timeout, or weaken cancellation, authorization or store-retirement behavior. No new public or internal absolute-deadline API, replacement concepts interface, deadline framework or further deadline hardening is authorized. The [B.2 acceptance report](../analysis/persistence-execution-boundary-acceptance.md) records qualification results. Parent B.2 Full Qualification and final Gate H remain mandatory.
+
+## B.2.2-D revised qualification scope
+
+The maintainer deferred CS01–CS05 and the source-supported, unreplicated potential synchronous dependency cycle between different TDB2 stores. Existing cross-store nesting behavior remains unchanged and unqualified. The issue belongs to the post-release Distributed Semantic Registry — Raft Consensus & High Availability assessment in the [roadmap](../../ROADMAP.md), with no scheduled implementation date. This scope decision does not approve Raft, Apache Ratis, clustering or a persistence-interface change. Parent B.2 Full Qualification remains mandatory.
+
 ## B.2.2-D internal Model ownership decisions
 
 The maintainer approved MO10–MO16 for the internal registry lifetime correction. Keep the original Apache Jena `Model` representation. An internally constructed model may transfer exclusive ownership to protected processing; its authoritative owner closes it only after the final actual use. Caller timeout or interruption must not close a model still in use by protected execution. Do not copy RDF triples, add graph-size limits, proprietary model locks, or a general model-lifecycle framework. Public `EnterpriseKnowledgeStore.commit` continues to borrow externally supplied models under MO17–MO22 below. These decisions preserve TX01–TX09, TS01–TS06 and SD01–SD07 and do not accept complete B.2.2-D.

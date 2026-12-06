@@ -333,6 +333,36 @@ class WorkspaceTest {
             assertArrayEquals(card.getBytes(java.nio.charset.StandardCharsets.UTF_8),
                     workspace.originalEvidence(owner,source.id(),cardReceipt[0]));
         }
+        Path archive=directory.resolve("a2a-cold.nq");
+        Path restored=directory.resolve("a2a-restored");
+        Files.createDirectory(restored);
+        try (var files=Files.list(directory)) {
+            for (var file:files.toList()) if (Files.isRegularFile(file) && !file.equals(archive))
+                Files.copy(file,restored.resolve(file.getFileName()));
+        }
+        var transfer=Path.of("../../tools/storage/org/karabakom/tools/StoreTransfer.java").toAbsolutePath();
+        var javaExecutable=Path.of(System.getProperty("java.home"),"bin","java").toString();
+        var classpath=System.getProperty("java.class.path");
+        var export=new ProcessBuilder(javaExecutable,"-cp",classpath,transfer.toString(),"export",
+                directory.resolve("db").toString(),archive.toString()).redirectErrorStream(true).start();
+        String exportOutput=new String(export.getInputStream().readAllBytes()).trim();
+        String digest=exportOutput.substring(exportOutput.lastIndexOf('\n')+1).trim();
+        assertEquals(0,export.waitFor(),digest);
+        for (String operation:List.of("restore","verify")) {
+            var process=new ProcessBuilder(javaExecutable,"-cp",classpath,transfer.toString(),operation,
+                    restored.resolve("db").toString(),archive.toString(),digest).redirectErrorStream(true).start();
+            String output=new String(process.getInputStream().readAllBytes());
+            assertEquals(0,process.waitFor(),output);
+        }
+        try (var cold=Tdb2KnowledgeStore.open(new Installation(restored))) {
+            var workspace=new ImportWorkspace((ImportStorage)cold,security,assignments,List.of(adapter));
+            var receipt=workspace.receipt(owner,source.id(),cardAttempt);
+            assertEquals(cardReceipt[0],receipt.acquisitionAttempts().get("card"));
+            byte[] original=workspace.originalEvidence(owner,source.id(),cardReceipt[0]);
+            assertArrayEquals(card.getBytes(java.nio.charset.StandardCharsets.UTF_8),original);
+            assertEquals(sha256(original),workspace.receipt(owner,source.id(),cardReceipt[0])
+                    .acquisition().evidence().sha256());
+        }
     }
 
     @ParameterizedTest @ValueSource(strings = {"application/json","application/yaml"})

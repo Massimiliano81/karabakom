@@ -550,11 +550,20 @@ class ImportPublicationTest {
                     JSON.toJson(List.of(owner.issuer(),PROVIDER)), source.id(), originalAttempt[0]);
             var oldReceipt = JsonParser.parseString(savedReceipt).getAsJsonObject();
             oldReceipt.remove("originalRetained");
+            UUID unrelatedAttempt = UUID.randomUUID();
+            byte[] currentBytes = "C-GATE-UNRELATED-ACQUISITION".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            try (var intake = new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),event -> {})) {
+                intake.supplied(owner,source.id(),unrelatedAttempt,currentBytes);
+            }
             changeAcquisitionField(store, originalAttempt[0], "originalEvidence", null);
             changeAcquisitionField(store, originalAttempt[0], "receipt", oldReceipt.toString());
             try {
                 assertEquals("ORIGINAL_EVIDENCE_UNAVAILABLE", assertThrows(NoSuchElementException.class,
                         () -> handoff.reviewEvidence(reviewer, registration, "root")).getMessage());
+                assertArrayEquals(currentBytes,workspace.originalEvidence(owner,source.id(),unrelatedAttempt));
+                assertEquals(HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(currentBytes)),
+                        workspace.receipt(owner,source.id(),unrelatedAttempt)
+                        .acquisition().evidence().sha256());
                 assertThrows(SecurityException.class, () -> handoff.reviewEvidence(foreign, registration, "root"));
             } finally {
                 changeAcquisitionField(store, originalAttempt[0], "receipt", savedReceipt);
@@ -578,11 +587,6 @@ class ImportPublicationTest {
             changeAcquisitionField(store, bundleAttempt, "receipt", wrongAttempt.toString());
             try { assertThrows(NoSuchElementException.class, () -> handoff.reviewEvidence(reviewer, registration, "root")); }
             finally { changeAcquisitionField(store, bundleAttempt, "receipt", savedBundle); }
-            UUID unrelatedAttempt = UUID.randomUUID();
-            try (var intake = new SecureAcquisition(workspace,List.of(grant),SecureAcquisition.Limits.defaults(),event -> {})) {
-                intake.supplied(owner,source.id(),unrelatedAttempt,
-                        "C-GATE-UNRELATED-ACQUISITION".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            }
             String unrelatedEvidence = changeAcquisitionField(store, unrelatedAttempt, "originalEvidence", null);
             changeAcquisitionField(store, unrelatedAttempt, "originalEvidence", unrelatedEvidence);
             changeAcquisitionField(store, originalAttempt[0], "originalEvidence", unrelatedEvidence);

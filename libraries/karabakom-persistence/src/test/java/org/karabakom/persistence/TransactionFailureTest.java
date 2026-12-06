@@ -29,6 +29,7 @@ class TransactionFailureTest {
         int commits;
         int aborts;
         int ends;
+        final java.util.concurrent.atomic.AtomicInteger concurrentEnds = new java.util.concurrent.atomic.AtomicInteger();
 
         NativeCalls() throws Exception {
             var dataset = (Dataset) Proxy.newProxyInstance(Dataset.class.getClassLoader(), new Class<?>[]{Dataset.class},
@@ -37,7 +38,7 @@ class TransactionFailureTest {
                             case "begin" -> { return null; }
                             case "commit" -> { commits++; if (commitFailure != null) throw commitFailure; return null; }
                             case "abort" -> { aborts++; if (abortFailure != null) throw abortFailure; return null; }
-                            case "end" -> { ends++; if (endFailure != null) throw endFailure; return null; }
+                            case "end" -> { ends++; concurrentEnds.incrementAndGet(); if (endFailure != null) throw endFailure; return null; }
                             case "getNamedModel" -> { if (bodyFailure != null) throw bodyFailure; return null; }
                             default -> throw new AssertionError("Unexpected native call " + method.getName());
                         }
@@ -247,6 +248,62 @@ class TransactionFailureTest {
             assertFalse(reader.isAlive());
             assertInstanceOf(IllegalStateException.class, outcome.get());
             assertEquals("PERSISTENCE_UNAVAILABLE", ((IllegalStateException) outcome.get()).getMessage());
+        }
+    }
+
+    @Test void queuedReadSkipsNativeEntryAfterRetirement() throws Exception {
+        try (var nativeCalls = new NativeCalls()) {
+            var entered = new CountDownLatch(4);
+            var release = new CountDownLatch(1);
+            var outcomes = new java.util.concurrent.ConcurrentLinkedQueue<Object>();
+            var callers = new java.util.ArrayList<Thread>();
+            var workersField = PersistenceExecution.class.getDeclaredField("workers");
+            workersField.setAccessible(true);
+            var workers = (java.util.concurrent.ThreadPoolExecutor) workersField.get(nativeCalls.execution);
+            var queuedBody = new java.util.concurrent.atomic.AtomicBoolean();
+            var workerInterrupted = new java.util.concurrent.atomic.AtomicBoolean();
+            try {
+                for (int i = 0; i < 4; i++) {
+                    var caller = new Thread(() -> {
+                        try { outcomes.add(nativeCalls.read(() -> {
+                            entered.countDown();
+                            try { assertTrue(release.await(10, TimeUnit.SECONDS)); }
+                            catch (InterruptedException interrupted) { throw new AssertionError(interrupted); }
+                            if (Thread.currentThread().isInterrupted()) workerInterrupted.set(true);
+                            return "late";
+                        })); }
+                        catch (Throwable failure) { outcomes.add(failure); }
+                    });
+                    callers.add(caller);
+                    caller.start();
+                }
+                assertTrue(entered.await(10, TimeUnit.SECONDS));
+                var queued = new Thread(() -> {
+                    try { outcomes.add(nativeCalls.read(() -> { queuedBody.set(true); return "queued"; })); }
+                    catch (Throwable failure) { outcomes.add(failure); }
+                });
+                callers.add(queued);
+                queued.start();
+                long bound = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+                while (workers.getQueue().isEmpty() && System.nanoTime() < bound) Thread.onSpinWait();
+                assertEquals(1, workers.getQueue().size());
+                var retire = Tdb2KnowledgeStore.class.getDeclaredMethod("retire", Throwable.class);
+                retire.setAccessible(true);
+                retire.invoke(nativeCalls.store, new IllegalStateException("injected retirement"));
+                assertEquals("PERSISTENCE_UNAVAILABLE", assertThrows(IllegalStateException.class,
+                        () -> nativeCalls.read(() -> "new")).getMessage());
+            } finally { release.countDown(); }
+            for (var caller : callers) {
+                caller.join(10_000);
+                assertFalse(caller.isAlive());
+            }
+            assertFalse(queuedBody.get());
+            assertFalse(workerInterrupted.get());
+            assertEquals(4, nativeCalls.concurrentEnds.get());
+            assertEquals(5, outcomes.size());
+            assertTrue(outcomes.stream().allMatch(outcome -> outcome instanceof IllegalStateException state
+                    && "PERSISTENCE_UNAVAILABLE".equals(state.getMessage())), outcomes::toString);
+            assertTrue(nativeCalls.execution.awaitIdle(TimeUnit.SECONDS.toNanos(10)));
         }
     }
 }
