@@ -16,6 +16,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.karabakom.registration.*;
 import org.karabakom.persistence.*;
+import org.karabakom.security.ResourceServer;
 import org.karabakom.security.ResourceServer.Operation;
 import org.karabakom.setup.Installation;
 import static org.junit.jupiter.api.Assertions.*;
@@ -83,6 +84,165 @@ class RegistryTest {
 
     @Test void explicitlyDisabledRuleRequiresManualApproval() throws Exception {
         run(false,true);
+    }
+
+    @Test void independentHumanApprovalCanPrecedeApplicationPublication() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        String configuration = YAML.replace("      providers:",
+                "        application-publisher: {permissions: ['registry:publish'], resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']}\n"
+                        + "      providers:");
+        Files.writeString(directory.resolve("karabakom.yaml"),configuration);
+        var installation = new Installation(directory);
+        installation.apply();
+        String composition;
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            composition = store.current().metadata().composition();
+        }
+        try (var service = RegistrationService.open(directory)) {
+            var correlation = UUID.randomUUID();
+            var provider = service.authenticate(issue(key,"native","registration:submit"),correlation);
+            var reviewer = service.authenticate(issue(key,"reviewer","registry:validate registry:approve"),correlation);
+            var application = service.authenticate(issue(key,"application-publisher","registry:publish"),correlation);
+            var registry = service.attach(SemanticRegistry::new);
+            var id = service.submit(provider,"1",composition,"automatic-candidate",BODY.getBytes(StandardCharsets.UTF_8),
+                    correlation).receipt().registrationId();
+            var validation = (RegistryJournal.Decision)registry.execute(reviewer,Operation.VALIDATE,id,null,correlation);
+            assertThrows(SecurityException.class, () -> registry.execute(application,Operation.APPROVE,id,
+                    validation.plan(),correlation));
+            assertThrows(IllegalStateException.class, () -> registry.execute(application,Operation.PUBLISH,id,
+                    validation.plan(),correlation));
+            registry.execute(reviewer,Operation.APPROVE,id,validation.plan(),correlation);
+            var published = (RegistryJournal.Decision)registry.execute(application,Operation.PUBLISH,id,
+                    validation.plan(),correlation);
+            assertEquals("PUBLISHED",published.state());
+            assertEquals(published,registry.execute(application,Operation.PUBLISH,id,validation.plan(),correlation));
+        }
+    }
+
+    @Test void providerFreeCatalogAuthoringUsesNamespaceGrantAndImmutableSnapshots() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        String namespace = "https://example.org/enterprise/";
+        String otherNamespace = "https://example.org/insurance/";
+        String namespaceGrant = EnterpriseSemanticCatalog.namespaceGrant(namespace);
+        String otherGrant = EnterpriseSemanticCatalog.namespaceGrant(otherNamespace);
+        String standardRead = "urn:karabakom:catalog:standard-read";
+        String configuration = YAML.replace("      operators:\n", "      operators:\n"
+                + "        steward: {permissions: ['registry:read','registry:declaration'], resources: ['"
+                + namespaceGrant + "','" + standardRead + "']}\n"
+                + "        other-steward: {permissions: ['registry:read','registry:declaration'], resources: ['"
+                + otherGrant + "']}\n");
+        var yaml = directory.resolve("karabakom.yaml");
+        Files.writeString(yaml,configuration);
+        var installation = new Installation(directory);
+        installation.apply();
+        var security = ResourceServer.open(yaml);
+        var correlation = UUID.randomUUID();
+        var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),correlation);
+        var other = security.authenticate(issue(key,"other-steward","registry:read registry:declaration"),correlation);
+        UUID active;
+        org.karabakom.engine.explorer.ConceptDescriptor installedBefore;
+        String concept = namespace + "EnterpriseApplication";
+        String capability = namespace + "RetrievePrincipal";
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            var catalog = new EnterpriseSemanticCatalog(store,security);
+            var base = store.current();
+            installedBefore = catalog.findInstalled(steward,base.id(),ROOT + "asset/Application",
+                    correlation).orElseThrow().description();
+            var privateStore = (ImportStorage) store;
+            var privateSource = UUID.randomUUID();
+            privateStore.createSource(() -> "private-owner",privateSource,"private-config");
+            var privateRevision = "a".repeat(64);
+            var privateIri = namespace + "PrivateProposal";
+            privateStore.recordAttempt(() -> "private-owner",privateSource,"private-config",null,
+                    privateRevision,"<" + privateIri + "> a <http://www.w3.org/2002/07/owl#Class> .",
+                    UUID.randomUUID(),"private-receipt");
+            assertEquals(privateRevision,privateStore.sourceState(() -> "private-owner",privateSource).head());
+            assertTrue(catalog.find(steward,base.id(),privateIri,correlation).isEmpty());
+            var definition = new EnterpriseSemanticCatalog.Definition(namespace,"EnterpriseApplication",
+                    EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Enterprise Application",
+                    "An internal application class.",EnterpriseSemanticCatalog.Relation.SUBCLASS,
+                    ROOT + "asset/Application");
+            assertThrows(SecurityException.class, () -> catalog.author(other,base.id(),definition,correlation));
+            var first = catalog.author(steward,base.id(),definition,correlation).snapshot();
+            assertEquals(concept,catalog.find(steward,first.id(),concept,correlation).orElseThrow().iri());
+            assertEquals(installedBefore,catalog.findInstalled(steward,first.id(),
+                    ROOT + "asset/Application",correlation).orElseThrow().description());
+            assertEquals(EnterpriseSemanticCatalog.Kind.OWL_CLASS,
+                    catalog.findInstalled(steward,first.id(),ROOT + "asset/Application",correlation).orElseThrow().kind());
+            assertThrows(SecurityException.class, () -> catalog.find(other,first.id(),concept,correlation));
+            try (var view = store.view(first.id(),false)) {
+                assertTrue(view.sparql().graphs().stream().anyMatch(g -> g.role()
+                        == org.karabakom.engine.graph.GraphRole.VOCABULARY));
+                assertTrue(view.concepts().findConcept(concept, org.karabakom.engine.explorer.ExplorerOptions.defaults()
+                        .withScope(org.karabakom.engine.query.QueryScope.semanticUnion())).isPresent());
+                assertTrue(view.concepts().findConcept(privateIri,
+                        org.karabakom.engine.explorer.ExplorerOptions.defaults()
+                                .withScope(org.karabakom.engine.query.QueryScope.semanticUnion())).isEmpty());
+                try (var reasoning = view.openSession(org.karabakom.engine.query.QueryScope.semanticUnion(),
+                        org.karabakom.engine.reasoning.ReasoningOptions.defaults())) {
+                    var claim = org.apache.jena.graph.Triple.create(
+                            org.apache.jena.graph.NodeFactory.createURI(concept),
+                            org.apache.jena.vocabulary.RDFS.subClassOf.asNode(),
+                            org.apache.jena.graph.NodeFactory.createURI(ROOT + "asset/SoftwareSystem"));
+                    assertEquals(org.karabakom.engine.reasoning.EntailmentResult.Status.ENTAILED,
+                            reasoning.entails(claim).status());
+                }
+            }
+            assertThrows(IllegalStateException.class, () -> catalog.author(steward,base.id(),
+                    new EnterpriseSemanticCatalog.Definition(namespace,"OldHead",
+                            EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Old Head","Should not commit.",null,null),
+                    correlation));
+            active = catalog.author(steward,first.id(),new EnterpriseSemanticCatalog.Definition(namespace,
+                    "RetrievePrincipal",EnterpriseSemanticCatalog.Kind.CAPABILITY,"Retrieve Principal",
+                    "Retrieve a principal balance without a provider.",null,null),correlation).snapshot().id();
+            assertEquals(EnterpriseSemanticCatalog.Kind.CAPABILITY,
+                    catalog.find(steward,active,capability,correlation).orElseThrow().kind());
+            var capabilityHead = active;
+            assertThrows(IllegalArgumentException.class, () -> catalog.author(steward,capabilityHead,definition,correlation));
+            var skos = catalog.author(steward,active,new EnterpriseSemanticCatalog.Definition(namespace,
+                    "CustomerCategory",EnterpriseSemanticCatalog.Kind.SKOS_CONCEPT,"Customer Category",
+                    "A local customer category.",null,null),correlation).snapshot();
+            assertThrows(IllegalArgumentException.class, () -> catalog.author(steward,skos.id(),
+                    new EnterpriseSemanticCatalog.Definition(namespace,"WrongSubclass",
+                            EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Wrong Subclass",
+                            "A class with an invalid SKOS parent.",EnterpriseSemanticCatalog.Relation.SUBCLASS,
+                            namespace + "CustomerCategory"),correlation));
+            active = catalog.author(steward,skos.id(),new EnterpriseSemanticCatalog.Definition(namespace,
+                    "PremiumCategory",EnterpriseSemanticCatalog.Kind.SKOS_CONCEPT,"Premium Category",
+                    "A narrower local customer category.",EnterpriseSemanticCatalog.Relation.SKOS_BROADER,
+                    namespace + "CustomerCategory"),correlation).snapshot().id();
+            assertEquals(EnterpriseSemanticCatalog.Kind.SKOS_CONCEPT,
+                    catalog.find(steward,active,namespace + "PremiumCategory",correlation).orElseThrow().kind());
+        }
+        try (var reopened = Tdb2KnowledgeStore.open(installation)) {
+            var catalog = new EnterpriseSemanticCatalog(reopened,security);
+            assertEquals(active,reopened.current().id());
+            assertTrue(catalog.find(steward,active,concept,correlation).isPresent());
+            assertTrue(catalog.find(steward,active,capability,correlation).isPresent());
+            var retired = catalog.retire(steward,active,concept,correlation).snapshot();
+            assertTrue(catalog.find(steward,active,concept,correlation).isPresent());
+            assertTrue(catalog.find(steward,retired.id(),concept,correlation).isEmpty());
+            assertFalse(retired.references().isEmpty());
+            assertThrows(IllegalArgumentException.class,
+                    () -> catalog.author(steward,retired.id(),new EnterpriseSemanticCatalog.Definition(
+                            namespace,"EnterpriseApplication",EnterpriseSemanticCatalog.Kind.OWL_CLASS,
+                            "Different label","A prohibited historical identity reuse.",null,null),correlation));
+            assertEquals(EnterpriseSemanticCatalog.Kind.OWL_CLASS,
+                    catalog.findInstalled(steward,retired.id(),ROOT + "asset/Application",correlation)
+                            .orElseThrow().kind());
+            assertEquals(installedBefore,
+                    catalog.findInstalled(steward,retired.id(),ROOT + "asset/Application",correlation)
+                            .orElseThrow().description());
+            var otherIri = otherNamespace + "PolicyCategory";
+            var separated = catalog.author(other,retired.id(),new EnterpriseSemanticCatalog.Definition(
+                    otherNamespace,"PolicyCategory",EnterpriseSemanticCatalog.Kind.SKOS_CONCEPT,
+                    "Policy Category","An insurance specific category.",null,null),correlation).snapshot();
+            assertTrue(catalog.find(other,separated.id(),otherIri,correlation).isPresent());
+            assertThrows(SecurityException.class,
+                    () -> catalog.find(steward,separated.id(),otherIri,correlation));
+        }
     }
 
     @Test void internalPublicationPreservesTypedAndLanguageLiteralsAndApprovalDigest() throws Exception {

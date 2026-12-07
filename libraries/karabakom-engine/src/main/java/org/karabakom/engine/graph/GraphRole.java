@@ -3,9 +3,11 @@ package org.karabakom.engine.graph;
 
 /**
  * Configured purpose of a named graph. Only ONTOLOGY participates in the
- * asserted ontology union. Roles carry no authorization or inference semantics.
+ * asserted ontology union. Vocabulary graphs enter semantic-union reasoning but
+ * remain separate from installed immutable ontology families. Roles alone do not
+ * grant authorization.
  * These immutable values own no resources or transactions.
  */
 public enum GraphRole {
-    ONTOLOGY, ASSERTIONS, EVIDENCE, DIAGNOSTICS
+    ONTOLOGY, VOCABULARY, ASSERTIONS, EVIDENCE, DIAGNOSTICS
 }

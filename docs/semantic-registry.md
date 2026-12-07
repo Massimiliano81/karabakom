@@ -1,5 +1,9 @@
 # Governed semantic registry
 
+[ADR 0031](adr/0031-unified-enterprise-catalog-and-automatic-governance.md) supersedes mandatory manual import, ordinary manual mapping and separate manual publication for the future ordinary provider lifecycle. It retains independent authorized human confirmation of an automatically proposed exact association. The operations below describe the **currently implemented** registry until the qualified Step 24.14 replacement and consumer transition occur. Their security, exact-revision, withdrawal and immutable-history controls remain in force.
+
+The provider-free [Enterprise Semantic Catalog foundation](enterprise-semantic-catalog.md) is available through the trusted registry application service. Its namespace grants and vocabulary snapshots are separate from provider registration decisions.
+
 Start `org.karabakom.registry.SemanticRegistry <installation> <port> https` with the registration runtime, the registry JAR and the installation's lock-selected ontology JARs. The launcher uses the existing keystore, password file, JSSE settings, worker pool, request limits and two shared admission permits. Local embedding code belongs to the trusted process. [Deployment](platform-deployment.md)
 
 ```mermaid

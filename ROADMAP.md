@@ -31,7 +31,7 @@
 - [x] Semantic matching and explainable discovery
 - [x] Semantic discovery REST API
 - [x] Multi-provider banking proof of concept (deterministic HTTPS consumer)
-- [ ] External MCP catalog and A2A descriptor integration (required for first release)
+- [x] External MCP catalog and A2A descriptor integration for governed intake and publication (qualified in Steps 24.7–24.13). Automatic startup registration is a new proposed Step 24.14 requirement.
 
 The first milestone qualified agent-facing discovery. The deterministic HTTPS proof discovers and invokes a fourth banking provider with the same structured request and consumer code. Actual LLM-agent interoperability remains unqualified. [Acceptance report](docs/analysis/semantic-discovery-final-acceptance-closure-2.md)
 
@@ -39,15 +39,37 @@ Step 23 is accepted for the [three-tool discovery profile](docs/analysis/mcp-dis
 
 ### First public release
 
+**Maintainer-approved product direction and sequence; Step 24.14.1 implementation is authorized after maintainer acceptance of early feasibility:** The [unified architecture proposal](docs/analysis/enterprise-semantic-governance-and-automatic-registration-roadmap-extension.md) defines one Enterprise Semantic Catalog, Semantic Uniqueness First, four-origin provider-initiated startup registration, automatic matching and validation, independent human confirmation of exact semantic associations, automatic governed publication, Pending Confirmation, Exception Triage, targeted requalification, essential Quality and Studio. A validated and confirmed offering becomes discoverable without manual provider import, ordinary manual mapping or separate manual publication. [ADR 0031](docs/adr/0031-unified-enterprise-catalog-and-automatic-governance.md) records the first-release confirmation revision. Completed Step 24.13 and its historical evidence remain intact. Step 24.9 synchronization, Step 25 AI assistance and fully automatic semantic confirmation follow release. Steps 27–29 remain mandatory.
+
 [KISS.3.1 scope correction](docs/adr/0028-first-release-scope.md) requires one governed publication workflow shared by OpenAPI, MCP and A2A alongside native Java provider registration. OpenAPI and MCP governed publication are qualified; [Step 24.8.2 A2A governed publication](docs/analysis/a2a-governed-publication-acceptance.md) passed Standard qualification. [Step 24.8.3](docs/analysis/a2a-functional-completion-acceptance.md) is **PASS for maintainer review** after corrected three-sector semantics, five explicit historical ontology upgrades, final Full Qualification and focused independent closure review. [Step 24.10](docs/analysis/minimum-runtime-availability-acceptance.md) is **PASS for maintainer review** after delta-first runtime availability qualification across native and imported bindings. Earlier NOT PASS findings remain in their acceptance reports as historical evidence. Step 24.8.1.1 is conditionally accepted; genuine physical storage failure and supported recovery remain NOT_RUN and mandatory in Step 27 before public release. Advanced semantic ranking follows release.
 
 - [x] Step 23 - MCP Discovery Server, accepted three-tool profile
-- [ ] Step 24 - Complete 24.6 through 24.8 and 24.10 through 24.13. Step 24.9 follows release.
+- [ ] Step 24 - Steps 24.6–24.8 and 24.10–24.13 completed; 24.13 accepted with maintainer exception. Step 24.14 is approved below, with only 24.14.1 conditionally authorized. Step 24.9 follows release.
 - [ ] Step 25 - AI Integration & Semantic Mapping Enhancement, after Step 29
 - [ ] Step 26 - Karabakom Studio, free and internationalized (mandatory)
 - [ ] Step 27 - Production Readiness for the supported profile (mandatory)
 - [ ] Step 28 - Independent Demo against release artifacts in the independent repository (mandatory)
 - [ ] Step 29 - First Public Release following qualification, readiness and demo acceptance
+
+### Step 24.14 — Enterprise Semantic Governance & Automatic Registration
+
+**Early feasibility accepted for implementation by the maintainer:** the [gate report](docs/analysis/step-24-14-early-feasibility.md) preserves prior NOT PASS findings and limitations. Step 24.14.1 is implemented and its technical checks passed, but its [overall disposition is NOT PASS](docs/analysis/step-24-14-1-catalog-qualification.md) because the raw Git index fingerprint changed unexpectedly. Maintainer review is pending. Later increments remain unauthorized.
+
+**The Step 24.14.1–24.14.9 sequence is approved; only Step 24.14.1 implementation is authorized.** The [consolidated proposal](docs/analysis/enterprise-semantic-governance-and-automatic-registration-roadmap-extension.md) defines acceptance, dependencies, security, exclusions and delta qualification. Backend services precede Step 26 Studio. Simplification starts with each increment and is verified in 24.14.8. Step 24.14.1 technical qualification is complete; the Git integrity deviation remains open. No later increment has begun.
+
+| Approved step | Objective and acceptance boundary | Dependency and qualification |
+| --- | --- | --- |
+| 24.14.1 Unified Enterprise Semantic Catalog | Provider-free steward authoring; immutable enterprise vocabulary editions; one active projection; provider-independent abstract capabilities and formally valid relationships | Reuse Jena/TDB2, snapshots and metamodel. Standard qualification, escalate for persistence/security risk. No bulk import. |
+| 24.14.2 Semantic Uniqueness & Canonical Identity | Active/private reuse assessment, conservative equivalence and abstention, proposal consolidation, current-head activation guard, governed canonical resolution; prevent false splits and false merges | Depends on 24.14.1; Standard or Full according to transaction/security impact. No generalized equivalence engine. |
+| 24.14.3 Enterprise-Aware Semantic Matching | English-3 over applicable active standard/enterprise/service-origin knowledge and capabilities, edition-bound citations, type/context checks and abstention | Depends on 24.14.1–2; semantic benchmark delta and regression. Private proposals cannot be mapping targets. |
+| 24.14.4 Universal Automatic Registration | Authenticated startup registration for Native, REST/OpenAPI, MCP and A2A; stable revisions, idempotency, source evidence, private service proposals and leases | Depends on 24.14.1–3; reuse SDK, Integration Management, acquisition and importers. Security/integration qualification. Continuous 24.9 sync excluded. |
+| 24.14.5 Automatic Semantic Association, Human Confirmation & Governed Publication | Automatically propose and validate exact associations; an independent authorized human confirms the exact provider revision and semantic dependencies; the application then invokes the existing governed publisher. Unchanged restarts reuse valid confirmation; material changes requalify. | Depends on 24.14.1–4; Full Qualification for review, authorization and publication. Pending Confirmation is distinct from Exception Triage. No manual import, ordinary manual mapping, separate manual publication or validation bypass. |
+| 24.14.6 Exception Triage & Targeted Requalification | One diagnostics projection, source-first correction and bounded automatic reevaluation on changed provider/catalog/policy evidence; retain only valid discovery eligibility | Depends on 24.14.1–5; Standard or Full by affected boundary. Triage is no approval queue. |
+| 24.14.7 Semantic Quality & Coverage | Scoped readiness, reuse and duplicate findings, expected capability and operational coverage services for Studio | Depends on qualified publication/runtime facts; Standard qualification. No invented universal threshold. |
+| 24.14.8 Architecture Simplification & Legacy Cleanup | Verify one ordinary provider operating model; progressively retire superseded manual workflows, APIs/configuration and stale documentation only after contract/migration decisions | Depends on transformed consumers; impact-based qualification. Historical evidence preserved. |
+| 24.14.9 Integrated Full Qualification | One installation with four automatically registered origins, catalog governance, uniqueness, automatic matching and validation, independent confirmation, automatic publication, Pending Confirmation, Exception Triage, reevaluation, security, persistence and REST/MCP parity | Full Qualification; no reuse claim for new behavior from Step 24.13. Physical failure and supported recovery remain Step 27 gates. |
+
+Step 26 remains the separate free, internationalized Studio milestone, consumes Step 24.14 backend services and includes semantic association confirmation. Step 27 retains physical storage failure and supported recovery; Step 28 retains the independent demo; Step 29 requires explicit release acceptance. ADR 0028's manual import, mapping and separate publication instructions are superseded for the new ordinary lifecycle by ADR 0031; independent human confirmation remains mandatory. Qualified internal services and historical decisions are not erased. The later reported fifteen-to-zero staged-path documentary observation remains separate from the accepted Step 24.13 raw-index exception and has no attributed cause.
 
 ### Step 24 delivery gates
 

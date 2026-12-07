@@ -33,7 +33,8 @@ public final class ReasoningTestGraph {
         long ontology = 0;
         dataset.begin(ReadWrite.WRITE);
         try {
-            for (GraphRole role : GraphRole.values()) {
+            for (GraphRole role : List.of(GraphRole.ONTOLOGY, GraphRole.ASSERTIONS,
+                    GraphRole.EVIDENCE, GraphRole.DIAGNOSTICS)) {
                 String iri = "urn:graph:" + role;
                 var model = dataset.getNamedModel(iri);
                 String ttl = switch (role) {

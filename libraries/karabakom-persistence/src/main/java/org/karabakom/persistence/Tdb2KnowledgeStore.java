@@ -776,9 +776,10 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     private static GraphDescriptor descriptor(String name) {
-        if (!name.matches(GRAPH + "(assertions|governance|evidence):[a-zA-Z0-9._-]+"))
+        if (!name.matches(GRAPH + "(assertions|governance|evidence|vocabulary):[a-zA-Z0-9._-]+"))
             throw new IllegalArgumentException("Invalid enterprise graph name: " + name);
-        var role = name.startsWith(GRAPH + "evidence:") ? GraphRole.EVIDENCE : GraphRole.ASSERTIONS;
+        var role = name.startsWith(GRAPH + "evidence:") ? GraphRole.EVIDENCE
+                : name.startsWith(GRAPH + "vocabulary:") ? GraphRole.VOCABULARY : GraphRole.ASSERTIONS;
         return new GraphDescriptor("enterprise", name, Optional.empty(), role, Optional.empty());
     }
 
@@ -828,8 +829,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return commit(base, definitions, active, references, () -> {});
     }
 
-    // Package-private seam for exercising an exception after every publication write.
-    Commit commit(UUID base, Map<String, Model> definitions, Set<String> active, Set<String> references,
+    /** Governed commit seam. Authorization runs after candidate validation and before transaction commit. */
+    @Override public Commit commit(UUID base, Map<String, Model> definitions, Set<String> active, Set<String> references,
             Runnable beforeCommit) {
         var current = Set.copyOf(active);
         var pins = Set.copyOf(references);

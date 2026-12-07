@@ -39,6 +39,12 @@ public interface EnterpriseKnowledgeStore extends AutoCloseable {
      * owns each model and must keep it stable and accessible for the entire invocation.
      * Timeout or interruption requests cancellation but return may wait for final model use. */
     Commit commit(UUID base, Map<String, Model> definitions, Set<String> active, Set<String> references);
+    /** Variant for governed callers: recheck current authorization inside the writer
+     * before its transaction commits. A denial rolls back graph and membership writes. */
+    default Commit commit(UUID base, Map<String, Model> definitions, Set<String> active,
+            Set<String> references, Runnable authorize) {
+        throw new UnsupportedOperationException("GOVERNED_COMMIT_UNAVAILABLE");
+    }
     /** Copies ontology and selected membership into an independent semantic engine.
      * Set includeReferences only for explicit historical inspection. */
     SemanticEngine view(UUID id, boolean includeReferences);

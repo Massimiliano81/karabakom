@@ -2,6 +2,8 @@
 
 These invariants apply to ontology authoring, distribution, validation and engine changes. The [metamodel specifications](../semantic-metamodel.md) define the vocabulary and contracts. The [Governance metamodel](../semantic-metamodel-governance.md) defines application-level concepts.
 
+[ADR 0031](../adr/0031-unified-enterprise-catalog-and-automatic-governance.md) governs the approved Step 24.14 ordinary lifecycle. Automatic association and validation precede independent authorized human confirmation of exact revisions; publication then uses the existing governed writer. Distinct stewardship, review and publication authority and fail-closed eligibility remain required. The currently implemented manual review procedures continue to describe existing behavior until a qualified replacement is delivered.
+
 ## Ownership and composition
 
 - Keep the core domain-agnostic. Package sector ontologies and their alignments in explicit domain distributions. Installing an artifact must preserve administrator control over graph selection. [Domain setup](../domain-setup.md) and [domain packs](../multi-domain-packs.md)

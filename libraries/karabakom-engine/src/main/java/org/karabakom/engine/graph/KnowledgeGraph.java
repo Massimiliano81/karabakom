@@ -117,7 +117,8 @@ public final class KnowledgeGraph implements AutoCloseable {
     }
 
     private static boolean reasoningEligible(GraphDescriptor graph) {
-        return graph.role() == GraphRole.ONTOLOGY || graph.role() == GraphRole.ASSERTIONS;
+        return graph.role() == GraphRole.ONTOLOGY || graph.role() == GraphRole.VOCABULARY
+                || graph.role() == GraphRole.ASSERTIONS;
     }
 
     /**
@@ -130,7 +131,7 @@ public final class KnowledgeGraph implements AutoCloseable {
         Objects.requireNonNull(copy);
         return readScopedInput(scope, (selected, view) -> {
             if (!selected.stream().allMatch(KnowledgeGraph::reasoningEligible))
-                throw new IllegalArgumentException("Reasoning requires ontology or assertion graphs");
+                throw new IllegalArgumentException("Reasoning requires ontology, vocabulary or assertion graphs");
             return copy.apply(selected, view);
         });
     }

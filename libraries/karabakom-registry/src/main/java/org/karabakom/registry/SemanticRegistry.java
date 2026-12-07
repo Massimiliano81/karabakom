@@ -33,6 +33,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     private final SubmissionPolicy grammar = new SubmissionPolicy();
     private final String policy;
     private final MappingReviews reviews;
+    private final EnterpriseSemanticCatalog catalog;
     private final AuthorityAttestations attestations;
     private final java.util.function.Consumer<Model> modelObserver;
 
@@ -52,8 +53,12 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         this.policy = RegistrationService.publicationPolicyIdentity(security, owners);
         this.attestations=new AuthorityAttestations(store,security,this.owners,policy,grammar);
         this.reviews = new MappingReviews(security,store,this.owners,policy,grammar);
+        this.catalog = new EnterpriseSemanticCatalog(store, security);
         this.modelObserver = modelObserver;
     }
+
+    /** Access the governed provider-independent catalog on this registry owner. */
+    public EnterpriseSemanticCatalog catalog() { return catalog; }
 
     /** Resolve authenticated review evidence for an exact mapping revision. */
     @Override public synchronized EffectiveMappingReviews.Result lookup(ResourceServer.Principal caller, String revision,
