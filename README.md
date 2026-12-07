@@ -1,272 +1,288 @@
 # Karabakom
 
-Karabakom is an independent, domain-agnostic, Apache-2.0 semantic platform for describing the capabilities of applications, services and AI agents. Its Java engine loads locally packaged ontologies, queries selected graphs and validates versioned resource descriptions. The universal metamodel has seven modules. The default engine opens the native metamodel. Administrators can select banking, manufacturing and limited insurance compositions from separate ontology distributions.
+**Enterprise Semantic Registry for agentic AI.**
 
-The [metamodel guide](docs/semantic-metamodel.md) explains how to describe and inspect a provider commitment. The [final acceptance record](docs/analysis/semantic-metamodel-final-acceptance.md) records the verified metamodel used by the [Semantic Registry](docs/semantic-registry.md) and [Semantic Discovery](docs/semantic-discovery.md).
+*Make enterprise knowledge discoverable. Make application capabilities understandable. Govern the meaning that connects them.*
 
-## Table of contents
+Karabakom is an open-source semantic discovery registry that enables AI agents and applications to discover enterprise capabilities, data sources and services by **what they mean and what they do**, rather than by their technical names or endpoints.
 
-- [Motivation](#motivation)
-- [Vision](#vision)
-- [Core principles](#core-principles)
-- [Architecture](#architecture)
-- [Features and project status](#features-and-project-status)
-- [Use cases](#use-cases)
-- [Getting started](#getting-started)
-- [Technology stack](#technology-stack)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [License](#license)
-- [Acknowledgements](#acknowledgements)
+It connects enterprise concepts, business capabilities, data contracts and executable interfaces in a unified, governed semantic catalog. Applications, microservices and AI agents register their capabilities automatically, while authorized consumers discover the capabilities they need at runtime.
 
-## Motivation
+Karabakom makes enterprise semantics a shared architectural asset rather than knowledge scattered across applications, documentation, integrations and agent prompts.
 
-Financial institutions operate complex ecosystems composed of core banking platforms, payment systems, risk engines, regulatory reporting solutions, customer management applications and many other specialized services.
+**Open source · Apache-2.0 · Agent-first · Domain-agnostic · REST · MCP · A2A**
 
-Although these systems can communicate through APIs, events and data exchanges, they often describe the same business concepts using different terminology, structures and identifiers. Understanding what a service actually provides still requires prior knowledge, documentation and system-specific integration logic.
+## Why Karabakom?
 
-This becomes particularly important as AI agents enter financial ecosystems. An agent may understand a business request but lack the knowledge required to identify the appropriate application, dataset or API.
+An AI agent can understand a business question without knowing how an enterprise actually works.
 
-Karabakom explores a different approach: making financial capabilities discoverable by their **business meaning**, rather than only by their technical identifiers.
+Consider a seemingly simple request:
 
-## Vision
+> Retrieve the outstanding principal of a customer's active loans at the end of the previous month.
 
-Karabakom aims to establish a shared, machine-readable semantic layer connecting:
+An agent must determine what outstanding principal means, which system holds the authoritative information, which capabilities can retrieve it, how to obtain the required identifiers, and whether the returned amount represents a current balance or a historical observation.
 
-- **Financial concepts** â€” what data and business entities mean.
-- **Banking capabilities** â€” what financial applications and services do.
-- **Technical interfaces** â€” how those capabilities can be accessed.
-- **AI agents** â€” how autonomous and assisted systems can discover relevant capabilities at runtime.
+An API catalog can tell the agent that an endpoint returns a field named `balance`. It cannot, on its own, establish whether that field represents outstanding principal, an available balance, an accounting balance or a historical snapshot.
 
-The long-term goal is to support more interoperable and discoverable financial ecosystems without requiring institutions to replace their existing applications, data models or integration infrastructure.
+This problem is not specific to banking. The same challenge arises in insurance, manufacturing and every organization operating heterogeneous information systems.
 
-Karabakom is not intended to become another core banking platform, API gateway or enterprise service bus. It is designed to complement existing infrastructure with a semantic layer.
+### The enterprise semantic debt
 
-## Core principles
+Organizations accumulate **semantic debt** whenever the meaning of their data, processes, capabilities and relationships remains implicit, fragmented or embedded in individual implementations.
 
-| Principle | Description |
+Traditional integrations compensate for this debt with custom mappings, documentation and application-specific logic. Agentic AI risks reproducing it in system prompts, tool descriptions, orchestration workflows and proprietary knowledge layers.
+
+Every new agent should not have to rediscover how the enterprise works.
+
+Karabakom provides a shared, machine-readable and governed foundation for that knowledge, so that both people and machines can discover and reuse it.
+
+## What Karabakom does
+
+| Capability | Why it matters |
 | --- | --- |
-| Agent-first, not agent-only | Designed for runtime discovery by AI agents, while remaining accessible to conventional applications and developers. |
-| Standards-based | Builds on established financial and Semantic Web standards where applicable. |
-| Meaning before implementation | Describes what a capability means independently of its technical interface. |
-| Protocol independence | Represents REST, MCP and A2A bindings against the same offering and contract identities. |
-| Explainable discovery | Matches should expose their semantic rationale, provenance and relevant constraints. |
-| Non-invasive integration | Existing systems retain responsibility for business execution, authentication, authorization and data access. |
-| Open and extensible | Supports evolving ontologies, domain-specific mappings and additional providers without requiring a single proprietary financial model. |
+| **Semantic discovery** | Find services and data-access capabilities by business meaning, input and output semantics, and applicable constraints. |
+| **Enterprise Semantic Catalog** | Maintain a unified vocabulary of canonical business concepts, capabilities and relationships. |
+| **Automatic registration** | Let applications, microservices and AI agents introduce their capabilities at startup through a supported registration mechanism. |
+| **Semantic association** | Automatically associate provider descriptions and contract elements with existing canonical concepts and capabilities. |
+| **Semantic uniqueness** | Reuse existing semantic identities across providers and sources instead of creating duplicates for equivalent meanings. |
+| **Governed publication** | Validate and independently confirm semantic associations before making capabilities discoverable. |
+| **Runtime awareness** | Distinguish published semantic descriptions from the current availability of provider instances. |
+| **Explainable results** | Expose the semantic rationale, provenance, contract revisions and relevant constraints behind discovery matches. |
+| **Semantic quality** | Identify incomplete descriptions, ambiguous mappings, contract inconsistencies and gaps in semantic coverage. |
 
-## Architecture
+Karabakom is not another API gateway, service mesh, data warehouse, agent orchestration framework or business application. It complements these systems by providing the semantic discovery and governance layer that connects them.
 
-Applications can open the native engine directly or start a configured installation from an accepted composition lock. See the [installation guide](docs/domain-setup.md).
+## How it works
 
 ```mermaid
 flowchart LR
-    SDK[Java Provider SDK] -->|Client Credentials| IDP[External identity provider]
-    SDK -->|HTTPS registration v1| I[Authorized registration inbox]
-    SDK -->|HTTPS runtime v1| RT[Provider-scoped leases in memory]
-    Client[Authorized consumer] -->|HTTPS semantic request| Discovery[Semantic Discovery]
-    PDB -->|Granted current and pinned facts| Discovery
-    RT -->|Exact lease observation| Discovery
-    Discovery -->|Contract and binding| Client
-    Client -->|Direct invocation with provider authorization| Provider[Provider endpoint]
-    PDB -->|Current published revision pins| RT
-    I -->|Validated and approved plan| PDB
-    N[Seven native ontology modules] --> S[Selected native schema]
-    A[Enterprise definitions] --> PDB[Transactional TDB2 store]
-    PDB -->|Selected immutable snapshot| G[Asserted graph]
-    S --> G
-    G --> Q[SPARQL inspection]
-    G --> V[SHACL validation]
-    P[Selected shape recipe] --> V
-    N --> R[Banking-inclusive aggregate root closure]
-    F[FIBO and BIAN roots] --> R
-    R --> E[Explicit historical banking snapshot]
-    K[Banking, manufacturing and insurance recipes] --> Y
-    Y[Administrator YAML] --> T[Setup library]
-    D[Local distribution metadata] --> T
-    T --> L[Accepted JSON lock]
-    L --> B[Verified configured startup]
-    B --> G
-    B -->|Exact composition identity| PDB
+    P[Applications / Services / AI agents] -->|Startup registration| R[Registration and normalization]
+    R --> M[Semantic matching and qualification]
+    C[(Enterprise Semantic Catalog)] <--> M
+    M -->|Complete association| H[Independent confirmation]
+    M -->|Incomplete or ambiguous| T[Private Triage]
+    H -->|Confirmed| G[(Published Semantic Registry)]
+    T -.->|Source correction or governed catalog evolution| R
+    A[Authorized AI agent or application] -->|Semantic discovery via REST or MCP| D[Discovery engine]
+    G --> D
+    C --> D
+    D -->|Capabilities, contracts and evidence| A
+    A -->|Direct authorized invocation| P
 ```
 
-Discovery evaluates authorized requests against published resource descriptions. OpenAPI ingestion produces private drafts. An owner may submit a supported operation for independent registry review and publication. The [qualified restricted MCP catalog importer](docs/analysis/mcp-importer-final-acceptance.md) acquires modern JSON metadata and can prepare narrowly supported tool contracts through the same governed handoff. An authenticated owner can supplement a missing scalar output schema through the application service; incomplete contracts remain private. Imported external tools are never executed by Karabakom. The first release requires a shared governed publication path for OpenAPI operations, read-only MCP tool catalogs and A2A Agent Cards and skills, plus a free, internationalized Studio. The [governed publication contract](docs/design/governed-import-publication.md) describes the callable subset and its qualification. [First-release scope](docs/adr/0028-first-release-scope.md) Callers remain responsible for provider invocation and access control.
+### 1. Providers register themselves
 
-### Semantic foundations
+At startup, a provider registers its identity and capability descriptions using the appropriate integration mechanism. Karabakom supports native registration, REST/OpenAPI, MCP tool catalogs and A2A Agent Cards and skills.
 
-| Foundation | Role in Karabakom |
+Karabakom normalizes the acquired metadata into a common semantic metamodel, independently of the original protocol.
+
+Registration is automatic. There is no ordinary manual import workflow for administrators to repeat whenever a service is deployed.
+
+### 2. Karabakom resolves the business meaning
+
+The semantic engine evaluates the provider's descriptions, inputs, outputs and constraints against the complete authorized active Semantic Catalog.
+
+A deterministic matching process identifies existing concepts and capabilities, proposes semantic associations and checks for semantic equivalence, ambiguity and conflicts.
+
+Where an existing semantic identity is established, it is reused. Where equivalence cannot be established, Karabakom does not silently merge concepts or create duplicate active definitions.
+
+### 3. Semantics are qualified and governed
+
+Complete proposed associations undergo automatic technical, semantic, security and governance validation. An authorized independent reviewer confirms the exact semantic association before its first publication.
+
+Once confirmed, Karabakom publishes the qualified capability automatically. Unchanged restarts and additional provider instances can reuse valid confirmation of the same revision, subject to applicable policy and dependency checks.
+
+Incomplete, ambiguous or contradictory registrations remain private in **Triage**. Issues are resolved at the source or through governed evolution of the semantic catalog. Material semantic or contractual changes trigger requalification and, when required, fresh confirmation.
+
+Automatic registration does not mean automatic trust.
+
+### 4. Agents discover capabilities at runtime
+
+An authorized agent submits a semantic discovery request through REST or MCP. Karabakom returns applicable published capabilities, their provider offerings, callable bindings, input and output contracts, and supporting semantic evidence.
+
+The agent can select a suitable offering and invoke the provider directly using the supported protocol and the provider's own authorization mechanism.
+
+Karabakom discovers capabilities. It does not execute them on behalf of the agent or bypass the provider's access controls.
+
+## One enterprise semantic catalog
+
+The Semantic Catalog is the shared vocabulary of the enterprise. It combines three complementary sources within one canonical semantic model:
+
+| Origin | Description |
 | --- | --- |
-| [FIBO](https://spec.edmcouncil.org/fibo/) â€” Financial Industry Business Ontology | Provides a vocabulary for financial entities, instruments, contracts, parties and related business concepts. |
-| [BIAN](https://bian.org/) â€” Banking Industry Architecture Network | Provides an industry reference model for banking service domains and business capabilities. Karabakom uses an OWL representation derived from BIAN artifacts. |
-| Karabakom vocabulary and semantic mappings | Describes provider commitments, data, technical bindings, qualified mapping revisions and governance declarations. |
-| RDF, OWL and SPARQL | Provide the foundation for knowledge representation, graph exploration and querying. |
-| SHACL | Provides a standards-based foundation for validating graph structures and semantic metadata. |
+| **Standard-driven** | Concepts and capabilities derived from established domain ontologies and industry reference models. |
+| **Enterprise-authored** | Organization-specific concepts, capabilities, relationships and business definitions established under enterprise governance. |
+| **Service-driven** | Candidate concepts and capabilities proposed during provider registration when existing definitions do not adequately represent their meaning. |
 
-FIBO and BIAN serve complementary purposes: FIBO helps describe **what financial information means**, while BIAN helps describe **which banking capabilities are associated with that information**. Explicit mappings are needed to connect them; loading both models alone does not establish semantic interoperability.
+These are origins of knowledge, not separate semantic silos. New enterprise and service-driven definitions are subject to independent review before becoming active. Semantic uniqueness is enforced across all origins.
 
-## Features and project status
+### One meaning, multiple implementations
 
-### Semantic foundation â€” implemented
+A business capability is not the same thing as its implementation.
 
-- Seven native ontology modules, twelve SHACL recipes, optional banking alignments and executable banking and manufacturing scenarios.
-- Ontology source configuration and catalog-based resolution.
-- Recursive ontology loading and import resolution.
-- Integration of FIBO and its supporting ontologies.
-- Integration of a BIAN-derived OWL ontology.
-- RDF knowledge graph based on Apache Jena datasets.
-- Named graph isolation and ontology provenance.
-- SPARQL query engine supporting SELECT, ASK, CONSTRUCT and DESCRIBE queries.
-- Concept exploration, including class hierarchies, properties, individuals and provenance.
-- Explicit scoped OWL Micro reasoning, directional semantic matching, local SHACL validation and detached explanations.
-- A closeable Java entry point for the packaged foundational library. [Semantic Engine quickstart](docs/semantic-engine.md)
-
-Authenticated providers can submit semantic descriptions for scoped operator review and transactional publication. [Governed Semantic Registry](docs/semantic-registry.md)
-
-External Java providers can author a description, submit it over HTTPS and recover its durable receipt after restart. [Java Provider SDK](docs/provider-sdk.md)
-
-Published providers can register replicas and renew server-issued leases through the same HTTPS service. Availability identifies an exact published snapshot and expires independently of semantic history. [Runtime Registry](docs/runtime-registry.md)
-
-### Semantic discovery
-
-The HTTPS discovery operation evaluates published capabilities and exact contracts under explicit consumer grants. It returns established, conditional and incompatible outcomes with revision-scoped evidence. A separately authorized client can use the discovered binding to contact the provider. The registry supports authenticated mapping review. A consumer can use an independently approved directional EXACT mapping between typed selectors, including an exact contract parameter or schema element and a version-qualified ontology citation. Grouped observations retain their historical schema pins, and consumers can request a fixed aggregation duration and independently attested authority. [Discovery guide](docs/semantic-discovery.md)
-
-## Use cases
-
-These illustrative scenarios assume that providers have published the required semantic descriptions and that consumers hold the necessary grants. The [Discovery acceptance record](docs/analysis/semantic-discovery-final-acceptance-closure-2.md) describes the qualified scenarios.
-
-### Discover financial data
-
-An application or AI agent needs to identify the source of a customer's outstanding loan balance without knowing the underlying system, database schema or API endpoint in advance.
-
-Karabakom would discover semantically annotated providers associated with the requested financial concept and return their technical access descriptions.
-
-### Discover banking capabilities
-
-An agent needs to identify which services can retrieve account information, assess credit exposure or obtain customer information across multiple banking platforms.
-
-Karabakom would use banking capability descriptions and financial concept mappings to identify relevant registered services.
-
-### Support cross-system interoperability
-
-Different applications use names such as `outstandingPrincipal`, `remainingCapital` or `loanBalance` for related financial values.
-
-Inspect the declared mapping direction, observation grain, temporal basis, review and supporting evidence before relying on a correspondence. Similar names alone are not sufficient to establish equivalence.
-
-### Enable runtime agent discovery
-
-An AI agent receives the business request:
-
-> Retrieve the outstanding principal for customer 12345's active loans.
-
-A target discovery flow would be:
-
-1. The agent translates the request into a structured semantic discovery query.
-2. Karabakom identifies relevant financial concepts and banking capabilities.
-3. The registry returns matching providers, contracts, input requirements and match explanations.
-4. The agent selects and directly invokes an authorized provider.
-5. The provider returns the requested information, subject to existing access controls.
-
-A newly registered provider should become discoverable without changing the agent's code or prompt, provided the agent already supports its invocation mechanism.
-
-## Getting started
-
-### Prerequisites
-
-- Eclipse Adoptium Temurin JDK 27.
-- Apache Maven.
-- Git.
-
-### Clone the repository
-
-Clone this repository using the URL provided by GitHub and open a terminal in its root directory.
-
-### Build and test the semantic engine
-
-```bash
-mvn clean install -pl libraries/karabakom-engine -am
-```
-
-This command builds the semantic engine and its required Maven reactor modules, including the configured tests.
-
-### Project structure
-
-The core module locations are:
+For example, `Retrieve Outstanding Loan Principal` can be a single canonical capability realized by several providers:
 
 ```text
-karabakom/
-  config/
-  libraries/karabakom-engine/
-  libraries/karabakom-setup/
-  libraries/karabakom-persistence/
-  libraries/karabakom-security/
-  libraries/karabakom-registration/
-  libraries/karabakom-registry/
-  libraries/karabakom-runtime/
-  libraries/karabakom-discovery/
-  libraries/karabakom-provider-sdk/
-  examples/provider-sdk/
-  ontology/
-    pom.xml
-    karabakom-ontology/
-    karabakom-ontology-fibo/
-    karabakom-ontology-bian/
-    karabakom-ontology-omg/
-    karabakom-ontology-banking-alignments/
-    karabakom-ontology-bfo/
-    karabakom-ontology-iof/
-    karabakom-ontology-saref/
-    karabakom-ontology-ssn/
-    karabakom-ontology-insurance/
-  pom.xml
+Canonical capability: Retrieve Outstanding Loan Principal
+  |
+  +-- Capability offering: Loan servicing system
+  |     +-- REST / OpenAPI binding
+  |
+  +-- Capability offering: Financial data platform
+  |     +-- MCP tool binding
+  |
+  +-- Capability offering: Financial analysis agent
+        +-- A2A skill binding
 ```
 
-See the [ontology selection and migration guide](ontology/karabakom-ontology/README.md) for catalog names, import dependencies and packaged consumer checks.
+Each offering retains its own contract, provenance, temporal semantics, constraints and access mechanism. Offerings can implement the same capability without being interchangeable for every request.
 
-The [multi-domain pack inventory](docs/multi-domain-packs.md) records the industrial import closure and the limits of insurance coverage.
+The catalog preserves the distinction between **what something means**, **what a provider offers**, **how it can be accessed**, and **whether it is currently available**.
 
-## Technology stack
+This allows the enterprise to introduce, replace or scale implementations without redefining its business vocabulary every time.
+
+## Semantic discovery in practice
+
+Imagine an agent needs the outstanding principal as of the previous month-end. Three registered services provide apparently related information:
+
+| Offering | Meaning of returned information |
+| --- | --- |
+| Loan servicing API | Current outstanding principal |
+| Historical loan data service | Outstanding principal at a specified reporting date |
+| Accounting service | Accounting carrying amount |
+
+A name-based lookup could return all three. Semantic discovery evaluates their declared business meaning, observation date, input requirements and applicable constraints.
+
+The historical service may satisfy the request; the current balance and carrying amount do not establish an equivalent answer merely because their names or data types are similar.
+
+The discovery response can also expose the identifiers required by the selected contract. An agent may then issue another discovery request to find a capability that supplies those identifiers, before invoking the selected service.
+
+This is not automatic workflow execution. It is the semantic foundation that allows an agent or an orchestration system to construct a workflow from governed enterprise capabilities.
+
+## Domain-agnostic by design
+
+Karabakom uses a universal semantic metamodel extended through independently selectable domain ontology modules. An organization can combine domains within a single installation without creating separate semantic registries.
+
+| Domain | Illustrative use cases |
+| --- | --- |
+| **Finance and banking** | Discover loan balances, credit exposures, financial instruments, customer information and banking capabilities. |
+| **Insurance** | Discover policy information, claims, coverage and insured-risk capabilities. |
+| **Industrial and manufacturing** | Discover equipment observations, production status, maintenance capabilities and asset information. |
+| **Enterprise-specific domains** | Model proprietary business terminology, data semantics and capabilities independently of external industry standards. |
+
+Karabakom builds on established semantic resources, including [FIBO](https://spec.edmcouncil.org/fibo/), [BIAN](https://bian.org/), BFO, IOF, SAREF and SSN, alongside its own universal vocabulary. FIBO provides financial business semantics; BIAN contributes a banking reference model through a derived OWL representation. Domain coverage depends on the selected ontology composition and enterprise extensions.
+
+**Karabakom hides ontology complexity without hiding business meaning.** Consumers do not need to understand RDF triples, OWL axioms or the internal structure of an industry ontology to perform semantic discovery. Architects and ontology specialists retain access to the underlying semantic model and its provenance when needed.
+
+## Agent-first, not agent-only
+
+Karabakom is designed for AI agents, but its semantic knowledge is not exclusive to AI.
+
+- AI agents discover available enterprise capabilities and their contracts at runtime.
+- Data architects govern business vocabulary, data semantics and semantic relationships.
+- Enterprise architects map application landscapes to shared business capabilities.
+- CTOs and CIOs gain a foundation for reusable, governed enterprise knowledge and reduced semantic duplication.
+- Conventional applications and developers use the same discovery infrastructure through supported interfaces.
+
+Karabakom is independent of any particular LLM, AI framework or cloud provider. The core semantic engine does not require an LLM, embeddings or a vector database. Semantic matching and discovery are deterministic and explainable; ambiguous meaning remains explicit instead of being resolved through unsupported guesses.
+
+## How it fits with the agentic ecosystem
+
+| Technology | Its role | Karabakom's complementary role |
+| --- | --- | --- |
+| REST / OpenAPI | Describe and expose HTTP operations. | Associate operations with governed business meaning. |
+| MCP | Expose tools and resources to AI applications. | Discover applicable tool offerings across registered providers by their semantics. |
+| A2A | Describe agents and support agent-to-agent interaction. | Discover relevant registered agent skills and their enterprise semantics. |
+| Service discovery | Locate service instances and endpoints. | Determine which authorized capability is relevant to the business request. |
+| Data catalogs and semantic layers | Document data assets and define analytical business semantics. | Extend discovery to callable business capabilities, provider contracts and their semantic relationships. |
+
+Karabakom does not replace these technologies. It provides a common semantic discovery plane across them.
+
+## Karabakom Studio
+
+Karabakom Studio is the free, internationalized web interface for managing and exploring the enterprise semantic landscape.
+
+It provides access to the published Registry, Semantic Catalog and concept proposals, Triage, semantic quality and coverage, discovery testing, semantic exploration, SPARQL inspection, system health, roles, policies and audit information.
+
+Studio brings semantic governance into an operational workflow without requiring every reviewer to become an ontology engineer or write SPARQL queries.
+
+## Architecture and technology
+
+Karabakom is a modular Java platform built on open Semantic Web standards.
 
 | Technology | Purpose |
 | --- | --- |
-| Java | Core implementation |
-| Apache Maven | Multi-module build and dependency management |
-| [Apache Jena](https://jena.apache.org/) | 6.3.0 RDF datasets, SPARQL and SHACL, with TDB2 and upstream Thrift 0.25.0 |
-| [RDF](https://www.w3.org/RDF/) / [OWL](https://www.w3.org/OWL/) | Semantic knowledge representation |
-| [SPARQL](https://www.w3.org/TR/sparql11-overview/) | Knowledge graph querying |
-| [SHACL](https://www.w3.org/TR/shacl/) | RDF graph validation |
-| FIBO | Financial domain semantics |
-| BIAN | Banking capability semantics |
+| Java 27 and Apache Maven | Modular runtime, libraries and provider SDK. |
+| [Apache Jena](https://jena.apache.org/) and TDB2 | RDF processing and transactional semantic persistence. |
+| [RDF](https://www.w3.org/RDF/) / [OWL](https://www.w3.org/OWL/) | Knowledge representation and scoped semantic reasoning. |
+| [SPARQL](https://www.w3.org/TR/sparql11-overview/) | Semantic graph querying and inspection. |
+| [SHACL](https://www.w3.org/TR/shacl/) | Structural and semantic contract validation. |
+| HTTPS, REST, MCP and A2A | Provider integration and consumer discovery, according to protocol role. |
 
-## Roadmap
+The architecture separates semantic knowledge, provider contracts, publication governance, runtime leases and discovery. Published descriptions retain versioned provenance and contract identities, while provider availability evolves independently. Access to semantic metadata and discovery results is subject to explicit authorization policies.
 
-See the [project roadmap](ROADMAP.md) for accepted milestones, Step 24 delivery gates and the AEG workstream.
+## Getting started
+
+### Run Karabakom with Docker Compose
+
+Get the complete Karabakom environment up and running with a single command. The Docker Compose distribution brings together the Semantic Registry, semantic discovery services, persistent storage, Karabakom Studio and the supporting infrastructure required for a working installation.
+
+**Prerequisites:** Docker with Docker Compose and Git.
+
+Clone this repository, open a terminal in its root directory and run:
+
+```bash
+docker compose up -d
+```
+
+Once the environment is running, open Karabakom Studio using the address specified in the installation guide, configure your enterprise semantic catalog and start registering providers and discovering capabilities.
+
+No local Java or Maven installation is required to run the Docker Compose distribution.
+
+### Build from source
+
+For developers who want to explore, extend or contribute to Karabakom, the source build requires JDK 27 (Eclipse Adoptium Temurin) and Apache Maven.
+
+```bash
+mvn clean install
+```
+
+See the [installation and domain selection guide](docs/domain-setup.md) for configuration and domain ontology composition.
+
+## Documentation
+
+- [Semantic engine quickstart](docs/semantic-engine.md)
+- [Installation and domain selection](docs/domain-setup.md)
+- [Universal semantic metamodel](docs/semantic-metamodel.md)
+- [Semantic Registry](docs/semantic-registry.md)
+- [Semantic Discovery](docs/semantic-discovery.md)
+- [Java Provider SDK](docs/provider-sdk.md)
+- [Runtime Registry and provider leases](docs/runtime-registry.md)
+- [Domain ontology packs](docs/multi-domain-packs.md)
+- [Project roadmap](ROADMAP.md)
 
 ## Contributing
 
-Karabakom welcomes contributions from developers, financial domain specialists, ontology engineers, researchers and anyone interested in semantic interoperability.
+Karabakom is an independent open-source project. Contributions and architectural feedback are welcome from enterprise and data architects, AI engineers, ontology specialists, developers, researchers and industry practitioners.
 
-Contributions may include:
+Areas of interest include enterprise semantic governance, domain ontology extensions, semantic interoperability, provider integrations, agent discovery use cases, security, testing and documentation.
 
-- Ontology and semantic mapping improvements.
-- Java engine development and automated tests.
-- Banking capability models and integration examples.
-- Documentation, architectural feedback and use cases.
-- Bug reports and feature proposals.
+See the [contributor guide](CONTRIBUTING.md) and [engineering standards](docs/engineering/README.md).
 
-See the [contributor guide](CONTRIBUTING.md) for issue reporting, change proposals and pull requests. The [Engineering Standards](docs/engineering/README.md) apply to all contributions.
+If you are working on agentic AI in a complex enterprise, I would particularly like to hear how you are addressing semantic discovery, shared business vocabulary and the growing problem of semantic debt.
+
+## Contact
+
+For information, architectural discussions, feedback or collaboration:
+
+**Massimiliano Fazzini** — [max.fazzini81@gmail.com](mailto:max.fazzini81@gmail.com)
 
 ## License
 
-Karabakom is intended to be distributed under the **Apache License, Version 2.0**. See the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) for its terms.
+Karabakom is released under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Third-party ontologies and resources remain subject to their own licenses and attribution requirements.
 
-Third-party ontologies, specifications and other external resources remain subject to their respective licenses and attribution requirements. The project's license does not override those terms.
+Karabakom is an independent project and is not affiliated with or endorsed by the organizations behind the standards and technologies it uses.
 
-## Acknowledgements
+---
 
-Karabakom builds upon the work of the Semantic Web and financial industry standards communities, including:
-
-- The Financial Industry Business Ontology (FIBO) community.
-- The Banking Industry Architecture Network (BIAN).
-- The Apache Jena community.
-- The World Wide Web Consortium (W3C).
-
-Karabakom is an independent project. It is not an official implementation of, endorsed by, or affiliated with any of these organizations.
+*The next challenge for enterprise AI is not simply giving agents more tools. It is giving them a governed understanding of what those tools mean.*
