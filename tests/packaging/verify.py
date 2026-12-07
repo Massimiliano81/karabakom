@@ -34,7 +34,14 @@ def run(paths, main, *args):
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--retain-stores", type=Path, help="copy the five closed synthetic installations to a new directory")
 parser.add_argument("--sdk-native-only", action="store_true", help="run just the standalone native onboarding rehearsal")
+parser.add_argument("--discovery-scenario", help="run one governed discovery scenario against the packaged artifacts")
 options = parser.parse_args()
+if options.discovery_scenario:
+    if options.sdk_native_only or options.retain_stores is not None:
+        parser.error("--discovery-scenario cannot be combined with other scenario options")
+    subprocess.run([sys.executable, HERE / "discovery/qualify.py", "--scenario", options.discovery_scenario],
+                   cwd=ROOT, check=True)
+    raise SystemExit(0)
 if options.retain_stores is not None:
     options.retain_stores.mkdir()
 
@@ -186,17 +193,17 @@ class NativeScenario {
     setup_report = next((setup / "target/surefire-reports").glob("TEST-*.xml"))
     setup_cp = ET.parse(setup_report).find(".//property[@name='java.class.path']").get("value")
     yaml = next(Path(p) for p in setup_cp.split(os.pathsep) if Path(p).name.startswith("snakeyaml-"))
-    cases = {"karabakom.example": ([], 8, 8, 832), "financial": (["fibo", "omg"], 194, 12, 155487),
-             "bian": (["bian"], 16, 12, 10269), "omg-classifiers": (["omg"], 13, 9, 1367),
-             "manufacturing": (["iof", "bfo", "saref", "ssn"], 17, 14, 13746),
-             "insurance": (["fibo", "omg", "insurance"], 195, 13, 155598),
-             "bfo": (["bfo"], 9, 9, 2212),
-             "ssn": (["ssn"], 10, 9, 1645),
-             "saref": (["saref"], 11, 11, 4736),
-             "iof": (["iof", "bfo"], 12, 10, 9029),
-             "iro": (["insurance"], 9, 9, 943),
-             "cross-domain": (["iof", "bfo", "saref", "ssn", "insurance", "fibo", "omg"], 204, 19, 168512),
-             "banking": (["fibo", "bian", "omg", "banking-alignments"], 202, 17, 164988)}
+    cases = {"karabakom.example": ([], 8, 8, 848), "financial": (["fibo", "omg"], 194, 12, 155503),
+             "bian": (["bian"], 16, 12, 10285), "omg-classifiers": (["omg"], 13, 9, 1383),
+             "manufacturing": (["iof", "bfo", "saref", "ssn"], 17, 14, 13762),
+             "insurance": (["fibo", "omg", "insurance"], 195, 13, 155614),
+             "bfo": (["bfo"], 9, 9, 2228),
+             "ssn": (["ssn"], 10, 9, 1661),
+             "saref": (["saref"], 11, 11, 4752),
+             "iof": (["iof", "bfo"], 12, 10, 9045),
+             "iro": (["insurance"], 9, 9, 959),
+             "cross-domain": (["iof", "bfo", "saref", "ssn", "insurance", "fibo", "omg"], 204, 19, 168528),
+             "banking": (["fibo", "bian", "omg", "banking-alignments"], 202, 17, 165004)}
     subprocess.run([java.with_name("javac"), "-cp", os.pathsep.join(map(str, [*base, *runtime])),
                     "-d", directory, HERE / "CompositionCheck.java",
                     ENGINE / "src/test/java/org/karabakom/example/LoanExample.java"], check=True)
@@ -234,6 +241,7 @@ class NativeScenario {
             retained=archive.read("META-INF/karabakom/aggregation-duration-upgrades.properties").decode().splitlines()
             transitions=archive.read("META-INF/karabakom/aggregation-duration-current-upgrades.properties").decode().splitlines()
         assert len([line for line in retained if line and not line.startswith("#")])==13
+        assert len([line for line in transitions if line and not line.startswith("#")])==26
         assert previous+"="+identity in transitions
         print("DURATION_COMPOSITION",mode,previous,identity,flush=True)
         if mode == "banking":

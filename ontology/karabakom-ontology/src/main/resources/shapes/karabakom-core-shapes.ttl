@@ -44,8 +44,10 @@ profile:Reference a sh:NodeShape ;
     sh:targetClass kcore:SemanticReference ;
     sh:property [ sh:path kcore:referencedTermIRI ; sh:minCount 1 ; sh:maxCount 1 ; sh:node profile:AbsoluteIRI ] ;
     sh:property [ sh:path kcore:referencedTermKind ; sh:minCount 1 ; sh:maxCount 1 ;
-        sh:in (kcore:CLASS kcore:OBJECT_PROPERTY kcore:DATATYPE_PROPERTY kcore:ANNOTATION_PROPERTY kcore:NAMED_INDIVIDUAL kcore:DATATYPE) ] ;
+        sh:in (kcore:CLASS kcore:SKOS_CONCEPT kcore:CAPABILITY kcore:OBJECT_PROPERTY kcore:DATATYPE_PROPERTY kcore:ANNOTATION_PROPERTY kcore:NAMED_INDIVIDUAL kcore:DATATYPE) ] ;
     sh:property [ sh:path kcore:referencedOntologyIRI ; sh:maxCount 1 ; sh:node profile:AbsoluteIRI ] ;
     sh:property [ sh:path kcore:referencedOntologyVersionIRI ; sh:maxCount 1 ; sh:node profile:AbsoluteIRI ] ;
+    sh:property [ sh:path kcore:referencedVocabularyGraphIRI ; sh:maxCount 1 ; sh:node profile:AbsoluteIRI ] ;
+    sh:property [ sh:path kcore:referencedVocabularySnapshotIRI ; sh:maxCount 1 ; sh:node profile:AbsoluteIRI ] ;
     sh:property [ sh:path kcore:referencedOntologyRelease ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
     sh:property [ sh:path kcore:sourceDocumentDigest ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9a-f]{64}$" ] .

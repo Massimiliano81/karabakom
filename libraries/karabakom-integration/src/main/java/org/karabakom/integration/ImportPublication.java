@@ -97,7 +97,11 @@ public final class ImportPublication {
         registration.authorizeImportDefinitions(owner,base,packet.bytes(),UUID.randomUUID());
         for (var entry : chosen) {
             var witness = declarations.get(entry.entry().selector().target());
-            inbox.requireImportEdition(composition,entry.entry().edition(),witness.ontology());
+            if (witness == null) throw new Rejected(operation);
+            if (entry.entry().vocabularySnapshot() == null)
+                inbox.requireImportEdition(composition,entry.entry().edition(),witness.ontology());
+            else inbox.requireImportVocabularyEdition(composition,entry.entry().edition(),
+                    entry.entry().vocabularySnapshot(),entry.entry().concept());
         }
         var intent = new RegistrationInbox.ImportIntent("1",owner.issuer(),owner.client(),owner.subject(),provider,
                 source,JSON.toJson(revision.source()),draft,revision.contentFingerprint(),composition,base,

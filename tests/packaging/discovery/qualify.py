@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run the governed discovery and direct invocation proof after the offline reactor build."""
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 import datetime
 import copy
@@ -1383,20 +1384,29 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
 
 
 if __name__=="__main__":
-    for sector in ("banking",None,"insurance","manufacturing","cross-domain"):
-        with tempfile.TemporaryDirectory(prefix="karabakom-business-authority-") as directory:
-            run(Path(directory),gold_set=True,authority=True,sector=sector)
-    with tempfile.TemporaryDirectory(prefix="karabakom-new-edition-review-") as directory:
-        run(Path(directory),native_review=True,new_edition=True)
-    for domain in (None,"banking","insurance","manufacturing","cross-domain"):
-        with tempfile.TemporaryDirectory(prefix="karabakom-duration-") as directory:
-            run(Path(directory),gold_set=True,duration=True,sector=domain)
-    with tempfile.TemporaryDirectory(prefix="karabakom-governed-discovery-") as directory:
-        run(Path(directory))
-    with tempfile.TemporaryDirectory(prefix="karabakom-banking-gold-") as directory:
-        run(Path(directory), gold_set=True)
-    with tempfile.TemporaryDirectory(prefix="karabakom-native-review-") as directory:
-        run(Path(directory), native_review=True)
-    for sector in ("manufacturing","insurance","banking"):
-        with tempfile.TemporaryDirectory(prefix="karabakom-mapping-"+sector+"-") as directory:
-            run(Path(directory), native_review=True, sector=sector)
+    scenarios = [
+        ("authority-"+str(sector or "native"), "karabakom-business-authority-",
+         dict(gold_set=True, authority=True, sector=sector))
+        for sector in ("banking", None, "insurance", "manufacturing", "cross-domain")
+    ]
+    scenarios.append(("new-edition-review", "karabakom-new-edition-review-",
+                      dict(native_review=True, new_edition=True)))
+    scenarios.extend(("duration-"+str(sector or "native"), "karabakom-duration-",
+                      dict(gold_set=True, duration=True, sector=sector))
+                     for sector in (None, "banking", "insurance", "manufacturing", "cross-domain"))
+    scenarios.extend([
+        ("governed-discovery", "karabakom-governed-discovery-", {}),
+        ("banking-gold", "karabakom-banking-gold-", dict(gold_set=True)),
+        ("native-review", "karabakom-native-review-", dict(native_review=True)),
+    ])
+    scenarios.extend(("mapping-"+sector, "karabakom-mapping-"+sector+"-",
+                      dict(native_review=True, sector=sector))
+                     for sector in ("manufacturing", "insurance", "banking"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scenario", choices=[name for name, _, _ in scenarios],
+                        help="run only the named qualification scenario")
+    selected = parser.parse_args().scenario
+    for name, prefix, parameters in scenarios:
+        if selected is None or selected == name:
+            with tempfile.TemporaryDirectory(prefix=prefix) as directory:
+                run(Path(directory), **parameters)

@@ -3,7 +3,7 @@
   "resourceBase": "ontology JAR root",
   "shapeResources": {
     "shapes/karabakom-banking-alignment-shapes.ttl": "9ab8d0b84e7e8f5f369de4974c486cdd3e1cd4be696e23fa952fe913a06d80f9",
-    "shapes/karabakom-core-shapes.ttl": "0f458fa3acdf60ab69224597f644779c62040ebc3613f6af4022f87ea107aa99",
+    "shapes/karabakom-core-shapes.ttl": "9c29c2b11e5fcc626d707a6976a4aa37d7a1084af3aa5b1a6d72f26e7c403a02",
     "shapes/karabakom-governance-shapes.ttl": "8b19fdd0c10eb403e7c5833ed2b046d0204330fcf4c85a666bef63c84e6126f6",
     "shapes/karabakom-mapping-shapes.ttl": "7d856237170326cf26988caca4fc90a63c10ac781069dcf28d9680fc8f8a4640"
   },

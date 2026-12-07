@@ -45,6 +45,20 @@ public interface EnterpriseKnowledgeStore extends AutoCloseable {
             Set<String> references, Runnable authorize) {
         throw new UnsupportedOperationException("GOVERNED_COMMIT_UNAVAILABLE");
     }
+    /** A detached copy of one immutable packet. The caller closes the returned model. */
+    default Model definition(String graph) {
+        throw new UnsupportedOperationException("PACKET_READ_UNAVAILABLE");
+    }
+    /** Governed successor: replace exactly one active vocabulary packet in one writer transaction.
+     * The old packet remains a historical reference. */
+    default Commit revise(UUID base, String predecessor, String successor, Model definition,
+            Runnable authorize) {
+        throw new UnsupportedOperationException("VOCABULARY_REVISION_UNAVAILABLE");
+    }
+    /** Reaffirm an unchanged governed definition without creating another edition. */
+    default Commit reaffirm(UUID expected, Runnable authorize) {
+        throw new UnsupportedOperationException("GOVERNED_REAFFIRMATION_UNAVAILABLE");
+    }
     /** Copies ontology and selected membership into an independent semantic engine.
      * Set includeReferences only for explicit historical inspection. */
     SemanticEngine view(UUID id, boolean includeReferences);

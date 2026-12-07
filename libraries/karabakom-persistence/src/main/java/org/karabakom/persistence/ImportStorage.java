@@ -43,6 +43,24 @@ public interface ImportStorage {
         throw new UnsupportedOperationException("MAPPING_UNAVAILABLE");
     }
 
+    /** One current authorized-vocabulary projection. The snapshot identifies exact active
+     * enterprise packet membership; a null snapshot denotes an installed-only implementation. */
+    record MatchingVocabulary(String composition, UUID snapshot) {}
+    @FunctionalInterface interface VocabularyVisitor {
+        void accept(String edition, org.karabakom.engine.graph.OntologyGraphView graph, UUID snapshot);
+    }
+
+    /** Visit installed ontology and current active enterprise vocabulary in one store read. */
+    default MatchingVocabulary visitMatchingVocabulary(VocabularyVisitor visitor) {
+        return new MatchingVocabulary(visitOntology((edition, graph) -> visitor.accept(edition, graph, null)), null);
+    }
+
+    /** Resolve an enterprise term in exactly one active packet of a pinned snapshot. */
+    default org.karabakom.engine.explorer.OntologyLookup.Result enterpriseConcept(
+            String iri, String graph, UUID snapshot, java.time.Duration budget) {
+        throw new UnsupportedOperationException("MAPPING_UNAVAILABLE");
+    }
+
     /** Append or exactly replay a validated candidate against an existing immutable draft. */
     default String appendCandidate(Supplier<String> owner, UUID source, String draft, UUID manifest,
                            int revision, String payload) {

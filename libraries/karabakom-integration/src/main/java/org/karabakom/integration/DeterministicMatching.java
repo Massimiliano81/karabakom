@@ -30,7 +30,11 @@ public final class DeterministicMatching {
         }
     }
     /** Proposed concept and its exact installed graph. Scores order proposals within a target. */
-    public record Proposal(String concept,String edition,String label,String definition,int score,List<Evidence> evidence) {
+    public record Proposal(String concept,String edition,String label,String definition,int score,List<Evidence> evidence,
+            UUID vocabularySnapshot) {
+        public Proposal(String concept,String edition,String label,String definition,int score,List<Evidence> evidence) {
+            this(concept,edition,label,definition,score,evidence,null);
+        }
         public Proposal { evidence=List.copyOf(evidence); }
     }
     /** Ranked alternatives, with conflicting proposals retained separately for private diagnostics. */
@@ -104,7 +108,8 @@ public final class DeterministicMatching {
             check(end);
             var ref=new Reference(term.concept(),term.edition());
             if (trace!=null) trace.retrieved.add(ref);
-            var entry=new Entry(new UUID(0,0),selector,Meaning.DENOTES,term.concept(),term.edition());
+            var entry=new Entry(new UUID(0,0),selector,Meaning.DENOTES,term.concept(),term.edition(),
+                    term.vocabularySnapshot());
             if (!SemanticMappingService.compatible(entry,term.types())) continue;
             var proposal=MatchingEvidence.evaluate(index,target,term,explicit.contains(term));
             if (proposal==null) continue;
@@ -226,7 +231,7 @@ public final class DeterministicMatching {
         var evidence=new ArrayList<>(proposal.evidence());
         evidence.add(new Evidence(code,location,explanation,0,Family.POLICY,status,POLICY));
         return new Proposal(proposal.concept(),proposal.edition(),proposal.label(),proposal.definition(),
-                proposal.score(),evidence);
+                proposal.score(),evidence,proposal.vocabularySnapshot());
     }
 
     static Decision classify(Selector selector,List<Evaluated> ranked,List<Proposal> rejected,
@@ -288,7 +293,8 @@ public final class DeterministicMatching {
         if (!distinctions.isEmpty()) {
             var evidence=new ArrayList<>(top.evidence());
             evidence.addAll(distinctions);
-            top=new Proposal(top.concept(),top.edition(),top.label(),top.definition(),top.score(),evidence);
+            top=new Proposal(top.concept(),top.edition(),top.label(),top.definition(),top.score(),evidence,
+                    top.vocabularySnapshot());
         }
         if (unresolved>0 || incomplete) top=note(top,reason,"comparative assessment",incomplete
                 ?"The bounded comparison could not account for all alternatives."

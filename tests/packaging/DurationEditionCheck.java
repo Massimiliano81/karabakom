@@ -22,7 +22,7 @@ class DurationEditionCheck {
         for (String release : List.of("0.1.0-SNAPSHOT/","0.2.0-SNAPSHOT/","")) {
             try (var closure=loader.load(DATA+release)) {
                 boolean historical=release.startsWith("0.1.");
-                if (closure.documentCount()!=3 || closure.model().size()!=(historical ? 212 : 216)
+                if (closure.documentCount()!=3 || closure.model().size()!=(historical ? 228 : 232)
                         || closure.model().containsResource(closure.model().getProperty(DATA+"aggregationDuration"))==historical)
                     throw new AssertionError(release);
             }
@@ -40,7 +40,7 @@ class DurationEditionCheck {
                 metamodel.removeAll(module,null,null);
                 var type=org.apache.jena.vocabulary.RDF.type;
                 var owl=org.apache.jena.vocabulary.OWL.NS;
-                long[] counts={51,95,52};
+                long[] counts={51,95,54};
                 int i=0;
                 for (String kind : List.of("Class","ObjectProperty","DatatypeProperty")) {
                     int actual=metamodel.listSubjectsWithProperty(type,metamodel.getResource(owl+kind)).toSet().size();
@@ -50,8 +50,8 @@ class DurationEditionCheck {
                 var individuals=metamodel.listStatements(null,type,(RDFNode)null)
                         .filterKeep(s -> s.getObject().isURIResource() && s.getResource().getURI().startsWith(BASE))
                         .mapWith(Statement::getSubject).toSet();
-                if (individuals.size()!=44) throw new AssertionError("Controlled individuals "+individuals.size());
-                if (metamodel.size()!=826) throw new AssertionError("Native triples "+metamodel.size());
+                if (individuals.size()!=46) throw new AssertionError("Controlled individuals "+individuals.size());
+                if (metamodel.size()!=842) throw new AssertionError("Native triples "+metamodel.size());
                 var inferred=ModelFactory.createInfModel(org.apache.jena.reasoner.ReasonerRegistry.getOWLMicroReasoner(),metamodel);
                 try {
                     if (!inferred.validate().isValid()) throw new AssertionError("OWL Micro validation");

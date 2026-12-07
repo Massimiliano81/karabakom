@@ -91,6 +91,18 @@ kcore:referencedOntologyVersionIRI a owl:DatatypeProperty ;
     rdfs:label "referenced ontology version IRI"@en ;
     rdfs:comment "Declared version IRI of the ontology supplying the cited declaration."@en .
 
+kcore:referencedVocabularyGraphIRI a owl:DatatypeProperty ;
+    rdfs:domain kcore:SemanticReference ;
+    rdfs:range xsd:anyURI ;
+    rdfs:label "referenced vocabulary graph IRI"@en ;
+    rdfs:comment "Exact immutable enterprise vocabulary packet containing the cited term."@en .
+
+kcore:referencedVocabularySnapshotIRI a owl:DatatypeProperty ;
+    rdfs:domain kcore:SemanticReference ;
+    rdfs:range xsd:anyURI ;
+    rdfs:label "referenced vocabulary snapshot IRI"@en ;
+    rdfs:comment "Committed snapshot in which the cited vocabulary packet was active."@en .
+
 kcore:referencedOntologyRelease a owl:DatatypeProperty ;
     rdfs:domain kcore:SemanticReference ;
     rdfs:range xsd:string ;
@@ -128,6 +140,14 @@ kcore:RETIRED a kcore:ResourceStatus ;
 kcore:CLASS a kcore:OntologyTermKind ;
     rdfs:label "class"@en ;
     rdfs:comment "Interprets the cited term as a class."@en .
+
+kcore:SKOS_CONCEPT a kcore:OntologyTermKind ;
+    rdfs:label "SKOS concept"@en ;
+    rdfs:comment "Interprets the cited term as a SKOS concept."@en .
+
+kcore:CAPABILITY a kcore:OntologyTermKind ;
+    rdfs:label "capability"@en ;
+    rdfs:comment "Interprets the cited term as an abstract capability."@en .
 
 kcore:OBJECT_PROPERTY a kcore:OntologyTermKind ;
     rdfs:label "object property"@en ;

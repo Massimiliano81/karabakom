@@ -539,6 +539,49 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         } finally { lifecycle.readLock().unlock(); }
     }
 
+    @Override public MatchingVocabulary visitMatchingVocabulary(ImportStorage.VocabularyVisitor visitor) {
+        return transaction(false, () -> {
+            var selected = load(head());
+            var ontology = configuration.ontology();
+            ontology.engine().visitOntologyGraphs((edition, graph) -> visitor.accept(edition, graph, null));
+            for (String graph : new java.util.TreeSet<>(selected.active())) {
+                if (graph.startsWith(GRAPH + "vocabulary:v-"))
+                    org.karabakom.engine.graph.OntologyGraphView.visit(graph, dataset.getNamedModel(graph),
+                            (edition, view) -> visitor.accept(edition, view, selected.id()));
+            }
+            return new MatchingVocabulary(ontology.identity(), selected.id());
+        });
+    }
+
+    @Override public org.karabakom.engine.explorer.OntologyLookup.Result enterpriseConcept(
+            String iri, String graph, UUID snapshot, Duration budget) {
+        if (iri == null || graph == null || snapshot == null || budget == null || budget.isNegative()
+                || !graph.startsWith(GRAPH + "vocabulary:v-") || !vocabularyFamily(graph, iri))
+            throw new IllegalArgumentException("INVALID_VOCABULARY_REFERENCE");
+        return transaction(false, () -> {
+            if (!load(head()).id().equals(snapshot))
+                throw new IllegalStateException("STALE_VOCABULARY_SNAPSHOT");
+            var selected = load(snapshot);
+            if (!selected.active().contains(graph))
+                throw new IllegalArgumentException("INACTIVE_VOCABULARY_REVISION");
+            var model = dataset.getNamedModel(graph);
+            var subject = model.getResource(iri);
+            var categories = new TreeSet<String>();
+            for (var type : model.listObjectsOfProperty(subject, org.apache.jena.vocabulary.RDF.type).toList()) {
+                if (!type.isURIResource()) continue;
+                String value = type.asResource().getURI();
+                if (value.equals(org.apache.jena.vocabulary.OWL.Class.getURI())) categories.add("OWL_CLASS");
+                else if (value.equals("http://www.w3.org/2004/02/skos/core#Concept")) categories.add("SKOS_CONCEPT");
+                else if (value.equals("https://karabakom.org/karabakom/ontology/capability/Capability")) categories.add("CAPABILITY");
+            }
+            var concepts = categories.isEmpty() ? List.<org.karabakom.engine.explorer.OntologyLookup.Concept>of()
+                    : List.of(new org.karabakom.engine.explorer.OntologyLookup.Concept(
+                            iri, List.copyOf(categories), List.of()));
+            return new org.karabakom.engine.explorer.OntologyLookup.Result(
+                    configuration.ontology().identity(), concepts, List.of(), false);
+        }, System.nanoTime() + Math.min(budget.toNanos(), PersistenceExecution.WAIT_NANOS));
+    }
+
     /**
      * Prepare the installed ontology comparator before publishing discovery routes.
      * The store owns this detached OWL Micro session until close. Failure disables
@@ -807,6 +850,10 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     private void define(String name, Model input) {
+        define(name, input, null);
+    }
+
+    private void define(String name, Model input, String predecessor) {
         descriptor(name);
         if (input.isEmpty()) throw new IllegalArgumentException("Empty description packet " + name);
         if (dataset.containsNamedModel(name)) {
@@ -816,13 +863,102 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         }
         for (var subject : input.listSubjects().toList()) {
             if (subject.isURIResource() && dataset.asDatasetGraph().contains(org.apache.jena.graph.Node.ANY,
-                    subject.asNode(), org.apache.jena.graph.Node.ANY, org.apache.jena.graph.Node.ANY))
+                    subject.asNode(), org.apache.jena.graph.Node.ANY, org.apache.jena.graph.Node.ANY)
+                    && (predecessor == null || !vocabularyFamily(name, subject.getURI())
+                            || !vocabularyFamily(predecessor, subject.getURI())
+                            || hasForeignSubject(subject.getURI())))
                 throw new IllegalArgumentException("Subject already defined in another packet: " + subject);
         }
         var stored = dataset.getNamedModel(name);
         org.karabakom.engine.ontology.OntologyLoader.merge(input, stored);
         if (!stored.isIsomorphicWith(input))
             throw new IllegalArgumentException("The backend could not preserve the submitted RDF terms in " + name);
+    }
+
+    private boolean hasForeignSubject(String subject) {
+        var matches = dataset.asDatasetGraph().find(org.apache.jena.graph.Node.ANY,
+                org.apache.jena.graph.NodeFactory.createURI(subject), org.apache.jena.graph.Node.ANY,
+                org.apache.jena.graph.Node.ANY);
+        try {
+            while (matches.hasNext()) {
+                var graph = matches.next().getGraph();
+                if (!graph.isURI() || !vocabularyFamily(graph.getURI(), subject)) return true;
+            }
+            return false;
+        } finally { org.apache.jena.atlas.iterator.Iter.close(matches); }
+    }
+
+    static boolean vocabularyFamily(String graph, String subject) {
+        try {
+            var digest = java.security.MessageDigest.getInstance("SHA-256").digest(
+                    subject.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            String root = GRAPH + "vocabulary:v-" + java.util.HexFormat.of().formatHex(digest);
+            return graph.equals(root) || graph.startsWith(root + "-r-");
+        } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
+    @Override public Model definition(String graph) {
+        return transaction(false, () -> {
+            descriptor(graph);
+            if (!dataset.containsNamedModel(graph)) throw new IllegalArgumentException("Unknown enterprise graph " + graph);
+            return ModelFactory.createDefaultModel().add(dataset.getNamedModel(graph));
+        });
+    }
+
+    @Override public Commit revise(UUID base, String predecessor, String successor, Model definition,
+            Runnable authorize) {
+        return transaction(true, () -> {
+            var snapshot = load(head());
+            if (!snapshot.id().equals(base)) throw new IllegalStateException("STALE_SNAPSHOT");
+            if (!snapshot.active().contains(predecessor) || snapshot.references().contains(successor)
+                    || snapshot.active().contains(successor))
+                throw new IllegalArgumentException("STALE_PREDECESSOR");
+            var subjects = definition.listSubjects().toList();
+            if (subjects.size() != 1 || !subjects.getFirst().isURIResource()
+                    || !vocabularyFamily(predecessor, subjects.getFirst().getURI())
+                    || !vocabularyFamily(successor, subjects.getFirst().getURI()))
+                throw new IllegalArgumentException("INVALID_VOCABULARY_REVISION");
+            String canonical = subjects.getFirst().getURI();
+            for (String graph : snapshot.active()) {
+                if (graph.equals(predecessor)) continue;
+                if (hasLocalReference(graph, canonical::equals))
+                    throw new IllegalStateException("ACTIVE_UNPINNED_REFERENCE");
+            }
+            define(successor, definition, predecessor);
+            var active = new TreeSet<>(snapshot.active());
+            active.remove(predecessor);
+            active.add(successor);
+            var history = new TreeSet<>(snapshot.references());
+            history.add(predecessor);
+            return checkedCommit(base, active, history, authorize, false);
+        }, System.nanoTime() + PersistenceExecution.WAIT_NANOS, null, true);
+    }
+
+    private boolean hasLocalReference(String graph, java.util.function.Predicate<String> term) {
+        var packet = dataset.getNamedModel(graph);
+        var references = packet.listSubjectsWithProperty(org.apache.jena.vocabulary.RDF.type,
+                packet.createResource("https://karabakom.org/karabakom/ontology/core/SemanticReference"));
+        try {
+            while (references.hasNext()) {
+                var reference = references.next();
+                var value = reference.getProperty(packet.createProperty(
+                        "https://karabakom.org/karabakom/ontology/core/referencedTermIRI"));
+                if (value != null && term.test(value.getString())
+                        && !reference.hasProperty(packet.createProperty(
+                                "https://karabakom.org/karabakom/ontology/core/referencedOntologyIRI"))
+                        && !reference.hasProperty(packet.createProperty(
+                                "https://karabakom.org/karabakom/ontology/core/referencedVocabularyGraphIRI"))) return true;
+            }
+            return false;
+        } finally { references.close(); }
+    }
+
+    @Override public Commit reaffirm(UUID expected, Runnable authorize) {
+        return transaction(true, () -> {
+            var snapshot = load(head());
+            if (!snapshot.id().equals(expected)) throw new IllegalStateException("STALE_SNAPSHOT");
+            return checkedCommit(expected, snapshot.active(), snapshot.references(), authorize, true);
+        });
     }
 
     @Override public Commit commit(UUID base, Map<String, Model> definitions, Set<String> active, Set<String> references) {
@@ -840,25 +976,59 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return transaction(true, () -> {
             if (!head().equals(base)) throw new IllegalStateException("Unknown or stale base snapshot " + base);
             inputs.forEach(this::define);
-            var names = union(current, pins);
-            try (var engine = compose(names)) {
-                var scope = QueryScope.selectedGraphs(engine.sparql().graphs().stream()
-                        .filter(g -> g.role() == GraphRole.ONTOLOGY || g.role() == GraphRole.ASSERTIONS || names.contains(g.graphIri()))
-                        .map(GraphDescriptor::graphIri).toList());
-                var report = engine.validate(scope, configuration.shapes(), ValidationOptions.defaults());
-                if (report.status() != ValidationResult.Status.COMPLETE || report.outcome() != ValidationResult.Outcome.CONFORMANT)
-                    throw new IllegalArgumentException("Enterprise validation failed: " + report.status() + "/"
-                            + report.outcome() + " " + report.limitation() + " " + report.findings().stream().limit(10).toList());
-                var assertions = ModelFactory.createDefaultModel();
-                try {
-                    names.forEach(name -> assertions.add(dataset.getNamedModel(name)));
-                    EnterpriseReferences.verify(configuration.ontology().engine(), assertions);
-                } finally { assertions.close(); }
-                var snapshot = publish(base, current, pins);
-                beforeCommit.run();
-                return new Commit(snapshot, report);
-            }
+            return checkedCommit(base, current, pins, beforeCommit, false);
         }, System.nanoTime() + PersistenceExecution.WAIT_NANOS, null, true);
+    }
+
+    private Commit checkedCommit(UUID base, Set<String> active, Set<String> references,
+            Runnable authorize, boolean unchanged) {
+        var vocabulary = new HashSet<String>();
+        for (String graph : active) {
+            if (!graph.startsWith(GRAPH + "vocabulary:v-")) continue;
+            String tail = graph.substring((GRAPH + "vocabulary:v-").length());
+            String identity = tail.split("-r-", 2)[0];
+            if (!vocabulary.add(identity)) throw new IllegalArgumentException("DUPLICATE_ACTIVE_REVISION");
+        }
+        var names = union(active, references);
+        var historical = new HashSet<String>(references);
+        var seen = new HashSet<String>();
+        history().forEach(snapshot -> {
+            historical.addAll(snapshot.references());
+            seen.addAll(snapshot.active());
+            seen.addAll(snapshot.references());
+        });
+        boolean vocabularyHistory = historical.stream().anyMatch(g -> g.startsWith(GRAPH + "vocabulary:"))
+                || seen.stream().anyMatch(g -> g.startsWith(GRAPH + "vocabulary:") && !active.contains(g));
+        if (vocabularyHistory) {
+            var current = load(base);
+            for (String graph : active) if (!current.active().contains(graph) && seen.contains(graph)) {
+                if (graph.startsWith(GRAPH + "vocabulary:"))
+                    throw new IllegalArgumentException("RETIRED_VOCABULARY_REACTIVATION");
+                if (hasLocalReference(graph, term -> historical.stream()
+                        .anyMatch(history -> vocabularyFamily(history, term))))
+                    throw new IllegalArgumentException("UNPINNED_HISTORICAL_REFERENCE");
+            }
+        }
+        try (var engine = compose(names)) {
+            var scope = QueryScope.selectedGraphs(engine.sparql().graphs().stream()
+                    .filter(g -> g.role() == GraphRole.ONTOLOGY || active.contains(g.graphIri())
+                            || !vocabularyHistory && g.role() == GraphRole.ASSERTIONS)
+                    .map(GraphDescriptor::graphIri).toList());
+            var report = engine.validate(scope, configuration.shapes(), ValidationOptions.defaults());
+            if (report.status() != ValidationResult.Status.COMPLETE || report.outcome() != ValidationResult.Outcome.CONFORMANT)
+                throw new IllegalArgumentException("Enterprise validation failed: " + report.status() + "/"
+                        + report.outcome() + " " + report.limitation() + " " + report.findings().stream().limit(10).toList());
+            var assertions = ModelFactory.createDefaultModel();
+            try {
+                // Once vocabulary revisions exist, historical packets were validated at
+                // their original commit; never merge different editions of one subject.
+                (vocabularyHistory ? active : names).forEach(name -> assertions.add(dataset.getNamedModel(name)));
+                EnterpriseReferences.verify(configuration.ontology().engine(), assertions, dataset, names, this::load);
+            } finally { assertions.close(); }
+            authorize.run();
+            var snapshot = unchanged ? load(base) : publish(base, active, references);
+            return new Commit(snapshot, report);
+        }
     }
 
     private Resource workflow(UUID id) { return inbox().getResource(INBOX + ":workflow:" + id); }
@@ -1140,6 +1310,12 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     }
                 } finally { org.apache.jena.atlas.iterator.Iter.close(matches); }
             }
+        }
+        for (var pin : candidate.listObjectsOfProperty(candidate.getProperty(ontology + "core/referencedVocabularyGraphIRI")).toSet()) {
+            if (!pin.isLiteral()) throw new IllegalArgumentException("INVALID_ENTERPRISE_CITATION_PIN");
+            String graph = pin.asLiteral().getString();
+            if (!dataset.containsNamedModel(graph)) throw new IllegalArgumentException("UNKNOWN_ENTERPRISE_CITATION_PIN");
+            pins.add(graph);
         }
         return pins;
     }
@@ -1761,6 +1937,18 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         });
     }
 
+    @Override public void requireImportVocabularyEdition(String composition,String graph,UUID snapshot,String concept) {
+        transaction(false, () -> {
+            var current = load(head());
+            if (!current.metadata().composition().equals(composition) || !current.id().equals(snapshot)
+                    || !current.active().contains(graph) || !vocabularyFamily(graph,concept)
+                    || !dataset.getNamedModel(graph).contains(dataset.getNamedModel(graph).getResource(concept),
+                            org.apache.jena.vocabulary.RDF.type))
+                throw new IllegalArgumentException("WRONG_IMPORT_VOCABULARY_EDITION");
+            return null;
+        });
+    }
+
     @Override public void prepareImport(ImportIntent intent, Runnable authorize) {
         if (!"1".equals(intent.version()) || intent.payloadBase64().length() > 174764
                 || intent.evidence().length() > 131072) throw new IllegalArgumentException("INVALID_IMPORT_INTENT");
@@ -1990,7 +2178,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 if (report.status() != ValidationResult.Status.COMPLETE || report.outcome() != ValidationResult.Outcome.CONFORMANT)
                     throw new IllegalArgumentException("SEMANTIC_ADMISSION_FAILED");
             }
-            EnterpriseReferences.verify(configuration.ontology().engine(), proposed);
+            EnterpriseReferences.verify(configuration.ontology().engine(), proposed, dataset, names, this::load);
             return report;
         } finally { proposed.close(); }
     }

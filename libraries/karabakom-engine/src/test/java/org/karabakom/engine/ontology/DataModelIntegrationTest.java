@@ -58,7 +58,7 @@ class DataModelIntegrationTest {
             try (var closure = loader.load(alias)) {
                 assertEquals(3, closure.documentCount());
                 var m = closure.model();
-                assertEquals(212, m.size());
+                assertEquals(228, m.size());
                 var ontology = m.getResource(DATA);
                 assertEquals(Set.of(ontology, m.getResource(BASE + "core/"), m.getResource(BASE + "asset/")),
                         m.listSubjectsWithProperty(RDF.type, OWL.Ontology).toSet());

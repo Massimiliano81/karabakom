@@ -154,7 +154,7 @@ public final class SemanticMappingService {
             MappingTarget.resolve(effective, entry.selector());
             if (entry.meaning() == Meaning.DENOTES && !primary.add(entry.selector()))
                 throw invalid("DUPLICATE_PRIMARY");
-            verifyConcept(entry, composition, end);
+            verifyConcept(actor, entry, composition, end);
             selected.add(new SelectedEntry(selection, entry, candidate.supplement()==null?null:candidate));
         }
         write.get();
@@ -337,7 +337,11 @@ public final class SemanticMappingService {
             var draft=workspace.read(actor,source,artifact);
             workspace.requireConceptRead(actor);
             long end=System.nanoTime()+Duration.ofSeconds(30).toNanos();
-            if (installed==null) installed=new InstalledConceptIndex(storage,end);
+            // Catalog grants can change independently of the vocabulary head. Build the
+            // enterprise projection under this caller's current namespace grants.
+            var namespaceGrants = new HashMap<String,Boolean>();
+            installed=new InstalledConceptIndex(storage,end,iri -> namespaceGrants.computeIfAbsent(
+                    catalogNamespace(iri), ns -> workspace.canReadCatalog(actor,ns)));
             var inventory=draft.result().candidate().contractJson();
             var contract=inventory==null?com.google.gson.JsonNull.INSTANCE
                     :effectiveContract(draft,installed.composition,supplement,actor,null);
@@ -357,7 +361,8 @@ public final class SemanticMappingService {
                 decisions.add(decision);
                 for (var proposal:decision.proposals()) {
                     String key=JSON.toJson(List.of(DeterministicMatching.POLICY,selector,proposal.concept(),proposal.edition()));
-                    entries.add(new Entry(stableId(key),selector,Meaning.DENOTES,proposal.concept(),proposal.edition()));
+                    entries.add(new Entry(stableId(key),selector,Meaning.DENOTES,proposal.concept(),
+                            proposal.edition(),proposal.vocabularySnapshot()));
                 }
             }
             InstalledConceptIndex.check(end);
@@ -466,7 +471,7 @@ public final class SemanticMappingService {
                 }
                 if (!draft.result().diagnostics().isEmpty())
                     findings.add(new Finding("PARTIAL_INVENTORY", List.of(entry.id())));
-                verifyConcept(entry, manifest.composition(), end);
+                verifyConcept(actor, entry, manifest.composition(), end);
                 var alternatives = prior.computeIfAbsent(entry.selector(), key -> new ArrayList<>());
                 for (Entry other : alternatives) {
                     if (entry.meaning() != other.meaning()) continue;
@@ -574,13 +579,27 @@ public final class SemanticMappingService {
         return Duration.ofNanos(nanos);
     }
 
-    private void verifyConcept(Entry entry, String composition, long end) {
+    private void verifyConcept(Principal actor, Entry entry, String composition, long end) {
+        if (entry.vocabularySnapshot()!=null) {
+            workspace.requireCatalogReadForConcept(actor,catalogNamespace(entry.concept()));
+            var result=storage.enterpriseConcept(entry.concept(),entry.edition(),entry.vocabularySnapshot(),remaining(end));
+            if (!result.composition().equals(composition)) throw invalid("COMPOSITION_MISMATCH");
+            if (result.concepts().isEmpty()) throw invalid("CONCEPT_UNAVAILABLE");
+            if (!compatible(entry,result.concepts().getFirst().types())) throw invalid("CONCEPT_CATEGORY");
+            return;
+        }
         var request = new OntologyLookup.Request(OntologyLookup.Mode.EXACT, entry.concept(),
                 entry.edition(), null, null, 1, 0);
         var result = storage.concepts(request, remaining(end));
         if (!result.composition().equals(composition)) throw invalid("COMPOSITION_MISMATCH");
         if (result.concepts().isEmpty()) throw invalid("CONCEPT_UNAVAILABLE");
         if (!compatible(entry, result.concepts().getFirst().types())) throw invalid("CONCEPT_CATEGORY");
+    }
+
+    private static String catalogNamespace(String iri) {
+        int split=Math.max(iri.lastIndexOf('/'),Math.max(iri.lastIndexOf('#'),iri.lastIndexOf(':')));
+        if (split<0) throw invalid("INVALID_IRI");
+        return iri.substring(0,split+1);
     }
 
     static boolean compatible(Entry entry, List<String> types) {
@@ -590,6 +609,7 @@ public final class SemanticMappingService {
         if (entry.meaning() == Meaning.TOPIC || entry.selector().target() != Target.PROPERTY
                 && entry.selector().target() != Target.PARAMETER && !scalarField)
             return types.stream().anyMatch(Set.of("OWL_CLASS","RDFS_CLASS","SKOS_CONCEPT")::contains)
+                    || entry.selector().target() == Target.CAPABILITY && types.contains("CAPABILITY")
                     || entry.meaning() == Meaning.DENOTES && entry.selector().target() == Target.SCHEMA
                         && types.contains("DATATYPE");
         return types.stream().anyMatch(Set.of("OBJECT_PROPERTY","DATATYPE_PROPERTY","DATATYPE")::contains)

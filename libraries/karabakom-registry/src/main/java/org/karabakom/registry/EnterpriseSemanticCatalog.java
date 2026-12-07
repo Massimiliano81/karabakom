@@ -5,7 +5,6 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
@@ -41,9 +40,15 @@ public final class EnterpriseSemanticCatalog {
     public enum Kind { OWL_CLASS, SKOS_CONCEPT, CAPABILITY, STANDARD_TERM }
     /** One type-correct formal relationship. */
     public enum Relation { SUBCLASS, SKOS_BROADER }
+    public record Relationship(Relation relation, String target) {}
     /** Typed authoring request; the namespace grant, not the label, controls identity. */
     public record Definition(String namespace, String localName, Kind kind, String label,
-            String description, Relation relation, String target) {
+            String description, Relation relation, String target, Set<String> alternativeLabels,
+            Set<String> synonyms, Set<Relationship> relationships) {
+        public Definition(String namespace, String localName, Kind kind, String label,
+                String description, Relation relation, String target) {
+            this(namespace, localName, kind, label, description, relation, target, Set.of(), Set.of(), Set.of());
+        }
         /** Reject malformed or incomplete requests before any store operation. */
         public Definition {
             Objects.requireNonNull(kind);
@@ -64,9 +69,26 @@ public final class EnterpriseSemanticCatalog {
                             || relation == Relation.SUBCLASS && kind != Kind.OWL_CLASS
                             || relation == Relation.SKOS_BROADER && kind != Kind.SKOS_CONCEPT))
                 throw new IllegalArgumentException("INVALID_RELATIONSHIP");
+            alternativeLabels = Set.copyOf(alternativeLabels);
+            synonyms = Set.copyOf(synonyms);
+            relationships = Set.copyOf(relationships);
+            for (String value : alternativeLabels) checkLexical(value);
+            for (String value : synonyms) checkLexical(value);
+            for (Relationship edge : relationships) {
+                if (edge == null || edge.relation() == null || edge.target() == null
+                        || !URI.create(edge.target()).isAbsolute()
+                        || edge.relation() == Relation.SUBCLASS && kind != Kind.OWL_CLASS
+                        || edge.relation() == Relation.SKOS_BROADER && kind != Kind.SKOS_CONCEPT)
+                    throw new IllegalArgumentException("INVALID_RELATIONSHIP");
+            }
         }
         /** Stable canonical identity, independent of packet and snapshot identifiers. */
         public String iri() { return namespace + localName; }
+    }
+    private static void checkLexical(String value) {
+        if (value == null || value.isBlank() || value.length() > 160
+                || value.chars().anyMatch(Character::isISOControl))
+            throw new IllegalArgumentException("INVALID_DEFINITION");
     }
     /** Active concept and the exact installation edition that authorized its visibility. */
     public record Entry(String iri, Kind kind, String graph, UUID edition, ConceptDescriptor description) {}
@@ -87,42 +109,18 @@ public final class EnterpriseSemanticCatalog {
         if (!base.id().equals(expected)) throw new IllegalStateException("STALE_SNAPSHOT");
         String iri = definition.iri();
         String graph = graph(iri);
-        if (base.active().contains(graph) || base.references().contains(graph))
+        if (base.active().contains(graph) || base.references().contains(graph)
+                || base.active().stream().anyMatch(g -> g.startsWith(graph + "-r-"))
+                || base.references().stream().anyMatch(g -> g.startsWith(graph + "-r-")))
             throw new IllegalArgumentException("DUPLICATE_IDENTITY");
         try (var view = store.view(base.id(), false)) {
             if (view.concepts().findConcept(iri, ExplorerOptions.defaults()
                     .withScope(QueryScope.semanticUnion())).isPresent())
                 throw new IllegalArgumentException("DUPLICATE_IDENTITY");
-            if (definition.relation() != null) {
-                security.govern(actor, Operation.READ, Set.of(STANDARD_READ), correlation);
-                var target = view.concepts().findConcept(definition.target(), ExplorerOptions.defaults()
-                        .withScope(catalogScope(view, base))).orElseThrow(() ->
-                                new IllegalArgumentException("UNKNOWN_RELATIONSHIP_TARGET"));
-                if (target.graphIris().stream().anyMatch(g -> g.startsWith(GRAPH)))
-                    security.govern(actor, Operation.READ,
-                            Set.of(namespaceGrant(namespace(definition.target()))), correlation);
-                String required = definition.relation() == Relation.SUBCLASS ? OWL.Class.getURI()
-                        : "http://www.w3.org/2004/02/skos/core#Concept";
-                if (target.types().stream().map(Node::getURI).noneMatch(type -> required.equals(type)
-                        || definition.relation() == Relation.SUBCLASS && RDFS.Class.getURI().equals(type)))
-                    throw new IllegalArgumentException("RELATIONSHIP_TYPE_MISMATCH");
-            }
+            checkTargets(actor, base, definition, correlation, view);
         }
-        var model = ModelFactory.createDefaultModel();
+        var model = model(definition);
         try {
-            var subject = model.createResource(iri);
-            subject.addProperty(RDF.type, model.createResource(switch (definition.kind()) {
-                case OWL_CLASS -> OWL.Class.getURI();
-                case SKOS_CONCEPT -> "http://www.w3.org/2004/02/skos/core#Concept";
-                case CAPABILITY -> CAPABILITY;
-                case STANDARD_TERM -> throw new IllegalArgumentException("READ_ONLY_STANDARD_TERM");
-            }));
-            subject.addProperty(RDFS.label, model.createLiteral(definition.label(), "en"));
-            subject.addProperty(RDFS.comment, model.createLiteral(definition.description(), "en"));
-            if (definition.relation() != null) subject.addProperty(model.createProperty(
-                    definition.relation() == Relation.SUBCLASS ? RDFS.subClassOf.getURI()
-                            : "http://www.w3.org/2004/02/skos/core#broader"),
-                    model.createResource(definition.target()));
             var active = new TreeSet<>(base.active());
             active.add(graph);
             return store.commit(expected, Map.of(graph, model), active, base.references(),
@@ -131,14 +129,108 @@ public final class EnterpriseSemanticCatalog {
         } finally { model.close(); }
     }
 
+    private void checkTargets(ResourceServer.Principal actor, EnterpriseKnowledgeStore.Snapshot base,
+            Definition definition, UUID correlation, org.karabakom.engine.SemanticEngine view) {
+        for (Relationship edge : edges(definition)) {
+                if (activeGraph(base, edge.target()).isPresent())
+                    security.govern(actor, Operation.READ,
+                            Set.of(namespaceGrant(namespace(edge.target()))), correlation);
+                else security.govern(actor, Operation.READ, Set.of(STANDARD_READ), correlation);
+                var target = view.concepts().findConcept(edge.target(), ExplorerOptions.defaults()
+                        .withScope(catalogScope(view, base))).orElseThrow(() ->
+                                new IllegalArgumentException("UNKNOWN_RELATIONSHIP_TARGET"));
+                String required = edge.relation() == Relation.SUBCLASS ? OWL.Class.getURI()
+                        : "http://www.w3.org/2004/02/skos/core#Concept";
+                if (target.types().stream().map(Node::getURI).noneMatch(type -> required.equals(type)
+                        || edge.relation() == Relation.SUBCLASS && RDFS.Class.getURI().equals(type)))
+                    throw new IllegalArgumentException("RELATIONSHIP_TYPE_MISMATCH");
+        }
+    }
+
+    private static List<Relationship> edges(Definition definition) {
+        var result = new ArrayList<Relationship>(definition.relationships());
+        if (definition.relation() != null) result.add(new Relationship(definition.relation(), definition.target()));
+        return result;
+    }
+
+    private static org.apache.jena.rdf.model.Model model(Definition definition) {
+        var model = ModelFactory.createDefaultModel();
+        var subject = model.createResource(definition.iri());
+        subject.addProperty(RDF.type, model.createResource(switch (definition.kind()) {
+            case OWL_CLASS -> OWL.Class.getURI();
+            case SKOS_CONCEPT -> "http://www.w3.org/2004/02/skos/core#Concept";
+            case CAPABILITY -> CAPABILITY;
+            case STANDARD_TERM -> throw new IllegalArgumentException("READ_ONLY_STANDARD_TERM");
+        }));
+        subject.addProperty(RDFS.label, model.createLiteral(definition.label(), "en"));
+        subject.addProperty(RDFS.comment, model.createLiteral(definition.description(), "en"));
+        for (String value : definition.alternativeLabels())
+            subject.addProperty(model.createProperty("http://www.w3.org/2004/02/skos/core#altLabel"),
+                    model.createLiteral(value, "en"));
+        for (String value : definition.synonyms())
+            subject.addProperty(model.createProperty("http://www.w3.org/2004/02/skos/core#hiddenLabel"),
+                    model.createLiteral(value, "en"));
+        for (Relationship edge : edges(definition)) subject.addProperty(model.createProperty(
+                edge.relation() == Relation.SUBCLASS ? RDFS.subClassOf.getURI()
+                        : "http://www.w3.org/2004/02/skos/core#broader"), model.createResource(edge.target()));
+        return model;
+    }
+
+    /** Publish a compatible immutable successor while preserving the canonical IRI. */
+    public EnterpriseKnowledgeStore.Commit revise(ResourceServer.Principal actor, UUID expected,
+            String predecessor, Definition definition, UUID correlation) {
+        Objects.requireNonNull(definition);
+        String grant = namespaceGrant(definition.namespace());
+        security.govern(actor, Operation.DECLARATION, Set.of(grant), correlation);
+        var base = store.current();
+        if (!base.id().equals(expected)) throw new IllegalStateException("STALE_SNAPSHOT");
+        String current = activeGraph(base, definition.iri()).orElseThrow(() ->
+                new IllegalArgumentException("INACTIVE_DEFINITION"));
+        if (!current.equals(predecessor)) throw new IllegalArgumentException("STALE_PREDECESSOR");
+        var proposed = model(definition);
+        var previous = store.definition(current);
+        try {
+            if (!previous.contains(proposed.createResource(definition.iri()), RDF.type,
+                    proposed.getResource(switch (definition.kind()) {
+                        case OWL_CLASS -> OWL.Class.getURI();
+                        case SKOS_CONCEPT -> "http://www.w3.org/2004/02/skos/core#Concept";
+                        case CAPABILITY -> CAPABILITY;
+                        case STANDARD_TERM -> throw new IllegalArgumentException("READ_ONLY_STANDARD_TERM");
+                    }))) throw new IllegalArgumentException("INCOMPATIBLE_REVISION_KIND");
+            for (String predicate : List.of(RDFS.subClassOf.getURI(),
+                    "http://www.w3.org/2004/02/skos/core#broader")) {
+                var property = previous.createProperty(predicate);
+                for (var edge : previous.listStatements(null, property, (org.apache.jena.rdf.model.RDFNode)null).toList())
+                    if (!proposed.contains(proposed.createResource(definition.iri()), property, edge.getObject()))
+                        throw new IllegalArgumentException("REMOVED_FORMAL_RELATIONSHIP");
+            }
+            try (var view = store.view(base.id(), false)) {
+                checkTargets(actor, base, definition, correlation, view);
+            }
+            if (previous.isIsomorphicWith(proposed))
+                return store.reaffirm(expected,
+                        () -> security.govern(actor, Operation.DECLARATION, Set.of(grant), correlation));
+            String successor = graph(definition.iri()) + "-r-" + UUID.randomUUID();
+            return store.revise(expected, predecessor, successor, proposed,
+                    () -> security.govern(actor, Operation.DECLARATION, Set.of(grant), correlation));
+        } finally { previous.close(); proposed.close(); }
+    }
+
+    private static java.util.Optional<String> activeGraph(EnterpriseKnowledgeStore.Snapshot snapshot, String iri) {
+        String root = graph(iri);
+        var matches = snapshot.active().stream().filter(g -> g.equals(root) || g.startsWith(root + "-r-")).toList();
+        if (matches.size() > 1) throw new IllegalStateException("DUPLICATE_ACTIVE_REVISION");
+        return matches.stream().findFirst();
+    }
+
     /** Read one catalog identity at a pinned snapshot, excluding private and historical packets.
      * A current read grant over its namespace is required even for historical snapshots. */
     public java.util.Optional<Entry> find(ResourceServer.Principal actor, UUID edition, String iri, UUID correlation) {
         String namespace = namespace(iri);
         security.govern(actor, Operation.READ, Set.of(namespaceGrant(namespace)), correlation);
         var selected = store.snapshot(edition);
-        String graph = graph(iri);
-        if (!selected.active().contains(graph)) return java.util.Optional.empty();
+        String graph = activeGraph(selected, iri).orElse(null);
+        if (graph == null) return java.util.Optional.empty();
         try (var view = store.view(edition, false)) {
             return view.concepts().findConcept(iri, ExplorerOptions.defaults()
                     .withScope(QueryScope.namedGraph(graph)))
@@ -167,8 +259,8 @@ public final class EnterpriseSemanticCatalog {
         security.govern(actor, Operation.DECLARATION, Set.of(grant), correlation);
         var base = store.current();
         if (!base.id().equals(expected)) throw new IllegalStateException("STALE_SNAPSHOT");
-        String graph = graph(iri);
-        if (!base.active().contains(graph)) throw new IllegalArgumentException("INACTIVE_DEFINITION");
+        String graph = activeGraph(base, iri).orElseThrow(() ->
+                new IllegalArgumentException("INACTIVE_DEFINITION"));
         var active = new TreeSet<>(base.active());
         active.remove(graph);
         var history = new TreeSet<>(base.references());

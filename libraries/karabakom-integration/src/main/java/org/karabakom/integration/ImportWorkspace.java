@@ -342,6 +342,24 @@ public final class ImportWorkspace {
         security.consumerGrant(actor,"concepts:read",false,UUID.randomUUID());
     }
 
+    boolean canReadCatalog(Principal actor, String namespace) {
+        try {
+            return security.consumerGrant(actor,"concepts:read",false,UUID.randomUUID())
+                    .resources().contains(catalogGrant(namespace));
+        } catch (SecurityException denied) { return false; }
+    }
+
+    void requireCatalogReadForConcept(Principal actor, String namespace) {
+        if (!canReadCatalog(actor,namespace)) throw new SecurityException("RESOURCE_DENIED");
+    }
+
+    private static String catalogGrant(String namespace) {
+        try {
+            var bytes=java.security.MessageDigest.getInstance("SHA-256").digest(namespace.getBytes(StandardCharsets.UTF_8));
+            return "urn:karabakom:catalog:namespace:"+HexFormat.of().formatHex(bytes);
+        } catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
     Supplier<String> owner(Principal actor, Operation operation, UUID source) {
         UUID correlation = UUID.randomUUID();
         return () -> {

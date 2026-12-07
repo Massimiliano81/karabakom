@@ -8,13 +8,15 @@ import org.apache.jena.graph.NodeFactory;
 import org.karabakom.engine.graph.OntologyGraphView;
 import org.karabakom.persistence.ImportStorage;
 
-/** Detached edition-scoped lexical postings over named mapping categories. Only asserted ontology
- * graphs participate. Lexical origins and admission reasons travel with each detached term. */
+/** Detached edition-scoped lexical postings over installed ontology and authorized active
+ * enterprise vocabulary. Lexical origins and admission reasons travel with each term. */
 final class InstalledConceptIndex {
     static final String RDFS = "http://www.w3.org/2000/01/rdf-schema#";
     static final String OWL = "http://www.w3.org/2002/07/owl#";
     static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
     static final String TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+    static final String CAPABILITY = "https://karabakom.org/karabakom/ontology/capability/Capability";
+    static final String VOCABULARY_GRAPH = "urn:karabakom:enterprise:vocabulary:v-";
     static final Map<String,String> TYPES = Map.of(OWL+"Class","OWL_CLASS",RDFS+"Class","RDFS_CLASS",
             OWL+"DatatypeProperty","DATATYPE_PROPERTY",OWL+"ObjectProperty","OBJECT_PROPERTY",
             RDFS+"Datatype","DATATYPE",SKOS+"Concept","SKOS_CONCEPT");
@@ -25,7 +27,8 @@ final class InstalledConceptIndex {
     private static final Map<String,String> WORDS = Map.ofEntries(
             Map.entry(RDFS+"label","LABEL"), Map.entry(SKOS+"prefLabel","LABEL"),
             Map.entry(SKOS+"altLabel","ALTERNATIVE"), Map.entry(SKOS+"definition","DEFINITION"),
-            Map.entry(RDFS+"comment","DESCRIPTION"), Map.entry(IOF+"annotation/naturalLanguageDefinition","DEFINITION"),
+            Map.entry(RDFS+"comment","DESCRIPTION"), Map.entry(SKOS+"hiddenLabel","SYNONYM"),
+            Map.entry(IOF+"annotation/naturalLanguageDefinition","DEFINITION"),
             Map.entry(IOF_SYNONYM,"SYNONYM"), Map.entry(COMMONS+"synonym","SYNONYM"),
             Map.entry(IOF+"annotation/acronym","ACRONYM"), Map.entry(COMMONS+"acronym","ACRONYM"),
             Map.entry(IOF+"annotation/abbreviation","ABBREVIATION"), Map.entry(COMMONS+"abbreviation","ABBREVIATION"));
@@ -34,8 +37,15 @@ final class InstalledConceptIndex {
         String language() { return originalLanguage.toLowerCase(Locale.ROOT); }
     }
     record Term(String concept,String edition,List<String> types,List<Lexeme> words,
-                List<String> parents,List<String> domains,List<String> ranges,List<String> properties,List<String> equivalents) {}
+                List<String> parents,List<String> domains,List<String> ranges,List<String> properties,List<String> equivalents,
+                UUID vocabularySnapshot) {
+        Term(String concept,String edition,List<String> types,List<Lexeme> words,
+                List<String> parents,List<String> domains,List<String> ranges,List<String> properties,List<String> equivalents) {
+            this(concept,edition,types,words,parents,domains,ranges,properties,equivalents,null);
+        }
+    }
     final String composition;
+    final UUID vocabularySnapshot;
     final long constructionNanos;
     final int count;
     final int annotated;
@@ -48,9 +58,14 @@ final class InstalledConceptIndex {
     private final Map<String,List<Term>> digests = new HashMap<>();
 
     InstalledConceptIndex(ImportStorage storage,long end) {
+        this(storage,end,ignored -> true);
+    }
+
+    InstalledConceptIndex(ImportStorage storage,long end,java.util.function.Predicate<String> authorizedEnterpriseIri) {
         long start = System.nanoTime();
         int[] counts = new int[3];
-        composition = storage.visitOntology((edition,graph) -> {
+        var vocabulary = storage.visitMatchingVocabulary((edition,graph,snapshot) -> {
+            boolean enterprise = edition.startsWith(VOCABULARY_GRAPH);
             var names = new TreeMap<String,SortedSet<String>>();
             TYPES.forEach((type,category) -> graph.forEach(Node.ANY,uri(TYPE),uri(type),t -> {
                 check(end);
@@ -58,6 +73,15 @@ final class InstalledConceptIndex {
                     names.computeIfAbsent(t.getSubject().getURI(),k -> new TreeSet<>()).add(category);
                 if (counts[0]+names.size()>100000) throw new IllegalStateException("INDEX_LIMIT");
             }));
+            if (enterprise) {
+                graph.forEach(Node.ANY,uri(TYPE),uri(CAPABILITY),t -> {
+                    check(end);
+                    if (t.getSubject().isURI() && t.getSubject().getURI().length()<=512)
+                        names.computeIfAbsent(t.getSubject().getURI(),k -> new TreeSet<>()).add("CAPABILITY");
+                });
+                names.keySet().removeIf(name -> !vocabularyFamily(edition,name)
+                        || !authorizedEnterpriseIri.test(name));
+            }
             boolean reviewedSupplyChain = edition.equals("urn:karabakom:graph:ontology:iof")
                     && graph.contains(uri(SUPPLY_CHAIN), uri(OWL+"versionIRI"),
                     uri(IOF+"202502/supplychain/SupplyChain/"));
@@ -70,7 +94,9 @@ final class InstalledConceptIndex {
                 words.add(new Lexeme("IDENTIFIER",local,"",phrase(local),"","TECHNICAL_IDENTIFIER"));
                 boolean supplyChainTerm = reviewedSupplyChain && graph.contains(uri(name),
                         uri(RDFS+"isDefinedBy"), supplyChainDocument);
-                WORDS.forEach((predicate,role) -> graph.forEach(uri(name),uri(predicate),Node.ANY,t -> {
+                WORDS.forEach((predicate,role) -> {
+                    if (!enterprise && predicate.equals(SKOS+"hiddenLabel")) return;
+                    graph.forEach(uri(name),uri(predicate),Node.ANY,t -> {
                     var n = t.getObject();
                     if (!n.isLiteral()) return;
                     String value=n.getLiteralLexicalForm(), lang=n.getLiteralLanguage();
@@ -88,12 +114,15 @@ final class InstalledConceptIndex {
                         }
                     }
                     if (words.size()>64) throw new IllegalStateException("INDEX_LIMIT");
-                }));
+                    });
+                });
                 words.sort(Comparator.comparing(Lexeme::role).thenComparing(Lexeme::value).thenComparing(Lexeme::originalLanguage)
                         .thenComparing(Lexeme::predicate));
-                var term=new Term(name,edition,List.copyOf(types),List.copyOf(words),edges(graph,name,RDFS+"subClassOf"),
+                var parents = new TreeSet<String>(edges(graph,name,RDFS+"subClassOf"));
+                if (enterprise && types.contains("SKOS_CONCEPT")) parents.addAll(edges(graph,name,SKOS+"broader"));
+                var term=new Term(name,edition,List.copyOf(types),List.copyOf(words),List.copyOf(parents),
                         edges(graph,name,RDFS+"domain"),edges(graph,name,RDFS+"range"),properties(graph,name,names),
-                        equivalents(graph,name,types));
+                        equivalents(graph,name,types),enterprise ? snapshot : null);
                 digests.computeIfAbsent(SemanticMappingManifest.digest(name),k -> new ArrayList<>()).add(term);
                 var keys=new TreeSet<String>();
                 for (var word:words) if (!Set.of("DEFINITION","DESCRIPTION").contains(word.role())) {
@@ -108,6 +137,8 @@ final class InstalledConceptIndex {
             });
             counts[0]+=names.size();
         });
+        composition = vocabulary.composition();
+        vocabularySnapshot = vocabulary.snapshot();
         // A popular token must not hide exact aliases. Retain bounded exact postings for
         // saturated keys and signal any incomplete exact set to the classifier.
         postings.replaceAll((key,terms) -> {
@@ -210,6 +241,10 @@ final class InstalledConceptIndex {
         return iri.substring(1+Math.max(iri.lastIndexOf(':'),Math.max(iri.lastIndexOf('/'),iri.lastIndexOf('#'))));
     }
     private static Node uri(String value) { return NodeFactory.createURI(value); }
+    private static boolean vocabularyFamily(String graph,String concept) {
+        String root = VOCABULARY_GRAPH + SemanticMappingManifest.digest(concept);
+        return graph.equals(root) || graph.startsWith(root + "-r-");
+    }
     static boolean eligible(String language,String role,String normalized,String local) {
         return language.matches("en(?:-[a-z0-9]{1,8})*") || language.isEmpty() && role.equals("LABEL")
                 && !normalized.isBlank() && normalized.equals(phrase(local));

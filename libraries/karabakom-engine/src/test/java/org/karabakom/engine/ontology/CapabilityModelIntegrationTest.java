@@ -50,7 +50,7 @@ class CapabilityModelIntegrationTest {
             try (var closure = loader.load(alias)) {
                 var m = closure.model();
                 assertEquals(3, closure.documentCount());
-                assertEquals(285, m.size());
+                assertEquals(301, m.size());
                 assertEquals(Set.of(CAP, BASE + "core/", BASE + "asset/"), m.listSubjectsWithProperty(RDF.type,
                         OWL.Ontology).toList().stream().map(s -> s.getURI()).collect(Collectors.toSet()));
                 assertEquals(Set.of(m.getResource(BASE + "core/" + RELEASE), m.getResource(BASE + "asset/" + RELEASE)),

@@ -4,7 +4,7 @@
   "shapeResources": {
     "shapes/karabakom-asset-shapes.ttl": "1ce14178e857c071513802647f2cd2453cf71d2ca2c3266f06129dbe38af92e5",
     "shapes/karabakom-capability-shapes.ttl": "205a6e8d6009a5bccc2bfd24b0d6a8afbce57fe4dc30aa6eeb3437e8f07f540f",
-    "shapes/karabakom-core-shapes.ttl": "0f458fa3acdf60ab69224597f644779c62040ebc3613f6af4022f87ea107aa99",
+    "shapes/karabakom-core-shapes.ttl": "9c29c2b11e5fcc626d707a6976a4aa37d7a1084af3aa5b1a6d72f26e7c403a02",
     "shapes/karabakom-cross-module-shapes.ttl": "ba98d0eb7372670a4dbe1692d58ca589428d66af1c8c0a3cd17278f72f7504f7",
     "shapes/karabakom-data-shapes.ttl": "2002edaba0311868426235101585bdb29606d6c7f03d6e577533156cd38b256f",
     "shapes/karabakom-governance-shapes.ttl": "8b19fdd0c10eb403e7c5833ed2b046d0204330fcf4c85a666bef63c84e6126f6",

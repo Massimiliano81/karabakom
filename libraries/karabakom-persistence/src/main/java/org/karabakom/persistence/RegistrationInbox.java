@@ -47,6 +47,8 @@ public interface RegistrationInbox {
     }
     /** Verify that the cited declaration document belongs to the selected installed edition. */
     void requireImportEdition(String composition,String edition,String ontology);
+    /** Require the selected active enterprise packet at the exact matching snapshot. */
+    void requireImportVocabularyEdition(String composition,String graph,UUID snapshot,String concept);
 
     /** Attach the host's immutable installation assignment check for the lifetime of this store. */
     void configureImportSources(java.util.function.Consumer<ImportIntent> verify);

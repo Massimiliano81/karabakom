@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
 
 import com.google.gson.Gson;
@@ -38,6 +37,19 @@ class ImportPublicationTest {
     private static final String OWNER_PERMISSIONS = "integration:read integration:write registration:submit registration:read runtime:register";
     private static final String REVIEW = "registry:read registry:validate registry:approve";
     private static final String PUBLISH = "registry:publish registry:withdraw";
+    // Delta for the two citation predicates and two term kinds in Core. Historical
+    // oracle files remain frozen at their original installed compositions.
+    private static String currentComposition(String original) {
+        return switch (original) {
+            case "69613941fed0aeee5b12d3e73750d74ca4f7123f1a6a752f13ae73014977c8ed" ->
+                    "25357d15759497189d4d9a067627f88709b6004ee991bda5e02bd0c6eed27e62";
+            case "62bf4888e406c508e6e38166d0212142e0a2e5565cfbbfd9b709afeea1fe2772" ->
+                    "c41739d76b8badb626dbf1a06eb4fea6ddde3d2ef8bfe99a89b7718f3ba4c481";
+            case "66fe2cf6f0fd5386e437a9fd5257d82378566febbfe0ec8bc0c525a70d03a8c6" ->
+                    "13e2a4c68cd44aa0b7b0c3fc51fb31088e0ea81c6f0ecbba87bd21bf45c864bc";
+            default -> throw new IllegalArgumentException("Unknown frozen composition");
+        };
+    }
     @TempDir Path directory;
 
     @ParameterizedTest
@@ -63,7 +75,7 @@ class ImportPublicationTest {
         var adapter=new A2aCardAdapter();
         var source=new ImportWorkspace.Source(UUID.fromString(oracle.get("source").getAsString()),"a2a",
                 A2aCardAdapter.FORMAT,adapter.identity());
-        String composition=oracle.get("composition").getAsString();
+        String composition=currentComposition(oracle.get("composition").getAsString());
         var assignments=List.of(new ImportWorkspace.Assignment(PROVIDER,source));
         var key=new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(directory.resolve("public-keys.json"),new JWKSet(key.toPublicJWK()).toString());
@@ -310,7 +322,7 @@ class ImportPublicationTest {
         UUID[] withdrawnSnapshot=new UUID[1];
         String[] supplementFingerprint=new String[1];
         UUID[] supplementId=new UUID[1];
-        String composition=oracle.get("composition").getAsString();
+        String composition=currentComposition(oracle.get("composition").getAsString());
         var key=new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(directory.resolve("public-keys.json"),new JWKSet(key.toPublicJWK()).toString());
         configure(switch (sector) { case "banking" -> "fibo"; case "manufacturing" -> "iof"; default -> sector; },
@@ -714,7 +726,7 @@ class ImportPublicationTest {
         var source = new ImportWorkspace.Source(UUID.fromString(oracle.get("source").getAsString()),"operation",
                 new IntegrationAdapter.Format("openapi","application/json","3.2.0"),adapter.identity());
         var assignments = List.of(new ImportWorkspace.Assignment(PROVIDER, source));
-        String composition = oracle.get("composition").getAsString();
+        String composition = currentComposition(oracle.get("composition").getAsString());
         var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(directory.resolve("public-keys.json"), new JWKSet(key.toPublicJWK()).toString());
         String family = switch (sector) { case "banking" -> "fibo"; case "manufacturing" -> "iof"; default -> sector; };
@@ -1018,7 +1030,7 @@ class ImportPublicationTest {
                     if (selector.target() == Target.PARAMETER) addGroupedPosition(entries,declarations,row,
                             new Selector(Target.PROPERTY,List.of("schemas",shared,"items","properties","name")));
                 }
-                String composition = oracle.get("composition").getAsString();
+                String composition = currentComposition(oracle.get("composition").getAsString());
                 var manifest = new SemanticMappingManifest("1",UUID.randomUUID(),1,source.id(),draft.revision(),
                         draft.contentFingerprint(),composition,entries);
                 var asserted = handoff.workspace().mappings().manual(owner,manifest);

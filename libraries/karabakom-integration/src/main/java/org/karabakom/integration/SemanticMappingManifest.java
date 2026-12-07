@@ -41,14 +41,21 @@ public record SemanticMappingManifest(String version, UUID id, int revision, UUI
         }
     }
 
-    /** Edition identifies an installed family graph within the pinned composition. */
-    public record Entry(UUID id, Selector selector, Meaning meaning, String concept, String edition) {
+    /** Edition identifies the exact installed graph or enterprise packet. Enterprise entries also
+     * pin the snapshot that admitted that packet. */
+    public record Entry(UUID id, Selector selector, Meaning meaning, String concept, String edition,
+            UUID vocabularySnapshot) {
+        public Entry(UUID id, Selector selector, Meaning meaning, String concept, String edition) {
+            this(id,selector,meaning,concept,edition,null);
+        }
         public Entry {
             Objects.requireNonNull(id);
             Objects.requireNonNull(selector);
             Objects.requireNonNull(meaning);
             for (String iri : List.of(concept, edition))
                 if (iri.length() > 512 || !absolute(iri)) throw invalid("INVALID_IRI");
+            if (edition.startsWith("urn:karabakom:enterprise:vocabulary:v-") != (vocabularySnapshot != null))
+                throw invalid("INVALID_VOCABULARY_SNAPSHOT");
         }
         private static boolean absolute(String value) {
             try { return URI.create(value).isAbsolute(); }
@@ -67,12 +74,16 @@ public record SemanticMappingManifest(String version, UUID id, int revision, UUI
             if (list.size() > 32) throw invalid("MANIFEST_LIMIT");
             List<Entry> entries = new ArrayList<>();
             for (Object value : list) {
-                var e = fields(value,"id selector meaning concept edition");
+                var raw = (Map<?,?>) value;
+                var e = fields(value,raw.containsKey("vocabularySnapshot")
+                        ? "id selector meaning concept edition vocabularySnapshot" : "id selector meaning concept edition");
                 var s = fields(e.get("selector"),"target path");
                 var selector = new Selector(Target.valueOf((String)s.get("target")),
                         ((List<?>)s.get("path")).stream().map(String.class::cast).toList());
                 entries.add(new Entry(uuid(e.get("id")),selector,Meaning.valueOf((String)e.get("meaning")),
-                        (String)e.get("concept"),(String)e.get("edition")));
+                        (String)e.get("concept"),(String)e.get("edition"),
+                        e.containsKey("vocabularySnapshot") && e.get("vocabularySnapshot") != null
+                                ? uuid(e.get("vocabularySnapshot")) : null));
             }
             return new SemanticMappingManifest("1",uuid(root.get("id")),
                     ((java.math.BigDecimal)root.get("revision")).intValueExact(),uuid(root.get("source")),

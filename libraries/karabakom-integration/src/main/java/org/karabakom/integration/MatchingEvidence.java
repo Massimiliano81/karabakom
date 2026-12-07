@@ -164,7 +164,7 @@ final class MatchingEvidence {
         });
         String definition=term.words().stream().filter(w->w.role().equals("DEFINITION")).map(Lexeme::value).findFirst().orElse("");
         return new Proposal(term.concept(),term.edition(),label,definition,
-                evidence.stream().mapToInt(Evidence::contribution).sum(),evidence);
+                evidence.stream().mapToInt(Evidence::contribution).sum(),evidence,term.vocabularySnapshot());
     }
 
     private static Evidence description(Technical t,Term term) {

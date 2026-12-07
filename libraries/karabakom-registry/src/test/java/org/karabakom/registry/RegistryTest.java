@@ -245,6 +245,239 @@ class RegistryTest {
         }
     }
 
+    @Test void governedCanonicalRevisionsKeepOneIdentityAndHistoricalEditions() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256)
+                .keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
+        String namespace = "https://example.org/catalog/";
+        String grant = EnterpriseSemanticCatalog.namespaceGrant(namespace);
+        Files.writeString(directory.resolve("karabakom.yaml"), YAML.replace("      operators:\n",
+                "      operators:\n        steward: {permissions: ['registry:read','registry:declaration'], resources: ['"
+                        + grant + "','urn:karabakom:catalog:standard-read']}\n"
+                        + "        local-steward: {permissions: ['registry:read','registry:declaration'], resources: ['"
+                        + grant + "']}\n"));
+        var installation = new Installation(directory);
+        installation.apply();
+        var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+        var correlation = UUID.randomUUID();
+        var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),correlation);
+        var localSteward = security.authenticate(issue(key,"local-steward",
+                "registry:read registry:declaration"),correlation);
+        var other = security.authenticate(issue(key,"reviewer","registry:read registry:declaration"),correlation);
+        String iri = namespace + "Application";
+        var original = new EnterpriseSemanticCatalog.Definition(namespace,"Application",
+                EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Application","Enterprise application.",
+                EnterpriseSemanticCatalog.Relation.SUBCLASS,ROOT + "asset/Application");
+        UUID firstId;
+        String firstGraph;
+        UUID finalId;
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            var catalog = new EnterpriseSemanticCatalog(store,security);
+            var first = catalog.author(steward,store.current().id(),original,correlation).snapshot();
+            firstId = first.id();
+            firstGraph = catalog.find(steward,firstId,iri,correlation).orElseThrow().graph();
+            var synonym = new EnterpriseSemanticCatalog.Definition(namespace,"Application",
+                    EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Application","Enterprise application.",
+                    EnterpriseSemanticCatalog.Relation.SUBCLASS,ROOT + "asset/Application",
+                    Set.of(),Set.of("Business application"),Set.of());
+            assertThrows(SecurityException.class, () -> catalog.revise(other,firstId,firstGraph,synonym,correlation));
+            var second = catalog.revise(steward,firstId,firstGraph,synonym,correlation).snapshot();
+            var secondGraph = catalog.find(steward,second.id(),iri,correlation).orElseThrow().graph();
+            assertNotEquals(firstGraph,secondGraph);
+            assertEquals(Set.of(secondGraph),second.active());
+            assertTrue(second.references().contains(firstGraph));
+            assertEquals(second.id(),catalog.revise(steward,second.id(),secondGraph,synonym,correlation).snapshot().id());
+            assertThrows(IllegalArgumentException.class,
+                    () -> catalog.revise(steward,second.id(),firstGraph,synonym,correlation));
+            var enriched = new EnterpriseSemanticCatalog.Definition(namespace,"Application",
+                    EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Application","Clarified enterprise application.",
+                    EnterpriseSemanticCatalog.Relation.SUBCLASS,ROOT + "asset/Application",
+                    Set.of("Internal application"),Set.of("Business application"),
+                    Set.of(new EnterpriseSemanticCatalog.Relationship(
+                            EnterpriseSemanticCatalog.Relation.SUBCLASS,ROOT + "asset/SoftwareSystem")));
+            var third = catalog.revise(steward,second.id(),secondGraph,enriched,correlation).snapshot();
+            assertEquals(1,third.active().size());
+            assertTrue(third.references().containsAll(Set.of(firstGraph,secondGraph)));
+            assertEquals(iri,catalog.find(steward,third.id(),iri,correlation).orElseThrow().iri());
+            assertThrows(IllegalStateException.class,
+                    () -> catalog.revise(steward,second.id(),secondGraph,enriched,correlation));
+            var thirdGraph = catalog.find(steward,third.id(),iri,correlation).orElseThrow().graph();
+            var concurrentA = new EnterpriseSemanticCatalog.Definition(namespace,"Application",
+                    EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Application","Concurrent clarification A.",
+                    EnterpriseSemanticCatalog.Relation.SUBCLASS,ROOT + "asset/Application",
+                    Set.of("Internal application"),Set.of("Business application"),
+                    enriched.relationships());
+            var concurrentB = new EnterpriseSemanticCatalog.Definition(namespace,"Application",
+                    EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Application","Concurrent clarification B.",
+                    EnterpriseSemanticCatalog.Relation.SUBCLASS,ROOT + "asset/Application",
+                    Set.of("Internal application"),Set.of("Business application"),
+                    enriched.relationships());
+            UUID concurrentHead;
+            try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+                var a = pool.submit(() -> {
+                    try { return catalog.revise(steward,third.id(),thirdGraph,concurrentA,correlation).snapshot().id(); }
+                    catch (IllegalStateException stale) { return null; }
+                });
+                var b = pool.submit(() -> {
+                    try { return catalog.revise(steward,third.id(),thirdGraph,concurrentB,correlation).snapshot().id(); }
+                    catch (IllegalStateException stale) { return null; }
+                });
+                var outcomes = List.of(a.get() == null ? "stale" : "committed",
+                        b.get() == null ? "stale" : "committed");
+                assertEquals(1,Collections.frequency(outcomes,"committed"));
+                concurrentHead = store.current().id();
+            }
+            try (var oldView = store.view(firstId,false); var newView = store.view(third.id(),false)) {
+                assertTrue(oldView.sparql().graphs().stream().anyMatch(g -> g.graphIri().equals(firstGraph)));
+                assertFalse(newView.sparql().graphs().stream().anyMatch(g -> g.graphIri().equals(firstGraph)));
+                assertEquals(1,newView.sparql().graphs().stream().filter(g -> g.role()
+                        == org.karabakom.engine.graph.GraphRole.VOCABULARY).count());
+            }
+            var oldPacket = store.definition(firstGraph);
+            try { assertFalse(oldPacket.contains(oldPacket.createResource(iri),
+                    oldPacket.createProperty("http://www.w3.org/2004/02/skos/core#hiddenLabel"))); }
+            finally { oldPacket.close(); }
+            var parent = catalog.author(localSteward,concurrentHead,new EnterpriseSemanticCatalog.Definition(
+                    namespace,"Category",EnterpriseSemanticCatalog.Kind.SKOS_CONCEPT,"Category",
+                    "Parent category.",null,null),correlation).snapshot();
+            var category = new EnterpriseSemanticCatalog.Definition(namespace,"Subcategory",
+                    EnterpriseSemanticCatalog.Kind.SKOS_CONCEPT,"Subcategory","A subcategory.",
+                    EnterpriseSemanticCatalog.Relation.SKOS_BROADER,namespace + "Category");
+            var child = catalog.author(localSteward,parent.id(),category,correlation).snapshot();
+            String childGraph = catalog.find(steward,child.id(),namespace + "Subcategory",correlation)
+                    .orElseThrow().graph();
+            var skosRevision = new EnterpriseSemanticCatalog.Definition(namespace,"Subcategory",
+                    EnterpriseSemanticCatalog.Kind.SKOS_CONCEPT,"Subcategory","A clarified subcategory.",
+                    EnterpriseSemanticCatalog.Relation.SKOS_BROADER,namespace + "Category",
+                    Set.of("Related category"),Set.of(),Set.of());
+            var skosHead = catalog.revise(localSteward,child.id(),childGraph,skosRevision,correlation).snapshot();
+            assertEquals(namespace + "Subcategory",catalog.find(steward,skosHead.id(),
+                    namespace + "Subcategory",correlation).orElseThrow().iri());
+            var capability = new EnterpriseSemanticCatalog.Definition(namespace,"Service",
+                    EnterpriseSemanticCatalog.Kind.CAPABILITY,"Service","Abstract service.",null,null);
+            var capHead = catalog.author(steward,skosHead.id(),capability,correlation).snapshot();
+            String capGraph = catalog.find(steward,capHead.id(),namespace + "Service",correlation)
+                    .orElseThrow().graph();
+            var capRevision = new EnterpriseSemanticCatalog.Definition(namespace,"Service",
+                    EnterpriseSemanticCatalog.Kind.CAPABILITY,"Service","Clarified abstract service.",null,null,
+                    Set.of(),Set.of("Independent service"),Set.of());
+            var revisedCap = catalog.revise(steward,capHead.id(),capGraph,capRevision,correlation).snapshot();
+            var citation = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+            try {
+                String core = ROOT + "core/";
+                citation.createResource(namespace + "Reference").addProperty(org.apache.jena.vocabulary.RDF.type,
+                        citation.createResource(core + "SemanticReference"))
+                        .addProperty(citation.createProperty(core + "referencedTermKind"),
+                                citation.createResource(core + "CLASS"))
+                        .addLiteral(citation.createProperty(core + "referencedTermIRI"),
+                                citation.createTypedLiteral(iri,org.apache.jena.datatypes.xsd.XSDDatatype.XSDanyURI));
+                String referenceGraph = "urn:karabakom:enterprise:assertions:catalog-reference";
+                var activeWithReference = new TreeSet<>(revisedCap.active());
+                activeWithReference.add(referenceGraph);
+                var cited = store.commit(revisedCap.id(),Map.of(referenceGraph,citation),
+                        activeWithReference,revisedCap.references()).snapshot();
+                var currentGraph = catalog.find(steward,cited.id(),iri,correlation).orElseThrow().graph();
+                var blocked = new EnterpriseSemanticCatalog.Definition(namespace,"Application",
+                        EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Application","Later correction.",
+                        EnterpriseSemanticCatalog.Relation.SUBCLASS,ROOT + "asset/Application",
+                        Set.of("Internal application"),Set.of("Business application"),
+                        enriched.relationships());
+                assertThrows(IllegalStateException.class, () -> catalog.revise(steward,cited.id(),
+                        currentGraph,blocked,correlation));
+                var withoutReference = new TreeSet<>(cited.active());
+                withoutReference.remove(referenceGraph);
+                var historical = new TreeSet<>(cited.references());
+                historical.add(referenceGraph);
+                var uncited = store.commit(cited.id(),Map.of(),withoutReference,historical).snapshot();
+                var evolved = catalog.revise(steward,uncited.id(),currentGraph,blocked,correlation).snapshot();
+                var reactivated = new TreeSet<>(evolved.active());
+                reactivated.add(referenceGraph);
+                var historyAfter = new TreeSet<>(evolved.references());
+                historyAfter.remove(referenceGraph);
+                assertThrows(IllegalArgumentException.class, () -> store.commit(evolved.id(),Map.of(),
+                        reactivated,historyAfter));
+                var latestGraph = catalog.find(steward,evolved.id(),iri,correlation).orElseThrow().graph();
+                var resurrected = new TreeSet<>(evolved.active());
+                resurrected.remove(latestGraph);
+                resurrected.add(firstGraph);
+                var retained = new TreeSet<>(evolved.references());
+                retained.remove(firstGraph);
+                retained.add(latestGraph);
+                assertThrows(IllegalArgumentException.class, () -> store.commit(evolved.id(),Map.of(),
+                        resurrected,retained));
+                var omitted = new TreeSet<>(evolved.references());
+                omitted.remove(referenceGraph);
+                omitted.remove(firstGraph);
+                var dropped = store.commit(evolved.id(),Map.of(),evolved.active(),omitted).snapshot();
+                var laterActive = new TreeSet<>(dropped.active());
+                laterActive.add(referenceGraph);
+                assertThrows(IllegalArgumentException.class, () -> store.commit(dropped.id(),Map.of(),
+                        laterActive,dropped.references()));
+                var laterVocabulary = new TreeSet<>(dropped.active());
+                laterVocabulary.remove(latestGraph);
+                laterVocabulary.add(firstGraph);
+                assertThrows(IllegalArgumentException.class, () -> store.commit(dropped.id(),Map.of(),
+                        laterVocabulary,dropped.references()));
+                var qualified = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+                try {
+                    var association = qualified.createResource(namespace + "QualifiedAssociation");
+                    var reference = qualified.createResource(namespace + "QualifiedReference")
+                            .addProperty(org.apache.jena.vocabulary.RDF.type,
+                                    qualified.createResource(core + "SemanticReference"))
+                            .addProperty(qualified.createProperty(core + "referencedTermKind"),
+                                    qualified.createResource(core + "CLASS"))
+                            .addLiteral(qualified.createProperty(core + "referencedTermIRI"),
+                                    qualified.createTypedLiteral(iri,org.apache.jena.datatypes.xsd.XSDDatatype.XSDanyURI))
+                            .addLiteral(qualified.createProperty(core + "referencedVocabularyGraphIRI"),
+                                    qualified.createTypedLiteral(firstGraph,org.apache.jena.datatypes.xsd.XSDDatatype.XSDanyURI));
+                    association.addProperty(qualified.createProperty(core + "hasSemanticReference"),reference);
+                    var snapshotPin = qualified.createProperty(core + "referencedVocabularySnapshotIRI");
+                    reference.addLiteral(snapshotPin,qualified.createTypedLiteral(
+                            "urn:karabakom:enterprise:snapshot:" + dropped.id(),
+                            org.apache.jena.datatypes.xsd.XSDDatatype.XSDanyURI));
+                    String qualifiedGraph = "urn:karabakom:enterprise:assertions:catalog-qualified-reference";
+                    var qualifiedActive = new TreeSet<>(dropped.active());
+                    qualifiedActive.add(qualifiedGraph);
+                    var qualifiedHistory = new TreeSet<>(dropped.references());
+                    qualifiedHistory.add(firstGraph);
+                    assertThrows(IllegalArgumentException.class, () -> store.commit(dropped.id(),
+                            Map.of(qualifiedGraph,qualified),qualifiedActive,qualifiedHistory));
+                    reference.removeAll(snapshotPin).addLiteral(snapshotPin,qualified.createTypedLiteral(
+                            "urn:karabakom:enterprise:snapshot:" + firstId,
+                            org.apache.jena.datatypes.xsd.XSDDatatype.XSDanyURI));
+                    var graphPin = qualified.createProperty(core + "referencedVocabularyGraphIRI");
+                    reference.removeAll(graphPin).addLiteral(graphPin,qualified.createTypedLiteral(
+                            capGraph,org.apache.jena.datatypes.xsd.XSDDatatype.XSDanyURI));
+                    assertThrows(IllegalArgumentException.class, () -> store.commit(dropped.id(),
+                            Map.of(qualifiedGraph,qualified),qualifiedActive,qualifiedHistory));
+                    reference.removeAll(graphPin).addLiteral(graphPin,qualified.createTypedLiteral(
+                            firstGraph,org.apache.jena.datatypes.xsd.XSDDatatype.XSDanyURI));
+                    var kind = qualified.createProperty(core + "referencedTermKind");
+                    reference.removeAll(kind).addProperty(kind,qualified.createResource(core + "SKOS_CONCEPT"));
+                    assertThrows(IllegalArgumentException.class, () -> store.commit(dropped.id(),
+                            Map.of(qualifiedGraph,qualified),qualifiedActive,qualifiedHistory));
+                    reference.removeAll(kind).addProperty(kind,qualified.createResource(core + "CLASS"));
+                    var citedQualified = store.commit(dropped.id(),Map.of(qualifiedGraph,qualified),
+                            qualifiedActive,qualifiedHistory).snapshot();
+                    var later = new EnterpriseSemanticCatalog.Definition(namespace,"Application",
+                            EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Application","Later compatible clarification.",
+                            EnterpriseSemanticCatalog.Relation.SUBCLASS,ROOT + "asset/Application",
+                            Set.of("Internal application"),Set.of("Business application"),enriched.relationships());
+                    var successor = catalog.revise(steward,citedQualified.id(),latestGraph,later,correlation).snapshot();
+                    assertTrue(successor.active().contains(qualifiedGraph));
+                    assertTrue(successor.references().contains(firstGraph));
+                    finalId = successor.id();
+                } finally { qualified.close(); }
+            } finally { citation.close(); }
+        }
+        try (var reopened = Tdb2KnowledgeStore.open(installation)) {
+            var catalog = new EnterpriseSemanticCatalog(reopened,security);
+            assertEquals(finalId,reopened.current().id());
+            assertEquals(firstGraph,catalog.find(steward,firstId,iri,correlation).orElseThrow().graph());
+            assertNotEquals(firstGraph,catalog.find(steward,finalId,iri,correlation).orElseThrow().graph());
+        }
+    }
+
     @Test void internalPublicationPreservesTypedAndLanguageLiteralsAndApprovalDigest() throws Exception {
         var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());

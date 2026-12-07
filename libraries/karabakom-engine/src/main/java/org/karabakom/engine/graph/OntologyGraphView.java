@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 import org.apache.jena.graph.Graph;
 import org.apache.jena.graph.Node;
 import org.apache.jena.graph.Triple;
+import org.apache.jena.rdf.model.Model;
 
 /**
  * Read-only, transaction-scoped operations over a family graph or the logical union.
@@ -16,6 +17,13 @@ import org.apache.jena.graph.Triple;
  * Union iteration uses Jena's non-materialized union and RDF set semantics.
  */
 public final class OntologyGraphView {
+    /** Visit a store-owned named packet without allowing the graph view to escape. */
+    public static void visit(String edition, Model packet,
+            java.util.function.BiConsumer<String, OntologyGraphView> visitor) {
+        var view = new OntologyGraphView(packet.getGraph());
+        try { visitor.accept(edition, view); }
+        finally { view.invalidate(); }
+    }
     private final Graph graph;
     private final long knownSize;
     private final Thread owner = Thread.currentThread();

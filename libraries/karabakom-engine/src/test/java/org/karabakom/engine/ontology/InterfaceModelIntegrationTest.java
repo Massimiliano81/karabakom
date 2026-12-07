@@ -77,7 +77,7 @@ class InterfaceModelIntegrationTest {
                 var m = closure.model();
                 var header = m.getResource(NS);
                 assertEquals(4, closure.documentCount());
-                assertEquals(455, m.size());
+                assertEquals(471, m.size());
                 assertEquals(Set.of(header, m.getResource(BASE + "core/"), m.getResource(BASE + "asset/"),
                         m.getResource(BASE + "capability/")), m.listSubjectsWithProperty(RDF.type, OWL.Ontology).toSet());
                 assertEquals(Set.of(m.getResource(BASE + "core/" + RELEASE), m.getResource(BASE + "capability/" + RELEASE)),

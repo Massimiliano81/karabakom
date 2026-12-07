@@ -46,8 +46,9 @@ class CoreModelIntegrationTest {
                     assertFalse(model.contains(null, predicate));
                 }
                 assertEquals(Set.of("ACTIVE", "DRAFT", "DEPRECATED", "RETIRED"), members(model, "ResourceStatus"));
-                assertEquals(Set.of("CLASS", "OBJECT_PROPERTY", "DATATYPE_PROPERTY", "ANNOTATION_PROPERTY",
-                        "NAMED_INDIVIDUAL", "DATATYPE"), members(model, "OntologyTermKind"));
+                assertEquals(Set.of("CLASS", "SKOS_CONCEPT", "CAPABILITY", "OBJECT_PROPERTY",
+                        "DATATYPE_PROPERTY", "ANNOTATION_PROPERTY", "NAMED_INDIVIDUAL", "DATATYPE"),
+                        members(model, "OntologyTermKind"));
             }
         }
     }

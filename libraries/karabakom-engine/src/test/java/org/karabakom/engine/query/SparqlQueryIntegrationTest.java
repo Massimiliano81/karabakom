@@ -64,8 +64,8 @@ class SparqlQueryIntegrationTest {
                 var baseline = graph.statistics();
                 assertEquals(202, baseline.documentCount());
                 assertEquals(16, baseline.namedGraphCount());
-                assertEquals(164930, baseline.quadCount());
-                assertEquals(155963, baseline.unionTripleCount());
+                assertEquals(164946, baseline.quadCount());
+                assertEquals(155979, baseline.unionTripleCount());
                 assertEquals(0, baseline.unresolvedImportCount());
                 var engine = new SparqlQueryEngine(graph);
                 String fiboGraph = graph.graphs().stream().filter(g -> g.familyId().equals("fibo")).findFirst().orElseThrow().graphIri();
@@ -93,14 +93,14 @@ class SparqlQueryIntegrationTest {
                 assertEquals(202, ontologies.rows().size());
                 var imports = select(engine, "SELECT ?ontology ?import {?ontology owl:imports ?import}");
                 assertFalse(imports.rows().isEmpty());
-                assertEquals(155963, count(engine, QueryScope.ontologyUnion()));
+                assertEquals(155979, count(engine, QueryScope.ontologyUnion()));
                 assertEquals(0, count(engine, QueryScope.dataset()));
                 for (var descriptor : graph.graphs()) {
                     assertEquals(baseline.graphs().get(descriptor.graphIri()).tripleCount(), count(engine, QueryScope.namedGraph(descriptor.graphIri())));
                 }
                 var provenance = select(engine, "SELECT ?graph (COUNT(*) AS ?count) {GRAPH ?graph {?s ?p ?o}} GROUP BY ?graph ORDER BY ?graph");
                 assertEquals(13, provenance.rows().size());
-                assertEquals(156066, provenance.rows().stream().mapToLong(row -> ((Number) row.get("count").getLiteralValue()).longValue()).sum());
+                assertEquals(156082, provenance.rows().stream().mapToLong(row -> ((Number) row.get("count").getLiteralValue()).longValue()).sum());
                 var italy = select(engine, "SELECT ?label ?definition {countries:Italy rdfs:label ?label; skos:definition ?definition}");
                 assertFalse(italy.rows().isEmpty());
                 assertEquals("the country of Italy", italy.rows().getFirst().get("definition").getLiteralLexicalForm());
@@ -119,7 +119,7 @@ class SparqlQueryIntegrationTest {
                         "SELECT (<http://jena.apache.org/ARQ/function#load>(\"https://example.invalid/\") AS ?x) {}")) {
                     assertThrows(SparqlQueryException.class, () -> engine.execute(prohibited));
                 }
-                assertEquals(155963, count(engine, QueryScope.ontologyUnion()));
+                assertEquals(155979, count(engine, QueryScope.ontologyUnion()));
                 assertEquals(baseline, graph.statistics());
                 assertEquals(0, attempts.get());
                 System.out.printf("SPARQL BASELINE documents=%d graphs=%d quads=%d union=%d unresolved=%d networkAttempts=%d%n",

@@ -495,15 +495,27 @@ final class OpenApiPublicationPacket {
     private void position(SemanticMappingService.SelectedEntry choice,List<String> selector,List<String> wirePath,
             String member,String enclosing,String field,ImportPublication.Declaration declaration) {
         require(choice != null && choice.entry().selector().path().equals(selector) && declaration != null);
-        require(Set.of("CLASS","DATATYPE_PROPERTY","OBJECT_PROPERTY","NAMED_INDIVIDUAL","DATATYPE").contains(declaration.termKind())
-                && declaration.sourceDocumentDigest().matches("[0-9a-f]{64}") && URI.create(declaration.ontology()).isAbsolute());
+        boolean enterprise = choice.entry().vocabularySnapshot() != null;
+        require((enterprise ? Set.of("CLASS","SKOS_CONCEPT","CAPABILITY")
+                : Set.of("CLASS","DATATYPE_PROPERTY","OBJECT_PROPERTY","NAMED_INDIVIDUAL","DATATYPE"))
+                .contains(declaration.termKind()));
+        if (enterprise) require(choice.entry().edition().startsWith("urn:karabakom:enterprise:vocabulary:v-"));
+        else require(declaration.sourceDocumentDigest() != null
+                && declaration.sourceDocumentDigest().matches("[0-9a-f]{64}")
+                && declaration.ontology() != null && URI.create(declaration.ontology()).isAbsolute());
         String ref = member+"Ref";
         link(member,"core/hasSemanticReference",ref);
         type(ref,"core/SemanticReference");
         term(ref,"core/referencedTermKind","core/"+declaration.termKind());
         typed(ref,"core/referencedTermIRI",choice.entry().concept(),XSDDatatype.XSDanyURI);
-        typed(ref,"core/referencedOntologyIRI",declaration.ontology(),XSDDatatype.XSDanyURI);
-        literal(ref,"core/sourceDocumentDigest",declaration.sourceDocumentDigest());
+        if (enterprise) {
+            typed(ref,"core/referencedVocabularyGraphIRI",choice.entry().edition(),XSDDatatype.XSDanyURI);
+            typed(ref,"core/referencedVocabularySnapshotIRI",
+                    "urn:karabakom:enterprise:snapshot:"+choice.entry().vocabularySnapshot(),XSDDatatype.XSDanyURI);
+        } else {
+            typed(ref,"core/referencedOntologyIRI",declaration.ontology(),XSDDatatype.XSDanyURI);
+            literal(ref,"core/sourceDocumentDigest",declaration.sourceDocumentDigest());
+        }
         rows.add(new Row(choice,ids.get(member),ids.get(enclosing),field == null ? null : ids.get(field),ids.get(ref),wirePath));
     }
 

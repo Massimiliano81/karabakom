@@ -76,7 +76,7 @@ class MappingModelIntegrationTest {
             try (var closure = loader.load(alias)) {
                 var m = closure.model();
                 assertEquals(2, closure.documentCount());
-                assertEquals(259, m.size());
+                assertEquals(275, m.size());
                 assertEquals(Set.of(m.getResource(BASE + "core/" + RELEASE)),
                         m.listObjectsOfProperty(m.getResource(NS), OWL.imports).toSet());
                 assertTrue(m.contains(m.getResource(NS), OWL2.versionIRI, m.getResource(NS + RELEASE)));

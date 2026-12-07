@@ -4,24 +4,44 @@ package org.karabakom.persistence;
 import java.io.*;
 import java.security.*;
 import java.util.HexFormat;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import org.apache.jena.query.Dataset;
 import org.apache.jena.rdf.model.*;
 import org.apache.jena.vocabulary.RDF;
+import org.apache.jena.vocabulary.OWL;
+import org.apache.jena.vocabulary.RDFS;
 import org.karabakom.engine.SemanticEngine;
 import org.karabakom.engine.ontology.*;
 
 /** Resolves citations in the proposed membership only. A local citation names a
- * described enterprise subject. External terms must be declared in their own
+ * described enterprise subject, optionally pinned to its exact immutable packet and
+ * active snapshot. External terms must be declared in their own
  * selected ontology document with matching release and any supplied version or
  * digest. No declaration in an unrelated graph can satisfy that check. */
 final class EnterpriseReferences {
     private static final String CORE = "https://karabakom.org/karabakom/ontology/core/";
     private EnterpriseReferences() {}
 
-    static void verify(SemanticEngine engine, Model assertions) {
+    static void verify(SemanticEngine engine, Model assertions, Dataset dataset, Set<String> membership,
+            Function<UUID,EnterpriseKnowledgeStore.Snapshot> snapshot) {
         var resources = new OntologyResourceLoader();
         for (var ref : assertions.listSubjectsWithProperty(RDF.type, assertions.getResource(CORE + "SemanticReference")).toList()) {
             String term = literal(ref, "referencedTermIRI");
             var source = ref.getProperty(assertions.getProperty(CORE + "referencedOntologyIRI"));
+            var graph = ref.getProperty(assertions.getProperty(CORE + "referencedVocabularyGraphIRI"));
+            var edition = ref.getProperty(assertions.getProperty(CORE + "referencedVocabularySnapshotIRI"));
+            if (graph != null || edition != null) {
+                if (source != null || graph == null || edition == null)
+                    throw new IllegalArgumentException("Incomplete enterprise citation " + ref);
+                for (String external : new String[] {"referencedOntologyVersionIRI", "referencedOntologyRelease",
+                        "sourceDocumentDigest"})
+                    if (ref.hasProperty(assertions.getProperty(CORE + external)))
+                        throw new IllegalArgumentException("Mixed enterprise citation " + ref);
+                verifyVocabulary(dataset, membership, snapshot, ref, term, graph.getString(), edition.getString());
+                continue;
+            }
             if (source == null) {
                 if (!assertions.contains(assertions.getResource(term), null, (RDFNode)null))
                     throw new IllegalArgumentException("Unresolved local term " + term);
@@ -54,6 +74,40 @@ final class EnterpriseReferences {
                 SemanticReferenceVerifier.verifyDeclaration(model, ref, kind.substring(CORE.length()), term);
             } finally { model.close(); }
         }
+    }
+
+    private static void verifyVocabulary(Dataset dataset, Set<String> membership,
+            Function<UUID,EnterpriseKnowledgeStore.Snapshot> snapshot, Resource reference,
+            String term, String graph, String edition) {
+        String prefix = "urn:karabakom:enterprise:snapshot:";
+        if (!edition.startsWith(prefix) || !Tdb2KnowledgeStore.vocabularyFamily(graph, term)
+                || !membership.contains(graph) || !dataset.containsNamedModel(graph))
+            throw new IllegalArgumentException("Invalid enterprise citation " + reference);
+        UUID id;
+        try {
+            id = UUID.fromString(edition.substring(prefix.length()));
+            if (!edition.equals(prefix + id)) throw new IllegalArgumentException("Noncanonical snapshot IRI");
+        }
+        catch (IllegalArgumentException invalid) {
+            throw new IllegalArgumentException("Invalid enterprise citation snapshot " + reference, invalid);
+        }
+        if (!snapshot.apply(id).active().contains(graph))
+            throw new IllegalArgumentException("Inactive enterprise citation revision " + reference);
+        var packet = dataset.getNamedModel(graph);
+        var subject = packet.getResource(term);
+        String kind = reference.getRequiredProperty(reference.getModel().getProperty(CORE + "referencedTermKind"))
+                .getResource().getURI();
+        boolean correct = switch (kind) {
+            case CORE + "CLASS" -> subject.hasProperty(RDF.type, OWL.Class)
+                    || subject.hasProperty(RDF.type, RDFS.Class);
+            case CORE + "SKOS_CONCEPT" -> subject.hasProperty(RDF.type,
+                    packet.getResource("http://www.w3.org/2004/02/skos/core#Concept"));
+            case CORE + "CAPABILITY" -> subject.hasProperty(RDF.type,
+                    packet.getResource("https://karabakom.org/karabakom/ontology/capability/Capability"));
+            default -> false;
+        };
+        if (!correct) throw new IllegalArgumentException("Wrong enterprise citation kind " + reference);
+        verifyContainerMember(reference.getModel(), reference, reference.getModel().getResource(term));
     }
 
     // A selector within a cited schema container must point into that exact schema revision.

@@ -38,15 +38,16 @@ class EnterpriseVocabularyFeasibilityTest {
             org.apache.jena.rdf.model.Model packet) {
         ImportStorage adapter = (ImportStorage) Proxy.newProxyInstance(ImportStorage.class.getClassLoader(),
                 new Class<?>[]{ImportStorage.class}, (proxy, method, args) -> {
-                    if (!method.getName().equals("visitOntology")) throw new UnsupportedOperationException();
+                    if (!method.getName().equals("visitMatchingVocabulary")) throw new UnsupportedOperationException();
                     if (!store.current().id().equals(pinned)) throw new IllegalStateException("STALE_VOCABULARY_HEAD");
                     @SuppressWarnings("unchecked")
-                    var visitor = (java.util.function.BiConsumer<String,
-                            org.karabakom.engine.graph.OntologyGraphView>) args[0];
-                    String composition = ((ImportStorage) store).visitOntology(visitor);
+                    var visitor = (ImportStorage.VocabularyVisitor) args[0];
+                    String composition = ((ImportStorage) store).visitOntology((edition,graph) ->
+                            visitor.accept(edition,graph,null));
                     if (store.current().active().contains(GRAPH))
-                        FeasibilityOntologyView.visit(GRAPH, packet, visitor);
-                    return composition;
+                        FeasibilityOntologyView.visit(GRAPH, packet, (edition,graph) ->
+                                visitor.accept(edition,graph,pinned));
+                    return new ImportStorage.MatchingVocabulary(composition,pinned);
                 });
         return new InstalledConceptIndex(adapter, System.nanoTime() + Duration.ofSeconds(30).toNanos());
     }

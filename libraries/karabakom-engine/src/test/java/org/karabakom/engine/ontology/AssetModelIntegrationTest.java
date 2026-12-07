@@ -44,7 +44,7 @@ class AssetModelIntegrationTest {
                 var model = closure.model();
                 var ontology = model.getResource(ASSET);
                 assertEquals(2, closure.documentCount());
-                assertEquals(154, model.size());
+                assertEquals(170, model.size());
                 assertEquals(List.of(model.getResource(CORE + RELEASE)),
                         model.listObjectsOfProperty(OWL.imports).toList());
                 assertTrue(model.contains(ontology, OWL2.versionIRI, model.getResource(ASSET + RELEASE)));

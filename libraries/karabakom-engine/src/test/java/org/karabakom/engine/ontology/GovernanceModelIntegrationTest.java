@@ -86,7 +86,7 @@ class GovernanceModelIntegrationTest {
                 var m = closure.model();
                 var header = m.getResource(NS);
                 assertEquals(2, closure.documentCount());
-                assertEquals(280, m.size());
+                assertEquals(296, m.size());
                 assertEquals(Set.of(header, m.getResource(BASE + "core/")), m.listSubjectsWithProperty(RDF.type, OWL.Ontology).toSet());
                 assertEquals(Set.of(m.getResource(BASE + "core/0.1.0-SNAPSHOT/")), m.listObjectsOfProperty(header, OWL.imports).toSet());
                 assertTrue(header.hasProperty(OWL2.versionIRI, m.getResource(NS + "0.1.0-SNAPSHOT/")));
