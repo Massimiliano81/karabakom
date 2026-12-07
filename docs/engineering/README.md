@@ -21,6 +21,12 @@ Contributors must identify the applicable requirements, verify the result and di
 
 If instructions disagree, identify the owners above and compare the affected claim with the local implementation. Correct stale operational guidance. If behavior diverges from a supported contract, report the discrepancy and seek a maintainer decision before relying on it. A proposed exception must identify its scope, rationale, risk, compensating evidence and review or expiry condition. Record maintainer approval before applying it. Preserve the decision history when a rule is superseded. [Adoption decision](../adr/0021-agentic-engineering-governance.md)
 
+## Autonomous resolution of authorized work
+
+For every authorized implementation task, investigate implementation problems and resolve them within the approved scope. Correct compilation errors, failing tests and concrete independent-review findings incrementally; preserve valid implementation work. After each correction, run the focused regressions needed to verify it and continue until the authorized acceptance criteria are satisfied. Apply KISS and the [testing strategy's Delta-first qualification and evidence rules](testing-strategy.md) throughout.
+
+Never weaken security controls, semantic or persistence integrity, mandatory acceptance criteria or qualification requirements to obtain a passing result. Request maintainer intervention only for a genuinely unresolved blocker, a decision outside the authorized scope or conflicting mandatory requirements that cannot be reconciled after reasonable implementation alternatives have been investigated. Preserve failed observations and report any remaining gap accurately.
+
 ## Governance validation
 
 The [evaluation scenarios](governance-validation.md) exercise the routing and evidence rules. The [AEG.6 validation record](../analysis/agentic-governance-validation.md) identifies the baseline, observed agent decisions and limits of the evaluation.

@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.integration;
+
+import com.google.gson.JsonObject;
+import java.time.Duration;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+import org.karabakom.persistence.EnterpriseKnowledgeStore;
+import org.karabakom.persistence.ImportStorage;
+import org.karabakom.registry.CatalogSemanticAssessment;
+import org.karabakom.registry.EnterpriseSemanticCatalog;
+import org.karabakom.security.ResourceServer;
+import org.karabakom.security.ResourceServer.Operation;
+import static org.karabakom.integration.SemanticMappingManifest.*;
+
+/** Registry admission adapter for the installed English-3 index and classifier. The selected
+ * active vocabulary must be the same edition that the catalog admission writer expects. */
+public final class EnglishCatalogAssessment implements CatalogSemanticAssessment {
+    /** Constructed only by the installation's service-provider composition. */
+    public EnglishCatalogAssessment() {}
+
+    @Override public Result assess(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
+            ResourceServer security, UUID snapshot, EnterpriseSemanticCatalog.Definition definition,
+            UUID correlation) {
+        security.govern(actor, Operation.READ, java.util.Set.of("urn:karabakom:catalog:standard-read"), correlation);
+        var grants = new HashSet<String>();
+        grants.add("urn:karabakom:catalog:standard-read");
+        long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+        var index = new InstalledConceptIndex((ImportStorage) store, deadline, iri -> {
+            try {
+                int split = Math.max(iri.lastIndexOf('/'), Math.max(iri.lastIndexOf('#'), iri.lastIndexOf(':')));
+                String grant = EnterpriseSemanticCatalog.namespaceGrant(iri.substring(0, split + 1));
+                security.govern(actor, Operation.READ, java.util.Set.of(grant), correlation);
+                grants.add(grant);
+                return true;
+            } catch (SecurityException denied) { return false; }
+        });
+        if (!snapshot.equals(index.vocabularySnapshot))
+            throw new IllegalStateException("STALE_SNAPSHOT");
+        var labels = new TreeSet<String>();
+        labels.add(definition.label());
+        labels.addAll(definition.alternativeLabels());
+        labels.addAll(definition.synonyms());
+        var edges = new java.util.ArrayList<EnterpriseSemanticCatalog.Relationship>(definition.relationships());
+        if (definition.relation() != null)
+            edges.add(new EnterpriseSemanticCatalog.Relationship(definition.relation(), definition.target()));
+        for (var edge : edges) {
+            String required = edge.relation() == EnterpriseSemanticCatalog.Relation.SUBCLASS
+                    ? "OWL_CLASS" : "SKOS_CONCEPT";
+            if (index.annotated(SemanticMappingManifest.digest(edge.target())).stream().noneMatch(term ->
+                    term.concept().equals(edge.target()) && (term.types().contains(required)
+                            || required.equals("OWL_CLASS") && term.types().contains("RDFS_CLASS"))))
+                return new Result(index.vocabularySnapshot, definition, actor, Outcome.INSUFFICIENT,
+                        grants, List.of(), labels.size(), true, "RELATIONSHIP_TARGET_UNAVAILABLE");
+        }
+        Outcome outcome = Outcome.UNMATCHED;
+        var comparisons = new ArrayList<Comparison>();
+        for (String label : labels) {
+            String key = "catalog#/components/schemas/" + definition.localName();
+            var schema = new JsonObject();
+            schema.addProperty("title", label);
+            schema.addProperty("description", definition.description());
+            var contract = new JsonObject();
+            Selector selector;
+            if (definition.kind() == EnterpriseSemanticCatalog.Kind.CAPABILITY) {
+                schema.addProperty("name", label);
+                var operations = new JsonObject();
+                operations.add(key, schema);
+                contract.add("operations", operations);
+                selector = new Selector(Target.CAPABILITY, List.of("operations", key));
+            } else {
+                var schemas = new JsonObject();
+                schemas.add(key, schema);
+                contract.add("schemas", schemas);
+                selector = new Selector(Target.SCHEMA, List.of("schemas", key));
+            }
+            var trace = new DeterministicMatching.Trace();
+            var decision = DeterministicMatching.decide(index, contract, selector, deadline, new long[1], trace);
+            var evaluated = trace.retrieved.stream().map(ref -> candidate(index, ref.concept(),
+                    ref.edition(), null)).toList();
+            comparisons.add(new Comparison(label, decision.outcome().name(), decision.reason(),
+                    decision.proposals().stream().map(p -> candidate(index, p.concept(), p.edition(), p)).toList(),
+                    decision.rejected().stream().map(p -> candidate(index, p.concept(), p.edition(), p)).toList(),
+                    evaluated, trace.omitted, trace.omittedContradictory, trace.evaluationLimited));
+            if (decision.outcome() != DeterministicMatching.Outcome.UNMATCHED)
+                outcome = outcome == Outcome.INSUFFICIENT ? outcome : Outcome.COMPETING;
+            else if (!"INSUFFICIENT_INSTALLED_EVIDENCE".equals(decision.reason())
+                    || !decision.rejected().isEmpty())
+                outcome = Outcome.INSUFFICIENT;
+        }
+        String limitation = comparisons.stream().anyMatch(Comparison::evaluationLimited)
+                ? "COMPARATIVE_BUDGET_EXHAUSTED"
+                : "BOUNDED_NON_EXHAUSTIVE_SEARCH";
+        return new Result(index.vocabularySnapshot, definition, actor, outcome, grants,
+                comparisons, labels.size(), true, limitation);
+    }
+
+    private static Candidate candidate(InstalledConceptIndex index, String iri, String revision,
+            DeterministicMatching.Proposal proposal) {
+        var term = index.annotated(SemanticMappingManifest.digest(iri)).stream()
+                .filter(item -> item.concept().equals(iri) && item.edition().equals(revision))
+                .findFirst().orElseThrow(() -> new IllegalStateException("MATCHER_CANDIDATE_UNAVAILABLE"));
+        String kind = term.types().contains("CAPABILITY") ? "CAPABILITY"
+                : term.types().contains("SKOS_CONCEPT") ? "SKOS_CONCEPT"
+                : term.types().contains("OWL_CLASS") || term.types().contains("RDFS_CLASS")
+                        ? "OWL_CLASS" : "STANDARD_TERM";
+        String definition = term.words().stream().filter(word -> word.role().equals("DEFINITION")
+                || word.role().equals("DESCRIPTION")).map(InstalledConceptIndex.Lexeme::value)
+                .sorted().findFirst().orElse(null);
+        return new Candidate(iri, revision, term.vocabularySnapshot(), kind, term.types(),
+                term.parents(), term.domains(), term.ranges(), term.properties(), term.equivalents(),
+                proposal == null ? null : proposal.label(), proposal == null ? null : definition,
+                proposal == null ? null : proposal.score(), proposal == null ? List.of()
+                        : proposal.evidence().stream().map(e -> new Evidence(e.code(), e.location(), e.value(),
+                                e.contribution(), e.family() == null ? null : e.family().name(),
+                                e.status() == null ? null : e.status().name(), e.origin())).toList());
+    }
+}

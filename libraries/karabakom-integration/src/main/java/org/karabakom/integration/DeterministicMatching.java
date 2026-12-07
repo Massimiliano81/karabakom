@@ -61,6 +61,7 @@ public final class DeterministicMatching {
     static final class Trace {
         final List<Proposal> additional = new ArrayList<>();
         int omitted;
+        int omittedContradictory;
         boolean evaluationLimited;
         final Set<Reference> retrieved=new LinkedHashSet<>();
         final Set<Reference> reviewable=new LinkedHashSet<>();
@@ -242,6 +243,7 @@ public final class DeterministicMatching {
     private static Decision classify(Selector selector,List<Evaluated> ranked,List<Proposal> rejected,
             boolean conflictingReference,boolean incomplete,long end,Trace trace) {
         rejected.sort(ORDER);
+        if (trace!=null) trace.omittedContradictory=Math.max(0,rejected.size()-5);
         var conflicts=rejected.stream().limit(5).toList();
         if (trace!=null) trace.evaluationLimited=incomplete;
         if (ranked.isEmpty()) return new Decision(selector,Outcome.UNMATCHED,

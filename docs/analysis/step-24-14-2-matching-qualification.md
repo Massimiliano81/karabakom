@@ -1,5 +1,7 @@
 # Step 24.14.2 - Enterprise-Aware Semantic Matching qualification
 
+**Step 24.14.2 — COMPLETED — ACCEPTED.** The maintainer accepted this qualification on December 7, 2026. The 983 distinct passing tests, zero failures, errors or skips, Java 27 reactor, independent benchmark and review, and targeted packaging closure are accepted evidence. The original full-driver exit code 1 remains a historical failed process observation with its verified PowerShell stderr-handling explanation. This acceptance does not remove the legacy active unpinned reference protection or authorize migration of historical associations.
+
 ## Scope and implementation
 
 This increment extends the existing English-3 index over the active authorized enterprise vocabulary. It retains installed ontology terms and adds current OWL classes, SKOS concepts and abstract capabilities with admitted English labels, alternatives, hidden-label synonyms, descriptions and asserted typed edges. Enterprise proposals and private manifests carry the canonical IRI, exact immutable packet graph and selected vocabulary snapshot. A caller needs `concepts:read` and the namespace grant in its consumer resources; each new mapping is resolved against the current head and canonical graph family. The detached index is rebuilt for each call so retained state cannot cross a changed head or grant set. Retired, historical and private graphs are excluded.

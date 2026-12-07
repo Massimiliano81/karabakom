@@ -78,6 +78,8 @@ unavailable, open the linked `SKILL.md` and follow it directly.
 
 ## Implementation workflow
 
+Follow the [autonomous resolution standard](docs/engineering/README.md#autonomous-resolution-of-authorized-work) for every current and future authorized implementation task.
+
 1. Establish the requested outcome, acceptance criteria and authorized scope.
    For investigation alone, answer the question from targeted evidence. Skip edits
    and builds unless the request calls for them.

@@ -10,6 +10,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -35,6 +36,7 @@ public final class EnterpriseSemanticCatalog {
     private static final String STANDARD_READ = "urn:karabakom:catalog:standard-read";
     private final EnterpriseKnowledgeStore store;
     private final ResourceServer security;
+    private final CatalogSemanticAssessment assessment;
 
     /** Supported authoring kinds with distinct RDF interpretations. */
     public enum Kind { OWL_CLASS, SKOS_CONCEPT, CAPABILITY, STANDARD_TERM }
@@ -93,16 +95,285 @@ public final class EnterpriseSemanticCatalog {
     /** Active concept and the exact installation edition that authorized its visibility. */
     public record Entry(String iri, Kind kind, String graph, UUID edition, ConceptDescriptor description) {}
 
+    /** Steward classification. Only equivalence, enrichment, specialization and new meaning
+     * can produce an identity or active revision; the remaining states abstain. */
+    public enum MeaningDecision { ESTABLISHED_EQUIVALENCE, POTENTIAL_EQUIVALENCE,
+        COMPATIBLE_ENRICHMENT, FORMAL_SPECIALIZATION, RELATED_DISTINCT,
+        ESTABLISHED_NEW_MEANING, UNRESOLVED, CONTRADICTORY }
+    /** Steward-authored, type-appropriate meaning facts. These are human assertions bound to
+     * a trusted comparison, not a machine proof or durable audit record. */
+    public record NoveltyEvidence(UUID snapshot, Definition definition,
+            String purpose, String expectedOutcome, String context,
+            String distinguishingCharacteristics, Set<String> semanticInputs,
+            Set<String> semanticOutputs, Set<String> constraints) {
+        public NoveltyEvidence {
+            Objects.requireNonNull(snapshot);
+            Objects.requireNonNull(definition);
+            semanticInputs = Set.copyOf(semanticInputs);
+            semanticOutputs = Set.copyOf(semanticOutputs);
+            constraints = Set.copyOf(constraints);
+        }
+    }
+    /** A steward selects an exact compared candidate and supporting matcher observations.
+     * These fields are requests, never authoritative assessment results. */
+    public record Adjudication(MeaningDecision decision, String candidateIri,
+            String candidateRevision, Set<String> supportCodes, String justification,
+            NoveltyEvidence novelty) {
+        public Adjudication(MeaningDecision decision, String candidateIri,
+                String candidateRevision, Set<String> supportCodes, String justification) {
+            this(decision, candidateIri, candidateRevision, supportCodes, justification, null);
+        }
+        public Adjudication {
+            Objects.requireNonNull(decision);
+            supportCodes = Set.copyOf(supportCodes);
+            if (justification == null || justification.isBlank() || justification.length() > 1024)
+                throw new IllegalArgumentException("INVALID_JUSTIFICATION");
+        }
+    }
+    /** A no-write canonical reuse or the result of one governed activation. */
+    public record Resolution(MeaningDecision decision, String canonicalIri, String graph,
+            UUID snapshot, EnterpriseKnowledgeStore.Commit commit, Adjudication adjudication,
+            CatalogSemanticAssessment.Result assessment,
+            CatalogSemanticAssessment.Result successorAssessment) {}
+
     /** Bind this service to one installed enterprise store and its current authorization policy. */
     public EnterpriseSemanticCatalog(EnterpriseKnowledgeStore store, ResourceServer security) {
         this.store = Objects.requireNonNull(store);
         this.security = Objects.requireNonNull(security);
+        var providers = ServiceLoader.load(CatalogSemanticAssessment.class,
+                EnterpriseSemanticCatalog.class.getClassLoader()).stream()
+                .filter(p -> p.type().getName().equals("org.karabakom.integration.EnglishCatalogAssessment"))
+                .toList();
+        this.assessment = providers.size() == 1 ? providers.getFirst().get() : null;
     }
 
     /** Atomically author and activate one new canonical definition at the expected head.
      * Requires a current registry declaration grant over the exact namespace. */
     public EnterpriseKnowledgeStore.Commit author(ResourceServer.Principal actor, UUID expected,
             Definition definition, UUID correlation) {
+        return author(actor, expected, definition, correlation, null);
+    }
+
+    /** A free-text reason cannot establish novelty. Use the structured governed decision. */
+    public EnterpriseKnowledgeStore.Commit author(ResourceServer.Principal actor, UUID expected,
+            Definition definition, UUID correlation, String stewardshipReason) {
+        security.govern(actor, Operation.DECLARATION, Set.of(namespaceGrant(definition.namespace())), correlation);
+        throw new IllegalStateException("GOVERNED_DECISION_REQUIRED");
+    }
+
+    /** Resolve one exact proposal through a fresh trusted comparison. A caller cannot supply
+     * comparison results; every activating branch rechecks the expected head in the writer. */
+    public Resolution resolve(ResourceServer.Principal actor, UUID expected, Definition proposal,
+            Adjudication adjudication, Definition successor, UUID correlation) {
+        Objects.requireNonNull(proposal);
+        Objects.requireNonNull(adjudication);
+        security.govern(actor, Operation.DECLARATION,
+                Set.of(namespaceGrant(proposal.namespace())), correlation);
+        var base = store.current();
+        if (!base.id().equals(expected)) throw new IllegalStateException("STALE_SNAPSHOT");
+        if (Set.of(MeaningDecision.FORMAL_SPECIALIZATION, MeaningDecision.ESTABLISHED_NEW_MEANING)
+                .contains(adjudication.decision())) {
+            if (activeGraph(base, proposal.iri()).isPresent())
+                throw new IllegalArgumentException("DUPLICATE_IDENTITY");
+            try (var view = store.view(expected, false)) {
+                if (view.concepts().findConcept(proposal.iri(), ExplorerOptions.defaults()
+                        .withScope(QueryScope.semanticUnion())).isPresent())
+                    throw new IllegalArgumentException("DUPLICATE_IDENTITY");
+                checkTargets(actor, base, proposal, correlation, view);
+            }
+        }
+        if (assessment == null) throw new IllegalStateException("SEMANTIC_ASSESSMENT_UNAVAILABLE");
+        CatalogSemanticAssessment.Result compared;
+        try { compared = assessment.assess(store, actor, security, expected, proposal, correlation); }
+        catch (RuntimeException failure) { throw new IllegalStateException("SEMANTIC_ASSESSMENT_UNAVAILABLE", failure); }
+        if (compared == null || !expected.equals(compared.snapshot())
+                || !proposal.equals(compared.definition()) || !actor.equals(compared.actor()))
+            throw new IllegalStateException("SEMANTIC_ASSESSMENT_INSUFFICIENT");
+        var selected = compared.comparisons().stream().flatMap(c -> c.candidates().stream())
+                .filter(c -> c.iri().equals(adjudication.candidateIri())
+                        && c.revision().equals(adjudication.candidateRevision())).findFirst().orElse(null);
+        boolean contradiction = compared.comparisons().stream().anyMatch(c -> !c.contradictory().isEmpty()
+                || c.omittedContradictory() > 0);
+        if (contradiction && !Set.of(MeaningDecision.CONTRADICTORY, MeaningDecision.UNRESOLVED)
+                .contains(adjudication.decision()))
+            throw new IllegalStateException("CONTRADICTORY_SEMANTIC_EVIDENCE");
+        if (Set.of(MeaningDecision.ESTABLISHED_EQUIVALENCE, MeaningDecision.COMPATIBLE_ENRICHMENT,
+                MeaningDecision.FORMAL_SPECIALIZATION, MeaningDecision.ESTABLISHED_NEW_MEANING)
+                .contains(adjudication.decision()) && (compared.comparisons().size() != compared.proposedLabels()
+                || compared.comparisons().stream().anyMatch(c -> c.evaluationLimited()
+                        || c.omittedAlternatives() > 0 || c.omittedContradictory() > 0)))
+            throw new IllegalStateException("SEMANTIC_ASSESSMENT_INCOMPLETE");
+        if (Set.of(MeaningDecision.POTENTIAL_EQUIVALENCE, MeaningDecision.RELATED_DISTINCT,
+                MeaningDecision.UNRESOLVED, MeaningDecision.CONTRADICTORY).contains(adjudication.decision()))
+            return new Resolution(adjudication.decision(), null, null, expected, null,
+                    adjudication, compared, null);
+        if (selected != null && !selected.kind().equals(proposal.kind().name()))
+            throw new IllegalStateException("SEMANTIC_KIND_MISMATCH");
+        switch (adjudication.decision()) {
+            case ESTABLISHED_EQUIVALENCE -> {
+                var support = selected == null ? List.<CatalogSemanticAssessment.Evidence>of()
+                        : selected.evidence().stream().filter(e -> adjudication.supportCodes().contains(e.code())
+                                && "POSITIVE_EVIDENCE".equals(e.status())).toList();
+                if (successor != null || selected == null || !adjudication.supportCodes().stream()
+                        .allMatch(code -> selected.evidence().stream().anyMatch(e -> code.equals(e.code())
+                                && "POSITIVE_EVIDENCE".equals(e.status())))
+                        || support.stream().map(CatalogSemanticAssessment.Evidence::family).distinct().count() < 2
+                        || support.stream().noneMatch(e -> e.contribution() >= 18
+                                && ("DESCRIPTION".equals(e.family()) || "STRUCTURE".equals(e.family())))
+                        || !proposal.description().equals(selected.description())
+                        || !selected.parents().containsAll(edges(proposal).stream()
+                                .map(Relationship::target).toList())
+                        || compared.comparisons().stream().noneMatch(c -> "STRONG_EVIDENCE".equals(c.disposition())
+                                && c.candidates().contains(selected)))
+                    throw new IllegalStateException("EQUIVALENCE_EVIDENCE_INSUFFICIENT");
+                verifyCandidate(actor, base, selected, correlation);
+                if (!store.current().id().equals(expected)) throw new IllegalStateException("STALE_SNAPSHOT");
+                return new Resolution(adjudication.decision(), selected.iri(), selected.revision(), expected,
+                        null, adjudication, compared, null);
+            }
+            case COMPATIBLE_ENRICHMENT -> {
+                if (selected == null || successor == null || !successor.iri().equals(selected.iri())
+                        || !successor.kind().name().equals(selected.kind())
+                        || !successor.label().equals(selected.label())
+                        || !successor.description().startsWith(selected.description())
+                        || !proposal.description().equals(selected.description())
+                        || compared.comparisons().stream().noneMatch(c -> "STRONG_EVIDENCE".equals(c.disposition())
+                                && c.candidates().contains(selected))
+                        || adjudication.supportCodes().isEmpty()
+                        || !adjudication.supportCodes().stream().allMatch(code -> selected.evidence().stream()
+                                .anyMatch(e -> code.equals(e.code()) && "POSITIVE_EVIDENCE".equals(e.status()))))
+                    throw new IllegalStateException("ENRICHMENT_EVIDENCE_INSUFFICIENT");
+                verifyCandidate(actor, base, selected, correlation);
+                if (activeGraph(base, selected.iri()).isEmpty())
+                    throw new IllegalArgumentException("READ_ONLY_STANDARD_TERM");
+                var previous = store.definition(selected.revision());
+                try {
+                    var next = model(successor);
+                    try {
+                        var subject = next.createResource(selected.iri());
+                        for (String predicate : List.of(RDFS.subClassOf.getURI(),
+                                "http://www.w3.org/2004/02/skos/core#broader",
+                                "http://www.w3.org/2004/02/skos/core#altLabel",
+                                "http://www.w3.org/2004/02/skos/core#hiddenLabel")) {
+                            var property = next.createProperty(predicate);
+                            for (var statement : previous.listStatements(previous.getResource(selected.iri()),
+                                    property, (org.apache.jena.rdf.model.RDFNode)null).toList())
+                                if (!next.contains(subject, property, statement.getObject()))
+                                    throw new IllegalStateException("ENRICHMENT_REMOVES_EVIDENCE");
+                            if ((predicate.equals(RDFS.subClassOf.getURI())
+                                    || predicate.endsWith("#broader"))
+                                    && next.listStatements(subject, property,
+                                            (org.apache.jena.rdf.model.RDFNode)null).toList().stream()
+                                            .anyMatch(statement -> !previous.contains(previous.getResource(selected.iri()),
+                                                    property, statement.getObject())))
+                                throw new IllegalStateException("ENRICHMENT_CHANGES_FORMAL_MEANING");
+                        }
+                    } finally { next.close(); }
+                } finally { previous.close(); }
+                CatalogSemanticAssessment.Result enrichedAssessment;
+                try { enrichedAssessment = assessment.assess(store, actor, security, expected,
+                        successor, correlation); }
+                catch (RuntimeException failure) {
+                    throw new IllegalStateException("SEMANTIC_ASSESSMENT_UNAVAILABLE", failure);
+                }
+                if (enrichedAssessment == null || !expected.equals(enrichedAssessment.snapshot())
+                        || !successor.equals(enrichedAssessment.definition())
+                        || !actor.equals(enrichedAssessment.actor())
+                        || enrichedAssessment.comparisons().size() != enrichedAssessment.proposedLabels()
+                        || enrichedAssessment.comparisons().stream().anyMatch(c -> c.evaluationLimited()
+                                || c.omittedAlternatives() > 0 || c.omittedContradictory() > 0
+                                || !c.contradictory().isEmpty()
+                                || !"STRONG_EVIDENCE".equals(c.disposition())
+                                || c.candidates().size() != 1
+                                || !c.candidates().getFirst().iri().equals(selected.iri())
+                                || !c.candidates().getFirst().revision().equals(selected.revision())))
+                    throw new IllegalStateException("ENRICHMENT_EVIDENCE_INSUFFICIENT");
+                var commit = revise(actor, expected, selected.revision(), successor, correlation);
+                return new Resolution(adjudication.decision(), selected.iri(),
+                        activeGraph(commit.snapshot(), selected.iri()).orElseThrow(), commit.snapshot().id(),
+                        commit, adjudication, compared, enrichedAssessment);
+            }
+            case FORMAL_SPECIALIZATION, ESTABLISHED_NEW_MEANING -> {
+                if (successor != null
+                        || adjudication.decision() == MeaningDecision.FORMAL_SPECIALIZATION
+                                && (proposal.relation() == null
+                                        || !proposal.target().equals(adjudication.candidateIri()))
+                        || adjudication.decision() == MeaningDecision.ESTABLISHED_NEW_MEANING
+                                && !noveltySupported(proposal, adjudication, compared, selected))
+                    throw new IllegalStateException("AFFIRMATIVE_SEMANTIC_EVIDENCE_REQUIRED");
+                if (proposal.relation() != null) {
+                    String targetGraph = activeGraph(base, proposal.target()).orElse(null);
+                    if (targetGraph == null) {
+                        var installed = findInstalled(actor,expected,proposal.target(),correlation)
+                                .orElseThrow(() -> new IllegalStateException("SPECIALIZATION_TARGET_UNAVAILABLE"));
+                        targetGraph = installed.graph();
+                    } else security.govern(actor, Operation.READ,
+                            Set.of(namespaceGrant(namespace(proposal.target()))), correlation);
+                    if (!targetGraph.equals(adjudication.candidateRevision()))
+                        throw new IllegalStateException("STALE_CANDIDATE");
+                }
+                if (selected != null && adjudication.decision() == MeaningDecision.ESTABLISHED_NEW_MEANING)
+                    verifyCandidate(actor, base, selected, correlation);
+                var commit = authorInternal(actor, expected, proposal, correlation, compared,
+                        adjudication.decision() == MeaningDecision.FORMAL_SPECIALIZATION || selected != null);
+                return new Resolution(adjudication.decision(), proposal.iri(),
+                        activeGraph(commit.snapshot(), proposal.iri()).orElseThrow(), commit.snapshot().id(),
+                        commit, adjudication, compared, null);
+            }
+            default -> throw new IllegalStateException("UNRESOLVED_SEMANTIC_DECISION");
+        }
+    }
+
+    private static boolean noveltySupported(Definition proposal, Adjudication adjudication,
+            CatalogSemanticAssessment.Result compared, CatalogSemanticAssessment.Candidate selected) {
+        var evidence = adjudication.novelty();
+        if (evidence == null || !compared.snapshot().equals(evidence.snapshot())
+                || !proposal.equals(evidence.definition())
+                || !substantive(evidence.context())
+                || !substantive(evidence.distinguishingCharacteristics())
+                || proposal.kind() == Kind.CAPABILITY
+                        && (!substantive(evidence.purpose()) || !substantive(evidence.expectedOutcome())))
+            return false;
+        if (selected == null)
+            return compared.outcome() == CatalogSemanticAssessment.Outcome.UNMATCHED
+                    && (proposal.relation() == null
+                            ? adjudication.candidateIri() == null && adjudication.candidateRevision() == null
+                            : proposal.target().equals(adjudication.candidateIri())
+                                    && adjudication.candidateRevision() != null)
+                    && compared.comparisons().stream().allMatch(c -> c.candidates().isEmpty());
+        return compared.outcome() == CatalogSemanticAssessment.Outcome.COMPETING
+                && substantive(selected.description())
+                && !proposal.description().equals(selected.description())
+                && compared.comparisons().stream().allMatch(c -> "STRONG_EVIDENCE".equals(c.disposition())
+                        && c.candidates().size() == 1 && c.candidates().getFirst().equals(selected))
+                && !adjudication.supportCodes().isEmpty()
+                && adjudication.supportCodes().stream().allMatch(code -> selected.evidence().stream()
+                        .anyMatch(observation -> code.equals(observation.code())
+                                && "POSITIVE_EVIDENCE".equals(observation.status())));
+    }
+
+    private static boolean substantive(String value) {
+        return value != null && value.strip().length() >= 12 && value.length() <= 1024
+                && value.chars().noneMatch(Character::isISOControl);
+    }
+
+    private void verifyCandidate(ResourceServer.Principal actor, EnterpriseKnowledgeStore.Snapshot base,
+            CatalogSemanticAssessment.Candidate candidate, UUID correlation) {
+        var current = activeGraph(base, candidate.iri());
+        if (current.isPresent()) {
+            security.govern(actor, Operation.READ, Set.of(namespaceGrant(namespace(candidate.iri()))), correlation);
+            if (!current.get().equals(candidate.revision())) throw new IllegalStateException("STALE_CANDIDATE");
+        } else {
+            security.govern(actor, Operation.READ, Set.of(STANDARD_READ), correlation);
+            if (!findInstalled(actor, base.id(), candidate.iri(), correlation).map(Entry::graph)
+                    .filter(candidate.revision()::equals).isPresent())
+                throw new IllegalStateException("STALE_CANDIDATE");
+        }
+    }
+
+    private EnterpriseKnowledgeStore.Commit authorInternal(ResourceServer.Principal actor, UUID expected,
+            Definition definition, UUID correlation, CatalogSemanticAssessment.Result result,
+            boolean specialization) {
         Objects.requireNonNull(definition);
         security.govern(actor, Operation.DECLARATION, Set.of(namespaceGrant(definition.namespace())), correlation);
         var base = store.current();
@@ -119,6 +390,10 @@ public final class EnterpriseSemanticCatalog {
                 throw new IllegalArgumentException("DUPLICATE_IDENTITY");
             checkTargets(actor, base, definition, correlation, view);
         }
+        if (result == null || !base.id().equals(result.snapshot())
+                || !definition.equals(result.definition()) || !actor.equals(result.actor())
+                || !specialization && result.outcome() != CatalogSemanticAssessment.Outcome.UNMATCHED)
+            throw new IllegalStateException("SEMANTIC_ASSESSMENT_INSUFFICIENT");
         var model = model(definition);
         try {
             var active = new TreeSet<>(base.active());
