@@ -101,7 +101,8 @@ class CompositionCheck {
                 default -> throw new IllegalArgumentException(mode);
             };
             require(graph.documentCount() == documents, "Document count " + graph.documentCount());
-            if (mode.equals("native")) require(graph.unionTripleCount() == 829, "Native inventory");
+            if (mode.equals("native")) require(graph.unionTripleCount() == 832,
+                    "Native inventory " + graph.unionTripleCount());
             require(engine.statistics().supplementaryResources() ==
                     (mode.equals("bian") || mode.equals("banking") ? 3 : 0), "Supplementary graphs");
             checkSnapshot(engine, directory, mode.equals("native"));
@@ -150,8 +151,8 @@ class CompositionCheck {
             }
         }
         if (nativeOnly) {
-            require(metamodelTriples == 819, "Native metamodel triples " + metamodelTriples);
-            require(classes == 51 && objectProperties == 95 && datatypeProperties == 50 && individuals == 44,
+            require(metamodelTriples == 822, "Native metamodel triples " + metamodelTriples);
+            require(classes == 51 && objectProperties == 95 && datatypeProperties == 51 && individuals == 44,
                     "Native declarations: " + List.of(classes, objectProperties, datatypeProperties, individuals));
         }
     }

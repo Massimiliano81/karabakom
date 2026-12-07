@@ -186,17 +186,17 @@ class NativeScenario {
     setup_report = next((setup / "target/surefire-reports").glob("TEST-*.xml"))
     setup_cp = ET.parse(setup_report).find(".//property[@name='java.class.path']").get("value")
     yaml = next(Path(p) for p in setup_cp.split(os.pathsep) if Path(p).name.startswith("snakeyaml-"))
-    cases = {"karabakom.example": ([], 8, 8, 829), "financial": (["fibo", "omg"], 194, 12, 155484),
-             "bian": (["bian"], 16, 12, 10266), "omg-classifiers": (["omg"], 13, 9, 1364),
-             "manufacturing": (["iof", "bfo", "saref", "ssn"], 17, 14, 13743),
-             "insurance": (["fibo", "omg", "insurance"], 195, 13, 155595),
-             "bfo": (["bfo"], 9, 9, 2209),
-             "ssn": (["ssn"], 10, 9, 1642),
-             "saref": (["saref"], 11, 11, 4733),
-             "iof": (["iof", "bfo"], 12, 10, 9026),
-             "iro": (["insurance"], 9, 9, 940),
-             "cross-domain": (["iof", "bfo", "saref", "ssn", "insurance", "fibo", "omg"], 204, 19, 168509),
-             "banking": (["fibo", "bian", "omg", "banking-alignments"], 202, 17, 164985)}
+    cases = {"karabakom.example": ([], 8, 8, 832), "financial": (["fibo", "omg"], 194, 12, 155487),
+             "bian": (["bian"], 16, 12, 10269), "omg-classifiers": (["omg"], 13, 9, 1367),
+             "manufacturing": (["iof", "bfo", "saref", "ssn"], 17, 14, 13746),
+             "insurance": (["fibo", "omg", "insurance"], 195, 13, 155598),
+             "bfo": (["bfo"], 9, 9, 2212),
+             "ssn": (["ssn"], 10, 9, 1645),
+             "saref": (["saref"], 11, 11, 4736),
+             "iof": (["iof", "bfo"], 12, 10, 9029),
+             "iro": (["insurance"], 9, 9, 943),
+             "cross-domain": (["iof", "bfo", "saref", "ssn", "insurance", "fibo", "omg"], 204, 19, 168512),
+             "banking": (["fibo", "bian", "omg", "banking-alignments"], 202, 17, 164988)}
     subprocess.run([java.with_name("javac"), "-cp", os.pathsep.join(map(str, [*base, *runtime])),
                     "-d", directory, HERE / "CompositionCheck.java",
                     ENGINE / "src/test/java/org/karabakom/example/LoanExample.java"], check=True)

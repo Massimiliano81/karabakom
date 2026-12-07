@@ -33,7 +33,8 @@ class ImportPublicationSeed {
         installation.apply();
         UUID base;
         String composition;
-        try (var store = Tdb2KnowledgeStore.create(installation)) {
+        try (var store = Arrays.asList(args).contains("--existing")
+                ? Tdb2KnowledgeStore.open(installation) : Tdb2KnowledgeStore.create(installation)) {
             base = store.current().id();
             composition = store.current().metadata().composition();
         }

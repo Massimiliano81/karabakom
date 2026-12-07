@@ -722,6 +722,7 @@ def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource,
         digest = json.loads((installation / "karabakom.lock.json").read_text())["compositionIdentity"]
         api = SearchClient(tls, issuer, clients, rest, resource, digest)
         if verification:
+            api.work = directory
             verification(api)
         else:
             fixture_cases(profile, api)

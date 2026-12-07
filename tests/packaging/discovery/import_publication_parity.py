@@ -25,6 +25,7 @@ import xml.etree.ElementTree as ET
 sys.dont_write_bytecode = True
 import qualify
 from mcp_parity import Parity, client
+from scoped_agentic_interop import run_sdk
 
 
 def seed_classpath():
@@ -59,7 +60,7 @@ def acquisition_tls(work, address, password):
     return store, trust
 
 
-def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, contention=False):
+def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, contention=False, sdk_probe=False):
     fixture = qualify.ROOT / "tests/governed-import-publication" / sector
     marker = "C_GATE_PRIVATE_ORIGINAL_BYTES_7f46" if gate_c else None
     if gate_c:
@@ -350,6 +351,33 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
     if server is not None:
         management_smoke()
 
+    def sdk_published():
+        query = {"composition":seed["composition"],"capability":ids["cap"],
+                 "protocols":["A2A" if source_type == "a2a" else "MCP" if source_type == "mcp" else "REST"],
+                 "inputs":[{"meaning":ids["keyRef"]}],"outputs":[{"meaning":ids["valueRef"]}],
+                 "includeUnavailable":True}
+        if source_type == "a2a":
+            xsd="http://www.w3.org/2001/XMLSchema#"
+            query["inputs"][0]["datatype"]=xsd+field_types[input_fields[0]]
+            query["outputs"][0]["datatype"]=xsd+field_types[output_fields[0]]
+            query["inputs"].append({"meaning":ids["key2Ref"],"datatype":xsd+field_types[input_fields[1]]})
+            query["outputs"].append({"meaning":ids["value2Ref"],"datatype":xsd+field_types[output_fields[1]]})
+        output=run_sdk(parity.resource,ca,parity.tokens["consumer"],client.CP,work,
+                       [{"name":"semantic_search","arguments":query}])
+        assert "2026-07-28" in output["versions"]
+        assert any(tool["name"]=="semantic_search" for tool in output["tools"])
+        sdk_result=output["results"][0]
+        assert not sdk_result.get("isError") and sdk_result.get("structuredContent")
+        sdk_projection=sdk_result["structuredContent"]
+        rest_projection=request("consumer","POST","/api/v1/discovery/search",200,body=query,retry_budget=True)
+        assert {key:value for key,value in sdk_projection.items() if key!="evaluatedAt"} == {
+            key:value for key,value in rest_projection.items() if key!="evaluatedAt"}
+        sdk_rows=[row for key in ("compatible","conditional","rejected")
+                  for row in sdk_projection[key]]
+        assert len(sdk_rows)==1 and sdk_rows[0]["offering"]==ids["offer1"]
+        assert sdk_rows[0]["binding"]==ids["binding1"] and sdk_rows[0]["availability"]=="NO_ACTIVE_INSTANCE"
+        print("SDK_IMPORTED",sector,source_type,sdk_rows[0]["technical"],flush=True)
+
     def compare(stage, expected, catalog=True, actor="consumer"):
         query = {"composition":seed["composition"],"capability":ids["cap"],"protocols":["A2A" if source_type == "a2a" else "MCP" if source_type == "mcp" else "REST"],
                  "inputs":[{"meaning":ids["keyRef"]}],"outputs":[{"meaning":ids["valueRef"]}],
@@ -612,6 +640,8 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
             request("reviewer","POST",management+positive+"/approve",200,plan)
             published = request("reviewer","POST",management+positive+"/publish",200,plan)
             assert compare("published","NO_ACTIVE_INSTANCE") == published["snapshot"]
+            if sdk_probe:
+                sdk_published()
             if cold_restore:
                 source_history=request("reviewer","GET",management+positive,200)
                 stop_server(server)
@@ -734,6 +764,8 @@ def exercise(work, sector, source_type="mcp", cold_restore=False, gate_c=False, 
         if gate_c:
             assert marker.encode() not in denied_body and b"metadata-only-fixture" not in denied_body
         assert compare("published","NO_ACTIVE_INSTANCE") == published["snapshot"]
+        if sdk_probe:
+            sdk_published()
         if gate_c:
             # Earlier publication and authorization probes share this listener's
             # ten-request discovery window; isolate the E observations from them.
@@ -930,7 +962,8 @@ if __name__ == "__main__":
     parser.add_argument("--cold-restore",action="store_true",help="fresh-store published and withdrawn MCP recovery")
     parser.add_argument("--gate-c-isolation",action="store_true",help="probe private original evidence on REST/MCP wires and logs")
     parser.add_argument("--contention",action="store_true",help="measure representative REST/MCP contention")
+    parser.add_argument("--sdk-probe",action="store_true",help="exercise the official MCP SDK at publication")
     args=parser.parse_args()
     for sector in args.sectors:
         with tempfile.TemporaryDirectory(prefix="karabakom-import-parity-") as work:
-            exercise(Path(work),sector,args.source_type,args.cold_restore,args.gate_c_isolation,args.contention)
+            exercise(Path(work),sector,args.source_type,args.cold_restore,args.gate_c_isolation,args.contention,args.sdk_probe)

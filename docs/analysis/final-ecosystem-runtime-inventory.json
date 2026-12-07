@@ -1,0 +1,785 @@
+{
+  "sourceSbom": "essential-integration-management-api-sbom.cdx.json",
+  "applicationSha256": "aa6b6bd4eb29c6546dce8c6e0af2f8fb8fdbbdaea85cf86689de0f8726963e4b",
+  "components": [
+    {
+      "coordinate": "com.apicatalog:titanium-jcs:1.1.1",
+      "kind": "external",
+      "jar": "titanium-jcs-1.1.1.jar",
+      "sha256": "2e10d36721b19957ef414555b79507364a31554d282b5e41a54b0108cec8939a",
+      "sbomSha256": "2e10d36721b19957ef414555b79507364a31554d282b5e41a54b0108cec8939a",
+      "licenses": [
+        "Apache License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\com\\apicatalog\\titanium-jcs\\1.1.1\\titanium-jcs-1.1.1.pom"
+    },
+    {
+      "coordinate": "com.apicatalog:titanium-json-ld:1.7.0",
+      "kind": "external",
+      "jar": "titanium-json-ld-1.7.0.jar",
+      "sha256": "739918b6618da79d99bd39bcf4f9d16cbcb2147a44b686ca8bdb9e4fed2ed231",
+      "sbomSha256": "739918b6618da79d99bd39bcf4f9d16cbcb2147a44b686ca8bdb9e4fed2ed231",
+      "licenses": [
+        "Apache License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\com\\apicatalog\\titanium-json-ld\\1.7.0\\titanium-json-ld-1.7.0.pom"
+    },
+    {
+      "coordinate": "com.apicatalog:titanium-rdf-api:1.0.0",
+      "kind": "external",
+      "jar": "titanium-rdf-api-1.0.0.jar",
+      "sha256": "1c414428e51cc08f3147f154d955860422e491c4856d2613bb63797a0450b161",
+      "sbomSha256": "1c414428e51cc08f3147f154d955860422e491c4856d2613bb63797a0450b161",
+      "licenses": [
+        "Apache License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\com\\apicatalog\\titanium-rdf-api\\1.0.0\\titanium-rdf-api-1.0.0.pom"
+    },
+    {
+      "coordinate": "com.apicatalog:titanium-rdf-n-quads:1.0.2",
+      "kind": "external",
+      "jar": "titanium-rdf-n-quads-1.0.2.jar",
+      "sha256": "325ba3413deb96b7cf7f8c64cd6ed23035e3f8133a7ebb401cd6b763dff889c6",
+      "sbomSha256": "325ba3413deb96b7cf7f8c64cd6ed23035e3f8133a7ebb401cd6b763dff889c6",
+      "licenses": [
+        "Apache License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\com\\apicatalog\\titanium-rdf-n-quads\\1.0.2\\titanium-rdf-n-quads-1.0.2.pom"
+    },
+    {
+      "coordinate": "com.ethlo.time:itu:1.14.0",
+      "kind": "external",
+      "jar": "itu-1.14.0.jar",
+      "sha256": "5cf40ab0cc77828ab2b875b1f3ecd71c8295d7721933476abc2e08fddcea164a",
+      "sbomSha256": "5cf40ab0cc77828ab2b875b1f3ecd71c8295d7721933476abc2e08fddcea164a",
+      "licenses": [
+        "Apache License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\com\\ethlo\\time\\itu\\1.14.0\\itu-1.14.0.pom"
+    },
+    {
+      "coordinate": "com.fasterxml.jackson.core:jackson-annotations:2.22",
+      "kind": "external",
+      "jar": "jackson-annotations-2.22.jar",
+      "sha256": "21ddb598807d3a51a876704eb979d9296e1c6a6f47ab1826ff88c6d6a127a2d0",
+      "sbomSha256": "21ddb598807d3a51a876704eb979d9296e1c6a6f47ab1826ff88c6d6a127a2d0",
+      "licenses": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\com\\fasterxml\\jackson\\core\\jackson-annotations\\2.22\\jackson-annotations-2.22.pom"
+    },
+    {
+      "coordinate": "com.github.andrewoma.dexx:collection:0.7",
+      "kind": "external",
+      "jar": "collection-0.7.jar",
+      "sha256": "e50cbc8379325ee17e8127eed7eb88fb70b94ba16e5e3d97e12401a1fc248fb8",
+      "sbomSha256": "e50cbc8379325ee17e8127eed7eb88fb70b94ba16e5e3d97e12401a1fc248fb8",
+      "licenses": [
+        "MIT License"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\com\\github\\andrewoma\\dexx\\collection\\0.7\\collection-0.7.pom"
+    },
+    {
+      "coordinate": "com.github.ben-manes.caffeine:caffeine:3.3.1",
+      "kind": "external",
+      "jar": "caffeine-3.3.1.jar",
+      "sha256": "1f916d052a3f8c0c10951f343f043f176ff2d3c2f9e380e15f0be673c5e67c48",
+      "sbomSha256": "1f916d052a3f8c0c10951f343f043f176ff2d3c2f9e380e15f0be673c5e67c48",
+      "licenses": [
+        "Apache License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\com\\github\\ben-manes\\caffeine\\caffeine\\3.3.1\\caffeine-3.3.1.pom"
+    },
+    {
+      "coordinate": "com.google.code.gson:gson:2.15.0",
+      "kind": "external",
+      "jar": "gson-2.15.0.jar",
+      "sha256": "96d3dd843dc2911de01cdabcd50064cb9e860353102a0a78c96fd833d396fc7d",
+      "sbomSha256": "96d3dd843dc2911de01cdabcd50064cb9e860353102a0a78c96fd833d396fc7d",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\com\\google\\code\\gson\\gson\\2.15.0\\gson-2.15.0.pom"
+    },
+    {
+      "coordinate": "com.google.errorprone:error_prone_annotations:2.50.0",
+      "kind": "external",
+      "jar": "error_prone_annotations-2.50.0.jar",
+      "sha256": "4667724877f1d37a689202da191e23efa7657c62eef93ccdac406eccfe5cdd0a",
+      "sbomSha256": "4667724877f1d37a689202da191e23efa7657c62eef93ccdac406eccfe5cdd0a",
+      "licenses": [
+        "Apache 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\com\\google\\errorprone\\error_prone_annotations\\2.50.0\\error_prone_annotations-2.50.0.pom"
+    },
+    {
+      "coordinate": "com.google.protobuf:protobuf-java:4.36.2",
+      "kind": "external",
+      "jar": "protobuf-java-4.36.2.jar",
+      "sha256": "0773e72eaf375e1285df330575bfec5bda5da674d544d0e142a17f89c8f754da",
+      "sbomSha256": "0773e72eaf375e1285df330575bfec5bda5da674d544d0e142a17f89c8f754da",
+      "licenses": [
+        "BSD-3-Clause"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\com\\google\\protobuf\\protobuf-parent\\4.36.2\\protobuf-parent-4.36.2.pom"
+    },
+    {
+      "coordinate": "com.networknt:json-schema-validator:3.0.8",
+      "kind": "external",
+      "jar": "json-schema-validator-3.0.8.jar",
+      "sha256": "d3f4c61ba35c3543bdf1ab42462bf89721542f4adea5b092ee7b430dfd467181",
+      "sbomSha256": "d3f4c61ba35c3543bdf1ab42462bf89721542f4adea5b092ee7b430dfd467181",
+      "licenses": [
+        "Apache License Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\com\\networknt\\json-schema-validator\\3.0.8\\json-schema-validator-3.0.8.pom"
+    },
+    {
+      "coordinate": "com.nimbusds:nimbus-jose-jwt:10.9.1",
+      "kind": "external",
+      "jar": "nimbus-jose-jwt-10.9.1.jar",
+      "sha256": "33152ea83ec50d22706fdaf3b07acbcd716f9a68edcabdd7c4d02843cbdcdcf6",
+      "sbomSha256": "33152ea83ec50d22706fdaf3b07acbcd716f9a68edcabdd7c4d02843cbdcdcf6",
+      "licenses": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\com\\nimbusds\\nimbus-jose-jwt\\10.9.1\\nimbus-jose-jwt-10.9.1.pom"
+    },
+    {
+      "coordinate": "commons-codec:commons-codec:1.23.0",
+      "kind": "external",
+      "jar": "commons-codec-1.23.0.jar",
+      "sha256": "47504a3ce71d73a1b0af07675546b8d8c5af87f82ef12b6381f9eb3c17dd5a5b",
+      "sbomSha256": "47504a3ce71d73a1b0af07675546b8d8c5af87f82ef12b6381f9eb3c17dd5a5b",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\apache\\39\\apache-39.pom"
+    },
+    {
+      "coordinate": "commons-io:commons-io:2.22.0",
+      "kind": "external",
+      "jar": "commons-io-2.22.0.jar",
+      "sha256": "2b9a7b1f726fb86216dbd2c8321eabe0221dbd5b1be81c18e1cb53811b104758",
+      "sbomSha256": "2b9a7b1f726fb86216dbd2c8321eabe0221dbd5b1be81c18e1cb53811b104758",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\apache\\37\\apache-37.pom"
+    },
+    {
+      "coordinate": "io.modelcontextprotocol.sdk:mcp-core:2.2.0",
+      "kind": "external",
+      "jar": "mcp-core-2.2.0.jar",
+      "sha256": "92859034871b85dde8e2d1523c8d0b5764f282255e6af145e804a6d6419ce672",
+      "sbomSha256": "92859034871b85dde8e2d1523c8d0b5764f282255e6af145e804a6d6419ce672",
+      "licenses": [
+        "MIT License"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\io\\modelcontextprotocol\\sdk\\mcp-core\\2.2.0\\mcp-core-2.2.0.pom"
+    },
+    {
+      "coordinate": "io.modelcontextprotocol.sdk:mcp-json-jackson3:2.2.0",
+      "kind": "external",
+      "jar": "mcp-json-jackson3-2.2.0.jar",
+      "sha256": "22fdf263183f2b497f58d193716dcac9364233d93df864c2e8319093a13b2f3c",
+      "sbomSha256": "22fdf263183f2b497f58d193716dcac9364233d93df864c2e8319093a13b2f3c",
+      "licenses": [
+        "MIT License"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\io\\modelcontextprotocol\\sdk\\mcp-json-jackson3\\2.2.0\\mcp-json-jackson3-2.2.0.pom"
+    },
+    {
+      "coordinate": "io.openapiprocessor:io-interfaces:2026.3",
+      "kind": "external",
+      "jar": "io-interfaces-2026.3.jar",
+      "sha256": "07616c54ef237d715586529da20a968428dd2fe909cce0ec7501183f204630b8",
+      "sbomSha256": "07616c54ef237d715586529da20a968428dd2fe909cce0ec7501183f204630b8",
+      "licenses": [
+        "The Apache License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\io\\openapiprocessor\\io-interfaces\\2026.3\\io-interfaces-2026.3.pom"
+    },
+    {
+      "coordinate": "io.openapiprocessor:json-schema-validator:2026.3",
+      "kind": "external",
+      "jar": "json-schema-validator-2026.3.jar",
+      "sha256": "e5352e5ff88c1a0c35f33b5266560093f038de4bd75158fa7a64fa482f9d976c",
+      "sbomSha256": "e5352e5ff88c1a0c35f33b5266560093f038de4bd75158fa7a64fa482f9d976c",
+      "licenses": [
+        "The Apache License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\io\\openapiprocessor\\json-schema-validator\\2026.3\\json-schema-validator-2026.3.pom"
+    },
+    {
+      "coordinate": "io.openapiprocessor:openapi-parser:2026.3",
+      "kind": "external",
+      "jar": "openapi-parser-2026.3.jar",
+      "sha256": "5dbca176e9c6d3c4609ea2a2c32197c4969803dcd3718d37cf49225375e1fbb9",
+      "sbomSha256": "5dbca176e9c6d3c4609ea2a2c32197c4969803dcd3718d37cf49225375e1fbb9",
+      "licenses": [
+        "The Apache License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\io\\openapiprocessor\\openapi-parser\\2026.3\\openapi-parser-2026.3.pom"
+    },
+    {
+      "coordinate": "io.projectreactor:reactor-core:3.9.0",
+      "kind": "external",
+      "jar": "reactor-core-3.9.0.jar",
+      "sha256": "545d1f6da7e326568bbf71b56954785c4a88c4256206bb6f3294b79a7577c792",
+      "sbomSha256": "545d1f6da7e326568bbf71b56954785c4a88c4256206bb6f3294b79a7577c792",
+      "licenses": [
+        "Apache License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\io\\projectreactor\\reactor-core\\3.9.0\\reactor-core-3.9.0.pom"
+    },
+    {
+      "coordinate": "jakarta.servlet:jakarta.servlet-api:6.1.0",
+      "kind": "external",
+      "jar": "jakarta.servlet-api-6.1.0.jar",
+      "sha256": "8a31f465f3593bf2351531a5c952014eb839da96a605b5825b93dd54714c48c4",
+      "sbomSha256": "8a31f465f3593bf2351531a5c952014eb839da96a605b5825b93dd54714c48c4",
+      "licenses": [
+        "EPL 2.0",
+        "GPL2 w/ CPE"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\jakarta\\servlet\\jakarta.servlet-api\\6.1.0\\jakarta.servlet-api-6.1.0.pom"
+    },
+    {
+      "coordinate": "org.apache.commons:commons-collections4:4.6.0",
+      "kind": "external",
+      "jar": "commons-collections4-4.6.0.jar",
+      "sha256": "4e0d0896bac5356cead277bac0283f09813e14417e3e84e0c86b573b54d218a3",
+      "sbomSha256": "4e0d0896bac5356cead277bac0283f09813e14417e3e84e0c86b573b54d218a3",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\apache\\39\\apache-39.pom"
+    },
+    {
+      "coordinate": "org.apache.commons:commons-compress:1.28.0",
+      "kind": "external",
+      "jar": "commons-compress-1.28.0.jar",
+      "sha256": "e1522945218456f3649a39bc4afd70ce4bd466221519dba7d378f2141a4642ca",
+      "sbomSha256": "e1522945218456f3649a39bc4afd70ce4bd466221519dba7d378f2141a4642ca",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\apache\\35\\apache-35.pom"
+    },
+    {
+      "coordinate": "org.apache.commons:commons-csv:1.14.1",
+      "kind": "external",
+      "jar": "commons-csv-1.14.1.jar",
+      "sha256": "32be0e1e76673092f5d12cb790bd2acb6c2ab04c4ea6efc69ea5ee17911c24fe",
+      "sbomSha256": "32be0e1e76673092f5d12cb790bd2acb6c2ab04c4ea6efc69ea5ee17911c24fe",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\apache\\35\\apache-35.pom"
+    },
+    {
+      "coordinate": "org.apache.commons:commons-lang3:3.22.0",
+      "kind": "external",
+      "jar": "commons-lang3-3.22.0.jar",
+      "sha256": "2ea88052c8662bf51874f4159467ba24b040b22dfd54d2596e11936896c76192",
+      "sbomSha256": "2ea88052c8662bf51874f4159467ba24b040b22dfd54d2596e11936896c76192",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\apache\\40\\apache-40.pom"
+    },
+    {
+      "coordinate": "org.apache.jena:jena-arq:6.3.0",
+      "kind": "external",
+      "jar": "jena-arq-6.3.0.jar",
+      "sha256": "00e6d572d4c565dc53bd4753139f32fd09212d0c715dec3276b639ec994e59b4",
+      "sbomSha256": "00e6d572d4c565dc53bd4753139f32fd09212d0c715dec3276b639ec994e59b4",
+      "licenses": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena\\6.3.0\\jena-6.3.0.pom"
+    },
+    {
+      "coordinate": "org.apache.jena:jena-base:6.3.0",
+      "kind": "external",
+      "jar": "jena-base-6.3.0.jar",
+      "sha256": "145aea9d46a1b76d1cd4fe8d51a56d084f5ece3fa77400fd2b60d9f9bc90b18a",
+      "sbomSha256": "145aea9d46a1b76d1cd4fe8d51a56d084f5ece3fa77400fd2b60d9f9bc90b18a",
+      "licenses": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena\\6.3.0\\jena-6.3.0.pom"
+    },
+    {
+      "coordinate": "org.apache.jena:jena-core:6.3.0",
+      "kind": "external",
+      "jar": "jena-core-6.3.0.jar",
+      "sha256": "17896eee704c2c98157e978979992011bbaff76dca2ace578c0e0523d1c6174f",
+      "sbomSha256": "17896eee704c2c98157e978979992011bbaff76dca2ace578c0e0523d1c6174f",
+      "licenses": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena\\6.3.0\\jena-6.3.0.pom"
+    },
+    {
+      "coordinate": "org.apache.jena:jena-dboe-base:6.3.0",
+      "kind": "external",
+      "jar": "jena-dboe-base-6.3.0.jar",
+      "sha256": "b3cdec5f1a58750463010201421882796adc46000a24eeb567bb98a61a627f4e",
+      "sbomSha256": "b3cdec5f1a58750463010201421882796adc46000a24eeb567bb98a61a627f4e",
+      "licenses": [
+        "Apache License 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-db\\6.3.0\\jena-db-6.3.0.pom"
+    },
+    {
+      "coordinate": "org.apache.jena:jena-dboe-index:6.3.0",
+      "kind": "external",
+      "jar": "jena-dboe-index-6.3.0.jar",
+      "sha256": "fae9f62cbbddea385eb1b7e5cad1c4ebb8fb597565ecadb2009401a258be50f0",
+      "sbomSha256": "fae9f62cbbddea385eb1b7e5cad1c4ebb8fb597565ecadb2009401a258be50f0",
+      "licenses": [
+        "Apache License 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-db\\6.3.0\\jena-db-6.3.0.pom"
+    },
+    {
+      "coordinate": "org.apache.jena:jena-dboe-storage:6.3.0",
+      "kind": "external",
+      "jar": "jena-dboe-storage-6.3.0.jar",
+      "sha256": "cb863d354da0c96b3f7a6a885515ca2b21d31dd26bb336e545a30d22bb6f45fc",
+      "sbomSha256": "cb863d354da0c96b3f7a6a885515ca2b21d31dd26bb336e545a30d22bb6f45fc",
+      "licenses": [
+        "Apache License 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-db\\6.3.0\\jena-db-6.3.0.pom"
+    },
+    {
+      "coordinate": "org.apache.jena:jena-dboe-trans-data:6.3.0",
+      "kind": "external",
+      "jar": "jena-dboe-trans-data-6.3.0.jar",
+      "sha256": "30e34dbc37028860e633204645572259d4af028f07012a51d69a419bbd1e57ee",
+      "sbomSha256": "30e34dbc37028860e633204645572259d4af028f07012a51d69a419bbd1e57ee",
+      "licenses": [
+        "Apache License 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-db\\6.3.0\\jena-db-6.3.0.pom"
+    },
+    {
+      "coordinate": "org.apache.jena:jena-dboe-transaction:6.3.0",
+      "kind": "external",
+      "jar": "jena-dboe-transaction-6.3.0.jar",
+      "sha256": "2a0d5e864e33aa35b93ef4f8fc8b12d3cf4f73611fca9779355172115670dd86",
+      "sbomSha256": "2a0d5e864e33aa35b93ef4f8fc8b12d3cf4f73611fca9779355172115670dd86",
+      "licenses": [
+        "Apache License 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-db\\6.3.0\\jena-db-6.3.0.pom"
+    },
+    {
+      "coordinate": "org.apache.jena:jena-iri3986:6.3.0",
+      "kind": "external",
+      "jar": "jena-iri3986-6.3.0.jar",
+      "sha256": "88bbb1b7212cfea1e29192cd10297bcea3a6af29ec523325592420db352c05f2",
+      "sbomSha256": "88bbb1b7212cfea1e29192cd10297bcea3a6af29ec523325592420db352c05f2",
+      "licenses": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena\\6.3.0\\jena-6.3.0.pom"
+    },
+    {
+      "coordinate": "org.apache.jena:jena-langtag:6.3.0",
+      "kind": "external",
+      "jar": "jena-langtag-6.3.0.jar",
+      "sha256": "725d23ed469ba0a8271d3a6326b7491e7044a462fb474cf057c1f4dd9779f099",
+      "sbomSha256": "725d23ed469ba0a8271d3a6326b7491e7044a462fb474cf057c1f4dd9779f099",
+      "licenses": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena\\6.3.0\\jena-6.3.0.pom"
+    },
+    {
+      "coordinate": "org.apache.jena:jena-shacl:6.3.0",
+      "kind": "external",
+      "jar": "jena-shacl-6.3.0.jar",
+      "sha256": "5afbac6b2887ce9a1859cc77abb30a2c08fd314d33d848c99f88d0a451f3e46c",
+      "sbomSha256": "5afbac6b2887ce9a1859cc77abb30a2c08fd314d33d848c99f88d0a451f3e46c",
+      "licenses": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena\\6.3.0\\jena-6.3.0.pom"
+    },
+    {
+      "coordinate": "org.apache.jena:jena-tdb2:6.3.0",
+      "kind": "external",
+      "jar": "jena-tdb2-6.3.0.jar",
+      "sha256": "89dc74833d91df3804f5cbc04612a570038f1cb9c06c7c2253597c8696393520",
+      "sbomSha256": "89dc74833d91df3804f5cbc04612a570038f1cb9c06c7c2253597c8696393520",
+      "licenses": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena\\6.3.0\\jena-6.3.0.pom"
+    },
+    {
+      "coordinate": "org.apache.thrift:libthrift:0.25.0",
+      "kind": "external",
+      "jar": "libthrift-0.25.0.jar",
+      "sha256": "0d79412164e2f48dcaab541e23a324dac44ea4574c8aa4ea1261c72fc69e73c0",
+      "sbomSha256": "0d79412164e2f48dcaab541e23a324dac44ea4574c8aa4ea1261c72fc69e73c0",
+      "licenses": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\thrift\\libthrift\\0.25.0\\libthrift-0.25.0.pom"
+    },
+    {
+      "coordinate": "org.checkerframework:checker-qual:4.4.0",
+      "kind": "external",
+      "jar": "checker-qual-4.4.0.jar",
+      "sha256": "5fcfce0ac50f42b17b7d75023d5afd64211f1bc8ee9a1dea3b4d9e637ae97e9e",
+      "sbomSha256": "5fcfce0ac50f42b17b7d75023d5afd64211f1bc8ee9a1dea3b4d9e637ae97e9e",
+      "licenses": [
+        "The MIT License"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\checkerframework\\checker-qual\\4.4.0\\checker-qual-4.4.0.pom"
+    },
+    {
+      "coordinate": "org.eclipse.jetty:jetty-http:12.1.15",
+      "kind": "external",
+      "jar": "jetty-http-12.1.15.jar",
+      "sha256": "641774717e2fa668ce3a8915c51ce1f4503037a1209620d7bbd074e70b23b7fd",
+      "sbomSha256": "641774717e2fa668ce3a8915c51ce1f4503037a1209620d7bbd074e70b23b7fd",
+      "licenses": [
+        "EPL-2.0",
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\eclipse\\jetty\\jetty-project\\12.1.15\\jetty-project-12.1.15.pom"
+    },
+    {
+      "coordinate": "org.eclipse.jetty:jetty-io:12.1.15",
+      "kind": "external",
+      "jar": "jetty-io-12.1.15.jar",
+      "sha256": "b5f940782fe61bb1b51269eba7cadd1afa771e2bd649e1fa48057d1647ec9212",
+      "sbomSha256": "b5f940782fe61bb1b51269eba7cadd1afa771e2bd649e1fa48057d1647ec9212",
+      "licenses": [
+        "EPL-2.0",
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\eclipse\\jetty\\jetty-project\\12.1.15\\jetty-project-12.1.15.pom"
+    },
+    {
+      "coordinate": "org.eclipse.jetty:jetty-security:12.1.15",
+      "kind": "external",
+      "jar": "jetty-security-12.1.15.jar",
+      "sha256": "d7f5f68366310075a05596d40ce22e745b7412852112bab8b05d2b092cd565f7",
+      "sbomSha256": "d7f5f68366310075a05596d40ce22e745b7412852112bab8b05d2b092cd565f7",
+      "licenses": [
+        "EPL-2.0",
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\eclipse\\jetty\\jetty-project\\12.1.15\\jetty-project-12.1.15.pom"
+    },
+    {
+      "coordinate": "org.eclipse.jetty:jetty-server:12.1.15",
+      "kind": "external",
+      "jar": "jetty-server-12.1.15.jar",
+      "sha256": "38a76ffcd2404dad9a5395d35e741934dcff4ae9d9ab34336d3565582ed1f5ef",
+      "sbomSha256": "38a76ffcd2404dad9a5395d35e741934dcff4ae9d9ab34336d3565582ed1f5ef",
+      "licenses": [
+        "EPL-2.0",
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\eclipse\\jetty\\jetty-project\\12.1.15\\jetty-project-12.1.15.pom"
+    },
+    {
+      "coordinate": "org.eclipse.jetty:jetty-session:12.1.15",
+      "kind": "external",
+      "jar": "jetty-session-12.1.15.jar",
+      "sha256": "fa13ef70d76f312c4850d9fdaefba7c41a3ccb5a5fe15c54fd1f8710d599c47b",
+      "sbomSha256": "fa13ef70d76f312c4850d9fdaefba7c41a3ccb5a5fe15c54fd1f8710d599c47b",
+      "licenses": [
+        "EPL-2.0",
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\eclipse\\jetty\\jetty-project\\12.1.15\\jetty-project-12.1.15.pom"
+    },
+    {
+      "coordinate": "org.eclipse.jetty:jetty-util:12.1.15",
+      "kind": "external",
+      "jar": "jetty-util-12.1.15.jar",
+      "sha256": "74cb58a645f9d265d8e061b9227ec13c7acbb16c34bd6610eca229f58e928f37",
+      "sbomSha256": "74cb58a645f9d265d8e061b9227ec13c7acbb16c34bd6610eca229f58e928f37",
+      "licenses": [
+        "EPL-2.0",
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\eclipse\\jetty\\jetty-project\\12.1.15\\jetty-project-12.1.15.pom"
+    },
+    {
+      "coordinate": "org.eclipse.jetty.ee11:jetty-ee11-servlet:12.1.15",
+      "kind": "external",
+      "jar": "jetty-ee11-servlet-12.1.15.jar",
+      "sha256": "91715c0262fabb8ee95208a2646d5257bad8f211456f062974cad2f60a4b4d19",
+      "sbomSha256": "91715c0262fabb8ee95208a2646d5257bad8f211456f062974cad2f60a4b4d19",
+      "licenses": [
+        "EPL-2.0",
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\eclipse\\jetty\\jetty-project\\12.1.15\\jetty-project-12.1.15.pom"
+    },
+    {
+      "coordinate": "org.glassfish:jakarta.json:2.0.1",
+      "kind": "external",
+      "jar": "jakarta.json-2.0.1.jar",
+      "sha256": "52539b39498b86ca9910b0eacc608a8c78de8db3842caa84bc87169372202cc0",
+      "sbomSha256": "52539b39498b86ca9910b0eacc608a8c78de8db3842caa84bc87169372202cc0",
+      "licenses": [
+        "Eclipse Public License 2.0",
+        "GNU General Public License, version 2 with the GNU Classpath Exception"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\glassfish\\json\\2.0.1\\json-2.0.1.pom"
+    },
+    {
+      "coordinate": "org.jspecify:jspecify:1.0.1",
+      "kind": "external",
+      "jar": "jspecify-1.0.1.jar",
+      "sha256": "070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66",
+      "sbomSha256": "070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66",
+      "licenses": [
+        "The Apache License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\jspecify\\jspecify\\1.0.1\\jspecify-1.0.1.pom"
+    },
+    {
+      "coordinate": "org.karabakom:karabakom-discovery:0.1.0-SNAPSHOT",
+      "kind": "internal",
+      "jar": "karabakom-discovery-0.1.0-SNAPSHOT.jar",
+      "sha256": "fc53997e6576a3056df0057e54b78cf80d4ae3a876a42a0626546265426816c6",
+      "sbomSha256": "fc53997e6576a3056df0057e54b78cf80d4ae3a876a42a0626546265426816c6",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "repository LICENSE"
+    },
+    {
+      "coordinate": "org.karabakom:karabakom-duration:0.1.0-SNAPSHOT",
+      "kind": "internal",
+      "jar": "karabakom-duration-0.1.0-SNAPSHOT.jar",
+      "sha256": "0d95fcec0871fabd9a42779039113c1188c5676f0eb8e4b8e5ff762c8b0fe695",
+      "sbomSha256": "0d95fcec0871fabd9a42779039113c1188c5676f0eb8e4b8e5ff762c8b0fe695",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "repository LICENSE"
+    },
+    {
+      "coordinate": "org.karabakom:karabakom-engine:0.1.0-SNAPSHOT",
+      "kind": "internal",
+      "jar": "karabakom-engine-0.1.0-SNAPSHOT.jar",
+      "sha256": "99c30a0c3451dd17be826eaf40d6d1cb6d7ffc4c01923a977c3a468ee4d25ebf",
+      "sbomSha256": "99c30a0c3451dd17be826eaf40d6d1cb6d7ffc4c01923a977c3a468ee4d25ebf",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "repository LICENSE"
+    },
+    {
+      "coordinate": "org.karabakom:karabakom-integration:0.1.0-SNAPSHOT",
+      "kind": "internal",
+      "jar": "karabakom-integration-0.1.0-SNAPSHOT.jar",
+      "sha256": "ebb4a6da2f9b5dd5beed9fab338ce6351cac3ec6ee5666930cdca390cf33299c",
+      "sbomSha256": "ebb4a6da2f9b5dd5beed9fab338ce6351cac3ec6ee5666930cdca390cf33299c",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "repository LICENSE"
+    },
+    {
+      "coordinate": "org.karabakom:karabakom-ontology:0.1.0-SNAPSHOT",
+      "kind": "internal",
+      "jar": "karabakom-ontology-0.1.0-SNAPSHOT.jar",
+      "sha256": "2c6821c84d01f19d22931c01f0c4cea79a2330e6e3a86fedda1fb5363a1f477e",
+      "sbomSha256": "2c6821c84d01f19d22931c01f0c4cea79a2330e6e3a86fedda1fb5363a1f477e",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "repository LICENSE"
+    },
+    {
+      "coordinate": "org.karabakom:karabakom-persistence:0.1.0-SNAPSHOT",
+      "kind": "internal",
+      "jar": "karabakom-persistence-0.1.0-SNAPSHOT.jar",
+      "sha256": "4f527d531d4240067037c0cf01bcb47a905f02cedf861f13b474de0ef58cc31d",
+      "sbomSha256": "4f527d531d4240067037c0cf01bcb47a905f02cedf861f13b474de0ef58cc31d",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "repository LICENSE"
+    },
+    {
+      "coordinate": "org.karabakom:karabakom-registration:0.1.0-SNAPSHOT",
+      "kind": "internal",
+      "jar": "karabakom-registration-0.1.0-SNAPSHOT.jar",
+      "sha256": "6ff25fd4d22ded046077ca3257fad9c0400008a512a9baba590b75cdd7b52780",
+      "sbomSha256": "6ff25fd4d22ded046077ca3257fad9c0400008a512a9baba590b75cdd7b52780",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "repository LICENSE"
+    },
+    {
+      "coordinate": "org.karabakom:karabakom-registry:0.1.0-SNAPSHOT",
+      "kind": "internal",
+      "jar": "karabakom-registry-0.1.0-SNAPSHOT.jar",
+      "sha256": "0b7d7b28f1cedfef3fb1a96087c40cdb3b615312ef02fe8d65561ee2651fa6f1",
+      "sbomSha256": "0b7d7b28f1cedfef3fb1a96087c40cdb3b615312ef02fe8d65561ee2651fa6f1",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "repository LICENSE"
+    },
+    {
+      "coordinate": "org.karabakom:karabakom-runtime:0.1.0-SNAPSHOT",
+      "kind": "internal",
+      "jar": "karabakom-runtime-0.1.0-SNAPSHOT.jar",
+      "sha256": "488fc8ac43fd1c5d6a4355a1dcf6073228526271d2813cc6d9e702709acdf483",
+      "sbomSha256": "488fc8ac43fd1c5d6a4355a1dcf6073228526271d2813cc6d9e702709acdf483",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "repository LICENSE"
+    },
+    {
+      "coordinate": "org.karabakom:karabakom-security:0.1.0-SNAPSHOT",
+      "kind": "internal",
+      "jar": "karabakom-security-0.1.0-SNAPSHOT.jar",
+      "sha256": "792c6ba123c954c946c0dc962f4348c43c11c22ea363fffaa1305caa923f5c59",
+      "sbomSha256": "792c6ba123c954c946c0dc962f4348c43c11c22ea363fffaa1305caa923f5c59",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "repository LICENSE"
+    },
+    {
+      "coordinate": "org.karabakom:karabakom-setup:0.1.0-SNAPSHOT",
+      "kind": "internal",
+      "jar": "karabakom-setup-0.1.0-SNAPSHOT.jar",
+      "sha256": "412b39e7c24e0028799fc1eeef6d2e1d7e9ea23a65c42feda6ea2160a1ddeb90",
+      "sbomSha256": "412b39e7c24e0028799fc1eeef6d2e1d7e9ea23a65c42feda6ea2160a1ddeb90",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "repository LICENSE"
+    },
+    {
+      "coordinate": "org.reactivestreams:reactive-streams:1.0.4",
+      "kind": "external",
+      "jar": "reactive-streams-1.0.4.jar",
+      "sha256": "f75ca597789b3dac58f61857b9ac2e1034a68fa672db35055a8fb4509e325f28",
+      "sbomSha256": "f75ca597789b3dac58f61857b9ac2e1034a68fa672db35055a8fb4509e325f28",
+      "licenses": [
+        "MIT-0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\reactivestreams\\reactive-streams\\1.0.4\\reactive-streams-1.0.4.pom"
+    },
+    {
+      "coordinate": "org.roaringbitmap:RoaringBitmap:1.6.29",
+      "kind": "external",
+      "jar": "RoaringBitmap-1.6.29.jar",
+      "sha256": "db39cb8c71709e22d6746fc6c7588f6531a7ead0e253f671d4942f8857a56eb3",
+      "sbomSha256": "db39cb8c71709e22d6746fc6c7588f6531a7ead0e253f671d4942f8857a56eb3",
+      "licenses": [
+        "Apache 2"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\roaringbitmap\\RoaringBitmap\\1.6.29\\RoaringBitmap-1.6.29.pom"
+    },
+    {
+      "coordinate": "org.slf4j:jcl-over-slf4j:2.0.20",
+      "kind": "external",
+      "jar": "jcl-over-slf4j-2.0.20.jar",
+      "sha256": "32f95628a4baa60ea8a5b052c8cb6e51d07b0fee3e6092414070874f69daf710",
+      "sbomSha256": "32f95628a4baa60ea8a5b052c8cb6e51d07b0fee3e6092414070874f69daf710",
+      "licenses": [
+        "Apache-2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\slf4j\\jcl-over-slf4j\\2.0.20\\jcl-over-slf4j-2.0.20.pom"
+    },
+    {
+      "coordinate": "org.slf4j:slf4j-api:2.0.20",
+      "kind": "external",
+      "jar": "slf4j-api-2.0.20.jar",
+      "sha256": "7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439",
+      "sbomSha256": "7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439",
+      "licenses": [
+        "MIT"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\slf4j\\slf4j-bom\\2.0.20\\slf4j-bom-2.0.20.pom"
+    },
+    {
+      "coordinate": "org.slf4j:slf4j-simple:2.0.20",
+      "kind": "external",
+      "jar": "slf4j-simple-2.0.20.jar",
+      "sha256": "8e701404786a4f87219d39d4853c86dfe4e86ae99376a39749df6c08e75022e0",
+      "sbomSha256": "8e701404786a4f87219d39d4853c86dfe4e86ae99376a39749df6c08e75022e0",
+      "licenses": [
+        "MIT"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\slf4j\\slf4j-bom\\2.0.20\\slf4j-bom-2.0.20.pom"
+    },
+    {
+      "coordinate": "org.snakeyaml:snakeyaml-engine:3.0.1",
+      "kind": "external",
+      "jar": "snakeyaml-engine-3.0.1.jar",
+      "sha256": "0b638c8806112215e02e58e95cbd9e9a69d4bd540991f47553d053919994cc94",
+      "sbomSha256": "0b638c8806112215e02e58e95cbd9e9a69d4bd540991f47553d053919994cc94",
+      "licenses": [
+        "Apache License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\snakeyaml\\snakeyaml-engine\\3.0.1\\snakeyaml-engine-3.0.1.pom"
+    },
+    {
+      "coordinate": "org.yaml:snakeyaml:2.7",
+      "kind": "external",
+      "jar": "snakeyaml-2.7.jar",
+      "sha256": "2e194eba45a67dee19a4e272f4a04b18de8054e9f598b094382f6dae0b0e4b5e",
+      "sbomSha256": "2e194eba45a67dee19a4e272f4a04b18de8054e9f598b094382f6dae0b0e4b5e",
+      "licenses": [
+        "Apache License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\org\\yaml\\snakeyaml\\2.7\\snakeyaml-2.7.pom"
+    },
+    {
+      "coordinate": "tools.jackson.core:jackson-core:3.2.4",
+      "kind": "external",
+      "jar": "jackson-core-3.2.4.jar",
+      "sha256": "494b9f5fccf008042d5a72c5bf00629b144c0ba7362a9864cbb02234c9772651",
+      "sbomSha256": "494b9f5fccf008042d5a72c5bf00629b144c0ba7362a9864cbb02234c9772651",
+      "licenses": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\tools\\jackson\\core\\jackson-core\\3.2.4\\jackson-core-3.2.4.pom"
+    },
+    {
+      "coordinate": "tools.jackson.core:jackson-databind:3.2.4",
+      "kind": "external",
+      "jar": "jackson-databind-3.2.4.jar",
+      "sha256": "c4af37223d5024f1294a5450598b01b65f30c53d9e906f02c3955ba1fb14a67d",
+      "sbomSha256": "c4af37223d5024f1294a5450598b01b65f30c53d9e906f02c3955ba1fb14a67d",
+      "licenses": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\tools\\jackson\\core\\jackson-databind\\3.2.4\\jackson-databind-3.2.4.pom"
+    },
+    {
+      "coordinate": "tools.jackson.dataformat:jackson-dataformat-yaml:3.2.4",
+      "kind": "external",
+      "jar": "jackson-dataformat-yaml-3.2.4.jar",
+      "sha256": "b5edac76d73f983dee7bc929557aa68c38424b9a3b851caf8a382aaca67a9f32",
+      "sbomSha256": "b5edac76d73f983dee7bc929557aa68c38424b9a3b851caf8a382aaca67a9f32",
+      "licenses": [
+        "The Apache Software License, Version 2.0"
+      ],
+      "licenseSource": "C:\\Users\\fazzini\\.m2\\repository\\tools\\jackson\\dataformat\\jackson-dataformat-yaml\\3.2.4\\jackson-dataformat-yaml-3.2.4.pom"
+    }
+  ]
+}
