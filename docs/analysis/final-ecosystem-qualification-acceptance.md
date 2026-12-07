@@ -1,6 +1,6 @@
 # Step 24.13 — Final Ecosystem Qualification
 
-**Qualification:** Full, delta-first. **Product gates:** PASS. **Overall Step 24.13 recommendation:** NOT PASS pending maintainer disposition of the raw Git index preservation deviation below.
+**Qualification:** Full, delta-first. **Product gates:** PASS. **Historical Step 24.13 recommendation:** NOT PASS pending maintainer disposition of the raw Git index preservation deviation below. **Definitive maintainer disposition:** ACCEPTED WITH MAINTAINER EXCEPTION, recorded at the end of this report.
 
 ## Accepted baseline and method
 
@@ -93,3 +93,19 @@ One consolidated independent read-only review assessed every Step 24.13 matrix r
 ## Definitive recommendation
 
 All product, semantic, security, recovery, regression, interoperability, deadline and supply-chain gates have fresh PASS or admissible retained evidence as mapped above. No production defect, architectural change, dependency addition or public contract change was required. The raw index fingerprint changed without a staged-content change, so the explicit index-preservation guardrail cannot be claimed PASS. **Recommend product Full Qualification PASS but overall Step 24.13 NOT PASS pending maintainer disposition of this acceptance exception.** No further executable qualification check can restore the entry bytes without an index write, which the task prohibits. The Step 27 physical storage-failure/recovery gate remains NOT_RUN and mandatory before public release. Step 24.14, Step 26 and public release are not authorized by this record.
+
+## Definitive maintainer disposition
+
+**Step 24.13 — ACCEPTED WITH MAINTAINER EXCEPTION.** The maintainer explicitly accepts the documented raw Git index preservation exception for Step 24.13 alone, without further investigation. The original NOT PASS recommendation and all historical evidence above remain intact. This acceptance does not turn the failed raw-byte check into PASS or weaken index preservation requirements for later increments.
+
+| Acceptance dimension | Definitive state |
+| --- | --- |
+| Product Full Qualification | PASS |
+| Logical Git index integrity during Step 24.13 | PASS: all 1,007 stage-0 paths, modes and object IDs matched HEAD; no staged paths |
+| Raw Git index byte-for-byte preservation during Step 24.13 | Historical FAIL: entry and final SHA-256 fingerprints differed |
+| Cause of historical index fingerprint deviation | UNVERIFIED |
+| Overall maintainer disposition | ACCEPTED WITH MAINTAINER EXCEPTION |
+
+The accepted product baseline is Java 27; 967 distinct passing test identities with zero failures, errors or skips across 26 Maven projects; 59 authorized external runtime dependencies with all original 55 fingerprints preserved; 11 internal packaged library JARs; 70 verified packaged library JARs; a validated CycloneDX 1.6 SBOM; five qualified installation profiles; and five qualified historical ontology transitions. Native, OpenAPI, MCP and A2A capabilities were qualified within one Semantic Registry, with authenticated REST/MCP discovery parity and independent MCP Java SDK 2.2.0 interoperability. Integrated security and discovery deadline qualification passed. Step 24.13 made no production code or runtime dependency changes.
+
+Physical storage failure and supported recovery remain **NOT_RUN**, deferred to Step 27 and mandatory before public release. This disposition closes only Step 24.13; it does not authorize Step 24.14, Karabakom Studio or public release.
