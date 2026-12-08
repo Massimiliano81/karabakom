@@ -4,7 +4,7 @@
 
 ## Decision and scope
 
-The implementation adds the first compiled production adapter to the existing integration module. The [profile and limits](../design/ecosystem-integration.md#openapi-import-profile) and [D27–D34](../adr/0027-governed-ecosystem-integration.md) define its contract. The 24.3 baseline is 729 passing Java test identities across 26 successful Maven projects, including 690 pre-acquisition identities and 39 acquisition cases. Historical qualification remains attributable to its original inputs. See the [Secure Acquisition record](secure-acquisition-acceptance.md).
+The implementation adds the first compiled production adapter to the existing integration module. The profile and limits (superseded design removed in AR.0.1) and [D27–D34](../adr/0027-governed-ecosystem-integration.md) define its contract. The 24.3 baseline is 729 passing Java test identities across 26 successful Maven projects, including 690 pre-acquisition identities and 39 acquisition cases. Historical qualification remains attributable to its original inputs. See the [Secure Acquisition record](secure-acquisition-acceptance.md).
 
 ## Parser assessment
 

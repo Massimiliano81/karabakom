@@ -69,7 +69,7 @@ Both storage entry points verify the YAML, accepted lock and resource bytes befo
 
 ## Governed import storage compatibility
 
-Preparation of the first immutable import intent advances the private store format to 2 in the same TDB2 transaction. Both formats use the same physical store and semantic snapshots. Format 2 adds content-addressed workspace intents, inbox receipt links and private identity reservations. Import rows, selections and actor identities stay outside active and reference membership. Older format-1 binaries reject format 2 on open. For a downgrade restore a matching pre-extension backup, configuration, lock and packaged binaries. Whole-dataset administrative recovery includes the private workspace and inbox graphs.
+Existing format-2 stores can contain content-addressed import intents, inbox receipt links and private identity reservations created by the removed import workflow. Both formats use the same physical store and semantic snapshots. Historical import rows, selections and actor identities remain outside active and reference membership. Older format-1 binaries reject format 2 on open. For a downgrade restore a matching pre-extension backup, configuration, lock and packaged binaries. Whole-dataset administrative recovery includes the private acquisition and inbox graphs.
 
 ## Format 1 and revisions
 
@@ -132,50 +132,8 @@ This offline operation checks the archive digest and whole-dataset isomorphism b
 
 TDB2 retains the original assertion packet, private issuance record, exact jurisdiction, authenticated principal, policy identity and composition. Publishing and invalidating an endorsement each advance the semantic head and record that snapshot in the same writer transaction. The target retains its issuance and publication history after invalidation. Cold export and restore copy this evidence with the existing store. Runtime leases must be established again after restart. Current operator grants control historical inspection.
 
-## Private integration workspace
+## Retained acquisition evidence storage
 
-The existing TDB2 handle owns urn:karabakom:storage:import-v1. Blank-node records have literal-only fields and a private lookup key. The source key includes the authenticated issuer, assigned provider and source UUID. Attempt and revision keys extend that source key. The detached document is bounded version-one technical JSON. Imported identifiers never become RDF subjects, predicates, graph names or linked resources. The reopen inventory permits this exact private graph. The default graph must still be empty.
+TDB2 retains source configuration pins and immutable acquisition receipts with exact original bytes in the private import graph. The source key includes the authenticated issuer, assigned provider and source UUID. `AuthorizedAcquisition` rechecks owner and configuration before recording an attempt. The store verifies the supplied digest, rejects conflicting attempt reuse and commits receipt and bytes atomically. `originalEvidence` checks the receipt and stored digest when reading. Existing historic normalization records remain readable under the storage contract.
 
-Normalization runs before the existing TDB2 writer transaction. The writer resolves the live owner before reading private state and rechecks authorization before commit. Source head, immutable revision, receipt and capacity ledger commit together. Exceptions abort the writer, including authorization loss after staging. Replays consume a receipt only for a new attempt. The private ledger caps each owner's records at the installation's maxPending ceiling independently of the registration inbox. Administrative capacity planning must include private history. There is no background deletion.
-
-Enterprise descriptors admit only enterprise packet names. The detached published view and its semantic union contain the selected snapshot graphs and installed ontology. Discovery reads filter enterprise membership and the installation-owned comparator uses only ontology. URI-based cross-graph subject and relationship scans cannot select private blank subjects or literal fields. Access to the raw database directory and offline exports remains an administrator privilege.
-
-Cold backup covers the complete closed directory. StoreTransfer export includes private records in its administrative N-Quads archive, and verify checks whole-dataset isomorphism. Restrict archives, configuration and source assignments to authorized administrators and restore the matching policy and compiled adapter identities. A semantic snapshot is insufficient for workspace recovery. Older binaries reject stores containing the new graph at inventory validation. Retain the pre-import backup and matching installation for downgrade.
-
-Successful metadata acquisition appends an owner-scoped receipt to the existing private import journal. Its acquisition field records sanitized transport evidence and the digest of the bounded document. Earlier normalization receipts omit that field. Acquisition creates no draft or published graph. The workspace rechecks the persisted source configuration in a short read transaction before transport and verifies ownership again inside the receipt transaction. [Acquisition contract](design/ecosystem-integration.md#secure-acquisition)
-
-OpenAPI submission verifies each member against an acquisition receipt for the
-same source. The normalization receipt stores logical names, SHA-256 digests
-and acquisition attempt IDs. The revision covers the normalized result. It can
-remain stable across changes to excluded examples. The existing private
-journal stores the structured contract alongside its operation citations.
-Older citation-only records omit the optional contract and bundle fields.
-See the [OpenAPI import profile](design/ecosystem-integration.md#openapi-import-profile).
-
-Private semantic mapping revisions and their source-draft history ledger use the existing workspace graph,
-owner capacity and transaction boundary. Administrative whole-store export includes those records. Published
-snapshot membership, reasoning inputs and public semantic queries exclude the workspace. A confidential archive
-must receive the same access controls as the source store. See the [mapping contract](design/ecosystem-integration.md#semantic-mapping-manifest).
-
-Deterministic matching uses the same private mapping revision ledger and capacity limits. Generated receipts store actor-attributed decisions, evidence and the policy version beside the validated manifest. Entirely unmatched requests allocate no candidate revision. Reopen reconstructs the lexical index from the verified installed ontology.
-
-Deterministic receipts retain the generating policy identifier. A change of policy creates a distinct generation identity even for the same actor, selector, source revision and edition. Readers decode earlier receipts with their historical evidence fields. Re-evaluation appends through the same private validator and leaves the original receipt addressable.
-
-English-3 comparative observations use the existing private decision evidence fields. Re-evaluating an English-1 or English-2 source revision binds the new generation to the same immutable draft and installed composition through the existing manifest validator.
-
-### Private clarification records
-
-The workspace graph in the existing store retains questions, actor-attributed response receipts and links to
-validated clarified candidates. A writer checks the current source head, installed composition and owner grant.
-Answer and candidate append in the same transaction. Replay at the current revision returns the recorded response.
-A changed head prevents a new submission while historical reads retain the earlier evidence. Stable source, revision,
-selector and composition keys scope the response history across actors. Neither timestamps nor the last response
-choose the winning interpretation. Separate bounded transactions serve summary queries. A summary spans multiple reads instead of a
-transactionally consistent snapshot across a whole workflow.
-
-At most 32 questions can be stored per draft and 16 answers per question. Question and candidate payloads each
-have a 131,072-unit ceiling and the answer receipt has an 8,192-unit ceiling. The ordinary candidate ledger limits also
-apply to selected answers. Matching and validation run before the answer's store write transaction. The originating
-English-3 candidate can already exist when a later question or answer fails. Published snapshot membership and the
-private workspace remain separate. Administrative dataset export carries this private evidence with the source store.
-[Application contract](design/ecosystem-integration.md#private-clarification-and-governed-reuse-eligibility)
+The private graph is excluded from discovery and published semantic snapshots. Administrative whole-store export and restore include its records; a semantic snapshot alone does not recover them. Restrict store files, archives and source assignments to authorized administrators.

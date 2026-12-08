@@ -1,9 +1,7 @@
 # Registration API v1
 
-The [integration management API](integration-management-api.md) exposes private source
-acquisition, mapping and governed submission through the same authenticated HTTPS
-application. Registration and registry governance routes remain authoritative for
-validation, independent approval, publication and withdrawal.
+The authenticated HTTPS application exposes registration and registry governance routes.
+The former integration management routes have been removed during AR.0.1 cleanup.
 
 The Java Provider SDK prepares immutable v1 envelopes, submits them over HTTPS and reads provider-owned receipts. [Integration guide and runnable consumer](provider-sdk.md)
 

@@ -26,7 +26,7 @@ py -3.14 -X utf8 -B tests/packaging/discovery/import_publication_parity.py manuf
 py -3.14 -X utf8 -B tests/packaging/discovery/common_installation.py
 ```
 
-Each command creates disposable credentials, certificates, store and packaged HTTPS listener. The SDK request takes the token through standard input; secrets are absent from command arguments and source. The Java source probe is [McpSdkProbe.java](../../tests/packaging/discovery/McpSdkProbe.java), orchestrated by [scoped_agentic_interop.py](../../tests/packaging/discovery/scoped_agentic_interop.py) and the existing [packaged parity harness](../../tests/packaging/discovery/import_publication_parity.py). The qualification uses the current supported protocol, transport and authentication profile without broad client certification.
+Each command creates disposable credentials, certificates, store and packaged HTTPS listener. The SDK request takes the token through standard input; secrets are absent from command arguments and source. The Java source probe is [McpSdkProbe.java](../../tests/packaging/discovery/McpSdkProbe.java), orchestrated by [scoped_agentic_interop.py](../../tests/packaging/discovery/scoped_agentic_interop.py) and the existing packaged parity harness (historical artifact no longer in the active checkout). The qualification uses the current supported protocol, transport and authentication profile without broad client certification.
 
 ## Fresh packaged evidence
 

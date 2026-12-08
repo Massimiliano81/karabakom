@@ -85,4 +85,4 @@ Match COMPLETE: offered to required ESTABLISHED, required to offered NOT_ESTABLI
 SHACL COMPLETE: NON_CONFORMANT, provider findings returned 1 of 1
 ```
 
-The [design and measurements](design/semantic-explanation-design.md) cover the implementation, verification and remaining risks. [ADR 0008](adr/0008-detached-semantic-explanations.md) records the architectural decision.
+The design and measurements (design consolidated into the active component specification) cover the implementation, verification and remaining risks. [ADR 0008](adr/0008-detached-semantic-explanations.md) records the architectural decision.

@@ -12,7 +12,7 @@ These observations agree with the reported circumstances. The maintainer accepts
 
 ## Consistency of the assessment
 
-The [decision record](../adr/0027-governed-ecosystem-integration.md), [architecture and reuse matrix](../design/ecosystem-integration.md), [standards assessment](../design/ecosystem-standards.md) and [import controls](../design/ecosystem-import-controls.md) distinguish installed components, approved constraints and future implementation proposals.
+The [decision record](../adr/0027-governed-ecosystem-integration.md), architecture and reuse matrix (superseded design removed in AR.0.1), standards assessment (superseded design removed in AR.0.1) and import controls (superseded design removed in AR.0.1) distinguish installed components, approved constraints and future implementation proposals.
 
 | Decisions checked | Assessment finding |
 |---|---|

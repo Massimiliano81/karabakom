@@ -91,10 +91,16 @@ public final class DiscoveryService {
             if (outputs.stream().anyMatch(field -> field.offeredClass()!=null)) throw new IllegalArgumentException("UNSUPPORTED_CRITERION");
             if (inputs.size()+outputs.size()>16) throw new IllegalArgumentException("DISCOVERY_LIMIT");
             if (composition == null || !composition.matches("[a-f0-9]{64}") || capability == null && outputs.isEmpty()
-                    || capability != null && (capability.length() > 512 || !capability.matches("urn:[A-Za-z0-9:_-]+")))
+                    || capability != null && !absoluteCapability(capability))
                 throw new IllegalArgumentException("INVALID_REFERENCE");
             if (maxResults < 1 || maxResults > 32) throw new IllegalArgumentException("DISCOVERY_LIMIT");
         }
+    }
+
+    private static boolean absoluteCapability(String value) {
+        if (value.length() > 512 || value.chars().anyMatch(Character::isISOControl)) return false;
+        try { return java.net.URI.create(value).isAbsolute(); }
+        catch (IllegalArgumentException malformed) { return false; }
     }
 
     /** Exact active pins and the asserted realization used for the match. The instance list
@@ -443,7 +449,6 @@ public final class DiscoveryService {
             PREFIX i: <https://karabakom.org/karabakom/ontology/interface/>
             SELECT DISTINCT ?meaning ?asset ?role ?offering ?contract ?binding WHERE {
                 # requested capability
-                ?meaning a c:Capability .
                 ?asset a:hasProviderRole ?role . ?role a a:ProviderRole .
                 ?contract a <https://karabakom.org/karabakom/ontology/core/ResourceVersion> .
                 ?offering c:realizesCapability ?meaning ; c:providerDeclaration ?role ; c:commitsToContractRevision ?contract .

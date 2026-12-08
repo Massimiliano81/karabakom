@@ -2,7 +2,10 @@
 package org.karabakom.integration;
 
 import com.google.gson.JsonElement;
+import java.time.Duration;
 import java.util.*;
+import java.util.function.Predicate;
+import org.karabakom.persistence.ImportStorage;
 import static org.karabakom.integration.InstalledConceptIndex.*;
 import static org.karabakom.integration.SemanticMappingManifest.*;
 
@@ -48,12 +51,28 @@ public final class DeterministicMatching {
     /** Counts for the selected revision and observed private conflicts after persistence. */
     public record Summary(int eligible,int strong,int ambiguous,int unmatched,int unsupported,
             int contradictory,int conflictingTargets) {}
-    /** Private validation receipt and timing observations. Durations do not enter ranking. */
-    public record Result(String policy,String composition,int indexedConcepts,int annotatedConcepts,int annotations,
-            long constructionNanos,long retrievalNanos,List<Decision> decisions,SemanticMappingService.Candidate artifact,Summary summary) {
-        public Result { decisions=List.copyOf(decisions); }
+    /** Workflow-independent English-3 decisions over an already authorized contract and vocabulary. */
+    public record Evaluation(String policy,String composition,int indexedConcepts,List<Decision> decisions) {
+        public Evaluation { decisions=List.copyOf(decisions); }
     }
 
+    /** Evaluate normalized contract positions using an installation-owned store. The caller must
+     * authorize contract access and supply a predicate enforcing current catalog namespace grants. */
+    public static Evaluation evaluate(ImportStorage store,JsonElement contract,List<Selector> selectors,
+            Predicate<String> authorizedEnterpriseIri) {
+        Objects.requireNonNull(store);
+        Objects.requireNonNull(contract);
+        Objects.requireNonNull(authorizedEnterpriseIri);
+        var selected=List.copyOf(selectors);
+        if (selected.isEmpty() || selected.size()>6 || new HashSet<>(selected).size()!=selected.size())
+            throw new IllegalArgumentException("INVALID_MATCH_TARGETS");
+        long end=System.nanoTime()+Duration.ofSeconds(30).toNanos();
+        var index=new InstalledConceptIndex(store,end,authorizedEnterpriseIri);
+        long[] retrievalNanos={0};
+        var decisions=new ArrayList<Decision>();
+        for (var selector:selected) decisions.add(decide(index,contract,selector,end,retrievalNanos));
+        return new Evaluation(POLICY,index.composition,index.count,decisions);
+    }
     /** A detached term accompanies its evidence only during comparison. */
     record Evaluated(Term term,Proposal proposal) {}
     record Reference(String concept,String edition) {}
@@ -70,6 +89,20 @@ public final class DeterministicMatching {
 
     static Decision decide(InstalledConceptIndex index,JsonElement contract,Selector selector,long end,long[] retrievalNanos) {
         return decide(index,contract,selector,end,retrievalNanos,null);
+    }
+
+    static boolean compatible(Entry entry,List<String> types) {
+        boolean scalarField=entry.selector().target()==Target.OUTPUT && entry.selector().path().size()==5
+                && entry.selector().path().get(2).equals("outputSchema")
+                && entry.selector().path().get(3).equals("properties");
+        if (entry.meaning()==Meaning.TOPIC || entry.selector().target()!=Target.PROPERTY
+                && entry.selector().target()!=Target.PARAMETER && !scalarField)
+            return types.stream().anyMatch(Set.of("OWL_CLASS","RDFS_CLASS","SKOS_CONCEPT")::contains)
+                    || entry.selector().target()==Target.CAPABILITY && types.contains("CAPABILITY")
+                    || entry.meaning()==Meaning.DENOTES && entry.selector().target()==Target.SCHEMA
+                        && types.contains("DATATYPE");
+        return types.stream().anyMatch(Set.of("OBJECT_PROPERTY","DATATYPE_PROPERTY","DATATYPE")::contains)
+                || scalarField && types.stream().anyMatch(Set.of("OWL_CLASS","RDFS_CLASS","SKOS_CONCEPT")::contains);
     }
 
     static Decision decide(InstalledConceptIndex index,JsonElement contract,Selector selector,long end,long[] retrievalNanos,Trace trace) {
@@ -111,7 +144,7 @@ public final class DeterministicMatching {
             if (trace!=null) trace.retrieved.add(ref);
             var entry=new Entry(new UUID(0,0),selector,Meaning.DENOTES,term.concept(),term.edition(),
                     term.vocabularySnapshot());
-            if (!SemanticMappingService.compatible(entry,term.types())) continue;
+            if (!compatible(entry,term.types())) continue;
             var proposal=MatchingEvidence.evaluate(index,target,term,explicit.contains(term));
             if (proposal==null) continue;
             if (proposal.evidence().stream().anyMatch(e -> e.status()==Status.CONTRADICTORY_EVIDENCE)) {

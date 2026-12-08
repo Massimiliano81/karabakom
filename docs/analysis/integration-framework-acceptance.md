@@ -29,4 +29,4 @@
 
 Local evidence is under %TEMP%/kb242-3ekk2c3e. entry.json contains the original manifest. final-reactor.log and qualification.json record the clean build and identity comparison. preservation.json records authorized delivery and observed external changes. Keep this evidence private.
 
-[Architecture and extension procedure](../design/ecosystem-integration.md#compiled-framework) ? [Storage and recovery](../enterprise-persistence.md#private-integration-workspace) ? [Historical qualification](mcp-discovery-server-final-acceptance-closure.md)
+Architecture and extension procedure (superseded design removed in AR.0.1) ? [Storage and recovery](../enterprise-persistence.md#private-integration-workspace) ? [Historical qualification](mcp-discovery-server-final-acceptance-closure.md)

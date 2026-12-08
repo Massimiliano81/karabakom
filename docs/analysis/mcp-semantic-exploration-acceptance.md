@@ -245,7 +245,7 @@ A final fixture-only extension gave a describe-only client access to the sample 
 | Discovery and persistence | `DiscoveryService.java`, `DiscoveryHttp.java`, `PublishedDescription.java`, `Tdb2KnowledgeStore.java`. Shared candidate visibility retains the existing protocol filtering and publication checks. |
 | Admission and transport | `ProviderPolicy.java`, `ResourceServer.java`, `RegistrationHttp.java`, `RegistrationService.java`, `McpAdmission.java`, `McpListener.java`, `SearchSchemas.java`, MCP `pom.xml`. `SemanticTools.java` replaces the single-tool `SemanticSearch.java`. |
 | Packaged verifier | `tests/packaging/verify-mcp.py`. The independent client reuses existing registration and publication fixtures. |
-| Contracts and documentation | New `docs/exploration-v1.yaml`, this report and [ADR 0024](../adr/0024-semantic-exploration.md). Updated [operator guide](../semantic-discovery.md), [Security Foundation guide](../provider-security.md) and [protocol design](mcp-architecture-and-protocol-design.md). |
+| Contracts and documentation | New `docs/exploration-v1.yaml`, this report and [ADR 0024](../adr/0024-semantic-exploration.md). Updated [operator guide](../semantic-discovery.md), [Security Foundation guide](../provider-security.md) and protocol design (superseded design removed in AR.0.1). |
 
 All changed implementation paths use the existing reactor. The single-tool catalog implementation and its obsolete comments were replaced. The versioned schema is packaged alongside the search contract. No production dependency, ontology edition, domain pack or REST endpoint was added.
 

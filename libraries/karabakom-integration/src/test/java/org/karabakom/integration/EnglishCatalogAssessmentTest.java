@@ -124,8 +124,30 @@ class EnglishCatalogAssessmentTest {
                                             "This process has a distinct processing purpose.",
                                             Set.of(),Set.of(),Set.of())),null,correlation)).getMessage());
             assertEquals(base,store.current().id());
+            var failedCorrelation = UUID.randomUUID();
+            var authorizationChecks = new java.util.concurrent.atomic.AtomicInteger();
+            assertThrows(IllegalStateException.class, () -> store.governedDecision(base,
+                    failedCorrelation, "injected-evidence-failure", () -> admit(catalog,steward,base,novel,
+                            failedCorrelation), result -> new org.karabakom.persistence.EnterpriseKnowledgeStore
+                            .StewardDecision(failedCorrelation,null,base,result.snapshot().id(),steward.issuer(),
+                                    steward.subject(),steward.client(),NS,"ESTABLISHED_NEW_MEANING",
+                                    novel.iri(),null,"{}"),
+                    () -> { if (authorizationChecks.incrementAndGet() == 2)
+                        throw new IllegalStateException("EVIDENCE_WRITE_FAILED"); }));
+            assertEquals(base,store.current().id());
+            assertTrue(catalog.decisions(steward,NS,failedCorrelation).isEmpty());
             var committed = admit(catalog,steward,base,novel,correlation);
             assertNotEquals(base,committed.snapshot().id());
+            var noveltyRecord = catalog.decisions(steward,NS,correlation).getLast();
+            assertEquals("steward",noveltyRecord.subject());
+            assertEquals(base,noveltyRecord.base());
+            assertEquals(committed.snapshot().id(),noveltyRecord.result());
+            assertEquals("ESTABLISHED_NEW_MEANING",noveltyRecord.outcome());
+            assertTrue(noveltyRecord.evidence().contains(novel.description()));
+            assertTrue(noveltyRecord.evidence().contains("trustedComparison"));
+            assertTrue(noveltyRecord.evidence().contains("declarationGrant"));
+            assertTrue(noveltyRecord.evidence().contains(EnterpriseSemanticCatalog.namespaceGrant(NS)));
+            assertThrows(SecurityException.class, () -> catalog.decisions(outsider,NS,correlation));
             assertTrue(catalog.find(steward,committed.snapshot().id(),novel.iri(),correlation).isPresent());
             assertThrows(IllegalStateException.class, () -> catalog.author(steward,base,
                     new EnterpriseSemanticCatalog.Definition(NS,"SecondProcess",
@@ -143,6 +165,9 @@ class EnglishCatalogAssessmentTest {
                             "The asserted subclass edge establishes a narrower insurance meaning."),
                     null,correlation);
             assertEquals(specialized.iri(),special.canonicalIri());
+            assertTrue(catalog.decisions(steward,NS,correlation).stream().anyMatch(record ->
+                    record.outcome().equals("FORMAL_SPECIALIZATION")
+                            && record.revision().equals(special.graph())));
             assertNotEquals(novel.iri(),special.canonicalIri());
             var capability = new EnterpriseSemanticCatalog.Definition(NS,"OrchestrateWork",
                     EnterpriseSemanticCatalog.Kind.CAPABILITY,"Orchestrate internal work",
@@ -181,6 +206,14 @@ class EnglishCatalogAssessmentTest {
             assertEquals(capability.iri(),reuse.canonicalIri());
             assertNull(reuse.commit());
             assertEquals(capabilityHead,store.current().id());
+            assertTrue(catalog.decisions(steward,NS,correlation).stream().anyMatch(record ->
+                    record.outcome().equals("ESTABLISHED_EQUIVALENCE")
+                            && record.result().equals(capabilityHead)
+                            && record.revision().equals(equivalentCandidate.revision())
+                            && record.evidence().contains("trustedComparison")));
+            assertEquals("DECISION_ALREADY_RECORDED", assertThrows(IllegalStateException.class,
+                    () -> catalog.resolve(steward,capabilityHead,duplicateCapability,reuse.adjudication(),
+                            null,correlation)).getMessage());
             assertThrows(IllegalStateException.class, () -> catalog.resolve(steward,capabilityHead,
                     duplicateCapability,new EnterpriseSemanticCatalog.Adjudication(
                             EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_EQUIVALENCE,
@@ -360,6 +393,8 @@ class EnglishCatalogAssessmentTest {
                         null,correlation);
                 assertNull(distinct.commit());
                 assertEquals(ambiguousHead,store.current().id());
+                assertTrue(catalog.decisions(steward,NS,correlation).stream().anyMatch(record ->
+                        record.outcome().equals("RELATED_DISTINCT") && record.result().equals(ambiguousHead)));
                 assertThrows(IllegalStateException.class, () -> catalog.resolve(steward,ambiguousHead,
                         duplicateCapability,new EnterpriseSemanticCatalog.Adjudication(
                                 EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_EQUIVALENCE,
@@ -430,6 +465,15 @@ class EnglishCatalogAssessmentTest {
                 assertEquals(qualifiedHistorical.iri(),catalog.find(steward,distinctHistorical.snapshot().id(),
                         qualifiedHistorical.iri(),correlation).orElseThrow().iri());
             } finally { rival.close(); }
+        }
+        try (var reopened = Tdb2KnowledgeStore.open(installation)) {
+            var history = new EnterpriseSemanticCatalog(reopened,security).decisions(steward,NS,correlation);
+            assertTrue(history.stream().anyMatch(record -> record.outcome().equals("ESTABLISHED_NEW_MEANING")
+                    && record.canonicalIri().equals(NS + "DistinctInternalProcess")));
+            assertTrue(history.stream().anyMatch(record -> record.outcome().equals("COMPATIBLE_ENRICHMENT")
+                    && record.evidence().contains("trustedSuccessorComparison")));
+            assertThrows(SecurityException.class,
+                    () -> new EnterpriseSemanticCatalog(reopened,security).decisions(outsider,NS,correlation));
         }
     }
 }

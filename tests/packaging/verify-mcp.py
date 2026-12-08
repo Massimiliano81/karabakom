@@ -79,6 +79,8 @@ def test_issuer(directory, server_tls, resource, clients, archived=False):
     grants["withoutBinding"] = {resource: {"describe:read"}}
     grants["withoutSchema"][resource].add("concepts:read")
     grants["independent"] = {"karabakom": {"mapping:review:read mapping:review:approve mapping:review:revoke"}}
+    grants["steward"] = {"karabakom": {"registry:read registry:declaration"}}
+    grants["private-outsider"] = {"karabakom": {"registry:read"}, resource: {"discovery:read"}}
     grants["reviewer"] = {"karabakom": {"registry:publish", "registry:validate registry:approve registry:publish registry:withdraw"}}
     grants["first"] = {"karabakom": {"registration:submit"}}
     grants["panel"] = {"karabakom": {"runtime:register"}}
@@ -685,7 +687,8 @@ def exploration_cases(profile, api):
         call("semantic_describe", {"kind": "BINDING", "iri": iri}, limited, "RESOURCE_NOT_AVAILABLE")
 
 
-def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource, env, verification=None):
+def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource, env,
+                  verification=None):
     sector_jars = [next(p.glob("target/*.jar")) for p in (ROOT / "ontology").glob("karabakom-ontology-*")]
     cp = os.pathsep.join([CP, *map(str, sector_jars)]) if profile != "native" else CP
     installation = directory / "catalog"
@@ -931,19 +934,21 @@ def run(profile, archive=None, verification=None):
         rest, mcp = port(), port()
         resource = f"https://127.0.0.1:{mcp}/catalog/mcp"
         clients = {name: secrets.token_urlsafe(32) for name in
-                   ("reader", "conceptReader", "detailReader", "pairReader", "allReader", "native-client", "catalog", "limited", "withoutSchema", "withoutBinding", "panel", "mapped", "concealed", "independent", "reviewer", "first")}
+                   ("reader", "conceptReader", "detailReader", "pairReader", "allReader", "native-client", "catalog", "limited", "withoutSchema", "withoutBinding", "panel", "mapped", "concealed", "independent", "reviewer", "first", "steward", "private-outsider")}
         with test_issuer(directory, server_tls, resource, clients, archived=archive is not None) as issuer:
             if archive:
                 verify_governed(archive, directory, tls, issuer, clients, rest, mcp, resource, env)
             elif profile == "security":
                 verify(directory, tls, issuer, clients, rest, mcp, resource, env)
             else:
-                verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource, env, verification)
+                verify_parity("banking" if profile == "private-proposal" else profile,
+                              directory, tls, issuer, clients, rest, mcp, resource, env,
+                              verification, profile == "private-proposal")
         print(f"Packaged HTTPS {profile} checks passed.", flush=True)
 
 
 if __name__ == "__main__":
-    profiles = ["security", "native", "banking", "insurance", "manufacturing", "cross-domain"]
+    profiles = ["security", "native", "banking", "insurance", "manufacturing", "cross-domain", "private-proposal"]
     parser = argparse.ArgumentParser(description=__doc__)
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--profile", choices=profiles)

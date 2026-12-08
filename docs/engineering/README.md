@@ -11,7 +11,9 @@ Agentic Engineering Governance (AEG) governs how contributors change and verify 
 | Reusable Agent Skills | Five [portable procedures](../../.agents/skills/) apply the standards during implementation planning, code maintenance, testing, semantic validation and implementation review. |
 | Deterministic Quality Gates and evidence | Existing builds, tests and qualification harnesses produce observations. Automated AEG gates are planned. Evidence records identify what a particular run established. |
 
-In these standards, “must” and imperative instructions state requirements. “Should” indicates a recommendation. Examples and sections labeled as implementation guidance describe the current checkout. [ADRs](../adr/) govern specific architectural decisions. Component specifications define supported contracts. Operational guides explain procedures. The checked-out build configuration and harnesses determine actual command behavior.
+In these standards, “must” and imperative instructions state requirements. “Should” indicates a recommendation. Examples and sections labeled as implementation guidance describe the current checkout. Applicable [ADRs](../adr/) govern specific architectural decisions; ADRs marked historical or superseded do not authorize new implementation. The [roadmap](../../ROADMAP.md) is suspended. Component specifications define supported contracts. Operational guides explain procedures. The checked-out build configuration and harnesses determine actual command behavior.
+
+Documents under [analysis](../analysis/) record historical assessments and qualification outcomes for their stated checkouts. They are evidence, not current specifications or authorization for the suspended roadmap.
 
 ## Applying and maintaining the standards
 
@@ -23,9 +25,9 @@ If instructions disagree, identify the owners above and compare the affected cla
 
 ## Autonomous resolution of authorized work
 
-For every authorized implementation task, investigate implementation problems and resolve them within the approved scope. Correct compilation errors, failing tests and concrete independent-review findings incrementally; preserve valid implementation work. After each correction, run the focused regressions needed to verify it and continue until the authorized acceptance criteria are satisfied. Apply KISS and the [testing strategy's Delta-first qualification and evidence rules](testing-strategy.md) throughout.
+For every authorized implementation task, investigate implementation problems and resolve them within the approved scope. This includes compilation errors, dependency conflicts, failing tests, integration problems, implementation difficulties and concrete independent-review findings. Identify the root cause and reasonable alternatives, select the simplest safe correction consistent with accepted architecture, implement it, run focused regression checks, verify the correction and continue until the authorized acceptance criteria are satisfied. Preserve valid implementation work and correct the affected portion rather than discarding an entire implementation for an isolated defect. Apply KISS and the [testing strategy's Delta-first qualification and evidence rules](testing-strategy.md) throughout.
 
-Never weaken security controls, semantic or persistence integrity, mandatory acceptance criteria or qualification requirements to obtain a passing result. Request maintainer intervention only for a genuinely unresolved blocker, a decision outside the authorized scope or conflicting mandatory requirements that cannot be reconciled after reasonable implementation alternatives have been investigated. Preserve failed observations and report any remaining gap accurately.
+Never weaken security controls, semantic or persistence integrity, mandatory acceptance criteria or qualification requirements to obtain a passing result. Do not treat a missing feature within the authorized implementation scope or the first failed approach as a blocker. Request maintainer intervention only when reasonable safe alternatives have been exhausted, a decision genuinely exceeds the authorized scope, or conflicting mandatory requirements cannot be reconciled. Preserve failed observations and report any remaining gap accurately.
 
 ## Governance validation
 

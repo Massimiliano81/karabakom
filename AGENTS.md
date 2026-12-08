@@ -10,7 +10,8 @@ Start with the [project README](README.md) for product scope. Java libraries liv
 ## Authority and operational boundaries
 
 The [Engineering Standards](docs/engineering/README.md) govern work by human
-contributors and agents. Accepted [ADRs](docs/adr/) own architectural decisions.
+contributors and agents. Applicable [ADRs](docs/adr/) own architectural decisions;
+historical and superseded ADRs do not authorize new implementation.
 Component specifications define supported behavior. Skills describe procedures.
 The checked-out build configuration and verification harnesses determine what commands do.
 See [ADR 0021](docs/adr/0021-agentic-engineering-governance.md) for this division of authority.
@@ -20,11 +21,19 @@ Apply the [environment inspection rule](docs/engineering/coding-standards.md#env
 Establish the working-tree baseline and preserve unrelated changes. Make only
 edits authorized by the task. Staging, committing, switching branches, pushing
 and external repository operations require explicit authorization.
+Apply the [logical Git index integrity rule](docs/engineering/coding-standards.md#logical-git-index-integrity)
+on every task: fingerprint the raw index before the first Git operation,
+disable optional Git locks for read-only inspection, capture relevant
+intermediate fingerprints, investigate unexpected changes without mutating
+the index, and preserve HEAD, branch, logical index entries, staged inventory and pre-existing changes.
 If guidance conflicts or an architectural decision is unresolved, use the
 decision and exception process in the Engineering Standards. Report the open
 question before relying on an unsupported behavior or expanding scope.
 
 ## Simplicity First
+
+The previous [roadmap](ROADMAP.md) is suspended. Only authorized AR.0.1 cleanup
+may proceed; the future architecture and replacement roadmap are not approved.
 
 Keep Karabakom focused, maintainable and lightweight as a Semantic Discovery
 Engine. Apply KISS, YAGNI and Reuse First in architecture assessments, roadmap

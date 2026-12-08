@@ -34,15 +34,12 @@ public final class RegistrationHttp {
 
     private final RegistrationService.Management management;
     private final RegistrationService.RuntimeRoutes runtime;
-    private final RegistrationService.IntegrationRoutes integrations;
     private final Semaphore runtimeAdmission = new Semaphore(2);
-    private RegistrationHttp(RegistrationService service, RegistrationService.Management management, RegistrationService.RuntimeRoutes runtime,
-            RegistrationService.IntegrationRoutes integrations) {
+    private RegistrationHttp(RegistrationService service, RegistrationService.Management management, RegistrationService.RuntimeRoutes runtime) {
         discoveryAdmission = new Semaphore(runtime instanceof RegistrationService.DiscoveryRoutes discovery ? discovery.concurrency() : 0);
         this.runtime = runtime;
         this.service = service;
         this.management = management;
-        this.integrations = integrations;
     }
 
     /** Start in a dedicated JVM. Supply the installation, port and explicit deployment mode. */
@@ -101,14 +98,7 @@ public final class RegistrationHttp {
      * enter the same workload controls and application routes for consumer searches. */
     public static void startDiscovery(String[] args, RegistrationService.ManagementFactory factory,
             RegistrationService.RuntimeFactory runtimeFactory, DiscoveryCompanion companion) throws IOException {
-        startDiscovery(args, factory, runtimeFactory, companion, null);
-    }
-
-    /** Add optional integration routes to the established authenticated HTTPS listener. */
-    public static void startDiscovery(String[] args, RegistrationService.ManagementFactory factory,
-            RegistrationService.RuntimeFactory runtimeFactory, DiscoveryCompanion companion,
-            RegistrationService.IntegrationFactory integrationFactory) throws IOException {
-        if ((companion != null || factory != null || runtimeFactory != null || integrationFactory != null) && (args.length != 3 || !"https".equals(args[2])))
+        if ((companion != null || factory != null || runtimeFactory != null) && (args.length != 3 || !"https".equals(args[2])))
             throw new IllegalArgumentException("Registry management requires HTTPS");
         if (args.length != 3 || !Set.of("local-reference","trusted-loopback-proxy","https").contains(args[2]))
             throw new IllegalArgumentException("Expected installation directory, port and explicit transport mode");
@@ -124,7 +114,6 @@ public final class RegistrationHttp {
         ThreadPoolExecutor workers = null;
         HttpServer server = null;
         RegistrationService.RuntimeRoutes routes = null;
-        RegistrationService.IntegrationRoutes integrationRoutes = null;
         Runnable stopCompanion = null;
         SSLContext identity = null;
         try {
@@ -152,9 +141,7 @@ public final class RegistrationHttp {
             server.setExecutor(workers);
             routes = runtimeFactory == null ? null : service.attach(runtimeFactory);
             var activeRoutes = routes;
-            integrationRoutes = integrationFactory == null ? null : integrationFactory.create(service);
-            var activeIntegrations = integrationRoutes;
-            var primary = new RegistrationHttp(service, factory == null ? null : service.attach(factory), routes, integrationRoutes);
+            var primary = new RegistrationHttp(service, factory == null ? null : service.attach(factory), routes);
             server.createContext("/", primary::handle);
             if (companion != null) stopCompanion = companion.start(identity, service.verifier(), new DiscoverySearch() {
                 public String search(ResourceServer.Principal caller, byte[] body, UUID id) {
@@ -189,8 +176,6 @@ public final class RegistrationHttp {
                 drain(activeWorkers);
                 try { if (activeRoutes != null) activeRoutes.close(); }
                 catch (RuntimeException failure) { LoggerFactory.getLogger(RegistrationHttp.class).error("Route close failed", failure); }
-                try { if (activeIntegrations != null) activeIntegrations.close(); }
-                catch (RuntimeException failure) { LoggerFactory.getLogger(RegistrationHttp.class).error("Integration close failed", failure); }
                 try { closeStore(service); }
                 catch (IOException | RuntimeException failure) { LoggerFactory.getLogger(RegistrationHttp.class).error("Store close failed", failure); }
                 } finally { sequenceEnded.set(true); }
@@ -203,8 +188,6 @@ public final class RegistrationHttp {
             try { if (workers != null) drain(workers); }
             catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             try { if (routes != null) routes.close(); }
-            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
-            try { if (integrationRoutes != null) integrationRoutes.close(); }
             catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             try { closeStore(service); }
             catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
@@ -392,17 +375,6 @@ public final class RegistrationHttp {
                         throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
                     var response = boundedSearch(null, principal, exchange.getRequestBody(), correlation);
                     reply(exchange,200,response,correlation,"DISCOVERY_SEARCH",null);
-                } else if (integrations != null && path.startsWith("/api/v1/integrations/")) {
-                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
-                    try {
-                        if (!Set.of("GET","POST").contains(method)) throw new IllegalArgumentException("METHOD_NOT_ALLOWED");
-                        if ("POST".equals(method) && (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type"))
-                                || header(exchange,"Content-Encoding") != null)) throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
-                        byte[] body = exchange.getRequestBody().readNBytes(8193);
-                        if (body.length > 8192) throw new IllegalArgumentException("BODY_TOO_LARGE");
-                        if ("GET".equals(method) && body.length != 0) throw new IllegalArgumentException("MALFORMED_REQUEST");
-                        reply(exchange,200,integrations.execute(principal,method,path,body),correlation,"INTEGRATION_"+method,null);
-                    } finally { admission.release(); }
                 } else if (operational) {
                     if (!runtimeAdmission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
                     try {
@@ -503,8 +475,7 @@ public final class RegistrationHttp {
                     exchange.getResponseHeaders().set("WWW-Authenticate","Bearer");
                 }
                 if (code.equals("Store is closed")) code = "SERVICE_SHUTDOWN";
-                Object error = failure instanceof RegistrationService.IntegrationDiagnostics diagnostic
-                        ? Map.of("code",code,"diagnostics",diagnostic.diagnostics()) : Map.of("code",code);
+                Object error = Map.of("code",code);
                 reply(exchange, status, error, correlation, code, null);
             } finally { if (accepted) leaveRequest(); }
         }

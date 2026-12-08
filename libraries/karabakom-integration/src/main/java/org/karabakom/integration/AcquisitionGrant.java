@@ -9,19 +9,19 @@ import java.security.KeyStore;
  * (IPv4 /32 or IPv6 /128). An absent CA store selects the JSSE platform trust anchors.
  * The constructor snapshots trust into a private client context without client keys. */
 public final class AcquisitionGrant {
-    final ImportWorkspace.Source source;
+    final ContractSource source;
     final OutboundDestination destination;
     final CredentialReference credential;
     final boolean requireVerifiedSignature;
 
     /** Restrict acquisition to a canonical HTTPS path, with no redirects, queries or user info. */
-    public AcquisitionGrant(ImportWorkspace.Source source, URI uri, Set<InetAddress> peers,
+    public AcquisitionGrant(ContractSource source, URI uri, Set<InetAddress> peers,
                             CredentialReference credential, KeyStore anchors) {
         this(source, uri, peers, credential, anchors, false);
     }
 
     /** A required signer policy cannot be met by the unsigned-card acquisition profile. */
-    public AcquisitionGrant(ImportWorkspace.Source source, URI uri, Set<InetAddress> peers,
+    public AcquisitionGrant(ContractSource source, URI uri, Set<InetAddress> peers,
                             CredentialReference credential, KeyStore anchors, boolean requireVerifiedSignature) {
         this.source = Objects.requireNonNull(source);
         this.destination = new OutboundDestination(uri, peers, anchors);
@@ -30,7 +30,7 @@ public final class AcquisitionGrant {
     }
 
     /** Bind the standard public card path to an explicitly approved HTTPS origin and exact peers. */
-    public static AcquisitionGrant a2aWellKnown(ImportWorkspace.Source source, URI origin,
+    public static AcquisitionGrant a2aWellKnown(ContractSource source, URI origin,
             Set<InetAddress> peers, KeyStore anchors) {
         if (!A2aCardAdapter.FORMAT.equals(source.format()) || origin.getRawPath()==null
                 || !origin.getRawPath().matches("/?") || origin.getRawQuery()!=null

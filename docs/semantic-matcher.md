@@ -100,7 +100,7 @@ The guarded packaged test exercises matching before comparing all nine asserted 
 | Engine tests | SemanticMatcherTest.java | ReasoningIntegrationTest.java, ReasoningSessionTest.java |
 | Documentation | semantic-matcher.md, design/semantic-matcher-design.md, adr/0006-scoped-semantic-matching.md | |
 
-The design includes the class and sequence diagrams, isolation rules and proposed handoff to SHACL. [Matcher design](design/semantic-matcher-design.md) · [ADR 0006](adr/0006-scoped-semantic-matching.md)
+The design includes the class and sequence diagrams, isolation rules and proposed handoff to SHACL. Matcher design (design consolidated into the active component specification) · [ADR 0006](adr/0006-scoped-semantic-matching.md)
 
 ## Measurements and verification
 

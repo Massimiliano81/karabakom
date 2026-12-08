@@ -14,6 +14,12 @@ class DiscoveryRequestTest {
     @Test void defaultsAndBounds() {
         assertEquals(16,parse(base+"}").maxResults());
         assertEquals(32,parse(base+",\"maxResults\":32}").maxResults());
+        assertEquals("https://example.org/capability/BankingLookup",
+                parse(base.replace("urn:fixture:temperature",
+                        "https://example.org/capability/BankingLookup") + "}").capability());
+        assertEquals("https://example.org/a+path/Lookup",
+                parse(base.replace("urn:fixture:temperature",
+                        "https://example.org/a+path/Lookup") + "}").capability());
         assertThrows(IllegalArgumentException.class,() -> parse(base+",\"maxResults\":33}"));
     }
     @Test void combinedFieldBudgetIncludesBothDirections() {

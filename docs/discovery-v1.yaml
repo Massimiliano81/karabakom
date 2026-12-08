@@ -110,7 +110,7 @@ components:
           pattern: ^[a-f0-9]{64}$
         capability:
           type: string
-          pattern: ^urn:[A-Za-z0-9:_-]+$
+          pattern: '^[A-Za-z][A-Za-z0-9+.-]*:\S+$'
           maxLength: 512
         capabilityMappingRevision:
           $ref: '#/components/schemas/SemanticReference'

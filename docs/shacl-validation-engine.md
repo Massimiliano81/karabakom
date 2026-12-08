@@ -93,4 +93,4 @@ The matcher integration fixture establishes forward subsumption from FIBO Loan t
 
 A second fixture targets OMG Commons BusinessAuthorizations/Authorization. Two caller-owned shape models combine into one target and a required issuer/id path. A synthetic authorization points to an anonymous issuer. Removing its local identifier changes conformance while the original captured shape stays usable. Both profiles are application examples, independent of the official vocabulary and distribution.
 
-See the [design and measured results](design/shacl-validation-design.md) and [ADR 0007](adr/0007-explicit-shacl-validation.md).
+See the design and measured results (design consolidated into the active component specification) and [ADR 0007](adr/0007-explicit-shacl-validation.md).

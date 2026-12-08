@@ -78,6 +78,6 @@ Capabilities contains the qualified OWL Micro form matrix, matching strategies, 
 
 Invalid configuration, missing resources, catalog failures, classification errors and graph construction failures retain their native diagnostics. An I/O exception while reading the source inventory becomes an UncheckedIOException with the original cause. Closed live entry points reject calls. After admission, each component keeps its original exception and result semantics, including partial positive evidence, UNKNOWN, NOT_ESTABLISHED, TIMEOUT and UNDETERMINED. Authorization belongs to the embedding application.
 
-See the [design](design/semantic-engine-design.md), [foundation acceptance report](analysis/semantic-engine-acceptance.md) and [ADR 0009](adr/0009-owned-semantic-engine-facade.md).
+See the design (design consolidated into the active component specification), [foundation acceptance report](analysis/semantic-engine-acceptance.md) and [ADR 0009](adr/0009-owned-semantic-engine-facade.md).
 
 Persistence consumers can open an independently closeable engine over one committed enterprise snapshot and its verified packaged composition. Named graph, ontology-union and semantic-union queries retain their established scope rules. [Enterprise persistence and read scopes](enterprise-persistence.md)

@@ -34,7 +34,7 @@ Commons IdentificationScheme specializes Arrangement and describes constraints f
 
 ## 9. Exact source document metadata
 
-The [manifest](../../ontology/karabakom-ontology/src/main/resources/mappings/alignment-manifest.json) pins both catalog aliases, entity kind, external release, relative path and SHA-256 for each implemented reference. All eleven register entries include the corresponding metadata and English declaration evidence. Versions come from the documents themselves. For example Commons Identifiers in distribution 1.3 declares the 20221101 version.
+The manifest (historical artifact no longer in the active checkout) pins both catalog aliases, entity kind, external release, relative path and SHA-256 for each implemented reference. All eleven register entries include the corresponding metadata and English declaration evidence. Versions come from the documents themselves. For example Commons Identifiers in distribution 1.3 declares the 20221101 version.
 
 ## 10. Implemented alignment resources
 

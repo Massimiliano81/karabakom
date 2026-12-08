@@ -1,18 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
 
-import com.google.gson.*;
-import java.nio.file.*;
+import com.google.gson.JsonParser;
 import java.util.*;
-import org.apache.jena.rdf.model.*;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.karabakom.registration.SubmissionPolicy;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.karabakom.integration.SemanticMappingManifest.*;
 
-/** Fixed modern JSON catalog and a reviewed scalar tool contract. */
+/** Fixed modern JSON catalog normalization and bounded selector validation. */
 class McpCatalogAdapterTest {
     private static final McpCatalogAdapter ADAPTER = new McpCatalogAdapter();
     private static final String DISCOVER = """
@@ -94,43 +89,4 @@ class McpCatalogAdapterTest {
                         "page0",page(TOOL,null))).candidate());
     }
 
-    @ParameterizedTest @ValueSource(strings={"banking","insurance","manufacturing"})
-    void convertsReviewedBindingWithoutExecutingTool(String sector) throws Exception {
-        var result=ADAPTER.normalize(McpCatalogAdapter.FORMAT,"discover",
-                Map.of("discover",DISCOVER,"page0",page(TOOL,null)));
-        var source=new ImportWorkspace.Source(UUID.randomUUID(),"test",McpCatalogAdapter.FORMAT,ADAPTER.identity());
-        var draft=new ImportWorkspace.Draft(source,"draft","content",ADAPTER.identity(),"time",result);
-        var oracle=JsonParser.parseString(Files.readString(Path.of("../../tests/governed-import-publication",sector,"oracle.json")))
-                .getAsJsonObject();
-        var ids=new TreeMap<String,String>();
-        oracle.getAsJsonObject("assignments").entrySet().forEach(e->ids.put(e.getKey(),e.getValue().getAsString()));
-        var choices=new ArrayList<SemanticMappingService.SelectedEntry>();
-        var declarations=new EnumMap<Target,ImportPublication.Declaration>(Target.class);
-        var selectors=List.of(new Selector(Target.CAPABILITY,List.of("operations","lookupAccount")),
-                new Selector(Target.PARAMETER,List.of("operations","lookupAccount","inputSchema","properties","accountId")),
-                new Selector(Target.OUTPUT,List.of("operations","lookupAccount","outputSchema","properties","accountName")));
-        for (int i=0;i<3;i++) {
-            var position=oracle.getAsJsonArray("positions").get(i).getAsJsonObject();
-            var selector=selectors.get(i);
-            var entry=new Entry(UUID.randomUUID(),selector,Meaning.DENOTES,position.get("concept").getAsString(),
-                    position.get("edition").getAsString());
-            choices.add(new SemanticMappingService.SelectedEntry(new SemanticMappingService.Selection(
-                    new SemanticMappingService.Citation(UUID.randomUUID(),1,entry.id()),"0".repeat(64)),entry));
-            declarations.put(selector.target(),new ImportPublication.Declaration(position.get("termKind").getAsString(),
-                    position.get("ontology").getAsString(),position.get("sourceDocumentDigest").getAsString()));
-        }
-        var contract=new ImportPublication.Contract("REQUEST_RESPONSE","READ","2026-07-28",true,
-                "https://provider.example/mcp","Application","1","Account ID","Account name");
-        var packet=OpenApiPublicationPacket.convertMcp(draft,oracle.get("composition").getAsString(),"lookupAccount",choices,ids,contract,declarations);
-        var model=ModelFactory.createDefaultModel();
-        try {
-            new SubmissionPolicy().parse(packet.bytes(),model);
-            var read=model.getResource(ids.get("read"));
-            String root="https://karabakom.org/karabakom/ontology/interface/";
-            assertTrue(read.hasProperty(model.getProperty(root+"protocol"),model.getResource(root+"MCP")));
-            assertEquals("lookupAccount",read.getRequiredProperty(model.getProperty(root+"operationIdentifier")).getString());
-            assertEquals("/structuredContent/accountName",model.getResource(ids.get("valueField"))
-                    .getRequiredProperty(model.getProperty(root+"selector")).getString());
-        } finally { model.close(); }
-    }
 }

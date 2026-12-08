@@ -74,7 +74,8 @@ class McpFoundationTest {
         var keytool = Path.of(System.getProperty("java.home"), "bin", "keytool").toString();
         assertEquals(0, new ProcessBuilder(keytool, "-genkeypair", "-alias", "server", "-storetype", "PKCS12",
                 "-keystore", store.toString(), "-storepass", password, "-keyalg", "RSA", "-dname", "CN=localhost",
-                "-ext", "SAN=DNS:localhost,IP:127.0.0.1", "-validity", "1").inheritIO().start().waitFor());
+                "-ext", "SAN=DNS:localhost,IP:127.0.0.1", "-validity", "1")
+                .redirectErrorStream(true).redirectOutput(directory.resolve("keytool.log").toFile()).start().waitFor());
         var keys = KeyStore.getInstance(store.toFile(), password.toCharArray());
         var km = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
         km.init(keys, password.toCharArray());

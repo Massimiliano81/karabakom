@@ -23,7 +23,7 @@ class McpTransportTest {
     @Test void rejectsChangedAndMixedDnsBeforePosting() throws Exception {
         var fixture=AcquisitionTest.tlsFixture(directory,false);
         try (var listener=(SSLServerSocket)fixture.context().getServerSocketFactory().createServerSocket(0,1,ADDRESS)) {
-            var source=new ImportWorkspace.Source(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
+            var source=new ContractSource(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
                     new McpCatalogAdapter().identity());
             var grant=new AcquisitionGrant(source,URI.create("https://fixture.test:"+listener.getLocalPort()+"/mcp"),
                     Set.of(ADDRESS),null,fixture.trust());
@@ -39,7 +39,7 @@ class McpTransportTest {
 
     @Test void rejectsBadTlsBeforeResolvingPostCredential() throws Exception {
         var fixture=AcquisitionTest.tlsFixture(directory,false);
-        var source=new ImportWorkspace.Source(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
+        var source=new ContractSource(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
                 new McpCatalogAdapter().identity());
         var missing=new CredentialReference.Mounted(directory,"absent-secret");
         for (String host:List.of("other.test","fixture.test")) {
@@ -61,7 +61,7 @@ class McpTransportTest {
 
     @Test void rejectsExpiredPostCertificateBeforeResolvingCredential() throws Exception {
         var fixture=AcquisitionTest.tlsFixture(directory,true);
-        var source=new ImportWorkspace.Source(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
+        var source=new ContractSource(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
                 new McpCatalogAdapter().identity());
         try (var listener=(SSLServerSocket)fixture.context().getServerSocketFactory().createServerSocket(0,1,ADDRESS)) {
             var grant=new AcquisitionGrant(source,URI.create("https://fixture.test:"+listener.getLocalPort()+"/mcp"),
@@ -84,7 +84,7 @@ class McpTransportTest {
         Files.writeString(directory.resolve("second-token"),"synthetic-second");
         for (String token:List.of("first","second")) {
             try (var listener=(SSLServerSocket)fixture.context().getServerSocketFactory().createServerSocket(0,1,ADDRESS)) {
-                var source=new ImportWorkspace.Source(UUID.randomUUID(),token,McpCatalogAdapter.FORMAT,
+                var source=new ContractSource(UUID.randomUUID(),token,McpCatalogAdapter.FORMAT,
                         new McpCatalogAdapter().identity());
                 var grant=new AcquisitionGrant(source,URI.create("https://fixture.test:"+listener.getLocalPort()+"/"+token),
                         Set.of(ADDRESS),new CredentialReference.Mounted(directory,token+"-token"),fixture.trust());
@@ -136,7 +136,7 @@ class McpTransportTest {
         var fixture=AcquisitionTest.tlsFixture(directory,false);
         Files.writeString(directory.resolve("mcp-bearer"),"fixture-only-token");
         try (var listener=(SSLServerSocket)fixture.context().getServerSocketFactory().createServerSocket(0,1,ADDRESS)) {
-            var source=new ImportWorkspace.Source(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
+            var source=new ContractSource(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
                     new McpCatalogAdapter().identity());
             var grant=new AcquisitionGrant(source,URI.create("https://fixture.test:"+listener.getLocalPort()+"/mcp"),
                     Set.of(ADDRESS),new CredentialReference.Mounted(directory,"mcp-bearer"),fixture.trust());
@@ -185,7 +185,7 @@ class McpTransportTest {
     void rejectsUnsupportedMetadataResponses(String kind) throws Exception {
         var fixture=AcquisitionTest.tlsFixture(directory,false);
         try (var listener=(SSLServerSocket)fixture.context().getServerSocketFactory().createServerSocket(0,1,ADDRESS)) {
-            var source=new ImportWorkspace.Source(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
+            var source=new ContractSource(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
                     new McpCatalogAdapter().identity());
             var grant=new AcquisitionGrant(source,URI.create("https://fixture.test:"+listener.getLocalPort()+"/mcp"),
                     Set.of(ADDRESS),null,fixture.trust());

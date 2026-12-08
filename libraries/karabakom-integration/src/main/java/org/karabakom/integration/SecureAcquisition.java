@@ -57,7 +57,7 @@ public final class SecureAcquisition implements AutoCloseable {
     public record Event(UUID attempt, String outcome) {}
 
     interface Lookup { InetAddress[] resolve(String host) throws UnknownHostException; }
-    private final ImportWorkspace workspace;
+    private final AcquisitionAuthority authority;
     private final Map<UUID,AcquisitionGrant> grants;
     private final Limits limits;
     private final Lookup lookup;
@@ -72,13 +72,13 @@ public final class SecureAcquisition implements AutoCloseable {
     private final ExecutorService dns;
     private boolean closed;
 
-    /** Attach a bounded metadata workload to the existing owner-verifying workspace. */
-    public SecureAcquisition(ImportWorkspace workspace, List<AcquisitionGrant> grants, Limits limits, Consumer<Event> audit) {
-        this(workspace, grants, limits, audit, InetAddress::getAllByName);
+    /** Attach a bounded metadata workload to installation-owned authorization and receipt controls. */
+    public SecureAcquisition(AcquisitionAuthority authority, List<AcquisitionGrant> grants, Limits limits, Consumer<Event> audit) {
+        this(authority, grants, limits, audit, InetAddress::getAllByName);
     }
 
-    SecureAcquisition(ImportWorkspace workspace, List<AcquisitionGrant> grants, Limits limits, Consumer<Event> audit, Lookup lookup) {
-        this.workspace = Objects.requireNonNull(workspace);
+    SecureAcquisition(AcquisitionAuthority authority, List<AcquisitionGrant> grants, Limits limits, Consumer<Event> audit, Lookup lookup) {
+        this.authority = Objects.requireNonNull(authority);
         this.grants = grants.stream().collect(Collectors.toUnmodifiableMap(g -> g.source.id(), Function.identity()));
         this.limits = Objects.requireNonNull(limits);
         this.audit = Objects.requireNonNull(audit);
@@ -107,20 +107,20 @@ public final class SecureAcquisition implements AutoCloseable {
         Objects.requireNonNull(attempt);
         boolean admitted = false;
         try {
-            workspace.requireAcquisitionOwner(actor, id);
+            authority.requireAcquisitionOwner(actor, id);
             var grant = grants.get(id);
             if (grant == null) throw failure("RESOURCE_DENIED");
             if (grant.source.format().sourceType().equals("a2a") && grant.requireVerifiedSignature)
                 throw failure("SIGNATURE_REQUIRED");
             if (method != null && !grant.source.format().sourceType().equals("mcp")) throw failure("RESOURCE_DENIED");
-            Runnable authorize = () -> workspace.authorizeConfiguredSource(actor, grant.source);
+            Runnable authorize = () -> authority.authorizeConfiguredSource(actor, grant.source);
             synchronized (this) {
                 if (closed || active.size() >= limits.concurrency() || active.containsKey(id)) throw failure("BUSY");
                 active.put(id, new Slot());
                 admitted = true;
             }
             authorize.run();
-            workspace.requireUnusedAttempt(actor, grant.source, attempt);
+            authority.requireUnusedAttempt(actor, grant.source, attempt);
             if (document != null && document.length > limits.documentBytes()) throw failure("DOCUMENT_LIMIT");
             audit.accept(new Event(attempt,"AUTHORIZED"));
             var task = new FutureTask<Document>(() -> {
@@ -150,7 +150,7 @@ public final class SecureAcquisition implements AutoCloseable {
                             && "/.well-known/agent-card.json".equals(grant.destination.uri.getRawPath())
                             && !OpenApiAdapter.sensitiveIdentifier(grant.destination.uri.toString())
                             ? grant.destination.uri.toString() : null);
-            workspace.recordAcquisition(actor, grant.source, attempt, acquisition, result.bytes());
+            authority.recordAcquisition(actor, grant.source, attempt, acquisition, result.bytes());
             try { audit.accept(new Event(attempt,"ACQUIRED")); } catch (RuntimeException unavailable) { /* The committed receipt is authoritative. */ }
             return result;
         } catch (RuntimeException e) {

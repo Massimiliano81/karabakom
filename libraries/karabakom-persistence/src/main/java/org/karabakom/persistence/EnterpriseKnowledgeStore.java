@@ -4,6 +4,8 @@ package org.karabakom.persistence;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import org.apache.jena.rdf.model.Model;
 import org.karabakom.engine.SemanticEngine;
 import org.karabakom.engine.validation.ValidationResult;
@@ -28,6 +30,64 @@ public interface EnterpriseKnowledgeStore extends AutoCloseable {
     }
     /** Committed snapshot and the SHACL report for its validation scope. */
     record Commit(Snapshot snapshot, ValidationResult validation) {}
+    /** Immutable steward record. The JSON is a detached copy of trusted comparison and human evidence. */
+    record StewardDecision(UUID correlation, Instant timestamp, UUID base, UUID result,
+            String issuer, String subject, String client, String namespace, String outcome,
+            String canonicalIri, String revision, String evidence) {}
+    /** Private source declaration. Payload is retained verbatim and never projected as a semantic graph. */
+    record SemanticProposal(UUID id, Instant recorded, String namespace, String owner, String payload) {}
+    /** An immutable steward record referring to immutable original proposals. */
+    record ProposalDecision(UUID id, Instant recorded, UUID snapshot, String namespace,
+            List<UUID> proposals, String outcome, String evidence) {
+        public ProposalDecision { proposals = List.copyOf(proposals); }
+    }
+    /** Existing exact uses of an identity; graph membership identifies current or historical uses. */
+    record CanonicalDependency(String graph, String subject, String predicate, String kind,
+            String citedGraph, String citedSnapshot, boolean active) {}
+    record CanonicalImpact(List<CanonicalDependency> references, List<UUID> privateProposals) {
+        public CanonicalImpact {
+            references = List.copyOf(references);
+            privateProposals = List.copyOf(privateProposals);
+        }
+    }
+    default SemanticProposal appendSemanticProposal(UUID expected, UUID id, String namespace,
+            String owner, String payload, Runnable authorize) {
+        throw new UnsupportedOperationException("PRIVATE_PROPOSALS_UNAVAILABLE");
+    }
+    default SemanticProposal semanticProposal(UUID id) {
+        throw new UnsupportedOperationException("PRIVATE_PROPOSALS_UNAVAILABLE");
+    }
+    default ProposalDecision appendProposalDecision(UUID expected, UUID id, String namespace,
+            List<UUID> proposals, String outcome, String evidence, Runnable authorize) {
+        throw new UnsupportedOperationException("PRIVATE_PROPOSALS_UNAVAILABLE");
+    }
+    default ProposalDecision proposalDecision(UUID id) {
+        throw new UnsupportedOperationException("PRIVATE_PROPOSALS_UNAVAILABLE");
+    }
+    default Optional<ProposalDecision> proposalConsolidation(UUID proposal) {
+        throw new UnsupportedOperationException("PRIVATE_PROPOSALS_UNAVAILABLE");
+    }
+    /** Execute a governed decision and append its evidence in the same writer transaction. */
+    default <T> T governedDecision(UUID expected, UUID correlation, String fingerprint, Supplier<T> action,
+            Function<T, StewardDecision> evidence, Runnable authorize) {
+        throw new UnsupportedOperationException("GOVERNED_EVIDENCE_UNAVAILABLE");
+    }
+    /** Return one immutable record to a caller that has checked the namespace read grant. */
+    default List<StewardDecision> stewardDecisions(UUID correlation) {
+        throw new UnsupportedOperationException("GOVERNED_EVIDENCE_UNAVAILABLE");
+    }
+    /** Recorded canonical replacements, including their original source in the evidence payload. */
+    default List<StewardDecision> canonicalResolutions() {
+        throw new UnsupportedOperationException("CANONICAL_RESOLUTION_UNAVAILABLE");
+    }
+    /** Future association identity; callers enforce read authority over the returned target. */
+    default String preferredCanonical(String iri) {
+        throw new UnsupportedOperationException("CANONICAL_RESOLUTION_UNAVAILABLE");
+    }
+    /** Inventory exact stored uses at the current head without changing their assertions. */
+    default CanonicalImpact canonicalImpact(String iri) {
+        throw new UnsupportedOperationException("CANONICAL_RESOLUTION_UNAVAILABLE");
+    }
     /** Returns the verified current head. */
     Snapshot current();
     /** Enumerates the lineage from current to initial snapshot. */
@@ -58,6 +118,10 @@ public interface EnterpriseKnowledgeStore extends AutoCloseable {
     /** Reaffirm an unchanged governed definition without creating another edition. */
     default Commit reaffirm(UUID expected, Runnable authorize) {
         throw new UnsupportedOperationException("GOVERNED_REAFFIRMATION_UNAVAILABLE");
+    }
+    /** Advance the head without changing immutable graph membership for a governed resolution. */
+    default Commit advanceCanonicalResolution(UUID expected, Runnable authorize) {
+        throw new UnsupportedOperationException("CANONICAL_RESOLUTION_UNAVAILABLE");
     }
     /** Copies ontology and selected membership into an independent semantic engine.
      * Set includeReferences only for explicit historical inspection. */

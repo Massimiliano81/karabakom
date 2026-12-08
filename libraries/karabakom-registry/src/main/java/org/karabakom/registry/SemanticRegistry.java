@@ -94,6 +94,25 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     /** Inspect, validate, approve, reject or publish a complete retained packet. */
     @Override public synchronized Object execute(ResourceServer.Principal caller, Operation operation, UUID id, String expected,
             UUID correlation) {
+        if (operation == Operation.APPROVE && caller != null && caller.human()) {
+            // A human confirmation uses the exact validated plan. The same application
+            // immediately invokes the existing publisher under its live publication grant.
+            var publisher = security.applicationPublisher();
+            var scope = ModelFactory.createDefaultModel();
+            try {
+                var packet = inbox.pending(id).orElseThrow().packet();
+                var resources = grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()),scope);
+                security.govern(caller,Operation.READ,resources,correlation);
+                security.govern(caller,Operation.APPROVE,resources,correlation);
+                security.govern(publisher,Operation.PUBLISH,resources,correlation);
+            } finally { scope.close(); }
+            var recorded = journal.inspect(id).approval();
+            if (recorded.isEmpty() || !recorded.get().evidence().endsWith(" HUMAN_AUTHORIZATION_CODE")
+                    || !recorded.get().actor().equals(actor(caller))
+                    || !Objects.equals(recorded.get().plan(),expected))
+                handle(caller,Operation.APPROVE,id,expected,null,correlation);
+            return handle(publisher,Operation.PUBLISH,id,expected,null,correlation);
+        }
         return handle(caller, operation, id, expected, null, correlation);
     }
 
@@ -373,7 +392,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             return validation;
         }
         if (!plan.equals(expected)) throw new IllegalStateException("PLAN_MISMATCH");
-        if (operation == Operation.APPROVE) return journal.approve(id, base.id(), plan, actor, policy, authorize);
+        if (operation == Operation.APPROVE) return journal.approve(id, base.id(), plan, actor, policy,
+                caller.human(),authorize);
         if (operation == Operation.PUBLISH) {
             try {
                 return journal.publishApproved(id, base.id(), plan, actor, policy, definitions, expectedApproval, authorize,

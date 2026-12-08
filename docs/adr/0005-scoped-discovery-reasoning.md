@@ -18,7 +18,7 @@ Step 8.2 binds a fresh OWL Micro reasoner per detached session. A single READ tr
 
 This increment qualifies trusted in-process use with a distinct input cap and observational time budgets. It rejects hard deadline requirements. The bounded integration run exercised concurrent independent sessions and shared-session requests. Production capacity, hostile-workload isolation, inferred SPARQL and proof support remain open decisions. [Implemented contract and measurements](../reasoning-engine.md)
 
-Partial coverage and timeouts remain visible. The design avoids closed-world negatives, persistent inference graphs and automatic scope expansion. The underlying evidence includes the [assessment measurements](../analysis/reasoning-benchmark-report.md), [capability comparison](../analysis/reasoner-assessment.md), [profile findings](../analysis/ontology-expressivity-assessment.md) and [integration design](../design/reasoning-engine-design.md).
+Partial coverage and timeouts remain visible. The design avoids closed-world negatives, persistent inference graphs and automatic scope expansion. The underlying evidence includes the [assessment measurements](../analysis/reasoning-benchmark-report.md), [capability comparison](../analysis/reasoner-assessment.md), [profile findings](../analysis/ontology-expressivity-assessment.md) and integration design (design consolidated into the active component specification).
 
 ## Bounded exploration decision
 

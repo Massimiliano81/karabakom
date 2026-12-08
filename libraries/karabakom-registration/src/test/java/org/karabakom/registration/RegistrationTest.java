@@ -107,7 +107,7 @@ class RegistrationTest {
             launcher.environment().put("KARABAKOM_TLS_KEYSTORE",directory.resolve("server.p12").toString());
             launcher.environment().put("KARABAKOM_TLS_PASSWORD_FILE",directory.resolve("password").toString());
         }
-        child=launcher.inheritIO().start();
+        child=launcher.redirectErrorStream(true).redirectOutput(directory.resolve("registration-child.log").toFile()).start();
         base = URI.create((https ? "https://localhost:" : "http://127.0.0.1:")+port);
         for (int i=0; i<300; i++) {
             if (!child.isAlive()) fail("Registration process exited");
@@ -141,7 +141,8 @@ class RegistrationTest {
         var keytool=Path.of(System.getProperty("java.home"),"bin","keytool").toString();
         int generated=new ProcessBuilder(keytool,"-genkeypair","-alias","server","-keyalg","RSA","-keysize","2048",
                 "-storetype","PKCS12","-keystore",serverKeys.toString(),"-storepass:file",password.toString(),
-                "-dname","CN=localhost","-ext","SAN=dns:localhost","-validity","2").inheritIO().start().waitFor();
+                "-dname","CN=localhost","-ext","SAN=dns:localhost","-validity","2")
+                .redirectErrorStream(true).redirectOutput(directory.resolve("keytool.log").toFile()).start().waitFor();
         assertEquals(0,generated);
         var keys=java.security.KeyStore.getInstance(serverKeys.toFile(),Files.readString(password).toCharArray());
         var anchors=java.security.KeyStore.getInstance("PKCS12");

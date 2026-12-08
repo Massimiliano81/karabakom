@@ -3,20 +3,11 @@ package org.karabakom.integration;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Set;
-import java.util.List;
-import java.util.UUID;
 import java.security.MessageDigest;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.nimbusds.jose.JWSAlgorithm;
-import com.nimbusds.jose.jwk.JWKSet;
-import com.nimbusds.jose.jwk.KeyUse;
-import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import org.apache.jena.rdf.model.ModelFactory;
 import org.apache.jena.vocabulary.OWL;
 import org.apache.jena.vocabulary.RDF;
@@ -26,7 +17,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.karabakom.persistence.ImportStorage;
 import org.karabakom.persistence.Tdb2KnowledgeStore;
 import org.karabakom.setup.Installation;
-import org.karabakom.security.ResourceServer;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Active vocabulary is indexed at its exact packet and snapshot, with historical isolation. */
@@ -43,89 +33,6 @@ class EnterpriseMatchingIndexTest {
 
     private static InstalledConceptIndex index(ImportStorage store) {
         return new InstalledConceptIndex(store, System.nanoTime() + Duration.ofSeconds(30).toNanos());
-    }
-
-    @Test void authorizedEnterpriseProposalPersistsExactRevision() throws Exception {
-        String namespace = "https://example.test/catalog/";
-        String grant = "urn:karabakom:catalog:namespace:" + HexFormat.of().formatHex(
-                MessageDigest.getInstance("SHA-256").digest(namespace.getBytes(StandardCharsets.UTF_8)));
-        String config = Files.readString(Path.of("../../config/security.example.yaml"))
-                .replace("registration:submit", "integration:write")
-                .replace("registration:read", "integration:read");
-        Path yaml = directory.resolve("karabakom.yaml");
-        Files.writeString(yaml, config + "\n      consumers:\n        native-client:\n"
-                + "          enabled: true\n          permissions: ['concepts:read']\n"
-                + "          resources: ['urn:fixture:native:read', '" + grant + "']\n"
-                + "  persistence: {version: 1, type: tdb2, directory: db}\n");
-        var installation = new Installation(directory);
-        installation.apply();
-        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256)
-                .keyUse(KeyUse.SIGNATURE).generate();
-        Files.writeString(directory.resolve("public-keys.json"),new JWKSet(key.toPublicJWK()).toString());
-        var auth = ResourceServer.open(yaml, event -> {});
-        var actor = WorkspaceTest.actor(auth,key,"native-client","integration:write integration:read concepts:read");
-        var adapter = new OpenApiAdapter(true);
-        var source = new ImportWorkspace.Source(UUID.randomUUID(),"mapping-fixture",
-                new IntegrationAdapter.Format("openapi","application/json","3.2.0"),adapter.identity());
-        var packet = ModelFactory.createDefaultModel();
-        try (var store = Tdb2KnowledgeStore.create(installation)) {
-            packet.createResource(TERM).addProperty(RDF.type, OWL.Class)
-                    .addProperty(RDFS.label, packet.createLiteral("Enterprise Application", "en"))
-                    .addProperty(RDFS.comment, packet.createLiteral("An enterprise application system.", "en"));
-            String graph = graph(TERM);
-            var snapshot = store.commit(store.current().id(),Map.of(graph,packet),Set.of(graph),Set.of()).snapshot();
-            var workspace = new ImportWorkspace((ImportStorage)store,auth,
-                    List.of(new ImportWorkspace.Assignment("native",source)),List.of(adapter));
-            workspace.create(actor,source);
-            var document = JsonParser.parseString(OpenApiAdapterTest.fixture("3.2.0","Enterprise","{}"))
-                    .getAsJsonObject();
-            var components = new JsonObject();
-            var schemas = new JsonObject();
-            schemas.add("EnterpriseApplication",JsonParser.parseString("""
-                    {"type":"object","title":"Enterprise Application",
-                     "description":"An enterprise application system."}
-                    """));
-            components.add("schemas",schemas);
-            document.add("components",components);
-            var acquisition = new SecureAcquisition(workspace,List.of(new AcquisitionGrant(source,
-                    java.net.URI.create("https://fixture.test/doc"),Set.of(AcquisitionTest.fixtureAddress()),null,null)),
-                    SecureAcquisition.Limits.defaults(),event -> {});
-            try (acquisition) {
-                var member = UUID.randomUUID();
-                var supplied = acquisition.supplied(actor,source.id(),member,
-                        document.toString().getBytes(StandardCharsets.UTF_8));
-                var draft = workspace.submitAcquired(actor,source,null,UUID.randomUUID(),"root",
-                        Map.of("root",member),Map.of("root",supplied));
-                var selector = new SemanticMappingManifest.Selector(SemanticMappingManifest.Target.SCHEMA,
-                        List.of("schemas","root#/components/schemas/EnterpriseApplication"));
-                var result = workspace.mappings().match(actor,source.id(),draft.revision(),List.of(selector));
-                var proposal = result.decisions().getFirst().proposals().stream()
-                        .filter(p -> p.concept().equals(TERM)).findFirst().orElseThrow();
-                assertEquals(graph,proposal.edition());
-                assertEquals(snapshot.id(),proposal.vocabularySnapshot());
-                var candidate = result.artifact();
-                assertNotNull(candidate);
-                var entry = candidate.manifest().entries().stream().filter(e -> e.concept().equals(TERM))
-                        .findFirst().orElseThrow();
-                assertEquals(graph,entry.edition());
-                assertEquals(snapshot.id(),entry.vocabularySnapshot());
-                assertEquals(candidate,workspace.mappings().read(actor,source.id(),
-                        candidate.manifest().id(),candidate.manifest().revision()));
-                Path deniedYaml = directory.resolve("denied.yaml");
-                Files.writeString(deniedYaml, config + "\n      consumers:\n        native-client:\n"
-                        + "          enabled: true\n          permissions: ['concepts:read']\n"
-                        + "          resources: ['urn:fixture:native:read']\n"
-                        + "  persistence: {version: 1, type: tdb2, directory: db}\n");
-                var deniedAuth = ResourceServer.open(deniedYaml,event -> {});
-                var deniedActor = WorkspaceTest.actor(deniedAuth,key,"native-client",
-                        "integration:write integration:read concepts:read");
-                var deniedWorkspace = new ImportWorkspace((ImportStorage)store,deniedAuth,
-                        List.of(new ImportWorkspace.Assignment("native",source)),List.of(adapter));
-                var denied = deniedWorkspace.mappings().match(deniedActor,source.id(),draft.revision(),List.of(selector));
-                assertTrue(denied.decisions().getFirst().proposals().stream()
-                        .noneMatch(p -> p.concept().equals(TERM)));
-            }
-        } finally { packet.close(); }
     }
 
     @Test void activeRevisionIsIndexedAndRetiredRevisionDisappears() throws Exception {

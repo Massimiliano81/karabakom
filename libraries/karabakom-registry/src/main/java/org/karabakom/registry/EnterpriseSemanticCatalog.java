@@ -135,6 +135,19 @@ public final class EnterpriseSemanticCatalog {
             UUID snapshot, EnterpriseKnowledgeStore.Commit commit, Adjudication adjudication,
             CatalogSemanticAssessment.Result assessment,
             CatalogSemanticAssessment.Result successorAssessment) {}
+    /** A governed replacement affects future selections; existing citations remain pinned. */
+    public record CanonicalResolution(String source, String sourceRevision, String preferred,
+            String preferredRevision, EnterpriseKnowledgeStore.Commit commit,
+            CatalogSemanticAssessment.Result comparison, EnterpriseKnowledgeStore.CanonicalImpact impact) {}
+    /** Steward account of the business meaning shared by both exact revisions. */
+    public record ResolutionMeaning(String purpose, String outcome, String context,
+            String distinguishingCharacteristics, String justification) {
+        public ResolutionMeaning {
+            if (!substantive(purpose) || !substantive(outcome) || !substantive(context)
+                    || !substantive(distinguishingCharacteristics) || !substantive(justification))
+                throw new IllegalArgumentException("INSUFFICIENT_EQUIVALENCE_EVIDENCE");
+        }
+    }
 
     /** Bind this service to one installed enterprise store and its current authorization policy. */
     public EnterpriseSemanticCatalog(EnterpriseKnowledgeStore store, ResourceServer security) {
@@ -164,6 +177,235 @@ public final class EnterpriseSemanticCatalog {
     /** Resolve one exact proposal through a fresh trusted comparison. A caller cannot supply
      * comparison results; every activating branch rechecks the expected head in the writer. */
     public Resolution resolve(ResourceServer.Principal actor, UUID expected, Definition proposal,
+            Adjudication adjudication, Definition successor, UUID correlation) {
+        Objects.requireNonNull(proposal);
+        Objects.requireNonNull(adjudication);
+        security.govern(actor, Operation.DECLARATION,
+                Set.of(namespaceGrant(proposal.namespace())), correlation);
+        String fingerprint = UUID.nameUUIDFromBytes(new com.google.gson.Gson().toJson(
+                java.util.Arrays.asList(actor.issuer(), actor.subject(), actor.client(), expected,
+                        correlation, requestIdentity(proposal), adjudication.decision(),
+                        adjudication.candidateIri(), adjudication.candidateRevision(),
+                        new TreeSet<>(adjudication.supportCodes()), adjudication.justification(),
+                        adjudication.novelty() == null ? null : java.util.Arrays.asList(
+                                adjudication.novelty().snapshot(), requestIdentity(adjudication.novelty().definition()),
+                                adjudication.novelty().purpose(), adjudication.novelty().expectedOutcome(),
+                                adjudication.novelty().context(), adjudication.novelty().distinguishingCharacteristics(),
+                                new TreeSet<>(adjudication.novelty().semanticInputs()),
+                                new TreeSet<>(adjudication.novelty().semanticOutputs()),
+                                new TreeSet<>(adjudication.novelty().constraints())),
+                        successor == null ? null : requestIdentity(successor)))
+                .getBytes(StandardCharsets.UTF_8)).toString();
+        return store.governedDecision(expected, correlation, fingerprint,
+                () -> resolveChecked(actor, expected, proposal, adjudication, successor, correlation),
+                resolution -> new EnterpriseKnowledgeStore.StewardDecision(correlation, null, expected,
+                        store.current().id(), actor.issuer(), actor.subject(), actor.client(),
+                        proposal.namespace(), resolution.decision().name(), resolution.canonicalIri(),
+                        resolution.graph(), decisionJson(actor, store.snapshot(expected), proposal, successor, resolution)),
+                () -> security.govern(actor, Operation.DECLARATION,
+                        Set.of(namespaceGrant(proposal.namespace())), correlation));
+    }
+
+    /** Read one recorded decision under its original namespace's current read policy. */
+    public List<EnterpriseKnowledgeStore.StewardDecision> decisions(
+            ResourceServer.Principal actor, String namespace, UUID correlation) {
+        security.govern(actor, Operation.READ, Set.of(namespaceGrant(namespace)), correlation);
+        var recorded = store.stewardDecisions(correlation);
+        return recorded.stream().filter(value -> namespace.equals(value.namespace()))
+                .map(EnterpriseSemanticCatalog::publicDecision).toList();
+    }
+
+    /** Select a preferred active identity after comparing the source's exact immutable meaning.
+     * Both namespace grants are checked again by the transactional writer. */
+    public CanonicalResolution resolveCanonical(ResourceServer.Principal actor, UUID expected,
+            Definition source, String sourceRevision, String preferred, String preferredRevision,
+            Set<String> supportCodes, ResolutionMeaning meaning, UUID correlation) {
+        Objects.requireNonNull(source);
+        Objects.requireNonNull(sourceRevision);
+        Objects.requireNonNull(preferredRevision);
+        Objects.requireNonNull(supportCodes);
+        Objects.requireNonNull(meaning);
+        Objects.requireNonNull(correlation);
+        String targetNamespace = namespace(preferred);
+        if (source.iri().equals(preferred)) throw new IllegalArgumentException("SELF_RESOLUTION");
+        security.govern(actor, Operation.DECLARATION,
+                Set.of(namespaceGrant(source.namespace())), correlation);
+        var inspected = store.snapshot(expected);
+        boolean installedTarget = activeGraph(inspected, preferred).isEmpty()
+                && findInstalled(actor, expected, preferred, correlation).isPresent();
+        String targetGrant = installedTarget ? STANDARD_READ : namespaceGrant(targetNamespace);
+        Runnable authorize = () -> {
+            security.govern(actor, Operation.DECLARATION,
+                    Set.of(namespaceGrant(source.namespace())), correlation);
+            security.govern(actor, Operation.READ,
+                    new TreeSet<>(List.of(namespaceGrant(source.namespace()), targetGrant)), correlation);
+            if (!installedTarget) security.govern(actor, Operation.DECLARATION,
+                    Set.of(targetGrant), correlation);
+        };
+        authorize.run();
+        String fingerprint = UUID.nameUUIDFromBytes(new com.google.gson.Gson().toJson(List.of(
+                actor.issuer(), actor.subject(), actor.client(), expected, correlation,
+                requestIdentity(source), sourceRevision, preferred, preferredRevision,
+                new TreeSet<>(supportCodes), meaning)).getBytes(StandardCharsets.UTF_8)).toString();
+        var recorded = store.governedDecision(expected, correlation, fingerprint, () -> {
+            var base = store.current();
+            if (!base.id().equals(expected)) throw new IllegalStateException("STALE_SNAPSHOT");
+            if (!sourceRevision.equals(activeGraph(base, source.iri()).orElse(null))
+                    || installedTarget == activeGraph(base, preferred).isPresent())
+                throw new IllegalStateException("STALE_CANONICAL_REVISION");
+            if (installedTarget) {
+                var target = findInstalled(actor, expected, preferred, correlation).orElseThrow(() ->
+                        new IllegalStateException("STALE_CANONICAL_REVISION"));
+                if (!preferredRevision.equals(target.graph()))
+                    throw new IllegalStateException("STALE_CANONICAL_REVISION");
+                if (source.kind() != target.kind()) throw new IllegalStateException("SEMANTIC_KIND_MISMATCH");
+            } else if (!preferredRevision.equals(activeGraph(base, preferred).orElse(null)))
+                throw new IllegalStateException("STALE_CANONICAL_REVISION");
+            else if (find(actor, expected, preferred, correlation).map(Entry::kind)
+                    .filter(source.kind()::equals).isEmpty())
+                throw new IllegalStateException("SEMANTIC_KIND_MISMATCH");
+            var actual = store.definition(sourceRevision);
+            var submitted = model(source);
+            try {
+                if (!actual.isIsomorphicWith(submitted))
+                    throw new IllegalArgumentException("SOURCE_DEFINITION_MISMATCH");
+            } finally { actual.close(); submitted.close(); }
+            for (var prior : store.canonicalResolutions()) {
+                var previous = com.google.gson.JsonParser.parseString(prior.evidence()).getAsJsonObject();
+                String previousSource = previous.get("source").getAsString();
+                if (previousSource.equals(source.iri())) throw new IllegalStateException("SOURCE_ALREADY_RESOLVED");
+                if (previousSource.equals(preferred) || prior.canonicalIri().equals(source.iri()))
+                    throw new IllegalStateException("RESOLUTION_CHAIN");
+            }
+            if (assessment == null) throw new IllegalStateException("SEMANTIC_ASSESSMENT_UNAVAILABLE");
+            CatalogSemanticAssessment.Result compared;
+            try { compared = assessment.assess(store, actor, security, expected, source, correlation); }
+            catch (RuntimeException failure) {
+                throw new IllegalStateException("SEMANTIC_ASSESSMENT_UNAVAILABLE", failure);
+            }
+            if (compared == null || !expected.equals(compared.snapshot())
+                    || !source.equals(compared.definition()) || !actor.equals(compared.actor()))
+                throw new IllegalStateException("SEMANTIC_ASSESSMENT_INSUFFICIENT");
+            var targets = compared.comparisons().stream().flatMap(c -> c.candidates().stream())
+                    .filter(candidate -> candidate.iri().equals(preferred)
+                            && candidate.revision().equals(preferredRevision)).toList();
+            if (targets.stream().anyMatch(candidate -> !candidate.kind().equals(source.kind().name())
+                    || !source.description().equals(candidate.description())
+                    || !Set.copyOf(candidate.parents()).equals(edges(source).stream()
+                            .map(Relationship::target).collect(java.util.stream.Collectors.toSet()))
+                    || !candidate.domains().isEmpty() || !candidate.ranges().isEmpty()
+                    || !candidate.properties().isEmpty() || !candidate.equivalents().isEmpty()))
+                throw new IllegalStateException("FORMAL_STRUCTURE_MISMATCH");
+            if (compared.comparisons().size() != compared.proposedLabels()
+                    || compared.comparisons().stream().anyMatch(c -> c.evaluationLimited()
+                            || c.omittedAlternatives() > 0 || c.omittedContradictory() > 0
+                            || !c.contradictory().isEmpty()
+                            || c.candidates().stream().anyMatch(candidate ->
+                                    candidate.kind().equals(source.kind().name())
+                                            && !candidate.iri().equals(source.iri())
+                                            && !candidate.iri().equals(preferred))))
+                throw new IllegalStateException("AMBIGUOUS_SEMANTIC_EVIDENCE");
+            if (targets.isEmpty() || targets.size() != compared.comparisons().size()
+                    || targets.stream().anyMatch(candidate -> supportCodes.isEmpty()
+                            || !supportCodes.stream().allMatch(code -> candidate.evidence().stream().anyMatch(e ->
+                                    code.equals(e.code()) && "POSITIVE_EVIDENCE".equals(e.status())))
+                            || candidate.evidence().stream().filter(e -> supportCodes.contains(e.code())
+                                    && "POSITIVE_EVIDENCE".equals(e.status()))
+                                    .map(CatalogSemanticAssessment.Evidence::family).distinct().count() < 2
+                            || candidate.evidence().stream().noneMatch(e -> supportCodes.contains(e.code())
+                                    && e.contribution() >= 18 && ("DESCRIPTION".equals(e.family())
+                                            || "STRUCTURE".equals(e.family())))))
+                throw new IllegalStateException("EQUIVALENCE_EVIDENCE_INSUFFICIENT");
+            var impact = store.canonicalImpact(source.iri());
+            var commit = store.advanceCanonicalResolution(expected, authorize);
+            return new CanonicalResolution(source.iri(), sourceRevision, preferred,
+                    preferredRevision, commit, compared, impact);
+        }, result -> {
+            var evidence = new java.util.LinkedHashMap<String,Object>();
+            evidence.put("source", result.source());
+            evidence.put("sourceRevision", result.sourceRevision());
+            evidence.put("preferred", result.preferred());
+            evidence.put("preferredRevision", result.preferredRevision());
+            evidence.put("supportCodes", new TreeSet<>(supportCodes));
+            evidence.put("meaning", meaning);
+            evidence.put("comparison", comparisonJson(result.comparison()));
+            evidence.put("impact", result.impact());
+            evidence.put("authorization", Map.of("issuer", actor.issuer(), "subject", actor.subject(),
+                    "client", actor.client(), "sourceGrant", namespaceGrant(source.namespace()),
+                    "targetGrant", targetGrant, "tokenScopes", new TreeSet<>(actor.scopes()),
+                    "catalogComposition", store.snapshot(expected).metadata().composition()));
+            return new EnterpriseKnowledgeStore.StewardDecision(correlation, null, expected,
+                    result.commit().snapshot().id(), actor.issuer(), actor.subject(), actor.client(),
+                    source.namespace(), "CANONICAL_RESOLUTION", preferred, preferredRevision,
+                    new com.google.gson.Gson().toJson(evidence));
+        }, authorize);
+        return new CanonicalResolution(recorded.source(), recorded.sourceRevision(),
+                recorded.preferred(), recorded.preferredRevision(), recorded.commit(),
+                recorded.comparison(), new EnterpriseKnowledgeStore.CanonicalImpact(List.of(), List.of()));
+    }
+
+    /** Resolve the future association identity under current read grants for every hop. */
+    public String preferred(ResourceServer.Principal actor, String iri, UUID correlation) {
+        security.govern(actor, Operation.READ, Set.of(namespaceGrant(namespace(iri))), correlation);
+        String selected = store.preferredCanonical(iri);
+        String grant = activeGraph(store.current(), selected).isPresent()
+                ? namespaceGrant(namespace(selected)) : STANDARD_READ;
+        security.govern(actor, Operation.READ, Set.of(grant), correlation);
+        return selected;
+    }
+
+    private static EnterpriseKnowledgeStore.StewardDecision publicDecision(
+            EnterpriseKnowledgeStore.StewardDecision decision) {
+        if (!"CANONICAL_RESOLUTION".equals(decision.outcome())) return decision;
+        var evidence = com.google.gson.JsonParser.parseString(decision.evidence()).getAsJsonObject();
+        var impact = evidence.remove("impact").getAsJsonObject();
+        evidence.add("impactSummary", new com.google.gson.Gson().toJsonTree(Map.of(
+                "references", impact.getAsJsonArray("references").size())));
+        return new EnterpriseKnowledgeStore.StewardDecision(decision.correlation(), decision.timestamp(),
+                decision.base(), decision.result(), decision.issuer(), decision.subject(), decision.client(),
+                decision.namespace(), decision.outcome(), decision.canonicalIri(), decision.revision(),
+                evidence.toString());
+    }
+
+
+    private static Object requestIdentity(Definition definition) {
+        return java.util.Arrays.asList(definition.namespace(), definition.localName(), definition.kind(),
+                definition.label(), definition.description(), definition.relation(), definition.target(),
+                new TreeSet<>(definition.alternativeLabels()), new TreeSet<>(definition.synonyms()),
+                definition.relationships().stream().map(edge -> edge.relation() + "|" + edge.target())
+                        .sorted().toList());
+    }
+
+    private static String decisionJson(ResourceServer.Principal actor,
+            EnterpriseKnowledgeStore.Snapshot base, Definition proposal, Definition successor, Resolution resolution) {
+        var fields = new java.util.LinkedHashMap<String, Object>();
+        fields.put("authorization", Map.of("issuer", actor.issuer(), "subject", actor.subject(),
+                "client", actor.client(), "tokenScopes", new TreeSet<>(actor.scopes()),
+                "declarationGrant", namespaceGrant(proposal.namespace()),
+                "catalogComposition", base.metadata().composition()));
+        fields.put("proposal", proposal);
+        fields.put("successor", successor);
+        fields.put("adjudication", resolution.adjudication());
+        fields.put("trustedComparison", comparisonJson(resolution.assessment()));
+        fields.put("trustedSuccessorComparison", comparisonJson(resolution.successorAssessment()));
+        return new com.google.gson.Gson().toJson(fields);
+    }
+
+    private static Object comparisonJson(CatalogSemanticAssessment.Result assessment) {
+        if (assessment == null) return null;
+        var fields = new java.util.LinkedHashMap<String, Object>();
+        fields.put("snapshot", assessment.snapshot());
+        fields.put("definition", assessment.definition());
+        fields.put("outcome", assessment.outcome());
+        fields.put("authorizedGrants", assessment.authorizedGrants());
+        fields.put("comparisons", assessment.comparisons());
+        fields.put("proposedLabels", assessment.proposedLabels());
+        fields.put("boundedSearch", assessment.boundedSearch());
+        fields.put("limitation", assessment.limitation());
+        return fields;
+    }
+
+    private Resolution resolveChecked(ResourceServer.Principal actor, UUID expected, Definition proposal,
             Adjudication adjudication, Definition successor, UUID correlation) {
         Objects.requireNonNull(proposal);
         Objects.requireNonNull(adjudication);
@@ -315,7 +557,9 @@ public final class EnterpriseSemanticCatalog {
                 if (selected != null && adjudication.decision() == MeaningDecision.ESTABLISHED_NEW_MEANING)
                     verifyCandidate(actor, base, selected, correlation);
                 var commit = authorInternal(actor, expected, proposal, correlation, compared,
-                        adjudication.decision() == MeaningDecision.FORMAL_SPECIALIZATION || selected != null);
+                        adjudication.decision() == MeaningDecision.FORMAL_SPECIALIZATION || selected != null
+                                || proposal.kind() == Kind.CAPABILITY
+                                        && compared.outcome() == CatalogSemanticAssessment.Outcome.COMPETING);
                 return new Resolution(adjudication.decision(), proposal.iri(),
                         activeGraph(commit.snapshot(), proposal.iri()).orElseThrow(), commit.snapshot().id(),
                         commit, adjudication, compared, null);
@@ -335,12 +579,17 @@ public final class EnterpriseSemanticCatalog {
                         && (!substantive(evidence.purpose()) || !substantive(evidence.expectedOutcome())))
             return false;
         if (selected == null)
-            return compared.outcome() == CatalogSemanticAssessment.Outcome.UNMATCHED
+            return (compared.outcome() == CatalogSemanticAssessment.Outcome.UNMATCHED
+                    && compared.comparisons().stream().allMatch(c -> c.candidates().isEmpty())
+                    || proposal.kind() == Kind.CAPABILITY
+                            && compared.outcome() == CatalogSemanticAssessment.Outcome.COMPETING
+                            && compared.comparisons().stream().anyMatch(c -> !c.candidates().isEmpty())
+                            && compared.comparisons().stream().allMatch(c -> c.candidates().stream()
+                                    .noneMatch(candidate -> candidate.kind().equals(Kind.CAPABILITY.name()))))
                     && (proposal.relation() == null
                             ? adjudication.candidateIri() == null && adjudication.candidateRevision() == null
                             : proposal.target().equals(adjudication.candidateIri())
-                                    && adjudication.candidateRevision() != null)
-                    && compared.comparisons().stream().allMatch(c -> c.candidates().isEmpty());
+                                    && adjudication.candidateRevision() != null);
         return compared.outcome() == CatalogSemanticAssessment.Outcome.COMPETING
                 && substantive(selected.description())
                 && !proposal.description().equals(selected.description())

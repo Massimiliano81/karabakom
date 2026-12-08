@@ -26,8 +26,8 @@ model, supplementation route, original-evidence route, scheduler or Studio code.
 ## Endpoint and authorization inventory
 
 All new routes are below `/api/v1/integrations` on the existing authenticated HTTPS
-listener. The [API guide](../integration-management-api.md) specifies the bounded JSON
-fields and examples.
+listener. The API guide specified the bounded JSON fields and examples; it was removed
+with the obsolete routes in AR.0.1. This section records historical acceptance evidence.
 
 | Route | Method | Required application-service authority |
 | --- | --- | --- |

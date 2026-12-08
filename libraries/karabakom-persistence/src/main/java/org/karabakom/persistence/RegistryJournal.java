@@ -128,6 +128,13 @@ public interface RegistryJournal {
     /** Record explicit approval for the exact valid plan. */
     Decision approve(UUID registration, UUID base, String plan, String actor, String policy, Runnable authorize);
 
+    /** Persist the verifier's interactive-human attestation with an exact plan approval. */
+    default Decision approve(UUID registration, UUID base, String plan, String actor, String policy,
+            boolean interactiveHuman, Runnable authorize) {
+        if (interactiveHuman) throw new UnsupportedOperationException("HUMAN_CONFIRMATION_UNAVAILABLE");
+        return approve(registration,base,plan,actor,policy,authorize);
+    }
+
     /** Terminate an unpublished workflow while preserving the original intake facts. */
     Decision reject(UUID registration, UUID base, String actor, String policy, Runnable authorize);
 

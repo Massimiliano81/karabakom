@@ -1,6 +1,6 @@
 # Governed semantic registry
 
-[ADR 0031](adr/0031-unified-enterprise-catalog-and-automatic-governance.md) supersedes mandatory manual import, ordinary manual mapping and separate manual publication for the future ordinary provider lifecycle. It retains independent authorized human confirmation of an automatically proposed exact association. The operations below describe the **currently implemented** registry until the qualified Step 24.14 replacement and consumer transition occur. Their security, exact-revision, withdrawal and immutable-history controls remain in force.
+The registry provides governed review and publication for retained native descriptions. Its security, exact-revision, withdrawal and immutable-history controls remain in force. [ADR 0031](adr/0031-unified-enterprise-catalog-and-automatic-governance.md) records the historical architectural decision.
 
 The provider-free [Enterprise Semantic Catalog foundation](enterprise-semantic-catalog.md) is available through the trusted registry application service. Its namespace grants and vocabulary snapshots are separate from provider registration decisions.
 
@@ -21,7 +21,7 @@ flowchart LR
 
 ## Configuration and jurisdiction
 
-Add operator machine client IDs under `karabakom.security.authorization.operators` in the existing installation YAML. Operator and provider client IDs must be disjoint. The JWT still requires the trusted issuer, audience, signature, machine grant, lifetime and matching signed scope. The service checks the complete set of affected IRIs, including ownership-sensitive relationship endpoints. Grant only the permissions and identities required.
+Add operator client IDs under `karabakom.security.authorization.operators` in the existing installation YAML. Operator and provider client IDs must be disjoint. The JWT requires the trusted issuer, audience, signature, lifetime and matching signed scope. An interactive confirmation additionally requires `gty=authorization_code`, a distinct user `sub` and `azp` equal to the authorized operator client ID. The service checks the complete set of affected IRIs, including ownership-sensitive relationship endpoints. Grant only the permissions and identities required.
 
 ```yaml
 operators:
@@ -79,13 +79,3 @@ Issuance appends a private pending record. The publisher needs explicit jurisdic
 Retry keys are scoped to issuer, client, subject and operation. Repeating the original content under current authorization returns the original outcome. A changed request conflicts. A pending decision whose base moved requires fresh issuance. History capacity is 128 decisions per revision. The packaged example drives these operations using independent clients. [Executable example](../tests/packaging/discovery/qualify.py)
 
 The 0.2.0-SNAPSHOT edition validates the optional observation window using the installed Data profile. The original schema stays independently addressable after a successor changes its duration. Historical reviews retain their recorded digest and jurisdiction after a qualified edition upgrade. An authenticated history inspection can report `HISTORICAL_COMPOSITION`. An effective approval in the new composition needs a newly published mapping revision and independent review.
-
-## Governed import registration and withdrawal
-
-For each imported binding and offering, list both stable IRIs and exact revision IRIs in the existing registration owner assignments. In the optional `registration.import-sources` mapping, associate each of those IRIs with the assigned source UUID. Native submission cannot define a reserved subject or extend its revision family. Prepare also records the reservation in private storage.
-
-On an attached workspace the writer checks the live installation's source assignment. A standalone registry process needs `registration.import-configurations`, mapping the source UUID to the SHA-256 of the UTF-8 Gson serialization of its immutable `ImportWorkspace.Source`. This is the same configuration checked at source creation. The [packaged HTTPS rehearsal](../tests/packaging/discovery/import_publication_parity.py) configures this pin and exercises review and publication after a process restart.
-
-Registry READ projects the selected correspondence evidence, assertion and submission identities, draft and intent digest under exact jurisdiction. Imported approval requires READ and APPROVE permissions and independence from both actors. A separately authorized publisher may be the reviewer. Validation and approval produce private decisions. Publication rechecks the exact approval, current grants, source and dependencies in the single writer before advancing membership.
-
-For one published imported registration, POST to its existing withdrawal route with `Withdrawal-Base` (current snapshot UUID), `Withdrawal-Members` (comma-separated exact subject IRIs with no spaces) and `Withdrawal-Reason`. Include the offering revision, binding revision, each owned correspondence and each owned container. The existing offering-only request uses `Withdrawal-Offering` and its reason. The writer resolves the required members at the supplied base, checks each grant, rejects incoming dependencies and validates the successor. Historical publication replay returns the original publication receipt while active membership and runtime selection reflect the withdrawal.

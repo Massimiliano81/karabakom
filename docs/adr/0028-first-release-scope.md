@@ -1,6 +1,8 @@
 # ADR 0028. First public release scope
 
-**Accepted by the maintainer for KISS.3.1, correcting the KISS.3 release scope.** Retain the 26-project Maven reactor, installed Semantic Core and discovery architecture, and native Java Provider SDK workflow. Use one governed import-to-discovery workflow across OpenAPI, MCP and A2A using the existing workspace, registration, authorization, Knowledge Store, review and publication components. Private OpenAPI intake, explicit manifests and English-3 deterministic matching are available. The governed handoff is pending. [KISS.1 assessment](../analysis/architecture-simplicity-assessment.md) and [KISS.2 proposal](../analysis/first-release-scope-and-simplification-plan.md)
+> **Historical/superseded for AR.0.1.** This accepted decision records the previous roadmap and its maintainer history. Its workflow and release instructions are suspended and are not normative for future implementation. Retained security, semantic and persistence invariants remain governed by the active component specifications and engineering standards. See [the suspended roadmap](../../ROADMAP.md) and [cleanup record](../analysis/ar-0-architectural-cleanup-report.md).
+
+**Accepted by the maintainer for KISS.3.1, correcting the KISS.3 release scope.** Retain the 26-project Maven reactor, installed Semantic Core and discovery architecture, and native Java Provider SDK workflow. Use one governed import-to-discovery workflow across OpenAPI, MCP and A2A using the existing workspace, registration, authorization, Knowledge Store, review and publication components. Private OpenAPI intake, explicit manifests and English-3 deterministic matching are available. The governed handoff is pending. KISS.1 assessment (superseded design removed in AR.0.1) and KISS.2 proposal (superseded design removed in AR.0.1)
 
 ## Decision and consequences
 
@@ -30,7 +32,7 @@ Step 24.9, including manual source reacquisition and automatic synchronization w
 4. Use the existing publisher authority and registry writer. At commit verify the reviewed plan, current grants, dependencies and expected head. A retry resolves to the same receipt or a conflict. Rejection, withdrawal, changed grants and stale or competing heads must never expose an unapproved or partially published binding. Retain historical receipts and keep private sources outside discovery.
 5. Qualify an accepted binding in each enterprise sector, authorized REST/MCP discovery parity and the denial cases above. Include attempts to promote clarification history, answer-derived candidates, prior approvals or a strong suggestion alone. Native lease evidence remains necessary when claiming native operational availability.
 
-**Step 24.6 decisions.** The maintainer accepted the [governed publication design](../design/governed-import-publication.md) and GP01–GP12. GP13 and GP13.1 extend that authorization to the exact owned-member withdrawal. Full Qualification passed as recorded in the [acceptance record](../analysis/governed-import-publication-acceptance-continuation.md).
+**Step 24.6 decisions.** The maintainer accepted the governed publication design (superseded design removed in AR.0.1) and GP01–GP12. GP13 and GP13.1 extend that authorization to the exact owned-member withdrawal. Full Qualification passed as recorded in the [acceptance record](../analysis/governed-import-publication-acceptance-continuation.md).
 
 | ID | Maintainer decision |
 | --- | --- |

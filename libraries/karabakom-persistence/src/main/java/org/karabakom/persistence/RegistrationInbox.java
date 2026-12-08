@@ -23,7 +23,7 @@ public interface RegistrationInbox {
             this(issuer,client,subject,provider,version,composition,key,fingerprint,digest,payloadBase64,correlation,base,null);
         }
     }
-    /** Immutable prepared operation. Evidence contains only the converter version, selected rows and supplements. */
+    /** Historical import operation retained for reading and validating existing receipts. */
     record ImportIntent(String version, String issuer, String client, String subject, String provider,
             UUID source, String configuration, String draft, String content, String composition, UUID base,
             String binding, String bindingRevision, String offering, String offeringRevision,
@@ -45,15 +45,6 @@ public interface RegistrationInbox {
             catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
         }
     }
-    /** Verify that the cited declaration document belongs to the selected installed edition. */
-    void requireImportEdition(String composition,String edition,String ontology);
-    /** Require the selected active enterprise packet at the exact matching snapshot. */
-    void requireImportVocabularyEdition(String composition,String graph,UUID snapshot,String concept);
-
-    /** Attach the host's immutable installation assignment check for the lifetime of this store. */
-    void configureImportSources(java.util.function.Consumer<ImportIntent> verify);
-    /** Persist the immutable prepared envelope in the private workspace under current source and semantic heads. */
-    void prepareImport(ImportIntent intent, Runnable authorize);
     /** Recheck a prepared intent against active host assignments without advancing or comparing heads. */
     void requireImportAccess(ImportIntent intent);
     /** Resolve an immutable intent in its issuer/provider scope. */

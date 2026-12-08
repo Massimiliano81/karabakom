@@ -120,7 +120,6 @@ The [Banking Domain Pack](banking-domain-pack.md) uses File-Based Domain Setup t
 | Semantic Registry | Manage governed resources and revisions, verify evidence and authorize publication. |
 | Runtime Registry | Track runtime instances, endpoint observations, availability, heartbeats and leases independently of semantic descriptions. |
 | Semantic Discovery | Normalize requests, enumerate candidates, match semantics, evaluate contracts, policies and authority, explain ordering and optionally filter by observed availability. |
-| Operator interface | Provide Studio for inspection, governance operations and manual registration of legacy providers. |
 
 ## Knowledge boundaries and discovery
 

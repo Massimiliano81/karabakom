@@ -37,6 +37,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private static final String INTERNAL = "urn:karabakom:storage:";
     private static final String INBOX = INTERNAL + "registration-inbox";
     private static final String WORKSPACE = INTERNAL + "import-v1";
+    private static final String STEWARD = INTERNAL + "steward-decisions";
+    private static final String SEMANTIC_PROPOSALS = INTERNAL + "semantic-proposals";
     private static final String GRAPH = "urn:karabakom:enterprise:";
     private static final String ROOT = INTERNAL + "store";
     private static final String MARKER = "Karabakom TDB2 store 1\n";
@@ -58,12 +60,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private boolean closeStarted;
     private volatile OpenHandoff openHandoff;
     private final java.util.concurrent.CompletableFuture<Void> closeCompletion = new java.util.concurrent.CompletableFuture<>();
-    private volatile java.util.function.Consumer<ImportIntent> verifyImportAssignment;
 
-    @Override public synchronized void configureImportSources(java.util.function.Consumer<ImportIntent> verify) {
-        if (verifyImportAssignment != null) throw new IllegalStateException("IMPORT_WORKSPACE_ALREADY_ATTACHED");
-        verifyImportAssignment = Objects.requireNonNull(verify);
-    }
 
     private Tdb2KnowledgeStore(Dataset dataset, Installation.ConfiguredStorage configuration, FileChannel owner,
             PersistenceExecution execution) {
@@ -814,6 +811,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         dataset.listNames().forEachRemaining(stored::add);
         if (stored.contains(WORKSPACE)) graphs.add(WORKSPACE);
         if (stored.contains(INBOX)) graphs.add(INBOX);
+        if (stored.contains(STEWARD)) graphs.add(STEWARD);
+        if (stored.contains(SEMANTIC_PROPOSALS)) graphs.add(SEMANTIC_PROPOSALS);
         if (index().size() != statements || !stored.equals(graphs) || !dataset.getDefaultModel().isEmpty())
             throw new IllegalStateException("Unexpected stored graphs or metadata outside the committed lineage");
     }
@@ -959,6 +958,285 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (!snapshot.id().equals(expected)) throw new IllegalStateException("STALE_SNAPSHOT");
             return checkedCommit(expected, snapshot.active(), snapshot.references(), authorize, true);
         });
+    }
+
+    @Override public Commit advanceCanonicalResolution(UUID expected, Runnable authorize) {
+        return transaction(true, () -> {
+            var snapshot = load(head());
+            if (!snapshot.id().equals(expected)) throw new IllegalStateException("STALE_SNAPSHOT");
+            return checkedCommit(expected, snapshot.active(), snapshot.references(), authorize, false);
+        });
+    }
+
+    @Override public <T> T governedDecision(UUID expected, UUID correlation, String fingerprint, Supplier<T> action,
+            java.util.function.Function<T, StewardDecision> evidence, Runnable authorize) {
+        Objects.requireNonNull(correlation);
+        return transaction(true, () -> {
+            if (!head().equals(expected)) throw new IllegalStateException("STALE_SNAPSHOT");
+            var journal = dataset.getNamedModel(STEWARD);
+            var subject = journal.createResource(STEWARD + ":" + UUID.randomUUID());
+            if (journal.listResourcesWithProperty(field("decisionFingerprint"), fingerprint).hasNext())
+                throw new IllegalStateException("DECISION_ALREADY_RECORDED");
+            authorize.run();
+            T result = action.get();
+            StewardDecision proposed = Objects.requireNonNull(evidence.apply(result));
+            if (!correlation.equals(proposed.correlation()) || !expected.equals(proposed.base())
+                    || !head().equals(proposed.result()) || proposed.namespace() == null
+                    || proposed.outcome() == null || proposed.evidence() == null)
+                throw new IllegalStateException("INVALID_STEWARD_EVIDENCE");
+            var recorded = new StewardDecision(correlation, Instant.now(), expected, proposed.result(),
+                    proposed.issuer(), proposed.subject(), proposed.client(), proposed.namespace(),
+                    proposed.outcome(), proposed.canonicalIri(), proposed.revision(), proposed.evidence());
+            subject.addProperty(field("stewardDecision"), JSON.toJson(Map.ofEntries(
+                    Map.entry("correlation", recorded.correlation().toString()),
+                    Map.entry("timestamp", recorded.timestamp().toString()),
+                    Map.entry("base", recorded.base().toString()),
+                    Map.entry("result", recorded.result().toString()),
+                    Map.entry("issuer", recorded.issuer()), Map.entry("subject", recorded.subject()),
+                    Map.entry("client", recorded.client()), Map.entry("namespace", recorded.namespace()),
+                    Map.entry("outcome", recorded.outcome()),
+                    Map.entry("canonicalIri", Objects.toString(recorded.canonicalIri(), "")),
+                    Map.entry("revision", Objects.toString(recorded.revision(), "")),
+                    Map.entry("evidence", recorded.evidence()))))
+                    .addProperty(field("decisionFingerprint"), fingerprint)
+                    .addProperty(field("decisionCorrelation"), correlation.toString());
+            authorize.run();
+            return result;
+        }, System.nanoTime() + PersistenceExecution.WAIT_NANOS, null, true);
+    }
+
+    @Override public List<StewardDecision> stewardDecisions(UUID correlation) {
+        return transaction(false, () -> {
+            var journal = dataset.getNamedModel(STEWARD);
+            return journal.listResourcesWithProperty(field("decisionCorrelation"), correlation.toString())
+                    .toList().stream().map(subject -> decodeStewardDecision(subject
+                            .getRequiredProperty(field("stewardDecision")).getString()))
+                    .toList();
+        });
+    }
+
+    @Override public List<StewardDecision> canonicalResolutions() {
+        return transaction(false, () -> dataset.getNamedModel(STEWARD)
+                .listResourcesWithProperty(field("stewardDecision")).toList().stream()
+                .map(subject -> decodeStewardDecision(subject.getRequiredProperty(field("stewardDecision"))
+                        .getString()))
+                .filter(decision -> "CANONICAL_RESOLUTION".equals(decision.outcome())).toList());
+    }
+
+    @Override public String preferredCanonical(String iri) {
+        for (var decision : canonicalResolutions()) {
+            var evidence = com.google.gson.JsonParser.parseString(decision.evidence()).getAsJsonObject();
+            if (iri.equals(evidence.get("source").getAsString())) {
+                var current = current();
+                if (!current.active().contains(evidence.get("sourceRevision").getAsString()))
+                    throw new IllegalStateException("STALE_CANONICAL_RESOLUTION");
+                String targetRevision = evidence.get("preferredRevision").getAsString();
+                String targetGrant = evidence.getAsJsonObject("authorization").get("targetGrant").getAsString();
+                if ("urn:karabakom:catalog:standard-read".equals(targetGrant)) {
+                    if (configuration.ontology().engine().sparql().documents().entries().values().stream()
+                            .noneMatch(entry -> entry.graph().graphIri().equals(targetRevision)))
+                        throw new IllegalStateException("STALE_CANONICAL_RESOLUTION");
+                } else if (!current.active().contains(targetRevision))
+                    throw new IllegalStateException("STALE_CANONICAL_RESOLUTION");
+                return decision.canonicalIri();
+            }
+        }
+        return iri;
+    }
+
+    @Override public CanonicalImpact canonicalImpact(String iri) {
+        return transaction(false, () -> {
+            var snapshot = load(head());
+            var references = new ArrayList<CanonicalDependency>();
+            var graphs = new TreeSet<>(union(snapshot.active(), snapshot.references()));
+            for (var historical : history()) {
+                graphs.addAll(historical.active());
+                graphs.addAll(historical.references());
+            }
+            if (graphs.size() > 8192) throw new IllegalStateException("DEPENDENCY_IMPACT_LIMIT");
+            record Owner(String graph, String subject, String kind, boolean active) {}
+            var ownersByReference = new HashMap<String,List<Owner>>();
+            for (String graph : graphs) {
+                var model = dataset.getNamedModel(graph);
+                var links = model.listStatements(null, model.createProperty(
+                        "https://karabakom.org/karabakom/ontology/core/hasSemanticReference"),
+                        (org.apache.jena.rdf.model.RDFNode)null);
+                try {
+                    while (links.hasNext()) {
+                        var link = links.next();
+                        if (!link.getObject().isURIResource()) continue;
+                        var types = link.getSubject().listProperties(org.apache.jena.vocabulary.RDF.type)
+                                .toList().stream().map(statement -> statement.getObject().toString())
+                                .sorted().toList();
+                        ownersByReference.computeIfAbsent(link.getResource().getURI(), ignored -> new ArrayList<>())
+                                .add(new Owner(graph,link.getSubject().toString(),
+                                        types.isEmpty() ? "SEMANTIC_SLOT" : String.join(",",types),
+                                        snapshot.active().contains(graph)));
+                    }
+                } finally { links.close(); }
+            }
+            for (String graph : graphs) {
+                var model = dataset.getNamedModel(graph);
+                var rows = model.listStatements();
+                try {
+                    while (rows.hasNext()) {
+                        var row = rows.next();
+                        var object = row.getObject();
+                        if (!(object.isURIResource() && iri.equals(object.asResource().getURI())
+                                || object.isLiteral() && iri.equals(object.asLiteral().getString()))) continue;
+                        String predicate = row.getPredicate().getURI();
+                        String kind = predicate.endsWith("/realizesCapability") ? "CAPABILITY_OFFERING"
+                                : predicate.endsWith("/referencedTermIRI") ? "SEMANTIC_REFERENCE"
+                                : "SEMANTIC_ASSOCIATION";
+                        var citedGraph = row.getSubject().getProperty(model.createProperty(
+                                "https://karabakom.org/karabakom/ontology/core/referencedVocabularyGraphIRI"));
+                        var citedSnapshot = row.getSubject().getProperty(model.createProperty(
+                                "https://karabakom.org/karabakom/ontology/core/referencedVocabularySnapshotIRI"));
+                        references.add(new CanonicalDependency(graph, row.getSubject().toString(), predicate,
+                                kind, citedGraph == null ? null : citedGraph.getObject().asLiteral().getString(),
+                                citedSnapshot == null ? null : citedSnapshot.getObject().asLiteral().getString(),
+                                snapshot.active().contains(graph)));
+                        if ("SEMANTIC_REFERENCE".equals(kind)) {
+                            for (var owner : ownersByReference.getOrDefault(row.getSubject().toString(), List.of()))
+                                    references.add(new CanonicalDependency(owner.graph(), owner.subject(),
+                                            "https://karabakom.org/karabakom/ontology/core/hasSemanticReference",
+                                            owner.kind(),
+                                            citedGraph == null ? null : citedGraph.getObject().asLiteral().getString(),
+                                            citedSnapshot == null ? null : citedSnapshot.getObject().asLiteral().getString(),
+                                            owner.active()));
+                        }
+                        if (references.size() > 4096) throw new IllegalStateException("DEPENDENCY_IMPACT_LIMIT");
+                    }
+                } finally { rows.close(); }
+            }
+            var proposals = new ArrayList<UUID>();
+            var rows = dataset.getNamedModel(SEMANTIC_PROPOSALS)
+                    .listResourcesWithProperty(field("semanticProposal"));
+            try {
+                while (rows.hasNext()) {
+                    var proposal = JSON.fromJson(value(rows.next(), "semanticProposal"), SemanticProposal.class);
+                    var payload = com.google.gson.JsonParser.parseString(proposal.payload()).getAsJsonObject();
+                    if (payload.has("definition")) {
+                        var definition = payload.getAsJsonObject("definition");
+                        if (iri.equals(definition.get("namespace").getAsString()
+                                + definition.get("localName").getAsString())
+                                || jsonContainsIdentity(payload, iri)) proposals.add(proposal.id());
+                        if (proposals.size() > 1024) throw new IllegalStateException("DEPENDENCY_IMPACT_LIMIT");
+                    }
+                }
+            } finally { rows.close(); }
+            references.sort(Comparator.comparing(CanonicalDependency::graph)
+                    .thenComparing(CanonicalDependency::subject)
+                    .thenComparing(CanonicalDependency::predicate));
+            proposals.sort(Comparator.naturalOrder());
+            return new CanonicalImpact(references, proposals);
+        });
+    }
+
+    private static boolean jsonContainsIdentity(com.google.gson.JsonElement value, String iri) {
+        if (value.isJsonPrimitive()) return value.getAsJsonPrimitive().isString()
+                && iri.equals(value.getAsString());
+        if (value.isJsonArray())
+            for (var item : value.getAsJsonArray()) if (jsonContainsIdentity(item, iri)) return true;
+        if (value.isJsonObject())
+            for (var item : value.getAsJsonObject().entrySet())
+                if (jsonContainsIdentity(item.getValue(), iri)) return true;
+        return false;
+    }
+
+    private Resource semanticProposalRecord(UUID id) {
+        return dataset.getNamedModel(SEMANTIC_PROPOSALS).getResource(SEMANTIC_PROPOSALS + ":" + id);
+    }
+
+    private SemanticProposal readSemanticProposal(UUID id) {
+        var record = semanticProposalRecord(id);
+        if (!record.hasProperty(field("semanticProposal"))) throw new NoSuchElementException("PROPOSAL_UNAVAILABLE");
+        return JSON.fromJson(value(record, "semanticProposal"), SemanticProposal.class);
+    }
+
+    @Override public SemanticProposal appendSemanticProposal(UUID expected, UUID id, String namespace,
+            String owner, String payload, Runnable authorize) {
+        Objects.requireNonNull(id);
+        Objects.requireNonNull(namespace);
+        Objects.requireNonNull(owner);
+        if (payload == null || payload.isBlank() || payload.length() > 262144)
+            throw new IllegalArgumentException("INVALID_PROPOSAL");
+        return transaction(true, () -> {
+            if (!head().equals(expected)) throw new IllegalStateException("STALE_SNAPSHOT");
+            authorize.run();
+            var record = semanticProposalRecord(id);
+            if (record.hasProperty(field("semanticProposal")) || record.hasProperty(field("proposalDecision")))
+                throw new IllegalStateException("PROPOSAL_ALREADY_RECORDED");
+            var result = new SemanticProposal(id, Instant.now(), namespace, owner, payload);
+            record.addProperty(field("semanticProposal"), JSON.toJson(result));
+            authorize.run();
+            return result;
+        });
+    }
+
+    @Override public SemanticProposal semanticProposal(UUID id) {
+        return transaction(false, () -> readSemanticProposal(Objects.requireNonNull(id)));
+    }
+
+    @Override public ProposalDecision proposalDecision(UUID id) {
+        return transaction(false, () -> {
+            var record = semanticProposalRecord(Objects.requireNonNull(id));
+            if (!record.hasProperty(field("proposalDecision")))
+                throw new NoSuchElementException("DECISION_UNAVAILABLE");
+            return JSON.fromJson(value(record, "proposalDecision"), ProposalDecision.class);
+        });
+    }
+
+    @Override public Optional<ProposalDecision> proposalConsolidation(UUID proposal) {
+        return transaction(false, () -> {
+            var record = semanticProposalRecord(Objects.requireNonNull(proposal));
+            if (!record.hasProperty(field("semanticProposal")))
+                throw new NoSuchElementException("PROPOSAL_UNAVAILABLE");
+            if (!record.hasProperty(field("consolidatedBy"))) return Optional.empty();
+            var decision = semanticProposalRecord(UUID.fromString(value(record, "consolidatedBy")));
+            return Optional.of(JSON.fromJson(value(decision, "proposalDecision"), ProposalDecision.class));
+        });
+    }
+
+    @Override public ProposalDecision appendProposalDecision(UUID expected, UUID id, String namespace,
+            List<UUID> proposals, String outcome, String evidence, Runnable authorize) {
+        Objects.requireNonNull(id);
+        Objects.requireNonNull(namespace);
+        if (proposals == null || proposals.size() < 2 || proposals.size() > 32
+                || new HashSet<>(proposals).size() != proposals.size()
+                || !"ESTABLISHED_EQUIVALENCE".equals(outcome)
+                || evidence == null || evidence.isBlank() || evidence.length() > 262144)
+            throw new IllegalArgumentException("INVALID_CONSOLIDATION");
+        return transaction(true, () -> {
+            if (!head().equals(expected)) throw new IllegalStateException("STALE_SNAPSHOT");
+            authorize.run();
+            for (var proposal : proposals) {
+                readSemanticProposal(proposal);
+                if (semanticProposalRecord(proposal).hasProperty(field("consolidatedBy")))
+                    throw new IllegalStateException("PROPOSAL_ALREADY_CONSOLIDATED");
+            }
+            var record = semanticProposalRecord(id);
+            if (record.hasProperty(field("proposalDecision")) || record.hasProperty(field("semanticProposal")))
+                throw new IllegalStateException("DECISION_ALREADY_RECORDED");
+            var result = new ProposalDecision(id, Instant.now(), expected, namespace, proposals, outcome, evidence);
+            record.addProperty(field("proposalDecision"), JSON.toJson(result));
+            for (var proposal : proposals)
+                semanticProposalRecord(proposal).addProperty(field("consolidatedBy"), id.toString());
+            authorize.run();
+            return result;
+        });
+    }
+
+
+    private static StewardDecision decodeStewardDecision(String json) {
+        var value = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+        java.util.function.Function<String, String> field = name -> value.get(name).getAsString();
+        return new StewardDecision(UUID.fromString(field.apply("correlation")),
+                Instant.parse(field.apply("timestamp")), UUID.fromString(field.apply("base")),
+                UUID.fromString(field.apply("result")), field.apply("issuer"), field.apply("subject"),
+                field.apply("client"), field.apply("namespace"), field.apply("outcome"),
+                field.apply("canonicalIri").isEmpty() ? null : field.apply("canonicalIri"),
+                field.apply("revision").isEmpty() ? null : field.apply("revision"), field.apply("evidence"));
     }
 
     @Override public Commit commit(UUID base, Map<String, Model> definitions, Set<String> active, Set<String> references) {
@@ -1315,7 +1593,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (!pin.isLiteral()) throw new IllegalArgumentException("INVALID_ENTERPRISE_CITATION_PIN");
             String graph = pin.asLiteral().getString();
             if (!dataset.containsNamedModel(graph)) throw new IllegalArgumentException("UNKNOWN_ENTERPRISE_CITATION_PIN");
-            pins.add(graph);
+            if (!snapshot.active().contains(graph)) pins.add(graph);
         }
         return pins;
     }
@@ -1352,9 +1630,15 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     @Override public Decision approve(UUID id, UUID base, String plan, String actor, String policy, Runnable authorize) {
+        return approve(id,base,plan,actor,policy,false,authorize);
+    }
+
+    @Override public Decision approve(UUID id, UUID base, String plan, String actor, String policy,
+            boolean interactiveHuman, Runnable authorize) {
         return transaction(true, () -> {
             var validation = requirePlan(id, base, plan, policy, "VALIDATED");
-            var approval = append(id, "APPROVED", base, null, plan, actor, policy, validation.id().toString(), authorize);
+            var approval = append(id, "APPROVED", base, null, plan, actor, policy,
+                    validation.id() + (interactiveHuman ? " HUMAN_AUTHORIZATION_CODE" : ""), authorize);
             event(approval.id()).addProperty(field("effectDigest"), value(event(validation.id()),"effectDigest"));
             for (String pin : members(event(validation.id()),"reference"))
                 event(approval.id()).addProperty(field("reference"),pin);
@@ -1401,6 +1685,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 if (!base.equals(intent.base())) throw new IllegalStateException("STALE_SNAPSHOT");
             }
             checkAdmissionKind(packet, subjects);
+            if (!head().equals(base)) throw new IllegalStateException("STALE_SNAPSHOT");
+            inputs.values().forEach(this::rejectReplacedReferences);
             var snapshot = load(base);
             var active = new TreeSet<>(snapshot.active());
             active.addAll(inputs.keySet());
@@ -1660,7 +1946,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (!configuration.equals(value(record, "configuration")))
                 throw new IllegalStateException("SOURCE_CONFLICT");
             Resource outcome = workspaceRecord(grant, key + "/attempt/" + attempt, true);
-            if (outcome.hasProperty(field("receipt"))) {
+            boolean replayed = outcome.hasProperty(field("receipt"));
+            if (replayed) {
                 if (!receipt.equals(value(outcome, "receipt"))) throw new IllegalStateException("IDEMPOTENCY_CONFLICT");
             } else {
                 outcome.addProperty(field("receipt"), receipt).addProperty(field("recorded"), Instant.now().toString());
@@ -1669,11 +1956,18 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
                 return null;
             }
+            if (replayed) {
+                if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
+                return value(workspaceRecord(grant, key + "/" + revision, false), "document");
+            }
+            String head = record.hasProperty(field("head")) ? value(record, "head") : null;
+            if (!Objects.equals(expected, head) && !revision.equals(head))
+                throw new ConcurrentModificationException("STALE_REVISION");
             Resource draft = workspaceRecord(grant, key + "/" + revision, true);
             if (!draft.hasProperty(field("document"))) {
-                String head = record.hasProperty(field("head")) ? value(record, "head") : null;
-                if (!Objects.equals(expected, head)) throw new ConcurrentModificationException("STALE_REVISION");
                 draft.addProperty(field("document"), document);
+            }
+            if (!revision.equals(head)) {
                 record.removeAll(field("head")).addProperty(field("head"), revision);
                 record.removeAll(field("modified")).addProperty(field("modified"), Instant.now().toString());
             }
@@ -1928,53 +2222,6 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         });
     }
 
-    @Override public void requireImportEdition(String composition,String edition,String ontology) {
-        transaction(false, () -> {
-            if (!metadata().composition().equals(composition) || configuration.ontology().engine().sparql().documents()
-                    .entries().values().stream().noneMatch(entry -> entry.graph().graphIri().equals(edition)
-                            && entry.document().ontologyIris().contains(ontology))) throw new IllegalArgumentException("WRONG_IMPORT_EDITION");
-            return null;
-        });
-    }
-
-    @Override public void requireImportVocabularyEdition(String composition,String graph,UUID snapshot,String concept) {
-        transaction(false, () -> {
-            var current = load(head());
-            if (!current.metadata().composition().equals(composition) || !current.id().equals(snapshot)
-                    || !current.active().contains(graph) || !vocabularyFamily(graph,concept)
-                    || !dataset.getNamedModel(graph).contains(dataset.getNamedModel(graph).getResource(concept),
-                            org.apache.jena.vocabulary.RDF.type))
-                throw new IllegalArgumentException("WRONG_IMPORT_VOCABULARY_EDITION");
-            return null;
-        });
-    }
-
-    @Override public void prepareImport(ImportIntent intent, Runnable authorize) {
-        if (!"1".equals(intent.version()) || intent.payloadBase64().length() > 174764
-                || intent.evidence().length() > 131072) throw new IllegalArgumentException("INVALID_IMPORT_INTENT");
-        transaction(true, () -> {
-            authorize.run();
-            checkImportSource(intent);
-            requireBase(intent.base());
-            String owner = JSON.toJson(List.of(intent.issuer(), intent.provider()));
-            Resource record = workspaceRecord(owner, owner + "/intent/" + intent.digest(), true);
-            String document = JSON.toJson(intent);
-            if (record.hasProperty(field("intentDocument")) && !document.equals(value(record,"intentDocument")))
-                throw new IllegalStateException("IMMUTABLE_INTENT_CONFLICT");
-            record.addProperty(field("intentDocument"), document);
-            for (String iri : importIdentities(intent)) {
-                Resource reserved = inbox().getResource(INBOX + ":import-reservation:" + iri);
-                if (reserved.hasProperty(field("importSource")) && !value(reserved,"importSource").equals(intent.source().toString()))
-                    throw new IllegalStateException("IMPORT_SOURCE_CONFLICT");
-                reserved.addProperty(field("importSource"), intent.source().toString());
-            }
-            // Older readers reject format 2 before opening this installation for registration.
-            root().removeAll(field("format")).addProperty(field("format"), "2");
-            authorize.run();
-            return null;
-        });
-    }
-
     private Set<String> importIdentities(ImportIntent intent) {
         return Set.of(intent.binding(), intent.bindingRevision(), intent.offering(), intent.offeringRevision());
     }
@@ -1982,17 +2229,13 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     @Override public void requireImportAccess(ImportIntent intent) { verifyConfiguredSource(intent); }
 
     private void verifyConfiguredSource(ImportIntent intent) {
-        var verify = verifyImportAssignment;
         String pin = configuration.importConfigurations().get(intent.source());
-        if (verify == null && pin == null) throw new IllegalStateException("IMPORT_WORKSPACE_REQUIRED");
-        if (pin != null) {
-            try {
-                byte[] bytes = intent.configuration().getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                String actual = HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
-                if (!pin.equals(actual)) throw new IllegalStateException("STALE_IMPORT_CONTEXT");
-            } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
-        }
-        if (verify != null) verify.accept(intent);
+        if (pin == null) throw new IllegalStateException("IMPORT_SOURCE_PIN_REQUIRED");
+        try {
+            byte[] bytes = intent.configuration().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            String actual = HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+            if (!pin.equals(actual)) throw new IllegalStateException("STALE_IMPORT_CONTEXT");
+        } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
         for (String iri : importIdentities(intent))
             if (!intent.source().equals(configuration.importSources().get(iri))) throw new SecurityException("RESOURCE_DENIED");
     }
@@ -2203,6 +2446,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (count >= configuration.maxPending()) throw new IllegalStateException("INBOX_CAPACITY");
             requireBase(packet.base());
             if (!metadata().composition().equals(packet.composition())) throw new IllegalArgumentException("COMPOSITION_MISMATCH");
+            rejectReplacedReferences(assertions);
             var snapshot = load(packet.base());
             var names = union(snapshot.active(), requiredPins(snapshot,assertions));
             validateCandidate(assertions, names);
@@ -2222,6 +2466,24 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             reauthorize.run();
             return new Result(accepted, true);
         }, System.nanoTime() + PersistenceExecution.WAIT_NANOS, abandonedCleanup, abandonedCleanup == null);
+    }
+
+    private void rejectReplacedReferences(Model assertions) {
+        var replaced = canonicalResolutions().stream().map(decision ->
+                com.google.gson.JsonParser.parseString(decision.evidence()).getAsJsonObject()
+                        .get("source").getAsString()).collect(java.util.stream.Collectors.toSet());
+        if (replaced.isEmpty()) return;
+        var cited = assertions.listStatements();
+        try {
+            while (cited.hasNext()) {
+                var value = cited.next().getObject();
+                String iri = value.isURIResource() ? value.asResource().getURI()
+                        : value.isLiteral() && "http://www.w3.org/2001/XMLSchema#anyURI".equals(
+                                value.asLiteral().getDatatypeURI()) ? value.asLiteral().getString() : null;
+                if (iri != null && replaced.contains(iri))
+                    throw new IllegalArgumentException("CANONICAL_IDENTITY_REPLACED");
+            }
+        } finally { cited.close(); }
     }
 
     private static void release(Dataset dataset) {

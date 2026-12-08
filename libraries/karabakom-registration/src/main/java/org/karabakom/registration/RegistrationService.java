@@ -33,7 +33,6 @@ public final class RegistrationService implements AutoCloseable {
             String digest, String received, String location) {}
     /** Result of an initial submit or an authenticated retry. */
     public record Submission(boolean created, Receipt receipt) {}
-
     /** Open an existing verified installation without creating or publishing knowledge. */
     public static RegistrationService open(Path directory) throws IOException {
         var installation = new Installation(directory);
@@ -74,11 +73,6 @@ public final class RegistrationService implements AutoCloseable {
         }
     }
 
-    /** Assemble a private workspace on the installation-owned verifier and store. */
-    public <T> T attachImportWorkspace(java.util.function.BiFunction<ResourceServer,ImportStorage,T> factory) {
-        return factory.apply(security,(ImportStorage)store);
-    }
-
     ResourceServer verifier() { return security; }
 
     private RegistrationService(ResourceServer security, EnterpriseKnowledgeStore store, Map<String,String> owners,
@@ -111,29 +105,6 @@ public final class RegistrationService implements AutoCloseable {
     /** Trusted assembly callback invoked only for direct HTTPS deployments. */
     public interface RuntimeFactory {
         RuntimeRoutes create(ResourceServer verifier, EnterpriseKnowledgeStore store, Map<String,String> owners);
-    }
-
-    /** Installation-owned private integration routes attached to this verifier and store. */
-    public interface IntegrationRoutes extends AutoCloseable {
-        /** Execute one bounded authenticated management request. */
-        Object execute(ResourceServer.Principal actor, String method, String path, byte[] body);
-        @Override void close();
-    }
-
-    /** Safe structured diagnostics from a private integration application service. */
-    public static final class IntegrationDiagnostics extends IllegalArgumentException {
-        private final Object diagnostics;
-        public IntegrationDiagnostics(String code, Object diagnostics) {
-            super(code);
-            this.diagnostics = diagnostics;
-        }
-        public Object diagnostics() { return diagnostics; }
-    }
-
-    /** Compose integration routes only inside the trusted HTTPS installation host. */
-    @FunctionalInterface
-    public interface IntegrationFactory {
-        IntegrationRoutes create(RegistrationService service);
     }
 
     /** Authenticated operational extension of the shared bounded listener. */
@@ -225,22 +196,6 @@ public final class RegistrationService implements AutoCloseable {
     /** Admit a complete immutable description against one inspected base snapshot. */
     public Submission submit(ResourceServer.Principal principal, String version, String composition, String key,
             byte[] input, UUID correlation) {
-        return submit(principal,version,composition,key,input,correlation,null);
-    }
-
-    /** Admit the stored bytes of an owner-scoped prepared import under current permissions. */
-    public Submission submitImport(ResourceServer.Principal principal, String digest, UUID correlation) {
-        String provider = provider(principal, Operation.CREATE, correlation);
-        provider(principal, Operation.IMPORT_READ, correlation);
-        provider(principal, Operation.IMPORT_WRITE, correlation);
-        var intent = inbox.importIntent(principal.issuer(), provider, digest);
-        inbox.requireImportAccess(intent);
-        return submit(principal, "1", intent.composition(), "import-" + digest,
-                Base64.getDecoder().decode(intent.payloadBase64()), correlation, intent);
-    }
-
-    private Submission submit(ResourceServer.Principal principal, String version, String composition, String key,
-            byte[] input, UUID correlation, RegistrationInbox.ImportIntent intent) {
         String provider = provider(principal, Operation.CREATE, correlation);
         if (!"1".equals(version)) throw new IllegalArgumentException("UNSUPPORTED_VERSION");
         if (key == null || !key.matches("[A-Za-z0-9_-]{1,96}")) throw new IllegalArgumentException("MALFORMED_REQUEST");
@@ -249,14 +204,13 @@ public final class RegistrationService implements AutoCloseable {
         if (input.length > SubmissionPolicy.MAX_BYTES) throw new IllegalArgumentException("BODY_TOO_LARGE");
         byte[] bytes = input.clone();
         String digest = sha256(bytes);
-        String fingerprint = intent == null ? sha256(String.join("\n","submit",version,composition,SubmissionPolicy.MEDIA,digest)
-                .getBytes(StandardCharsets.US_ASCII)) : intent.fingerprint();
+        String fingerprint = sha256(String.join("\n","submit",version,composition,SubmissionPolicy.MEDIA,digest)
+                .getBytes(StandardCharsets.US_ASCII));
         var previous = inbox.retry(principal.issuer(), provider, key);
         if (previous.isPresent()) {
             if (!previous.get().packet().fingerprint().equals(fingerprint)) throw new IllegalArgumentException("IDEMPOTENCY_CONFLICT");
             return new Submission(false, receipt(previous.get()));
         }
-        if (intent != null && !base.id().equals(intent.base())) throw new ConcurrentModificationException("STALE_SNAPSHOT");
         var assertions = ModelFactory.createDefaultModel();
         var cleanup = new ModelCleanup();
         Throwable primary = null;
@@ -264,48 +218,34 @@ public final class RegistrationService implements AutoCloseable {
             Set<String> affected;
             try { affected = policy.parse(bytes, assertions); }
             catch (RiotException invalid) { throw new IllegalArgumentException("MALFORMED_RDF"); }
+            if (assertions.listStatements(null,
+                    assertions.getProperty("https://karabakom.org/karabakom/ontology/capability/realizesCapability"),
+                    (org.apache.jena.rdf.model.RDFNode)null).toList().stream().anyMatch(row ->
+                            row.getObject().isURIResource()
+                                    && row.getSubject().listProperties(assertions.getProperty(
+                                            "https://karabakom.org/karabakom/ontology/core/hasSemanticReference"))
+                                            .toList().stream().anyMatch(ref -> ref.getObject().isResource()
+                                                    && ref.getResource().hasProperty(assertions.getProperty(
+                                                            "https://karabakom.org/karabakom/ontology/core/referencedVocabularyGraphIRI"))
+                                                    && ref.getResource().hasProperty(assertions.getProperty(
+                                                            "https://karabakom.org/karabakom/ontology/core/referencedTermIRI"),
+                                                            assertions.createTypedLiteral(row.getResource().getURI(),
+                                                                    org.apache.jena.datatypes.xsd.XSDDatatype.XSDanyURI)))))
+                throw new SecurityException("QUALIFIED_IMPORT_REQUIRED");
             SubmissionPolicy.requireMappingProposal(assertions);
             authorizeDefinitions(principal,provider,base.id(),affected,assertions,correlation,cleanup);
             var packet = new RegistrationInbox.Packet(principal.issuer(), principal.client(), principal.subject(), provider,
-                    version, composition, key, fingerprint, digest, Base64.getEncoder().encodeToString(bytes), correlation, base.id(),
-                    intent == null ? null : intent.digest());
+                    version, composition, key, fingerprint, digest, Base64.getEncoder().encodeToString(bytes), correlation, base.id());
             RegistrationInbox.Result result;
             try {
                 result = inbox.admit(packet, assertions, () -> {
                     provider(principal, Operation.CREATE, correlation);
-                    if (intent != null) {
-                        provider(principal, Operation.IMPORT_WRITE, correlation);
-                        provider(principal, Operation.IMPORT_READ, correlation);
-                    }
                 }, assertions::close);
             } catch (RuntimeException failure) {
                 if (transferred(failure)) cleanup.callerCloses = false;
                 throw failure;
             }
             return new Submission(result.created(), receipt(result.pending()));
-        } catch (RuntimeException | Error failure) {
-            primary = failure;
-            throw failure;
-        } finally {
-            if (cleanup.callerCloses) {
-                try { assertions.close(); }
-                catch (RuntimeException | Error closeFailure) {
-                    if (primary == null) throw closeFailure;
-                    primary.addSuppressed(closeFailure);
-                }
-            }
-        }
-    }
-
-    /** Check preassigned resources and exact prior definitions before private import preparation. */
-    public void authorizeImportDefinitions(ResourceServer.Principal principal, UUID base, byte[] description, UUID correlation) {
-        String provider = provider(principal,Operation.CREATE,correlation);
-        var assertions = ModelFactory.createDefaultModel();
-        var cleanup = new ModelCleanup();
-        Throwable primary = null;
-        try {
-            var affected = policy.parse(description,assertions);
-            authorizeDefinitions(principal,provider,base,affected,assertions,correlation,cleanup);
         } catch (RuntimeException | Error failure) {
             primary = failure;
             throw failure;

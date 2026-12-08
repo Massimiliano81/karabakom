@@ -63,97 +63,6 @@ class A2aCardAdapterTest {
         }
     }
 
-    @Test void ownerDeclarationRequiresExactRevisionInterfaceAndMessagePointers() {
-        String card=CARD.replace("\"securityRequirements\":[{\"schemes\":{\"bearer\":{\"list\":[]}}},{\"schemes\":{}}],","")
-                .replace("\"extendedAgentCard\":true","\"extendedAgentCard\":false");
-        var source=new ImportWorkspace.Source(UUID.randomUUID(),"a2a",A2aCardAdapter.FORMAT,ADAPTER.identity());
-        var result=ADAPTER.normalize(A2aCardAdapter.FORMAT,card);
-        var draft=new ImportWorkspace.Draft(source,"revision","content",ADAPTER.identity(),"recorded",result);
-        String skill=result.candidate().operations().getFirst().key();
-        String declaration="""
-                {"interfaceSelector":"supportedInterfaces.0",
-                 "inputSchema":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]},
-                 "outputSchema":{"type":"object","properties":{"entity":{"type":"string"}},"required":["entity"]},
-                 "requestSelector":"/params/message/parts/0/data/query",
-                 "responseSelector":"/result/message/parts/0/data/entity"}
-                """;
-        var supplement=new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),"revision","content",
-                "composition",skill,declaration);
-        var effective=SemanticMappingService.effectiveContract(draft,"composition",supplement,null,null);
-        assertEquals("supportedInterfaces.0",effective.getAsJsonObject("operations").getAsJsonObject(skill)
-                .get("selectedInterface").getAsString());
-        assertEquals("/params/message/parts/0/data/query",effective.getAsJsonObject("operations")
-                .getAsJsonObject(skill).get("requestSelector").getAsString());
-        assertFalse(result.candidate().contractJson().contains("inputSchema"));
-        for (String invalid:List.of(declaration.replace("/data/query","/data/other"),
-                declaration.replace("supportedInterfaces.0","supportedInterfaces.1")))
-            assertThrows(IllegalArgumentException.class,()->SemanticMappingService.effectiveContract(draft,"composition",
-                    new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),"revision","content",
-                            "composition",skill,invalid),null,null));
-        assertThrows(IllegalArgumentException.class,()->SemanticMappingService.effectiveContract(draft,"composition",
-                new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),"other","content",
-                        "composition",skill,declaration),null,null));
-    }
-
-    @Test void directMessagePublicationRequiresJsonModesAndRepresentableSecurity() {
-        String base=CARD.replace("\"securityRequirements\":[{\"schemes\":{\"bearer\":{\"list\":[]}}},{\"schemes\":{}}],","")
-                .replace("\"defaultInputModes\":[\"text/plain\"]","\"defaultInputModes\":[\"application/json\"]");
-        String secured=base.replace("\"securitySchemes\"",
-                "\"securityRequirements\":[{\"schemes\":{\"bearer\":{\"list\":[]}}}],\"securitySchemes\"");
-        for (String card:List.of(base,secured,
-                base.replace("\"defaultInputModes\":[\"application/json\"]",
-                        "\"defaultInputModes\":[\"text/plain\"]"),
-                base.replace("\"outputModes\":[\"application/json\"]",
-                        "\"outputModes\":[\"text/plain\"]"),
-                secured.replace("\"scheme\":\"Bearer\"","\"scheme\":\"Basic\""))) {
-            var normalized=JsonParser.parseString(ADAPTER.normalize(A2aCardAdapter.FORMAT,card)
-                    .candidate().contractJson()).getAsJsonObject();
-            var skill=normalized.getAsJsonObject("operations").entrySet().iterator().next().getValue().getAsJsonObject();
-            assertEquals(card.equals(base) || card.equals(secured),
-                    OpenApiPublicationPacket.supportedDirectMessageProfile(normalized,skill));
-            if (card.equals(secured)) assertNotNull(OpenApiPublicationPacket.securityDeclaration(normalized,skill));
-        }
-    }
-
-    @Test void multiPropertySupplementPreservesTypesRequirementsAndExplicitPointers() {
-        String card=CARD.replace("\"extendedAgentCard\":true","\"extendedAgentCard\":false");
-        var source=new ImportWorkspace.Source(UUID.randomUUID(),"a2a",A2aCardAdapter.FORMAT,ADAPTER.identity());
-        var result=ADAPTER.normalize(A2aCardAdapter.FORMAT,card);
-        var draft=new ImportWorkspace.Draft(source,"revision","content",ADAPTER.identity(),"recorded",result);
-        String skill=result.candidate().operations().getFirst().key();
-        String declaration="""
-                {"interfaceSelector":"supportedInterfaces.0",
-                 "inputSchema":{"type":"object","properties":{"loanId":{"type":"string"},"referenceDate":{"type":"string","format":"date"}},"required":["loanId"]},
-                 "outputSchema":{"type":"object","properties":{"balance":{"type":"number"},"currency":{"type":"string"}},"required":["balance"]},
-                 "requestSelectors":{"loanId":"/params/message/parts/0/data/loanId","referenceDate":"/params/message/parts/0/data/referenceDate"},
-                 "responseSelectors":{"balance":"/result/message/parts/0/data/balance","currency":"/result/message/parts/0/data/currency"}}
-                """;
-        var supplement=new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),"revision","content",
-                "composition",skill,declaration);
-        var effective=SemanticMappingService.effectiveContract(draft,"composition",supplement,null,null);
-        var operation=effective.getAsJsonObject("operations").getAsJsonObject(skill);
-        var input=OpenApiPublicationPacket.structuredFields(operation.getAsJsonObject("inputSchema"));
-        var output=OpenApiPublicationPacket.structuredFields(operation.getAsJsonObject("outputSchema"));
-        assertEquals(2,input.size());
-        assertFalse(input.get("referenceDate").required());
-        assertFalse(output.get("currency").required());
-        assertEquals("http://www.w3.org/2001/XMLSchema#date",input.get("referenceDate").datatype());
-        assertEquals("http://www.w3.org/2001/XMLSchema#decimal",output.get("balance").datatype());
-        var other=OpenApiPublicationPacket.structuredFields(JsonParser.parseString("""
-                {"type":"object","properties":{"count":{"type":"integer"},"active":{"type":"boolean"},
-                "recordedAt":{"type":"string","format":"date-time"}}}
-                """).getAsJsonObject());
-        assertEquals("http://www.w3.org/2001/XMLSchema#integer",other.get("count").datatype());
-        assertEquals("http://www.w3.org/2001/XMLSchema#boolean",other.get("active").datatype());
-        assertEquals("http://www.w3.org/2001/XMLSchema#dateTime",other.get("recordedAt").datatype());
-        assertThrows(IllegalArgumentException.class,()->SemanticMappingService.effectiveContract(draft,"composition",
-                new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),"revision","content",
-                        "composition",skill,declaration.replace("/data/currency","/data/balance")),null,null));
-        assertThrows(IllegalArgumentException.class,()->SemanticMappingService.effectiveContract(draft,"composition",
-                new SemanticMappingService.OutputSupplement(UUID.randomUUID(),source.id(),"revision","content",
-                        "composition",skill,declaration.replace("\"type\":\"number\"", "\"type\":\"number\",\"minimum\":0")),null,null));
-    }
-
     @Test void historicalAcquisitionWithoutSourceUrlRemainsReadable() {
         var historical=new com.google.gson.Gson().fromJson("""
                 {"operation":"METADATA_GET","recorded":"2026-01-01T00:00:00Z"}
@@ -174,7 +83,7 @@ class A2aCardAdapterTest {
     }
 
     @Test void wellKnownGrantUsesOnlyApprovedOriginAndRejectsAmbiguousOrigin() {
-        var source=new ImportWorkspace.Source(UUID.randomUUID(),"a2a",A2aCardAdapter.FORMAT,ADAPTER.identity());
+        var source=new ContractSource(UUID.randomUUID(),"a2a",A2aCardAdapter.FORMAT,ADAPTER.identity());
         var grant=AcquisitionGrant.a2aWellKnown(source,URI.create("https://fixture.test"),
                 Set.of(AcquisitionTest.fixtureAddress()),null);
         assertEquals("/.well-known/agent-card.json",grant.destination.uri.getRawPath());

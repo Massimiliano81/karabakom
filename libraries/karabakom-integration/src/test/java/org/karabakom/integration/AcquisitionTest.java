@@ -28,7 +28,7 @@ class AcquisitionTest {
         } catch (SocketException e) { throw new IllegalStateException("Local fixture unavailable"); }
     }
     private static final InetAddress LOCAL = fixtureAddress();
-    private static final ImportWorkspace.Source SOURCE = new ImportWorkspace.Source(UUID.randomUUID(), "v1",
+    private static final ContractSource SOURCE = new ContractSource(UUID.randomUUID(), "v1",
             SyntheticAdapter.FORMAT, new SyntheticAdapter().identity());
 
     @BeforeAll static void certificates() throws Exception {

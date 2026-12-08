@@ -149,11 +149,36 @@ public final class SubmissionPolicy {
                             .contains(row.getPredicate().getURI())
                     && !individuals.contains(row.getResource().getURI()) && !subjects.containsKey(row.getResource().asNode())
                     && !(row.getResource().getURI().startsWith("urn:") && designationPredicate(row.getPredicate().getURI()))) {
-                if (!row.getResource().getURI().startsWith("urn:")) throw prohibited();
+                if (!row.getResource().getURI().startsWith("urn:")
+                        && !qualifiedCanonicalCapability(model,row)) throw prohibited();
+                if (qualifiedCanonicalCapability(model,row)) continue;
                 affected.add(row.getResource().getURI());
             }
         }
         return Collections.unmodifiableSet(affected);
+    }
+
+    private static boolean qualifiedCanonicalCapability(Model model, org.apache.jena.rdf.model.Statement row) {
+        if (!row.getPredicate().getURI().equals(ROOT+"capability/realizesCapability")
+                || !row.getObject().isURIResource()) return false;
+        var references = model.listObjectsOfProperty(row.getSubject(),
+                model.getProperty(ROOT+"core/hasSemanticReference"));
+        try {
+            while (references.hasNext()) {
+                var ref = references.next();
+                if (!ref.isResource()) continue;
+                var resource = ref.asResource();
+                if (resource.hasProperty(model.getProperty(ROOT+"core/referencedTermIRI"),
+                            model.createTypedLiteral(row.getResource().getURI(),
+                                    org.apache.jena.datatypes.xsd.XSDDatatype.XSDanyURI))
+                        && resource.hasProperty(model.getProperty(ROOT+"core/referencedTermKind"),
+                                model.getResource(ROOT+"core/CAPABILITY"))
+                        && resource.hasProperty(model.getProperty(ROOT+"core/referencedVocabularyGraphIRI"))
+                        && resource.hasProperty(model.getProperty(ROOT+"core/referencedVocabularySnapshotIRI")))
+                    return true;
+            }
+            return false;
+        } finally { references.close(); }
     }
 
     /** Check the provider mapping vocabulary at intake and again before publication.

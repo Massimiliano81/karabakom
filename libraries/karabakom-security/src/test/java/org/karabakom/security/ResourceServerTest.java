@@ -78,6 +78,26 @@ class ResourceServerTest {
         var c = claims(); c.remove(name); rejected(token(first,c));
     }
 
+    @Test void interactiveReviewerRequiresDistinctVerifiedSubjectAndAuthorizedClient() throws Exception {
+        assertThrows(SecurityException.class, () -> server.applicationPublisher());
+        var c = claims();
+        c.put("gty","authorization_code");
+        c.put("sub","reviewer-one");
+        c.put("azp","native-client");
+        var reviewer = server.authenticate(token(first,c),REQUEST);
+        assertTrue(reviewer.human());
+        assertEquals("reviewer-one",reviewer.subject());
+        c.put("azp","other-client");
+        rejected(token(first,c));
+        c.put("azp","native-client");
+        c.put("sub","native-client");
+        rejected(token(first,c));
+        c.put("sub","reviewer-one");
+        c.remove("azp");
+        rejected(token(first,c));
+        assertFalse(authenticate().human());
+    }
+
     @ParameterizedTest @ValueSource(strings={"iss","aud","iat","exp","client_id","sub","gty","scope","nbf"})
     void typedClaims(String name) throws Exception {
         var c = claims(); c.put(name, List.of(17)); rejected(token(first,c));

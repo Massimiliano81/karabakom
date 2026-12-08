@@ -64,6 +64,59 @@ class RegistryTest {
         return jwt.serialize();
     }
 
+    private String issueHuman(RSAKey key, String client, String subject, String scope) throws Exception {
+        var now = Instant.now();
+        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).type(new JOSEObjectType("at+jwt"))
+                .keyID(key.getKeyID()).build(), new JWTClaimsSet.Builder().issuer("https://issuer.example")
+                .audience("test").subject(subject).claim("client_id",client).claim("azp",client)
+                .claim("gty","authorization_code").claim("scope",scope).issueTime(Date.from(now))
+                .expirationTime(Date.from(now.plusSeconds(600))).build());
+        jwt.sign(new RSASSASigner(key));
+        return jwt.serialize();
+    }
+
+    @Test void interactiveConfirmationInvokesGovernedPublisher() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        String configuration = YAML.replace("'registry:validate','registry:publish','registry:reject'",
+                "'registry:validate','registry:reject'").replace("      providers:",
+                "        application-publisher: {permissions: ['registry:publish'], resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']}\n"
+                        + "      providers:");
+        Files.writeString(directory.resolve("karabakom.yaml"),configuration);
+        var installation = new Installation(directory);
+        installation.apply();
+        String composition;
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            composition = store.current().metadata().composition();
+        }
+        try (var service = RegistrationService.open(directory)) {
+            var correlation = UUID.randomUUID();
+            var provider = service.authenticate(issue(key,"native","registration:submit registration:read"),correlation);
+            var reviewer = service.authenticate(issueHuman(key,"reviewer","reviewer-one",
+                    "registry:read registry:validate registry:approve"),correlation);
+            var registry = service.attach(SemanticRegistry::new);
+            var id = service.submit(provider,"1",composition,"human-confirmed",BODY.getBytes(StandardCharsets.UTF_8),
+                    correlation).receipt().registrationId();
+            var validation = (RegistryJournal.Decision)registry.execute(reviewer,Operation.VALIDATE,id,null,correlation);
+            var self = service.authenticate(issueHuman(key,"native","provider-owner",
+                    "registry:approve registry:publish"),correlation);
+            assertThrows(SecurityException.class, () -> registry.execute(self,Operation.APPROVE,id,
+                    validation.plan(),correlation));
+            assertThrows(IllegalStateException.class, () -> registry.execute(reviewer,Operation.APPROVE,id,
+                    "stale-plan",correlation));
+            var published = (RegistryJournal.Decision)registry.execute(reviewer,Operation.APPROVE,id,
+                    validation.plan(),correlation);
+            assertEquals("PUBLISHED",published.state());
+            @SuppressWarnings("unchecked")
+            var inspection = (Map<String,Object>)registry.execute(reviewer,Operation.READ,id,null,correlation);
+            var approval = (RegistryJournal.Decision)((List<?>)inspection.get("approval")).getFirst();
+            assertTrue(approval.evidence().endsWith(" HUMAN_AUTHORIZATION_CODE"));
+            assertEquals(published,registry.execute(reviewer,Operation.APPROVE,id,
+                    validation.plan(),correlation));
+            assertEquals("PUBLISHED",service.status(provider,id,correlation).orElseThrow().status());
+        }
+    }
+
     @Test void catalogFailsClosedWithoutTrustedAssessmentProvider() throws Exception {
         var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256)
                 .keyUse(KeyUse.SIGNATURE).generate();
@@ -442,7 +495,8 @@ class RegistryTest {
         var keytool=Path.of(System.getProperty("java.home"),"bin","keytool").toString();
         int generated=new ProcessBuilder(keytool,"-genkeypair","-alias","server","-keyalg","RSA","-keysize","2048",
                 "-storetype","PKCS12","-keystore",serverKeys.toString(),"-storepass:file",password.toString(),
-                "-dname","CN=localhost","-ext","SAN=dns:localhost","-validity","2").inheritIO().start().waitFor();
+                "-dname","CN=localhost","-ext","SAN=dns:localhost","-validity","2")
+                .redirectErrorStream(true).redirectOutput(directory.resolve("keytool.log").toFile()).start().waitFor();
         assertEquals(0,generated);
         var keys=java.security.KeyStore.getInstance(serverKeys.toFile(),Files.readString(password).toCharArray());
         var anchors=java.security.KeyStore.getInstance("PKCS12");
@@ -473,7 +527,7 @@ class RegistryTest {
         launch.environment().put("KARABAKOM_TLS_BIND","127.0.0.1");
         launch.environment().put("KARABAKOM_TLS_KEYSTORE",serverKeys.toString());
         launch.environment().put("KARABAKOM_TLS_PASSWORD_FILE",password.toString());
-        var process = launch.inheritIO().start();
+        var process = launch.redirectErrorStream(true).redirectOutput(directory.resolve("registry-child.log").toFile()).start();
         try {
             var uri = URI.create("https://localhost:"+port+"/api/v1/registry/registrations");
             HttpResponse<String> denied = null;

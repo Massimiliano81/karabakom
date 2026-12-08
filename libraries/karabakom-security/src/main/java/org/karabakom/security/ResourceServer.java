@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 import org.karabakom.setup.ProviderPolicy;
 import org.slf4j.LoggerFactory;
 
-/** Resource-server boundary for a single externally administered machine issuer.
+/** Resource-server boundary for a single externally administered token issuer.
  * One instance owns a startup policy and a bounded verification-key cache. Pass
  * authenticated principals explicitly across trusted application calls. Concurrent
  * requests share no identity state. Local Java callers supplying operation and
@@ -30,9 +30,12 @@ public final class ResourceServer {
         private final String subject, client;
         private final Instant expires;
         private final boolean providerAudience;
+        private final boolean human;
         private final Set<String> scopes;
-        private Principal(String subject, String client, Instant expires, Set<String> scopes, boolean providerAudience) {
+        private Principal(String subject, String client, Instant expires, Set<String> scopes,
+                boolean providerAudience, boolean human) {
             this.providerAudience = providerAudience;
+            this.human = human;
             this.subject = subject;
             this.client = client;
             this.expires = expires;
@@ -42,10 +45,12 @@ public final class ResourceServer {
         public String issuer() { return policy.issuer(); }
         /** Issuer-qualified subject when paired with issuer(). */
         public String subject() { return subject; }
-        /** Signed machine client identifier. */
+        /** Signed OAuth client identifier. */
         public String client() { return client; }
         /** Exact signed token scopes. */
         public Set<String> scopes() { return scopes; }
+        /** Signed interactive grant with a distinct authenticated user subject. */
+        public boolean human() { return human; }
     }
 
     /** Operations selected by trusted service code after inspecting the write or read target. */
@@ -220,15 +225,20 @@ public final class ResourceServer {
                 || expires.isAfter(issued.plusSeconds(900))
                 || claims.containsKey("nbf") && date(claims.get("nbf")).isAfter(latestStart))
             throw new IllegalArgumentException();
-        if (!"client_credentials".equals(claims.get("gty")) || !identifier(claims.get("client_id"))
-                || !identifier(claims.get("sub"))) throw new IllegalArgumentException();
+        if (!identifier(claims.get("client_id")) || !identifier(claims.get("sub")))
+            throw new IllegalArgumentException();
+        boolean human = "authorization_code".equals(claims.get("gty")) && machineAudience == null
+                && !claims.get("sub").equals(claims.get("client_id"))
+                && claims.get("client_id").equals(claims.get("azp"));
+        if (!human && !"client_credentials".equals(claims.get("gty"))) throw new IllegalArgumentException();
         Object rawScope = claims.getOrDefault("scope", "");
         if (!(rawScope instanceof String scope))
             throw new IllegalArgumentException();
         var scopes = scope.isEmpty() ? List.<String>of() : List.of(scope.split(" ", -1));
         if (scopes.stream().anyMatch(s -> !s.matches("[A-Za-z0-9:_-]+"))) throw new IllegalArgumentException();
         return new Principal((String)claims.get("sub"), (String)claims.get("client_id"), expires,
-                Set.copyOf(scopes), machineAudience == null && (policy.audience().equals(aud) || List.of(policy.audience()).equals(aud)));
+                Set.copyOf(scopes), machineAudience == null && (policy.audience().equals(aud) || List.of(policy.audience()).equals(aud)),
+                human);
     }
 
     private static boolean identifier(Object value) {
@@ -266,6 +276,17 @@ public final class ResourceServer {
     /** Confirm that this instance authenticated a still-live principal, independently of local grants. */
     public boolean authenticatedContext(Principal principal) {
         return principal != null && principal.verifier() == this && clock.instant().isBefore(principal.expires);
+    }
+
+    /** Issue a short-lived internal publisher identity only from an explicit local operator grant.
+     * The registry must still check exact resource jurisdiction at publication. */
+    public Principal applicationPublisher() {
+        var client = "application-publisher";
+        var grant = policy.operators().get(client);
+        if (grant == null || !grant.permissions().contains(Operation.PUBLISH.permission))
+            throw new SecurityException("RESOURCE_DENIED");
+        return new Principal("system-automatic-publication",client,clock.instant().plusSeconds(30),
+                Set.of(Operation.PUBLISH.permission),false,false);
     }
 
     /** Check the current verifier, token lifetime, signed scope and exact administrative jurisdiction. */
