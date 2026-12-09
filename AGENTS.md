@@ -32,8 +32,11 @@ question before relying on an unsupported behavior or expanding scope.
 
 ## Simplicity First
 
-The previous [roadmap](ROADMAP.md) is suspended. Only authorized AR.0.1 cleanup
-may proceed; the future architecture and replacement roadmap are not approved.
+The previous [roadmap](ROADMAP.md) remains suspended. AR.0.1 is completed.
+The consolidated semantic platform architecture is approved under [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md),
+and AR.2 implementation is authorized. Every subsequent AR phase requires separate
+maintainer authorization. Step 24 must not resume. The replacement development
+roadmap is not yet approved.
 
 Keep Karabakom focused, maintainable and lightweight as a Semantic Discovery
 Engine. Apply KISS, YAGNI and Reuse First in architecture assessments, roadmap

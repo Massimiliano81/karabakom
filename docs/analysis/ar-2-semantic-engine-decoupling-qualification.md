@@ -1,5 +1,40 @@
 # AR.2 Semantic Engine Decoupling qualification
 
+## Resumed execution on 2026-12-09
+
+The maintainer independently reviewed commit `a4362cce01a168075a25372539e4760bf9eb3471`
+and reconfirmed AR.2 implementation authorization. This checkout began clean on `main`
+at that commit, with an empty staged inventory. The raw index SHA-256 before the first
+Git operation was `F37E2A05B4903454B795E9C1FCF12EA6BAF193C05A26047BBE688780B90A879B`.
+The same fingerprint remained after the read-only inspections. The earlier 52-test
+result below remains preliminary baseline evidence for its recorded checkout; it
+cannot establish exact parity for the current or a future extracted implementation.
+
+Active authorization guidance in `AGENTS.md`, `README.md` and `ROADMAP.md` was
+corrected to reflect ADR 0032, AR.0.1 completion and AR.2 authorization while
+keeping Step 24 and subsequent AR phases suspended.
+
+The first reproducible before-refactoring capture is
+`libraries/karabakom-integration/src/test/resources/ar2-before-comparative-decisions.txt`
+(SHA-256 `8DDC8FFE2D8B12DA9D57A882BEF45A1688F7B6754CFCE83BBB52D62CD2B6132A`).
+It freezes ten exact comparative decisions from retained sentinel tests, including
+selector, outcome, reason, ordered proposals, scores, evidence and rejected
+proposals. Two installed-vocabulary cases also record retrieved, reviewable and
+strong-eligible identities, omitted counts, additional alternatives and the
+bounded-evaluation flag. Synthetic cases have no retrieval trace. The test
+regenerates and compares this capture, preserving the original assertions.
+With Temurin 27 selected, `mvn -B -pl libraries/karabakom-integration -am
+'-Dtest=ComparativeDiscriminationTest' '-Dsurefire.failIfNoSpecifiedTests=false'
+test` passed all 10 tests in the 20-project reactor after the capture assertion
+was enabled. This covers only the comparative subset, not the complete exact
+AR.2 baseline or post-extraction parity.
+
+**Current disposition remains NOT PASS.** No Java production code or Maven POM has
+yet changed. Engine contracts and relocation, consumer migration, full parity,
+architectural dependency verification, complete reactor regression, packaged
+checks and independent implementation review remain NOT_RUN. The capture above
+must be extended before it can serve as the full AR.2 parity gate.
+
 ## Disposition
 
 **NOT PASS — IMPLEMENTATION OR QUALIFICATION GAPS REMAIN.** This is an incomplete AR.2 record. English-3 remains in Integration; no structural extraction or exact before/after decision comparison has been completed. Do not treat the fresh baseline tests below as parity evidence. AR.3 and Step 24 remain unauthorized.

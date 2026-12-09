@@ -1,6 +1,6 @@
 # Karabakom — Enterprise Semantic Registry for Agentic AI
 
-Karabakom is an independent, Apache-2.0, domain-agnostic semantic platform. Its retained foundations model enterprise meaning and support governed, authorization-aware discovery of provider capabilities. The project is undergoing architectural refactoring; the previous roadmap is [suspended](ROADMAP.md), and a replacement architecture has not been approved.
+Karabakom is an independent, Apache-2.0, domain-agnostic semantic platform. Its retained foundations model enterprise meaning and support governed, authorization-aware discovery of provider capabilities. The project is undergoing architectural refactoring; the previous roadmap is [suspended](ROADMAP.md), the consolidated semantic platform architecture is approved under [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md), and a replacement development roadmap has not been approved.
 
 ## Retained capabilities
 

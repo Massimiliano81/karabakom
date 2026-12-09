@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.karabakom.persistence.ImportStorage;
@@ -25,6 +26,17 @@ import static org.karabakom.integration.SemanticMappingManifest.*;
  * assertions. Synthetic terms isolate the source observation from documentation density. */
 class ComparativeDiscriminationTest {
     private static InstalledConceptIndex index;
+    private static final java.util.SortedMap<String,String> BASELINE = new java.util.TreeMap<>();
+
+    @AfterAll static void captureBeforeRefactoring() throws Exception {
+        var output = Path.of("target", "ar2-before-comparative-decisions.txt");
+        String decisions = BASELINE.entrySet().stream()
+                .map(entry -> entry.getKey() + "\n" + entry.getValue() + "\n")
+                .collect(java.util.stream.Collectors.joining());
+        Files.writeString(output, decisions);
+        assertEquals(Files.readString(Path.of("src", "test", "resources",
+                "ar2-before-comparative-decisions.txt")), decisions);
+    }
 
     @BeforeAll static void install(@TempDir Path root) throws Exception {
         Files.writeString(root.resolve("karabakom.yaml"),"""
@@ -59,7 +71,16 @@ class ComparativeDiscriminationTest {
         var contract=new JsonObject();
         contract.add("schemas",schemas);
         var selector=new Selector(Target.SCHEMA,List.of("schemas",key));
-        if (synthetic.isEmpty()) return decide(index,contract,selector,deadline(),new long[1]);
+        if (synthetic.isEmpty()) {
+            var trace = new Trace();
+            var decision = decide(index,contract,selector,deadline(),new long[1],trace);
+            BASELINE.put(name + "|" + json + "|installed", decision + "\n"
+                    + "retrieved=" + trace.retrieved + ";reviewable=" + trace.reviewable
+                    + ";strongEligible=" + trace.strongEligible + ";additional=" + trace.additional
+                    + ";omitted=" + trace.omitted + ";omittedContradictory="
+                    + trace.omittedContradictory + ";evaluationLimited=" + trace.evaluationLimited);
+            return decision;
+        }
         var target=new MatchingEvidence.Technical(contract,schema,selector);
         var ranked=new ArrayList<Evaluated>();
         for (var term:synthetic) {
@@ -67,7 +88,10 @@ class ComparativeDiscriminationTest {
             assertNotNull(proposal);
             ranked.add(new Evaluated(term,proposal));
         }
-        return classify(selector,ranked,new ArrayList<>(),false,false,deadline());
+        var decision = classify(selector,ranked,new ArrayList<>(),false,false,deadline());
+        BASELINE.put(name + "|" + json + "|" + synthetic.stream()
+                .map(term -> term.concept() + "@" + term.edition()).sorted().toList(), decision.toString());
+        return decision;
     }
 
     @Test void historicalCombinedAgreementNeedsDiscriminativeContext() {
