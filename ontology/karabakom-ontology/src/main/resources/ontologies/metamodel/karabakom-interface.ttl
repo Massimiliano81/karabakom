@@ -158,6 +158,26 @@ kif:unsupportedSlot a owl:ObjectProperty ;
     rdfs:label "unsupported slot"@en ;
     rdfs:comment "Explicitly declares a pinned contract slot unsupported by this binding revision."@en .
 
+kif:technicalSchemaDialect a owl:DatatypeProperty ;
+    rdfs:label "technical schema dialect"@en ;
+    rdfs:comment "Identifies the schema dialect used by this binding revision's technical direction evidence."@en .
+
+kif:technicalInputSchema a owl:DatatypeProperty ;
+    rdfs:label "technical input schema"@en ;
+    rdfs:comment "Bounded JSON schema of the binding revision's technical input, independent of semantic contract slots."@en .
+
+kif:technicalOutputSchema a owl:DatatypeProperty ;
+    rdfs:label "technical output schema"@en ;
+    rdfs:comment "Bounded JSON schema of the binding revision's technical output, independent of semantic contract slots."@en .
+
+kif:emptyTechnicalInput a owl:DatatypeProperty ;
+    rdfs:label "empty technical input"@en ;
+    rdfs:comment "Explicit assertion that this binding revision has no technical input positions."@en .
+
+kif:emptyTechnicalOutput a owl:DatatypeProperty ;
+    rdfs:label "empty technical output"@en ;
+    rdfs:comment "Explicit assertion that this binding revision has no technical output positions."@en .
+
 kif:contractSlot a owl:ObjectProperty ;
     rdfs:label "contract slot"@en ;
     rdfs:comment "Identifies the exact contract parameter represented by the technical selector."@en .

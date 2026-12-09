@@ -11,6 +11,8 @@ import org.karabakom.integration.AcquisitionAuthority;
 import org.karabakom.integration.AcquisitionReceipt;
 import org.karabakom.integration.ContractSource;
 import org.karabakom.integration.SecureAcquisition;
+import org.karabakom.integration.StructuredSchemaSupplement;
+import org.karabakom.integration.NormalizedTechnicalContract;
 import org.karabakom.persistence.ImportStorage;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.security.ResourceServer.Operation;
@@ -27,6 +29,59 @@ public final class AuthorizedAcquisition implements AcquisitionAuthority {
     /** Trusted association between a provider and its approved acquisition source. */
     public record Assignment(String provider, ContractSource source) {
         public Assignment { Objects.requireNonNull(provider); Objects.requireNonNull(source); }
+    }
+
+    private record SupplementReceipt(UUID source, String provider, UUID originalAttempt,
+            String originalDigest, String cardRevision, String skillId, String supplementDigest) {}
+
+    /** Retain one owner-declared schema under the exact original Agent Card revision. */
+    NormalizedTechnicalContract supplement(Principal actor, ContractSource source, UUID originalAttempt,
+            String cardRevision, String skillId, UUID supplementAttempt, byte[] bytes) {
+        if (!"a2a".equals(source.format().sourceType()) || originalAttempt.equals(supplementAttempt))
+            throw new IllegalArgumentException("UNSUPPORTED_SUPPLEMENT");
+        authorizeConfiguredSource(actor, source);
+        byte[] card = originalEvidence(actor, source.id(), originalAttempt);
+        var cardMetadata = new org.karabakom.integration.A2aCardAdapter()
+                .normalizeContract(source, cardRevision, card).technical();
+        var retainedRevision = com.google.gson.JsonParser.parseString(cardMetadata.contractJson())
+                .getAsJsonObject().get("agentVersion").getAsString();
+        if (!cardRevision.equals(retainedRevision)) throw new IllegalArgumentException("CARD_REVISION_MISMATCH");
+        var normalized = StructuredSchemaSupplement.normalize(source, cardRevision, card, skillId, bytes);
+        String provider = security.provider(actor, Operation.IMPORT_WRITE, UUID.randomUUID())
+                .orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
+        var proof = new SupplementReceipt(source.id(), provider, originalAttempt,
+                normalized.documentDigest(), cardRevision, skillId,
+                normalized.operations().stream().filter(op -> op.attributes().containsKey("supplementDigest"))
+                        .findFirst().orElseThrow().attributes().get("supplementDigest"));
+        storage.recordSupplement(owner(actor, Operation.IMPORT_WRITE, source.id()), source.id(), JSON.toJson(source),
+                originalAttempt, proof.originalDigest(), supplementAttempt, JSON.toJson(proof),
+                proof.supplementDigest(), bytes);
+        return normalized;
+    }
+
+    /** Reconstruct the technical result from both separately retained immutable documents. */
+    NormalizedTechnicalContract supplemented(Principal actor, ContractSource source, UUID supplementAttempt) {
+        requireConfiguration(source);
+        var grant = owner(actor, Operation.IMPORT_READ, source.id());
+        storage.requireConfiguration(grant, source.id(), JSON.toJson(source));
+        var proof = JSON.fromJson(storage.readReceipt(grant, source.id(), supplementAttempt), SupplementReceipt.class);
+        if (!source.id().equals(proof.source()) || !grant.get().equals(JSON.toJson(List.of(actor.issuer(), proof.provider()))))
+            throw new SecurityException("RESOURCE_DENIED");
+        byte[] card = originalEvidence(actor, source.id(), proof.originalAttempt());
+        if (!proof.originalDigest().equals(sha256(card)))
+            throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        var metadata = new org.karabakom.integration.A2aCardAdapter()
+                .normalizeContract(source, proof.cardRevision(), card).technical();
+        if (!proof.cardRevision().equals(com.google.gson.JsonParser.parseString(metadata.contractJson())
+                .getAsJsonObject().get("agentVersion").getAsString()))
+            throw new IllegalStateException("CARD_REVISION_MISMATCH");
+        byte[] supplement = storage.readEvidence(grant, source.id(), supplementAttempt, proof.supplementDigest());
+        return StructuredSchemaSupplement.normalize(source, proof.cardRevision(), card, proof.skillId(), supplement);
+    }
+
+    private static String sha256(byte[] bytes) {
+        try { return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)); }
+        catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
 
     /** Bind existing storage and authorization services to approved source assignments. */

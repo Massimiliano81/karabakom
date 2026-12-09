@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /** Immutable private view of one technical revision. Positions are derived from the retained
  * normalized adapter document; this value neither authorizes a source nor publishes a packet. */
@@ -44,6 +45,8 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                 throw new IllegalArgumentException("Contradictory empty direction");
             if (completeness == Completeness.COMPLETE && positions.isEmpty())
                 throw new IllegalArgumentException("Complete direction has no positions");
+            if (completeness == Completeness.COMPLETE && positions.stream().anyMatch(p -> p.dataType().isBlank()))
+                throw new IllegalArgumentException("Complete direction lacks technical type");
         }
     }
     /** An operation retains source-local identity, binding and origin-specific facts. */
@@ -64,6 +67,11 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
         Objects.requireNonNull(technical); Objects.requireNonNull(completeness);
         operations = List.copyOf(operations);
         diagnostics = List.copyOf(diagnostics);
+        if (completeness == Completeness.COMPLETE && (operations.isEmpty() || !diagnostics.isEmpty()
+                || operations.stream().anyMatch(op -> op.identity().isBlank() || op.invocationBinding().isBlank()
+                        || !Set.of(Completeness.COMPLETE, Completeness.EMPTY).contains(op.input().completeness())
+                        || !Set.of(Completeness.COMPLETE, Completeness.EMPTY).contains(op.output().completeness()))))
+            throw new IllegalArgumentException("Unsupported complete contract");
     }
 
     /** Verify exact acquired bytes before projecting a retained adapter result. */
@@ -101,20 +109,6 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                 result.candidate(), operations, result.diagnostics(), state);
     }
 
-    /** Authenticated native declarations supply explicit position and empty-direction evidence. */
-    public static NormalizedTechnicalContract nativeDeclaration(ContractSource source, byte[] exactBytes,
-            String revision, TechnicalMetadata technical, List<Operation> declarations) {
-        if (!"native".equals(source.format().sourceType()) || declarations.isEmpty())
-            throw new IllegalArgumentException("INVALID_NATIVE_DECLARATION");
-        Completeness state = Completeness.COMPLETE;
-        for (var operation : declarations) {
-            state = worse(state, operation.input().completeness());
-            state = worse(state, operation.output().completeness());
-        }
-        return new NormalizedTechnicalContract(Origin.NATIVE, source, sha256(exactBytes), revision,
-                technical, declarations, List.of(), state);
-    }
-
     private static Completeness worse(Completeness a, Completeness b) {
         if (b == Completeness.EMPTY) return a;
         if (a == Completeness.CONTRADICTORY || b == Completeness.CONTRADICTORY) return Completeness.CONTRADICTORY;
@@ -144,9 +138,11 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
             for (String key : switch (origin) {
                 case OPENAPI -> List.of("method", "path", "operationId");
                 case MCP -> List.of("name");
-                case A2A -> List.of("advertisedSkillId", "selector");
+                case A2A -> List.of("advertisedSkillId", "selector", "supplementDigest");
                 case NATIVE -> List.<String>of();
             }) if (op.has(key)) attributes.put(key, value(op, key));
+            if (origin == Origin.NATIVE && op.has("containers"))
+                attributes.put("containers", op.get("containers").toString());
             if (origin == Origin.MCP) {
                 for (String key : List.of("protocolVersion", "serverName"))
                     if (root.has(key)) attributes.put(key, value(root, key));
@@ -169,9 +165,38 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                     output = schemaDirection(op, "outputSchema", Direction.OUTPUT,
                             "operations/" + legacy.key() + "/outputSchema", "json-schema-2020-12");
                 }
-                case A2A, NATIVE -> {
-                    input = new DirectionEvidence(Completeness.MISSING, List.of());
-                    output = new DirectionEvidence(Completeness.MISSING, List.of());
+                case NATIVE -> {
+                    String schemaDialect = value(op, "schemaDialect");
+                    input = bool(op, "emptyInput")
+                            ? new DirectionEvidence(Completeness.EMPTY, List.of())
+                            : schemaDirection(op, "inputSchema", Direction.INPUT,
+                                    "operations/" + legacy.key() + "/inputSchema", schemaDialect);
+                    output = bool(op, "emptyOutput")
+                            ? new DirectionEvidence(Completeness.EMPTY, List.of())
+                            : schemaDirection(op, "outputSchema", Direction.OUTPUT,
+                                    "operations/" + legacy.key() + "/outputSchema", schemaDialect);
+                    JsonObject selectors = object(op, "selectors");
+                    input = nativeSelectors(input, object(selectors, "input"));
+                    output = nativeSelectors(output, object(selectors, "output"));
+                    if (bool(op, "emptyInput") && op.has("inputSchema"))
+                        input = new DirectionEvidence(Completeness.CONTRADICTORY, List.of());
+                    if (bool(op, "emptyOutput") && op.has("outputSchema"))
+                        output = new DirectionEvidence(Completeness.CONTRADICTORY, List.of());
+                    if (schemaDialect.isEmpty() && (op.has("inputSchema") || op.has("outputSchema"))) {
+                        input = new DirectionEvidence(worse(input.completeness(), Completeness.MISSING), input.positions());
+                        output = new DirectionEvidence(worse(output.completeness(), Completeness.MISSING), output.positions());
+                    } else if (!schemaDialect.isEmpty() && !"json-schema-2020-12".equals(schemaDialect)) {
+                        input = new DirectionEvidence(worse(input.completeness(), Completeness.UNSUPPORTED), input.positions());
+                        output = new DirectionEvidence(worse(output.completeness(), Completeness.UNSUPPORTED), output.positions());
+                    }
+                }
+                case A2A -> {
+                    String supplementSelector = op.has("supplementDigest")
+                            ? "sha256:" + value(op, "supplementDigest") + "#/" : "operations/" + legacy.key() + "/";
+                    input = schemaDirection(op, "inputSchema", Direction.INPUT,
+                            supplementSelector + "inputSchema", value(op, "schemaDialect"));
+                    output = schemaDirection(op, "outputSchema", Direction.OUTPUT,
+                            supplementSelector + "outputSchema", value(op, "schemaDialect"));
                 }
                 default -> throw new IllegalStateException();
             }
@@ -192,7 +217,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
             JsonObject p = entry.getValue().getAsJsonObject();
             if (!p.has("schema")) return new DirectionEvidence(Completeness.MISSING, positions);
             JsonObject schema = p.getAsJsonObject("schema");
-            state = worse(state, schemaStructure(resolve(root, schema), false));
+            state = worse(state, schemaStructure(root, schema, false, 0));
             String selector = key + "/parameters/" + entry.getKey() + "/schema";
             positions.add(position(Direction.INPUT, entry.getKey(), bool(p, "required"),
                     sourceSelector(schema, selector), resolve(root, schema), dialect));
@@ -204,7 +229,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
             for (var entry : media.entrySet()) {
                 JsonObject content = entry.getValue().getAsJsonObject();
                 if (!content.has("schema")) return new DirectionEvidence(Completeness.MISSING, positions);
-                state = worse(state, schemaStructure(resolve(root, content.getAsJsonObject("schema")), false));
+                state = worse(state, schemaStructure(root, content.getAsJsonObject("schema"), false, 0));
                 addSchemaPositions(root, positions, Direction.INPUT, entry.getKey(), bool(body, "required"),
                         key + "/requestBody/content/" + entry.getKey() + "/schema",
                         content.getAsJsonObject("schema"), dialect);
@@ -226,7 +251,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
             for (var alternative : media.entrySet()) {
                 JsonObject content = alternative.getValue().getAsJsonObject();
                 if (!content.has("schema")) return new DirectionEvidence(Completeness.MISSING, positions);
-                state = worse(state, schemaStructure(resolve(root, content.getAsJsonObject("schema")), false));
+                state = worse(state, schemaStructure(root, content.getAsJsonObject("schema"), false, 0));
                 addSchemaPositions(root, positions, Direction.OUTPUT, entry.getKey() + "/" + alternative.getKey(), true,
                         key + "/responses/" + entry.getKey() + "/content/" + alternative.getKey() + "/schema",
                         content.getAsJsonObject("schema"), dialect);
@@ -252,12 +277,24 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
             if (!entry.getValue().isJsonObject()) return new DirectionEvidence(Completeness.UNSUPPORTED, positions);
             boolean required = schema.has("required") && schema.getAsJsonArray("required").asList().stream()
                     .anyMatch(item -> item.getAsString().equals(entry.getKey()));
-            positions.add(position(direction, entry.getKey(), required,
-                    selector + "/properties/" + entry.getKey(), entry.getValue().getAsJsonObject(), dialect));
+            var member = position(direction, entry.getKey(), required,
+                    selector + "/properties/" + pointerSegment(entry.getKey()), entry.getValue().getAsJsonObject(), dialect);
+            positions.add(withParent(member, schema, selector));
         }
-        Completeness state = schemaStructure(schema, positions.isEmpty());
+        Completeness state = schemaStructure(null, schema, positions.isEmpty(), 0);
         return new DirectionEvidence(positions.isEmpty() && state == Completeness.COMPLETE
                 ? Completeness.EMPTY : worse(state, structure(positions)), positions);
+    }
+
+    private static DirectionEvidence nativeSelectors(DirectionEvidence evidence, JsonObject selectors) {
+        if (selectors.isEmpty()) return evidence;
+        var positions = evidence.positions().stream().map(position -> {
+            if (!selectors.has(position.identity())) return position;
+            return new Position(position.direction(), position.identity(), position.required(), position.cardinality(),
+                    position.dataType(), position.format(), selectors.get(position.identity()).getAsString(),
+                    position.semanticContext(), position.schemaDialect(), position.constraints());
+        }).toList();
+        return new DirectionEvidence(evidence.completeness(), positions);
     }
 
     private static void addSchemaPositions(JsonObject root, List<Position> positions, Direction direction, String identity,
@@ -269,8 +306,11 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
             for (var entry : properties.entrySet()) {
                 boolean memberRequired = schema.has("required") && schema.getAsJsonArray("required").asList()
                         .stream().anyMatch(item -> item.getAsString().equals(entry.getKey()));
-                positions.add(position(direction, identity + "/" + entry.getKey(), required && memberRequired,
-                        selector + "/properties/" + entry.getKey(), entry.getValue().getAsJsonObject(), dialect));
+                var memberSchema = entry.getValue().getAsJsonObject();
+                var member = position(direction, identity + "/" + entry.getKey(), required && memberRequired,
+                        sourceSelector(memberSchema, selector + "/properties/" + pointerSegment(entry.getKey())),
+                        resolve(root, entry.getValue().getAsJsonObject()), dialect);
+                positions.add(withParent(member, schema, selector));
             }
         } else positions.add(position(direction, identity, required, selector, schema, dialect));
     }
@@ -278,6 +318,18 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
     private static String sourceSelector(JsonObject schema, String fallback) {
         String reference = value(schema, "$ref");
         return reference.isEmpty() ? fallback : reference;
+    }
+
+    private static String pointerSegment(String value) { return value.replace("~", "~0").replace("/", "~1"); }
+
+    private static Position withParent(Position member, JsonObject schema, String selector) {
+        var parent = new JsonObject();
+        for (var fact : schema.entrySet()) if (!"properties".equals(fact.getKey()))
+            parent.add(fact.getKey(), fact.getValue().deepCopy());
+        var constraints = new LinkedHashMap<>(member.constraints());
+        constraints.put("parent", parent.toString());
+        return new Position(member.direction(), member.identity(), member.required(), member.cardinality(),
+                member.dataType(), member.format(), member.sourceSelector(), selector, member.schemaDialect(), constraints);
     }
 
     private static JsonObject resolve(JsonObject root, JsonObject schema) {
@@ -293,37 +345,113 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                 ? Completeness.UNKNOWN : Completeness.COMPLETE;
     }
 
-    /** The bounded position view cannot claim to cover JSON Schema structures it does not model. */
-    private static Completeness schemaStructure(JsonObject schema, boolean noPositions) {
+    /** Walk only the retained bounded schema subset; the source contract JSON remains authoritative. */
+    private static Completeness schemaStructure(JsonObject root, JsonObject schema, boolean noPositions, int depth) {
+        if (depth > 8) return Completeness.UNSUPPORTED;
+        if (!Set.of("type", "properties", "required", "description", "title", "items", "additionalProperties",
+                "enum", "const", "format", "minimum", "maximum", "minLength", "maxLength", "pattern",
+                "minItems", "maxItems", "minProperties", "maxProperties", "nullable", "$ref",
+                "allOf", "anyOf", "oneOf", "not", "if", "then", "else", "patternProperties",
+                "unevaluatedProperties", "dependentSchemas", "prefixItems").containsAll(schema.keySet()))
+            return Completeness.UNSUPPORTED;
         for (String key : List.of("allOf", "anyOf", "oneOf", "not", "if", "then", "else",
                 "patternProperties", "unevaluatedProperties", "dependentSchemas", "prefixItems"))
             if (schema.has(key)) return Completeness.UNSUPPORTED;
-        if (schema.has("$ref")) return Completeness.UNKNOWN;
+        if (schema.has("$ref")) {
+            JsonObject resolved = root == null ? schema : resolve(root, schema);
+            return resolved == schema ? Completeness.UNKNOWN : schemaStructure(root, resolved, noPositions, depth + 1);
+        }
         if (schema.has("additionalProperties")
                 && (!schema.get("additionalProperties").isJsonPrimitive()
+                    || !schema.get("additionalProperties").getAsJsonPrimitive().isBoolean()
                     || schema.get("additionalProperties").getAsBoolean()))
             return Completeness.UNSUPPORTED;
-        if ("array".equals(value(schema, "type")) || schema.has("items"))
-            return Completeness.UNSUPPORTED;
-        if ("object".equals(value(schema, "type"))) {
+        for (String key : List.of("minimum", "maximum")) if (schema.has(key)) {
+            try {
+                if (!schema.get(key).getAsJsonPrimitive().isNumber()) return Completeness.CONTRADICTORY;
+                schema.get(key).getAsBigDecimal();
+            } catch (RuntimeException invalid) { return Completeness.CONTRADICTORY; }
+        }
+        if (schema.has("pattern")) {
+            try {
+                if (!schema.get("pattern").getAsJsonPrimitive().isString()) return Completeness.CONTRADICTORY;
+                java.util.regex.Pattern.compile(schema.get("pattern").getAsString());
+            }
+            catch (RuntimeException invalid) { return Completeness.CONTRADICTORY; }
+        }
+        String type = value(schema, "type");
+        if (schema.has("enum")) {
+            if (!schema.get("enum").isJsonArray() || schema.getAsJsonArray("enum").isEmpty()
+                    || schema.getAsJsonArray("enum").size() > 32) return Completeness.CONTRADICTORY;
+            for (var item : schema.getAsJsonArray("enum"))
+                if (!literalFits(type, item)) return Completeness.UNSUPPORTED;
+        }
+        if (schema.has("const") && !literalFits(type, schema.get("const"))) return Completeness.UNSUPPORTED;
+        if (!"object".equals(type) && (schema.has("properties") || schema.has("required")
+                || schema.has("additionalProperties") || schema.has("minProperties") || schema.has("maxProperties")))
+            return Completeness.CONTRADICTORY;
+        if (!"array".equals(type) && (schema.has("minItems") || schema.has("maxItems")))
+            return Completeness.CONTRADICTORY;
+        if (!Set.of("integer", "number").contains(type)
+                && (schema.has("minimum") || schema.has("maximum"))) return Completeness.CONTRADICTORY;
+        if (!"string".equals(type)
+                && (schema.has("minLength") || schema.has("maxLength") || schema.has("pattern")))
+            return Completeness.CONTRADICTORY;
+        if ("array".equals(type)) {
+            if (!schema.has("items") || !schema.get("items").isJsonObject()) return Completeness.MISSING;
+            Completeness itemBounds = bounds(schema, "minItems", "maxItems");
+            return worse(itemBounds, schemaStructure(root, schema.getAsJsonObject("items"), false, depth + 1));
+        }
+        if (schema.has("items")) return Completeness.CONTRADICTORY;
+        if ("object".equals(type)) {
             JsonObject properties = object(schema, "properties");
-            if (schema.has("required"))
-                for (var item : schema.getAsJsonArray("required"))
-                    if (!properties.has(item.getAsString())) return Completeness.CONTRADICTORY;
+            if (properties.size() > 64) return Completeness.UNSUPPORTED;
+            try {
+                if (schema.has("required"))
+                    for (var item : schema.getAsJsonArray("required"))
+                        if (!properties.has(item.getAsString())) return Completeness.CONTRADICTORY;
+            } catch (RuntimeException invalid) { return Completeness.CONTRADICTORY; }
             if (!schema.has("additionalProperties")) return Completeness.UNKNOWN;
-            if (schema.has("minProperties") || schema.has("maxProperties"))
-                return Completeness.UNSUPPORTED;
+            Completeness state = bounds(schema, "minProperties", "maxProperties");
             for (var entry : properties.entrySet()) {
                 if (!entry.getValue().isJsonObject()) return Completeness.UNSUPPORTED;
-                JsonObject member = entry.getValue().getAsJsonObject();
-                if ("object".equals(value(member, "type")) || "array".equals(value(member, "type")))
-                    return Completeness.UNSUPPORTED;
-                for (String key : List.of("$ref", "allOf", "anyOf", "oneOf", "not", "items"))
-                    if (member.has(key)) return Completeness.UNSUPPORTED;
+                state = worse(state, schemaStructure(root, entry.getValue().getAsJsonObject(), false, depth + 1));
             }
-            return noPositions && !properties.isEmpty() ? Completeness.UNKNOWN : Completeness.COMPLETE;
+            return noPositions && !properties.isEmpty() ? worse(state, Completeness.UNKNOWN) : state;
+        }
+        if (!Set.of("string", "integer", "number", "boolean").contains(type)) return Completeness.UNKNOWN;
+        if ("string".equals(type) && bounds(schema, "minLength", "maxLength") != Completeness.COMPLETE)
+            return Completeness.CONTRADICTORY;
+        if (Set.of("integer", "number").contains(type) && schema.has("minimum") && schema.has("maximum")) {
+            try {
+                if (schema.get("minimum").getAsBigDecimal().compareTo(schema.get("maximum").getAsBigDecimal()) > 0)
+                    return Completeness.CONTRADICTORY;
+            } catch (RuntimeException invalid) { return Completeness.CONTRADICTORY; }
         }
         return noPositions ? Completeness.UNKNOWN : Completeness.COMPLETE;
+    }
+
+    private static Completeness bounds(JsonObject schema, String lower, String upper) {
+        try {
+            if (schema.has(lower) && !schema.get(lower).getAsString().matches("0|[1-9][0-9]{0,8}")
+                    || schema.has(upper) && !schema.get(upper).getAsString().matches("0|[1-9][0-9]{0,8}"))
+                return Completeness.CONTRADICTORY;
+            int min = schema.has(lower) ? schema.get(lower).getAsInt() : 0;
+            int max = schema.has(upper) ? schema.get(upper).getAsInt() : Integer.MAX_VALUE;
+            return min < 0 || max < min ? Completeness.CONTRADICTORY : Completeness.COMPLETE;
+        } catch (RuntimeException invalid) { return Completeness.CONTRADICTORY; }
+    }
+
+    private static boolean literalFits(String type, com.google.gson.JsonElement value) {
+        if (!value.isJsonPrimitive()) return false;
+        var literal = value.getAsJsonPrimitive();
+        return switch (type) {
+            case "string" -> literal.isString();
+            case "integer" -> literal.isNumber() && literal.getAsString().matches("-?(0|[1-9][0-9]*)");
+            case "number" -> literal.isNumber();
+            case "boolean" -> literal.isBoolean();
+            default -> false;
+        };
     }
 
     private static Position position(Direction direction, String identity, boolean required, String selector,
@@ -333,7 +461,12 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                 "minItems", "maxItems", "enum", "const", "nullable", "items", "additionalProperties",
                 "allOf", "oneOf", "anyOf", "not", "minProperties", "maxProperties"))
             if (schema.has(key)) constraints.put(key, schema.get(key).toString());
-        return new Position(direction, identity, required, required ? "1..1" : "0..1",
+        if (schema.has("properties")) constraints.put("structure", schema.toString());
+        String cardinality = "array".equals(value(schema, "type"))
+                ? (schema.has("minItems") ? schema.get("minItems").getAsString() : "0")
+                    + ".." + (schema.has("maxItems") ? schema.get("maxItems").getAsString() : "*")
+                : required ? "1..1" : "0..1";
+        return new Position(direction, identity, required, cardinality,
                 value(schema, "type"), value(schema, "format"), selector, "", dialect, constraints);
     }
 

@@ -194,17 +194,17 @@ class NativeScenario {
     setup_report = next((setup / "target/surefire-reports").glob("TEST-*.xml"))
     setup_cp = ET.parse(setup_report).find(".//property[@name='java.class.path']").get("value")
     yaml = next(Path(p) for p in setup_cp.split(os.pathsep) if Path(p).name.startswith("snakeyaml-"))
-    cases = {"karabakom.example": ([], 8, 8, 848), "financial": (["fibo", "omg"], 194, 12, 155503),
-             "bian": (["bian"], 16, 12, 10285), "omg-classifiers": (["omg"], 13, 9, 1383),
-             "manufacturing": (["iof", "bfo", "saref", "ssn"], 17, 14, 13762),
-             "insurance": (["fibo", "omg", "insurance"], 195, 13, 155614),
-             "bfo": (["bfo"], 9, 9, 2228),
-             "ssn": (["ssn"], 10, 9, 1661),
-             "saref": (["saref"], 11, 11, 4752),
-             "iof": (["iof", "bfo"], 12, 10, 9045),
-             "iro": (["insurance"], 9, 9, 959),
-             "cross-domain": (["iof", "bfo", "saref", "ssn", "insurance", "fibo", "omg"], 204, 19, 168528),
-             "banking": (["fibo", "bian", "omg", "banking-alignments"], 202, 17, 165004)}
+    cases = {"karabakom.example": ([], 8, 8, 863), "financial": (["fibo", "omg"], 194, 12, 155518),
+             "bian": (["bian"], 16, 12, 10300), "omg-classifiers": (["omg"], 13, 9, 1398),
+             "manufacturing": (["iof", "bfo", "saref", "ssn"], 17, 14, 13777),
+             "insurance": (["fibo", "omg", "insurance"], 195, 13, 155629),
+             "bfo": (["bfo"], 9, 9, 2243),
+             "ssn": (["ssn"], 10, 9, 1676),
+             "saref": (["saref"], 11, 11, 4767),
+             "iof": (["iof", "bfo"], 12, 10, 9060),
+             "iro": (["insurance"], 9, 9, 974),
+             "cross-domain": (["iof", "bfo", "saref", "ssn", "insurance", "fibo", "omg"], 204, 19, 168543),
+             "banking": (["fibo", "bian", "omg", "banking-alignments"], 202, 17, 165019)}
     subprocess.run([java.with_name("javac"), "-cp", os.pathsep.join(map(str, [*base, *runtime])),
                     "-d", directory, HERE / "CompositionCheck.java",
                     ENGINE / "src/test/java/org/karabakom/example/LoanExample.java"], check=True)
@@ -242,13 +242,14 @@ class NativeScenario {
             retained=archive.read("META-INF/karabakom/aggregation-duration-upgrades.properties").decode().splitlines()
             transitions=archive.read("META-INF/karabakom/aggregation-duration-current-upgrades.properties").decode().splitlines()
         assert len([line for line in retained if line and not line.startswith("#")])==13
-        assert len([line for line in transitions if line and not line.startswith("#")])==26
+        assert len([line for line in transitions if line and not line.startswith("#")])==39
         assert previous+"="+identity in transitions
         print("DURATION_COMPOSITION",mode,previous,identity,flush=True)
         if mode == "banking":
             lock = json.loads((installation / "karabakom.lock.json").read_bytes())
             assert set(lock["profiles"]) == {"banking-alignment", "core", "governance", "mapping"}
             assert lock["required"] == ["omg"]
+
 
     def cli(jars, command, folder, diagnostic=None):
         cp = [artifact(setup), base[0], *jars, yaml, *runtime]

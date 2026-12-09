@@ -20,13 +20,15 @@ class NormalizedTechnicalContractTest {
     @Test void openApiPreservesOutputPositionAndExplicitEmptyInput() {
         var contract = project(new OpenApiAdapter(), new IntegrationAdapter.Format("openapi",
                 "application/json", "3.1.1"), OpenApiAdapterTest.fixture("3.1.1", "Accounts",
-                OpenApiAdapterTest.SCHEMA));
+                OpenApiAdapterTest.SCHEMA.replace("\"type\":\"object\"", "\"type\":\"object\",\"additionalProperties\":false"))
+                .replace("\"default\":{\"description\":\"Unavailable\"}", "\"204\":{\"description\":\"No content\"}"));
         assertEquals(NormalizedTechnicalContract.Origin.OPENAPI, contract.origin());
         assertEquals(NormalizedTechnicalContract.Completeness.EMPTY,
                 contract.operations().getFirst().input().completeness());
-        assertNotEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
+        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
         assertTrue(contract.operations().getFirst().output().positions().getFirst().identity().endsWith("/lines"));
         assertTrue(contract.operations().getFirst().output().positions().getFirst().required());
+        assertEquals("array", contract.operations().getFirst().output().positions().getFirst().dataType());
     }
 
     @Test void mcpMissingOutputCannotBeCompleteAndEmptyOutputIsExplicit() {
@@ -36,7 +38,9 @@ class NormalizedTechnicalContractTest {
                 """;
         String tool = """
                 {"name":"lookup","description":"Lookup","inputSchema":{"type":"object",
-                "properties":{"requiredId":{"type":"string"},"optionalId":{"type":"integer"}},
+                "properties":{"requiredId":{"type":"string"},"optionalId":{"type":"integer"},
+                "rows":{"type":"array","items":{"type":"object","properties":{"code":{"type":"string"}},
+                "required":["code"],"additionalProperties":false}}},
                 "required":["requiredId"],"additionalProperties":false},"outputSchema":{"type":"object","properties":{},"additionalProperties":false}}
                 """;
         var bundle = new JsonObject();
@@ -52,6 +56,8 @@ class NormalizedTechnicalContractTest {
                 .filter(p -> p.identity().equals("requiredId")).findFirst().orElseThrow().required());
         assertFalse(complete.operations().getFirst().input().positions().stream()
                 .filter(p -> p.identity().equals("optionalId")).findFirst().orElseThrow().required());
+        assertEquals("array", complete.operations().getFirst().input().positions().stream()
+                .filter(p -> p.identity().equals("rows")).findFirst().orElseThrow().dataType());
         bundle.addProperty("page0", bundle.get("page0").getAsString()
                 .replace(",\"outputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}", ""));
         var missing = project(adapter, McpCatalogAdapter.FORMAT, bundle.toString());
@@ -71,6 +77,27 @@ class NormalizedTechnicalContractTest {
         assertEquals("3.1.1", position.schemaDialect());
     }
 
+    @Test void openApiRetainsRequestAndResponseAlternatives() {
+        String document = """
+                {"openapi":"3.1.1","info":{"title":"Alternatives","version":"1"},
+                "paths":{"/submit":{"post":{"requestBody":{"required":true,"content":{
+                "application/json":{"schema":{"type":"object","additionalProperties":false,
+                "properties":{"rows":{"type":"array","minItems":1,"items":{"type":"string"}}},"required":["rows"]}},
+                "application/xml":{"schema":{"type":"string"}}}},
+                "responses":{"200":{"description":"Accepted","content":{"application/json":{"schema":{"type":"integer"}}}},
+                "201":{"description":"Created","content":{"application/json":{"schema":{"type":"string"}}}}}}}}}
+                """;
+        var contract = project(new OpenApiAdapter(), new IntegrationAdapter.Format("openapi",
+                "application/json", "3.1.1"), document);
+        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
+        var op = contract.operations().getFirst();
+        assertEquals(2, op.input().positions().size());
+        assertTrue(op.input().positions().stream().anyMatch(p -> p.identity().endsWith("/rows")
+                && p.constraints().get("minItems").equals("1")));
+        assertEquals(2, op.output().positions().size());
+        assertTrue(op.output().positions().stream().anyMatch(p -> p.identity().startsWith("201/")));
+    }
+
     @Test void a2aCardProseNeverEstablishesStructuredPositions() {
         String card = """
                 {"name":"Agent","description":"Metadata only","version":"1",
@@ -85,27 +112,61 @@ class NormalizedTechnicalContractTest {
         assertTrue(contract.operations().getFirst().input().positions().isEmpty());
     }
 
-    @Test void nativeRequiresExplicitStructureAndDigestVerification() {
+    @Test void supplementDoesNotSuppressUnrelatedCardDiagnostics() {
+        String card = """
+                {"name":"Agent","description":"Metadata only","version":"7","capabilities":{},
+                "supportedInterfaces":[{"url":"https://agent.example/a2a","protocolBinding":"GRPC","protocolVersion":"1.0"}],
+                "defaultInputModes":["text/plain"],"defaultOutputModes":["text/plain"],
+                "skills":[{"id":"lookup","name":"Lookup","description":"Look up item","tags":[]}]}
+                """;
+        String supplement = """
+                {"skillId":"lookup","schemaDialect":"json-schema-2020-12",
+                "inputSchema":{"type":"object","properties":{},"additionalProperties":false},
+                "outputSchema":{"type":"object","properties":{"id":{"type":"string"}},"required":["id"],"additionalProperties":false}}
+                """;
+        var source = new ContractSource(UUID.randomUUID(),"approved", A2aCardAdapter.FORMAT,
+                new A2aCardAdapter().identity());
+        assertThrows(IllegalArgumentException.class, () -> StructuredSchemaSupplement.normalize(source,"7",
+                card.getBytes(StandardCharsets.UTF_8),"lookup",supplement.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test void nativeWithoutDeclarationEvidenceRemainsIncompleteAndChecksDigest() {
         var adapter = new SyntheticAdapter();
         var source = new ContractSource(UUID.randomUUID(), "native", new IntegrationAdapter.Format("native",
                 "text/plain", "1"), adapter.identity());
-        var output = new NormalizedTechnicalContract.Position(NormalizedTechnicalContract.Direction.OUTPUT,
-                "receipt", true, "1..1", "string", "", "operations/send/output/receipt", "",
-                "native", java.util.Map.of());
-        var operation = new NormalizedTechnicalContract.Operation("send", "Send", "local",
-                java.util.Map.of(), new NormalizedTechnicalContract.DirectionEvidence(
-                        NormalizedTechnicalContract.Completeness.EMPTY, List.of()),
-                new NormalizedTechnicalContract.DirectionEvidence(
-                        NormalizedTechnicalContract.Completeness.COMPLETE, List.of(output)));
-        var contract = NormalizedTechnicalContract.nativeDeclaration(source, "original".getBytes(StandardCharsets.UTF_8),
-                "revision-1", new TechnicalMetadata("", "", List.of()), List.of(operation));
-        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
+        byte[] bytes = "original".getBytes(StandardCharsets.UTF_8);
+        var metadata = new TechnicalMetadata("", "", List.of(new TechnicalMetadata.Operation("send", "",
+                List.of(), List.of(), List.of("NATIVE"), List.of(), List.of())));
+        var contract = NormalizedTechnicalContract.from(new ContractRevision(source, "revision-1",
+                OpenApiAdapter.fingerprint(bytes), adapter.identity(), "", new IntegrationAdapter.Result(metadata, List.of())), bytes);
+        assertEquals(NormalizedTechnicalContract.Completeness.UNKNOWN, contract.completeness());
         assertThrows(IllegalArgumentException.class, () -> NormalizedTechnicalContract.from(
                 new ContractRevision(source, "revision-1", "bad", adapter.identity(), "", adapter.normalize(
                         SyntheticAdapter.FORMAT, "native input")), "original".getBytes(StandardCharsets.UTF_8)));
         assertThrows(IllegalArgumentException.class, () -> new McpCatalogAdapter().normalizeContract(
                 new ContractSource(UUID.randomUUID(), "mcp", McpCatalogAdapter.FORMAT,
                         new McpCatalogAdapter().identity()), "r", new byte[] {(byte) 0xff}));
+    }
+
+    @Test void nativeProjectedSchemasPreserveTechnicalTypesAndExplicitEmptyDirection() {
+        byte[] bytes = "retained RDF".getBytes(StandardCharsets.UTF_8);
+        var source = new ContractSource(UUID.randomUUID(), "native", new IntegrationAdapter.Format("native",
+                "application/n-quads", "1"), new IntegrationAdapter.Identity("native", "1"));
+        var metadata = new TechnicalMetadata("", "", List.of(new TechnicalMetadata.Operation("send", "",
+                List.of(), List.of(), List.of("NATIVE"), List.of(), List.of())), """
+                {"operations":{"send":{"schemaDialect":"json-schema-2020-12","emptyInput":true,
+                "outputSchema":{"type":"object","additionalProperties":false,"properties":{
+                "receipt":{"type":"string"},"count":{"type":"integer"}},"required":["receipt"]}}}}
+                """);
+        var contract = NormalizedTechnicalContract.from(new ContractRevision(source, "v1",
+                OpenApiAdapter.fingerprint(bytes), source.adapter(), "", new IntegrationAdapter.Result(metadata, List.of())), bytes);
+        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
+        assertEquals(NormalizedTechnicalContract.Completeness.EMPTY, contract.operations().getFirst().input().completeness());
+        var positions = contract.operations().getFirst().output().positions();
+        assertEquals("string", positions.getFirst().dataType());
+        assertTrue(positions.getFirst().required());
+        assertEquals("integer", positions.get(1).dataType());
+        assertFalse(positions.get(1).required());
     }
 
     @Test void unknownAndContradictorySchemasNeverBecomeEmptyOrComplete() {
@@ -138,7 +199,7 @@ class NormalizedTechnicalContractTest {
         assertEquals(NormalizedTechnicalContract.Completeness.CONTRADICTORY, conflict.completeness());
     }
 
-    @Test void openObjectAndNestedArrayCannotBeClaimedComplete() {
+    @Test void openObjectRemainsUnknownButTypedArrayIsComplete() {
         String base = OpenApiAdapterTest.fixture("3.1.1", "Accounts", "%s")
                 .replace("\"default\":{\"description\":\"Unavailable\"}",
                         "\"204\":{\"description\":\"No content\"}");
@@ -150,7 +211,17 @@ class NormalizedTechnicalContractTest {
                 open.operations().getFirst().output().completeness());
         var nested = project(adapter, format, base.formatted(
                 "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"items\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}}}"));
-        assertEquals(NormalizedTechnicalContract.Completeness.UNSUPPORTED,
+        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE,
                 nested.operations().getFirst().output().completeness());
+        var array = nested.operations().getFirst().output().positions().getFirst();
+        assertEquals("array", array.dataType());
+        assertEquals("{\"type\":\"string\"}", array.constraints().get("items"));
+        assertTrue(array.constraints().get("parent").contains("additionalProperties"));
+        assertThrows(IllegalArgumentException.class, () -> project(adapter, format, base.formatted(
+                "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"items\":{\"type\":\"array\"}}")));
+        var structured = project(adapter, format, base.formatted(
+                "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[\"id\"]}}}}"));
+        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE,
+                structured.operations().getFirst().output().completeness());
     }
 }

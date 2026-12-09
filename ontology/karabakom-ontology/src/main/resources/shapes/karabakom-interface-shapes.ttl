@@ -65,7 +65,7 @@ profile:Specification a sh:NodeShape ;
     sh:property [ sh:path kif:artifactDigest ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9a-f]{64}$" ] .
 
 profile:Binding a sh:NodeShape ;
-    sh:targetSubjectsOf kif:exposesOfferingRevision, kif:implementsContractRevision, kif:usesOperation, kif:interactionMode, kif:hasCorrespondence, kif:hasContainer, kif:unsupportedSlot ;
+    sh:targetSubjectsOf kif:exposesOfferingRevision, kif:implementsContractRevision, kif:usesOperation, kif:interactionMode, kif:hasCorrespondence, kif:hasContainer, kif:unsupportedSlot, kif:technicalSchemaDialect, kif:technicalInputSchema, kif:technicalOutputSchema, kif:emptyTechnicalInput, kif:emptyTechnicalOutput ;
     sh:class kcore:ResourceVersion ;
     sh:property [ sh:path kcore:isVersionOf ; sh:minCount 1 ; sh:class kif:ProtocolBinding ] ;
     sh:property [ sh:path kif:exposesOfferingRevision ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class kcore:ResourceVersion ] ;
@@ -75,6 +75,15 @@ profile:Binding a sh:NodeShape ;
     sh:property [ sh:path kif:hasCorrespondence ; sh:nodeKind sh:IRI ; sh:class kif:ParameterCorrespondence ] ;
     sh:property [ sh:path kif:hasContainer ; sh:nodeKind sh:IRI ; sh:class kif:ObservationContainer ] ;
     sh:property [ sh:path kif:unsupportedSlot ; sh:nodeKind sh:IRI ; sh:class kcap:ContractParameter ] ;
+    sh:property [ sh:path kif:technicalSchemaDialect ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:property [ sh:path kif:technicalInputSchema ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxLength 2048 ] ;
+    sh:property [ sh:path kif:technicalOutputSchema ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxLength 2048 ] ;
+    sh:property [ sh:path kif:emptyTechnicalInput ; sh:maxCount 1 ; sh:datatype xsd:boolean ; sh:in (true) ] ;
+    sh:property [ sh:path kif:emptyTechnicalOutput ; sh:maxCount 1 ; sh:datatype xsd:boolean ; sh:in (true) ] ;
+    sh:not [ sh:property [ sh:path kif:technicalInputSchema ; sh:minCount 1 ] ;
+             sh:property [ sh:path kif:emptyTechnicalInput ; sh:minCount 1 ] ] ;
+    sh:not [ sh:property [ sh:path kif:technicalOutputSchema ; sh:minCount 1 ] ;
+             sh:property [ sh:path kif:emptyTechnicalOutput ; sh:minCount 1 ] ] ;
     sh:sparql [ sh:message "Offering and binding must commit to the same contract revision."@en ;
         sh:select """PREFIX i: <https://karabakom.org/karabakom/ontology/interface/>
         PREFIX c: <https://karabakom.org/karabakom/ontology/capability/>

@@ -69,6 +69,9 @@ In the table, Interface, Binding and Specification denote **revisions**. Selecto
 | `kif:interactionMode` | Binding | InteractionMode | 1..many | Declares an interaction pattern of this binding revision. |
 | `kif:hasCorrespondence` | Binding | ParameterCorrespondence | 0..many | Owns a declaration connecting one semantic slot to one technical representation. |
 | `kif:hasContainer` | Binding | ObservationContainer | 0..many | Owns a repeated technical observation scope in this binding revision. |
+| `kif:technicalSchemaDialect` | Binding | xsd:string | 0..1 | Names the dialect of explicitly supplied technical direction schemas. |
+| `kif:technicalInputSchema`, `kif:technicalOutputSchema` | Binding | bounded JSON schema string | 0..1 each | Retain technical structure independently of the semantic contract slots. |
+| `kif:emptyTechnicalInput`, `kif:emptyTechnicalOutput` | Binding | xsd:boolean true | 0..1 each | Explicitly assert a direction without technical positions. |
 | `kif:unsupportedSlot` | Binding | Slot | 0..many | Explicitly declares a pinned contract slot unsupported by this binding revision. |
 | `kif:contractSlot` | Correspondence | Slot | 1 | Identifies the exact contract parameter represented by the technical selector. |
 | `kif:withinContainer` | Correspondence | ObservationContainer | 0..1 | Scopes this selector to a single occurrence of an identified repeated container. |
@@ -95,6 +98,8 @@ In the table, Interface, Binding and Specification denote **revisions**. Selecto
 | ParameterLocation | MESSAGE_OUTPUT | Content delivered in an outgoing message. |
 
 ## Technical descriptions
+
+Native registration can carry bounded technical schemas on a binding revision in the existing N-Quads envelope. The schema covers its direction, including parent structure; correspondences keep their JSON Pointer selectors and semantic slot pins. A direction with neither schema nor explicit empty assertion remains missing. The technical datatype comes from the schema, not `kcap:valueDatatype`. The Registry qualifies only a validated retained declaration under its current provider authorization, checking the exact packet digest and the selected binding revision. Existing declarations without this evidence remain admissible and incomplete for technical qualification.
 
 * **REST.** The example separates the endpoint base, transport, HTTP method, route template and document-local operation identifier. Named path and query inputs are distinct from fields in a result. Optional media type declarations describe representations. GET adds no semantic effect or authorization assertion.
 * **MCP.** An operation identifier names a tool in a specific tool-definition revision. Access location and transport describe the server surface. Arguments and result fields can have different identifiers from a REST operation. The pinned document is the reference point for any technical schemas it supplies; this increment does not parse those schemas.

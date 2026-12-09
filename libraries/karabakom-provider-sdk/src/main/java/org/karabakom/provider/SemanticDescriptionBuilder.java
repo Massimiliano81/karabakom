@@ -73,6 +73,58 @@ public final class SemanticDescriptionBuilder {
         return this;
     }
 
+    /** Declare a bounded technical JSON schema on an existing binding revision. A schema
+     * describes the whole direction, including nested structure and required properties.
+     * The server validates its content and its correspondence selectors before qualification. */
+    public SemanticDescriptionBuilder technicalSchema(String bindingRevision, boolean input,
+            String dialect, String schemaJson) {
+        if (schemaJson == null || schemaJson.isBlank() || schemaJson.length() > 2048)
+            throw new IllegalArgumentException("Invalid technical schema");
+        literal(Graph.ASSERTIONS,bindingRevision,"interface/technicalSchemaDialect",dialect,"string");
+        return literal(Graph.ASSERTIONS,bindingRevision,
+                input ? "interface/technicalInputSchema" : "interface/technicalOutputSchema",schemaJson,"string");
+    }
+
+    /** Explicitly declare that one technical direction has no positions. */
+    public SemanticDescriptionBuilder emptyTechnicalDirection(String bindingRevision, boolean input) {
+        return literal(Graph.ASSERTIONS,bindingRevision,
+                input ? "interface/emptyTechnicalInput" : "interface/emptyTechnicalOutput","true","boolean");
+    }
+
+    /** Bind a technical selector to a semantic slot without borrowing the slot's datatype
+     * as technical schema evidence. The selector is interpreted under the direction schema. */
+    public SemanticDescriptionBuilder technicalCorrespondence(String bindingRevision, String correspondence,
+            String contractSlot, String location, String selector, String notation) {
+        if (!Set.of("PATH","QUERY","ARGUMENT","RESULT","MESSAGE_INPUT","MESSAGE_OUTPUT").contains(location))
+            throw new IllegalArgumentException("Invalid technical location");
+        return type(Graph.ASSERTIONS,correspondence,"interface/ParameterCorrespondence")
+                .link(Graph.ASSERTIONS,bindingRevision,"interface/hasCorrespondence",correspondence)
+                .link(Graph.ASSERTIONS,correspondence,"interface/contractSlot",contractSlot)
+                .link(Graph.ASSERTIONS,correspondence,"interface/location",ROOT+"interface/"+location)
+                .literal(Graph.ASSERTIONS,correspondence,"interface/selector",selector,"string")
+                .literal(Graph.ASSERTIONS,correspondence,"interface/selectorNotation",notation,"string");
+    }
+
+    /** Name a repeated technical container whose selector points to an array schema. */
+    public SemanticDescriptionBuilder technicalContainer(String bindingRevision, String container,
+            String location, String selector, String notation) {
+        if (!Set.of("PATH","QUERY","ARGUMENT","RESULT","MESSAGE_INPUT","MESSAGE_OUTPUT").contains(location))
+            throw new IllegalArgumentException("Invalid technical location");
+        return type(Graph.ASSERTIONS,container,"interface/ObservationContainer")
+                .link(Graph.ASSERTIONS,bindingRevision,"interface/hasContainer",container)
+                .link(Graph.ASSERTIONS,container,"interface/location",ROOT+"interface/"+location)
+                .literal(Graph.ASSERTIONS,container,"interface/selector",selector,"string")
+                .literal(Graph.ASSERTIONS,container,"interface/selectorNotation",notation,"string");
+    }
+
+    /** Bind a slot to a selector relative to one declared repeated container occurrence. */
+    public SemanticDescriptionBuilder technicalCorrespondenceWithinContainer(String bindingRevision,
+            String correspondence, String contractSlot, String container, String location,
+            String selector, String notation) {
+        return technicalCorrespondence(bindingRevision,correspondence,contractSlot,location,selector,notation)
+                .link(Graph.ASSERTIONS,correspondence,"interface/withinContainer",container);
+    }
+
     /** Declare the fixed elapsed window of one immutable Data schema revision. Retains the
      * lexical form, including fractional seconds. Scope and immutability are checked at publication. */
     public SemanticDescriptionBuilder aggregationDuration(String schemaRevision, String lexical) {

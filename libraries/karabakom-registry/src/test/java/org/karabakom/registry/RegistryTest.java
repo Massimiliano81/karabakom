@@ -19,6 +19,8 @@ import org.karabakom.persistence.*;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.security.ResourceServer.Operation;
 import org.karabakom.setup.Installation;
+import org.karabakom.provider.SemanticDescriptionBuilder;
+import org.karabakom.integration.NormalizedTechnicalContract;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Drives the public registration and registry assembly with fresh credentials. A second
@@ -51,6 +53,149 @@ class RegistryTest {
                     version: 1
                     assignments: {'urn:fixture:native:asset': native, 'urn:fixture:native:asset:v1': native, 'urn:fixture:native:asset:v2': native, 'urn:fixture:other:asset': other, 'urn:fixture:nativeX:new': native}
                 """;
+
+    @Test void retainedSdkNativeDeclarationProducesAuthorizedTechnicalContract() throws Exception {
+        String prefix = "urn:fixture:native:";
+        var names = List.of("asset", "asset1", "role", "cap", "offer", "offer1", "contract", "contract1",
+                "in", "out", "iface", "iface1", "op", "endpoint", "spec", "spec1", "binding", "binding1",
+                "inputSelector", "outputSelector", "emptyBinding", "emptyBinding1", "emptyOutputSelector",
+                "legacyBinding", "legacyBinding1", "rowsContainer", "rowSelector");
+        String resources = names.stream().map(name -> "'" + prefix + name + "'").collect(java.util.stream.Collectors.joining(","));
+        String assignments = names.stream().map(name -> "'" + prefix + name + "': native")
+                .collect(java.util.stream.Collectors.joining(", "));
+        String configuration = YAML.replace("resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']",
+                        "resources: [" + resources + "]")
+                .replace("'urn:fixture:native:asset': native, 'urn:fixture:native:asset:v1': native, 'urn:fixture:native:asset:v2': native, 'urn:fixture:other:asset': other, 'urn:fixture:nativeX:new': native",
+                        assignments);
+        var key = new RSAKeyGenerator(2048).keyID("native").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
+        Files.writeString(directory.resolve("karabakom.yaml"), configuration);
+        var installation = new Installation(directory);
+        installation.apply();
+        String composition;
+        try (var store = Tdb2KnowledgeStore.create(installation)) { composition = store.current().metadata().composition(); }
+        var g = SemanticDescriptionBuilder.Graph.ASSERTIONS;
+        var b = new SemanticDescriptionBuilder()
+                .type(g,prefix+"asset","asset/Application")
+                .type(g,prefix+"asset1","core/ResourceVersion").link(g,prefix+"asset1","core/isVersionOf",prefix+"asset")
+                .literal(g,prefix+"asset1","core/versionIdentifier","1","string")
+                .type(g,prefix+"role","asset/ProviderRole").link(g,prefix+"asset1","asset/hasProviderRole",prefix+"role")
+                .type(g,prefix+"cap","capability/Capability")
+                .type(g,prefix+"offer","capability/CapabilityOffering")
+                .type(g,prefix+"offer1","core/ResourceVersion").link(g,prefix+"offer1","core/isVersionOf",prefix+"offer")
+                .literal(g,prefix+"offer1","core/versionIdentifier","1","string")
+                .link(g,prefix+"offer1","capability/providerDeclaration",prefix+"role")
+                .link(g,prefix+"offer1","capability/realizesCapability",prefix+"cap")
+                .link(g,prefix+"offer1","capability/commitsToContractRevision",prefix+"contract1")
+                .type(g,prefix+"contract","capability/CapabilityContract")
+                .type(g,prefix+"contract1","core/ResourceVersion").link(g,prefix+"contract1","core/isVersionOf",prefix+"contract")
+                .literal(g,prefix+"contract1","core/versionIdentifier","1","string")
+                .link(g,prefix+"contract1","capability/hasParameter",prefix+"in")
+                .link(g,prefix+"contract1","capability/hasParameter",prefix+"out")
+                .type(g,prefix+"in","capability/ContractParameter").label(g,prefix+"in","input","")
+                .link(g,prefix+"in","capability/direction",ROOT+"capability/INPUT")
+                .literal(g,prefix+"in","capability/minimumCardinality","0","integer")
+                .type(g,prefix+"out","capability/ContractParameter").label(g,prefix+"out","output","")
+                .link(g,prefix+"out","capability/direction",ROOT+"capability/OUTPUT")
+                .literal(g,prefix+"out","capability/minimumCardinality","1","integer")
+                .literal(g,prefix+"out","capability/valueDatatype","http://www.w3.org/2001/XMLSchema#string","anyURI")
+                .type(g,prefix+"iface","interface/TechnicalInterface")
+                .type(g,prefix+"iface1","core/ResourceVersion").link(g,prefix+"iface1","core/isVersionOf",prefix+"iface")
+                .literal(g,prefix+"iface1","core/versionIdentifier","1","string")
+                .type(g,prefix+"op","interface/InterfaceOperation")
+                .link(g,prefix+"iface1","interface/hasOperation",prefix+"op")
+                .literal(g,prefix+"op","interface/operationIdentifier","lookup","string")
+                .link(g,prefix+"op","interface/protocol",ROOT+"interface/REST")
+                .literal(g,prefix+"op","interface/protocolVersion","1","string")
+                .link(g,prefix+"op","interface/usesEndpoint",prefix+"endpoint")
+                .link(g,prefix+"op","interface/specifiedBy",prefix+"spec1")
+                .type(g,prefix+"endpoint","interface/Endpoint")
+                .literal(g,prefix+"endpoint","interface/accessLocation","https://provider.example","anyURI")
+                .literal(g,prefix+"endpoint","interface/transport","HTTPS","string")
+                .type(g,prefix+"spec","interface/InterfaceSpecification")
+                .type(g,prefix+"spec1","core/ResourceVersion").link(g,prefix+"spec1","core/isVersionOf",prefix+"spec")
+                .literal(g,prefix+"spec1","core/versionIdentifier","1","string")
+                .literal(g,prefix+"spec1","interface/artifactLocation","https://provider.example/schema","anyURI")
+                .literal(g,prefix+"spec1","interface/artifactKind","Native","string")
+                .literal(g,prefix+"spec1","interface/dialectVersion","json-schema-2020-12","string")
+                .type(g,prefix+"binding","interface/ProtocolBinding")
+                .type(g,prefix+"binding1","core/ResourceVersion").link(g,prefix+"binding1","core/isVersionOf",prefix+"binding")
+                .literal(g,prefix+"binding1","core/versionIdentifier","1","string")
+                .link(g,prefix+"binding1","interface/exposesOfferingRevision",prefix+"offer1")
+                .link(g,prefix+"binding1","interface/implementsContractRevision",prefix+"contract1")
+                .link(g,prefix+"binding1","interface/usesOperation",prefix+"op")
+                .link(g,prefix+"binding1","interface/interactionMode",ROOT+"interface/REQUEST_RESPONSE")
+                .technicalSchema(prefix+"binding1",true,"json-schema-2020-12",
+                        "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"query\":{\"type\":\"string\"}}}")
+                .technicalSchema(prefix+"binding1",false,"json-schema-2020-12",
+                        "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"count\":{\"type\":\"integer\"},\"rows\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[\"id\"]}}},\"required\":[\"count\"]}")
+                .technicalCorrespondence(prefix+"binding1",prefix+"inputSelector",prefix+"in","ARGUMENT","/query","JSON Pointer")
+                .technicalCorrespondence(prefix+"binding1",prefix+"outputSelector",prefix+"out","RESULT","/count","JSON Pointer")
+                .technicalContainer(prefix+"binding1",prefix+"rowsContainer","RESULT","/rows","JSON Pointer")
+                .technicalCorrespondenceWithinContainer(prefix+"binding1",prefix+"rowSelector",prefix+"out",
+                        prefix+"rowsContainer","RESULT","/id","JSON Pointer")
+                .type(g,prefix+"emptyBinding","interface/ProtocolBinding")
+                .type(g,prefix+"emptyBinding1","core/ResourceVersion")
+                .link(g,prefix+"emptyBinding1","core/isVersionOf",prefix+"emptyBinding")
+                .literal(g,prefix+"emptyBinding1","core/versionIdentifier","1","string")
+                .link(g,prefix+"emptyBinding1","interface/exposesOfferingRevision",prefix+"offer1")
+                .link(g,prefix+"emptyBinding1","interface/implementsContractRevision",prefix+"contract1")
+                .link(g,prefix+"emptyBinding1","interface/usesOperation",prefix+"op")
+                .link(g,prefix+"emptyBinding1","interface/interactionMode",ROOT+"interface/REQUEST_RESPONSE")
+                .emptyTechnicalDirection(prefix+"emptyBinding1",true)
+                .technicalSchema(prefix+"emptyBinding1",false,"json-schema-2020-12",
+                        "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"count\":{\"type\":\"integer\"}},\"required\":[\"count\"]}")
+                .technicalCorrespondence(prefix+"emptyBinding1",prefix+"emptyOutputSelector",prefix+"out","RESULT","/count","JSON Pointer")
+                .type(g,prefix+"legacyBinding","interface/ProtocolBinding")
+                .type(g,prefix+"legacyBinding1","core/ResourceVersion")
+                .link(g,prefix+"legacyBinding1","core/isVersionOf",prefix+"legacyBinding")
+                .literal(g,prefix+"legacyBinding1","core/versionIdentifier","1","string")
+                .link(g,prefix+"legacyBinding1","interface/exposesOfferingRevision",prefix+"offer1")
+                .link(g,prefix+"legacyBinding1","interface/implementsContractRevision",prefix+"contract1")
+                .link(g,prefix+"legacyBinding1","interface/usesOperation",prefix+"op")
+                .link(g,prefix+"legacyBinding1","interface/interactionMode",ROOT+"interface/REQUEST_RESPONSE");
+        byte[] bytes = b.prepare(composition,"native-technical").payload();
+        try (var service = RegistrationService.open(directory)) {
+            var correlation = UUID.randomUUID();
+            var provider = service.authenticate(issue(key,"native","registration:submit registration:read"),correlation);
+            var reviewer = service.authenticate(issue(key,"reviewer","registry:validate"),correlation);
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            var receipt = service.submit(provider,"1",composition,"native-technical",bytes,correlation).receipt();
+            assertThrows(IllegalStateException.class, () -> registry.nativeTechnical(provider,receipt.registrationId(),prefix+"binding1",correlation));
+            registry.execute(reviewer,Operation.VALIDATE,receipt.registrationId(),null,correlation);
+            var contract = registry.nativeTechnical(provider,receipt.registrationId(),prefix+"binding1",correlation);
+            assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
+            assertEquals(receipt.digest(), contract.documentDigest());
+            assertEquals("1", contract.revision());
+            assertEquals("integer", contract.operations().getFirst().output().positions().getFirst().dataType());
+            assertEquals("/count", contract.operations().getFirst().output().positions().getFirst().sourceSelector());
+            assertTrue(contract.operations().getFirst().attributes().get("containers").contains("/rows"));
+            assertTrue(contract.operations().getFirst().output().positions().stream()
+                    .anyMatch(p -> p.dataType().equals("array") && p.constraints().containsKey("items")));
+            var empty = registry.nativeTechnical(provider,receipt.registrationId(),prefix+"emptyBinding1",correlation);
+            assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, empty.completeness());
+            assertEquals(NormalizedTechnicalContract.Completeness.EMPTY, empty.operations().getFirst().input().completeness());
+            var legacy = registry.nativeTechnical(provider,receipt.registrationId(),prefix+"legacyBinding1",correlation);
+            assertEquals(NormalizedTechnicalContract.Completeness.MISSING, legacy.completeness());
+            assertThrows(IllegalArgumentException.class,
+                    () -> registry.nativeTechnical(provider,receipt.registrationId(),prefix+"absentRevision",correlation));
+            String contradictory = new String(bytes,StandardCharsets.UTF_8)
+                    + "<" + prefix + "binding1> <" + ROOT + "interface/emptyTechnicalInput> "
+                    + "\"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> <urn:registration:assertions> .\n";
+            assertThrows(IllegalArgumentException.class, () -> service.submit(provider,"1",composition,
+                    "contradictory-technical",contradictory.getBytes(StandardCharsets.UTF_8),correlation));
+            String wrongSelector = new String(bytes,StandardCharsets.UTF_8)
+                    .replace("interface/selector> \"/count\"", "interface/selector> \"/absent\"");
+            assertNotEquals(new String(bytes,StandardCharsets.UTF_8),wrongSelector);
+            var wrongReceipt = service.submit(provider,"1",composition,"wrong-selector",
+                    wrongSelector.getBytes(StandardCharsets.UTF_8),correlation).receipt();
+            registry.execute(reviewer,Operation.VALIDATE,wrongReceipt.registrationId(),null,correlation);
+            assertThrows(IllegalArgumentException.class, () -> registry.nativeTechnical(provider,
+                    wrongReceipt.registrationId(),prefix+"binding1",correlation));
+            var other = service.authenticate(issue(key,"other","registration:read"),correlation);
+            assertThrows(RuntimeException.class, () -> registry.nativeTechnical(other,receipt.registrationId(),prefix+"binding1",correlation));
+        }
+    }
     private String issue(RSAKey key, String client, String scope) throws Exception {
         return issue(key, client, scope, "https://issuer.example","test",Instant.now());
     }

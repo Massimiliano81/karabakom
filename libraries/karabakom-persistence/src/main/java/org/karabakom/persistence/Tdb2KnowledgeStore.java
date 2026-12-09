@@ -2022,6 +2022,41 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         });
     }
 
+    @Override public void recordSupplement(Supplier<String> owner, UUID source, String configuration,
+            UUID originalAttempt, String originalDigest, UUID supplementAttempt,
+            String receipt, String supplementDigest, byte[] evidence) {
+        byte[] copy = Objects.requireNonNull(evidence).clone();
+        if (copy.length > 131072 || receipt.length() > 65536
+                || !originalDigest.matches("[0-9a-f]{64}") || !supplementDigest.matches("[0-9a-f]{64}")
+                || !evidenceDigest(copy).equals(supplementDigest))
+            throw new IllegalArgumentException("EVIDENCE_INTEGRITY_FAILURE");
+        String encoded = Base64.getEncoder().encodeToString(copy);
+        transaction(true, () -> {
+            String grant = owner.get();
+            String key = sourceKey(grant, source);
+            if (!configuration.equals(value(workspaceRecord(grant, key, false), "configuration")))
+                throw new IllegalStateException("SOURCE_CONFLICT");
+            Resource original = workspaceRecord(grant, key + "/attempt/" + Objects.requireNonNull(originalAttempt), false);
+            var proof = com.google.gson.JsonParser.parseString(value(original, "receipt")).getAsJsonObject();
+            if (!proof.has("contentFingerprint") || !originalDigest.equals(proof.get("contentFingerprint").getAsString())
+                    || !original.hasProperty(field("originalEvidence")))
+                throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            byte[] card;
+            try { card = Base64.getDecoder().decode(value(original, "originalEvidence")); }
+            catch (IllegalArgumentException corrupt) { throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE"); }
+            if (!originalDigest.equals(evidenceDigest(card))) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            Resource supplement = workspaceRecord(grant, key + "/attempt/" + Objects.requireNonNull(supplementAttempt), true);
+            if (supplement.hasProperty(field("receipt"))) {
+                if (!receipt.equals(value(supplement, "receipt")) || !encoded.equals(value(supplement, "originalEvidence")))
+                    throw new IllegalStateException("IDEMPOTENCY_CONFLICT");
+            } else supplement.addProperty(field("receipt"), receipt)
+                    .addProperty(field("originalEvidence"), encoded)
+                    .addProperty(field("recorded"), Instant.now().toString());
+            if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
+            return null;
+        });
+    }
+
     private static String evidenceDigest(byte[] bytes) {
         try { return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)); }
         catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }

@@ -40,7 +40,7 @@ class DurationEditionCheck {
                 metamodel.removeAll(module,null,null);
                 var type=org.apache.jena.vocabulary.RDF.type;
                 var owl=org.apache.jena.vocabulary.OWL.NS;
-                long[] counts={51,95,54};
+                long[] counts={51,95,59};
                 int i=0;
                 for (String kind : List.of("Class","ObjectProperty","DatatypeProperty")) {
                     int actual=metamodel.listSubjectsWithProperty(type,metamodel.getResource(owl+kind)).toSet().size();
@@ -51,7 +51,7 @@ class DurationEditionCheck {
                         .filterKeep(s -> s.getObject().isURIResource() && s.getResource().getURI().startsWith(BASE))
                         .mapWith(Statement::getSubject).toSet();
                 if (individuals.size()!=46) throw new AssertionError("Controlled individuals "+individuals.size());
-                if (metamodel.size()!=842) throw new AssertionError("Native triples "+metamodel.size());
+                if (metamodel.size()!=857) throw new AssertionError("Native triples "+metamodel.size());
                 var inferred=ModelFactory.createInfModel(org.apache.jena.reasoner.ReasonerRegistry.getOWLMicroReasoner(),metamodel);
                 try {
                     if (!inferred.validate().isValid()) throw new AssertionError("OWL Micro validation");

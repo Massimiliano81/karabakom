@@ -77,7 +77,7 @@ class InterfaceModelIntegrationTest {
                 var m = closure.model();
                 var header = m.getResource(NS);
                 assertEquals(4, closure.documentCount());
-                assertEquals(471, m.size());
+                assertEquals(486, m.size());
                 assertEquals(Set.of(header, m.getResource(BASE + "core/"), m.getResource(BASE + "asset/"),
                         m.getResource(BASE + "capability/")), m.listSubjectsWithProperty(RDF.type, OWL.Ontology).toSet());
                 assertEquals(Set.of(m.getResource(BASE + "core/" + RELEASE), m.getResource(BASE + "capability/" + RELEASE)),
@@ -93,7 +93,8 @@ class InterfaceModelIntegrationTest {
                                 + "hasContainer unsupportedSlot contractSlot withinContainer location",
                         OWL.DatatypeProperty, "operationIdentifier protocolVersion httpMethod routeTemplate advertisedSkill securityMetadata "
                                 + "inputMediaType outputMediaType accessLocation transport artifactLocation artifactKind "
-                                + "dialectVersion artifactDigest selector selectorNotation");
+                                + "dialectVersion artifactDigest selector selectorNotation technicalSchemaDialect "
+                                + "technicalInputSchema technicalOutputSchema emptyTechnicalInput emptyTechnicalOutput");
                 inventory.forEach((type, names) -> assertEquals(Set.copyOf(Arrays.asList(names.split(" "))),
                         m.listSubjectsWithProperty(RDF.type, type).toList().stream().filter(r -> NS.equals(r.getNameSpace()))
                                 .map(r -> r.getLocalName()).collect(Collectors.toSet())));

@@ -32,6 +32,13 @@ public interface ImportStorage {
     default byte[] readEvidence(Supplier<String> owner, UUID source, UUID attempt, String sha256) {
         throw new UnsupportedOperationException("ACQUISITION_UNAVAILABLE");
     }
+    /** Retain independent structured evidence while atomically rechecking the exact original
+     * acquisition attempt and its digest under the same live source-owner grant. */
+    default void recordSupplement(Supplier<String> owner, UUID source, String configuration,
+            UUID originalAttempt, String originalDigest, UUID supplementAttempt,
+            String receipt, String supplementDigest, byte[] evidence) {
+        throw new UnsupportedOperationException("ACQUISITION_UNAVAILABLE");
+    }
     /** Borrow the store's existing role-checked ontology lookup on its installed composition. */
     default org.karabakom.engine.explorer.OntologyLookup.Result concepts(
             org.karabakom.engine.explorer.OntologyLookup.Request request, java.time.Duration budget) {

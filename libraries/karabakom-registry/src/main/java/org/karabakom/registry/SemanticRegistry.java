@@ -6,6 +6,9 @@ import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.util.*;
 import org.apache.jena.rdf.model.*;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.karabakom.integration.*;
 import org.karabakom.persistence.*;
 import org.karabakom.registration.*;
 import org.karabakom.security.ResourceServer;
@@ -59,6 +62,194 @@ public final class SemanticRegistry implements RegistrationService.Management, E
 
     /** Access the governed provider-independent catalog on this registry owner. */
     public EnterpriseSemanticCatalog catalog() { return catalog; }
+
+    /** Project one validated, retained Native binding for its current authenticated owner.
+     * The binding and every technical fact are read again from the exact admitted payload. */
+    synchronized NormalizedTechnicalContract nativeTechnical(ResourceServer.Principal caller, UUID receipt,
+            String bindingRevision, UUID correlation) {
+        String provider = security.provider(caller, Operation.READ_RECEIPT, correlation)
+                .orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
+        var packet = inbox.pending(receipt).orElseThrow().packet();
+        if (packet.intent() != null || !packet.provider().equals(provider)
+                || !packet.issuer().equals(caller.issuer())) throw new NoSuchElementException();
+        byte[] bytes = Base64.getDecoder().decode(packet.payloadBase64());
+        if (!digest(bytes).equals(packet.digest())) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        var history = journal.inspect(receipt);
+        if (history.validation().isEmpty() || !Set.of("VALIDATED", "APPROVED", "PUBLISHED")
+                .contains(history.state(policy))) throw new IllegalStateException("NATIVE_NOT_VALIDATED");
+        var model = ModelFactory.createDefaultModel();
+        try {
+            var affected = grammar.parse(bytes, model);
+            for (String id : affected)
+                if (!provider.equals(owners.get(id))) throw new SecurityException("RESOURCE_DENIED");
+            security.provider(caller, Operation.READ_RECEIPT, correlation)
+                    .filter(provider::equals).orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
+            String root = "https://karabakom.org/karabakom/ontology/";
+            var binding = model.getResource(bindingRevision);
+            var revision = nativeLiteral(binding, root + "core/versionIdentifier");
+            if (!binding.hasProperty(model.getProperty(root + "core/isVersionOf"))
+                    || !binding.hasProperty(org.apache.jena.vocabulary.RDF.type,
+                            model.getResource(root + "core/ResourceVersion")))
+                throw new IllegalArgumentException("INVALID_NATIVE_REVISION");
+            var operation = nativeResource(binding, root + "interface/usesOperation");
+            String identity = nativeLiteral(operation, root + "interface/operationIdentifier");
+            var input = nativeDirection(binding, model, true);
+            var output = nativeDirection(binding, model, false);
+            var selectors = nativeCorrespondences(binding, model, input, output);
+            var entry = new JsonObject();
+            entry.addProperty("name", identity);
+            entry.addProperty("schemaDialect", nativeOptionalLiteral(binding, root + "interface/technicalSchemaDialect"));
+            entry.add("selectors", selectors);
+            entry.add("containers", selectors.get("containers"));
+            input.entrySet().forEach(e -> entry.add(e.getKey(), e.getValue()));
+            output.entrySet().forEach(e -> entry.add(e.getKey(), e.getValue()));
+            var inventory = new JsonObject();
+            inventory.add(identity, entry);
+            var document = new JsonObject();
+            document.add("operations", inventory);
+            var metadata = new TechnicalMetadata("", "", List.of(new TechnicalMetadata.Operation(identity, "",
+                    List.of(), List.of(), List.of("NATIVE"), List.of(), List.of())), document.toString());
+            var adapter = new IntegrationAdapter.Identity("native", "1");
+            var source = new ContractSource(receipt, "native", new IntegrationAdapter.Format("native",
+                    "application/n-quads", "1"), adapter);
+            var result = new IntegrationAdapter.Result(metadata, List.of());
+            return NormalizedTechnicalContract.from(new ContractRevision(source, revision, packet.digest(),
+                    adapter, packet.composition(), result), bytes);
+        } finally { model.close(); }
+    }
+
+    private static JsonObject nativeDirection(Resource binding, Model model, boolean input) {
+        String base = "https://karabakom.org/karabakom/ontology/interface/";
+        String schema = base + (input ? "technicalInputSchema" : "technicalOutputSchema");
+        String empty = base + (input ? "emptyTechnicalInput" : "emptyTechnicalOutput");
+        boolean hasSchema = binding.hasProperty(model.getProperty(schema));
+        boolean isEmpty = binding.hasProperty(model.getProperty(empty), model.createTypedLiteral(true));
+        if (hasSchema && isEmpty) throw new IllegalArgumentException("CONTRADICTORY_NATIVE_DIRECTION");
+        var result = new JsonObject();
+        if (hasSchema) result.add(input ? "inputSchema" : "outputSchema",
+                JsonParser.parseString(nativeLiteral(binding, schema)).getAsJsonObject());
+        if (isEmpty) result.addProperty(input ? "emptyInput" : "emptyOutput", true);
+        for (String relation : List.of("hasCorrespondence", "hasContainer"))
+            for (var link : binding.listProperties(model.getProperty(base + relation)).toList()) {
+                var location = nativeResource(link.getResource(), base + "location").getURI();
+                boolean same = Set.of(base + "PATH", base + "QUERY", base + "ARGUMENT", base + "MESSAGE_INPUT")
+                        .contains(location) == input;
+                if (same && isEmpty) throw new IllegalArgumentException("CONTRADICTORY_NATIVE_DIRECTION");
+            }
+        return result;
+    }
+
+    private static JsonObject nativeCorrespondences(Resource binding, Model model, JsonObject input, JsonObject output) {
+        String root = "https://karabakom.org/karabakom/ontology/";
+        String base = root + "interface/";
+        var contract = nativeResource(binding, base + "implementsContractRevision");
+        var slots = contract.listProperties(model.getProperty(root + "capability/hasParameter")).toList();
+        var selectors = new JsonObject();
+        var inputSelectors = new JsonObject();
+        var outputSelectors = new JsonObject();
+        var containers = new JsonObject();
+        selectors.add("input", inputSelectors);
+        selectors.add("output", outputSelectors);
+        selectors.add("containers", containers);
+        for (var slotLink : slots) {
+            var slot = slotLink.getResource();
+            String direction = nativeResource(slot, root + "capability/direction").getURI();
+            String minimum = nativeLiteral(slot, root + "capability/minimumCardinality");
+            if (!"0".equals(minimum) && (direction.endsWith("/INPUT") && input.has("emptyInput")
+                    || direction.endsWith("/OUTPUT") && output.has("emptyOutput")))
+                throw new IllegalArgumentException("CONTRADICTORY_NATIVE_DIRECTION");
+        }
+        for (var link : binding.listProperties(model.getProperty(base + "hasContainer")).toList()) {
+            var container = link.getResource();
+            String location = nativeResource(container, base + "location").getURI();
+            boolean isInput = Set.of(base + "PATH", base + "QUERY", base + "ARGUMENT", base + "MESSAGE_INPUT")
+                    .contains(location);
+            JsonObject evidence = isInput ? input : output;
+            String field = isInput ? "inputSchema" : "outputSchema";
+            if (!evidence.has(field) || !"JSON Pointer".equals(nativeLiteral(container, base + "selectorNotation")))
+                throw new IllegalArgumentException("MISSING_NATIVE_EVIDENCE");
+            String pointer = nativeLiteral(container, base + "selector");
+            JsonObject target = nativeSchemaAt(evidence.getAsJsonObject(field), pointer);
+            if (!"array".equals(target.has("type") ? target.get("type").getAsString() : "")
+                    || !target.has("items") || !target.get("items").isJsonObject())
+                throw new IllegalArgumentException("INVALID_NATIVE_CONTAINER");
+            var record = new JsonObject();
+            record.addProperty("selector", pointer);
+            record.addProperty("direction", isInput ? "input" : "output");
+            record.add("members", new JsonObject());
+            containers.add(container.getURI(), record);
+        }
+        for (var link : binding.listProperties(model.getProperty(base + "hasCorrespondence")).toList()) {
+            var correspondence = link.getResource();
+            var slot = nativeResource(correspondence, base + "contractSlot");
+            if (slots.stream().noneMatch(row -> row.getResource().equals(slot)))
+                throw new IllegalArgumentException("NATIVE_SLOT_CONFLICT");
+            String location = nativeResource(correspondence, base + "location").getURI();
+            boolean isInput = Set.of(base + "PATH", base + "QUERY", base + "ARGUMENT", base + "MESSAGE_INPUT")
+                    .contains(location);
+            String direction = nativeResource(slot, root + "capability/direction").getURI();
+            if (isInput != direction.endsWith("/INPUT")) throw new IllegalArgumentException("NATIVE_SLOT_CONFLICT");
+            JsonObject evidence = isInput ? input : output;
+            String field = isInput ? "inputSchema" : "outputSchema";
+            if (!evidence.has(field) || !"JSON Pointer".equals(nativeLiteral(correspondence, base + "selectorNotation")))
+                throw new IllegalArgumentException("MISSING_NATIVE_EVIDENCE");
+            String pointer = nativeLiteral(correspondence, base + "selector");
+            if (correspondence.hasProperty(model.getProperty(base + "withinContainer"))) {
+                var container = nativeResource(correspondence, base + "withinContainer");
+                if (!containers.has(container.getURI())) throw new IllegalArgumentException("NATIVE_CONTAINER_CONFLICT");
+                var record = containers.getAsJsonObject(container.getURI());
+                if (!(isInput ? "input" : "output").equals(record.get("direction").getAsString()))
+                    throw new IllegalArgumentException("NATIVE_CONTAINER_CONFLICT");
+                var array = nativeSchemaAt(evidence.getAsJsonObject(field), record.get("selector").getAsString());
+                nativeSchemaAt(array.getAsJsonObject("items"), pointer);
+                record.getAsJsonObject("members").addProperty(correspondence.getURI(), pointer);
+                continue;
+            }
+            nativeSchemaAt(evidence.getAsJsonObject(field), pointer);
+            String name = pointer.substring(pointer.lastIndexOf('/') + 1).replace("~1", "/").replace("~0", "~");
+            if ((isInput ? inputSelectors : outputSelectors).has(name))
+                throw new IllegalArgumentException("AMBIGUOUS_NATIVE_SELECTOR");
+            (isInput ? inputSelectors : outputSelectors).addProperty(name, pointer);
+        }
+        return selectors;
+    }
+
+    private static JsonObject nativeSchemaAt(JsonObject schema, String pointer) {
+        if (!pointer.startsWith("/") || pointer.length() > 256 || pointer.contains("~2"))
+            throw new IllegalArgumentException("INVALID_NATIVE_SELECTOR");
+        var node = schema;
+        for (String segment : pointer.substring(1).split("/", -1)) {
+            String name = segment.replace("~1", "/").replace("~0", "~");
+            if (name.isEmpty() || !node.has("properties") || !node.get("properties").isJsonObject()
+                    || !node.getAsJsonObject("properties").has(name)
+                    || !node.getAsJsonObject("properties").get(name).isJsonObject())
+                throw new IllegalArgumentException("INVALID_NATIVE_SELECTOR");
+            node = node.getAsJsonObject("properties").getAsJsonObject(name);
+        }
+        return node;
+    }
+
+    private static Resource nativeResource(Resource subject, String predicate) {
+        var rows = subject.listProperties(subject.getModel().getProperty(predicate)).toList();
+        if (rows.size() != 1 || !rows.getFirst().getObject().isURIResource())
+            throw new IllegalArgumentException("MISSING_NATIVE_EVIDENCE");
+        return rows.getFirst().getResource();
+    }
+
+    private static String nativeLiteral(Resource subject, String predicate) {
+        var rows = subject.listProperties(subject.getModel().getProperty(predicate)).toList();
+        if (rows.size() != 1 || !rows.getFirst().getObject().isLiteral())
+            throw new IllegalArgumentException("MISSING_NATIVE_EVIDENCE");
+        return rows.getFirst().getString();
+    }
+
+    private static String nativeOptionalLiteral(Resource subject, String predicate) {
+        var rows = subject.listProperties(subject.getModel().getProperty(predicate)).toList();
+        if (rows.isEmpty()) return "";
+        if (rows.size() != 1 || !rows.getFirst().getObject().isLiteral())
+            throw new IllegalArgumentException("CONTRADICTORY_NATIVE_EVIDENCE");
+        return rows.getFirst().getString();
+    }
 
     /** Resolve authenticated review evidence for an exact mapping revision. */
     @Override public synchronized EffectiveMappingReviews.Result lookup(ResourceServer.Principal caller, String revision,
