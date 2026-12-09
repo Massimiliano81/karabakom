@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import java.util.*;
+import org.karabakom.engine.matching.TechnicalEvidence;
 import static org.karabakom.integration.DeterministicMatching.*;
 import static org.karabakom.integration.InstalledConceptIndex.*;
 import static org.karabakom.integration.SemanticMappingManifest.*;
@@ -15,71 +14,6 @@ final class MatchingEvidence {
     private static final Set<String> STOP=Set.of("a","an","as","at","by","in","of","on","or","to","the","for","and",
             "that","this","with","from","which","where","when","are","has","one","used","using","some","only","than",
             "is","be","can","may","record","object","property","information","data","class","schema","field");
-    private static final Set<String> COMPOSITION=Set.of("$ref","oneOf","anyOf","allOf","not","if","then","else");
-
-    /** The input roles are kept separate even if their normalized strings happen to coincide. */
-    static final class Technical {
-        final String name,title,description,summary,parentName,parentDescription,parentContext,type,format,shapePath;
-        final Map<String,String> properties=new LinkedHashMap<>();
-        final List<String> references;
-        final boolean hasReferences,unsupported;
-        Technical(JsonElement contract,JsonObject node,Selector selector) {
-            var path=selector.path();
-            String key=path.getLast();
-            var root=contract.getAsJsonObject().getAsJsonObject(path.getFirst()).getAsJsonObject(path.get(1));
-            String schemaName=path.get(1);
-            int start=schemaName.indexOf("#/components/schemas/");
-            if (start>=0) schemaName=schemaName.substring(start+"#/components/schemas/".length());
-            name=normalize(switch(selector.target()) {
-                case PROPERTY -> key;
-                case SCHEMA -> path.size()==2?schemaName:field(node,"title");
-                case CAPABILITY -> node.has("name") ? field(node,"name") : field(node,"operationId");
-                case PARAMETER -> node.has("name") ? field(node,"name") : key;
-                case OUTPUT -> node.has("title") ? field(node,"title") : key;
-                default -> field(node,"title");
-            });
-            title=normalize(field(node,"title")); description=normalize(field(node,"description"));
-            summary=normalize(field(node,"summary"));
-            parentName=path.size()==4 && path.getFirst().equals("schemas") && path.get(2).equals("properties")
-                    ?normalize(schemaName):"";
-            parentDescription=path.size()==2?"":normalize(field(root,"description")+" "+field(root,"summary"));
-            var surrounding=new ArrayList<String>();
-            if (path.size()>2) {
-                surrounding.add(path.getFirst().equals("schemas")?schemaName:
-                        root.has("name") ? field(root,"name") : field(root,"operationId"));
-                surrounding.add(parentDescription);
-                if (path.getFirst().equals("operations")) {
-                    if (path.contains("responses") || path.contains("outputSchema")) surrounding.add("output");
-                    if (path.contains("requestBody")) surrounding.add("input");
-                    if (path.contains("inputSchema")) surrounding.add("input");
-                    if (root.has("tags") && root.get("tags").isJsonArray()) {
-                        var tags=root.getAsJsonArray("tags");
-                        for (int i=0;i<Math.min(tags.size(),8);i++) {
-                            var tag=tags.get(i);
-                            if (tag.isJsonPrimitive() && tag.getAsJsonPrimitive().isString() && tag.getAsString().length()<=64)
-                                surrounding.add(tag.getAsString());
-                        }
-                    }
-                }
-            }
-            parentContext=normalize(String.join(" ",surrounding));
-            var shape=node.has("schema") && node.get("schema").isJsonObject()?node.getAsJsonObject("schema"):node;
-            type=field(shape,"type"); format=field(shape,"format");
-            unsupported=COMPOSITION.stream().anyMatch(shape::has) || shape.has("type") && type.isBlank();
-            shapePath=shape==node?"":"schema/";
-            if (shape.has("properties") && shape.get("properties").isJsonObject())
-                shape.getAsJsonObject("properties").keySet().stream().limit(32)
-                        .forEach(keyName->properties.putIfAbsent(normalize(keyName),keyName));
-            var refs=new ArrayList<String>();
-            hasReferences=node.has("annotationDigests");
-            if (hasReferences && node.get("annotationDigests").isJsonArray()) node.getAsJsonArray("annotationDigests")
-                    .forEach(r -> { if (r.isJsonPrimitive() && r.getAsJsonPrimitive().isString()) refs.add(r.getAsString()); });
-            references=List.copyOf(refs);
-        }
-        List<String> retrievalPhrases() {
-            return List.of(name,title,summary,description,parentName.isBlank() || name.isBlank()?"":parentName+" "+name);
-        }
-    }
 
     static Set<String> tokens(String phrase) {
         var words=new LinkedHashSet<>(Arrays.asList(phrase.split(" +")));
@@ -92,24 +26,17 @@ final class MatchingEvidence {
         return phrase(s.replaceAll("[^\\p{L}\\p{M}\\p{N}_-]+"," "));
     }
 
-    private static String field(JsonObject node,String key) {
-        var value=node.get(key);
-        if (value==null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) return "";
-        String text=value.getAsString();
-        return text.length()>512?"":text;
-    }
-
     private static boolean contains(String sentence,String fragment) {
         return !fragment.isBlank() && (" "+sentence+" ").contains(" "+fragment+" ");
     }
 
-    private static Evidence lexical(Technical t,Term term) {
+    private static Evidence lexical(TechnicalEvidence t,Term term) {
         Evidence best=null;
         for (var word:term.words()) {
             if (prose(word) || word.phrase().isBlank()) continue;
             for (String location:List.of("name","title","description","summary")) {
                 String text=switch(location) {
-                    case "name" -> t.name; case "title" -> t.title; case "description" -> t.description; default -> t.summary;
+                    case "name" -> t.name(); case "title" -> t.title(); case "description" -> t.description(); default -> t.summary();
                 };
                 if (text.isBlank()) continue;
                 String alias=word.phrase();
@@ -134,7 +61,7 @@ final class MatchingEvidence {
         return word.role().equals("DESCRIPTION") || word.role().equals("DEFINITION");
     }
 
-    static Proposal evaluate(InstalledConceptIndex index,Technical t,Term term,boolean explicit) {
+    static Proposal evaluate(InstalledConceptIndex index,TechnicalEvidence t,Term term,boolean explicit) {
         var anchor=lexical(t,term);
         if (anchor==null && !explicit) return null;
         var evidence=new ArrayList<Evidence>();
@@ -148,9 +75,9 @@ final class MatchingEvidence {
         context(t,term,evidence);
         if (qualifierConflict(index,t,term)) evidence.add(new Evidence("COMPETING_QUALIFIER","description or parent",
                 term.concept(),0,Family.CONTEXT,Status.NEGATIVE_EVIDENCE,"competing installed identifier"));
-        if (t.unsupported) evidence.add(new Evidence("UNRESOLVED_SCHEMA","schema","",0,Family.STRUCTURE,
+        if (t.unsupported()) evidence.add(new Evidence("UNRESOLVED_SCHEMA","schema","",0,Family.STRUCTURE,
                 Status.UNSUPPORTED_EVIDENCE,"technical schema"));
-        if (GENERIC.contains(t.name)) evidence.add(new Evidence("GENERIC_IDENTIFIER","name",t.name,0,
+        if (GENERIC.contains(t.name())) evidence.add(new Evidence("GENERIC_IDENTIFIER","name",t.name(),0,
                 Family.IDENTIFIER,Status.NEGATIVE_EVIDENCE,"technical identifier"));
         String label=term.words().stream().filter(w->w.role().equals("LABEL")).map(Lexeme::value).findFirst()
                 .orElse("Ontology identifier: "+local(term.concept()));
@@ -167,12 +94,12 @@ final class MatchingEvidence {
                 evidence.stream().mapToInt(Evidence::contribution).sum(),evidence,term.vocabularySnapshot());
     }
 
-    private static Evidence description(Technical t,Term term) {
-        if (t.description.isBlank() && t.summary.isBlank()) return new Evidence("MISSING_DESCRIPTION","description","",0,Family.DESCRIPTION,
+    private static Evidence description(TechnicalEvidence t,Term term) {
+        if (t.description().isBlank() && t.summary().isBlank()) return new Evidence("MISSING_DESCRIPTION","description","",0,Family.DESCRIPTION,
                 Status.MISSING_EVIDENCE,"technical description");
         Evidence best=null;
         for (String location:List.of("description","summary")) {
-            String text=location.equals("description")?t.description:t.summary;
+            String text=location.equals("description")?t.description():t.summary();
             if (text.isBlank()) continue;
             var observed=descriptionFacet(t,term,text,location);
             if (observed.status()==Status.CONTRADICTORY_EVIDENCE) return observed;
@@ -182,7 +109,7 @@ final class MatchingEvidence {
         return best;
     }
 
-    private static Evidence descriptionFacet(Technical t,Term term,String text,String location) {
+    private static Evidence descriptionFacet(TechnicalEvidence t,Term term,String text,String location) {
         var words=tokens(text);
         Evidence support=null;
         boolean sharedVocabulary=false;
@@ -201,9 +128,9 @@ final class MatchingEvidence {
             common.removeAll(GENERIC);
             sharedVocabulary|=!common.isEmpty();
             // Echoing an identifier or title supplies no additional fact about business meaning.
-            if (words.equals(tokens(t.name)) || words.equals(tokens(t.title))) continue;
-            common.removeAll(tokens(t.name));
-            common.removeAll(tokens(t.title));
+            if (words.equals(tokens(t.name())) || words.equals(tokens(t.title()))) continue;
+            common.removeAll(tokens(t.name()));
+            common.removeAll(tokens(t.title()));
             if (common.size()>=2) support=new Evidence("DESCRIPTION_AGREEMENT",location,
                     String.join(" ",common),24,Family.DESCRIPTION,Status.POSITIVE_EVIDENCE,word.predicate());
         }
@@ -211,7 +138,7 @@ final class MatchingEvidence {
         for (String parent:term.parents()) {
             String label=normalize(local(parent));
             sharedVocabulary|=contains(text,label);
-            if (label.length()>=4 && !STOP.contains(label) && !GENERIC.contains(label) && !contains(t.name,label) && !contains(t.title,label)
+            if (label.length()>=4 && !STOP.contains(label) && !GENERIC.contains(label) && !contains(t.name(),label) && !contains(t.title(),label)
                     && contains(text,label))
                 return new Evidence("ASSERTED_SUPERCLASS",location,parent,22,Family.DESCRIPTION,
                         Status.POSITIVE_EVIDENCE,RDFS+"subClassOf");
@@ -223,34 +150,34 @@ final class MatchingEvidence {
                 Status.MISSING_EVIDENCE,"technical description");
     }
 
-    private static void context(Technical t,Term term,List<Evidence> evidence) {
+    private static void context(TechnicalEvidence t,Term term,List<Evidence> evidence) {
         for (String domain:term.domains()) {
-            if (normalize(local(domain)).equals(t.parentName) && !t.parentName.isBlank()) {
+            if (normalize(local(domain)).equals(t.parentName()) && !t.parentName().isBlank()) {
                 evidence.add(new Evidence("ASSERTED_DOMAIN","parent name",domain,24,Family.CONTEXT,
                         Status.POSITIVE_EVIDENCE,RDFS+"domain"));
                 return;
             }
         }
         String own=normalize(local(term.concept()));
-        if (!t.name.isBlank() && own.endsWith(" "+t.name)) {
-            String qualifier=own.substring(0,own.length()-t.name.length()-1);
-            if (contains(t.parentContext,qualifier)) evidence.add(new Evidence("PARENT_QUALIFIER","parent context",
+        if (!t.name().isBlank() && own.endsWith(" "+t.name())) {
+            String qualifier=own.substring(0,own.length()-t.name().length()-1);
+            if (contains(t.parentContext(),qualifier)) evidence.add(new Evidence("PARENT_QUALIFIER","parent context",
                     qualifier,12,Family.CONTEXT,Status.POSITIVE_EVIDENCE,term.concept()));
         }
     }
 
     // Sibling terms with the same head supply qualifier vocabulary. Their co-occurrence signals
     // uncertainty, never asserted disjointness. A qualifier is never removed during normalization.
-    private static boolean qualifierConflict(InstalledConceptIndex index,Technical t,Term term) {
+    private static boolean qualifierConflict(InstalledConceptIndex index,TechnicalEvidence t,Term term) {
         String own=normalize(local(term.concept()));
         int split=own.lastIndexOf(' ');
-        if (split<0 || !t.name.equals(own) && !contains(t.description,own) && !contains(t.summary,own)) return false;
+        if (split<0 || !t.name().equals(own) && !contains(t.description(),own) && !contains(t.summary(),own)) return false;
         String head=own.substring(split+1);
         if (index.saturated(head)) {
             // Search observed qualified names directly. A popular head can have more
             // siblings than the bounded token posting, but only names actually present
             // in these source observations can trigger this guard.
-            for (String source:List.of(t.name,t.description,t.summary,t.parentDescription)) {
+            for (String source:List.of(t.name(),t.description(),t.summary(),t.parentDescription())) {
                 if (!contains(source,head)) continue;
                 var words=source.split(" ");
                 for (int last=1;last<words.length;last++) {
@@ -271,17 +198,17 @@ final class MatchingEvidence {
             if (term.concept().equals(other.concept())) continue;
             String name=normalize(local(other.concept()));
             if (!name.endsWith(" "+head) || name.equals(own) || contains(name,own) || contains(own,name)) continue;
-            if (contains(t.description,name) || contains(t.summary,name) || t.name.equals(name)
-                    || contains(t.parentDescription,name)) return true;
+            if (contains(t.description(),name) || contains(t.summary(),name) || t.name().equals(name)
+                    || contains(t.parentDescription(),name)) return true;
         }
         return false;
     }
 
-    private static void structural(Technical t,Term term,List<Evidence> evidence) {
+    private static void structural(TechnicalEvidence t,Term term,List<Evidence> evidence) {
         boolean literal=term.types().contains("DATATYPE_PROPERTY") || term.types().contains("DATATYPE");
-        boolean scalar=Set.of("integer","number","string","boolean").contains(t.type);
-        if (t.type.equals("object") && literal || scalar && term.types().contains("OBJECT_PROPERTY")) {
-            evidence.add(new Evidence("CONTRADICTORY_TYPE",t.shapePath+"type",t.type,0,Family.STRUCTURE,Status.CONTRADICTORY_EVIDENCE,"ontology category"));
+        boolean scalar=Set.of("integer","number","string","boolean").contains(t.type());
+        if (t.type().equals("object") && literal || scalar && term.types().contains("OBJECT_PROPERTY")) {
+            evidence.add(new Evidence("CONTRADICTORY_TYPE",t.shapePath()+"type",t.type(),0,Family.STRUCTURE,Status.CONTRADICTORY_EVIDENCE,"ontology category"));
             return;
         }
         boolean matchedRange=false;
@@ -295,35 +222,35 @@ final class MatchingEvidence {
                 default -> "";
             };
             if (expected.isEmpty()) continue;
-            if ((local(range).equals("date") || local(range).equals("dateTime")) && t.type.equals("string")) {
+            if ((local(range).equals("date") || local(range).equals("dateTime")) && t.type().equals("string")) {
                 String format=local(range).equals("date")?"date":"date-time";
-                if (!format.equals(t.format)) {
-                    if (Set.of("date","date-time").contains(t.format)) {
-                        evidence.add(new Evidence("CONTRADICTORY_FORMAT",t.shapePath+"format",range,0,Family.STRUCTURE,
+                if (!format.equals(t.format())) {
+                    if (Set.of("date","date-time").contains(t.format())) {
+                        evidence.add(new Evidence("CONTRADICTORY_FORMAT",t.shapePath()+"format",range,0,Family.STRUCTURE,
                                 Status.CONTRADICTORY_EVIDENCE,RDFS+"range"));
                         return;
                     }
                     continue;
                 }
             }
-            boolean agree=expected.equals(t.type) || expected.equals("number") && t.type.equals("integer");
+            boolean agree=expected.equals(t.type()) || expected.equals("number") && t.type().equals("integer");
             // JSON number overlaps the value space of integer; it supplies no proof of either.
-            if (expected.equals("integer") && t.type.equals("number")) continue;
-            evidence.add(new Evidence(agree?"ASSERTED_RANGE":"CONTRADICTORY_RANGE",t.shapePath+"type",range,agree?(local(range).equals("string")?8:20):0,
+            if (expected.equals("integer") && t.type().equals("number")) continue;
+            evidence.add(new Evidence(agree?"ASSERTED_RANGE":"CONTRADICTORY_RANGE",t.shapePath()+"type",range,agree?(local(range).equals("string")?8:20):0,
                     Family.STRUCTURE,agree?Status.POSITIVE_EVIDENCE:Status.CONTRADICTORY_EVIDENCE,RDFS+"range"));
             matchedRange=true;
             if (!agree) return;
         }
         for (String property:term.properties()) {
             String name=normalize(local(property));
-            if (t.properties.containsKey(name) && !GENERIC.contains(name)) {
-                evidence.add(new Evidence("DOMAIN_PROPERTY",t.shapePath+"properties/"+t.properties.get(name),property,24,Family.STRUCTURE,
+            if (t.properties().containsKey(name) && !GENERIC.contains(name)) {
+                evidence.add(new Evidence("DOMAIN_PROPERTY",t.shapePath()+"properties/"+t.properties().get(name),property,24,Family.STRUCTURE,
                         Status.POSITIVE_EVIDENCE,RDFS+"domain"));
                 return;
             }
         }
-        if (scalar && !literal && !term.types().contains("OBJECT_PROPERTY")) evidence.add(new Evidence("UNVERIFIED_CLASS_ENCODING",t.shapePath+"type",t.type,0,Family.STRUCTURE,Status.UNSUPPORTED_EVIDENCE,"ontology category"));
-        if (!matchedRange) evidence.add(new Evidence(t.type.isEmpty()?"MISSING_STRUCTURE":"GENERIC_SHAPE",t.shapePath+"type",t.type,0,
-                Family.STRUCTURE,t.type.isEmpty()?Status.MISSING_EVIDENCE:Status.POSITIVE_EVIDENCE,"technical schema"));
+        if (scalar && !literal && !term.types().contains("OBJECT_PROPERTY")) evidence.add(new Evidence("UNVERIFIED_CLASS_ENCODING",t.shapePath()+"type",t.type(),0,Family.STRUCTURE,Status.UNSUPPORTED_EVIDENCE,"ontology category"));
+        if (!matchedRange) evidence.add(new Evidence(t.type().isEmpty()?"MISSING_STRUCTURE":"GENERIC_SHAPE",t.shapePath()+"type",t.type(),0,
+                Family.STRUCTURE,t.type().isEmpty()?Status.MISSING_EVIDENCE:Status.POSITIVE_EVIDENCE,"technical schema"));
     }
 }

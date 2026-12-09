@@ -2,6 +2,7 @@
 package org.karabakom.integration;
 
 import com.google.gson.JsonElement;
+import org.karabakom.engine.matching.TechnicalEvidence;
 import java.time.Duration;
 import java.util.*;
 import java.util.function.Predicate;
@@ -110,10 +111,11 @@ public final class DeterministicMatching {
         try { element=MappingTarget.resolve(contract,selector); }
         catch (IllegalArgumentException ex) { return unmatched(selector,"UNSUPPORTED_TARGET"); }
         if (!element.isJsonObject()) return unmatched(selector,"UNSUPPORTED_STRUCTURE");
-        var target=new MatchingEvidence.Technical(contract,element.getAsJsonObject(),selector);
+        var input=TechnicalMatchingInput.extract(contract,element.getAsJsonObject(),selector);
+        var target=input.technical();
         long start=System.nanoTime();
         var explicit=new LinkedHashSet<Term>();
-        target.references.forEach(d -> explicit.addAll(index.annotated(d)));
+        target.references().forEach(d -> explicit.addAll(index.annotated(d)));
         var hits=new LinkedHashSet<>(explicit);
         boolean incomplete=false;
         for (String phrase:target.retrievalPhrases()) {
@@ -126,8 +128,8 @@ public final class DeterministicMatching {
                 incomplete|=index.incomplete(token);
             }
         }
-        incomplete|=index.addQualifiedSuffixes(target.name,hits);
-        incomplete|=index.addQualifiedSuffixes(target.title,hits);
+        incomplete|=index.addQualifiedSuffixes(target.name(),hits);
+        incomplete|=index.addQualifiedSuffixes(target.title(),hits);
         incomplete|=recoverSaturatedAliases(index,target,hits,end);
         retrievalNanos[0]+=System.nanoTime()-start;
         Collection<Term> evaluate=hits;
@@ -157,19 +159,19 @@ public final class DeterministicMatching {
                 }
             }
         }
-        boolean conflictingReference=target.hasReferences && (explicit.size()!=1 || target.references.size()!=1);
-        if (target.hasReferences && ranked.stream().noneMatch(p->p.proposal().evidence().stream()
+        boolean conflictingReference=target.hasReferences() && (explicit.size()!=1 || target.references().size()!=1);
+        if (target.hasReferences() && ranked.stream().noneMatch(p->p.proposal().evidence().stream()
                 .anyMatch(e->e.family()==Family.SOURCE_REFERENCE))) conflictingReference=true;
         return classify(selector,ranked,rejected,conflictingReference,incomplete,end,trace);
     }
 
     // A broad token posting is not a semantic anchor. Recover complete source phrases
     // containing that token, including aliases a truncated token lookup could have hidden.
-    private static boolean recoverSaturatedAliases(InstalledConceptIndex index,MatchingEvidence.Technical target,
+    private static boolean recoverSaturatedAliases(InstalledConceptIndex index,TechnicalEvidence target,
                                                   Set<Term> hits,long end) {
         int probes=0;
         boolean incomplete=false;
-        for (String source:List.of(target.name,target.title,target.description,target.summary)) {
+        for (String source:List.of(target.name(),target.title(),target.description(),target.summary())) {
             var words=source.split(" ");
             if (Arrays.stream(words).noneMatch(index::saturated)) continue;
             for (int first=0;first<words.length;first++) {

@@ -1,5 +1,22 @@
 # AR.2 Semantic Engine Decoupling qualification
 
+## Batch B — neutral matching input extraction (2026-12-09)
+
+Batch B changes production Java while keeping the authoritative English-3 scoring and ranking in Integration. Engine now owns immutable `MatchingInput` and `TechnicalEvidence` values in `org.karabakom.engine.matching`. Integration's `TechnicalMatchingInput` traverses the normalized JSON contract and constructs those values; `MappingTarget` continues to resolve and classify literal selectors. `DeterministicMatching` and `MatchingEvidence` consume detached technical evidence. The Integration POM now declares a direct Engine dependency. `SemanticMappingManifest` and its selector bounds are unchanged.
+
+The extracted value retains the target category and literal path, name/title/summary/description roles, parent observations, shape type and format, shape-relative evidence path, insertion-ordered property names paired with original keys, annotation references and their presence flag, and unsupported-schema indication. The existing eight-tag, 32-property, 512-character field and matcher resource bounds remain in Integration. No scoring, threshold, ranking or ontology policy was changed.
+
+Verification for this intermediate increment used the frozen ten-decision comparative capture, preserving its original assertions. Its generated output SHA-256 exactly matches the committed expected file: `8DDC8FFE2D8B12DA9D57A882BEF45A1688F7B6754CFCE83BBB52D62CD2B6132A`. This compares selector, outcome, reason, ordered proposals, scores, evidence, rejected proposals and the recorded bounded trace. The first focused run passed the old suites but failed one new extraction assertion that expected an underscore instead of the existing normalizer's space; that test expectation was corrected without changing production behavior. The final Java 27 focused command was:
+
+```powershell
+mvn -B -q -pl libraries/karabakom-integration -am '-Dtest=ComparativeDiscriminationTest,MatchingEligibilityTest,InstalledLexicalPolicyTest,EnglishCatalogAssessmentTest,EnterpriseMatchingIndexTest,MatchingProfileTest,CanonicalResolutionTest,CapabilityUniquenessTest,EnterpriseVocabularyFeasibilityTest,MatchingInputTest,TechnicalMatchingInputTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+```
+
+**Batch B focused qualification: PASS.** Final Surefire XML records 54 tests, zero failures, errors or skips: comparative 10, eligibility 18, matching profile 17, and nine other focused tests. The new Engine test checks immutable copies and ordering; the new Integration test checks annotation references, nested shape evidence locations, original property keys and unsupported composition. Source and POM inspection found no Engine matching import or direct dependency on Integration, Registry, Persistence, TDB2 or Gson/JSON traversal. `git diff --check` found no whitespace errors. The final raw Git index SHA-256 is `732E14C1FE24407045FA28E2138E6D52DC10E15D88B9E1DEBAF8A8E615B454C0`, identical to entry; HEAD remains `82d9d05835f318e86b9da11d2d12ab64515c65bc` on `main`, with no staged files.
+
+Self-review found no material Batch B defect after the test correction. Independent review was unavailable for this increment. This focused Delta-first qualification cannot close the complete AR.2 parity, reactor, packaged or independent-review gates. The next batch must relocate the single English-3 algorithm and finish the neutral vocabulary and result boundary. **Overall AR.2: NOT PASS / incomplete.**
+
+
 ## Resumed execution on 2026-12-09
 
 The maintainer independently reviewed commit `a4362cce01a168075a25372539e4760bf9eb3471`

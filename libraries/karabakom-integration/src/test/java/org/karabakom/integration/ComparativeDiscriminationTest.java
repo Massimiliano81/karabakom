@@ -81,10 +81,10 @@ class ComparativeDiscriminationTest {
                     + trace.omittedContradictory + ";evaluationLimited=" + trace.evaluationLimited);
             return decision;
         }
-        var target=new MatchingEvidence.Technical(contract,schema,selector);
+        var target=TechnicalMatchingInput.extract(contract,schema,selector).technical();
         var ranked=new ArrayList<Evaluated>();
         for (var term:synthetic) {
-            var proposal=MatchingEvidence.evaluate(index,target,term,target.references.contains(digest(term.concept())));
+            var proposal=MatchingEvidence.evaluate(index,target,term,target.references().contains(digest(term.concept())));
             assertNotNull(proposal);
             ranked.add(new Evaluated(term,proposal));
         }
