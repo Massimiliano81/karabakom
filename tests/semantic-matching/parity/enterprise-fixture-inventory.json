@@ -1,0 +1,17 @@
+[
+  "OWL_CLASS-511",
+  "OWL_CLASS-512",
+  "OWL_CLASS-513",
+  "OWL_CLASS-1024",
+  "SKOS_CONCEPT-511",
+  "SKOS_CONCEPT-512",
+  "SKOS_CONCEPT-513",
+  "SKOS_CONCEPT-1024",
+  "CAPABILITY-511",
+  "CAPABILITY-512",
+  "CAPABILITY-513",
+  "CAPABILITY-1024",
+  "missing-standard-read",
+  "unavailable-relationship-target",
+  "stale-expected-snapshot"
+]
