@@ -17,6 +17,12 @@ SOURCES = [ROOT / "tests/semantic-matching/development.json",
            ROOT / "tests/semantic-matching/held-out.json",
            ROOT / "tests/semantic-matching/comparative/independent.json"]
 PRODUCTION = ["DeterministicMatching.java", "MatchingEvidence.java", "InstalledConceptIndex.java"]
+ORIGINAL_PRODUCTION_SHA256 = {
+    "DeterministicMatching.java": "8448772bc8cafd813a1ceeaf66d51b366c892b207c93a73ee18fd95cd4655781",
+    "MatchingEvidence.java": "4327b61b0ae8db2c1f890490169d8db5e9f9b44104750b8d9d94971b21d6f17e",
+    "InstalledConceptIndex.java": "fe8d88c76c640c24d94d525d91c61b6d46c63cc6be2ee18022bddcc78a113341",
+}
+SERVICE_DESCRIPTOR = Path("libraries/karabakom-integration/src/main/resources/META-INF/services/org.karabakom.registry.CatalogSemanticAssessment")
 
 
 def sha(path):
@@ -27,7 +33,10 @@ def differences(left, right, path=""):
     if type(left) is not type(right):
         return [{"path": path, "original": left, "final": right}]
     if isinstance(left, dict):
-        return sum((differences(left.get(k), right.get(k), path + "/" + k)
+        return sum(([{"path": path + "/" + k,
+                      "original": left[k] if k in left else "<missing>",
+                      "final": right[k] if k in right else "<missing>"}]
+                    if k not in left or k not in right else differences(left[k], right[k], path + "/" + k)
                     for k in sorted(left.keys() | right.keys())), [])
     if isinstance(left, list):
         if len(left) != len(right):
@@ -37,19 +46,35 @@ def differences(left, right, path=""):
     return [] if left == right else [{"path": path, "original": left, "final": right}]
 
 
-def main(reference):
+def main(reference, technical=False):
+    reference = reference.resolve(strict=True)
+    root = ROOT.resolve(strict=True)
+    if reference == root or root in reference.parents or reference in root.parents:
+        raise ValueError("Reference must be an isolated directory outside the primary checkout")
+    if any((parent / ".git").exists() for parent in (reference, *reference.parents)):
+        raise ValueError("Reference must be an extracted source, not a working directory")
+    original_source = reference / "libraries/karabakom-integration/src/main/java/org/karabakom/integration"
+    for filename, expected in ORIGINAL_PRODUCTION_SHA256.items():
+        if sha(original_source / filename) != expected:
+            raise ValueError("Reference production source does not match e323324: " + filename)
+    descriptor = reference / SERVICE_DESCRIPTOR
+    if not descriptor.is_file():
+        raise ValueError("Reference CatalogSemanticAssessment service descriptor is missing")
     fixtures = []
     fingerprints = {}
-    for path in SOURCES:
+    sources = [HERE / "technical-input.json"] if technical else SOURCES
+    prefix = "technical-" if technical else ""
+    for path in sources:
         rows = json.loads(path.read_text(encoding="utf-8"))
         fingerprints[str(path.relative_to(ROOT))] = sha(path)
-        fixtures += [{k: row[k] for k in ("id", "profile", "schemas", "selector")} for row in rows]
+        fixtures += rows if technical else [{k: row[k] for k in ("id", "profile", "schemas", "selector")} for row in rows]
     ids = [row["id"] for row in fixtures]
-    assert len(ids) == len(set(ids)) == 63
-    assert {row["profile"] for row in fixtures} == {"Native", "Banking", "Insurance", "Manufacturing", "Combined"}
-    HERE.joinpath("fixture-inventory.json").write_text(json.dumps(
+    assert len(ids) == len(set(ids)) and len(ids) == (6 if technical else 63)
+    if not technical:
+        assert {row["profile"] for row in fixtures} == {"Native", "Banking", "Insurance", "Manufacturing", "Combined"}
+    HERE.joinpath(prefix + "fixture-inventory.json").write_text(json.dumps(
         [{k: row[k] for k in ("id", "profile", "selector")} for row in fixtures], indent=2) + "\n", encoding="utf-8")
-    inputs = HERE / "input.json"
+    inputs = HERE / (prefix + "input.json")
     inputs.write_text(json.dumps(fixtures, separators=(",", ":")), encoding="utf-8")
     fingerprints["input"] = sha(inputs)
     # The archived production source predates packaged resource updates. Keep the
@@ -57,9 +82,16 @@ def main(reference):
     for current in list((ROOT / "libraries").rglob("src/main/resources")) + list((ROOT / "ontology").rglob("src/main/resources")):
         relative = current.relative_to(ROOT)
         destination = reference / relative
+        original_services = ({p.relative_to(destination): p.read_bytes()
+                              for p in (destination / "META-INF/services").rglob("*") if p.is_file()}
+                             if destination.exists() else {})
         if destination.exists():
             shutil.rmtree(destination)
         shutil.copytree(current, destination)
+        for service, contents in original_services.items():
+            restored = destination / service
+            restored.parent.mkdir(parents=True, exist_ok=True)
+            restored.write_bytes(contents)
         for resource in current.rglob("*"):
             if resource.is_file():
                 fingerprints["shared-resource-" + str(resource.relative_to(ROOT))] = sha(resource)
@@ -77,6 +109,8 @@ def main(reference):
             adapter = adapter.replace("new InstalledConceptIndex(new MatchingVocabularyAccess((ImportStorage) store, ignored -> true), end)",
                                       "new InstalledConceptIndex((ImportStorage) store, end, ignored -> true)")
             adapter = adapter.replace("MatchingSelectorAdapter.decide(index, contract, selector,", "DeterministicMatching.decide(index, contract, selector,")
+            adapter = adapter.replace("TechnicalMatchingInput.extract(contract, node, selector).technical()",
+                                      "new MatchingEvidence.Technical(contract, node, selector)")
             for field in ("retrieved", "reviewable", "strongEligible", "additional", "omitted", "omittedContradictory", "evaluationLimited"):
                 adapter = adapter.replace("trace." + field + "()", "trace." + field)
             adapter = adapter.replace("var trace = new Trace();", "var trace = new DeterministicMatching.Trace();")
@@ -86,7 +120,7 @@ def main(reference):
             raise RuntimeError("Refusing to overwrite an unrelated test source: " + str(source))
         source.write_text(adapter, encoding="utf-8")
         try:
-            output = HERE / (name + "-results.json")
+            output = HERE / (prefix + name + "-results.json")
             cmd = ["mvn.cmd" if os.name == "nt" else "mvn", "-B", "-q", "-pl", "libraries/karabakom-integration", "-am",
                    "-Dtest=CorpusCaptureTest", "-Dsurefire.failIfNoSpecifiedTests=false",
                    "-Dparity.input=" + str(inputs), "-Dparity.output=" + str(output),
@@ -96,11 +130,11 @@ def main(reference):
             fingerprints[name + "-result"] = sha(output)
         finally:
             source.unlink()
-    original = json.loads((HERE / "original-results.json").read_text())
-    final = json.loads((HERE / "final-results.json").read_text())
+    original = json.loads((HERE / (prefix + "original-results.json")).read_text())
+    final = json.loads((HERE / (prefix + "final-results.json")).read_text())
     locks = {}
     for profile in ("Native", "Banking", "Insurance", "Manufacturing", "Combined"):
-        paths = [HERE / (name + "-results.json-" + profile + ".lock.json") for name in ("original", "final")]
+        paths = [HERE / (prefix + name + "-results.json-" + profile + ".lock.json") for name in ("original", "final")]
         before, after = [json.loads(path.read_text(encoding="utf-8")) for path in paths]
         assert before["resources"] == after["resources"], profile + " resource mismatch"
         assert before["compositionIdentity"] == after["compositionIdentity"], profile + " composition mismatch"
@@ -121,19 +155,21 @@ def main(reference):
               "originalCount": len(original), "finalCount": len(final), "fingerprints": fingerprints,
               "mismatches": differences(original, final)}
     report["mismatchCount"] = len(report["mismatches"])
-    (HERE / "comparison.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (HERE / (prefix + "comparison.json")).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("cases", len(ids), "original", len(original), "final", len(final), "mismatches", report["mismatchCount"])
-    return bool(report["mismatchCount"] or len(original) != 63 or len(final) != 63)
+    return bool(report["mismatchCount"] or len(original) != len(ids) or len(final) != len(ids))
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 2:
-        sys.exit("usage: python -B tests/semantic-matching/parity/replay.py [ISOLATED_ORIGINAL_SOURCE]")
-    if len(sys.argv) == 2:
-        sys.exit(main(Path(sys.argv[1]).resolve()))
+    technical = "--technical" in sys.argv[1:]
+    args = [arg for arg in sys.argv[1:] if arg != "--technical"]
+    if len(args) > 1:
+        sys.exit("usage: python -B tests/semantic-matching/parity/replay.py [--technical] [ISOLATED_ORIGINAL_SOURCE]")
+    if args:
+        sys.exit(main(Path(args[0]), technical))
     with tempfile.TemporaryDirectory(prefix="karabakom-ar2-reference-") as temporary:
         archive = subprocess.run(["git", "--no-optional-locks", "archive", "e32332490c10786e3c007845960af010067aa58e"],
                                  cwd=ROOT, check=True, stdout=subprocess.PIPE).stdout
         with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
             tar.extractall(temporary, filter="data")
-        sys.exit(main(Path(temporary)))
+        sys.exit(main(Path(temporary), technical))

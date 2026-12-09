@@ -1,5 +1,25 @@
 # AR.2 Semantic Engine Decoupling qualification
 
+## Batch E.2 — technical parity increment (2026-12-09)
+
+Entry is independently reviewed commit `5cc338c3c549a732148ca08db44c070ca606c8fd` on `main`, with an empty working tree and staged inventory. The entry raw Git index SHA-256 was `27627A9A3ABF5D055084A276A3926F2D39F9AFD122C3C0D66DD56D301683BFDD`. Batch E.1's 63 original and final decision files retain SHA-256 `D5591EF1105C1993EDCD4EEF669F109097E98AD70BEB6D673A4E59AF662E8515` each; its comparison retains `B0709F2EAE4BD482D18EDACAB38FD3DE0B3C207212F1510D3B9D5A9C977FE60E`. The frozen ten-decision file was not regenerated.
+
+The existing parity replay now rejects the primary checkout, a nested primary path, and another Git working directory as an optional reference. Before synchronization, it checks the original production matcher, evidence extractor and installed index against the reviewed E.1 source SHA-256 values recorded in the comparison inventory. It preserves original ServiceLoader resources, including the CatalogSemanticAssessment descriptor. The comparator distinguishes an absent object field from explicit `null`. The E.2 run checked the matcher identity; the subsequent guard extension to all three production files was checked against the unchanged E.1 source fingerprints without repeating the replay. The accepted E.1 decisions were not regenerated.
+
+Java 27 `python -B tests/semantic-matching/parity/replay.py --technical` **PASS** for six exact technical identities: one CAPABILITY, two PARAMETER, one INPUT and two OUTPUT selectors. Original and final isolated installations used the same five profile compositions, although these six cases targeted Native. The original and final serialized results are byte-identical (SHA-256 `C8C94AFE65E227E04E394FF912BEFE680FF505C96B0AB4B9F78CA10E6D3C5B48`); the [machine-readable comparison](../../tests/semantic-matching/parity/technical-comparison.json) records six original, six final and zero field differences. The capture compares normalized name, title, description, summary, parent observations, shape, property keys, annotation references, unsupported flag, scalar output property flag, ordered proposals, rejections and bounded trace. The six results are all `UNMATCHED` with no retrieved candidates. They establish direct matcher and protocol normalization parity for these exact inputs, including the scalar output property path, but do not establish candidate-bearing parity for these target categories. No English-3 scoring, ranking, thresholds, ontology, governance or production source changed.
+
+| Batch E.2 acceptance area | State | Scope and remaining work |
+| --- | --- | --- |
+| Reference identity, isolation and E.1 preservation | PASS | Source SHA-256 check, extracted-directory guard, original ServiceLoader preservation, unchanged E.1 artifact hashes. |
+| Technical target sample | PASS | Six exact unmatched decisions and normalized inputs; candidate-bearing, unsupported selector and unsupported structure cases remain NOT_RUN. |
+| AR-F11 catalog boundary decisions | NOT_RUN | The earlier extractor-level regression is insufficient; compare complete original and final assessments at 511, 512, 513 and 1,024 raw characters. |
+| Enterprise vocabulary, active revision and snapshot correspondence | NOT_RUN | No isolated original/final enterprise installation and revision mapping. |
+| Authorization and governed catalog admission | NOT_RUN | No original-versus-final catalog admission comparison. |
+| Operational invariants | NOT_RUN | No complete matrix or original-equivalent boundary comparison. |
+| Affected regression and independent review | NOT_RUN | The focused parity run passed, but the remaining E.2 implementation and final review have not occurred. |
+
+**Combined Batch E disposition: NOT PASS.** Batch E.1 remains accepted for its 63 decisions. Batch E.2 has a six-case technical increment but lacks required catalog, enterprise, authorization and operational comparisons. Overall AR.2 still requires integrated qualification and independent maintainer review. No Batch F or AR.3 work was started.
+
 ## Batch E.1 — retained primary corpus decision parity (2026-12-09)
 
 **PASS for Batch E.1 only; Batch E and overall AR.2 remain incomplete.** Entry was the maintainer-reviewed `43260fe8f198550709818082c4663ead1ad9d849`. This increment adds a test-only [replay harness](../../tests/semantic-matching/parity/README.md) and executes the retained corpus against original production code at `e32332490c10786e3c007845960af010067aa58e` and the entry implementation. The original `DeterministicMatching.java` SHA-256 is `8448772bc8cafd813a1ceeaf66d51b366c892b207c93a73ee18fd95cd4655781`, matching the previously reviewed reference. Both executions used Temurin Java 27 and byte-identical current packaged ontology and catalog resources. The isolated archive's working-tree resource line endings initially differed; a clean focused original build after copying the current resource bytes resolved all five composition-digest differences. Lock resource maps and exact composition identities then matched per profile.

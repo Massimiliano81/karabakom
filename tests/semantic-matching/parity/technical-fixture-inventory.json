@@ -1,0 +1,79 @@
+[
+  {
+    "id": "T-CAPABILITY",
+    "profile": "Native",
+    "selector": {
+      "target": "CAPABILITY",
+      "path": [
+        "operations",
+        "createAgreement"
+      ]
+    }
+  },
+  {
+    "id": "T-PARAMETER",
+    "profile": "Native",
+    "selector": {
+      "target": "PARAMETER",
+      "path": [
+        "operations",
+        "createAgreement",
+        "parameters",
+        "agreementId"
+      ]
+    }
+  },
+  {
+    "id": "T-INPUT",
+    "profile": "Native",
+    "selector": {
+      "target": "INPUT",
+      "path": [
+        "operations",
+        "createAgreement",
+        "requestBody"
+      ]
+    }
+  },
+  {
+    "id": "T-OUTPUT",
+    "profile": "Native",
+    "selector": {
+      "target": "OUTPUT",
+      "path": [
+        "operations",
+        "createAgreement",
+        "responses",
+        "200"
+      ]
+    }
+  },
+  {
+    "id": "T-SCALAR-OUTPUT",
+    "profile": "Native",
+    "selector": {
+      "target": "OUTPUT",
+      "path": [
+        "operations",
+        "createAgreement",
+        "outputSchema",
+        "properties",
+        "agreementId"
+      ]
+    }
+  },
+  {
+    "id": "T-INPUT-PROPERTY",
+    "profile": "Native",
+    "selector": {
+      "target": "PARAMETER",
+      "path": [
+        "operations",
+        "createAgreement",
+        "inputSchema",
+        "properties",
+        "party"
+      ]
+    }
+  }
+]

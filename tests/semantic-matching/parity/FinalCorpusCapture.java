@@ -44,6 +44,7 @@ class CorpusCaptureTest {
                         row.getAsJsonObject("schemas").entrySet().forEach(entry ->
                                 schemas.add("root#/components/schemas/" + entry.getKey(), entry.getValue()));
                         var contract = new JsonObject(); contract.add("schemas", schemas);
+                        if (row.has("operations")) contract.add("operations", row.get("operations"));
                         var trace = new Trace();
                         var decision = MatchingSelectorAdapter.decide(index, contract, selector,
                                 System.nanoTime() + Duration.ofSeconds(30).toNanos(), new long[1], trace);
@@ -52,6 +53,15 @@ class CorpusCaptureTest {
                         result.addProperty("profile", profile);
                         result.addProperty("composition", index.composition);
                         result.add("selector", gson.toJsonTree(selector));
+                        if (row.has("operations")) {
+                            var node = MappingTarget.resolve(contract, selector).getAsJsonObject();
+                            Object technical = TechnicalMatchingInput.extract(contract, node, selector).technical();
+                            boolean scalarOutputProperty = selector.target() == SemanticMappingManifest.Target.OUTPUT
+                                    && path.size() == 5 && path.get(2).equals("outputSchema")
+                                    && path.get(3).equals("properties");
+                            result.add("technical", gson.toJsonTree(technical));
+                            result.addProperty("scalarOutputProperty", scalarOutputProperty);
+                        }
                         result.addProperty("outcome", decision.outcome().name());
                         result.addProperty("reason", decision.reason());
                         result.add("proposals", gson.toJsonTree(decision.proposals()));
