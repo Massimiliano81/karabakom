@@ -1,0 +1,26 @@
+{
+  "cases": 3,
+  "originalCount": 3,
+  "finalCount": 3,
+  "fingerprints": {
+    "original-IntegrationAdapter.java": "d8c5a57fbea53b71752e902350e5ba53a946355610c5702ff70894bb2f448c9a",
+    "final-IntegrationAdapter.java": "188a06d70a911f3dfc53c56fc278489cc7f8fcf9ff232883b8ececa1b9436a42",
+    "original-OpenApiAdapter.java": "02ad047359499debaa42104fd78548fb3d9857db2e39abe64fd377bcbd99caf4",
+    "final-OpenApiAdapter.java": "06eee8922ccb511d0ead6314cb21a4b66e602d418c01780a0a87d6abb950a258",
+    "original-McpCatalogAdapter.java": "b19bcef24234bbe1b4ca671504b7f6d9f7616635faf5d1f4171b47431e2dcd4a",
+    "final-McpCatalogAdapter.java": "9e0302519fd86186c6a783fc0a9996fea9eda7b8e073e20d1e62ed50181b1fc1",
+    "original-A2aCardAdapter.java": "c31f4f3cbdbe97361044bed284bb47773bad1fca6de88d53c0aa18a99c3ad003",
+    "final-A2aCardAdapter.java": "def0a23c5102ecdae1d6bffb8c368012e9f0fbee937c051fd835622990693762",
+    "original-TechnicalMetadata.java": "1c62d00184f5e9470b1a5c5edbcd1201247f940be9f26ce9d9802dd0160ae3c8",
+    "final-TechnicalMetadata.java": "bff92b4acf257555cedd8a8abd19ec7fb88f8bbc12eb32c560d6dafc4ee89eb7",
+    "original-MappingTarget.java": "b43408f3d6b24eb61babbcd6d17e78eaad51c9ad4ea2d5ca8f37324947531ba7",
+    "final-MappingTarget.java": "a508f5dca872628e38470a828279eaedca1598edd6e733a2ebc837c4be206225",
+    "original-capture": "1e84488bf82e45d83fde2ec7563868b097980d597aeab8517a13f96abe2c39de",
+    "original-result": "6dcbbf2b4da72115f3320eae6c4ed617a8661021ea89816af761fd0e0c09e307",
+    "final-capture": "00ce8daa09fc4c11eb575c86fd44b3604c89d0d573b53740db337772f4db037f",
+    "final-result": "6dcbbf2b4da72115f3320eae6c4ed617a8661021ea89816af761fd0e0c09e307"
+  },
+  "mismatches": [],
+  "matchingDecisions": 6,
+  "mismatchCount": 0
+}
