@@ -22,7 +22,8 @@ TEST = Path("libraries/karabakom-integration/src/test/java/org/karabakom/integra
 
 
 def run(reference, operational=False):
-    output_dir = HERE / ("e2b-operational" if operational else "e2b-protocol")
+    default_dir = HERE / ("e2b-operational" if operational else "e2b-protocol")
+    output_dir = Path(os.environ.get("PARITY_OUTPUT_DIR", default_dir)).resolve()
     output_dir.mkdir(exist_ok=True)
     reference = reference.resolve(strict=True)
     if reference == ROOT or ROOT in reference.parents or reference in ROOT.parents:

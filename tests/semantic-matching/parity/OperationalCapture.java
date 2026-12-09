@@ -76,7 +76,7 @@ class OperationalCaptureTest {
                 var evidence = new JsonObject();
                 evidence.addProperty("raw512Expansion", technical(gson, "aB".repeat(256), "", 0, 0));
                 evidence.addProperty("raw513Ignored", technical(gson, "x".repeat(513), "", 0, 0));
-                evidence.addProperty("combinedParent", technical(gson, "Account", "aB".repeat(256), 0, 0));
+                evidence.addProperty("combinedParent", technicalCombinedParent(gson));
                 evidence.addProperty("properties32", technical(gson, "Account", "", 32, 0));
                 evidence.addProperty("properties33", technical(gson, "Account", "", 33, 0));
                 evidence.addProperty("references8", technical(gson, "Account", "", 0, 8));
@@ -96,6 +96,24 @@ class OperationalCaptureTest {
 
     private static String technical(Gson gson, String title, String parent, int count, int refs) {
         return technical(gson, title, parent, count, refs, 0);
+    }
+
+    private static String technicalCombinedParent(Gson gson) {
+        try {
+            var contract = new JsonObject(); var operations = new JsonObject(); var operation = new JsonObject();
+            operation.addProperty("operationId", "findAccount");
+            operation.addProperty("description", "aB".repeat(256));
+            operation.addProperty("summary", "aB".repeat(256));
+            var property = new JsonObject(); property.addProperty("type", "string");
+            var properties = new JsonObject(); properties.add("accountId", property);
+            var input = new JsonObject(); input.add("properties", properties);
+            operation.add("inputSchema", input); operations.add("findAccount", operation);
+            contract.add("operations", operations);
+            new TechnicalMetadata("", "", List.of(), contract.toString());
+            var selector = new SemanticMappingManifest.Selector(SemanticMappingManifest.Target.PARAMETER,
+                    List.of("operations", "findAccount", "inputSchema", "properties", "accountId"));
+            return gson.toJson(extract(contract, MappingTarget.resolve(contract, selector).getAsJsonObject(), selector));
+        } catch (RuntimeException ex) { return ex.getClass().getSimpleName() + ":" + ex.getMessage(); }
     }
 
     private static String technical(Gson gson, String title, String parent, int count, int refs, int keyLength) {
