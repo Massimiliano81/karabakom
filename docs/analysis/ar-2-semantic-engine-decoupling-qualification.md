@@ -1,0 +1,65 @@
+# AR.2 Semantic Engine Decoupling qualification
+
+## Disposition
+
+**NOT PASS — IMPLEMENTATION OR QUALIFICATION GAPS REMAIN.** This is an incomplete AR.2 record. English-3 remains in Integration; no structural extraction or exact before/after decision comparison has been completed. Do not treat the fresh baseline tests below as parity evidence. AR.3 and Step 24 remain unauthorized.
+
+## Authorization and baseline
+
+The maintainer accepted AR.1.1 at design level, AR-D01–AR-D08, the consolidated modular monolith, normalized contract completeness, substantive confirmation validity and governed uniqueness, and authorized AR.2 only. [ADR 0032](../adr/0032-consolidated-semantic-platform-architecture.md) records that decision. The historical AR.1 NOT PASS and AR.1.1 technical PASS evidence remain in the [assessment](ar-1-target-architecture-assessment.md). The independently reviewed commit and current HEAD are `e069c623527a6e2a8d16fcb1cc709eff2210e20b`; the retained implementation baseline is `e32332490c10786e3c007845960af010067aa58e`.
+
+Entry branch: `main`. Entry working tree and staged inventory: empty. Raw index SHA-256 before Git inspection: `2480298FA9C32454121328408368C222329779C334F50E7DC41D702E4C66E430`. The Java 27 installation is `C:\Users\fazzini\.jdks\temurin-27.0.1.0.2`; Maven is 3.9.11. The unmodified shell selected Java 21, so the baseline Maven command explicitly set `JAVA_HOME` and prepended its `bin` to `PATH`.
+
+## Before and required after architecture
+
+Current path: `Integration/DeterministicMatching` → `Integration/InstalledConceptIndex` → `Persistence/ImportStorage.visitMatchingVocabulary`; `MatchingEvidence.Technical` and `MappingTarget` traverse Gson contract JSON. `EnglishCatalogAssessment` in Integration constructs synthetic technical JSON, calls package-private matcher methods, and implements the Registry assessment port. Registry selects this implementation by hardcoded class name through ServiceLoader. The descriptor is `libraries/karabakom-integration/src/main/resources/META-INF/services/org.karabakom.registry.CatalogSemanticAssessment`.
+
+Required path: Integration resolves technical selectors and extracts detached evidence; Engine owns the single English-3 algorithm, neutral immutable target/evidence/decision values and a borrowed or detached vocabulary contract; Persistence supplies a consistent snapshot; Registry governs authorization, catalog admission and canonical identity. This required path is **not implemented**. No Engine matching package, neutral API, detached result, or test migration can yet be claimed.
+
+The current Integration POM directly depends on Registry, Persistence and Security. The Engine POM contains Jena and ontology dependencies and no direct application-module dependency. The attempted standalone `dependency:tree` reported missing locally installed reactor POM metadata and therefore proves only the Integration POM's direct dependencies, not the full runtime graph. A reactor-aware dependency and packaged runtime inventory remains required. No Registry-to-Integration dependency was introduced.
+
+## Ownership and behavior inventory
+
+- `MappingTarget` resolves `operations`, `parameters`, `responses`, `requestBody`, `inputSchema`, `outputSchema`, `properties` and `items` paths. It remains Integration-owned. The architectural inventory was corrected; only neutral target identity/category should cross into Engine.
+- `MatchingEvidence.Technical` derives name, title, description, parent context, tags, shape type/format/properties and annotation digests from JSON. It is not a neutral Engine value. Its extraction rules must remain at the Integration adapter boundary while preserving the original values and evidence locations.
+- `InstalledConceptIndex` borrows `OntologyGraphView` during one `visitMatchingVocabulary` call and builds detached postings. `Tdb2KnowledgeStore.visitMatchingVocabulary` visits installed ontology and active enterprise graphs within one read transaction, returning composition and active snapshot. Engine extraction must preserve this lifetime and consistency.
+- `EnglishCatalogAssessment` checks standard-read and namespace grants, verifies the expected snapshot, checks relationship target category, compares every proposed label, and retains candidate and bounded-search diagnostics. Its admission behavior must remain fail closed. Registry must continue to adjudicate equivalence and novelty.
+- IOF/OMG annotation predicates and the exact reviewed IOF 202502 supply-chain edition check are in `InstalledConceptIndex`. They are qualified compatibility rules to preserve during AR.2; moving them to governed artifacts is a later bounded proposal, not an AR.2 change.
+
+The matcher currently admits one to six unique selectors per call and uses a 30-second deadline. Index bounds include 100,000 names, 64 words per term, 128 relationship edges/properties and 128-entry postings with incomplete/saturated markers. Retrieval evaluates at most 2,048 hits, probes at most 1,024 saturated phrase combinations and compares at most 128 material rivals. Decision display retains up to five proposals and five contradictory rejections. Technical extraction reads at most 32 properties and eight tags. `SemanticMappingManifest` limits selectors to 2–24 segments and a manifest to 32 entries. These source-observed bounds were not changed.
+
+## Fresh baseline and historical fixtures
+
+Fresh pre-refactor command, from the reactor root with Temurin 27 selected:
+
+```powershell
+$env:JAVA_HOME='C:\Users\fazzini\.jdks\temurin-27.0.1.0.2'
+$env:PATH="$env:JAVA_HOME\bin;$env:PATH"
+mvn -B -pl libraries/karabakom-integration -am '-Dtest=EnterpriseMatchingIndexTest,ComparativeDiscriminationTest,MatchingEligibilityTest,MatchingProfileTest,EnglishCatalogAssessmentTest,CanonicalResolutionTest,CapabilityUniquenessTest,EnterpriseVocabularyFeasibilityTest,InstalledLexicalPolicyTest' '-Dsurefire.failIfNoSpecifiedTests=false' test
+```
+
+**PASS:** 20 reactor projects built; 52 targeted tests passed, zero failures, errors or skips. This covers comparative sentinels, lexical policy, eligibility, catalog assessment and enterprise index behavior. The result is a baseline test pass, not an exact serialized decision freeze. Historical comparative fixtures and observations are present under `tests/semantic-matching/comparative/`, including Native, Banking, Insurance, Manufacturing and Combined installations. The historical seven retained comparison identities and the H22 Agreement distinction were inspected in the retained records. Historical results remain references, not current verification. A fresh exact target-level capture of candidate order, identity/revision, score, outcome/reason, evidence, contradictions, ambiguity, retrieved/evaluated sets, limitations and snapshot has **NOT_RUN**; no excluded comparison fields have yet been established.
+
+## Qualification accounting
+
+| Check | State | Evidence or gap |
+| --- | --- | --- |
+| Fresh targeted pre-refactor tests | PASS | 52/52, command above; current HEAD. |
+| Engine-only matching and neutral-input tests | NOT_RUN | Engine extraction not implemented. |
+| Exact English-3 baseline/final parity | NOT_RUN | No frozen fresh decision output or extracted implementation. |
+| Vocabulary projection, edition and snapshot regression | NOT_RUN | Existing focused baseline tests pass, but post-extraction checks are absent. |
+| Catalog admission and authorization regression | NOT_RUN | Baseline tests pass; no final implementation exists. |
+| Integration technical evidence adapter regression | NOT_RUN | Adapter extraction not implemented. |
+| Maven cycles and forbidden Engine dependencies | NOT_RUN | No final graph; standalone tree had reactor POM warnings. |
+| Required `mvn -B clean test` reactor | NOT_RUN | No final structural change to qualify. |
+| Packaged smoke, runtime dependency and catalog admission | NOT_RUN | ServiceLoader/wiring has not been migrated. |
+| Independent implementation review | NOT_RUN | No implementation to review independently. |
+| Documentation diff whitespace | PASS | `git diff --check` returned no findings on current edits. |
+
+No test was moved, removed, disabled or weakened. Surefire has 52 focused executions, with zero observed failures/errors/skips; this is not a full reactor inventory. No ontology, persistence transaction, security policy, package wiring or runtime dependency was changed. The single-author inspection above is not independent review.
+
+## Remaining work and repository integrity
+
+The neutral Engine API, technical adapter, vocabulary access contract, algorithm relocation, catalog consumer migration, exact parity harness, test migration, dependency checks, full reactor, packaged checks and independent review remain open. The ServiceLoader descriptor and Integration-to-Registry dependency remain transitional **current implementation**, not an accepted completed AR.2 adapter. The current matcher result does retain per-target `Decision`, `Proposal`, `Evidence` and catalog comparison detail, but Engine ownership and the required cohesive detached contract are absent.
+
+This documentation increment adds ADR 0032, corrects the AR.1 `MappingTarget` inventory and AR.1.1 clarifications, and creates this record. No Java or POM file was edited. Final HEAD and branch remain `e069c623527a6e2a8d16fcb1cc709eff2210e20b` and `main`; the staged inventory remains empty. The raw index SHA-256 after the recorded read-only inspections is `2480298FA9C32454121328408368C222329779C334F50E7DC41D702E4C66E430`. Final tree and index checks must be repeated after any later AR.2 implementation.
