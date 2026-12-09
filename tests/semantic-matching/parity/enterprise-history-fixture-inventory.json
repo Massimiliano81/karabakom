@@ -1,0 +1,16 @@
+[
+  "initial",
+  "admitted",
+  "rejected",
+  "successor",
+  "alternative",
+  "restricted",
+  "authorized-hidden",
+  "unauthorized",
+  "retired",
+  "unmatched",
+  "owl-active",
+  "skos-active",
+  "owl-retired",
+  "withdrawn"
+]

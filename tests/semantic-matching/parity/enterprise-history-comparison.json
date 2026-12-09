@@ -1,0 +1,238 @@
+{
+  "cases": 14,
+  "fixtureIds": [
+    "initial",
+    "admitted",
+    "rejected",
+    "successor",
+    "alternative",
+    "restricted",
+    "authorized-hidden",
+    "unauthorized",
+    "retired",
+    "unmatched",
+    "owl-active",
+    "skos-active",
+    "owl-retired",
+    "withdrawn"
+  ],
+  "fingerprints": {
+    "original-assessment": "9a0bc7852c3ba4442eccd3692b3b364516314d08ea9efb17b024f78c0507f513",
+    "fixture": "69742aeb43423def9e8ed55127747e5f8a8d1e9bd9daf5d6a5e53be6f4edcd8e",
+    "original-DeterministicMatching.java": "8448772bc8cafd813a1ceeaf66d51b366c892b207c93a73ee18fd95cd4655781",
+    "original-MatchingEvidence.java": "4327b61b0ae8db2c1f890490169d8db5e9f9b44104750b8d9d94971b21d6f17e",
+    "original-InstalledConceptIndex.java": "fe8d88c76c640c24d94d525d91c61b6d46c63cc6be2ee18022bddcc78a113341",
+    "final-libraries/karabakom-engine/src/main/java/org/karabakom/engine/matching/DeterministicMatching.java": "f704c35eb801785fc6d8fe2212b060a07fad6130260bb32e6cc9d893cea6c32f",
+    "final-libraries/karabakom-engine/src/main/java/org/karabakom/engine/matching/InstalledConceptIndex.java": "6bbd0bfabb92290001313af6459241ab132fc6e372f7cd4ecba948426d41dd8c",
+    "final-libraries/karabakom-integration/src/main/java/org/karabakom/integration/TechnicalMatchingInput.java": "17ea0c72a634e5ae38602e4e84e131d4ff347ef20e776bb2894b0700feeec864",
+    "final-libraries/karabakom-registry/src/main/java/org/karabakom/registry/EnglishCatalogAssessment.java": "5be61662a44e2ff8fcab90f85f8dcb263529ac3c5f2cc50b7f7eff4645d748d7",
+    "original-libraries/karabakom-registry/src/main/java/org/karabakom/registry/EnterpriseSemanticCatalog.java": "d1e0d371ceb61081cadc0ad0f1bdb09b000cd458f616581de399f843238daf45",
+    "final-libraries/karabakom-registry/src/main/java/org/karabakom/registry/EnterpriseSemanticCatalog.java": "4ec7f76c439521d60a8f954cf31dd111d7b5e9a20f07e20e8a8c2c2884f5782e",
+    "original-libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/Tdb2KnowledgeStore.java": "a72e4d189515d3311972b9158c13974a53324d0fe58c690aca3cc531a036b81c",
+    "final-libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/Tdb2KnowledgeStore.java": "a72e4d189515d3311972b9158c13974a53324d0fe58c690aca3cc531a036b81c",
+    "original-service-descriptor": "841f43403303c85bc5ec525ccdbbd84036141e760149bd71918ad2ae058fa963",
+    "original-adapter": "4324237606f04d95f87682ab5de987e95929b599be8be635179a61fe1dd5ca50",
+    "original-result": "75152e3a403f679abe20461104004dc5e81b2021d5adffc239df1e39bd2f204f",
+    "final-adapter": "69742aeb43423def9e8ed55127747e5f8a8d1e9bd9daf5d6a5e53be6f4edcd8e",
+    "final-result": "c7e9be4e9eb2354771fa5599478aef180887b2389487900598c4652187789ec6"
+  },
+  "correspondence": {
+    "snapshots": [
+      {
+        "state": "initial",
+        "original": "2bc97d25-dbe1-4cac-98fc-9a873346da50",
+        "final": "a4fa64fd-e91c-4d7b-ab10-d548380fc893"
+      },
+      {
+        "state": "admitted",
+        "original": "d1b7ca39-c582-46fc-a3d4-6f3a73ea03eb",
+        "final": "5161169e-e1fb-4d53-bec1-b1ed5bc24ac3"
+      },
+      {
+        "state": "rejected",
+        "original": "d1b7ca39-c582-46fc-a3d4-6f3a73ea03eb",
+        "final": "5161169e-e1fb-4d53-bec1-b1ed5bc24ac3"
+      },
+      {
+        "state": "successor",
+        "original": "a8fd665e-5435-4122-955f-8105ed08665c",
+        "final": "e8cd20e4-e272-46bf-9cd8-b5250f29f5ae"
+      },
+      {
+        "state": "alternative",
+        "original": "a8fd665e-5435-4122-955f-8105ed08665c",
+        "final": "e8cd20e4-e272-46bf-9cd8-b5250f29f5ae"
+      },
+      {
+        "state": "restricted",
+        "original": "c60a8450-34af-47ab-9a2f-f0a27e79026c",
+        "final": "20a7380c-7250-4d09-be67-abccb15e18d8"
+      },
+      {
+        "state": "authorized-hidden",
+        "original": "c60a8450-34af-47ab-9a2f-f0a27e79026c",
+        "final": "20a7380c-7250-4d09-be67-abccb15e18d8"
+      },
+      {
+        "state": "unauthorized",
+        "original": "c60a8450-34af-47ab-9a2f-f0a27e79026c",
+        "final": "20a7380c-7250-4d09-be67-abccb15e18d8"
+      },
+      {
+        "state": "retired",
+        "original": "c22349e2-28e0-4132-b628-6b177d221848",
+        "final": "0ac52df4-d933-4622-ae69-95d28f16cef7"
+      },
+      {
+        "state": "unmatched",
+        "original": "c22349e2-28e0-4132-b628-6b177d221848",
+        "final": "0ac52df4-d933-4622-ae69-95d28f16cef7"
+      },
+      {
+        "state": "owl-active",
+        "original": "d679889e-9165-4a06-a798-ea9808e12f99",
+        "final": "be8b6098-7603-4db3-95ac-76034bda2955"
+      },
+      {
+        "state": "skos-active",
+        "original": "f698423f-f204-483c-9e7e-a1245812dee8",
+        "final": "c500d9fb-ff9c-4e7e-831f-b94e55c5928d"
+      },
+      {
+        "state": "owl-retired",
+        "original": "ca9fd06f-bbfe-4738-b8a9-2e9e49858066",
+        "final": "655fd523-a1e9-4512-8627-29b2d51c3a1c"
+      },
+      {
+        "state": "withdrawn",
+        "original": "6d23321a-fef0-4f08-9b1c-9c2dfedb2efc",
+        "final": "a32ddc29-d6dc-4856-b484-7112c9487a1d"
+      }
+    ],
+    "revisions": [
+      {
+        "state": "admitted",
+        "canonical": "https://example.org/admission/OrchestrateWork",
+        "content": "f9833add2b25656c3ba2ed10d67de2563d1e4d11248bb7e958b69905ee8ca9b6",
+        "original": "urn:karabakom:enterprise:vocabulary:v-ddb69c840142727ee80898c03260ad19d55d92b2977b6a661c7ffa05a3b384cc",
+        "final": "urn:karabakom:enterprise:vocabulary:v-ddb69c840142727ee80898c03260ad19d55d92b2977b6a661c7ffa05a3b384cc"
+      },
+      {
+        "state": "rejected",
+        "canonical": "https://example.org/admission/OrchestrateWork",
+        "content": "f9833add2b25656c3ba2ed10d67de2563d1e4d11248bb7e958b69905ee8ca9b6",
+        "original": "urn:karabakom:enterprise:vocabulary:v-ddb69c840142727ee80898c03260ad19d55d92b2977b6a661c7ffa05a3b384cc",
+        "final": "urn:karabakom:enterprise:vocabulary:v-ddb69c840142727ee80898c03260ad19d55d92b2977b6a661c7ffa05a3b384cc"
+      },
+      {
+        "state": "successor",
+        "canonical": "https://example.org/admission/OrchestrateWork",
+        "content": "449c8fcf04c445b89ccf489f91d940eddc0bdced1a5f81eb60cd9acb0479611a",
+        "original": "urn:karabakom:enterprise:vocabulary:v-ddb69c840142727ee80898c03260ad19d55d92b2977b6a661c7ffa05a3b384cc-r-ea74bcda-e659-4076-8e08-397fc97f4b0b",
+        "final": "urn:karabakom:enterprise:vocabulary:v-ddb69c840142727ee80898c03260ad19d55d92b2977b6a661c7ffa05a3b384cc-r-153177f0-bc0e-47d2-a87b-d923d124daed"
+      },
+      {
+        "state": "alternative",
+        "canonical": "https://example.org/admission/OrchestrateWork",
+        "content": "449c8fcf04c445b89ccf489f91d940eddc0bdced1a5f81eb60cd9acb0479611a",
+        "original": "urn:karabakom:enterprise:vocabulary:v-ddb69c840142727ee80898c03260ad19d55d92b2977b6a661c7ffa05a3b384cc-r-ea74bcda-e659-4076-8e08-397fc97f4b0b",
+        "final": "urn:karabakom:enterprise:vocabulary:v-ddb69c840142727ee80898c03260ad19d55d92b2977b6a661c7ffa05a3b384cc-r-153177f0-bc0e-47d2-a87b-d923d124daed"
+      },
+      {
+        "state": "restricted",
+        "canonical": "https://example.org/admission/OrchestrateWork",
+        "content": "449c8fcf04c445b89ccf489f91d940eddc0bdced1a5f81eb60cd9acb0479611a",
+        "original": "urn:karabakom:enterprise:vocabulary:v-ddb69c840142727ee80898c03260ad19d55d92b2977b6a661c7ffa05a3b384cc-r-ea74bcda-e659-4076-8e08-397fc97f4b0b",
+        "final": "urn:karabakom:enterprise:vocabulary:v-ddb69c840142727ee80898c03260ad19d55d92b2977b6a661c7ffa05a3b384cc-r-153177f0-bc0e-47d2-a87b-d923d124daed"
+      },
+      {
+        "state": "authorized-hidden",
+        "canonical": "https://example.org/hidden/HiddenDispatch",
+        "content": "b83dd27825c07b73886f06597df185fd873deab402a500702ff0aed075094f32",
+        "original": "urn:karabakom:enterprise:vocabulary:v-2f50c94a1dcaddecf2cf6080e808c57872ab8a6fa094151945b34a6681932b72",
+        "final": "urn:karabakom:enterprise:vocabulary:v-2f50c94a1dcaddecf2cf6080e808c57872ab8a6fa094151945b34a6681932b72"
+      },
+      {
+        "state": "retired",
+        "canonical": "https://example.org/admission/OrchestrateWork",
+        "content": "449c8fcf04c445b89ccf489f91d940eddc0bdced1a5f81eb60cd9acb0479611a",
+        "original": "urn:karabakom:enterprise:vocabulary:v-ddb69c840142727ee80898c03260ad19d55d92b2977b6a661c7ffa05a3b384cc-r-ea74bcda-e659-4076-8e08-397fc97f4b0b",
+        "final": "urn:karabakom:enterprise:vocabulary:v-ddb69c840142727ee80898c03260ad19d55d92b2977b6a661c7ffa05a3b384cc-r-153177f0-bc0e-47d2-a87b-d923d124daed"
+      },
+      {
+        "state": "owl-active",
+        "canonical": "https://example.org/admission/EnterpriseApplication",
+        "content": "299cfb80cbef606fa7ae290c2c3185474f3f39c3a6b5d663dbdd41aa7baa2f58",
+        "original": "urn:karabakom:enterprise:vocabulary:v-b32786668a64f9e8b91a5f7665d399b7fab6e32edfd3245540e518742415bc2e",
+        "final": "urn:karabakom:enterprise:vocabulary:v-b32786668a64f9e8b91a5f7665d399b7fab6e32edfd3245540e518742415bc2e"
+      },
+      {
+        "state": "skos-active",
+        "canonical": "https://example.org/admission/EnterpriseCategory",
+        "content": "8e23933bb1a687498625d0cdcf288423326010f6ebb0b5f658d1edbad9d06fd4",
+        "original": "urn:karabakom:enterprise:vocabulary:v-7fc47733b2e57fdcf9bd58735eb0720f4eb84e6f6aae9ad954a1446dc1bf2b9b",
+        "final": "urn:karabakom:enterprise:vocabulary:v-7fc47733b2e57fdcf9bd58735eb0720f4eb84e6f6aae9ad954a1446dc1bf2b9b"
+      },
+      {
+        "state": "owl-retired",
+        "canonical": "https://example.org/admission/EnterpriseApplication",
+        "content": "299cfb80cbef606fa7ae290c2c3185474f3f39c3a6b5d663dbdd41aa7baa2f58",
+        "original": "urn:karabakom:enterprise:vocabulary:v-b32786668a64f9e8b91a5f7665d399b7fab6e32edfd3245540e518742415bc2e",
+        "final": "urn:karabakom:enterprise:vocabulary:v-b32786668a64f9e8b91a5f7665d399b7fab6e32edfd3245540e518742415bc2e"
+      },
+      {
+        "state": "withdrawn",
+        "canonical": "https://example.org/admission/EnterpriseCategory",
+        "content": "8e23933bb1a687498625d0cdcf288423326010f6ebb0b5f658d1edbad9d06fd4",
+        "original": "urn:karabakom:enterprise:vocabulary:v-7fc47733b2e57fdcf9bd58735eb0720f4eb84e6f6aae9ad954a1446dc1bf2b9b",
+        "final": "urn:karabakom:enterprise:vocabulary:v-7fc47733b2e57fdcf9bd58735eb0720f4eb84e6f6aae9ad954a1446dc1bf2b9b"
+      }
+    ]
+  },
+  "neutralEvaluation": {
+    "policy": "english-3",
+    "composition": "5e78048bd5052a5af2f16270e2ce02baf56a3ba1ff539195c2ebdbeab403cff9",
+    "indexedConcepts": 200,
+    "vocabularySnapshot": "20a7380c-7250-4d09-be67-abccb15e18d8",
+    "decisions": [
+      {
+        "selector": {
+          "category": "CAPABILITY",
+          "path": [
+            "operations",
+            "UnmatchedZephyr"
+          ],
+          "technical": {
+            "name": "zephyr lattice",
+            "title": "",
+            "description": "",
+            "summary": "",
+            "parentName": "",
+            "parentDescription": "",
+            "parentContext": "",
+            "type": "",
+            "format": "",
+            "shapePath": "",
+            "properties": {},
+            "references": [],
+            "hasReferences": false,
+            "unsupported": false
+          },
+          "scalarOutputProperty": false
+        },
+        "outcome": "UNMATCHED",
+        "reason": "INSUFFICIENT_INSTALLED_EVIDENCE",
+        "proposals": [],
+        "rejected": []
+      }
+    ]
+  },
+  "originalCompositions": [
+    "5e78048bd5052a5af2f16270e2ce02baf56a3ba1ff539195c2ebdbeab403cff9"
+  ],
+  "finalCompositions": [
+    "5e78048bd5052a5af2f16270e2ce02baf56a3ba1ff539195c2ebdbeab403cff9"
+  ],
+  "mismatchCount": 0,
+  "mismatches": []
+}

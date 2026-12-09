@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -23,7 +24,7 @@ ORIGINAL_BOUNDARIES = {
 }
 
 
-def capture(reference):
+def capture(reference, history=False):
     reference = reference.resolve(strict=True)
     root = ROOT.resolve(strict=True)
     if reference == root or root in reference.parents or reference in root.parents:
@@ -43,6 +44,14 @@ def capture(reference):
         raise ValueError("Original assessment provider descriptor missing")
     fingerprints = {"original-assessment": sha(reference / ASSESSMENT),
                     "fixture": sha(HERE / "EnterpriseCapture.java")}
+    for filename in ORIGINAL_PRODUCTION_SHA256:
+        path = Path("libraries/karabakom-integration/src/main/java/org/karabakom/integration") / filename
+        fingerprints["original-" + filename] = sha(reference / path)
+    for path in ("libraries/karabakom-engine/src/main/java/org/karabakom/engine/matching/DeterministicMatching.java",
+                 "libraries/karabakom-engine/src/main/java/org/karabakom/engine/matching/InstalledConceptIndex.java",
+                 "libraries/karabakom-integration/src/main/java/org/karabakom/integration/TechnicalMatchingInput.java",
+                 "libraries/karabakom-registry/src/main/java/org/karabakom/registry/EnglishCatalogAssessment.java"):
+        fingerprints["final-" + path] = sha(ROOT / path)
     for path in ORIGINAL_BOUNDARIES:
         fingerprints["original-" + path] = sha(reference / path)
         fingerprints["final-" + path] = sha(ROOT / path)
@@ -64,23 +73,32 @@ def capture(reference):
         if name == "original":
             adapter = adapter.replace("import com.google.gson.Gson;",
                                       "import org.karabakom.integration.EnglishCatalogAssessment;\nimport com.google.gson.Gson;")
+            if history:
+                adapter = re.sub(r"\s*// FINAL_EVALUATION_BEGIN.*?// FINAL_EVALUATION_END",
+                                 "", adapter, flags=re.DOTALL)
         if source.exists():
             raise RuntimeError("Refusing to overwrite test source " + str(source))
         source.parent.mkdir(parents=True, exist_ok=True)
         source.write_text(adapter, encoding="utf-8")
         try:
-            output = HERE / ("enterprise-" + name + "-results.json")
+            prefix = "enterprise-history-" if history else "enterprise-"
+            output = HERE / (prefix + name + "-results.json")
             output.unlink(missing_ok=True)
             command = ["mvn.cmd" if os.name == "nt" else "mvn", "-B", "-q", "-pl", "libraries/" + module,
                        "-am", "-Dtest=EnterpriseCaptureTest", "-Dsurefire.failIfNoSpecifiedTests=false",
-                       "-Dparity.output=" + str(output), *(["clean"] if name == "original" else []), "test"]
+                       "-Dparity.output=" + str(output),
+                       *(["-Dparity.history=true"] if history else []),
+                       *(["clean"] if name == "original" else []), "test"]
             subprocess.run(command, cwd=checkout, env=env, check=True)
             fingerprints[name + "-adapter"] = hashlib.sha256(adapter.encode()).hexdigest()
             fingerprints[name + "-result"] = sha(output)
         finally:
             source.unlink()
-    before = json.loads((HERE / "enterprise-original-results.json").read_text(encoding="utf-8"))
-    after = json.loads((HERE / "enterprise-final-results.json").read_text(encoding="utf-8"))
+    prefix = "enterprise-history-" if history else "enterprise-"
+    before = json.loads((HERE / (prefix + "original-results.json")).read_text(encoding="utf-8"))
+    after = json.loads((HERE / (prefix + "final-results.json")).read_text(encoding="utf-8"))
+    if history:
+        return compare_history(before, after, fingerprints)
     ids = [kind + "-" + str(length) for kind in ("OWL_CLASS", "SKOS_CONCEPT", "CAPABILITY")
            for length in (511, 512, 513, 1024)] + ["missing-standard-read",
                                                 "unavailable-relationship-target", "stale-expected-snapshot"]
@@ -114,14 +132,98 @@ def capture(reference):
     return bool(mismatch)
 
 
+def compare_history(before, after, fingerprints):
+    ids = ["initial", "admitted", "rejected", "successor", "alternative",
+           "restricted", "authorized-hidden", "unauthorized", "retired", "unmatched",
+           "owl-active", "skos-active", "owl-retired", "withdrawn"]
+    (HERE / "enterprise-history-fixture-inventory.json").write_text(
+        json.dumps(ids, indent=2) + "\n", encoding="utf-8")
+    correspondence = {"snapshots": [], "revisions": []}
+    neutral = after[7].pop("neutralEvaluation", None)
+    if neutral is None or neutral["vocabularySnapshot"] != after[7]["snapshot"]:
+        raise ValueError("Final neutral Evaluation did not retain the exact active snapshot")
+    if (len(neutral["decisions"]) != 1 or neutral["decisions"][0]["proposals"]
+            or neutral["decisions"][0]["rejected"]
+            or neutral["decisions"][0]["outcome"] != "UNMATCHED"):
+        raise ValueError("Final neutral unmatched Evaluation returned candidates")
+    for name, rows in (("original", before), ("final", after)):
+        if [row["id"] for row in rows] != ids:
+            raise ValueError(name + " history fixture inventory differs")
+        seen = set()
+        for row in rows:
+            snapshot = row["snapshot"]
+            if row.get("previous") is not None and row["previous"] not in seen:
+                raise ValueError(name + " snapshot parent is absent")
+            if row.get("assessment", {}).get("snapshot", snapshot) != snapshot:
+                raise ValueError(name + " assessment snapshot differs")
+            if row["id"] in ("rejected", "alternative", "authorized-hidden", "unauthorized", "unmatched"):
+                predecessor = rows[ids.index(row["id"]) - 1]
+                if row["snapshot"] != predecessor["snapshot"]:
+                    raise ValueError(name + " nonmutating transition changed catalog state")
+            if set(row["active"]) & set(row["historical"]):
+                raise ValueError(name + " overlapping active and historical graphs")
+            if row.get("revision") and row["revision"] not in row["active"] + row["historical"]:
+                raise ValueError(name + " revision absent from membership")
+            seen.add(snapshot)
+        if rows[3]["revision"] == rows[1]["revision"]:
+            raise ValueError(name + " successor reused predecessor graph")
+        if rows[1]["revision"] not in rows[3]["historical"]:
+            raise ValueError(name + " predecessor is not historical")
+        if rows[3]["revision"] not in rows[3]["active"]:
+            raise ValueError(name + " successor is not active")
+    for initial, final in zip(before, after):
+        if initial["id"] != final["id"]:
+            raise ValueError("history identity mismatch")
+        correspondence["snapshots"].append({"state": initial["id"],
+            "original": initial["snapshot"], "final": final["snapshot"]})
+        if initial.get("revision") and final.get("revision"):
+            if (initial.get("canonical"), initial.get("revisionContent")) != (
+                    final.get("canonical"), final.get("revisionContent")):
+                raise ValueError("revision semantic content differs at " + initial["id"])
+            correspondence["revisions"].append({"state": initial["id"],
+                "canonical": initial["canonical"], "content": initial["revisionContent"],
+                "original": initial["revision"], "final": final["revision"]})
+    if {row["composition"] for row in before} != {row["composition"] for row in after}:
+        raise ValueError("ontology composition identities differ")
+    snapshot_names = {row["snapshot"]: "snapshot:" + row["id"] for row in before}
+    final_snapshots = {row["snapshot"]: "snapshot:" + row["id"] for row in after}
+    revision_names = {row["revision"]: "revision:" + row["id"] for row in before if row.get("revision")}
+    final_revisions = {row["revision"]: "revision:" + row["id"] for row in after if row.get("revision")}
+    def normalized(value, mapping):
+        if isinstance(value, dict):
+            result = {key: normalized(item, mapping) for key, item in value.items() if key != "expires"}
+            for key in ("scopes", "authorizedGrants"):
+                if key in result:
+                    result[key] = sorted(result[key])
+            return result
+        if isinstance(value, list):
+            return [normalized(item, mapping) for item in value]
+        return mapping.get(value, value) if isinstance(value, str) else value
+    left = normalized(before, snapshot_names | revision_names)
+    right = normalized(after, final_snapshots | final_revisions)
+    mismatch = differences(left, right)
+    report = {"cases": len(ids), "fixtureIds": ids, "fingerprints": fingerprints,
+              "correspondence": correspondence,
+              "neutralEvaluation": neutral,
+              "originalCompositions": sorted({row["composition"] for row in before}),
+              "finalCompositions": sorted({row["composition"] for row in after}),
+              "mismatchCount": len(mismatch), "mismatches": mismatch}
+    (HERE / "enterprise-history-comparison.json").write_text(
+        json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print("enterprise history cases", len(ids), "mismatches", len(mismatch))
+    return bool(mismatch)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 2:
-        sys.exit("usage: enterprise.py [ISOLATED_ORIGINAL_SOURCE]")
-    if len(sys.argv) == 2:
-        sys.exit(capture(Path(sys.argv[1])))
+    history = "--history" in sys.argv
+    arguments = [arg for arg in sys.argv[1:] if arg != "--history"]
+    if len(arguments) > 1:
+        sys.exit("usage: enterprise.py [--history] [ISOLATED_ORIGINAL_SOURCE]")
+    if arguments:
+        sys.exit(capture(Path(arguments[0]), history))
     with tempfile.TemporaryDirectory(prefix="karabakom-ar2-enterprise-") as temporary:
         archive = subprocess.run(["git", "--no-optional-locks", "archive", ORIGINAL], cwd=ROOT,
                                  check=True, stdout=subprocess.PIPE).stdout
         with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
             tar.extractall(temporary, filter="data")
-        sys.exit(capture(Path(temporary)))
+        sys.exit(capture(Path(temporary), history))
