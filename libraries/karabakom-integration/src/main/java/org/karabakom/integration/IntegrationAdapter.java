@@ -47,6 +47,27 @@ public interface IntegrationAdapter {
     /** Translates a bounded local document. Never resolve external references. */
     Result normalize(Format format, String document);
 
+    /** Normalize exact acquired UTF-8 bytes as private technical evidence. The caller must
+     * authorize and pin the source before invoking this method. No governed write occurs. */
+    default NormalizedTechnicalContract normalizeContract(ContractSource source, String revision,
+            byte[] acquiredBytes) {
+        Objects.requireNonNull(source); Objects.requireNonNull(acquiredBytes);
+        if (!source.adapter().equals(identity()) || !formats().contains(source.format()))
+            throw new IllegalArgumentException("SOURCE_ADAPTER_CONFLICT");
+        String document;
+        try {
+            document = java.nio.charset.StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .decode(java.nio.ByteBuffer.wrap(acquiredBytes)).toString();
+        } catch (java.nio.charset.CharacterCodingException invalid) {
+            throw new IllegalArgumentException("INVALID_UTF8_DOCUMENT", invalid);
+        }
+        String digest = NormalizedTechnicalContract.sha256(acquiredBytes);
+        return NormalizedTechnicalContract.from(new ContractRevision(source, revision, digest,
+                identity(), "", normalize(source.format(), document)), acquiredBytes);
+    }
+
     /** Validate a bounded structural identifier before using it as provenance. */
     static String token(String value) {
         if (value == null || !value.matches("[a-zA-Z0-9._/+:#-]{1,128}"))

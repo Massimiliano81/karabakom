@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-package org.karabakom.integration;
+package org.karabakom.registry.acquisition;
 
 import com.google.gson.Gson;
 import java.util.List;
@@ -7,6 +7,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
+import org.karabakom.integration.AcquisitionAuthority;
+import org.karabakom.integration.AcquisitionReceipt;
+import org.karabakom.integration.ContractSource;
+import org.karabakom.integration.SecureAcquisition;
 import org.karabakom.persistence.ImportStorage;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.security.ResourceServer.Operation;

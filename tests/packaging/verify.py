@@ -20,6 +20,12 @@ classpath = ET.parse(REPORT).find(".//property[@name='java.class.path']").get("v
 libraries = [Path(p) for p in classpath.split(os.pathsep)
              if Path(p).suffix == ".jar" and not Path(p).name.startswith("karabakom-")]
 runtime = [p for p in libraries if not p.name.startswith(("junit-", "opentest4j-", "apiguardian-"))]
+REGISTRY = ROOT / "libraries/karabakom-registry"
+registry_report = next((REGISTRY / "target/surefire-reports").glob("TEST-*.xml"))
+registry_classpath = ET.parse(registry_report).find(".//property[@name='java.class.path']").get("value")
+registry_runtime = [Path(p) for p in registry_classpath.split(os.pathsep)
+                    if Path(p).suffix == ".jar" and not Path(p).name.startswith(
+                        ("karabakom-", "junit-", "opentest4j-", "apiguardian-"))]
 java = Path(os.environ["JAVA_HOME"]) / "bin/java"
 
 
@@ -122,13 +128,8 @@ with tempfile.TemporaryDirectory() as work:
     native = ROOT / "ontology/karabakom-ontology"
     base = [artifact(ENGINE), artifact(native), artifact(ROOT / "libraries/karabakom-duration")]
     if options.sdk_native_only:
-        registry = ROOT / "libraries/karabakom-registry"
-        report = next((registry / "target/surefire-reports").glob("TEST-*.xml"))
-        resolved = ET.parse(report).find(".//property[@name='java.class.path']").get("value")
-        deps = [Path(p) for p in resolved.split(os.pathsep) if Path(p).suffix == ".jar" and
-                not Path(p).name.startswith(("karabakom-", "junit-", "opentest4j-", "apiguardian-"))]
         native_sdk_scenario(directory, [*base, *(artifact(ROOT / "libraries" / ("karabakom-" + name))
-                            for name in ("setup", "security", "registration", "registry", "runtime", "persistence")), *deps])
+                            for name in ("setup", "security", "integration", "registration", "registry", "runtime", "persistence")), *registry_runtime])
         raise SystemExit(0)
     packaged = {}
     duration_edition = next((ROOT/"ontology/edition-0.2/target").glob("*.jar"))
@@ -405,7 +406,7 @@ class NativeScenario {
             shutil.copytree(installation, options.retain_stores / mode)
         registry_copy = directory / ("registry-" + mode)
         shutil.copytree(installation, registry_copy)
-        registry_cp = [artifact(ROOT / "libraries/karabakom-discovery"), artifact(ROOT / "libraries/karabakom-runtime"), artifact(ROOT / "libraries/karabakom-registry"), artifact(registration), artifact(security), nimbus, *jars]
+        registry_cp = [artifact(ROOT / "libraries/karabakom-discovery"), artifact(ROOT / "libraries/karabakom-runtime"), artifact(REGISTRY), artifact(ROOT / "libraries/karabakom-integration"), artifact(registration), artifact(security), nimbus, *jars, *registry_runtime]
         if mode == "karabakom.example":
             native_sdk_scenario(directory, registry_cp)
             run(registry_cp, HERE / "DiscoveryCatalogCheck.java", directory / "discovery-catalog")

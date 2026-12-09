@@ -1,5 +1,11 @@
 # AR.2 Semantic Engine Decoupling qualification
 
+## Definitive maintainer disposition (2026-12-09)
+
+**AR.2 — ACCEPTED WITH MAINTAINER EXCEPTIONS.** The maintainer independently reviewed commit `c37051525ef6f9e898823fc77e9fb3fd070a97d7` and expressly accepted both historical Batch E and Batch F physical Git index preservation failures. The original **FAIL** findings, fingerprints, evidence, and limitations below remain unchanged. In particular, the Batch F hash change has no conclusive explanation. These are historical exceptions only, not a waiver of index integrity for AR.3 or later work.
+
+The maintainer accepted the bounded semantic, architectural, reactor, and packaged qualification evidence, including the first failed packaged run and successful complete rerun. AR.2 qualification is closed; it is not repeated for AR.3. This disposition supersedes earlier overall NOT PASS recommendations for AR.2 without changing their historical observations.
+
 ## Definitive Batch F integrated qualification (2026-12-09)
 
 **Definitive recommendation: NOT PASS for final AR.2 qualification.** This section consolidates B, C.1, C.2, D, E and F against ADR 0032 and the approved AR.2 scope. The semantic, architectural, reactor and packaged technical checks pass on the final inputs, but Batch F did **not** preserve the raw Git index bytes. That mandatory integrity condition prevents an overall technical PASS. Formal maintainer acceptance is separate. The historical Batch E raw-index exception also remains **FAIL, pending explicit maintainer exception**; logical index equality is not raw-byte preservation. The bounded evidence does not establish universal semantic equivalence. AR.3 and Step 24 remain outside this qualification.

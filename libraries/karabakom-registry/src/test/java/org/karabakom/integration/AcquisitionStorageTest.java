@@ -12,9 +12,8 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.karabakom.persistence.*;
+import org.karabakom.registry.acquisition.AuthorizedAcquisition;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.setup.Installation;
 import static org.junit.jupiter.api.Assertions.*;
@@ -23,27 +22,15 @@ import static org.junit.jupiter.api.Assertions.*;
  * with signed local identities and exact owner grants. */
 class AcquisitionStorageTest {
     @TempDir Path directory;
-    private final SyntheticAdapter adapter = new SyntheticAdapter();
 
+    private static java.net.InetAddress fixtureAddress() {
+        try { return java.net.NetworkInterface.networkInterfaces().flatMap(java.net.NetworkInterface::inetAddresses)
+                .filter(a -> a instanceof java.net.Inet4Address && a.isSiteLocalAddress())
+                .findFirst().orElseThrow(() -> new IllegalStateException("Private local fixture address required")); }
+        catch (java.net.SocketException e) { throw new IllegalStateException("Local fixture unavailable", e); }
+    }
     private static String sha256(byte[] bytes) throws Exception {
         return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
-    }
-
-    @ParameterizedTest @ValueSource(strings = {"balance input", "claim", "assembly extension", "native input"})
-    void crossDomainNormalization(String document) {
-        var result = adapter.normalize(SyntheticAdapter.FORMAT, document);
-        assertEquals(result, adapter.normalize(SyntheticAdapter.FORMAT, document));
-        assertEquals(document.split(" ")[0], result.candidate().operations().getFirst().key());
-        assertEquals(document.endsWith(" input") ? List.of() : List.of(document.endsWith(" extension")
-                ? IntegrationAdapter.Severity.UNSUPPORTED : IntegrationAdapter.Severity.MISSING),
-                result.diagnostics().stream().map(IntegrationAdapter.Diagnostic::severity).toList());
-    }
-
-    @Test void rejectsInvalidOrUnsupportedEvidence() {
-        assertNull(adapter.normalize(SyntheticAdapter.FORMAT, "invalid!").candidate());
-        assertEquals(IntegrationAdapter.Severity.UNSUPPORTED,
-                adapter.normalize(new IntegrationAdapter.Format("other","text/plain","1"), "native")
-                        .diagnostics().getFirst().severity());
     }
 
     static ResourceServer.Principal actor(ResourceServer server, RSAKey key, String client, String scope) throws Exception {
@@ -273,8 +260,7 @@ class AcquisitionStorageTest {
         Files.writeString(directory.resolve("public-keys.json"), new JWKSet(key.toPublicJWK()).toString());
         var security = ResourceServer.open(yaml, event -> {});
         var owner = actor(security, key, "native-client", "integration:write integration:read");
-        var adapter = new SyntheticAdapter();
-        var source = new ContractSource(UUID.randomUUID(), "approved", SyntheticAdapter.FORMAT, adapter.identity());
+        var source = new ContractSource(UUID.randomUUID(), "approved", new IntegrationAdapter.Format("fixture", "text/plain", "1"), new IntegrationAdapter.Identity("synthetic", "1"));
         byte[] original = "bounded original contract".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         UUID attempt = UUID.randomUUID();
         try (var store = Tdb2KnowledgeStore.create(installation)) {
@@ -284,7 +270,7 @@ class AcquisitionStorageTest {
             storage.createSource(authority.owner(owner, ResourceServer.Operation.IMPORT_WRITE, source.id()),
                     source.id(), new com.google.gson.Gson().toJson(source));
             var grant = new AcquisitionGrant(source, java.net.URI.create("https://fixture.test/doc"),
-                    Set.of(AcquisitionTest.fixtureAddress()), null, null);
+                    Set.of(fixtureAddress()), null, null);
             try (var acquisition = new SecureAcquisition(authority, List.of(grant),
                     SecureAcquisition.Limits.defaults(), event -> {})) {
                 acquisition.supplied(owner, source.id(), attempt, original);

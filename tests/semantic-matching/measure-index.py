@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Measure the Engine index with the Integration test classpath that supplies synthetic stores."""
+"""Measure the Engine index with the Registry test classpath that supplies synthetic stores."""
 import os
 from pathlib import Path
 import subprocess
@@ -7,7 +7,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[2]
-report = root / "libraries/karabakom-integration/target/surefire-reports/TEST-org.karabakom.integration.MatchingProfileTest.xml"
+report = root / "libraries/karabakom-registry/target/surefire-reports/TEST-org.karabakom.integration.MatchingProfileTest.xml"
 classpath = ET.parse(report).find(".//property[@name='java.class.path']").attrib["value"]
 jdk = Path(os.environ["JAVA_HOME"]) / "bin"
 with tempfile.TemporaryDirectory(prefix="matching-footprint-") as directory:
