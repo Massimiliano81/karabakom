@@ -1,0 +1,755 @@
+[
+  {
+    "id": "D01",
+    "profile": "Banking",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/deposit_account"
+      ]
+    }
+  },
+  {
+    "id": "D02",
+    "profile": "Insurance",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/homeRegistration"
+      ]
+    }
+  },
+  {
+    "id": "D03",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/freightContainers"
+      ]
+    }
+  },
+  {
+    "id": "D04",
+    "profile": "Native",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/Precondition"
+      ]
+    }
+  },
+  {
+    "id": "D05",
+    "profile": "Banking",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/Telemetry",
+        "properties",
+        "code"
+      ]
+    }
+  },
+  {
+    "id": "D06",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/routingMarker"
+      ]
+    }
+  },
+  {
+    "id": "D07",
+    "profile": "Insurance",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/undertakingProfile",
+        "properties",
+        "homeCountry"
+      ]
+    }
+  },
+  {
+    "id": "B01",
+    "profile": "Banking",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/accountHolders"
+      ]
+    }
+  },
+  {
+    "id": "B02",
+    "profile": "Banking",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/IBAN"
+      ]
+    }
+  },
+  {
+    "id": "B03",
+    "profile": "Banking",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/monthly_statement"
+      ]
+    }
+  },
+  {
+    "id": "B04",
+    "profile": "Banking",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ledger_check",
+        "properties",
+        "status"
+      ]
+    }
+  },
+  {
+    "id": "B05",
+    "profile": "Banking",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/PostingDate"
+      ]
+    }
+  },
+  {
+    "id": "B06",
+    "profile": "Banking",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/pooledInvestmentVehicle"
+      ]
+    }
+  },
+  {
+    "id": "I01",
+    "profile": "Insurance",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/cross_border_operations"
+      ]
+    }
+  },
+  {
+    "id": "I02",
+    "profile": "Insurance",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/NCA"
+      ]
+    }
+  },
+  {
+    "id": "I03",
+    "profile": "Insurance",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/identifierSnapshot",
+        "properties",
+        "details",
+        "properties",
+        "checksumValid"
+      ]
+    }
+  },
+  {
+    "id": "I04",
+    "profile": "Insurance",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/checksumHistory",
+        "properties",
+        "checksumValid"
+      ]
+    }
+  },
+  {
+    "id": "I05",
+    "profile": "Insurance",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/hailRepairEstimate"
+      ]
+    }
+  },
+  {
+    "id": "I06",
+    "profile": "Insurance",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/AuthorityFile",
+        "properties",
+        "country"
+      ]
+    }
+  },
+  {
+    "id": "M01",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/manufacturingPlant"
+      ]
+    }
+  },
+  {
+    "id": "M02",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/distribution_centers"
+      ]
+    }
+  },
+  {
+    "id": "M03",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/arrivalProcess"
+      ]
+    }
+  },
+  {
+    "id": "M04",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/fixtureEnvelope",
+        "properties",
+        "opaqueProbeStamp"
+      ]
+    }
+  },
+  {
+    "id": "M05",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/z7"
+      ]
+    }
+  },
+  {
+    "id": "M06",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/machineBundle",
+        "allOf",
+        "0"
+      ]
+    }
+  },
+  {
+    "id": "N01",
+    "profile": "Native",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/capability_offering"
+      ]
+    }
+  },
+  {
+    "id": "N02",
+    "profile": "Native",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/industrialInventory"
+      ]
+    }
+  },
+  {
+    "id": "N03",
+    "profile": "Native",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/externalMemo"
+      ]
+    }
+  },
+  {
+    "id": "C01",
+    "profile": "Combined",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/identifier"
+      ]
+    }
+  },
+  {
+    "id": "C02",
+    "profile": "Combined",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/insurerOperations",
+        "properties",
+        "current",
+        "properties",
+        "hostCountry"
+      ]
+    }
+  },
+  {
+    "id": "C03",
+    "profile": "Combined",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/shipmentRoute"
+      ]
+    }
+  },
+  {
+    "id": "Q01",
+    "profile": "Banking",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ChartOfAccounts"
+      ]
+    }
+  },
+  {
+    "id": "Q02",
+    "profile": "Banking",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/BBAN"
+      ]
+    }
+  },
+  {
+    "id": "Q03",
+    "profile": "Banking",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/CompanyWarrant"
+      ]
+    }
+  },
+  {
+    "id": "Q04",
+    "profile": "Banking",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/SD"
+      ]
+    }
+  },
+  {
+    "id": "Q05",
+    "profile": "Banking",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/MigratedStatement",
+        "properties",
+        "periodBalance"
+      ]
+    }
+  },
+  {
+    "id": "Q06",
+    "profile": "Banking",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/UnclassifiedExtract"
+      ]
+    }
+  },
+  {
+    "id": "Q07",
+    "profile": "Banking",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ConfettiPreview",
+        "properties",
+        "ChartOfAccounts"
+      ]
+    }
+  },
+  {
+    "id": "Q08",
+    "profile": "Banking",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/BrokerageAccount"
+      ]
+    }
+  },
+  {
+    "id": "Q09",
+    "profile": "Insurance",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/RegisteredPresence"
+      ]
+    }
+  },
+  {
+    "id": "Q10",
+    "profile": "Insurance",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/InsuranceUndertaking"
+      ]
+    }
+  },
+  {
+    "id": "Q11",
+    "profile": "Insurance",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/AnnualLeiCapture",
+        "properties",
+        "gleifRegistrationStatus"
+      ]
+    }
+  },
+  {
+    "id": "Q12",
+    "profile": "Insurance",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/DailyLeiCapture",
+        "properties",
+        "gleifEntityStatus"
+      ]
+    }
+  },
+  {
+    "id": "Q13",
+    "profile": "Insurance",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/UndertakingDirectory",
+        "properties",
+        "undertakingName"
+      ]
+    }
+  },
+  {
+    "id": "Q14",
+    "profile": "Insurance",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ArchiveDisplay",
+        "properties",
+        "operationStart"
+      ]
+    }
+  },
+  {
+    "id": "Q15",
+    "profile": "Insurance",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/KilnArtwork",
+        "properties",
+        "dotTally"
+      ]
+    }
+  },
+  {
+    "id": "Q16",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/SupplierEvaluationProcess"
+      ]
+    }
+  },
+  {
+    "id": "Q17",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/GLN"
+      ]
+    }
+  },
+  {
+    "id": "Q18",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/WarehouseBatch",
+        "properties",
+        "warehousingProcesses",
+        "items"
+      ]
+    }
+  },
+  {
+    "id": "Q19",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ProductionCapabilityVariant"
+      ]
+    }
+  },
+  {
+    "id": "Q20",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/CargoRoutingDesk",
+        "properties",
+        "shipmentParties",
+        "items"
+      ]
+    }
+  },
+  {
+    "id": "Q21",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/FestivalTiles",
+        "properties",
+        "Trailer"
+      ]
+    }
+  },
+  {
+    "id": "Q22",
+    "profile": "Native",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ParameterCorrespondence"
+      ]
+    }
+  },
+  {
+    "id": "Q23",
+    "profile": "Native",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/ParameterBounds",
+        "properties",
+        "occurrenceLimit"
+      ]
+    }
+  },
+  {
+    "id": "Q24",
+    "profile": "Native",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/DeviceStencil",
+        "properties",
+        "glyph"
+      ]
+    }
+  },
+  {
+    "id": "Q25",
+    "profile": "Native",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/TransportStencil",
+        "properties",
+        "routeMark",
+        "description"
+      ]
+    }
+  },
+  {
+    "id": "Q26",
+    "profile": "Combined",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/Receiver"
+      ]
+    }
+  },
+  {
+    "id": "Q27",
+    "profile": "Combined",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/DigitalAsset"
+      ]
+    }
+  },
+  {
+    "id": "Q28",
+    "profile": "Combined",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/RegistrationLedger",
+        "properties",
+        "identifierScheme"
+      ]
+    }
+  },
+  {
+    "id": "Q29",
+    "profile": "Combined",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/DeliveryManifest",
+        "properties",
+        "receivers",
+        "items"
+      ]
+    }
+  },
+  {
+    "id": "Q30",
+    "profile": "Combined",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/DropZoneGauge",
+        "properties",
+        "routeTemplate"
+      ]
+    }
+  },
+  {
+    "id": "Q31",
+    "profile": "Manufacturing",
+    "selector": {
+      "target": "SCHEMA",
+      "path": [
+        "schemas",
+        "root#/components/schemas/WarehousingProcess"
+      ]
+    }
+  },
+  {
+    "id": "Q32",
+    "profile": "Insurance",
+    "selector": {
+      "target": "PROPERTY",
+      "path": [
+        "schemas",
+        "root#/components/schemas/Registration",
+        "properties",
+        "registeredBy"
+      ]
+    }
+  }
+]
