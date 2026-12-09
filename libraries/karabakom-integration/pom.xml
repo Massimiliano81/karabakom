@@ -16,11 +16,6 @@
         </dependency>
         <dependency>
             <groupId>org.karabakom</groupId>
-            <artifactId>karabakom-registry</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.karabakom</groupId>
             <artifactId>karabakom-ontology-bian</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>

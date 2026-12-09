@@ -10,7 +10,6 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -151,13 +150,15 @@ public final class EnterpriseSemanticCatalog {
 
     /** Bind this service to one installed enterprise store and its current authorization policy. */
     public EnterpriseSemanticCatalog(EnterpriseKnowledgeStore store, ResourceServer security) {
+        this(store, security, new EnglishCatalogAssessment());
+    }
+
+    /** Trusted composition may supply an assessment for focused admission verification. */
+    EnterpriseSemanticCatalog(EnterpriseKnowledgeStore store, ResourceServer security,
+            CatalogSemanticAssessment assessment) {
         this.store = Objects.requireNonNull(store);
         this.security = Objects.requireNonNull(security);
-        var providers = ServiceLoader.load(CatalogSemanticAssessment.class,
-                EnterpriseSemanticCatalog.class.getClassLoader()).stream()
-                .filter(p -> p.type().getName().equals("org.karabakom.integration.EnglishCatalogAssessment"))
-                .toList();
-        this.assessment = providers.size() == 1 ? providers.getFirst().get() : null;
+        this.assessment = assessment;
     }
 
     /** Atomically author and activate one new canonical definition at the expected head.

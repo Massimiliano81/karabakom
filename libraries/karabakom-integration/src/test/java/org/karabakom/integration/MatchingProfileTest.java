@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
+import org.karabakom.engine.matching.DeterministicMatching;
+import org.karabakom.persistence.MatchingVocabularyAccess;
 
 import org.karabakom.engine.matching.InstalledConceptIndex;
 
@@ -67,7 +69,7 @@ class MatchingProfileTest {
                     """);
             var selector=new SemanticMappingManifest.Selector(SemanticMappingManifest.Target.SCHEMA,
                     java.util.List.of("schemas","root#/components/schemas/Stasis"));
-            var decision=DeterministicMatching.decide(index,contract,selector,System.nanoTime()+1000000000L,new long[1]);
+            var decision=MatchingSelectorAdapter.decide(index,contract,selector,System.nanoTime()+1000000000L,new long[1]);
             assertTrue(decision.proposals().stream().anyMatch(p -> p.concept().equals(term.concept())
                     && p.evidence().getFirst().code().equals("SYNONYM")));
         }
@@ -91,11 +93,12 @@ class MatchingProfileTest {
                     java.util.List.of("schemas","One"));
             var second=new SemanticMappingManifest.Selector(SemanticMappingManifest.Target.SCHEMA,
                     java.util.List.of("schemas","Two"));
-            long end=System.nanoTime()+1_000_000_000L;
+            long end=System.nanoTime()+100_000_000L;
             assertEquals(DeterministicMatching.Outcome.UNMATCHED,
-                    DeterministicMatching.decide(index,contract,first,end,new long[1]).outcome());
+                    MatchingSelectorAdapter.decide(index,contract,first,end,new long[1]).outcome());
+            while (System.nanoTime() <= end) Thread.onSpinWait();
             assertEquals("MATCH_INTERRUPTED_OR_EXPIRED",assertThrows(IllegalStateException.class,
-                    ()->DeterministicMatching.decide(index,contract,second,System.nanoTime()-1,new long[1]))
+                    ()->MatchingSelectorAdapter.decide(index,contract,second,end,new long[1]))
                     .getMessage());
         } finally { model.close(); }
         Thread.currentThread().interrupt();

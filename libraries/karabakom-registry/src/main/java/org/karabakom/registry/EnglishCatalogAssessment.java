@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
-package org.karabakom.integration;
+package org.karabakom.registry;
 
-import com.google.gson.JsonObject;
 import org.karabakom.engine.matching.InstalledConceptIndex;
+import org.karabakom.engine.matching.DeterministicMatching;
+import org.karabakom.engine.matching.MatchingInput;
+import org.karabakom.engine.matching.TechnicalEvidence;
+import org.karabakom.engine.matching.LexicalNormalization;
+import org.karabakom.engine.matching.SemanticDigest;
+import org.karabakom.persistence.MatchingVocabularyAccess;
 import java.time.Duration;
 import java.util.List;
 import java.util.ArrayList;
@@ -12,16 +17,13 @@ import java.util.TreeSet;
 import java.util.UUID;
 import org.karabakom.persistence.EnterpriseKnowledgeStore;
 import org.karabakom.persistence.ImportStorage;
-import org.karabakom.registry.CatalogSemanticAssessment;
-import org.karabakom.registry.EnterpriseSemanticCatalog;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.security.ResourceServer.Operation;
-import static org.karabakom.integration.SemanticMappingManifest.*;
 
 /** Registry admission adapter for the installed English-3 index and classifier. The selected
  * active vocabulary must be the same edition that the catalog admission writer expects. */
 public final class EnglishCatalogAssessment implements CatalogSemanticAssessment {
-    /** Constructed only by the installation's service-provider composition. */
+    /** Constructed by trusted Registry composition. */
     public EnglishCatalogAssessment() {}
 
     @Override public Result assess(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
@@ -52,7 +54,7 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
         for (var edge : edges) {
             String required = edge.relation() == EnterpriseSemanticCatalog.Relation.SUBCLASS
                     ? "OWL_CLASS" : "SKOS_CONCEPT";
-            if (index.annotated(SemanticMappingManifest.digest(edge.target())).stream().noneMatch(term ->
+            if (index.annotated(SemanticDigest.digest(edge.target())).stream().noneMatch(term ->
                     term.concept().equals(edge.target()) && (term.types().contains(required)
                             || required.equals("OWL_CLASS") && term.types().contains("RDFS_CLASS"))))
                 return new Result(index.vocabularySnapshot, definition, actor, Outcome.INSUFFICIENT,
@@ -61,26 +63,9 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
         Outcome outcome = Outcome.UNMATCHED;
         var comparisons = new ArrayList<Comparison>();
         for (String label : labels) {
-            String key = "catalog#/components/schemas/" + definition.localName();
-            var schema = new JsonObject();
-            schema.addProperty("title", label);
-            schema.addProperty("description", definition.description());
-            var contract = new JsonObject();
-            Selector selector;
-            if (definition.kind() == EnterpriseSemanticCatalog.Kind.CAPABILITY) {
-                schema.addProperty("name", label);
-                var operations = new JsonObject();
-                operations.add(key, schema);
-                contract.add("operations", operations);
-                selector = new Selector(Target.CAPABILITY, List.of("operations", key));
-            } else {
-                var schemas = new JsonObject();
-                schemas.add(key, schema);
-                contract.add("schemas", schemas);
-                selector = new Selector(Target.SCHEMA, List.of("schemas", key));
-            }
+            var input = catalogInput(definition, label);
             var trace = new DeterministicMatching.Trace();
-            var decision = DeterministicMatching.decide(index, contract, selector, deadline, new long[1], trace);
+            var decision = DeterministicMatching.match(index, input, deadline, new long[1], trace);
             var evaluated = trace.retrieved().stream().map(ref -> candidate(index, ref.concept(),
                     ref.edition(), null)).toList();
             comparisons.add(new Comparison(label, decision.outcome().name(), decision.reason(),
@@ -100,9 +85,20 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
                 comparisons, labels.size(), true, limitation);
     }
 
+    /** Reproduce the original catalog selector identity and normalized observations without protocol JSON. */
+    static MatchingInput catalogInput(EnterpriseSemanticCatalog.Definition definition, String label) {
+        String key = "catalog#/components/schemas/" + definition.localName();
+        boolean capability = definition.kind() == EnterpriseSemanticCatalog.Kind.CAPABILITY;
+        return new MatchingInput(capability ? MatchingInput.Category.CAPABILITY
+                : MatchingInput.Category.SCHEMA, List.of(capability ? "operations" : "schemas", key),
+                new TechnicalEvidence(LexicalNormalization.normalize(capability ? label : definition.localName()),
+                        LexicalNormalization.normalize(label), LexicalNormalization.normalize(definition.description()),
+                        "", "", "", "", "", "", "", java.util.Map.of(), List.of(), false, false));
+    }
+
     private static Candidate candidate(InstalledConceptIndex index, String iri, String revision,
             DeterministicMatching.Proposal proposal) {
-        var term = index.annotated(SemanticMappingManifest.digest(iri)).stream()
+        var term = index.annotated(SemanticDigest.digest(iri)).stream()
                 .filter(item -> item.concept().equals(iri) && item.edition().equals(revision))
                 .findFirst().orElseThrow(() -> new IllegalStateException("MATCHER_CANDIDATE_UNAVAILABLE"));
         String kind = term.types().contains("CAPABILITY") ? "CAPABILITY"

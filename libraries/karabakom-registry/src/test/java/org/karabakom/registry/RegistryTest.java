@@ -117,7 +117,7 @@ class RegistryTest {
         }
     }
 
-    @Test void catalogFailsClosedWithoutTrustedAssessmentProvider() throws Exception {
+    @Test void catalogFailsClosedWithoutTrustedAssessment() throws Exception {
         var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256)
                 .keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
@@ -132,7 +132,7 @@ class RegistryTest {
         var correlation = UUID.randomUUID();
         var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),correlation);
         try (var store = Tdb2KnowledgeStore.create(installation)) {
-            var catalog = new EnterpriseSemanticCatalog(store,security);
+            var catalog = new EnterpriseSemanticCatalog(store,security,null);
             var base = store.current().id();
             var definition = new EnterpriseSemanticCatalog.Definition(namespace,"NovelBoundaryTerm",
                     EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Novel boundary term",

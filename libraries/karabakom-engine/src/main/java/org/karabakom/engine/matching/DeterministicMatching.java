@@ -6,8 +6,8 @@ import static org.karabakom.engine.matching.InstalledConceptIndex.*;
 
 /** Generates bounded private proposals for a single revision-local selector. Retrieval, evidence
  * evaluation, eligibility and classification share no inferred mappings or mutable cross-target state. */
-public class DeterministicMatching {
-    protected DeterministicMatching() {}
+public final class DeterministicMatching {
+    private DeterministicMatching() {}
     /** Deterministic English ranking and eligibility policy recorded on every new generation. */
     public static final String POLICY="english-3";
     static final Set<String> GENERIC=Set.of("status","type","code","value","name","amount","identifier","reference","id");
@@ -46,8 +46,9 @@ public class DeterministicMatching {
     /** Counts for the selected revision and observed private conflicts after persistence. */
     public record Summary(int eligible,int strong,int ambiguous,int unmatched,int unsupported,
             int contradictory,int conflictingTargets) {}
-    /** Workflow-independent English-3 decisions over an already authorized contract and vocabulary. */
-    public record Evaluation(String policy,String composition,int indexedConcepts,List<Decision> decisions) {
+    /** Workflow-independent English-3 decisions with the exact evaluated vocabulary snapshot. */
+    public record Evaluation(String policy,String composition,int indexedConcepts,UUID vocabularySnapshot,
+            List<Decision> decisions) {
         public Evaluation { decisions=List.copyOf(decisions); }
     }
 
@@ -63,7 +64,7 @@ public class DeterministicMatching {
         long[] retrievalNanos={0};
         var decisions=new ArrayList<Decision>();
         for (var target:selected) decisions.add(decide(index,target,end,retrievalNanos));
-        return new Evaluation(POLICY,index.composition,index.count,decisions);
+        return new Evaluation(POLICY,index.composition,index.count,index.vocabularySnapshot,decisions);
     }
     /** Match one target within an existing absolute monotonic deadline. */
     public static Decision match(InstalledConceptIndex index,MatchingInput target,long end,Trace trace) {

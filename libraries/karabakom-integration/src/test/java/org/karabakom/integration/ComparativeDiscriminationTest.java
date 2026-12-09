@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
+import org.karabakom.persistence.MatchingVocabularyAccess;
 
 import org.karabakom.engine.matching.InstalledConceptIndex;
 import org.karabakom.engine.matching.MatchingTestAccess;
@@ -21,7 +22,7 @@ import org.karabakom.persistence.ImportStorage;
 import org.karabakom.persistence.Tdb2KnowledgeStore;
 import org.karabakom.setup.Installation;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.karabakom.integration.DeterministicMatching.*;
+import static org.karabakom.engine.matching.DeterministicMatching.*;
 import static org.karabakom.engine.matching.InstalledConceptIndex.*;
 import static org.karabakom.integration.SemanticMappingManifest.*;
 
@@ -84,7 +85,7 @@ class ComparativeDiscriminationTest {
         var selector=new Selector(Target.SCHEMA,List.of("schemas",key));
         if (synthetic.isEmpty()) {
             var trace = new Trace();
-            var decision = decide(index,contract,selector,deadline(),new long[1],trace);
+            var decision = MatchingSelectorAdapter.decide(index,contract,selector,deadline(),new long[1],trace);
             BASELINE.put(name + "|" + json + "|installed", capture(decision) + "\n"
                     + "retrieved=" + trace.retrieved() + ";reviewable=" + trace.reviewable()
                     + ";strongEligible=" + trace.strongEligible() + ";additional=" + trace.additional()

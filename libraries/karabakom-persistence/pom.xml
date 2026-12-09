@@ -11,6 +11,11 @@
     <dependencies>
         <dependency>
             <groupId>org.karabakom</groupId>
+            <artifactId>karabakom-engine</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.karabakom</groupId>
             <artifactId>karabakom-setup</artifactId>
             <version>${project.version}</version>
         </dependency>

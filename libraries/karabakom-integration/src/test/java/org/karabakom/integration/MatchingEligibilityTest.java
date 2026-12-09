@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
+import org.karabakom.persistence.MatchingVocabularyAccess;
 
 import org.karabakom.engine.matching.InstalledConceptIndex;
 
@@ -19,7 +20,7 @@ import org.karabakom.persistence.ImportStorage;
 import org.karabakom.persistence.Tdb2KnowledgeStore;
 import org.karabakom.setup.Installation;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.karabakom.integration.DeterministicMatching.*;
+import static org.karabakom.engine.matching.DeterministicMatching.*;
 import static org.karabakom.integration.SemanticMappingManifest.*;
 
 /** Exercises english-2 eligibility with detached assertions from shipped enterprise ontologies.
@@ -50,7 +51,7 @@ class MatchingEligibilityTest {
         contract.add("schemas",schemas);
         var path=new ArrayList<>(List.of("schemas",key));
         for (String p:property) path.addAll(List.of("properties",p));
-        return decide(index,contract,new Selector(property.length==0?Target.SCHEMA:Target.PROPERTY,path),deadline(),new long[1]);
+        return MatchingSelectorAdapter.decide(index,contract,new Selector(property.length==0?Target.SCHEMA:Target.PROPERTY,path),deadline(),new long[1]);
     }
 
     @Test void retainedPostingDateCannotBeStrongFromGenericShape() {

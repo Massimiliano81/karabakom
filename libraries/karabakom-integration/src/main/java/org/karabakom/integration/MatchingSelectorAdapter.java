@@ -2,38 +2,19 @@
 package org.karabakom.integration;
 
 import com.google.gson.JsonElement;
-import java.time.Duration;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
-import java.util.function.Predicate;
 import org.karabakom.engine.matching.InstalledConceptIndex;
 import org.karabakom.engine.matching.MatchingInput;
 import org.karabakom.engine.matching.TechnicalEvidence;
-import org.karabakom.persistence.ImportStorage;
+import org.karabakom.engine.matching.DeterministicMatching;
+import org.karabakom.engine.matching.DeterministicMatching.Decision;
+import org.karabakom.engine.matching.DeterministicMatching.Outcome;
+import org.karabakom.engine.matching.DeterministicMatching.Trace;
 import static org.karabakom.integration.SemanticMappingManifest.*;
 
-/** Transitional selector adapter for existing Integration consumers; remove in Batch D. */
-public final class DeterministicMatching extends org.karabakom.engine.matching.DeterministicMatching {
-    private DeterministicMatching() {}
-
-    /** Match a bounded selector batch after application authorization. */
-    public static Evaluation evaluate(ImportStorage store, JsonElement contract, List<Selector> selectors,
-            Predicate<String> authorizedEnterpriseIri) {
-        Objects.requireNonNull(store);
-        Objects.requireNonNull(contract);
-        Objects.requireNonNull(authorizedEnterpriseIri);
-        var selected=List.copyOf(selectors);
-        if (selected.isEmpty() || selected.size()>6 || new HashSet<>(selected).size()!=selected.size())
-            throw new IllegalArgumentException("INVALID_MATCH_TARGETS");
-        long end=System.nanoTime()+Duration.ofSeconds(30).toNanos();
-        var index=new InstalledConceptIndex(new MatchingVocabularyAccess(store,authorizedEnterpriseIri),
-                end);
-        var decisions=new ArrayList<Decision>();
-        for (var selector:selected) decisions.add(decide(index,contract,selector,end,new long[1]));
-        return new Evaluation(POLICY,index.composition,index.count,decisions);
-    }
+/** Resolves protocol selectors and supplies detached input to the neutral Engine matcher. */
+final class MatchingSelectorAdapter {
+    private MatchingSelectorAdapter() {}
 
     static Decision decide(InstalledConceptIndex index,JsonElement contract,Selector selector,long end,long[] retrievalNanos) {
         return decide(index,contract,selector,end,retrievalNanos,null);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
+import org.karabakom.persistence.MatchingVocabularyAccess;
 
 import org.karabakom.engine.matching.InstalledConceptIndex;
 

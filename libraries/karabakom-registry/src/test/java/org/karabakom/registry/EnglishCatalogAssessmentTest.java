@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-package org.karabakom.integration;
+package org.karabakom.registry;
 
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.RSASSASigner;
@@ -24,6 +24,22 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the actual catalog admission boundary with the installed English-3 provider. */
 class EnglishCatalogAssessmentTest {
+    @Test void neutralCatalogInputPreservesIdentifierAndLabelRoles() {
+        var schema=new EnterpriseSemanticCatalog.Definition(NS,"LocalSchema",
+                EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Compared label","Meaning description",null,null);
+        var schemaInput=EnglishCatalogAssessment.catalogInput(schema,"Alternative label");
+        assertEquals(org.karabakom.engine.matching.MatchingInput.Category.SCHEMA,schemaInput.category());
+        assertEquals(List.of("schemas","catalog#/components/schemas/LocalSchema"),schemaInput.path());
+        assertEquals("local schema",schemaInput.technical().name());
+        assertEquals("alternative label",schemaInput.technical().title());
+        assertEquals("meaning description",schemaInput.technical().description());
+        var capability=new EnterpriseSemanticCatalog.Definition(NS,"LocalCapability",
+                EnterpriseSemanticCatalog.Kind.CAPABILITY,"Compared capability","Meaning description",null,null);
+        var capabilityInput=EnglishCatalogAssessment.catalogInput(capability,"Synonym label");
+        assertEquals(org.karabakom.engine.matching.MatchingInput.Category.CAPABILITY,capabilityInput.category());
+        assertEquals("synonym label",capabilityInput.technical().name());
+        assertEquals(List.of("operations","catalog#/components/schemas/LocalCapability"),capabilityInput.path());
+    }
     @TempDir Path root;
     private static final String NS = "https://example.org/admission/";
     private static final String HIDDEN_NS = "https://example.org/hidden/";
@@ -93,8 +109,11 @@ class EnglishCatalogAssessmentTest {
                     "A steward-defined internal process with a distinct business meaning.",
                     EnterpriseSemanticCatalog.Relation.SUBCLASS,
                     "https://karabakom.org/karabakom/ontology/asset/Application");
-            assertEquals(EnglishCatalogAssessment.class, ServiceLoader.load(CatalogSemanticAssessment.class,
-                    EnterpriseSemanticCatalog.class.getClassLoader()).findFirst().orElseThrow().getClass());
+            assertEquals("SEMANTIC_ASSESSMENT_UNAVAILABLE",assertThrows(IllegalStateException.class,
+                    () -> admit(new EnterpriseSemanticCatalog(store, security, null),steward,base,novel,correlation))
+                    .getMessage());
+            assertTrue(ServiceLoader.load(CatalogSemanticAssessment.class,
+                    EnterpriseSemanticCatalog.class.getClassLoader()).findFirst().isEmpty());
             assertTrue(Arrays.stream(EnterpriseSemanticCatalog.class.getMethods())
                     .filter(method -> method.getName().equals("author"))
                     .noneMatch(method -> Arrays.asList(method.getParameterTypes())

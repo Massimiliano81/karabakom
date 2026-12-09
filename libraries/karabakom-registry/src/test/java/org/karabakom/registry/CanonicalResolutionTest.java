@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-package org.karabakom.integration;
+package org.karabakom.registry;
 
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.RSASSASigner;

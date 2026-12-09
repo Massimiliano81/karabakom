@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
+import org.karabakom.persistence.MatchingVocabularyAccess;
 
 import org.karabakom.engine.matching.InstalledConceptIndex;
 
@@ -96,7 +97,7 @@ class EnterpriseVocabularyFeasibilityTest {
                                 """));
                         var contract = new com.google.gson.JsonObject();
                         contract.add("schemas", schemas);
-                        var decision = DeterministicMatching.decide(index, contract,
+                        var decision = MatchingSelectorAdapter.decide(index, contract,
                                 new SemanticMappingManifest.Selector(SemanticMappingManifest.Target.SCHEMA,
                                         java.util.List.of("schemas", key)),
                                 System.nanoTime() + Duration.ofSeconds(5).toNanos(), new long[1]);

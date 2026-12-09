@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
-package org.karabakom.integration;
+package org.karabakom.persistence;
 
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.karabakom.engine.matching.VocabularyAccess;
-import org.karabakom.persistence.ImportStorage;
 
-/** Supplies a single store-owned vocabulary read with enterprise scope evaluated in Integration. */
-final class MatchingVocabularyAccess implements VocabularyAccess {
+/** Supplies one store-owned vocabulary read with caller-supplied enterprise authorization. */
+public final class MatchingVocabularyAccess implements VocabularyAccess {
     private static final String ENTERPRISE = "urn:karabakom:enterprise:vocabulary:v-";
     private final ImportStorage store;
     private final Predicate<String> permitted;
 
-    MatchingVocabularyAccess(ImportStorage store, Predicate<String> permitted) {
+    /** Bind one store read to the caller's enterprise IRI authorization predicate. */
+    public MatchingVocabularyAccess(ImportStorage store, Predicate<String> permitted) {
         this.store = store;
         this.permitted = permitted;
     }

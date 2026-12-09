@@ -4,6 +4,7 @@ package org.karabakom.engine.matching;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.apache.jena.rdf.model.ModelFactory;
 import org.karabakom.engine.graph.OntologyGraphView;
@@ -11,6 +12,25 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Checks that protocol adapters cannot mutate a detached matching observation. */
 class MatchingInputTest {
+    @Test void emptyEnterpriseResultRetainsExactSnapshot() {
+        var model=ModelFactory.createDefaultModel();
+        var snapshot=UUID.randomUUID();
+        try {
+            long end=System.nanoTime()+30_000_000_000L;
+            var index=new InstalledConceptIndex(visitor -> {
+                OntologyGraphView.visit("urn:karabakom:enterprise:vocabulary:v-empty",model,
+                        (edition,graph)->visitor.accept(edition,graph,snapshot,candidates->candidates));
+                return new VocabularyAccess.Identity("enterprise-empty",snapshot);
+            },end);
+            var evidence=new TechnicalEvidence("absent","","","","","","","","","",
+                    java.util.Map.of(),List.of(),false,false);
+            var input=new MatchingInput(MatchingInput.Category.SCHEMA,List.of("schemas","Absent"),evidence);
+            var result=DeterministicMatching.evaluate(index,List.of(input),end);
+            assertEquals(snapshot,result.vocabularySnapshot());
+            assertTrue(result.decisions().getFirst().proposals().isEmpty());
+            assertEquals(DeterministicMatching.Outcome.UNMATCHED,result.decisions().getFirst().outcome());
+        } finally { model.close(); }
+    }
     @Test void detachedValuesRetainOrderAndOriginalKeys() {
         var properties = new LinkedHashMap<String,String>();
         properties.put("posting date", "Posting_Date");
