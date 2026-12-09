@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
 
+import org.karabakom.engine.matching.InstalledConceptIndex;
+
 import java.text.Normalizer;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
@@ -49,7 +51,7 @@ class MatchingProfileTest {
         var installation=new org.karabakom.setup.Installation(directory);
         installation.apply();
         try (var store=org.karabakom.persistence.Tdb2KnowledgeStore.create(installation)) {
-            var index=new InstalledConceptIndex((org.karabakom.persistence.ImportStorage)store,
+            var index=new InstalledConceptIndex(new MatchingVocabularyAccess((org.karabakom.persistence.ImportStorage) store, ignored -> true),
                     System.nanoTime()+java.time.Duration.ofSeconds(30).toNanos());
             assertEquals(store.current().metadata().composition(),index.composition);
             var term=index.lookup("stasis").stream().filter(t -> t.words().stream().anyMatch(w ->

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
 
+import org.karabakom.engine.matching.InstalledConceptIndex;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -24,7 +26,7 @@ class InstalledLexicalPolicyTest {
         var installation = new Installation(directory);
         installation.apply();
         try (var store = Tdb2KnowledgeStore.create(installation)) {
-            var index = new InstalledConceptIndex((ImportStorage) store, System.nanoTime()+Duration.ofSeconds(60).toNanos());
+            var index = new InstalledConceptIndex(new MatchingVocabularyAccess((ImportStorage) store, ignored -> true), System.nanoTime()+Duration.ofSeconds(60).toNanos());
             var iban = lexeme(index,"iban","InternationalBankAccountIdentifier","ABBREVIATION");
             assertEquals("https://www.omg.org/spec/Commons/AnnotationVocabulary/abbreviation",iban.predicate());
             assertEquals("IBAN",iban.value());

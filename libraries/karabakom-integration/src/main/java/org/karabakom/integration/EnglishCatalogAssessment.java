@@ -2,6 +2,7 @@
 package org.karabakom.integration;
 
 import com.google.gson.JsonObject;
+import org.karabakom.engine.matching.InstalledConceptIndex;
 import java.time.Duration;
 import java.util.List;
 import java.util.ArrayList;
@@ -30,7 +31,7 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
         var grants = new HashSet<String>();
         grants.add("urn:karabakom:catalog:standard-read");
         long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
-        var index = new InstalledConceptIndex((ImportStorage) store, deadline, iri -> {
+        var index = new InstalledConceptIndex(new MatchingVocabularyAccess((ImportStorage) store, iri -> {
             try {
                 int split = Math.max(iri.lastIndexOf('/'), Math.max(iri.lastIndexOf('#'), iri.lastIndexOf(':')));
                 String grant = EnterpriseSemanticCatalog.namespaceGrant(iri.substring(0, split + 1));
@@ -38,7 +39,7 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
                 grants.add(grant);
                 return true;
             } catch (SecurityException denied) { return false; }
-        });
+        }), deadline);
         if (!snapshot.equals(index.vocabularySnapshot))
             throw new IllegalStateException("STALE_SNAPSHOT");
         var labels = new TreeSet<String>();

@@ -4,7 +4,8 @@ package org.karabakom.integration;
 import java.util.*;
 import org.karabakom.engine.matching.TechnicalEvidence;
 import static org.karabakom.integration.DeterministicMatching.*;
-import static org.karabakom.integration.InstalledConceptIndex.*;
+import org.karabakom.engine.matching.InstalledConceptIndex;
+import static org.karabakom.engine.matching.InstalledConceptIndex.*;
 import static org.karabakom.integration.SemanticMappingManifest.*;
 
 /** Collects source-local observations against one asserted ontology term. It neither follows schema

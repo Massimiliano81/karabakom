@@ -7,7 +7,8 @@ import java.time.Duration;
 import java.util.*;
 import java.util.function.Predicate;
 import org.karabakom.persistence.ImportStorage;
-import static org.karabakom.integration.InstalledConceptIndex.*;
+import org.karabakom.engine.matching.InstalledConceptIndex;
+import static org.karabakom.engine.matching.InstalledConceptIndex.*;
 import static org.karabakom.integration.SemanticMappingManifest.*;
 
 /** Generates bounded private proposals for a single revision-local selector. Retrieval, evidence
@@ -68,7 +69,7 @@ public final class DeterministicMatching {
         if (selected.isEmpty() || selected.size()>6 || new HashSet<>(selected).size()!=selected.size())
             throw new IllegalArgumentException("INVALID_MATCH_TARGETS");
         long end=System.nanoTime()+Duration.ofSeconds(30).toNanos();
-        var index=new InstalledConceptIndex(store,end,authorizedEnterpriseIri);
+        var index=new InstalledConceptIndex(new MatchingVocabularyAccess(store,authorizedEnterpriseIri),end);
         long[] retrievalNanos={0};
         var decisions=new ArrayList<Decision>();
         for (var selector:selected) decisions.add(decide(index,contract,selector,end,retrievalNanos));

@@ -125,7 +125,7 @@ public record SemanticMappingManifest(String version, UUID id, int revision, UUI
     public String fingerprint() { return digest(canonical()); }
 
     static String digest(String value) {
-        return OpenApiAdapter.fingerprint(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return org.karabakom.engine.matching.SemanticDigest.digest(value);
     }
 
     static OpenApiInput.Fault invalid(String code) { return OpenApiInput.failure(code); }

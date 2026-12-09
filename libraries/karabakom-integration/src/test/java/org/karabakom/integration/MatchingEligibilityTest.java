@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
 
+import org.karabakom.engine.matching.InstalledConceptIndex;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.nio.file.Files;
@@ -34,7 +36,7 @@ class MatchingEligibilityTest {
         var installation=new Installation(root);
         installation.apply();
         try (var store=Tdb2KnowledgeStore.create(installation)) {
-            index=new InstalledConceptIndex((ImportStorage)store,deadline());
+            index=new InstalledConceptIndex(new MatchingVocabularyAccess((ImportStorage) store, ignored -> true),deadline());
         }
     }
 

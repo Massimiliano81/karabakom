@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
-package org.karabakom.integration;
+package org.karabakom.engine.matching;
 
 import java.text.Normalizer;
 import java.util.*;
 import org.apache.jena.graph.Node;
 import org.apache.jena.graph.NodeFactory;
 import org.karabakom.engine.graph.OntologyGraphView;
-import org.karabakom.persistence.ImportStorage;
+
 
 /** Detached edition-scoped lexical postings over installed ontology and authorized active
  * enterprise vocabulary. Lexical origins and admission reasons travel with each term. */
-final class InstalledConceptIndex {
-    static final String RDFS = "http://www.w3.org/2000/01/rdf-schema#";
+public final class InstalledConceptIndex {
+    public static final String RDFS = "http://www.w3.org/2000/01/rdf-schema#";
     static final String OWL = "http://www.w3.org/2002/07/owl#";
-    static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
+    public static final String SKOS = "http://www.w3.org/2004/02/skos/core#";
     static final String TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
     static final String CAPABILITY = "https://karabakom.org/karabakom/ontology/capability/Capability";
     static final String VOCABULARY_GRAPH = "urn:karabakom:enterprise:vocabulary:v-";
@@ -33,21 +33,21 @@ final class InstalledConceptIndex {
             Map.entry(IOF+"annotation/acronym","ACRONYM"), Map.entry(COMMONS+"acronym","ACRONYM"),
             Map.entry(IOF+"annotation/abbreviation","ABBREVIATION"), Map.entry(COMMONS+"abbreviation","ABBREVIATION"));
 
-    record Lexeme(String role,String value,String originalLanguage,String phrase,String predicate,String admission) {
-        String language() { return originalLanguage.toLowerCase(Locale.ROOT); }
+    public record Lexeme(String role,String value,String originalLanguage,String phrase,String predicate,String admission) {
+        public String language() { return originalLanguage.toLowerCase(Locale.ROOT); }
     }
-    record Term(String concept,String edition,List<String> types,List<Lexeme> words,
+    public record Term(String concept,String edition,List<String> types,List<Lexeme> words,
                 List<String> parents,List<String> domains,List<String> ranges,List<String> properties,List<String> equivalents,
                 UUID vocabularySnapshot) {
-        Term(String concept,String edition,List<String> types,List<Lexeme> words,
+        public Term(String concept,String edition,List<String> types,List<Lexeme> words,
                 List<String> parents,List<String> domains,List<String> ranges,List<String> properties,List<String> equivalents) {
             this(concept,edition,types,words,parents,domains,ranges,properties,equivalents,null);
         }
     }
-    final String composition;
-    final UUID vocabularySnapshot;
+    public final String composition;
+    public final UUID vocabularySnapshot;
     final long constructionNanos;
-    final int count;
+    public final int count;
     final int annotated;
     final int annotations;
     private final Map<String,List<Term>> postings = new HashMap<>();
@@ -57,14 +57,11 @@ final class InstalledConceptIndex {
     private final Set<String> incompletePostings = new HashSet<>();
     private final Map<String,List<Term>> digests = new HashMap<>();
 
-    InstalledConceptIndex(ImportStorage storage,long end) {
-        this(storage,end,ignored -> true);
-    }
-
-    InstalledConceptIndex(ImportStorage storage,long end,java.util.function.Predicate<String> authorizedEnterpriseIri) {
+    /** Build detached postings while the source owns each borrowed graph view. */
+    public InstalledConceptIndex(VocabularyAccess source,long end) {
         long start = System.nanoTime();
         int[] counts = new int[3];
-        var vocabulary = storage.visitMatchingVocabulary((edition,graph,snapshot) -> {
+        var vocabulary = source.visit((edition,graph,snapshot,scope) -> {
             boolean enterprise = edition.startsWith(VOCABULARY_GRAPH);
             var names = new TreeMap<String,SortedSet<String>>();
             TYPES.forEach((type,category) -> graph.forEach(Node.ANY,uri(TYPE),uri(type),t -> {
@@ -79,8 +76,8 @@ final class InstalledConceptIndex {
                     if (t.getSubject().isURI() && t.getSubject().getURI().length()<=512)
                         names.computeIfAbsent(t.getSubject().getURI(),k -> new TreeSet<>()).add("CAPABILITY");
                 });
-                names.keySet().removeIf(name -> !vocabularyFamily(edition,name)
-                        || !authorizedEnterpriseIri.test(name));
+                names.keySet().removeIf(name -> !vocabularyFamily(edition,name));
+                names.keySet().retainAll(scope.select(Set.copyOf(names.keySet())));
             }
             boolean reviewedSupplyChain = edition.equals("urn:karabakom:graph:ontology:iof")
                     && graph.contains(uri(SUPPLY_CHAIN), uri(OWL+"versionIRI"),
@@ -123,7 +120,7 @@ final class InstalledConceptIndex {
                 var term=new Term(name,edition,List.copyOf(types),List.copyOf(words),List.copyOf(parents),
                         edges(graph,name,RDFS+"domain"),edges(graph,name,RDFS+"range"),properties(graph,name,names),
                         equivalents(graph,name,types),enterprise ? snapshot : null);
-                digests.computeIfAbsent(SemanticMappingManifest.digest(name),k -> new ArrayList<>()).add(term);
+                digests.computeIfAbsent(SemanticDigest.digest(name),k -> new ArrayList<>()).add(term);
                 var keys=new TreeSet<String>();
                 for (var word:words) if (!Set.of("DEFINITION","DESCRIPTION").contains(word.role())) {
                     keys.add(word.phrase());
@@ -213,44 +210,44 @@ final class InstalledConceptIndex {
         return List.copyOf(result);
     }
 
-    List<Term> annotated(String digest) {
+    public List<Term> annotated(String digest) {
         return digests.getOrDefault(digest,List.of());
     }
 
-    List<Term> lookup(String phrase) {
+    public List<Term> lookup(String phrase) {
         return postings.getOrDefault(phrase,List.of());
     }
 
-    boolean saturated(String token) {
+    public boolean saturated(String token) {
         return saturatedPostings.contains(token);
     }
 
-    boolean addQualifiedSuffixes(String name,Set<Term> hits) {
+    public boolean addQualifiedSuffixes(String name,Set<Term> hits) {
         hits.addAll(qualifiedSuffixes.getOrDefault(name,List.of()));
         return incompleteSuffixes.contains(name);
     }
 
-    boolean incomplete(String phrase) {
+    public boolean incomplete(String phrase) {
         return incompletePostings.contains(phrase);
     }
-    static void check(long end) {
+    public static void check(long end) {
         if (Thread.currentThread().isInterrupted() || System.nanoTime()-end>=0)
             throw new IllegalStateException("MATCH_INTERRUPTED_OR_EXPIRED");
     }
-    static String local(String iri) {
+    public static String local(String iri) {
         return iri.substring(1+Math.max(iri.lastIndexOf(':'),Math.max(iri.lastIndexOf('/'),iri.lastIndexOf('#'))));
     }
     private static Node uri(String value) { return NodeFactory.createURI(value); }
     private static boolean vocabularyFamily(String graph,String concept) {
-        String root = VOCABULARY_GRAPH + SemanticMappingManifest.digest(concept);
+        String root = VOCABULARY_GRAPH + SemanticDigest.digest(concept);
         return graph.equals(root) || graph.startsWith(root + "-r-");
     }
-    static boolean eligible(String language,String role,String normalized,String local) {
+    public static boolean eligible(String language,String role,String normalized,String local) {
         return language.matches("en(?:-[a-z0-9]{1,8})*") || language.isEmpty() && role.equals("LABEL")
                 && !normalized.isBlank() && normalized.equals(phrase(local));
     }
 
-    static String phrase(String s) {
+    public static String phrase(String s) {
         String normal=Normalizer.normalize(s,Normalizer.Form.NFC)
                 .replaceAll("([A-Z])([A-Z][a-z])","$1 $2").replaceAll("([a-z0-9])([A-Z])","$1 $2")
                 .replaceAll("[_\\s-]+"," ").strip().toLowerCase(Locale.ROOT);
@@ -258,3 +255,5 @@ final class InstalledConceptIndex {
                 .replaceAll("\\b([a-z]{3,}[^siu])s\\b","$1");
     }
 }
+
+

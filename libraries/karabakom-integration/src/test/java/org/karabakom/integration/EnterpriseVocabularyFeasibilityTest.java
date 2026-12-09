@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
 
+import org.karabakom.engine.matching.InstalledConceptIndex;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -49,7 +51,7 @@ class EnterpriseVocabularyFeasibilityTest {
                                 visitor.accept(edition,graph,pinned));
                     return new ImportStorage.MatchingVocabulary(composition,pinned);
                 });
-        return new InstalledConceptIndex(adapter, System.nanoTime() + Duration.ofSeconds(30).toNanos());
+        return new InstalledConceptIndex(new MatchingVocabularyAccess(adapter, ignored -> true), System.nanoTime() + Duration.ofSeconds(30).toNanos());
     }
 
     @Test void pinnedActivePacketProjectsIntoMatcherAndExistingSemanticServices() throws Exception {
@@ -145,7 +147,7 @@ class EnterpriseVocabularyFeasibilityTest {
             java.util.UUID active;
             try (var store = Tdb2KnowledgeStore.create(installation)) {
                 var base = store.current();
-                assertTrue(new InstalledConceptIndex((ImportStorage) store,
+                assertTrue(new InstalledConceptIndex(new MatchingVocabularyAccess((ImportStorage) store, ignored -> true),
                         System.nanoTime() + Duration.ofSeconds(30).toNanos()).lookup("enterprise application").isEmpty());
                 active = store.commit(base.id(), Map.of(GRAPH, packet), Set.of(GRAPH), Set.of()).snapshot().id();
                 assertTrue(store.current().active().contains(GRAPH));
@@ -156,7 +158,7 @@ class EnterpriseVocabularyFeasibilityTest {
                 }
                 assertThrows(IllegalStateException.class,
                         () -> store.commit(base.id(), Map.of(), Set.of(GRAPH), Set.of()));
-                assertTrue(new InstalledConceptIndex((ImportStorage) store,
+                assertTrue(new InstalledConceptIndex(new MatchingVocabularyAccess((ImportStorage) store, ignored -> true),
                         System.nanoTime() + Duration.ofSeconds(30).toNanos()).lookup("enterprise application").isEmpty());
                 var historical = store.commit(active, Map.of(), Set.of(), Set.of(GRAPH)).snapshot();
                 assertFalse(historical.active().contains(GRAPH));
@@ -166,7 +168,7 @@ class EnterpriseVocabularyFeasibilityTest {
                 assertEquals(active, reopened.current().parent().orElseThrow());
                 assertFalse(reopened.current().active().contains(GRAPH));
                 assertTrue(reopened.current().references().contains(GRAPH));
-                assertTrue(new InstalledConceptIndex((ImportStorage) reopened,
+                assertTrue(new InstalledConceptIndex(new MatchingVocabularyAccess((ImportStorage) reopened, ignored -> true),
                         System.nanoTime() + Duration.ofSeconds(30).toNanos()).lookup("enterprise application").isEmpty());
             }
         } finally { packet.close(); }

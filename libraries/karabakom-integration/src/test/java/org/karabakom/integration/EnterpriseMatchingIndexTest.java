@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.integration;
 
+import org.karabakom.engine.matching.InstalledConceptIndex;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -32,7 +34,7 @@ class EnterpriseMatchingIndexTest {
     }
 
     private static InstalledConceptIndex index(ImportStorage store) {
-        return new InstalledConceptIndex(store, System.nanoTime() + Duration.ofSeconds(30).toNanos());
+        return new InstalledConceptIndex(new MatchingVocabularyAccess(store, ignored -> true), System.nanoTime() + Duration.ofSeconds(30).toNanos());
     }
 
     @Test void activeRevisionIsIndexedAndRetiredRevisionDisappears() throws Exception {
@@ -72,8 +74,8 @@ class EnterpriseMatchingIndexTest {
                     t.concept().equals(SKOS) && t.types().contains("SKOS_CONCEPT")));
             assertTrue(indexed.lookup("retrieve principal").stream().anyMatch(t ->
                     t.concept().equals(CAPABILITY) && t.types().contains("CAPABILITY")));
-            assertTrue(new InstalledConceptIndex((ImportStorage) store,
-                    System.nanoTime() + Duration.ofSeconds(30).toNanos(), iri -> false)
+            assertTrue(new InstalledConceptIndex(new MatchingVocabularyAccess((ImportStorage) store, iri -> false),
+                    System.nanoTime() + Duration.ofSeconds(30).toNanos())
                     .lookup("enterprise application").isEmpty());
             var retired = store.commit(active.id(), Map.of(), Set.of(), packets.keySet()).snapshot();
             assertNotEquals(indexed.vocabularySnapshot, retired.id());

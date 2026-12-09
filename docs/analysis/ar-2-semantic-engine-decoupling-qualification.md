@@ -1,5 +1,35 @@
 # AR.2 Semantic Engine Decoupling qualification
 
+## Batch C.1 ? vocabulary index decoupling (2026-12-09)
+
+Accepted entry baseline: `fac76b5029fc049f8c78cdd2e263ab3710aaaaff` on `main`, clean working tree and empty staged inventory. Raw Git index SHA-256 before the first Git operation was `BAEB7C7A65CC49CEAAA15D5863CB346FD3C41E23DFB713B9E5A5A63D2BE9EB57`. No staging, commit, branch switch or push was performed.
+
+**Implemented:** The single authoritative `InstalledConceptIndex` and its detached `Term` and `Lexeme` records moved from Integration to `org.karabakom.engine.matching`. Engine now defines `VocabularyAccess`, a synchronous visit contract yielding borrowed `OntologyGraphView` editions, the installed composition identity and active vocabulary snapshot. Its neutral `Scope` callback selects permitted concepts from detached candidate IRIs. Integration's `MatchingVocabularyAccess` bridges `ImportStorage.visitMatchingVocabulary` and applies the caller's authorization predicate to the exact sorted enterprise candidates inside the same store read transaction. Installed ontology editions bypass that scope. `DeterministicMatching`, `MatchingEvidence`, `EnglishCatalogAssessment` and the affected test consumers now use the Engine index. English-3 scoring and ranking stay in Integration for C.2.
+
+The index retains graph-family and active revision matching, edition-specific lexical admission, IOF/OMG annotations, sorted terms and postings, saturation and incomplete markers, resource bounds, and the original deadline checks. All retained terms and lexical values are detached; no graph view or iterator is stored after `VocabularyAccess.visit` returns. The existing TDB2 implementation still visits installed ontology plus the current active enterprise packets in one read transaction and returns the exact installed composition and active snapshot identity. No TDB2 transaction code or security implementation moved into Engine. `SemanticDigest.digest` in Engine computes SHA-256 of UTF-8 bytes as lower-case hexadecimal; `SemanticMappingManifest.digest` delegates to it, preserving the original encoding and output. Lexical `phrase` normalization moved with the index and has no copied implementation.
+
+Before: Integration index ? `ImportStorage` ? TDB2; Integration ? Engine and Registry. After: Integration ? Engine `VocabularyAccess` and `InstalledConceptIndex`, while Integration's source adapter ? `ImportStorage` ? TDB2. Engine has no direct dependency on Integration, Registry, Persistence, ImportStorage, TDB2, security classes or protocol JSON traversal. The existing Maven module graph is unchanged and remains acyclic; no Registry-to-Integration dependency was added.
+
+### Batch C.1 verification
+
+Java 27 Delta-first command: `mvn -B -q -pl libraries/karabakom-integration -am '-Dtest=ComparativeDiscriminationTest,MatchingEligibilityTest,InstalledLexicalPolicyTest,EnglishCatalogAssessmentTest,EnterpriseMatchingIndexTest,MatchingProfileTest,CanonicalResolutionTest,CapabilityUniquenessTest,EnterpriseVocabularyFeasibilityTest,MatchingInputTest,TechnicalMatchingInputTest,InstalledConceptIndexTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`.
+
+| Check | State | Evidence and scope |
+| --- | --- | --- |
+| Frozen ten-decision comparative capture | PASS | `ComparativeDiscriminationTest` generated output and committed expected content both SHA-256 `8DDC8FFE2D8B12DA9D57A882BEF45A1688F7B6754CFCE83BBB52D62CD2B6132A`; selector, ordered proposals, scores, evidence, rejected proposals and bounded trace are unchanged. |
+| Focused Java 27 suites | PASS | Surefire XML: **55 tests**, zero failures, errors or skips across the twelve named suites. |
+| Engine-only vocabulary fixture | PASS | `InstalledConceptIndexTest` covers detached lookup, exact edition, composition and snapshot identity, digest lookup and scoped exclusion without Persistence. |
+| Enterprise snapshot, authorization and historical isolation | PASS | Existing TDB2-backed `EnterpriseMatchingIndexTest`, `EnterpriseVocabularyFeasibilityTest` and `EnglishCatalogAssessmentTest` remain in Integration and passed. |
+| Resource bounds and lexical policy | PASS | `MatchingProfileTest`, `InstalledLexicalPolicyTest` and comparative saturation cases passed with the original limits and normalization. |
+| Forbidden Engine imports, direct dependencies and duplicate index | PASS | Source/POM inspection found no forbidden imports or direct Engine dependencies; one production index implementation exists. |
+| Complete AR.2 parity and final reactor/packaging qualification | NOT_RUN | Outside Batch C.1; the ten-decision capture is partial parity only. Full parity must use the retained original implementation baseline, not regenerated expected results. |
+| Independent implementation review | NOT_RUN | Self-review inspected the task diff and graph lifetime; independent review was unavailable for this increment. |
+
+Final HEAD and branch remain `fac76b5029fc049f8c78cdd2e263ab3710aaaaff` and `main`; the staged inventory remains empty. Raw Git index SHA-256 after verification is `BAEB7C7A65CC49CEAAA15D5863CB346FD3C41E23DFB713B9E5A5A63D2BE9EB57`, identical to entry. `git diff --check` found no whitespace errors.
+
+Remaining AR.2 work includes C.2 scoring and ranking extraction, the common normalized technical contract, Registry consolidation, Persistence decomposition, unified provider lifecycle, full original-baseline parity and final qualification. **Overall AR.2: NOT PASS / incomplete.**
+
+
 ## Batch B — neutral matching input extraction (2026-12-09)
 
 Batch B changes production Java while keeping the authoritative English-3 scoring and ranking in Integration. Engine now owns immutable `MatchingInput` and `TechnicalEvidence` values in `org.karabakom.engine.matching`. Integration's `TechnicalMatchingInput` traverses the normalized JSON contract and constructs those values; `MappingTarget` continues to resolve and classify literal selectors. `DeterministicMatching` and `MatchingEvidence` consume detached technical evidence. The Integration POM now declares a direct Engine dependency. `SemanticMappingManifest` and its selector bounds are unchanged.
