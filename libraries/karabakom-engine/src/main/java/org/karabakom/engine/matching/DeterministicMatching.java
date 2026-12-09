@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.engine.matching;
 
-import java.time.Duration;
 import java.util.*;
 import static org.karabakom.engine.matching.InstalledConceptIndex.*;
 
@@ -52,21 +51,28 @@ public class DeterministicMatching {
         public Evaluation { decisions=List.copyOf(decisions); }
     }
 
-    /** Evaluate one bounded batch of detached, already authorized targets. */
-    public static Evaluation evaluate(InstalledConceptIndex index,List<MatchingInput> targets) {
+    /** Evaluate a batch under the caller's absolute monotonic deadline, including index work. */
+    public static Evaluation evaluate(InstalledConceptIndex index,List<MatchingInput> targets,long end) {
         Objects.requireNonNull(index);
         var selected=List.copyOf(targets);
-        if (selected.isEmpty() || selected.size()>6 || new HashSet<>(selected).size()!=selected.size())
+        var identities=new HashSet<List<?>>();
+        if (selected.isEmpty() || selected.size()>6 || selected.stream().anyMatch(
+                target -> !identities.add(List.of(target.category(),target.path()))))
             throw new IllegalArgumentException("INVALID_MATCH_TARGETS");
-        long end=System.nanoTime()+Duration.ofSeconds(30).toNanos();
+        check(end);
         long[] retrievalNanos={0};
         var decisions=new ArrayList<Decision>();
         for (var target:selected) decisions.add(decide(index,target,end,retrievalNanos));
         return new Evaluation(POLICY,index.composition,index.count,decisions);
     }
-    /** Single-target matching for catalog admission, subject to the same deadline. */
-    public static Decision match(InstalledConceptIndex index,MatchingInput target,Trace trace) {
-        return decide(index,target,System.nanoTime()+Duration.ofSeconds(30).toNanos(),new long[1],trace);
+    /** Match one target within an existing absolute monotonic deadline. */
+    public static Decision match(InstalledConceptIndex index,MatchingInput target,long end,Trace trace) {
+        return match(index,target,end,new long[1],trace);
+    }
+    /** Match within the caller's deadline and accumulate retrieval measurement when requested. */
+    public static Decision match(InstalledConceptIndex index,MatchingInput target,long end,long[] retrievalNanos,Trace trace) {
+        check(end);
+        return decide(index,target,end,retrievalNanos,trace);
     }
     /** A detached term accompanies its evidence only during comparison. */
     record Evaluated(Term term,Proposal proposal) {}
@@ -105,6 +111,7 @@ public class DeterministicMatching {
     }
 
     static Decision decide(InstalledConceptIndex index,MatchingInput selector,long end,long[] retrievalNanos,Trace trace) {
+        check(end);
         var target=selector.technical();
         long start=System.nanoTime();
         var explicit=new LinkedHashSet<Term>();
@@ -272,6 +279,7 @@ public class DeterministicMatching {
         if (trace!=null) trace.omittedContradictory=Math.max(0,rejected.size()-5);
         var conflicts=rejected.stream().limit(5).toList();
         if (trace!=null) trace.evaluationLimited=incomplete;
+        check(end);
         if (ranked.isEmpty()) return new Decision(selector,Outcome.UNMATCHED,
                 incomplete?"COMPARATIVE_BUDGET_EXHAUSTED":conflicts.isEmpty()
                         ?"INSUFFICIENT_INSTALLED_EVIDENCE":"CONTRADICTORY_EVIDENCE",List.of(),conflicts);

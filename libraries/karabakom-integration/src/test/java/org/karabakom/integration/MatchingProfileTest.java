@@ -75,6 +75,29 @@ class MatchingProfileTest {
 
     @Test void cancellationAndDeadlineStopCooperativeWork() {
         assertThrows(IllegalStateException.class,()->InstalledConceptIndex.check(System.nanoTime()-1));
+        var model=org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+        try {
+            assertEquals("MATCH_INTERRUPTED_OR_EXPIRED",assertThrows(IllegalStateException.class,
+                    ()->new InstalledConceptIndex(visitor -> {
+                        throw new AssertionError("expired index should not visit vocabulary");
+                    },System.nanoTime()-1)).getMessage());
+            var index=new InstalledConceptIndex(visitor -> {
+                org.karabakom.engine.graph.OntologyGraphView.visit("urn:karabakom:graph:ontology:empty",model,
+                        (edition,graph)->visitor.accept(edition,graph,null,candidates->candidates));
+                return new org.karabakom.engine.matching.VocabularyAccess.Identity("empty",null);
+            },System.nanoTime()+30_000_000_000L);
+            var contract=com.google.gson.JsonParser.parseString("{\"schemas\":{\"One\":{\"title\":\"one\"},\"Two\":{\"title\":\"two\"}}}");
+            var first=new SemanticMappingManifest.Selector(SemanticMappingManifest.Target.SCHEMA,
+                    java.util.List.of("schemas","One"));
+            var second=new SemanticMappingManifest.Selector(SemanticMappingManifest.Target.SCHEMA,
+                    java.util.List.of("schemas","Two"));
+            long end=System.nanoTime()+1_000_000_000L;
+            assertEquals(DeterministicMatching.Outcome.UNMATCHED,
+                    DeterministicMatching.decide(index,contract,first,end,new long[1]).outcome());
+            assertEquals("MATCH_INTERRUPTED_OR_EXPIRED",assertThrows(IllegalStateException.class,
+                    ()->DeterministicMatching.decide(index,contract,second,System.nanoTime()-1,new long[1]))
+                    .getMessage());
+        } finally { model.close(); }
         Thread.currentThread().interrupt();
         try { assertThrows(IllegalStateException.class,()->InstalledConceptIndex.check(System.nanoTime()+1000000000)); }
         finally { Thread.interrupted(); }

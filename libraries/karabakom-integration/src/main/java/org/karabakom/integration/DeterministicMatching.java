@@ -27,10 +27,11 @@ public final class DeterministicMatching extends org.karabakom.engine.matching.D
         var selected=List.copyOf(selectors);
         if (selected.isEmpty() || selected.size()>6 || new HashSet<>(selected).size()!=selected.size())
             throw new IllegalArgumentException("INVALID_MATCH_TARGETS");
+        long end=System.nanoTime()+Duration.ofSeconds(30).toNanos();
         var index=new InstalledConceptIndex(new MatchingVocabularyAccess(store,authorizedEnterpriseIri),
-                System.nanoTime()+Duration.ofSeconds(30).toNanos());
+                end);
         var decisions=new ArrayList<Decision>();
-        for (var selector:selected) decisions.add(decide(index,contract,selector,0,new long[1]));
+        for (var selector:selected) decisions.add(decide(index,contract,selector,end,new long[1]));
         return new Evaluation(POLICY,index.composition,index.count,decisions);
     }
 
@@ -40,12 +41,13 @@ public final class DeterministicMatching extends org.karabakom.engine.matching.D
 
     static Decision decide(InstalledConceptIndex index,JsonElement contract,Selector selector,long end,
             long[] retrievalNanos,Trace trace) {
+        InstalledConceptIndex.check(end);
         JsonElement element;
         try { element=MappingTarget.resolve(contract,selector); }
-        catch (IllegalArgumentException ex) { return unmatched(selector,"UNSUPPORTED_TARGET"); }
-        if (!element.isJsonObject()) return unmatched(selector,"UNSUPPORTED_STRUCTURE");
-        return org.karabakom.engine.matching.DeterministicMatching.match(index,
-                TechnicalMatchingInput.extract(contract,element.getAsJsonObject(),selector),trace);
+        catch (IllegalArgumentException ex) { InstalledConceptIndex.check(end); return unmatched(selector,"UNSUPPORTED_TARGET"); }
+        if (!element.isJsonObject()) { InstalledConceptIndex.check(end); return unmatched(selector,"UNSUPPORTED_STRUCTURE"); }
+        var input=TechnicalMatchingInput.extract(contract,element.getAsJsonObject(),selector);
+        return org.karabakom.engine.matching.DeterministicMatching.match(index,input,end,retrievalNanos,trace);
     }
 
     private static Decision unmatched(Selector selector,String reason) {

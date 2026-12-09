@@ -64,6 +64,7 @@ public final class InstalledConceptIndex {
 
     /** Build detached postings while the source owns each borrowed graph view. */
     public InstalledConceptIndex(VocabularyAccess source,long end) {
+        check(end);
         long start = System.nanoTime();
         int[] counts = new int[3];
         UUID[] observedSnapshot = new UUID[1];
@@ -183,6 +184,7 @@ public final class InstalledConceptIndex {
         digests.replaceAll((key, terms) -> List.copyOf(terms));
         count=counts[0]; annotated=counts[1]; annotations=counts[2];
         constructionNanos=System.nanoTime()-start;
+        check(end);
     }
 
     private static List<String> equivalents(OntologyGraphView graph,String name,Set<String> types) {
