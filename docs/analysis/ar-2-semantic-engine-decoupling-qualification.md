@@ -1,5 +1,30 @@
 # AR.2 Semantic Engine Decoupling qualification
 
+## Batch C.2 — English-3 algorithm relocation (2026-12-09)
+
+Accepted entry baseline: `24ccc4053451d91bca3b195b69539d1349cbcdb4` on `main`, clean working tree and empty staged inventory. Raw Git index SHA-256 before the first Git operation was `D360E1670332E8E242BE0042F0865F76DCC8B34A1F8D56A5EE3E035F5B72FFD2`.
+
+The authoritative `DeterministicMatching` and `MatchingEvidence` implementations moved to `org.karabakom.engine.matching`. Engine now performs retrieval, evidence evaluation, scoring, ranking and classification. Its bounded neutral entry point accepts `InstalledConceptIndex` and `MatchingInput`, and returns detached `Evaluation`, `Decision`, `Proposal` and `Evidence` values with exact edition and vocabulary snapshot. `MatchingInput` carries an Integration-supplied scalar output property flag; Integration alone interprets the `outputSchema/properties` selector path. The historical lexical normalization routine moved into `LexicalNormalization`; `TechnicalMatchingInput` calls it while retaining JSON traversal, selection, and extraction. The Integration `DeterministicMatching` class delegates to Engine for existing selector and catalog consumers. Remove this transitional facade during Batch D consumer migration. `EnglishCatalogAssessment` continues to use the facade and preserves its detailed candidate trace and catalog admission decision.
+
+The Engine matching package now contains `DeterministicMatching`, `MatchingEvidence`, `LexicalNormalization`, `InstalledConceptIndex`, `MatchingInput`, `TechnicalEvidence`, `VocabularyAccess` and `SemanticDigest`. Index postings, digest lists and qualified suffix lists are frozen after construction; `Term` copies each nested list. Internal saturation, incomplete and suffix operations are package-private. Each enterprise graph visit must declare the same non-null snapshot, and that snapshot must match the source's final identity. Ontology-only composition retains a null snapshot. Synthetic classifier fixtures use a test-scope bridge in the Engine package, leaving production classifier internals package-private. The frozen capture adapts only the Java record spelling of a selector and compares the original selector and every decision field without regenerating expected content. The source-owned synchronous visit and TDB2 transaction handling are unchanged. Engine matching imports no Integration, Registry, Persistence, ImportStorage, TDB2 or Gson type; its POM has no direct dependency on those modules. No Maven cycle or Registry-to-Integration dependency was introduced.
+
+### Batch C.2 focused qualification
+
+Java 27 Delta-first command: `mvn -B -q -pl libraries/karabakom-integration -am '-Dtest=ComparativeDiscriminationTest,MatchingEligibilityTest,InstalledLexicalPolicyTest,EnglishCatalogAssessmentTest,EnterpriseMatchingIndexTest,MatchingProfileTest,CanonicalResolutionTest,CapabilityUniquenessTest,EnterpriseVocabularyFeasibilityTest,MatchingInputTest,TechnicalMatchingInputTest,InstalledConceptIndexTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`. A clean run first removed stale compiled test classes that still referenced the old Integration nested class binary name. The final focused run passed **58 Surefire tests in 12 suites**, with zero failures, errors or skips.
+
+| Check | State | Evidence and scope |
+| --- | --- | --- |
+| Frozen ten-decision comparative capture | PASS | Generated `libraries/karabakom-integration/target/ar2-before-comparative-decisions.txt` matches the committed expected file field for field; SHA-256 `8DDC8FFE2D8B12DA9D57A882BEF45A1688F7B6754CFCE83BBB52D62CD2B6132A`. This is partial AR.2 parity evidence. |
+| Matching, lexical, technical extraction, canonical resolution, capability uniqueness and catalog admission | PASS | Twelve focused suites above; 58 tests, zero failures, errors or skips. |
+| Neutral entry, immutable lookup and results, snapshot consistency, detached source scope and authorization | PASS | Engine `MatchingInputTest` and `InstalledConceptIndexTest`, plus existing Integration enterprise index and catalog suites. |
+| Forbidden Engine dependencies and Maven cycle | PASS | Source import and direct POM dependency inspection, with successful affected-module reactor build. |
+| Complete original-baseline parity, full reactor regression and packaged qualification | NOT_RUN | Required for overall AR.2 acceptance; outside this focused C.2 run. |
+| Independent implementation review | NOT_RUN | Self-review inspected the task diff; independent review was unavailable in this execution. |
+
+Remaining AR.2 acceptance work is full original-baseline parity, complete reactor regression, packaged qualification and independent review. AR.3–AR.7 responsibilities belong to their separately authorized phases. **Overall AR.2: NOT PASS / incomplete.**
+
+Final HEAD and branch remain `24ccc4053451d91bca3b195b69539d1349cbcdb4` and `main`. The staged inventory remains empty. Raw Git index SHA-256 after verification is `D360E1670332E8E242BE0042F0865F76DCC8B34A1F8D56A5EE3E035F5B72FFD2`, identical to entry. `git diff --check` found no whitespace errors. No staging, commit, branch switch or push was performed.
+
 ## Batch C.1 ? vocabulary index decoupling (2026-12-09)
 
 Accepted entry baseline: `fac76b5029fc049f8c78cdd2e263ab3710aaaaff` on `main`, clean working tree and empty staged inventory. Raw Git index SHA-256 before the first Git operation was `BAEB7C7A65CC49CEAAA15D5863CB346FD3C41E23DFB713B9E5A5A63D2BE9EB57`. No staging, commit, branch switch or push was performed.
@@ -27,7 +52,7 @@ Java 27 Delta-first command: `mvn -B -q -pl libraries/karabakom-integration -am 
 
 Final HEAD and branch remain `fac76b5029fc049f8c78cdd2e263ab3710aaaaff` and `main`; the staged inventory remains empty. Raw Git index SHA-256 after verification is `BAEB7C7A65CC49CEAAA15D5863CB346FD3C41E23DFB713B9E5A5A63D2BE9EB57`, identical to entry. `git diff --check` found no whitespace errors.
 
-Remaining AR.2 work includes C.2 scoring and ranking extraction, the common normalized technical contract, Registry consolidation, Persistence decomposition, unified provider lifecycle, full original-baseline parity and final qualification. **Overall AR.2: NOT PASS / incomplete.**
+At the end of C.1, remaining AR.2 work included C.2 scoring and ranking extraction, full original-baseline parity and final qualification. The common normalized technical contract, Registry consolidation, Persistence decomposition and unified provider lifecycle belong to separately authorized later phases. **Overall AR.2: NOT PASS / incomplete.**
 
 
 ## Batch B — neutral matching input extraction (2026-12-09)

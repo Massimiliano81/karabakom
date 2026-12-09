@@ -81,12 +81,12 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
             }
             var trace = new DeterministicMatching.Trace();
             var decision = DeterministicMatching.decide(index, contract, selector, deadline, new long[1], trace);
-            var evaluated = trace.retrieved.stream().map(ref -> candidate(index, ref.concept(),
+            var evaluated = trace.retrieved().stream().map(ref -> candidate(index, ref.concept(),
                     ref.edition(), null)).toList();
             comparisons.add(new Comparison(label, decision.outcome().name(), decision.reason(),
                     decision.proposals().stream().map(p -> candidate(index, p.concept(), p.edition(), p)).toList(),
                     decision.rejected().stream().map(p -> candidate(index, p.concept(), p.edition(), p)).toList(),
-                    evaluated, trace.omitted, trace.omittedContradictory, trace.evaluationLimited));
+                    evaluated, trace.omitted(), trace.omittedContradictory(), trace.evaluationLimited()));
             if (decision.outcome() != DeterministicMatching.Outcome.UNMATCHED)
                 outcome = outcome == Outcome.INSUFFICIENT ? outcome : Outcome.COMPETING;
             else if (!"INSUFFICIENT_INSTALLED_EVIDENCE".equals(decision.reason())

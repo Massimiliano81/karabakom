@@ -2,6 +2,7 @@
 package org.karabakom.integration;
 
 import org.karabakom.engine.matching.InstalledConceptIndex;
+import org.karabakom.engine.matching.MatchingTestAccess;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -29,6 +30,14 @@ import static org.karabakom.integration.SemanticMappingManifest.*;
 class ComparativeDiscriminationTest {
     private static InstalledConceptIndex index;
     private static final java.util.SortedMap<String,String> BASELINE = new java.util.TreeMap<>();
+
+    // Preserve the frozen selector spelling while comparing the neutral Engine decision fields.
+    private static String capture(Decision decision) {
+        return "Decision[selector=Selector[target=" + decision.selector().category() + ", path="
+                + decision.selector().path() + "], outcome=" + decision.outcome() + ", reason="
+                + decision.reason() + ", proposals=" + decision.proposals() + ", rejected="
+                + decision.rejected() + "]";
+    }
 
     @AfterAll static void captureBeforeRefactoring() throws Exception {
         var output = Path.of("target", "ar2-before-comparative-decisions.txt");
@@ -76,23 +85,17 @@ class ComparativeDiscriminationTest {
         if (synthetic.isEmpty()) {
             var trace = new Trace();
             var decision = decide(index,contract,selector,deadline(),new long[1],trace);
-            BASELINE.put(name + "|" + json + "|installed", decision + "\n"
-                    + "retrieved=" + trace.retrieved + ";reviewable=" + trace.reviewable
-                    + ";strongEligible=" + trace.strongEligible + ";additional=" + trace.additional
-                    + ";omitted=" + trace.omitted + ";omittedContradictory="
-                    + trace.omittedContradictory + ";evaluationLimited=" + trace.evaluationLimited);
+            BASELINE.put(name + "|" + json + "|installed", capture(decision) + "\n"
+                    + "retrieved=" + trace.retrieved() + ";reviewable=" + trace.reviewable()
+                    + ";strongEligible=" + trace.strongEligible() + ";additional=" + trace.additional()
+                    + ";omitted=" + trace.omitted() + ";omittedContradictory="
+                    + trace.omittedContradictory() + ";evaluationLimited=" + trace.evaluationLimited());
             return decision;
         }
-        var target=TechnicalMatchingInput.extract(contract,schema,selector).technical();
-        var ranked=new ArrayList<Evaluated>();
-        for (var term:synthetic) {
-            var proposal=MatchingEvidence.evaluate(index,target,term,target.references().contains(digest(term.concept())));
-            assertNotNull(proposal);
-            ranked.add(new Evaluated(term,proposal));
-        }
-        var decision = classify(selector,ranked,new ArrayList<>(),false,false,deadline());
+        var input=TechnicalMatchingInput.extract(contract,schema,selector);
+        var decision=MatchingTestAccess.classify(index,input,synthetic,deadline());
         BASELINE.put(name + "|" + json + "|" + synthetic.stream()
-                .map(term -> term.concept() + "@" + term.edition()).sorted().toList(), decision.toString());
+                .map(term -> term.concept() + "@" + term.edition()).sorted().toList(), capture(decision));
         return decision;
     }
 
@@ -178,7 +181,7 @@ class ComparativeDiscriminationTest {
     @Test void saturatedPostingsPreserveExactAliasesAndSignalIncompletePhraseRecovery() {
         String token=List.of("financial","account","entity","organization","security","agreement","process",
                         "product","instrument","service","party","information","rate","interest","has","is","of")
-                .stream().filter(index::saturated).findFirst().orElseThrow();
+                .stream().filter(value -> MatchingTestAccess.saturated(index,value)).findFirst().orElseThrow();
         for (var term:index.lookup(token)) assertTrue(term.words().stream().anyMatch(w->w.phrase().equals(token)));
         // A 512-character source can contain more candidate spans than the recovery
         // budget even when only one common token actually supplies the lexical hits.

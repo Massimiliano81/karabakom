@@ -39,6 +39,11 @@ public final class InstalledConceptIndex {
     public record Term(String concept,String edition,List<String> types,List<Lexeme> words,
                 List<String> parents,List<String> domains,List<String> ranges,List<String> properties,List<String> equivalents,
                 UUID vocabularySnapshot) {
+        public Term {
+            types=List.copyOf(types); words=List.copyOf(words); parents=List.copyOf(parents);
+            domains=List.copyOf(domains); ranges=List.copyOf(ranges);
+            properties=List.copyOf(properties); equivalents=List.copyOf(equivalents);
+        }
         public Term(String concept,String edition,List<String> types,List<Lexeme> words,
                 List<String> parents,List<String> domains,List<String> ranges,List<String> properties,List<String> equivalents) {
             this(concept,edition,types,words,parents,domains,ranges,properties,equivalents,null);
@@ -61,8 +66,15 @@ public final class InstalledConceptIndex {
     public InstalledConceptIndex(VocabularyAccess source,long end) {
         long start = System.nanoTime();
         int[] counts = new int[3];
+        UUID[] observedSnapshot = new UUID[1];
         var vocabulary = source.visit((edition,graph,snapshot,scope) -> {
             boolean enterprise = edition.startsWith(VOCABULARY_GRAPH);
+            if (enterprise) {
+                if (snapshot == null) throw new IllegalStateException("INCONSISTENT_VOCABULARY_SNAPSHOT");
+                if (observedSnapshot[0] == null) observedSnapshot[0] = snapshot;
+                else if (!observedSnapshot[0].equals(snapshot))
+                    throw new IllegalStateException("INCONSISTENT_VOCABULARY_SNAPSHOT");
+            }
             var names = new TreeMap<String,SortedSet<String>>();
             TYPES.forEach((type,category) -> graph.forEach(Node.ANY,uri(TYPE),uri(type),t -> {
                 check(end);
@@ -134,6 +146,8 @@ public final class InstalledConceptIndex {
             });
             counts[0]+=names.size();
         });
+        if (observedSnapshot[0] != null && !observedSnapshot[0].equals(vocabulary.snapshot()))
+            throw new IllegalStateException("INCONSISTENT_VOCABULARY_SNAPSHOT");
         composition = vocabulary.composition();
         vocabularySnapshot = vocabulary.snapshot();
         // A popular token must not hide exact aliases. Retain bounded exact postings for
@@ -164,6 +178,9 @@ public final class InstalledConceptIndex {
             incompletePostings.add(key);
             return List.copyOf(exact.subList(0,128));
         });
+        postings.replaceAll((key, terms) -> List.copyOf(terms));
+        qualifiedSuffixes.replaceAll((key, terms) -> List.copyOf(terms));
+        digests.replaceAll((key, terms) -> List.copyOf(terms));
         count=counts[0]; annotated=counts[1]; annotations=counts[2];
         constructionNanos=System.nanoTime()-start;
     }
@@ -218,16 +235,16 @@ public final class InstalledConceptIndex {
         return postings.getOrDefault(phrase,List.of());
     }
 
-    public boolean saturated(String token) {
+    boolean saturated(String token) {
         return saturatedPostings.contains(token);
     }
 
-    public boolean addQualifiedSuffixes(String name,Set<Term> hits) {
+    boolean addQualifiedSuffixes(String name,Set<Term> hits) {
         hits.addAll(qualifiedSuffixes.getOrDefault(name,List.of()));
         return incompleteSuffixes.contains(name);
     }
 
-    public boolean incomplete(String phrase) {
+    boolean incomplete(String phrase) {
         return incompletePostings.contains(phrase);
     }
     public static void check(long end) {

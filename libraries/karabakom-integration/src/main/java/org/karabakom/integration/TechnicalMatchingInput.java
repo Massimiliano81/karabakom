@@ -19,7 +19,7 @@ final class TechnicalMatchingInput {
             String schemaName=path.get(1);
             int start=schemaName.indexOf("#/components/schemas/");
             if (start>=0) schemaName=schemaName.substring(start+"#/components/schemas/".length());
-            String name=MatchingEvidence.normalize(switch(selector.target()) {
+            String name=org.karabakom.engine.matching.LexicalNormalization.normalize(switch(selector.target()) {
                 case PROPERTY -> key;
                 case SCHEMA -> path.size()==2?schemaName:field(node,"title");
                 case CAPABILITY -> node.has("name") ? field(node,"name") : field(node,"operationId");
@@ -27,11 +27,11 @@ final class TechnicalMatchingInput {
                 case OUTPUT -> node.has("title") ? field(node,"title") : key;
                 default -> field(node,"title");
             });
-            String title=MatchingEvidence.normalize(field(node,"title")); String description=MatchingEvidence.normalize(field(node,"description"));
-            String summary=MatchingEvidence.normalize(field(node,"summary"));
+            String title=org.karabakom.engine.matching.LexicalNormalization.normalize(field(node,"title")); String description=org.karabakom.engine.matching.LexicalNormalization.normalize(field(node,"description"));
+            String summary=org.karabakom.engine.matching.LexicalNormalization.normalize(field(node,"summary"));
             String parentName=path.size()==4 && path.getFirst().equals("schemas") && path.get(2).equals("properties")
-                    ?MatchingEvidence.normalize(schemaName):"";
-            String parentDescription=path.size()==2?"":MatchingEvidence.normalize(field(root,"description")+" "+field(root,"summary"));
+                    ?org.karabakom.engine.matching.LexicalNormalization.normalize(schemaName):"";
+            String parentDescription=path.size()==2?"":org.karabakom.engine.matching.LexicalNormalization.normalize(field(root,"description")+" "+field(root,"summary"));
             var surrounding=new ArrayList<String>();
             if (path.size()>2) {
                 surrounding.add(path.getFirst().equals("schemas")?schemaName:
@@ -51,7 +51,7 @@ final class TechnicalMatchingInput {
                     }
                 }
             }
-            String parentContext=MatchingEvidence.normalize(String.join(" ",surrounding));
+            String parentContext=org.karabakom.engine.matching.LexicalNormalization.normalize(String.join(" ",surrounding));
             var shape=node.has("schema") && node.get("schema").isJsonObject()?node.getAsJsonObject("schema"):node;
             String type=field(shape,"type"); String format=field(shape,"format");
             boolean unsupported=COMPOSITION.stream().anyMatch(shape::has) || shape.has("type") && type.isBlank();
@@ -59,15 +59,18 @@ final class TechnicalMatchingInput {
             var properties=new LinkedHashMap<String,String>();
             if (shape.has("properties") && shape.get("properties").isJsonObject())
                 shape.getAsJsonObject("properties").keySet().stream().limit(32)
-                        .forEach(keyName->properties.putIfAbsent(MatchingEvidence.normalize(keyName),keyName));
+                        .forEach(keyName->properties.putIfAbsent(org.karabakom.engine.matching.LexicalNormalization.normalize(keyName),keyName));
             var refs=new ArrayList<String>();
             boolean hasReferences=node.has("annotationDigests");
             if (hasReferences && node.get("annotationDigests").isJsonArray()) node.getAsJsonArray("annotationDigests")
                     .forEach(r -> { if (r.isJsonPrimitive() && r.getAsJsonPrimitive().isString()) refs.add(r.getAsString()); });
             List<String> references=List.copyOf(refs);
+            boolean scalarOutputProperty=selector.target()==Target.OUTPUT && path.size()==5
+                    && path.get(2).equals("outputSchema") && path.get(3).equals("properties");
             return new MatchingInput(MatchingInput.Category.valueOf(selector.target().name()),path,
                     new TechnicalEvidence(name,title,description,summary,parentName,parentDescription,
-                            parentContext,type,format,shapePath,properties,references,hasReferences,unsupported));
+                            parentContext,type,format,shapePath,properties,references,hasReferences,unsupported),
+                    scalarOutputProperty);
         }
 
     private static String field(JsonObject node,String key) {

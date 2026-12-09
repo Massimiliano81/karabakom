@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-package org.karabakom.integration;
+package org.karabakom.engine.matching;
 
 import java.util.*;
-import org.karabakom.engine.matching.TechnicalEvidence;
-import static org.karabakom.integration.DeterministicMatching.*;
-import org.karabakom.engine.matching.InstalledConceptIndex;
+import static org.karabakom.engine.matching.DeterministicMatching.*;
 import static org.karabakom.engine.matching.InstalledConceptIndex.*;
-import static org.karabakom.integration.SemanticMappingManifest.*;
 
 /** Collects source-local observations against one asserted ontology term. It neither follows schema
  * references nor treats missing fields as an OWL violation. Only bounded, named relations participate. */
@@ -21,10 +18,6 @@ final class MatchingEvidence {
         words.removeAll(STOP);
         words.remove("");
         return words;
-    }
-
-    static String normalize(String s) {
-        return phrase(s.replaceAll("[^\\p{L}\\p{M}\\p{N}_-]+"," "));
     }
 
     private static boolean contains(String sentence,String fragment) {
@@ -124,7 +117,7 @@ final class MatchingEvidence {
                                 Status.CONTRADICTORY_EVIDENCE,word.predicate());
                 }
             }
-            Set<String> common=tokens(prose(word)?normalize(word.value()):alias);
+            Set<String> common=tokens(prose(word)?LexicalNormalization.normalize(word.value()):alias);
             common.retainAll(words);
             common.removeAll(GENERIC);
             sharedVocabulary|=!common.isEmpty();
@@ -137,7 +130,7 @@ final class MatchingEvidence {
         }
         if (support!=null) return support;
         for (String parent:term.parents()) {
-            String label=normalize(local(parent));
+            String label=LexicalNormalization.normalize(local(parent));
             sharedVocabulary|=contains(text,label);
             if (label.length()>=4 && !STOP.contains(label) && !GENERIC.contains(label) && !contains(t.name(),label) && !contains(t.title(),label)
                     && contains(text,label))
@@ -153,13 +146,13 @@ final class MatchingEvidence {
 
     private static void context(TechnicalEvidence t,Term term,List<Evidence> evidence) {
         for (String domain:term.domains()) {
-            if (normalize(local(domain)).equals(t.parentName()) && !t.parentName().isBlank()) {
+            if (LexicalNormalization.normalize(local(domain)).equals(t.parentName()) && !t.parentName().isBlank()) {
                 evidence.add(new Evidence("ASSERTED_DOMAIN","parent name",domain,24,Family.CONTEXT,
                         Status.POSITIVE_EVIDENCE,RDFS+"domain"));
                 return;
             }
         }
-        String own=normalize(local(term.concept()));
+        String own=LexicalNormalization.normalize(local(term.concept()));
         if (!t.name().isBlank() && own.endsWith(" "+t.name())) {
             String qualifier=own.substring(0,own.length()-t.name().length()-1);
             if (contains(t.parentContext(),qualifier)) evidence.add(new Evidence("PARENT_QUALIFIER","parent context",
@@ -170,7 +163,7 @@ final class MatchingEvidence {
     // Sibling terms with the same head supply qualifier vocabulary. Their co-occurrence signals
     // uncertainty, never asserted disjointness. A qualifier is never removed during normalization.
     private static boolean qualifierConflict(InstalledConceptIndex index,TechnicalEvidence t,Term term) {
-        String own=normalize(local(term.concept()));
+        String own=LexicalNormalization.normalize(local(term.concept()));
         int split=own.lastIndexOf(' ');
         if (split<0 || !t.name().equals(own) && !contains(t.description(),own) && !contains(t.summary(),own)) return false;
         String head=own.substring(split+1);
@@ -189,7 +182,7 @@ final class MatchingEvidence {
                         if (contains(fragment,own) || contains(own,fragment)) continue;
                         String sibling=fragment;
                         if (index.incomplete(sibling) || index.lookup(sibling).stream()
-                                .anyMatch(other->normalize(local(other.concept())).equals(sibling))) return true;
+                                .anyMatch(other->LexicalNormalization.normalize(local(other.concept())).equals(sibling))) return true;
                     }
                 }
             }
@@ -197,7 +190,7 @@ final class MatchingEvidence {
         }
         for (var other:index.lookup(head)) {
             if (term.concept().equals(other.concept())) continue;
-            String name=normalize(local(other.concept()));
+            String name=LexicalNormalization.normalize(local(other.concept()));
             if (!name.endsWith(" "+head) || name.equals(own) || contains(name,own) || contains(own,name)) continue;
             if (contains(t.description(),name) || contains(t.summary(),name) || t.name().equals(name)
                     || contains(t.parentDescription(),name)) return true;
@@ -243,7 +236,7 @@ final class MatchingEvidence {
             if (!agree) return;
         }
         for (String property:term.properties()) {
-            String name=normalize(local(property));
+            String name=LexicalNormalization.normalize(local(property));
             if (t.properties().containsKey(name) && !GENERIC.contains(name)) {
                 evidence.add(new Evidence("DOMAIN_PROPERTY",t.shapePath()+"properties/"+t.properties().get(name),property,24,Family.STRUCTURE,
                         Status.POSITIVE_EVIDENCE,RDFS+"domain"));
