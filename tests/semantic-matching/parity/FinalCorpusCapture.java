@@ -54,13 +54,16 @@ class CorpusCaptureTest {
                         result.addProperty("composition", index.composition);
                         result.add("selector", gson.toJsonTree(selector));
                         if (row.has("operations")) {
-                            var node = MappingTarget.resolve(contract, selector).getAsJsonObject();
-                            Object technical = TechnicalMatchingInput.extract(contract, node, selector).technical();
-                            boolean scalarOutputProperty = selector.target() == SemanticMappingManifest.Target.OUTPUT
-                                    && path.size() == 5 && path.get(2).equals("outputSchema")
-                                    && path.get(3).equals("properties");
-                            result.add("technical", gson.toJsonTree(technical));
-                            result.addProperty("scalarOutputProperty", scalarOutputProperty);
+                            try {
+                                var node = MappingTarget.resolve(contract, selector);
+                                if (node.isJsonObject()) {
+                                    var matchingInput = TechnicalMatchingInput.extract(contract, node.getAsJsonObject(), selector);
+                                    result.add("technical", gson.toJsonTree(matchingInput.technical()));
+                                    result.addProperty("scalarOutputProperty", matchingInput.scalarOutputProperty());
+                                }
+                            } catch (IllegalArgumentException ignored) {
+                                // Unsupported selectors have no extracted technical observation.
+                            }
                         }
                         result.addProperty("outcome", decision.outcome().name());
                         result.addProperty("reason", decision.reason());

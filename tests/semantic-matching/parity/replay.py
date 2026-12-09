@@ -13,6 +13,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
+OUTPUT = Path(os.environ.get("PARITY_OUTPUT_DIR", HERE))
 SOURCES = [ROOT / "tests/semantic-matching/development.json",
            ROOT / "tests/semantic-matching/held-out.json",
            ROOT / "tests/semantic-matching/comparative/independent.json"]
@@ -62,19 +63,20 @@ def main(reference, technical=False):
         raise ValueError("Reference CatalogSemanticAssessment service descriptor is missing")
     fixtures = []
     fingerprints = {}
-    sources = [HERE / "technical-input.json"] if technical else SOURCES
+    sources = [Path(os.environ.get("PARITY_TECHNICAL_FIXTURE", HERE / "technical-input.json"))] if technical else SOURCES
     prefix = "technical-" if technical else ""
     for path in sources:
         rows = json.loads(path.read_text(encoding="utf-8"))
         fingerprints[str(path.relative_to(ROOT))] = sha(path)
         fixtures += rows if technical else [{k: row[k] for k in ("id", "profile", "schemas", "selector")} for row in rows]
     ids = [row["id"] for row in fixtures]
-    assert len(ids) == len(set(ids)) and len(ids) == (6 if technical else 63)
+    assert len(ids) == len(set(ids)) and len(ids) == (int(os.environ.get("PARITY_TECHNICAL_COUNT", "6")) if technical else 63)
     if not technical:
         assert {row["profile"] for row in fixtures} == {"Native", "Banking", "Insurance", "Manufacturing", "Combined"}
-    HERE.joinpath(prefix + "fixture-inventory.json").write_text(json.dumps(
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    OUTPUT.joinpath(prefix + "fixture-inventory.json").write_text(json.dumps(
         [{k: row[k] for k in ("id", "profile", "selector")} for row in fixtures], indent=2) + "\n", encoding="utf-8")
-    inputs = HERE / (prefix + "input.json")
+    inputs = OUTPUT / (prefix + "input.json")
     inputs.write_text(json.dumps(fixtures, separators=(",", ":")), encoding="utf-8")
     fingerprints["input"] = sha(inputs)
     # The archived production source predates packaged resource updates. Keep the
@@ -111,6 +113,11 @@ def main(reference, technical=False):
             adapter = adapter.replace("MatchingSelectorAdapter.decide(index, contract, selector,", "DeterministicMatching.decide(index, contract, selector,")
             adapter = adapter.replace("TechnicalMatchingInput.extract(contract, node, selector).technical()",
                                       "new MatchingEvidence.Technical(contract, node, selector)")
+            adapter = adapter.replace("var matchingInput = TechnicalMatchingInput.extract(contract, node.getAsJsonObject(), selector);",
+                                      "var matchingInput = new MatchingEvidence.Technical(contract, node.getAsJsonObject(), selector);")
+            adapter = adapter.replace("matchingInput.technical()", "matchingInput")
+            adapter = adapter.replace("matchingInput.scalarOutputProperty()",
+                                      "selector.target() == SemanticMappingManifest.Target.OUTPUT && path.size() == 5 && path.get(2).equals(\"outputSchema\") && path.get(3).equals(\"properties\")")
             for field in ("retrieved", "reviewable", "strongEligible", "additional", "omitted", "omittedContradictory", "evaluationLimited"):
                 adapter = adapter.replace("trace." + field + "()", "trace." + field)
             adapter = adapter.replace("var trace = new Trace();", "var trace = new DeterministicMatching.Trace();")
@@ -120,7 +127,7 @@ def main(reference, technical=False):
             raise RuntimeError("Refusing to overwrite an unrelated test source: " + str(source))
         source.write_text(adapter, encoding="utf-8")
         try:
-            output = HERE / (prefix + name + "-results.json")
+            output = OUTPUT / (prefix + name + "-results.json")
             cmd = ["mvn.cmd" if os.name == "nt" else "mvn", "-B", "-q", "-pl", "libraries/karabakom-integration", "-am",
                    "-Dtest=CorpusCaptureTest", "-Dsurefire.failIfNoSpecifiedTests=false",
                    "-Dparity.input=" + str(inputs), "-Dparity.output=" + str(output),
@@ -130,11 +137,11 @@ def main(reference, technical=False):
             fingerprints[name + "-result"] = sha(output)
         finally:
             source.unlink()
-    original = json.loads((HERE / (prefix + "original-results.json")).read_text())
-    final = json.loads((HERE / (prefix + "final-results.json")).read_text())
+    original = json.loads((OUTPUT / (prefix + "original-results.json")).read_text())
+    final = json.loads((OUTPUT / (prefix + "final-results.json")).read_text())
     locks = {}
     for profile in ("Native", "Banking", "Insurance", "Manufacturing", "Combined"):
-        paths = [HERE / (prefix + name + "-results.json-" + profile + ".lock.json") for name in ("original", "final")]
+        paths = [OUTPUT / (prefix + name + "-results.json-" + profile + ".lock.json") for name in ("original", "final")]
         before, after = [json.loads(path.read_text(encoding="utf-8")) for path in paths]
         assert before["resources"] == after["resources"], profile + " resource mismatch"
         assert before["compositionIdentity"] == after["compositionIdentity"], profile + " composition mismatch"
@@ -155,7 +162,7 @@ def main(reference, technical=False):
               "originalCount": len(original), "finalCount": len(final), "fingerprints": fingerprints,
               "mismatches": differences(original, final)}
     report["mismatchCount"] = len(report["mismatches"])
-    (HERE / (prefix + "comparison.json")).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (OUTPUT / (prefix + "comparison.json")).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("cases", len(ids), "original", len(original), "final", len(final), "mismatches", report["mismatchCount"])
     return bool(report["mismatchCount"] or len(original) != len(ids) or len(final) != len(ids))
 

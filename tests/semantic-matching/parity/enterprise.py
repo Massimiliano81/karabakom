@@ -13,6 +13,7 @@ import tarfile
 import tempfile
 
 from replay import ROOT, HERE, SERVICE_DESCRIPTOR, ORIGINAL_PRODUCTION_SHA256, differences, sha
+OUTPUT = Path(os.environ.get("PARITY_OUTPUT_DIR", HERE))
 
 ORIGINAL = "e32332490c10786e3c007845960af010067aa58e"
 ASSESSMENT = Path("libraries/karabakom-integration/src/main/java/org/karabakom/integration/EnglishCatalogAssessment.java")
@@ -25,6 +26,7 @@ ORIGINAL_BOUNDARIES = {
 
 
 def capture(reference, history=False):
+    OUTPUT.mkdir(parents=True, exist_ok=True)
     reference = reference.resolve(strict=True)
     root = ROOT.resolve(strict=True)
     if reference == root or root in reference.parents or reference in root.parents:
@@ -73,16 +75,15 @@ def capture(reference, history=False):
         if name == "original":
             adapter = adapter.replace("import com.google.gson.Gson;",
                                       "import org.karabakom.integration.EnglishCatalogAssessment;\nimport com.google.gson.Gson;")
-            if history:
-                adapter = re.sub(r"\s*// FINAL_EVALUATION_BEGIN.*?// FINAL_EVALUATION_END",
-                                 "", adapter, flags=re.DOTALL)
+            adapter = re.sub(r"\s*// FINAL_EVALUATION_BEGIN.*?// FINAL_EVALUATION_END",
+                             "", adapter, flags=re.DOTALL)
         if source.exists():
             raise RuntimeError("Refusing to overwrite test source " + str(source))
         source.parent.mkdir(parents=True, exist_ok=True)
         source.write_text(adapter, encoding="utf-8")
         try:
             prefix = "enterprise-history-" if history else "enterprise-"
-            output = HERE / (prefix + name + "-results.json")
+            output = OUTPUT / (prefix + name + "-results.json")
             output.unlink(missing_ok=True)
             command = ["mvn.cmd" if os.name == "nt" else "mvn", "-B", "-q", "-pl", "libraries/" + module,
                        "-am", "-Dtest=EnterpriseCaptureTest", "-Dsurefire.failIfNoSpecifiedTests=false",
@@ -95,14 +96,14 @@ def capture(reference, history=False):
         finally:
             source.unlink()
     prefix = "enterprise-history-" if history else "enterprise-"
-    before = json.loads((HERE / (prefix + "original-results.json")).read_text(encoding="utf-8"))
-    after = json.loads((HERE / (prefix + "final-results.json")).read_text(encoding="utf-8"))
+    before = json.loads((OUTPUT / (prefix + "original-results.json")).read_text(encoding="utf-8"))
+    after = json.loads((OUTPUT / (prefix + "final-results.json")).read_text(encoding="utf-8"))
     if history:
         return compare_history(before, after, fingerprints)
     ids = [kind + "-" + str(length) for kind in ("OWL_CLASS", "SKOS_CONCEPT", "CAPABILITY")
            for length in (511, 512, 513, 1024)] + ["missing-standard-read",
                                                 "unavailable-relationship-target", "stale-expected-snapshot"]
-    (HERE / "enterprise-fixture-inventory.json").write_text(json.dumps(ids, indent=2) + "\n", encoding="utf-8")
+    (OUTPUT / "enterprise-fixture-inventory.json").write_text(json.dumps(ids, indent=2) + "\n", encoding="utf-8")
     for name, rows in (("original", before), ("final", after)):
         actual = [row["id"] for row in rows]
         if len(actual) != len(ids) or set(actual) != set(ids) or len(actual) != len(set(actual)):
@@ -122,12 +123,16 @@ def capture(reference, history=False):
                 # The JWT expiry is generated at capture time. Preserve and compare
                 # principal identity, audience, scopes and subject.
                 row["assessment"]["actor"].pop("expires", None)
+                scopes = row["assessment"]["actor"]["scopes"]
+                if len(scopes) != len(set(scopes)):
+                    raise ValueError("Duplicate actor scope in assessment")
+                row["assessment"]["actor"]["scopes"] = sorted(scopes)
     mismatch = differences(before, after)
     report = {"cases": len(ids), "fixtureIds": ids, "originalCount": len(before),
               "finalCount": len(after), "fingerprints": fingerprints,
               "snapshotCorrespondence": "one validated initial store snapshot per installation",
               "mismatchCount": len(mismatch), "mismatches": mismatch}
-    (HERE / "enterprise-comparison.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (OUTPUT / "enterprise-comparison.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("enterprise cases", len(ids), "mismatches", len(mismatch))
     return bool(mismatch)
 
@@ -136,7 +141,7 @@ def compare_history(before, after, fingerprints):
     ids = ["initial", "admitted", "rejected", "successor", "alternative",
            "restricted", "authorized-hidden", "unauthorized", "retired", "unmatched",
            "owl-active", "skos-active", "owl-retired", "withdrawn"]
-    (HERE / "enterprise-history-fixture-inventory.json").write_text(
+    (OUTPUT / "enterprise-history-fixture-inventory.json").write_text(
         json.dumps(ids, indent=2) + "\n", encoding="utf-8")
     correspondence = {"snapshots": [], "revisions": []}
     neutral = after[7].pop("neutralEvaluation", None)
@@ -208,7 +213,7 @@ def compare_history(before, after, fingerprints):
               "originalCompositions": sorted({row["composition"] for row in before}),
               "finalCompositions": sorted({row["composition"] for row in after}),
               "mismatchCount": len(mismatch), "mismatches": mismatch}
-    (HERE / "enterprise-history-comparison.json").write_text(
+    (OUTPUT / "enterprise-history-comparison.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("enterprise history cases", len(ids), "mismatches", len(mismatch))
     return bool(mismatch)

@@ -1,0 +1,208 @@
+[
+  {
+    "id": "P-CAPABILITY",
+    "profile": "Native",
+    "schemas": {},
+    "operations": {
+      "case": {
+        "name": "Capability offering",
+        "description": "Persistent identity of one provider-specific realization of an outcome.",
+        "annotationDigests": [
+          "604ce97937f195a32793a5e1a7c84cf18c36b52de827a6152016c91de6193910"
+        ]
+      }
+    },
+    "selector": {
+      "target": "CAPABILITY",
+      "path": [
+        "operations",
+        "case"
+      ]
+    }
+  },
+  {
+    "id": "P-PARAMETER",
+    "profile": "Native",
+    "schemas": {},
+    "operations": {
+      "case": {
+        "name": "Capability offering",
+        "parameters": {
+          "p": {
+            "name": "has parameter",
+            "description": "Contract parameter",
+            "schema": {
+              "type": "object"
+            },
+            "annotationDigests": [
+              "5ac4feb4159a2e10ff8ec99e981efe9f8b518d51b9ff126c6e629eca34ee0744"
+            ]
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "PARAMETER",
+      "path": [
+        "operations",
+        "case",
+        "parameters",
+        "p"
+      ]
+    }
+  },
+  {
+    "id": "P-INPUT",
+    "profile": "Native",
+    "schemas": {},
+    "operations": {
+      "case": {
+        "name": "Capability offering",
+        "requestBody": {
+          "title": "Precondition",
+          "description": "Declared requirement for performing an operation.",
+          "annotationDigests": [
+            "f34ff4bfeed93754b20d4e9402b736d8c16e8a7a6f8f0b1e4483266a1529147a"
+          ]
+        }
+      }
+    },
+    "selector": {
+      "target": "INPUT",
+      "path": [
+        "operations",
+        "case",
+        "requestBody"
+      ]
+    }
+  },
+  {
+    "id": "P-OUTPUT",
+    "profile": "Native",
+    "schemas": {},
+    "operations": {
+      "case": {
+        "name": "Capability offering",
+        "responses": {
+          "200": {
+            "title": "Effect",
+            "description": "Declared consequence of an operation.",
+            "annotationDigests": [
+              "2947cfc4d76d1206c51ef9bf76e3f67499d6775e5b511a41214e52382c32a339"
+            ]
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "OUTPUT",
+      "path": [
+        "operations",
+        "case",
+        "responses",
+        "200"
+      ]
+    }
+  },
+  {
+    "id": "P-OUTPUT-SCALAR",
+    "profile": "Native",
+    "schemas": {},
+    "operations": {
+      "case": {
+        "name": "Capability offering",
+        "outputSchema": {
+          "properties": {
+            "operationIdentifier": {
+              "title": "operation identifier",
+              "type": "string",
+              "annotationDigests": [
+                "3f94b972a1b9dc9e0f29bab9b31f5b22ca493d6deb5247b06acac6d7646d3a27"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "OUTPUT",
+      "path": [
+        "operations",
+        "case",
+        "outputSchema",
+        "properties",
+        "operationIdentifier"
+      ]
+    }
+  },
+  {
+    "id": "P-OUTPUT-SCALAR-INCOMPATIBLE",
+    "profile": "Native",
+    "schemas": {},
+    "operations": {
+      "case": {
+        "name": "Capability offering",
+        "outputSchema": {
+          "properties": {
+            "operationIdentifier": {
+              "title": "operation identifier",
+              "type": "object",
+              "annotationDigests": [
+                "3f94b972a1b9dc9e0f29bab9b31f5b22ca493d6deb5247b06acac6d7646d3a27"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "selector": {
+      "target": "OUTPUT",
+      "path": [
+        "operations",
+        "case",
+        "outputSchema",
+        "properties",
+        "operationIdentifier"
+      ]
+    }
+  },
+  {
+    "id": "P-UNSUPPORTED-TARGET",
+    "profile": "Native",
+    "schemas": {},
+    "operations": {
+      "case": {
+        "name": "Capability offering",
+        "parameters": {}
+      }
+    },
+    "selector": {
+      "target": "PARAMETER",
+      "path": [
+        "operations",
+        "case",
+        "parameters",
+        "missing"
+      ]
+    }
+  },
+  {
+    "id": "P-UNSUPPORTED-STRUCTURE",
+    "profile": "Native",
+    "schemas": {},
+    "operations": {
+      "case": {
+        "name": "Capability offering",
+        "requestBody": "invalid"
+      }
+    },
+    "selector": {
+      "target": "INPUT",
+      "path": [
+        "operations",
+        "case",
+        "requestBody"
+      ]
+    }
+  }
+]

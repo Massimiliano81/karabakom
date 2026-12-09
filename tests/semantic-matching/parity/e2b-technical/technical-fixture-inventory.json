@@ -1,0 +1,104 @@
+[
+  {
+    "id": "P-CAPABILITY",
+    "profile": "Native",
+    "selector": {
+      "target": "CAPABILITY",
+      "path": [
+        "operations",
+        "case"
+      ]
+    }
+  },
+  {
+    "id": "P-PARAMETER",
+    "profile": "Native",
+    "selector": {
+      "target": "PARAMETER",
+      "path": [
+        "operations",
+        "case",
+        "parameters",
+        "p"
+      ]
+    }
+  },
+  {
+    "id": "P-INPUT",
+    "profile": "Native",
+    "selector": {
+      "target": "INPUT",
+      "path": [
+        "operations",
+        "case",
+        "requestBody"
+      ]
+    }
+  },
+  {
+    "id": "P-OUTPUT",
+    "profile": "Native",
+    "selector": {
+      "target": "OUTPUT",
+      "path": [
+        "operations",
+        "case",
+        "responses",
+        "200"
+      ]
+    }
+  },
+  {
+    "id": "P-OUTPUT-SCALAR",
+    "profile": "Native",
+    "selector": {
+      "target": "OUTPUT",
+      "path": [
+        "operations",
+        "case",
+        "outputSchema",
+        "properties",
+        "operationIdentifier"
+      ]
+    }
+  },
+  {
+    "id": "P-OUTPUT-SCALAR-INCOMPATIBLE",
+    "profile": "Native",
+    "selector": {
+      "target": "OUTPUT",
+      "path": [
+        "operations",
+        "case",
+        "outputSchema",
+        "properties",
+        "operationIdentifier"
+      ]
+    }
+  },
+  {
+    "id": "P-UNSUPPORTED-TARGET",
+    "profile": "Native",
+    "selector": {
+      "target": "PARAMETER",
+      "path": [
+        "operations",
+        "case",
+        "parameters",
+        "missing"
+      ]
+    }
+  },
+  {
+    "id": "P-UNSUPPORTED-STRUCTURE",
+    "profile": "Native",
+    "selector": {
+      "target": "INPUT",
+      "path": [
+        "operations",
+        "case",
+        "requestBody"
+      ]
+    }
+  }
+]
