@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Measure the detached index with the same local test classpath as the verified reactor."""
+"""Measure the Engine index with the Integration test classpath that supplies synthetic stores."""
 import os
 from pathlib import Path
 import subprocess

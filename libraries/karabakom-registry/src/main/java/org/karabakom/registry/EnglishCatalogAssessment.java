@@ -92,7 +92,8 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
         return new MatchingInput(capability ? MatchingInput.Category.CAPABILITY
                 : MatchingInput.Category.SCHEMA, List.of(capability ? "operations" : "schemas", key),
                 new TechnicalEvidence(LexicalNormalization.normalize(capability ? label : definition.localName()),
-                        LexicalNormalization.normalize(label), LexicalNormalization.normalize(definition.description()),
+                        LexicalNormalization.normalize(label), LexicalNormalization.normalize(
+                                definition.description().length() > 512 ? "" : definition.description()),
                         "", "", "", "", "", "", "", java.util.Map.of(), List.of(), false, false));
     }
 

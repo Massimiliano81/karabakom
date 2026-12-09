@@ -24,6 +24,22 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the actual catalog admission boundary with the installed English-3 provider. */
 class EnglishCatalogAssessmentTest {
+    @Test void catalogDescriptionUsesOriginalRawFieldLimitBeforeNormalization() {
+        for (int length : List.of(511, 512, 513, 1024)) {
+            String description = "aB".repeat(length / 2) + (length % 2 == 0 ? "" : "a");
+            var definition = new EnterpriseSemanticCatalog.Definition(NS, "LocalSchema",
+                    EnterpriseSemanticCatalog.Kind.OWL_CLASS, "Compared label", description, null, null);
+            var input = EnglishCatalogAssessment.catalogInput(definition, "Compared label");
+            String expected = length > 512 ? "" :
+                    org.karabakom.engine.matching.LexicalNormalization.normalize(description);
+            assertEquals(expected, input.technical().description(), "raw length " + length);
+            if (length <= 512) assertTrue(input.technical().description().length() > length,
+                    "normalization expands the accepted raw field");
+            assertEquals("local schema", input.technical().name());
+            assertEquals("compared label", input.technical().title());
+            assertEquals(List.of("schemas", "catalog#/components/schemas/LocalSchema"), input.path());
+        }
+    }
     @Test void neutralCatalogInputPreservesIdentifierAndLabelRoles() {
         var schema=new EnterpriseSemanticCatalog.Definition(NS,"LocalSchema",
                 EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Compared label","Meaning description",null,null);

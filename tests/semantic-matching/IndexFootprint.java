@@ -11,8 +11,10 @@ import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import org.karabakom.persistence.ImportStorage;
+import org.karabakom.persistence.MatchingVocabularyAccess;
 import org.karabakom.persistence.Tdb2KnowledgeStore;
 import org.karabakom.setup.Installation;
+import org.karabakom.engine.matching.InstalledConceptIndex;
 
 /** Standalone synthetic benchmark probe. Counts all instance objects reachable from the detached
  * index once, including shared strings and collection sentinels. This is a reachable-size estimate
@@ -71,7 +73,8 @@ public final class IndexFootprint {
             var installation = new Installation(directory);
             installation.apply();
             try (var store = Tdb2KnowledgeStore.create(installation)) {
-                var index = new InstalledConceptIndex((ImportStorage) store, System.nanoTime() + Duration.ofSeconds(30).toNanos());
+                var index = new InstalledConceptIndex(new MatchingVocabularyAccess((ImportStorage) store,
+                        ignored -> true), System.nanoTime() + Duration.ofSeconds(30).toNanos());
                 System.out.println(profile + " " + index.composition + " " + index.count + " " + reachableBytes(index));
             }
         }
