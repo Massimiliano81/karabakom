@@ -1,0 +1,552 @@
+# AR.1 target architecture assessment
+
+## 1. Executive summary and status
+
+**Recommendation: a consolidated modular monolith, subject to the decisions below.** Keep one JVM, one TDB2 dataset owner, one logical semantic catalog and the existing ontology reactor. Consolidate Registration, Runtime and Discovery into Registry; turn the MCP server into the composition root and general Server; move the reusable English-3 decision path into Engine. Preserve the independently distributed Provider SDK. Nine Java modules are a useful outcome of these boundaries, not a goal in themselves. No implementation is authorized by this report.
+
+This document distinguishes **FACT** (observed current checkout), **REQUIREMENT** (AR.1 authorization and active specifications), **RECOMMENDATION**, and **DECISION** (requires maintainer approval). Historical evidence is not current qualification.
+
+## 2. Verified baseline and assessment method
+
+| Item | Observed value |
+| --- | --- |
+| Branch / HEAD | `main` / `e32332490c10786e3c007845960af010067aa58e` |
+| Historical pre-cleanup reference | `fae169f72320822e1bab6752263cf53340581aa4` exists; its deleted files were inspected with `git show` |
+| Entry working tree / staged inventory | clean / empty |
+| Entry raw index SHA-256 | `2E138F23CD161D8FAAC20C9681E557170863634C13472734EBEF7E33BFD983E4` |
+| Reactor | 26 POMs: root, ontology aggregator, 12 ontology artifacts, 12 Java libraries |
+| Java inventory | 166 production and 75 JUnit test source files under `libraries/` |
+| Scope of checks | Read-only POM/source/history/configuration/harness inspection and offline Maven dependency goal; no Java regression or Full Qualification |
+
+The historical 942 passing tests and 59 runtime coordinates belong to AR.0.1. The source count and reactor count reconcile; the current Java test-file count is 75. A test count or dependency-coordinate count is not inferred from source files. The cleanup report's first section describes an earlier, incomplete AR.0 state; its later batch record and the current checkout are the relevant completion evidence. The Batch A exception remains historical and scoped.
+
+All 26 current POMs and all 166 current production Java files were traversed for package, declaration, import, and source responsibility; the source-by-source accounting appears in section 7. Relevant tests, resources, ServiceLoader wiring, configuration and packaging drivers were inspected by path and caller. The file-level inventory records an architectural proposal, not a claim that every migration has already been qualified.
+
+## 3. Current architecture and dependency graph
+
+Current Java module compile dependencies, from the checked-out POMs (arrows mean *depends on*):
+
+```mermaid
+flowchart LR
+  duration
+  engine
+  setup --> engine
+  persistence --> setup
+  security --> setup
+  registration --> duration & persistence & security
+  registry --> registration
+  runtime --> registry
+  discovery --> runtime
+  integration --> registry & persistence & security
+  mcp_server --> discovery
+  provider_sdk --> duration
+```
+
+`mcp-server` also has a **runtime** dependency on Integration to supply `EnglishCatalogAssessment` through ServiceLoader. The registry selects that provider by the literal implementation name. This is a hidden runtime inversion: the Registry requires the algorithm, yet the algorithm is packaged in an adapter module that depends on the Registry. Integration also directly uses `ImportStorage` for vocabulary reads, mixing matcher and private acquisition persistence. Source imports of Jena, Gson, YAML and HTTP types must be checked against effective transitive classpaths before a module move; Maven's implicit transitivity currently masks some direct source dependencies.
+
+| Current module | Direct non-test dependencies declared in its POM | Relevant test dependencies |
+| --- | --- | --- |
+| duration | none | none |
+| engine | Jena ARQ, Jena SHACL, SLF4J API | JUnit, banking alignments |
+| setup | engine, SnakeYAML, Gson | JUnit |
+| persistence | setup, Jena TDB2 | JUnit |
+| security | setup, SLF4J API, Nimbus JOSE JWT | JUnit |
+| integration | registry, persistence, security, OpenAPI parser, SnakeYAML, Gson | JUnit; BIAN, banking alignments, SAREF, SSN, FIBO, IOF, Insurance ontology artifacts |
+| registration | duration, persistence, security | JUnit |
+| registry | registration | JUnit |
+| runtime | registry | JUnit |
+| discovery | runtime | JUnit |
+| mcp-server | discovery, MCP core, MCP JSON Jackson3, Jetty EE11 servlet; integration and SLF4J Simple at runtime | JUnit |
+| provider-sdk | duration, Gson | JUnit |
+
+The ontology reactor is retained: FIBO imports OMG, IOF imports BFO, and banking alignments import native ontology, FIBO and BIAN; other ontology POMs have no direct artifact dependencies. The root and ontology aggregator have no application compile edge. Installed edition artifacts are loaded by setup/resource selection, not by making the Engine business-domain-specific. No Maven cycle exists today; the ServiceLoader relationship creates a *logical* cycle.
+
+External runtime families currently include Jena/ARQ/SHACL/TDB2, SLF4J, SnakeYAML, Gson, Nimbus JOSE JWT, OpenAPI parser, MCP SDK, Jackson3 and Jetty. These each bring transitives; the current effective external coordinate list is given below; any migration requires a fresh resolved-tree and license comparison. Source references to `com.google.gson` in Discovery and `org.apache.jena` in Registry, for example, reach the compile classpath transitively rather than through direct POM declarations. The current POM table is authoritative for explicit edges; dependency management/BOM declarations in the parent do not themselves create runtime edges.
+
+**Resolved current external runtime inventory.** Offline reactor-aware `mvn -o -q -pl libraries/<module> -am dependency:tree` was run for all 12 Java modules. Its union is **59 external compile/runtime group:artifact coordinates**, reconciling the historical AR.0.1 count at this checkout. Isolated `-pl` trees gave a misleading 60 because locally installed module artifacts differed from reactor-resolved inputs; those isolated results were rejected. The trees were written outside the repository. The table identifies all resolved coordinates, versions and direct POM declarations; ?transitive? means no library POM declares the coordinate directly. Test-scoped coordinates remain shown in the POM table and per-module raw trees.
+
+| External runtime coordinate | Reactor-resolved version | Direct declaration / resolution |
+| --- | --- | --- |
+| `com.apicatalog:titanium-jcs` | `1.1.1` | transitive |
+| `com.apicatalog:titanium-json-ld` | `1.7.0` | transitive |
+| `com.apicatalog:titanium-rdf-api` | `1.0.0` | transitive |
+| `com.apicatalog:titanium-rdf-n-quads` | `1.0.2` | transitive |
+| `com.ethlo.time:itu` | `1.14.0` | transitive |
+| `com.fasterxml.jackson.core:jackson-annotations` | `2.22` | transitive |
+| `com.github.andrewoma.dexx:collection` | `0.7` | transitive |
+| `com.github.ben-manes.caffeine:caffeine` | `3.3.1` | transitive |
+| `com.google.code.gson:gson` | `2.15.0` | integration, provider-sdk, setup |
+| `com.google.errorprone:error_prone_annotations` | `2.50.0` | transitive |
+| `com.google.protobuf:protobuf-java` | `4.36.2` | transitive |
+| `com.networknt:json-schema-validator` | `3.0.8` | transitive |
+| `com.nimbusds:nimbus-jose-jwt` | `10.9.1` | security |
+| `commons-codec:commons-codec` | `1.23.0` | transitive |
+| `commons-io:commons-io` | `2.22.0` | transitive |
+| `io.modelcontextprotocol.sdk:mcp-core` | `2.2.0` | mcp-server |
+| `io.modelcontextprotocol.sdk:mcp-json-jackson3` | `2.2.0` | mcp-server |
+| `io.openapiprocessor:io-interfaces` | `2026.3` | transitive |
+| `io.openapiprocessor:json-schema-validator` | `2026.3` | transitive |
+| `io.openapiprocessor:openapi-parser` | `2026.3` | integration |
+| `io.projectreactor:reactor-core` | `3.9.0` | transitive |
+| `jakarta.servlet:jakarta.servlet-api` | `6.1.0` | transitive |
+| `org.apache.commons:commons-collections4` | `4.6.0` | transitive |
+| `org.apache.commons:commons-compress` | `1.28.0` | transitive |
+| `org.apache.commons:commons-csv` | `1.14.1` | transitive |
+| `org.apache.commons:commons-lang3` | `3.22.0` | transitive |
+| `org.apache.jena:jena-arq` | `6.3.0` | engine |
+| `org.apache.jena:jena-base` | `6.3.0` | transitive |
+| `org.apache.jena:jena-core` | `6.3.0` | transitive |
+| `org.apache.jena:jena-dboe-base` | `6.3.0` | transitive |
+| `org.apache.jena:jena-dboe-index` | `6.3.0` | transitive |
+| `org.apache.jena:jena-dboe-storage` | `6.3.0` | transitive |
+| `org.apache.jena:jena-dboe-trans-data` | `6.3.0` | transitive |
+| `org.apache.jena:jena-dboe-transaction` | `6.3.0` | transitive |
+| `org.apache.jena:jena-iri3986` | `6.3.0` | transitive |
+| `org.apache.jena:jena-langtag` | `6.3.0` | transitive |
+| `org.apache.jena:jena-shacl` | `6.3.0` | engine |
+| `org.apache.jena:jena-tdb2` | `6.3.0` | persistence |
+| `org.apache.thrift:libthrift` | `0.25.0` | transitive |
+| `org.checkerframework:checker-qual` | `4.4.0` | transitive |
+| `org.eclipse.jetty:jetty-http` | `12.1.15` | transitive |
+| `org.eclipse.jetty:jetty-io` | `12.1.15` | transitive |
+| `org.eclipse.jetty:jetty-security` | `12.1.15` | transitive |
+| `org.eclipse.jetty:jetty-server` | `12.1.15` | transitive |
+| `org.eclipse.jetty:jetty-session` | `12.1.15` | transitive |
+| `org.eclipse.jetty:jetty-util` | `12.1.15` | transitive |
+| `org.eclipse.jetty.ee11:jetty-ee11-servlet` | `12.1.15` | mcp-server |
+| `org.glassfish:jakarta.json` | `2.0.1` | transitive |
+| `org.jspecify:jspecify` | `1.0.1` | transitive |
+| `org.reactivestreams:reactive-streams` | `1.0.4` | transitive |
+| `org.roaringbitmap:RoaringBitmap` | `1.6.29` | transitive |
+| `org.slf4j:jcl-over-slf4j` | `2.0.20` | transitive |
+| `org.slf4j:slf4j-api` | `2.0.20` | engine, security |
+| `org.slf4j:slf4j-simple` | `2.0.20` | mcp-server |
+| `org.snakeyaml:snakeyaml-engine` | `3.0.1` | transitive |
+| `org.yaml:snakeyaml` | `2.7` | integration, setup |
+| `tools.jackson.core:jackson-core` | `3.2.4` | transitive |
+| `tools.jackson.core:jackson-databind` | `3.2.4` | transitive |
+| `tools.jackson.dataformat:jackson-dataformat-yaml` | `3.2.4` | transitive |
+
+## 4. Architectural debt and alternatives
+
+| Concern | Current evidence | Target correction |
+| --- | --- | --- |
+| Matcher ownership | `DeterministicMatching`, `InstalledConceptIndex`, `EnglishCatalogAssessment`, `MatchingEvidence` in Integration; matcher reads `ImportStorage` | Engine owns reusable matching policy and neutral input/evidence; Registry supplies authorized pinned vocabulary |
+| Registry lifecycle split | Registration, Registry, Runtime, Discovery modules and HTTP endpoints have sequential Maven edges | One Registry module with constrained functional packages; Server owns listeners |
+| Storage concentration | `Tdb2KnowledgeStore` is 2,545 lines, implements six interfaces and coordinates lock/transactions | Cohesive internal collaborators under one dataset/transaction owner; retain atomic cross-area methods |
+| Adapter/application leakage | Integration depends on Registry and security, while protocol acquisition produces private drafts | Integration returns bounded technical facts and immutable acquisition evidence; Registry owns qualification and governance |
+| Bootstrap split | `McpApplication`, `RegistrationHttp`, `RuntimeHttp`, `DiscoveryHttp`, `McpListener` assemble infrastructure | Explicit Server composition root, reusable security at protected operations |
+| Incomplete lifecycle | README and cleanup record say automatic provider-to-publication is not implemented | Incremental design and later separately authorized implementation, with exact-revision gates |
+
+| Criterion | A: retain 12 modules | B: nine module monolith | C: fewer than nine |
+| --- | --- | --- | --- |
+| Simplicity/cohesion | Lowest file moves, continuing split application ownership | Consolidates lifecycle while keeping engine, storage, security, integration and SDK boundaries | Fewer POMs but broad mixed modules and weaker dependency checks |
+| Coupling/testability | Existing linear edges and hidden runtime edge remain to correct | Explicit ports and package rules permit unit and packaged checks | Internal-only rules would carry too much of the boundary burden |
+| Security/semantic/transaction integrity | Can preserve current controls, but cross-module orchestration remains | Preserves current owners and allows one governed lifecycle | Greater risk of accidental adapter or transport bypass |
+| Footprint/migration/regression risk | Least migration; no clear target architecture improvement | Moderate, staged migration; no new runtime dependency required | High migration risk for small footprint gain |
+| Maintainability/extensibility | Fragmented lifecycle | Best balance for current single-server requirement | Generic mega-module likely to hinder later review |
+
+**Recommendation B**, contingent on the dependency and behavior gates in sections 11 and 17. A is the fallback if a consolidation cannot retain an independently testable boundary. C lacks a concrete first-release benefit.
+
+## 5. Target responsibilities and modules
+
+| Target Java module | Responsibility and reason for Maven boundary |
+| --- | --- |
+| `karabakom-duration` | Tiny stable duration primitive reused by SDK and server-side code; retain while SDK independence needs it; reconsider only with measured packaging cost |
+| `karabakom-engine` | Ontology loading, graph/query/reasoning/SHACL and one English-3 matcher over pinned authorized vocabulary; independently reusable semantic library |
+| `karabakom-setup` | Installation inventory, edition composition and bounded policy parsing; installation-specific configuration is not a generic utility library |
+| `karabakom-persistence` | Single TDB2 owner and transactional adapters; physical-storage boundary |
+| `karabakom-security` | JWT verification, principal/grants and reusable authorization policy; independent trust boundary |
+| `karabakom-integration` | Secure acquisition, protocol parsing, normalized technical contract and immutable source provenance; external input boundary |
+| `karabakom-registry` | Unified catalog, identity/revision, provider, contract, registration, qualification, governance, publication, discovery and runtime availability; application core |
+| `karabakom-server` | Sole composition root, configuration/lifecycle, REST and MCP transport, TLS and workload controls; replace MCP-server artifact only under a compatibility decision |
+| `karabakom-provider-sdk` | Independent outbound client and native registration builder; never depends on server libraries |
+
+Keep the ontology aggregator and its 12 artifacts unchanged absent a demonstrated semantic defect. Functional package suggestions are `registry.catalog`, `identity`, `provider`, `contract`, `registration`, `qualification`, `governance`, `publication`, `discovery`, `runtime`, `triage`; use existing names where they already convey the same role. Engine may use `engine.matching`; Integration may use `integration.acquisition`, `openapi`, `mcp`, `a2a`, `contract`. Package names are recommendations, not new domain entities.
+
+## 6. Proposed dependency allowlist and ownership
+
+```mermaid
+flowchart LR
+  setup --> engine
+  persistence --> setup
+  security --> setup
+  integration --> engine & security
+  registry --> engine & setup & security & persistence & integration & duration
+  server --> registry & persistence & security & integration & setup
+  provider_sdk --> duration
+```
+
+This graph is acyclic. A narrower final implementation may remove some listed edges; no unlisted application-module edge is allowed without a new review. Server is the only module that constructs concrete adapters; the Registry must not import Jetty, JDK HTTP server, MCP SDK or servlet types. Engine must not import Persistence, Integration, Registry, TDB2, transport or provider lifecycle types. Integration must not import Registry or publication/governance packages. SDK may depend only on Duration and its own serialization dependency. Persistence may depend on Setup/Engine value and graph types but not Registry services.
+
+**Port ownership:** Engine owns `MatchingVocabulary`/`VocabularyView` and matcher input, result and evidence value contracts; Registry implements the *authorized, edition and snapshot pinned* vocabulary projection using a read-only Persistence query. The Engine consumer depends only on that neutral view. Registry owns the use-case interface for transactional catalog/registration/publication operations; Persistence implements it as an adapter where relocation is justified. Atomic multi-record publication remains one coarse transaction operation, not a sequence of independently committing repositories. Integration owns `TechnicalMetadata`/normalized contract and acquisition receipt; Registry consumes these immutable values, checks admission and stores them through its persistence port. Security owns principal and grant types. Server constructs and injects each concrete instance. Existing `EnterpriseKnowledgeStore`, `RegistrationInbox`, `RegistryJournal`, `PublishedMembership`, `PublishedDescription` and `ImportStorage` require method-by-method review: avoid relocating a broad interface simply to satisfy dependency arrows.
+
+Use existing Maven Enforcer dependency convergence and a lightweight source/package import rule (for example a test that scans class dependencies, or an existing build plugin if present) to reject the forbidden edges. Avoid a new architectural framework. Add direct POM dependencies for actually imported external APIs during migration and compare the resolved runtime trees and licenses before accepting a phase. The allowlist is a design constraint; it is not yet a running gate.
+
+At test scope, retain JUnit per affected module and the present Engine/Integration ontology fixture artifacts. Tests may use fixture helpers in their own module; cross-module test dependencies need a specific contract case. In particular, Engine tests must not import Integration or Persistence to construct matcher fixtures, and SDK tests must exercise the wire protocol without a server-side compile dependency. At package scope, `registry.discovery` may read eligible published views but not mutate governance state; `registry.publication` is the only application path that advances active membership; `registry.registration` may create private revisions but cannot directly publish; protocol adapter packages cannot call `registry.governance`; Server HTTP/MCP packages call the same Registry use cases. Check these imports and privileged entry points in an architectural test before deleting old modules.
+
+## 7. Complete production source and significant type inventory
+
+The table below is generated from every `libraries/*/src/main/java/**/*.java` file in this checkout. `Type(s)` includes declared nested records/interfaces/enums when visible in source. `Dependencies` lists significant imported project packages and external API families; same-package usage is implicit. Each row proposes a file-level disposition: **KEEP** means retain role and location, **MOVE** is packaging only, **REFACTOR** changes dependencies/responsibility and needs behavior checks. No current production file is proposed for unconditional removal or merger; obsolescence must be proved per consumer during an authorized implementation phase. `Target` is the proposed module/package, abbreviated by omitting the common `karabakom-` and `org.karabakom.` prefixes. `Prerequisite/risk` and coverage are summarized by family after the table.
+
+| Current module/source, Java package, declared types | Role and significant dependencies | Target / disposition | Prerequisite, coverage and risk |
+| --- | --- | --- | --- |
+| `discovery/Compatibility.java` (`org.karabakom.discovery`) (`Compatibility`) | Outcomes for independently evaluated semantic, contract, binding and governance requirements; JDK / same package | `registry` / `org.karabakom.registry.discovery`; **MOVE** | Caller/API migration; discovery regression; coverage: ContractCompatibilityTest, MappingCompatibilityTest |
+| `discovery/ContractCompatibility.java` (`org.karabakom.discovery`) (`ContractCompatibility, Field, Member, MemberWitness, MappingPin, Finding, DataPin, DurationEvidence, Condition, Selector, Citation, MappingWitness, Assessment`) | Conservative evaluation of asserted contract parameters within an authorized active description; org.apache | `registry` / `org.karabakom.registry.discovery`; **MOVE** | Caller/API migration; discovery regression; coverage: ContractCompatibilityTest |
+| `discovery/DiscoveryHttp.java` (`org.karabakom.discovery`) (`DiscoveryHttp`) | TLS-only search adapter sharing the listener, verifier and exact live registry used for provider hea; persistence, registration, registry, runtime, security, setup, com.google | `server` / `org.karabakom.server.http`; **REFACTOR** | REST visibility parity; coverage: suite in discovery |
+| `discovery/DiscoveryService.java` (`org.karabakom.discovery`) (`DiscoveryService, Request, Candidate, ClassEvidence, Response, Kind, ResourceDetail, Visible`) | Operational discovery of exact enterprise capability identities; engine, persistence, runtime, security, setup, org.apache | `registry` / `org.karabakom.registry.discovery`; **REFACTOR** | Authorized ranking/visibility; coverage: DiscoveryReleaseTest, DiscoveryRequestTest |
+| `discovery/MappingCompatibility.java` (`org.karabakom.discovery`) (`MappingCompatibility, Observation`) | Evaluates one explicitly directed correspondence between two identified semantic positions; registry, org.apache | `registry` / `org.karabakom.registry.discovery`; **MOVE** | Caller/API migration; discovery regression; coverage: MappingCompatibilityTest |
+| `discovery/ObservationCompatibility.java` (`org.karabakom.discovery`) (`ObservationCompatibility, Scope`) | Evaluates collection-valued parameters against exact observation and member citations; org.apache | `registry` / `org.karabakom.registry.discovery`; **MOVE** | Caller/API migration; discovery regression; coverage: suite in discovery |
+| `discovery/TechnicalBinding.java` (`org.karabakom.discovery`) (`TechnicalBinding, Field, Container`) | Authorized asserted technical metadata for one exact binding; org.apache | `registry` / `org.karabakom.registry.discovery`; **MOVE** | Caller/API migration; discovery regression; coverage: suite in discovery |
+| `discovery/UsageEligibility.java` (`org.karabakom.discovery`) (`UsageEligibility, Requirement, Decision, UsageCondition, AuthorityEvidence, Responsibility, Access`) | Evaluates purpose and locally attested consumer qualifiers in usage declarations on the candidate an; persistence, org.apache | `registry` / `org.karabakom.registry.discovery`; **MOVE** | Caller/API migration; discovery regression; coverage: UsageEligibilityTest |
+| `duration/AggregationDuration.java` (`org.karabakom.data`) (`AggregationDuration`) | Validates fixed elapsed windows for the Data schema revision property; JDK / same package | `duration` / `org.karabakom.data`; **KEEP** | Current role; module regression; coverage: no direct Java suite |
+| `engine/OntologyCatalog.java` (`org.karabakom.engine.catalog`) (`OntologyCatalog`) | Immutable snapshot of an eagerly loaded XML catalog closure; JDK / same package | `engine` / `org.karabakom.engine.catalog`; **KEEP** | Current role; module regression; coverage: OntologyCatalogIntegrationTest, OntologyCatalogTest |
+| `engine/OntologyCatalogEntry.java` (`org.karabakom.engine.catalog`) (`OntologyCatalogEntry`) | An immutable exact IRI-to-classpath association read from a catalog; org.apache | `engine` / `org.karabakom.engine.catalog`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyCatalogLoader.java` (`org.karabakom.engine.catalog`) (`OntologyCatalogLoader, LoadState`) | Loads a strict, local subset of OASIS XML Catalogs into immutable snapshots; org.slf4j, org.w3c, org.xml | `engine` / `org.karabakom.engine.catalog`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ConceptExplorerException.java` (`org.karabakom.engine.exception`) (`ConceptExplorerException, Reason`) | Explicit failure of a multi-query exploration budget; JDK / same package | `engine` / `org.karabakom.engine.exception`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyCatalogException.java` (`org.karabakom.engine.exception`) (`OntologyCatalogException`) | Reports a catalog syntax, policy, cycle or I/O failure; JDK / same package | `engine` / `org.karabakom.engine.exception`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyCatalogNotFoundException.java` (`org.karabakom.engine.exception`) (`OntologyCatalogNotFoundException`) | Reports a missing root or referenced classpath catalog; JDK / same package | `engine` / `org.karabakom.engine.exception`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyClassificationException.java` (`org.karabakom.engine.exception`) (`OntologyClassificationException`) | Reports missing, ambiguous or conflicting document-family configuration; JDK / same package | `engine` / `org.karabakom.engine.exception`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyLoadException.java` (`org.karabakom.engine.exception`) (`OntologyLoadException`) | Fail-fast import-closure failure retaining the original cause and discovery path; JDK / same package | `engine` / `org.karabakom.engine.exception`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyResourceException.java` (`org.karabakom.engine.exception`) (`OntologyResourceException`) | Reports an I/O, resource policy, or parsing failure while loading an ontology document; JDK / same package | `engine` / `org.karabakom.engine.exception`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyResourceNotFoundException.java` (`org.karabakom.engine.exception`) (`OntologyResourceNotFoundException`) | Indicates that a validated classpath resource name could not be located; JDK / same package | `engine` / `org.karabakom.engine.exception`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/SparqlQueryException.java` (`org.karabakom.engine.exception`) (`SparqlQueryException, Reason`) | Explicit failed-query outcome; JDK / same package | `engine` / `org.karabakom.engine.exception`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/UnknownOntologyIriException.java` (`org.karabakom.engine.exception`) (`UnknownOntologyIriException`) | Reports an absolute ontology identifier absent from the local catalog closure; JDK / same package | `engine` / `org.karabakom.engine.exception`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/UnsupportedRdfFormatException.java` (`org.karabakom.engine.exception`) (`UnsupportedRdfFormatException`) | Indicates an unknown extension or an RDF syntax outside the loader's supported formats; JDK / same package | `engine` / `org.karabakom.engine.exception`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ExplanationRenderer.java` (`org.karabakom.engine.explanation`) (`ExplanationRenderer, Rendered`) | Deterministic English plain-text projection of the detached record; org.apache | `engine` / `org.karabakom.engine.explanation`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/SemanticExplanation.java` (`org.karabakom.engine.explanation`) (`SemanticExplanation, Observation, Summary, Ground, Inventory, Match, Validation, Relationship, Evidence, Claim, Identity, Finding, Association`) | Detached, typed account of one operation or an explicitly associated pair; org.apache | `engine` / `org.karabakom.engine.explanation`; **KEEP** | Current role; module regression; coverage: SemanticExplanationEngineTest |
+| `engine/SemanticExplanationEngine.java` (`org.karabakom.engine.explanation`) (`SemanticExplanationEngine, Options, Statements`) | Projects already detached observations into explanation records; org.apache | `engine` / `org.karabakom.engine.explanation`; **KEEP** | Current role; module regression; coverage: SemanticExplanationEngineTest |
+| `engine/AnnotationVocabulary.java` (`org.karabakom.engine.explorer`) (`AnnotationVocabulary, Role`) | Immutable configurable annotation roles and presentation precedence; JDK / same package | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ConceptDescriptor.java` (`org.karabakom.engine.explorer`) (`ConceptDescriptor`) | Detached immutable description of a named RDF resource, including untyped or reference-only resource; org.apache | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ConceptExplorer.java` (`org.karabakom.engine.explorer`) (`ConceptExplorer, Traversal, Operation`) | High-level, ontology-agnostic exploration of an existing immutable snapshot; org.apache, org.slf4j | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: ConceptExplorerIntegrationTest, ConceptExplorerTest |
+| `engine/ConceptProvenance.java` (`org.karabakom.engine.explorer`) (`ConceptProvenance, Role`) | Immutable family-level evidence about a resource; JDK / same package | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ConceptRelationship.java` (`org.karabakom.engine.explorer`) (`ConceptRelationship, Direction`) | Detached asserted RDF statement with direction relative to the requested resource; org.apache | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ConceptSearchOptions.java` (`org.karabakom.engine.explorer`) (`ConceptSearchOptions, Field`) | Immutable lexical selection, independent of semantic similarity; JDK / same package | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ConceptType.java` (`org.karabakom.engine.explorer`) (`ConceptType`) | Nonexclusive classifications based on asserted RDF; JDK / same package | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ExplorerOptions.java` (`org.karabakom.engine.explorer`) (`ExplorerOptions`) | Immutable policy shared by every query in one exploration operation; JDK / same package | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ExplorerPage.java` (`org.karabakom.engine.explorer`) (`ExplorerPage`) | Detached immutable page in deterministic order; JDK / same package | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ExplorerTerms.java` (`org.karabakom.engine.explorer`) (`ExplorerTerms`) | Package-local vocabulary and native RDF-term serialization shared by query templates; org.apache | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/HierarchyOptions.java` (`org.karabakom.engine.explorer`) (`HierarchyOptions`) | Bounds breadth-first traversal of asserted named rdfs:subClassOf edges; JDK / same package | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/HierarchyResult.java` (`org.karabakom.engine.explorer`) (`HierarchyResult, Entry`) | Detached hierarchy page; JDK / same package | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyDescriptor.java` (`org.karabakom.engine.explorer`) (`OntologyDescriptor`) | Detached ontology header and existing loader metadata; org.apache | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyLookup.java` (`org.karabakom.engine.explorer`) (`OntologyLookup, Mode, Request, Annotation, Concept, Result`) | Bounded lexical lookup and one-edge inspection of the configured ontology closure; JDK / same package | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/PageRequest.java` (`org.karabakom.engine.explorer`) (`PageRequest`) | Immutable offset pagination over a stable ontology snapshot; JDK / same package | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/PropertyDescriptor.java` (`org.karabakom.engine.explorer`) (`PropertyDescriptor`) | Immutable asserted property structure; org.apache | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/PropertyMatch.java` (`org.karabakom.engine.explorer`) (`PropertyMatch, Origin`) | Immutable property discovery evidence, deduplicated by property, domain and origin; JDK / same package | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ReasoningAwareExplorer.java` (`org.karabakom.engine.explorer`) (`ReasoningAwareExplorer, GroundObservation`) | Explicit bridge between asserted ConceptExplorer operations and a caller's prepared reasoning sessio; org.apache | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: ReasoningAwareExplorerTest |
+| `engine/SemanticEvidence.java` (`org.karabakom.engine.explorer`) (`SemanticEvidence, Kind`) | Detached positive evidence for one oriented claim; org.apache | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/SemanticExplorationOptions.java` (`org.karabakom.engine.explorer`) (`SemanticExplorationOptions`) | Immutable aggregate policy for one admitted exploration; JDK / same package | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/SemanticExplorationResult.java` (`org.karabakom.engine.explorer`) (`SemanticExplorationResult, Phase, Status`) | Immutable combined observation; JDK / same package | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/SemanticMatcher.java` (`org.karabakom.engine.explorer`) (`SemanticMatcher, Work`) | Compares named schema terms within one published graph; org.apache | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: SemanticMatcherTest |
+| `engine/SemanticMatchRequest.java` (`org.karabakom.engine.explorer`) (`SemanticMatchRequest, Kind, Objective, Strategy, Options`) | Immutable pair of named RDF terms in offered-to-required order; org.apache | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/SemanticMatchResult.java` (`org.karabakom.engine.explorer`) (`SemanticMatchResult, Relation, Assessment, Availability, Completion, Witness`) | Detached observations for one scoped comparison; org.apache | `engine` / `org.karabakom.engine.explorer`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/GraphDescriptor.java` (`org.karabakom.engine.graph`) (`GraphDescriptor`) | Immutable identity and purpose of a named graph associated with a configured source; JDK / same package | `engine` / `org.karabakom.engine.graph`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/GraphRole.java` (`org.karabakom.engine.graph`) (`GraphRole`) | Configured purpose of a named graph; JDK / same package | `engine` / `org.karabakom.engine.graph`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/KnowledgeGraph.java` (`org.karabakom.engine.graph`) (`KnowledgeGraph`) | Owns an immutable-after-build transactional in-memory ontology dataset; org.apache | `engine` / `org.karabakom.engine.graph`; **KEEP** | Current role; module regression; coverage: KnowledgeGraphIntegrationTest, KnowledgeGraphTest |
+| `engine/KnowledgeGraphBuilder.java` (`org.karabakom.engine.graph`) (`KnowledgeGraphBuilder`) | Builds an ontology and supplementary RDF snapshot in a single write transaction; org.apache, org.slf4j | `engine` / `org.karabakom.engine.graph`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/KnowledgeGraphStatistics.java` (`org.karabakom.engine.graph`) (`KnowledgeGraphStatistics, FamilyStatistics`) | Immutable completion statistics identifying one independently built snapshot; JDK / same package | `engine` / `org.karabakom.engine.graph`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyDocumentIndex.java` (`org.karabakom.engine.graph`) (`OntologyDocumentIndex, Entry`) | Immutable lookup of requested document identifiers and their family provenance; JDK / same package | `engine` / `org.karabakom.engine.graph`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyGraphView.java` (`org.karabakom.engine.graph`) (`OntologyGraphView`) | Read-only, transaction-scoped operations over a family graph or the logical union; org.apache | `engine` / `org.karabakom.engine.graph`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologySourceClassifier.java` (`org.karabakom.engine.graph`) (`OntologySourceClassifier, Rule`) | Immutable declarative classifier using physical classpath and catalog provenance; org.apache | `engine` / `org.karabakom.engine.graph`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/SparqlExecution.java` (`org.karabakom.engine.graph`) (`SparqlExecution, Prepared, Policy, Deadline`) | Package-private ARQ integration inside the snapshot's protection boundary; org.apache, org.slf4j | `engine` / `org.karabakom.engine.graph`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ClasspathLocation.java` (`org.karabakom.engine.internal`) (`ClasspathLocation`) | Locates a uniquely named resource on a trusted local classpath; JDK / same package | `engine` / `org.karabakom.engine.internal`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/LoadedOntology.java` (`org.karabakom.engine.ontology`) (`LoadedOntology`) | Immutable description of one parsed document in an import closure; JDK / same package | `engine` / `org.karabakom.engine.ontology`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyLoader.java` (`org.karabakom.engine.ontology`) (`OntologyLoader`) | Loads a complete local owl:imports closure using the existing resolver and parser; org.apache, org.slf4j | `engine` / `org.karabakom.engine.ontology`; **KEEP** | Current role; module regression; coverage: OntologyLoaderIntegrationTest, OntologyLoaderTest |
+| `engine/OntologyLoadResult.java` (`org.karabakom.engine.ontology`) (`OntologyLoadResult`) | Owns a successfully loaded import closure and its immutable descriptive snapshot; org.apache | `engine` / `org.karabakom.engine.ontology`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyLoadSummary.java` (`org.karabakom.engine.ontology`) (`OntologyLoadSummary`) | Immutable completion metadata for progressive ontology loading; JDK / same package | `engine` / `org.karabakom.engine.ontology`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/OntologyResolver.java` (`org.karabakom.engine.ontology`) (`OntologyResolver`) | Resolves logical ontology identifiers through an immutable local catalog; org.slf4j | `engine` / `org.karabakom.engine.ontology`; **KEEP** | Current role; module regression; coverage: OntologyResolverIntegrationTest, OntologyResolverTest |
+| `engine/OntologyResourceLoader.java` (`org.karabakom.engine.ontology`) (`OntologyResourceLoader`) | Loads one classpath RDF document into an independent in-memory Jena model; org.apache, org.slf4j, org.xml | `engine` / `org.karabakom.engine.ontology`; **KEEP** | Current role; module regression; coverage: OntologyResourceLoaderIntegrationTest, OntologyResourceLoaderTest |
+| `engine/ResolvedOntologyResource.java` (`org.karabakom.engine.ontology`) (`ResolvedOntologyResource`) | Immutable loading metadata separating a requested identifier from its location; org.apache | `engine` / `org.karabakom.engine.ontology`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/SemanticReferenceVerifier.java` (`org.karabakom.engine.ontology`) (`SemanticReferenceVerifier`) | Checks an edition-pinned external term citation against the declaring document; org.apache | `engine` / `org.karabakom.engine.ontology`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/AskQueryResult.java` (`org.karabakom.engine.query`) (`AskQueryResult`) | Immutable detached ASK answer and successful execution metadata; JDK / same package | `engine` / `org.karabakom.engine.query`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/QueryExecutionStatistics.java` (`org.karabakom.engine.query`) (`QueryExecutionStatistics`) | Immutable successful-execution metadata, safe to retain after snapshot closure; JDK / same package | `engine` / `org.karabakom.engine.query`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/QueryOptions.java` (`org.karabakom.engine.query`) (`QueryOptions`) | Immutable per-execution budgets; JDK / same package | `engine` / `org.karabakom.engine.query`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/QueryResult.java` (`org.karabakom.engine.query`) (`QueryResult`) | Detached result of a completed read transaction; JDK / same package | `engine` / `org.karabakom.engine.query`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/QueryScope.java` (`org.karabakom.engine.query`) (`QueryScope, Kind`) | Immutable logical dataset selection; JDK / same package | `engine` / `org.karabakom.engine.query`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/RdfQueryResult.java` (`org.karabakom.engine.query`) (`RdfQueryResult`) | Independently owned CONSTRUCT or DESCRIBE graph; org.apache | `engine` / `org.karabakom.engine.query`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/SelectQueryResult.java` (`org.karabakom.engine.query`) (`SelectQueryResult`) | Immutable ordered SELECT rows using native immutable Jena RDF terms; org.apache | `engine` / `org.karabakom.engine.query`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/SparqlQueryEngine.java` (`org.karabakom.engine.query`) (`SparqlQueryEngine`) | Lightweight offline ARQ entry point over an existing ontology snapshot; JDK / same package | `engine` / `org.karabakom.engine.query`; **KEEP** | Current role; module regression; coverage: SparqlQueryEngineTest |
+| `engine/EntailmentResult.java` (`org.karabakom.engine.reasoning`) (`EntailmentResult, Status, Origin, Consistency`) | Immutable observation of one oriented ground claim in a scoped discovery session; org.apache | `engine` / `org.karabakom.engine.reasoning`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/EnumerationOptions.java` (`org.karabakom.engine.reasoning`) (`EnumerationOptions, TypeCoverage, Mode`) | Immutable per-request limits for trusted exploration on a serialized session; JDK / same package | `engine` / `org.karabakom.engine.reasoning`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/EnumerationResult.java` (`org.karabakom.engine.reasoning`) (`EnumerationResult, Operation, Status, Entry`) | Detached page of positive relationships observed in one selected OWL Micro input; org.apache | `engine` / `org.karabakom.engine.reasoning`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/NamedExploration.java` (`org.karabakom.engine.reasoning`) (`NamedExploration, Stop`) | Per-admission scratch space; org.apache | `engine` / `org.karabakom.engine.reasoning`; **KEEP** | Current role; module regression; coverage: NamedExplorationTest |
+| `engine/ReasoningCapabilities.java` (`org.karabakom.engine.reasoning`) (`ReasoningCapabilities, Level, Form`) | Qualification for the public discovery contract of OWL Micro; JDK / same package | `engine` / `org.karabakom.engine.reasoning`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ReasoningContext.java` (`org.karabakom.engine.reasoning`) (`ReasoningContext`) | Detached identity of an immutable asserted selection; JDK / same package | `engine` / `org.karabakom.engine.reasoning`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ReasoningEngine.java` (`org.karabakom.engine.reasoning`) (`ReasoningEngine`) | Opens independent OWL Micro discovery sessions for a caller-owned immutable graph; org.apache | `engine` / `org.karabakom.engine.reasoning`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ReasoningException.java` (`org.karabakom.engine.reasoning`) (`ReasoningException, Reason`) | Reports why a synchronous session open failed; JDK / same package | `engine` / `org.karabakom.engine.reasoning`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ReasoningOptions.java` (`org.karabakom.engine.reasoning`) (`ReasoningOptions`) | Immutable per-session budgets for trusted in-process work; JDK / same package | `engine` / `org.karabakom.engine.reasoning`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ReasoningSession.java` (`org.karabakom.engine.reasoning`) (`ReasoningSession, State`) | Owns one detached asserted model and its prepared OWL Micro view; org.apache | `engine` / `org.karabakom.engine.reasoning`; **KEEP** | Current role; module regression; coverage: ReasoningSessionTest |
+| `engine/SemanticEngine.java` (`org.karabakom.engine`) (`SemanticEngine, Statistics, Capabilities`) | In-process entry point for one immutable asserted knowledge graph; org.apache | `engine` / `org.karabakom.engine`; **KEEP** | Current role; module regression; coverage: SemanticEngineAcceptanceTest, SemanticEngineTest |
+| `engine/SemanticEngineConfiguration.java` (`org.karabakom.engine`) (`SemanticEngineConfiguration`) | Immutable selection of local bootstrap resources; JDK / same package | `engine` / `org.karabakom.engine`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ShaclValidationEngine.java` (`org.karabakom.engine.validation`) (`ShaclValidationEngine, Stop, Run`) | Validates explicitly selected asserted RDF with Apache Jena SHACL; org.apache | `engine` / `org.karabakom.engine.validation`; **KEEP** | Current role; module regression; coverage: ShaclValidationEngineTest |
+| `engine/ShapeProfile.java` (`org.karabakom.engine.validation`) (`ShapeProfile`) | Admission profile for trusted local shapes; org.apache | `engine` / `org.karabakom.engine.validation`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ShapeSet.java` (`org.karabakom.engine.validation`) (`ShapeSet`) | Immutable snapshot of explicitly supplied shape triples; org.apache | `engine` / `org.karabakom.engine.validation`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ValidationOptions.java` (`org.karabakom.engine.validation`) (`ValidationOptions`) | Per-operation limits for trusted synchronous validation; JDK / same package | `engine` / `org.karabakom.engine.validation`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `engine/ValidationResult.java` (`org.karabakom.engine.validation`) (`ValidationResult, Status, Outcome, Finding`) | Detached observation over asserted data and one immutable shape capture; org.apache | `engine` / `org.karabakom.engine.validation`; **KEEP** | Current role; module regression; coverage: suite in engine |
+| `integration/A2aCardAdapter.java` (`org.karabakom.integration`) (`A2aCardAdapter`) | Bounded, deterministic projection of a public A2A 1; com.google | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: A2aCardAdapterTest |
+| `integration/AcquisitionAuthority.java` (`org.karabakom.integration`) (`AcquisitionAuthority`) | Host controls for authorized acquisition and immutable receipt retention; security | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: suite in integration |
+| `integration/AcquisitionGrant.java` (`org.karabakom.integration`) (`AcquisitionGrant`) | Trusted installation grant for one metadata GET, one source configuration and exact peer addresses (; JDK / same package | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: suite in integration |
+| `integration/AcquisitionReceipt.java` (`org.karabakom.integration`) (`AcquisitionReceipt`) | Immutable acquisition or normalization evidence retained with the original contract bytes; JDK / same package | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: suite in integration |
+| `integration/AuthorizedAcquisition.java` (`org.karabakom.integration`) (`AuthorizedAcquisition, Assignment`) | Installation-owned acquisition authorization and immutable original-byte retention; persistence, security, com.google | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: suite in integration |
+| `integration/ContractRevision.java` (`org.karabakom.integration`) (`ContractRevision`) | Immutable normalized contract revision with its source, content fingerprint, adapter identity and re; JDK / same package | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: suite in integration |
+| `integration/ContractSource.java` (`org.karabakom.integration`) (`ContractSource`) | Pinned configuration and adapter identity for one acquired or supplied technical contract; JDK / same package | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: suite in integration |
+| `integration/CredentialReference.java` (`org.karabakom.integration`) (`CredentialReference, Environment, Mounted, CredentialResolver`) | Installation-owned bearer reference; JDK / same package | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: suite in integration |
+| `integration/DeterministicMatching.java` (`org.karabakom.integration`) (`DeterministicMatching, Outcome, Family, Status, Evidence, Proposal, Decision, Summary, Evaluation, Evaluated, Reference, Trace`) | Generates bounded private proposals for a single revision-local selector; persistence, com.google | `engine` / `org.karabakom.engine.matching`; **REFACTOR** | Pinned vocabulary; English-3 parity; coverage: suite in integration |
+| `integration/EnglishCatalogAssessment.java` (`org.karabakom.integration`) (`EnglishCatalogAssessment`) | Registry admission adapter for the installed English-3 index and classifier; persistence, registry, security, com.google | `registry` / `org.karabakom.registry.catalog`; **REFACTOR** | Matcher/policy split; canonical tests; coverage: EnglishCatalogAssessmentTest |
+| `integration/InstalledConceptIndex.java` (`org.karabakom.integration`) (`InstalledConceptIndex, Lexeme, Term`) | Detached edition-scoped lexical postings over installed ontology and authorized active enterprise vo; engine, persistence, org.apache | `engine` / `org.karabakom.engine.matching`; **REFACTOR** | Pinned vocabulary; English-3 parity; coverage: suite in integration |
+| `integration/IntegrationAdapter.java` (`org.karabakom.integration`) (`IntegrationAdapter, Identity, Format, Diagnostic, Severity, Result`) | Compiled translator for sanitized, bounded local evidence; JDK / same package | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: suite in integration |
+| `integration/MappingTarget.java` (`org.karabakom.integration`) (`MappingTarget`) | Resolves literal member keys in a sanitized contract; com.google | `engine` / `org.karabakom.engine.matching`; **MOVE** | Pinned vocabulary; English-3 parity; coverage: suite in integration |
+| `integration/MatchingEvidence.java` (`org.karabakom.integration`) (`MatchingEvidence, Technical`) | Collects source-local observations against one asserted ontology term; com.google | `engine` / `org.karabakom.engine.matching`; **MOVE** | Pinned vocabulary; English-3 parity; coverage: suite in integration |
+| `integration/McpCatalogAdapter.java` (`org.karabakom.integration`) (`McpCatalogAdapter`) | Normalizes a complete, acquired modern MCP tool listing; com.google | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: McpCatalogAdapterTest |
+| `integration/MetadataTransport.java` (`org.karabakom.integration`) (`MetadataTransport`) | Single-use HTTP/1; JDK / same package | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: suite in integration |
+| `integration/OpenApiAdapter.java` (`org.karabakom.integration`) (`OpenApiAdapter, Run, Resolved`) | Normalizes acquired OpenAPI descriptions into private technical evidence; com.google, io.openapiparser, io.openapiprocessor | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: OpenApiAdapterTest |
+| `integration/OpenApiInput.java` (`org.karabakom.integration`) (`OpenApiInput, Fault`) | Reads the bounded JSON data model directly from tokens; com.google, org.yaml | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: suite in integration |
+| `integration/OutboundDestination.java` (`org.karabakom.integration`) (`OutboundDestination, Prefix`) | Immutable connection parameters shared by compiled outbound policies; JDK / same package | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: suite in integration |
+| `integration/SecureAcquisition.java` (`org.karabakom.integration`) (`SecureAcquisition, Limits, Evidence, Document, Acquisition, Event, Lookup, Slot`) | Installation-scoped metadata acquisition; security | `integration` / `org.karabakom.integration`; **KEEP** | Current role; module regression; coverage: suite in integration |
+| `integration/SemanticMappingManifest.java` (`org.karabakom.integration`) (`SemanticMappingManifest, Meaning, Target, Selector, Entry`) | Version-one private annotation document; com.google | `integration` / `org.karabakom.integration`; **REFACTOR** | Evidence vs serialization; coverage: suite in integration |
+| `integration/TechnicalMetadata.java` (`org.karabakom.integration`) (`TechnicalMetadata, Schema, Operation`) | Sanitized technical observations in source order; JDK / same package | `integration` / `org.karabakom.integration`; **REFACTOR** | Required slots across four origins; coverage: suite in integration |
+| `mcp-server/JsonAccept.java` (`org.karabakom.mcp`) (`JsonAccept`) | Determines whether the synchronous MCP transport can send its UTF-8 JSON result; org.eclipse | `server` / `org.karabakom.server.mcp`; **MOVE** | Packaging/listener compatibility; MCP regression; coverage: suite in mcp-server |
+| `mcp-server/McpAdmission.java` (`org.karabakom.mcp`) (`McpAdmission, ScopeChallenge, Utf8Request, JsonResponse`) | Admits a single exact protocol route and serves its configured OAuth metadata; security, setup, jakarta.servlet, tools.jackson | `server` / `org.karabakom.server.mcp`; **MOVE** | Packaging/listener compatibility; MCP regression; coverage: suite in mcp-server |
+| `mcp-server/McpApplication.java` (`org.karabakom.mcp`) (`McpApplication`) | Combined installation entry point; discovery, registration, registry, setup | `server` / `org.karabakom.server.mcp`; **REFACTOR** | Composition and packaged startup; coverage: suite in mcp-server |
+| `mcp-server/McpListener.java` (`org.karabakom.mcp`) (`McpListener`) | Hosts a stateless SDK endpoint under the shared installation verifier; registration, security, setup, io.modelcontextprotocol, jakarta.servlet, org.eclipse, tools.jackson | `server` / `org.karabakom.server.mcp`; **REFACTOR** | TLS, audience, limits, shutdown; coverage: suite in mcp-server |
+| `mcp-server/SearchSchemas.java` (`org.karabakom.mcp`) (`SearchSchemas`) | Bundles schemas from versioned semantic contracts packaged in the jar; com.google, org.yaml | `server` / `org.karabakom.server.mcp`; **MOVE** | Packaging/listener compatibility; MCP regression; coverage: suite in mcp-server |
+| `mcp-server/SemanticTools.java` (`org.karabakom.mcp`) (`SemanticTools`) | Fixed read-only catalog for the installation's semantic operations; registration, security, io.modelcontextprotocol, org.slf4j | `server` / `org.karabakom.server.mcp`; **MOVE** | Packaging/listener compatibility; MCP regression; coverage: suite in mcp-server |
+| `persistence/EnterpriseKnowledgeStore.java` (`org.karabakom.persistence`) (`EnterpriseKnowledgeStore, Metadata, Snapshot, Commit, StewardDecision, SemanticProposal, ProposalDecision, CanonicalDependency, CanonicalImpact`) | Owns the enterprise history for one verified installation composition; engine, org.apache | `persistence` / `org.karabakom.persistence`; **KEEP** | Current role; module regression; coverage: suite in persistence |
+| `persistence/EnterpriseReferences.java` (`org.karabakom.persistence`) (`EnterpriseReferences`) | Resolves citations in the proposed membership only; engine, org.apache | `persistence` / `org.karabakom.persistence`; **KEEP** | Current role; module regression; coverage: suite in persistence |
+| `persistence/ImportStorage.java` (`org.karabakom.persistence`) (`ImportStorage, SourceState, MatchingVocabulary, AnswerRecord`) | Installation-owned private documents; JDK / same package | `persistence` / `org.karabakom.persistence`; **REFACTOR** | Port consumers and storage compatibility; coverage: suite in persistence |
+| `persistence/PersistenceExecution.java` (`org.karabakom.persistence`) (`PersistenceExecution, Task`) | Bounded, store-owned execution of TDB2 work on threads that application callers never interrupt; JDK / same package | `persistence` / `org.karabakom.persistence`; **KEEP** | Current role; module regression; coverage: PersistenceExecutionTest |
+| `persistence/PublishedDescription.java` (`org.karabakom.persistence`) (`PublishedDescription, Description`) | Detached, bounded description of explicitly requested enterprise subjects; org.apache | `persistence` / `org.karabakom.persistence`; **KEEP** | Current role; module regression; coverage: suite in persistence |
+| `persistence/PublishedMembership.java` (`org.karabakom.persistence`) (`PublishedMembership, PublishedFacts`) | Trusted read-only projection of the current Semantic Registry membership; JDK / same package | `persistence` / `org.karabakom.persistence`; **KEEP** | Current role; module regression; coverage: suite in persistence |
+| `persistence/RegistrationInbox.java` (`org.karabakom.persistence`) (`RegistrationInbox, Packet, ImportIntent, Pending, Result`) | Trusted intake capability on the existing database owner; org.apache | `persistence` / `org.karabakom.persistence`; **KEEP** | Current role; module regression; coverage: suite in persistence |
+| `persistence/RegistryJournal.java` (`org.karabakom.persistence`) (`RegistryJournal, Decision, Review, ReviewState, Attestation, AuthorityState, Inspection`) | Trusted persistence capability for publication of an admitted packet; org.apache | `persistence` / `org.karabakom.persistence`; **KEEP** | Current role; module regression; coverage: suite in persistence |
+| `persistence/Tdb2KnowledgeStore.java` (`org.karabakom.persistence`) (`Tdb2KnowledgeStore, OpenObserver, OpenHandoff, OpenCleanupFailure, StoreFailure, Owner`) | Embedded single-process store; engine, setup, org.apache | `persistence` / `org.karabakom.persistence`; **REFACTOR** | One owner/transaction; rollback, concurrency, restart; coverage: suite in persistence |
+| `provider-sdk/AccessTokenProvider.java` (`org.karabakom.provider`) (`AccessTokenProvider`) | AccessTokenProvider; JDK / same package | `provider-sdk` / `org.karabakom.provider`; **KEEP** | Current role; module regression; coverage: suite in provider-sdk |
+| `provider-sdk/ClientCredentials.java` (`org.karabakom.provider`) (`ClientCredentials`) | OAuth2 client_secret_basic machine profile; JDK / same package | `provider-sdk` / `org.karabakom.provider`; **KEEP** | Current role; module regression; coverage: suite in provider-sdk |
+| `provider-sdk/PreparedRegistration.java` (`org.karabakom.provider`) (`PreparedRegistration`) | Frozen registration-v1 envelope; JDK / same package | `provider-sdk` / `org.karabakom.provider`; **KEEP** | Current role; module regression; coverage: suite in provider-sdk |
+| `provider-sdk/ProviderClient.java` (`org.karabakom.provider`) (`ProviderClient, Instance, RuntimeStatus, Lease`) | Synchronous provider client for one trusted installation; JDK / same package | `provider-sdk` / `org.karabakom.provider`; **KEEP** | Current role; module regression; coverage: suite in provider-sdk |
+| `provider-sdk/ProviderConfiguration.java` (`org.karabakom.provider`) (`ProviderConfiguration`) | Immutable connection policy for one trusted registration origin and one installation; JDK / same package | `provider-sdk` / `org.karabakom.provider`; **KEEP** | Current role; module regression; coverage: suite in provider-sdk |
+| `provider-sdk/ProviderException.java` (`org.karabakom.provider`) (`ProviderException`) | Credential-safe failure of an SDK exchange; JDK / same package | `provider-sdk` / `org.karabakom.provider`; **KEEP** | Current role; module regression; coverage: suite in provider-sdk |
+| `provider-sdk/RegistrationContext.java` (`org.karabakom.provider`) (`RegistrationContext`) | Immutable registration-v1 installation advertisement; JDK / same package | `provider-sdk` / `org.karabakom.provider`; **KEEP** | Current role; module regression; coverage: suite in provider-sdk |
+| `provider-sdk/RegistrationReceipt.java` (`org.karabakom.provider`) (`RegistrationReceipt, Status`) | Immutable provider-visible intake or workflow projection; JDK / same package | `provider-sdk` / `org.karabakom.provider`; **KEEP** | Current role; module regression; coverage: suite in provider-sdk |
+| `provider-sdk/SemanticDescriptionBuilder.java` (`org.karabakom.provider`) (`SemanticDescriptionBuilder, Graph`) | Single-threaded authoring of explicit native instance statements; JDK / same package | `provider-sdk` / `org.karabakom.provider`; **KEEP** | Current role; module regression; coverage: suite in provider-sdk |
+| `provider-sdk/Wire.java` (`org.karabakom.provider`) (`Wire`) | Shared HTTPS and strict JSON rules for both trusted endpoints; com.google | `provider-sdk` / `org.karabakom.provider`; **KEEP** | Current role; module regression; coverage: suite in provider-sdk |
+| `registration/RegistrationHttp.java` (`org.karabakom.registration`) (`RegistrationHttp, Companion, DiscoverySearch, DiscoveryCompanion`) | Dedicated registration listener with direct TLS or explicitly local HTTP; security, com.google, com.sun, org.slf4j | `server` / `org.karabakom.server.http`; **REFACTOR** | Transport/wire compatibility; coverage: suite in registration |
+| `registration/RegistrationService.java` (`org.karabakom.registration`) (`RegistrationService, Receipt, Submission, RuntimeFactory, RuntimeRoutes, DiscoveryRoutes, ManagementFactory, Management, ModelCleanup`) | Transport-independent service for an explicitly opened, administrator-owned installation; persistence, security, setup, com.google, org.apache | `registry` / `org.karabakom.registry.registration`; **REFACTOR** | Unified lifecycle/authority; coverage: RegistrationTest |
+| `registration/SubmissionPolicy.java` (`org.karabakom.registration`) (`SubmissionPolicy`) | Positive instance admission vocabulary derived only from the seven packaged native modules; engine, org.apache | `registry` / `org.karabakom.registry.registration`; **MOVE** | Caller/API migration; registration regression; coverage: suite in registration |
+| `registry/AuthorityAttestations.java` (`org.karabakom.registry`) (`AuthorityAttestations, PublicAttestation, HistoryEntry, Binding`) | Endorses an immutable, published authority declaration and its supporting evidence; persistence, registration, security, org.apache | `registry` / `org.karabakom.registry`; **KEEP** | Current role; module regression; coverage: suite in registry |
+| `registry/CatalogSemanticAssessment.java` (`org.karabakom.registry`) (`CatalogSemanticAssessment, Evidence, Candidate, Comparison, Result, Outcome`) | Trusted catalog admission port; persistence, security | `registry` / `org.karabakom.registry`; **REFACTOR** | Application wrapper over Engine; coverage: suite in registry |
+| `registry/EffectiveAuthority.java` (`org.karabakom.registry`) (`EffectiveAuthority, Result`) | Read-only authority provenance for one visible declaration and one captured head; security | `registry` / `org.karabakom.registry`; **KEEP** | Current role; module regression; coverage: suite in registry |
+| `registry/EffectiveMappingReviews.java` (`org.karabakom.registry`) (`EffectiveMappingReviews, Result, Approval`) | Trusted read-only projection of an exact published mapping under the active administrative review ju; persistence, security | `registry` / `org.karabakom.registry`; **KEEP** | Current role; module regression; coverage: suite in registry |
+| `registry/EndpointSelector.java` (`org.karabakom.registry`) (`EndpointSelector`) | Resolves the five closed Mapping endpoint forms in a caller-supplied authorized projection; org.apache | `registry` / `org.karabakom.registry`; **KEEP** | Current role; module regression; coverage: suite in registry |
+| `registry/EnterpriseSemanticCatalog.java` (`org.karabakom.registry`) (`EnterpriseSemanticCatalog, Kind, Relation, Relationship, Definition, Entry, MeaningDecision, NoveltyEvidence, Adjudication, Resolution, CanonicalResolution, ResolutionMeaning`) | Governed provider-free authoring over the installation's immutable enterprise packets; engine, persistence, security, org.apache | `registry` / `org.karabakom.registry`; **REFACTOR** | Explicit injection; identity/authorization; coverage: suite in registry |
+| `registry/MappingReviews.java` (`org.karabakom.registry`) (`MappingReviews, Binding, UnsupportedBinding, Inspection, Decision`) | Reviews the original, published directional mapping proposal; persistence, registration, security, setup, org.apache | `registry` / `org.karabakom.registry`; **KEEP** | Current role; module regression; coverage: suite in registry |
+| `registry/SemanticRegistry.java` (`org.karabakom.registry`) (`SemanticRegistry, ModelCleanup, PublicationPlan`) | Coordinates explicit machine-operator review of immutable admitted descriptions; persistence, registration, security, org.apache | `registry` / `org.karabakom.registry`; **REFACTOR** | Atomic governance/publication; coverage: suite in registry |
+| `runtime/MemoryRuntimeStore.java` (`org.karabakom.runtime`) (`MemoryRuntimeStore, Key, Entry`) | Bounded single-owner lease table; security, setup | `registry` / `org.karabakom.registry.runtime`; **MOVE** | Caller/API migration; runtime regression; coverage: MemoryRuntimeStoreTest |
+| `runtime/RuntimeHttp.java` (`org.karabakom.runtime`) (`RuntimeHttp`) | Direct HTTPS assembly for one explicitly enabled runtime registry; persistence, registration, registry, security, setup, com.google | `server` / `org.karabakom.server.http`; **REFACTOR** | Lease API parity; coverage: suite in runtime |
+| `runtime/RuntimeInstance.java` (`org.karabakom.runtime`) (`RuntimeInstance`) | Provider-selected immutable revision pins for a single replica; JDK / same package | `registry` / `org.karabakom.registry.runtime`; **MOVE** | Caller/API migration; runtime regression; coverage: suite in runtime |
+| `runtime/RuntimeRegistry.java` (`org.karabakom.runtime`) (`RuntimeRegistry, Availability, Ineligible`) | Provider service and trusted availability boundary, scoped to the lifetime of the installation's sec; persistence, security, setup | `registry` / `org.karabakom.registry.runtime`; **MOVE** | Caller/API migration; runtime regression; coverage: suite in runtime |
+| `runtime/RuntimeStore.java` (`org.karabakom.runtime`) (`RuntimeStore, Lease`) | Trusted process-local lease storage; JDK / same package | `registry` / `org.karabakom.registry.runtime`; **MOVE** | Caller/API migration; runtime regression; coverage: MemoryRuntimeStoreTest |
+| `security/ResourceServer.java` (`org.karabakom.security`) (`ResourceServer, Principal, Operation, RuntimeEvent, Ownership, Absent, Owned, AuditEvent, MachineResource, KeySourceUnavailable, AdmissionEvent`) | Resource-server boundary for a single externally administered token issuer; setup, com.nimbusds, org.slf4j | `security` / `org.karabakom.security`; **KEEP** | Current role; module regression; coverage: ResourceServerTest |
+| `security/VerificationKeys.java` (`org.karabakom.security`) (`VerificationKeys`) | Resolves only public RSA verification keys from a regular local file beside the trusted installation; com.nimbusds | `security` / `org.karabakom.security`; **KEEP** | Current role; module regression; coverage: suite in security |
+| `setup/Composition.java` (`org.karabakom.setup`) (`Composition`) | One isolated resolution attempt; engine, com.google | `setup` / `org.karabakom.setup`; **KEEP** | Current role; module regression; coverage: suite in setup |
+| `setup/DiscoveryPolicy.java` (`org.karabakom.setup`) (`DiscoveryPolicy`) | Finite installation budgets for consumer search; org.yaml | `setup` / `org.karabakom.setup`; **KEEP** | Current role; module regression; coverage: suite in setup |
+| `setup/Installation.java` (`org.karabakom.setup`) (`Installation, ConfiguredStorage, Loaded`) | File-based installation service; engine, com.google | `setup` / `org.karabakom.setup`; **KEEP** | Current role; module regression; coverage: InstallationTest |
+| `setup/Intent.java` (`org.karabakom.setup`) (`Intent, Selection, Configuration`) | Reads the small versioned installation language directly from YAML nodes; org.yaml | `setup` / `org.karabakom.setup`; **KEEP** | Current role; module regression; coverage: suite in setup |
+| `setup/Inventory.java` (`org.karabakom.setup`) (`Inventory, Entry, Distribution`) | Catalogs describe resolution aliases, while distribution descriptors advertise supported choices; engine, com.google | `setup` / `org.karabakom.setup`; **KEEP** | Current role; module regression; coverage: suite in setup |
+| `setup/McpPolicy.java` (`org.karabakom.setup`) (`McpPolicy`) | Version-one installation settings for the optional HTTPS listener; org.yaml | `setup` / `org.karabakom.setup`; **KEEP** | Current role; module regression; coverage: suite in setup |
+| `setup/ProviderPolicy.java` (`org.karabakom.setup`) (`ProviderPolicy, Jurisdiction, Reviewer, ConsumerGrant, Automatic, Operator, Grant`) | Installation-time projection of security version 1; org.yaml | `setup` / `org.karabakom.setup`; **KEEP** | Current role; module regression; coverage: suite in setup |
+| `setup/RuntimePolicy.java` (`org.karabakom.setup`) (`RuntimePolicy`) | Immutable operator limits for one process; org.yaml | `setup` / `org.karabakom.setup`; **KEEP** | Current role; module regression; coverage: suite in setup |
+| `setup/Setup.java` (`org.karabakom.setup`) (`Setup`) | Administrative entry point for local installations; JDK / same package | `setup` / `org.karabakom.setup`; **KEEP** | Current role; module regression; coverage: suite in setup |
+
+**Accounting:** 166 source rows; nested types are shown with their owning source. MOVE is packaging only; REFACTOR changes responsibility/dependency and needs focused regression. All moves require checking callers, reflection, ServiceLoader and packaging. No current source is proposed for unconditional removal.
+
+
+## 8. Test responsibility inventory and new qualification gaps
+
+| Current test source | Target responsibility / gap |
+| --- | --- |
+| `discovery/ContractCompatibilityTest` | `registry.discovery`; retain current contract coverage; rerun after move |
+| `discovery/DiscoveryReleaseTest` | `registry.discovery`; retain current contract coverage; rerun after move |
+| `discovery/DiscoveryRequestTest` | `registry.discovery`; retain current contract coverage; rerun after move |
+| `discovery/MappingCompatibilityTest` | `registry.discovery`; retain current contract coverage; rerun after move |
+| `discovery/UsageEligibilityTest` | `registry.discovery`; retain current contract coverage; rerun after move |
+| `engine/OntologyCatalogIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/OntologyCatalogTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/SemanticExplanationEngineTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/ConceptExplorerIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/ConceptExplorerTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/ReasoningAwareExplorerTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/SemanticMatcherTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/ExplorerTestGraph` | `engine`; retain current contract coverage; rerun after move |
+| `engine/KnowledgeGraphIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/KnowledgeGraphTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/ReasoningTestGraph` | `engine`; retain current contract coverage; rerun after move |
+| `engine/SparqlQueryEngineTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/AlignmentCollectionIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/AssetModelIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/CapabilityModelIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/CoreModelIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/DataModelIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/ExternalOntologyDependenciesTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/GovernanceModelIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/InterfaceModelIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/MappingModelIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/OntologyLoaderIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/OntologyLoaderTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/OntologyResolverIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/OntologyResolverTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/OntologyResourceLoaderIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/OntologyResourceLoaderTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/PackagedReferenceChecks` | `engine`; retain current contract coverage; rerun after move |
+| `engine/ValidationCompositionIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/SparqlQueryIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/NamedExplorationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/ReasoningIntegrationTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/ReasoningSessionTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/SemanticEngineAcceptanceTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/SemanticEngineTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/ShaclValidationEngineTest` | `engine`; retain current contract coverage; rerun after move |
+| `engine/LoanExample` | `engine`; retain current contract coverage; rerun after move |
+| `integration/FeasibilityOntologyView` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/A2aCardAdapterTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/AcquisitionStorageTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/AcquisitionTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/CanonicalResolutionTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/CapabilityUniquenessTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/ComparativeDiscriminationTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/EnglishCatalogAssessmentTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/EnterpriseMatchingIndexTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/EnterpriseVocabularyFeasibilityTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/InstalledLexicalPolicyTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/ManifestFormatTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/MatchingEligibilityTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/MatchingProfileTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/McpCatalogAdapterTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/McpTransportTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/MountedSecretProbe` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/OpenApiAdapterTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/SyntheticAdapter` | `integration`; protocol/matcher regression; add common lifecycle |
+| `integration/CatalogRegistryTest` | `integration`; protocol/matcher regression; add common lifecycle |
+| `mcp-server/McpFoundationTest` | `server.mcp`; MCP listener; add REST/MCP parity |
+| `persistence/LifecycleReleaseFailureProbe` | `persistence`; transaction/restart; add cross-area atomicity |
+| `persistence/PersistenceExecutionTest` | `persistence`; transaction/restart; add cross-area atomicity |
+| `persistence/StoreTest` | `persistence`; transaction/restart; add cross-area atomicity |
+| `persistence/Tdb2TermCompatibilityTest` | `persistence`; transaction/restart; add cross-area atomicity |
+| `persistence/TransactionFailureTest` | `persistence`; transaction/restart; add cross-area atomicity |
+| `provider-sdk/ProviderSdkTest` | `provider-sdk`; retain current contract coverage; rerun after move |
+| `registration/RegistrationTest` | `registry.registration`; retain current contract coverage; rerun after move |
+| `registry/RegistryTest` | `registry`; catalog/governance; add confirmation invalidation |
+| `registry/ReviewDefinitionTest` | `registry`; catalog/governance; add confirmation invalidation |
+| `runtime/MemoryRuntimeStoreTest` | `registry.runtime`; retain current contract coverage; rerun after move |
+| `security/ResourceServerTest` | `security`; JWT/grants; add reviewer independence |
+| `setup/InstallationTest` | `setup`; retain current contract coverage; rerun after move |
+
+**Accounting:** 75 current Java test files, including eight helpers/probes. Historical deleted workflow tests are not current coverage.
+
+
+Existing packaging drivers `tests/packaging/verify.py`, `verify-mcp.py`, `verify-shutdown.py` and `verify-upgrade.py` cover independent artifact, protocol, lifecycle and recovery behavior at their recorded inputs. The semantic matching fixture/oracle trees are historical comparison material, not proof of the new lifecycle. New gaps are four-origin common startup flow; exact-revision confirmation reuse and invalidation; simultaneous instances; policy and catalog change races; automatic triage/reevaluation; semantic uniqueness across providers; cross-domain and combined-domain authorization; end-to-end REST/MCP visibility parity after automatic publication; and listener migration if chosen.
+
+## 9. Historical capability recovery assessment
+
+Inspection of the pre-cleanup tree at `fae169f...` shows that `ImportWorkspace`, `IntegrationManagement`, `SemanticMappingService` and `ImportPublication` carried manual draft, choice, submission and publication orchestration. Keep that orchestration deleted. `McpCatalogAcquisition` and `A2aCardAcquisition` were replaced by retained bounded adapters and `SecureAcquisition`/`AuthorizedAcquisition`; do not restore duplicate clients. `IntegrationProfile` contained old workflow configuration and should not be revived as a generic configuration layer.
+
+`OpenApiPublicationPacket` encoded reusable *mechanisms*: contract-to-RDF conversion; stable/revision identity separation; slot, parameter, schema and observation construction; required field checks; source and supplement provenance; deterministic packet bytes. Its private rows were coupled to `SemanticMappingService.SelectedEntry` and `ImportPublication.Contract`, so recovery means extracting the essential conversion behavior against the new normalized contract and qualified semantic association, **not** copying the old class. Historical grouped conversion and enterprise publication packet tests document safety properties requiring new regression cases. Current `TechnicalMetadata`, `ContractRevision`, `ContractSource`, `AcquisitionReceipt`, `MatchingEvidence`, `SemanticMappingManifest`, persistence acquisition receipts and registry publication primitives retain parts of that knowledge. The retained metadata model is citation oriented and may be insufficient for complete required input/output semantics; inspect concrete adapter outputs before finalizing its successor.
+
+The future lifecycle needs redesigned governance handoff and atomic publication: exact acquired bytes and digest, source owner, technical selector and revision, pinned semantic edition/catalog snapshot, independent confirmation and active policy must be checked again inside the final write. Withdrawal must invalidate affected membership without erasing history. Startup replay must be idempotent by logical provider/offering and exact contract revision. MCP output schema supplementation and A2A skill/contract representations need explicit completeness tests, including private rejection of missing required schemas. No historical class is restored by AR.1.
+
+## 10. Unified semantic domain model
+
+```mermaid
+flowchart LR
+  Concept[Semantic Concept] -->|may specialize/relate| Capability[Abstract Capability]
+  Offering[CapabilityOffering revision] -->|realizesCapability| Capability
+  Offering -->|provider role| Provider[Provider identity]
+  Offering -->|commits to| Contract[Technical Contract revision]
+  Contract -->|inputs/outputs| Concept
+  Association[Semantic association evidence] --> Offering & Capability & Contract
+  Governance[Governance evidence] --> Association
+  Instance[Provider instance lease] --> Provider
+  Instance --> Availability[Runtime availability]
+```
+
+The existing universal metamodel's `Capability`, `CapabilityOffering`, contract revision, semantic reference and provider role are the primary terms. One canonical concept or abstract capability can be realized by zero to many offerings; each published offering revision has one accountable provider identity, one exact contract revision and one pinned semantic association. One provider may have many offerings and instances. A contract has stable identity and immutable revisions; changing its schema does not by itself redefine the abstract outcome. A provider instance is an authenticated runtime identity with a lease, never the canonical semantic identity.
+
+Catalog identity is assigned by the governed catalog, with stable IDs for unchanged meaning and immutable semantic revisions. Provider-originated descriptions are **proposals**; independent provider-free authoring is also valid. English-3 retrieves and explains candidates, including ambiguity and contradiction; its score cannot establish equivalence or novelty. Canonical reuse or a new identity requires governed comparison, type/namespace authority, semantic constraints and independent confirmation. Two providers of the same outcome point their distinct offerings at the *same* abstract capability; no duplicate capability packet is created. Publication exposes only committed eligible revisions under consumer authorization. Lease state separately determines availability filters. Withdrawal removes active membership or eligibility, preserves immutable evidence/history and invalidates affected associations/confirmations as their dependency pins dictate.
+
+## 11. One provider lifecycle and transaction design
+
+```mermaid
+flowchart LR
+  Native --> Intake
+  OpenAPI --> Acquire --> Intake
+  MCP --> Acquire
+  A2A --> Acquire
+  Intake --> Normalize --> Match[English-3 association]
+  Match --> Identity --> Qualify
+  Qualify -->|complete| Pending[Pending Confirmation]
+  Qualify -->|ineligible| Triage[Exception Triage]
+  Pending --> Confirm[Independent human confirmation]
+  Confirm --> Publish[Atomic governed publication]
+  Publish --> Discover[Authorized discovery]
+  Triage -->|corrected revision| Normalize
+```
+
+Provider startup enters through SDK/native or authenticated server endpoints. The Server authenticates transport and enforces limits; Registry verifies provider identity/authority at the protected operation. Native supplies technical description; the three remote origins use the same authorized acquisition port with protocol-specific parsing only. Integration returns bounded normalized contract, diagnostics, immutable source bytes/digest and provenance. Registry stores a private revision atomically, obtains an authorized and edition-pinned vocabulary view, invokes English-3 once, resolves canonical identity under catalog rules, then evaluates independent technical validity, semantic completeness, identity eligibility, security/governance qualification and policy. A complete candidate becomes Pending Confirmation; incomplete, ambiguous, contradictory or unauthorized candidates remain private in Exception Triage. Reviewer authority must be independent of provider declaration and publisher authority.
+
+Confirmation binds provider identity, exact technical contract revision, source digest, association, semantic edition/snapshot, policy and reviewer authorization. Automatic publisher rechecks all pins, active catalog head and grants in **one TDB2 write transaction** before advancing active membership and journal state. No confirmation can bypass failed checks. Retries reuse exact receipts idempotently; materially changed input creates a new revision and requalification. Unchanged restarts or another instance reuse confirmation only when all pins remain valid; instance lease remains separate. Corrections trigger bounded reevaluation. Concurrent registrations need unique logical keys and compare-and-set head checks; stale snapshots or changed policy fail closed and retry/retriage. Crashes before commit leave private evidence or no effect; crashes after commit replay the durable receipt and membership. Withdrawal/invalidation changes eligibility atomically, retaining prior revisions. Availability is an observation, not publication or consumer authorization.
+
+**Persistence:** Keep one `Tdb2KnowledgeStore` dataset owner, file ownership, fair writer semaphore, lifecycle read/write lock, transaction coordinator, snapshot and journal semantics. Internally split dataset lifecycle, catalog/contract records, registration/governance, publication and recovery only when an extracted collaborator can share the same transaction context. Keep an operation that atomically spans logical areas. Do not change graph names or serialized records in a structural phase. Verify rollback, writer coordination, shutdown and historical replay before considering any storage format change.
+
+## 12. Server, transport and trust boundaries
+
+The target Server explicitly constructs installation, storage, security, matcher, integration adapters, registry use cases and REST/MCP listeners. Constructor wiring replaces the `EnterpriseSemanticCatalog` ServiceLoader/hardcoded `EnglishCatalogAssessment` selection; no DI framework. Security verifies JWT issuer/audience, scope and namespace grants at the operation; source declarations never grant themselves authority. Acquisition is an outbound SSRF/credential boundary. Normalization is untrusted data; semantic evidence is inert until governed qualification. Publication is the write boundary; discovery is an authorization read boundary. Preserve immutable audit and evidence on every transition.
+
+**HTTP choice:** Keep JDK HTTP for REST and Jetty for MCP initially. The current split has already qualified listener behavior; Jetty-only would simplify one HTTP stack and could unify TLS/limits/shutdown, but requires migration of REST authentication, audience isolation, request limits, error shape, lifecycle and packaging. Current POMs already include Jetty through MCP, so removal of JDK HTTP would not necessarily reduce dependencies. Decide only after a measured side-by-side transport design and equivalent packaged security tests. Server may own two listeners with distinct audiences and limits; one composition root does not imply one listener.
+
+## 13. Ordered migration proposals (not authorized implementation)
+
+| Phase | Objective / scope and exclusions | Prerequisite and risk | Required evidence / acceptance / rollback |
+| --- | --- | --- | --- |
+| AR.2 Engine decoupling | Neutral pinned vocabulary/input/evidence contracts, move English-3; no matcher rewrite or catalog policy move | Freeze current English-3 decisions; avoid Jena/Persistence cycles | English-3 parity, ambiguity/contradiction, authorized edition isolation; revert relocation if parity fails |
+| AR.3 Integration boundary | Normalize four technical origins, keep exact acquisition evidence; no governance decision in adapters | AR.2 contracts; incomplete schema/selector semantics | Protocol fixtures, hostile acquisition, original bytes/digest and required slot coverage; retain old adapter until equivalent |
+| AR.4 Registry consolidation | Move registration/runtime/discovery into functional packages and explicit use cases; no listener migration | AR.2/3 neutral values; avoid API breaks | Current regressions and package import rules; old artifacts can remain as transitional facades until consumers moved |
+| AR.5 Persistence internal refactor | Split internals under one dataset and transaction coordinator; no format migration | Stable application operations; highest data risk | rollback, concurrency, restart, recovery, snapshot and exact historical compatibility; revert internal extraction atomically |
+| AR.6 Unified Server | One composition root, explicit injection, server artifact and listener lifecycle; no automatic registration | AR.4/5 stable APIs; packaging/public API risk | REST/MCP parity, audience/TLS/limits, shutdown and independent packaged clients; preserve old artifact during transition |
+| AR.7 Unified registration lifecycle | Private candidate, confirmation, automatic governed publication, triage and replay; no auto human replacement | All preceding boundaries and approved decision register | Four-origin E2E, source/policy/catalog races, multi-instance, uniqueness, authorization and atomicity; feature-gated rollout or rollback to prior supported behavior |
+| AR.8 Integrated qualification | Full milestone qualification and independent review; no new features | AR.7 complete | Reactor, semantic, packaged, security, recovery, performance, dependency/license evidence; fix failures before acceptance |
+| AR.9 Replacement roadmap | Propose future work; no resumed Step 24 | AR.8 accepted | Maintainer review and explicit roadmap approval |
+
+The phase order moves technical normalization ahead of Registry consolidation so the application core can consume one stable contract; persistence follows Registry port definition while retaining its current transaction interface until verified. Each phase needs separate authorization. Rollback of a format-preserving phase is source/artifact rollback, with compatibility checked against actual stored data; AR.7 additionally needs a governed operational rollback plan.
+
+## 14. Qualification and evidence accounting
+
+For this document-only assessment, Incremental verification applies: inspect all source/POMs, historical mechanisms, report structure/links/claims, full report diff and index integrity. Java tests and Full Qualification are **NOT_APPLICABLE** to this assessment's unchanged runtime. The historical 942 tests are **NOT_RUN as current evidence**; they must run fresh at relevant future milestone gates. Each migration phase uses the testing strategy's highest applicable level, with Full Qualification for security/transaction critical and integrated architectural change. Reuse requires equality of source, artifacts, dependencies, configuration, fixtures, semantic editions and environment; otherwise rerun.
+
+Future acceptance needs reactor and dependency rules; English-3 decision parity; authorized unified catalog matching; identity stability and semantic uniqueness; domain isolation and combined editions; four-origin startup registration; independent confirmation and revocation; REST/MCP parity; JWT/grants and SSRF boundaries; concurrency, atomicity, shutdown, restart/recovery and cold restore; packaged client checks; performance and runtime dependency/license inventory. Existing engine, acquisition, security, persistence and discovery suites provide prior *scope*, not new-lifecycle acceptance.
+
+| AR.1 check | State | Evidence and limit |
+| --- | --- | --- |
+| Entry/exit repository identity and index | PASS | `main`/`e323324...`; raw index SHA-256 unchanged; staged inventory empty |
+| Reactor/POM and production/test source inventories | PASS | All 26 POMs, 166 production sources and 75 test sources accounted for above |
+| Current external dependency resolution | PASS | Offline reactor-aware Maven trees for all 12 Java modules; 59 external runtime coordinates |
+| Historical capability tracing | PASS | Pre-cleanup `git show`, cleanup diff and current replacements; no old workflow restored |
+| Report structure, proposal graph and scope review | PASS | Self-review of this report and acyclic module allowlist; proposals remain unimplemented |
+| Independent architectural review | NOT_RUN | No independent reviewer was available in this assessment; self-review is not independent evidence |
+| Java regression / packaged Full Qualification | NOT_APPLICABLE | Runtime, POM, ontology, test and packaging inputs were not changed |
+
+## 15. Decisions, risks and disposition
+
+| ID | Question / alternatives | Recommendation and evidence | Trade-off, impact, risk of deferral |
+| --- | --- | --- | --- |
+| AR-D01 | Keep 12 modules, consolidate to nine, or fewer | Nine by Alternative B; current lifecycle chain spans five modules | Moderate migration; deferral retains split ownership |
+| AR-D02 | English-3 in Integration or Engine | Engine with neutral pinned vocabulary; current ImportStorage coupling and runtime ServiceLoader cycle | Requires API migration and parity proof; deferral blocks clean graph |
+| AR-D03 | Where do shared contract/port types live? | Matcher view in Engine, normalized contract in Integration, application transaction port in Registry where feasible | Interface relocation can break public API; defer exact signatures to AR.2/3 with source compatibility inventory |
+| AR-D04 | Persistence internal decomposition now or later? | After stable Registry operations, one coordinator/dataset and unchanged format | Refactor risk high; deferral retains large class but is safer than premature split |
+| AR-D05 | One or two HTTP implementations? | Retain JDK HTTP plus Jetty initially; quantify Jetty-only in AR.6 | Two listener stacks remain; migration without parity risks TLS/audience drift |
+| AR-D06 | MCP-server artifact rename and compatibility | General Server with transitional packaging/entrypoint compatibility | Artifact consumers need migration; deferral retains misleading composition ownership |
+| AR-D07 | Exact automatic lifecycle and confirmation binding | First release human confirmation with exact revision/dependency pins | Requires new state/evidence and qualification; deferral means no automatic publication product claim |
+| AR-D08 | Historical packet conversion recovery scope | Rebuild essential RDF/slot/provenance conversion from old evidence, never old workflow | Significant regression work; deferral leaves four-origin completeness uncertain |
+
+Highest risks are incomplete normalized input/output semantics, public API/package compatibility, accidental semantic-equivalence inference from matching scores, a split transaction during persistence extraction, and stale confirmation reuse after policy or catalog change. Assumption: a single standalone TDB2 installation remains the release deployment model. Open design questions include exact compatibility of the existing storage ports, per-origin required schema rules, and whether a Jetty-only listener has measured net benefit. Resolve these before implementing dependent phases.
+
+**Final AR.1 disposition: NOT PASS — ARCHITECTURAL GAPS REMAIN.** This report establishes a concrete preferred architecture and a reconciled current transitive inventory. Independent architectural review was unavailable; exact port signatures and protocol contract completeness remain open design gates. Maintainer approval of the architectural decisions and separate phase authorization are required before AR.2.
