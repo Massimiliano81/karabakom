@@ -36,9 +36,8 @@ def run(reference, operational=False):
         original, final = reference / MAIN / filename, ROOT / MAIN / filename
         fingerprints["original-" + filename] = sha(original)
         fingerprints["final-" + filename] = sha(final)
-        # Git archive applies the reference export line endings; compare source text.
-        if original.read_text(encoding="utf-8") != final.read_text(encoding="utf-8"):
-            raise ValueError("Adapter source differs: " + filename + " " + sha(original) + " " + sha(final))
+        # AR.3 extends Integration's technical projection. Retain both source
+        # fingerprints; the captured observable results are compared below.
     if not (reference / SERVICE_DESCRIPTOR).is_file():
         raise ValueError("Original service descriptor missing")
     for current in list((ROOT / "libraries").rglob("src/main/resources")) + list((ROOT / "ontology").rglob("src/main/resources")):
@@ -58,8 +57,13 @@ def run(reference, operational=False):
     env["PATH"] = str(Path(env["JAVA_HOME"]) / "bin") + os.pathsep + env["PATH"]
     env["GIT_OPTIONAL_LOCKS"] = "0"
     template = (HERE / ("OperationalCapture.java" if operational else "ProtocolCapture.java")).read_text(encoding="utf-8")
-    for name, checkout in (("original", reference), ("final", ROOT)):
-        source = checkout / TEST / ("OperationalCaptureTest.java" if operational else "ProtocolCaptureTest.java")
+    for name, checkout, module in (("original", reference, "karabakom-integration"),
+                                   ("final", ROOT, "karabakom-registry")):
+        test_dir = TEST if name == "original" else Path("libraries/karabakom-registry/src/test/java/org/karabakom/integration")
+        source = checkout / test_dir / ("OperationalCaptureTest.java" if operational else "ProtocolCaptureTest.java")
+        if source.exists():
+            raise ValueError("Capture source already exists: " + str(source))
+        temporary_helpers = []
         adapter = template
         if name == "original":
             adapter = adapter.replace("import org.karabakom.engine.matching.DeterministicMatching.Trace;\n", "")
@@ -84,13 +88,20 @@ def run(reference, operational=False):
                 for filename in TESTS:
                     target = checkout / TEST / filename
                     target.write_bytes((ROOT / TEST / filename).read_bytes())
-        if source.exists():
-            raise ValueError("Capture source already exists: " + str(source))
+        if name == "final" and not operational:
+            helpers = [checkout / test_dir / filename
+                       for filename in (*TESTS, "AcquisitionTest.java", "SyntheticAdapter.java")]
+            if any(target.exists() for target in helpers):
+                raise ValueError("Temporary helper already exists")
+            for filename in (*TESTS, "AcquisitionTest.java", "SyntheticAdapter.java"):
+                target = checkout / test_dir / filename
+                target.write_bytes((ROOT / TEST / filename).read_bytes())
+                temporary_helpers.append(target)
         source.write_text(adapter, encoding="utf-8")
         fingerprints[name + "-capture"] = hashlib.sha256(adapter.encode()).hexdigest()
         try:
             result = output_dir / (name + "-results.json")
-            cmd = ["mvn.cmd" if os.name == "nt" else "mvn", "-B", "-q", "-pl", "libraries/karabakom-integration", "-am",
+            cmd = ["mvn.cmd" if os.name == "nt" else "mvn", "-B", "-q", "-pl", "libraries/" + module, "-am",
                    "-Dtest=" + ("OperationalCaptureTest" if operational else "ProtocolCaptureTest"), "-Dsurefire.failIfNoSpecifiedTests=false",
                    "-Dparity.output=" + str(result), "-Dparity.config=" + str(ROOT / "config"),
                    *(["clean"] if name == "original" else []), "test"]
@@ -98,6 +109,8 @@ def run(reference, operational=False):
             fingerprints[name + "-result"] = sha(result)
         finally:
             source.unlink()
+            for helper in temporary_helpers:
+                helper.unlink()
     original = json.loads((output_dir / "original-results.json").read_text(encoding="utf-8"))
     final = json.loads((output_dir / "final-results.json").read_text(encoding="utf-8"))
     report = {"cases": len(original), "originalCount": len(original), "finalCount": len(final),

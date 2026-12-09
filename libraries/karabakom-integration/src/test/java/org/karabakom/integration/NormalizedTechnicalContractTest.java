@@ -24,6 +24,7 @@ class NormalizedTechnicalContractTest {
         assertEquals(NormalizedTechnicalContract.Origin.OPENAPI, contract.origin());
         assertEquals(NormalizedTechnicalContract.Completeness.EMPTY,
                 contract.operations().getFirst().input().completeness());
+        assertNotEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
         assertTrue(contract.operations().getFirst().output().positions().getFirst().identity().endsWith("/lines"));
         assertTrue(contract.operations().getFirst().output().positions().getFirst().required());
     }
@@ -36,7 +37,7 @@ class NormalizedTechnicalContractTest {
         String tool = """
                 {"name":"lookup","description":"Lookup","inputSchema":{"type":"object",
                 "properties":{"requiredId":{"type":"string"},"optionalId":{"type":"integer"}},
-                "required":["requiredId"]},"outputSchema":{"type":"object","properties":{}}}
+                "required":["requiredId"],"additionalProperties":false},"outputSchema":{"type":"object","properties":{},"additionalProperties":false}}
                 """;
         var bundle = new JsonObject();
         bundle.addProperty("discover", discover);
@@ -52,7 +53,7 @@ class NormalizedTechnicalContractTest {
         assertFalse(complete.operations().getFirst().input().positions().stream()
                 .filter(p -> p.identity().equals("optionalId")).findFirst().orElseThrow().required());
         bundle.addProperty("page0", bundle.get("page0").getAsString()
-                .replace(",\"outputSchema\":{\"type\":\"object\",\"properties\":{}}", ""));
+                .replace(",\"outputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}", ""));
         var missing = project(adapter, McpCatalogAdapter.FORMAT, bundle.toString());
         assertEquals(NormalizedTechnicalContract.Completeness.MISSING, missing.completeness());
     }
@@ -63,7 +64,7 @@ class NormalizedTechnicalContractTest {
                 "\"components\":{\"schemas\":{\"Item\":{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[\"id\"]}}},\"paths\":");
         var contract = project(new OpenApiAdapter(), new IntegrationAdapter.Format("openapi",
                 "application/json", "3.1.1"), document);
-        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
+        assertNotEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
         var position = contract.operations().getFirst().output().positions().getFirst();
         assertTrue(position.sourceSelector().contains("#/components/schemas/Item"));
         assertEquals("string", position.dataType());
@@ -117,7 +118,7 @@ class NormalizedTechnicalContractTest {
         var unknown = new TechnicalMetadata("", "", List.of(legacy), """
                 {"operations":{"tool":{"name":"tool","inputSchema":{"type":"object",
                 "properties":{"value":{"description":"Unstructured"}}},
-                "outputSchema":{"type":"object","properties":{}}}}}
+                "outputSchema":{"type":"object","properties":{},"additionalProperties":false}}}}
                 """);
         var projected = NormalizedTechnicalContract.from(new ContractRevision(source, "r1",
                 OpenApiAdapter.fingerprint(bytes), source.adapter(), "", new IntegrationAdapter.Result(
@@ -129,11 +130,27 @@ class NormalizedTechnicalContractTest {
         var contradictory = new TechnicalMetadata("", "", List.of(legacy), """
                 {"operations":{"tool":{"name":"tool","inputSchema":{"type":"object",
                 "properties":{},"required":["absent"]},
-                "outputSchema":{"type":"object","properties":{}}}}}
+                "outputSchema":{"type":"object","properties":{},"additionalProperties":false}}}}
                 """);
         var conflict = NormalizedTechnicalContract.from(new ContractRevision(source, "r2",
                 OpenApiAdapter.fingerprint(bytes), source.adapter(), "", new IntegrationAdapter.Result(
                         contradictory, List.of())), bytes);
         assertEquals(NormalizedTechnicalContract.Completeness.CONTRADICTORY, conflict.completeness());
+    }
+
+    @Test void openObjectAndNestedArrayCannotBeClaimedComplete() {
+        String base = OpenApiAdapterTest.fixture("3.1.1", "Accounts", "%s")
+                .replace("\"default\":{\"description\":\"Unavailable\"}",
+                        "\"204\":{\"description\":\"No content\"}");
+        var adapter = new OpenApiAdapter();
+        var format = new IntegrationAdapter.Format("openapi", "application/json", "3.1.1");
+        var open = project(adapter, format, base.formatted(
+                "{\"type\":\"object\",\"properties\":{\"id\":{\"type\":\"string\"}}}"));
+        assertEquals(NormalizedTechnicalContract.Completeness.UNKNOWN,
+                open.operations().getFirst().output().completeness());
+        var nested = project(adapter, format, base.formatted(
+                "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"items\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}}}"));
+        assertEquals(NormalizedTechnicalContract.Completeness.UNSUPPORTED,
+                nested.operations().getFirst().output().completeness());
     }
 }

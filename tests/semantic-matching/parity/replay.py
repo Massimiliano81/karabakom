@@ -102,8 +102,9 @@ def main(reference, technical=False):
     env["PATH"] = str(Path(env["JAVA_HOME"]) / "bin") + os.pathsep + env["PATH"]
     env["GIT_OPTIONAL_LOCKS"] = "0"
     template = (HERE / "FinalCorpusCapture.java").read_text(encoding="utf-8")
-    for name, checkout in (("original", reference), ("final", ROOT)):
-        source = checkout / "libraries/karabakom-integration/src/test/java/org/karabakom/integration/CorpusCaptureTest.java"
+    for name, checkout, module in (("original", reference, "karabakom-integration"),
+                                   ("final", ROOT, "karabakom-registry")):
+        source = checkout / "libraries" / module / "src/test/java/org/karabakom/integration/CorpusCaptureTest.java"
         if name == "original":
             adapter = template.replace("import org.karabakom.engine.matching.DeterministicMatching.Trace;\n", "")
             adapter = adapter.replace("import org.karabakom.engine.matching.InstalledConceptIndex;\n", "")
@@ -128,7 +129,7 @@ def main(reference, technical=False):
         source.write_text(adapter, encoding="utf-8")
         try:
             output = OUTPUT / (prefix + name + "-results.json")
-            cmd = ["mvn.cmd" if os.name == "nt" else "mvn", "-B", "-q", "-pl", "libraries/karabakom-integration", "-am",
+            cmd = ["mvn.cmd" if os.name == "nt" else "mvn", "-B", "-q", "-pl", "libraries/" + module, "-am",
                    "-Dtest=CorpusCaptureTest", "-Dsurefire.failIfNoSpecifiedTests=false",
                    "-Dparity.input=" + str(inputs), "-Dparity.output=" + str(output),
                    "-Dparity.config=" + str(ROOT / "config"), *( ["clean"] if name == "original" else [] ), "test"]

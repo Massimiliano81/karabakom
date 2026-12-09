@@ -1,5 +1,79 @@
 # AR.3 Integration Boundary qualification
 
+## Targeted-completion follow-up (2026-12-09)
+
+The maintainer accepted the acquisition relocation and dependency direction in
+`3e1dc78eb559b1a63f73d15a5668eb5ee5e42bba` and required Native production
+conversion, authenticated A2A structured supplementation, structural completeness
+correction, parity harness repair and final four-origin qualification in AR.3.
+This follow-up preserves that commit and its accepted 958-test and packaged
+consumer evidence; the historical entry baseline below remains the earlier AR.3
+run, not the baseline of this follow-up. The follow-up began on `main` at
+`3e1dc78eb559b1a63f73d15a5668eb5ee5e42bba`, with a clean working tree and
+index. Its pre-Git raw index SHA-256 was
+`7AC336A18116FA6503EB8E71B2D528362A5C58A278558AAAE8F6E4D2F226AC77`.
+
+The bounded technical projection now refuses a COMPLETE or EMPTY claim for an
+unconstrained MCP object schema. It classifies supplied dynamic/composed and
+nested-array syntax as UNSUPPORTED, unresolved references as UNKNOWN, and
+unrepresented required properties as CONTRADICTORY. OpenAPI response alternatives
+without content remain MISSING unless the status explicitly denotes no content
+(204, 205, 304). The `NormalizedTechnicalContractTest` focused suite passed on
+Java 27 with seven tests, zero failures or errors. This is a partial AR-F16
+correction. Exact selector escaping, all parent constraints, alternatives and
+complete origin-specific structural coverage still require review and regression
+qualification before AR-F16 can be closed.
+
+The retained parity drivers now run historical capture tests in Integration and
+current storage-backed captures in Registry. `protocol.py` temporarily copies
+its Integration test helpers into Registry and removes them after capture; the
+other drivers reuse their existing fixture resources. Separate output locations
+under the system temporary directory produced PASS results: protocol 3 cases,
+technical replay 6 cases and enterprise 15 cases, each with zero mismatches.
+Earlier failed protocol attempts identified missing helper test classes; the
+final rerun corrected the temporary helper set. This provides representative
+AR-F17 reproducibility evidence without repeating the full historical campaign.
+The frozen ten-decision reference and accepted AR.2 result inventories were not
+edited.
+
+A fresh Java 27 `mvn -o -B -q clean verify` on the final production projection
+inputs **PASS** across 26 reactor projects: 959 tests in 72 suites, zero
+failures, errors or skips. The log is `karabakom-ar3-followup-final-reactor.log`
+in the system temporary directory. The test count is one greater than the
+accepted 958-test baseline because of the new structural regression. The
+earlier reactor attempt was interrupted after a review correction; its orphaned
+Surefire process briefly locked an ontology jar and caused one clean retry to
+fail. Those processes were stopped before the successful fresh run. The module
+dependency direction remains Integration → Engine and Security, Registry →
+Integration and its approved dependencies, with Engine independent of Registry,
+Persistence and application components; no POM was changed in this follow-up.
+
+| Origin | Current complete production evidence | Follow-up disposition |
+| --- | --- | --- |
+| Native | None; the existing trusted factory still permits positions unrelated to retained declaration bytes | AR-F15 open |
+| OpenAPI | Retained adapter and source digest; focused regression rejects open/nested structures | Partial structural qualification only |
+| MCP | Retained catalog and source digest; closed empty object and required/optional position fixtures | Partial structural qualification only |
+| A2A | Acquired card and skill remain incomplete without a structured supplement | Authenticated revision-bound path open |
+
+The original acquired card and receipt are unchanged. No A2A supplement was
+accepted or retained, and no Native declaration was converted through a live
+provider authorization boundary. Therefore source/owner/revision/supplement
+negative cases, the four-origin matrix and the final security/persistence
+qualification remain **NOT_RUN**. The final AR.3 recommendation remains
+**NOT PASS**. AR.4, AR.7 and Step 24 remain outside authorization.
+
+The accepted AR.3 958-test reactor and native packaged consumer are retained as
+historical evidence for the unchanged acquisition relocation, dependency and
+packaged consumer inputs; the modified technical projection is supported by the
+fresh 959-test reactor above. No new packaged, authorization or evidence-retention
+qualification was run because the required Native and A2A paths are absent.
+The complete follow-up diff was author-reviewed; independent critical-change
+review was unavailable and is not claimed. Final HEAD and branch remain
+`3e1dc78eb559b1a63f73d15a5668eb5ee5e42bba` and `main`. The staged diff is
+empty, `git diff --check` passes, and the final raw index SHA-256 remains
+`7AC336A18116FA6503EB8E71B2D528362A5C58A278558AAAE8F6E4D2F226AC77`.
+No staging, commit, branch switch or push occurred.
+
 ## Authorization and entry baseline
 
 The maintainer independently reviewed `c37051525ef6f9e898823fc77e9fb3fd070a97d7` and accepted AR.2 with two historical physical Git index exceptions. The original Batch E and F FAIL observations and the unexplained Batch F hash change remain in the [AR.2 report](ar-2-semantic-engine-decoupling-qualification.md). AR.3 alone is authorized under ADR 0032 and section 16 of the [architecture assessment](ar-1-target-architecture-assessment.md). AR.4, AR.7 and Step 24 are not authorized.

@@ -186,11 +186,13 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
 
     private static DirectionEvidence openApiInput(JsonObject root, String key, JsonObject op, String dialect) {
         var positions = new ArrayList<Position>();
+        Completeness state = Completeness.COMPLETE;
         JsonObject parameters = object(op, "parameters");
         for (var entry : parameters.entrySet()) {
             JsonObject p = entry.getValue().getAsJsonObject();
             if (!p.has("schema")) return new DirectionEvidence(Completeness.MISSING, positions);
             JsonObject schema = p.getAsJsonObject("schema");
+            state = worse(state, schemaStructure(resolve(root, schema), false));
             String selector = key + "/parameters/" + entry.getKey() + "/schema";
             positions.add(position(Direction.INPUT, entry.getKey(), bool(p, "required"),
                     sourceSelector(schema, selector), resolve(root, schema), dialect));
@@ -202,29 +204,36 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
             for (var entry : media.entrySet()) {
                 JsonObject content = entry.getValue().getAsJsonObject();
                 if (!content.has("schema")) return new DirectionEvidence(Completeness.MISSING, positions);
+                state = worse(state, schemaStructure(resolve(root, content.getAsJsonObject("schema")), false));
                 addSchemaPositions(root, positions, Direction.INPUT, entry.getKey(), bool(body, "required"),
                         key + "/requestBody/content/" + entry.getKey() + "/schema",
                         content.getAsJsonObject("schema"), dialect);
             }
         }
-        return new DirectionEvidence(positions.isEmpty() ? Completeness.EMPTY : structure(positions), positions);
+        return new DirectionEvidence(positions.isEmpty() && state == Completeness.COMPLETE
+                ? Completeness.EMPTY : worse(state, structure(positions)), positions);
     }
 
     private static DirectionEvidence openApiOutput(JsonObject root, String key, JsonObject op, String dialect) {
         JsonObject responses = object(op, "responses");
         if (responses.size() == 0) return new DirectionEvidence(Completeness.MISSING, List.of());
         var positions = new ArrayList<Position>();
+        Completeness state = Completeness.COMPLETE;
         for (var entry : responses.entrySet()) {
             JsonObject media = object(entry.getValue().getAsJsonObject(), "content");
+            if (media.size() == 0 && !List.of("204", "205", "304").contains(entry.getKey()))
+                state = worse(state, Completeness.MISSING);
             for (var alternative : media.entrySet()) {
                 JsonObject content = alternative.getValue().getAsJsonObject();
                 if (!content.has("schema")) return new DirectionEvidence(Completeness.MISSING, positions);
+                state = worse(state, schemaStructure(resolve(root, content.getAsJsonObject("schema")), false));
                 addSchemaPositions(root, positions, Direction.OUTPUT, entry.getKey() + "/" + alternative.getKey(), true,
                         key + "/responses/" + entry.getKey() + "/content/" + alternative.getKey() + "/schema",
                         content.getAsJsonObject("schema"), dialect);
             }
         }
-        return new DirectionEvidence(positions.isEmpty() ? Completeness.EMPTY : structure(positions), positions);
+        return new DirectionEvidence(positions.isEmpty() && state == Completeness.COMPLETE
+                ? Completeness.EMPTY : worse(state, structure(positions)), positions);
     }
 
     private static DirectionEvidence schemaDirection(JsonObject op, String field, Direction direction,
@@ -246,7 +255,9 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
             positions.add(position(direction, entry.getKey(), required,
                     selector + "/properties/" + entry.getKey(), entry.getValue().getAsJsonObject(), dialect));
         }
-        return new DirectionEvidence(positions.isEmpty() ? Completeness.EMPTY : structure(positions), positions);
+        Completeness state = schemaStructure(schema, positions.isEmpty());
+        return new DirectionEvidence(positions.isEmpty() && state == Completeness.COMPLETE
+                ? Completeness.EMPTY : worse(state, structure(positions)), positions);
     }
 
     private static void addSchemaPositions(JsonObject root, List<Position> positions, Direction direction, String identity,
@@ -280,6 +291,39 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
     private static Completeness structure(List<Position> positions) {
         return positions.stream().anyMatch(position -> position.dataType().isEmpty())
                 ? Completeness.UNKNOWN : Completeness.COMPLETE;
+    }
+
+    /** The bounded position view cannot claim to cover JSON Schema structures it does not model. */
+    private static Completeness schemaStructure(JsonObject schema, boolean noPositions) {
+        for (String key : List.of("allOf", "anyOf", "oneOf", "not", "if", "then", "else",
+                "patternProperties", "unevaluatedProperties", "dependentSchemas", "prefixItems"))
+            if (schema.has(key)) return Completeness.UNSUPPORTED;
+        if (schema.has("$ref")) return Completeness.UNKNOWN;
+        if (schema.has("additionalProperties")
+                && (!schema.get("additionalProperties").isJsonPrimitive()
+                    || schema.get("additionalProperties").getAsBoolean()))
+            return Completeness.UNSUPPORTED;
+        if ("array".equals(value(schema, "type")) || schema.has("items"))
+            return Completeness.UNSUPPORTED;
+        if ("object".equals(value(schema, "type"))) {
+            JsonObject properties = object(schema, "properties");
+            if (schema.has("required"))
+                for (var item : schema.getAsJsonArray("required"))
+                    if (!properties.has(item.getAsString())) return Completeness.CONTRADICTORY;
+            if (!schema.has("additionalProperties")) return Completeness.UNKNOWN;
+            if (schema.has("minProperties") || schema.has("maxProperties"))
+                return Completeness.UNSUPPORTED;
+            for (var entry : properties.entrySet()) {
+                if (!entry.getValue().isJsonObject()) return Completeness.UNSUPPORTED;
+                JsonObject member = entry.getValue().getAsJsonObject();
+                if ("object".equals(value(member, "type")) || "array".equals(value(member, "type")))
+                    return Completeness.UNSUPPORTED;
+                for (String key : List.of("$ref", "allOf", "anyOf", "oneOf", "not", "items"))
+                    if (member.has(key)) return Completeness.UNSUPPORTED;
+            }
+            return noPositions && !properties.isEmpty() ? Completeness.UNKNOWN : Completeness.COMPLETE;
+        }
+        return noPositions ? Completeness.UNKNOWN : Completeness.COMPLETE;
     }
 
     private static Position position(Direction direction, String identity, boolean required, String selector,
