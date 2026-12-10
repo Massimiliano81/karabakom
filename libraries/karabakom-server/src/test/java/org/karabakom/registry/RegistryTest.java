@@ -21,6 +21,8 @@ import org.karabakom.security.ResourceServer.Operation;
 import org.karabakom.setup.Installation;
 import org.karabakom.provider.SemanticDescriptionBuilder;
 import org.karabakom.integration.NormalizedTechnicalContract;
+import org.karabakom.integration.ContractSource;
+import org.karabakom.integration.IntegrationAdapter;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Drives the public registration and registry assembly with fresh credentials. A second
@@ -87,6 +89,19 @@ class RegistryTest {
                                 + "        application-assessor: {permissions: ['registry:read','registry:validate'], resources: ["
                                 + resources + ",'" + grant + "','urn:karabakom:catalog:standard-read']}\n"
                                 + "        reviewer: {permissions:");
+        UUID openApiSource = UUID.nameUUIDFromBytes("openapi-startup-source".getBytes(StandardCharsets.UTF_8));
+        var source = new ContractSource(openApiSource, "openapi-startup",
+                new IntegrationAdapter.Format("openapi", "application/json", "3.1.1"),
+                new IntegrationAdapter.Identity("openapi", "1"));
+        String sourceConfiguration = new com.google.gson.Gson().toJson(source);
+        String sourcePin = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(sourceConfiguration.getBytes(StandardCharsets.UTF_8)));
+        configuration = configuration.replace("        other: {principal:",
+                "        api: {principal: api, enabled: true, permissions: ['registration:submit','registration:read','integration:write','integration:read'], allowed-resource-namespaces: ['urn:fixture:openapi:']}\n"
+                        + "        other: {principal:")
+                .replace("    assignments: {", "    import-sources: {'urn:fixture:openapi:source': '" + openApiSource + "'}\n"
+                        + "    import-configurations: {'" + openApiSource + "': '" + sourcePin + "'}\n"
+                        + "    assignments: {'urn:fixture:openapi:source': api, ");
         var key = new RSAKeyGenerator(2048).keyID("pending").algorithm(JWSAlgorithm.RS256)
                 .keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(directory.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
@@ -125,6 +140,142 @@ class RegistryTest {
                             "Governed work result context.", "Distinct result record meaning.",
                             Set.of(), Set.of(), Set.of())), null, UUID.randomUUID());
             catalogHead = store.current().id();
+        }
+        String openApi = """
+                {"openapi":"3.1.1","info":{"title":"Internal Work","version":"1"},
+                 "paths":{"/work":{"post":{"operationId":"OrchestrateInternalWork",
+                   "summary":"Orchestrate internal work","description":"Coordinate a governed internal work sequence.",
+                   "requestBody":{"required":true,"content":{"application/json":{"schema":{
+                     "type":"object","properties":{"minimumCardinality":{"type":"integer",
+                     "title":"minimum cardinality","description":"Specifies the least number of occurrences of this slot in a conforming exchange."}},
+                     "required":["minimumCardinality"],"additionalProperties":false}}}},
+                   "responses":{"200":{"description":"Work receipt","content":{"application/json":{"schema":{
+                     "type":"object","properties":{"workReceipt":{"type":"object","title":"work receipt",
+                     "description":"Recorded completion of governed internal work.","additionalProperties":false}},
+                     "required":["workReceipt"],"additionalProperties":false}}}}}}}}}
+                """;
+        UUID openApiRegistration;
+        UUID openApiQualification;
+        UUID openApiTriage;
+        UUID openApiCorrection;
+        UUID openApiAttempt = UUID.randomUUID();
+        var parsedOpenApi = new org.karabakom.integration.OpenApiAdapter().normalize(source.format(), openApi);
+        assertNotNull(parsedOpenApi.candidate(), parsedOpenApi.diagnostics().toString());
+        try (var service = RegistrationService.open(directory)) {
+            var correlation = UUID.randomUUID();
+            var provider = service.authenticate(issue(key,"api",
+                    "registration:submit registration:read integration:write integration:read"), correlation);
+            var admitted = service.submitOpenApi(provider, source, openApiAttempt, "1", "openapi-startup",
+                    openApi.getBytes(StandardCharsets.UTF_8), correlation);
+            assertTrue(admitted.created());
+            openApiRegistration = admitted.receipt().registrationId();
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            assertEquals("PENDING_CONFIRMATION", registry.qualifyTechnical(provider, openApiRegistration, correlation));
+        }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            var qualified = ((RegistryJournal)reopened).qualification(openApiRegistration).orElseThrow();
+            assertEquals("PENDING_CONFIRMATION", qualified.state());
+            var targets = com.google.gson.JsonParser.parseString(qualified.evidence()).getAsJsonObject()
+                    .getAsJsonObject("identity").getAsJsonArray("targets");
+            assertEquals(3, targets.size());
+            assertTrue(targets.asList().stream().anyMatch(target -> target.getAsJsonObject()
+                    .get("canonical").getAsString().equals(definition.iri())));
+            assertTrue(targets.asList().stream().anyMatch(target -> target.getAsJsonObject()
+                    .get("canonical").getAsString().equals(outputMeaning.iri())));
+            openApiQualification = qualified.id();
+            assertEquals(catalogHead, reopened.current().id());
+            assertTrue(((RegistryJournal)reopened).list(Optional.empty(), pending -> true).isEmpty());
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var actor = security.authenticate(issue(key,"api",
+                    "registration:submit registration:read integration:write integration:read"), UUID.randomUUID());
+            var acquisition = new org.karabakom.registry.acquisition.AuthorizedAcquisition(reopened, security,
+                    List.of(new org.karabakom.registry.acquisition.AuthorizedAcquisition.Assignment("api", source)));
+            assertArrayEquals(openApi.getBytes(StandardCharsets.UTF_8),
+                    acquisition.originalEvidence(actor, source.id(), openApiAttempt));
+        }
+        try (var service = RegistrationService.open(directory)) {
+            var correlation = UUID.randomUUID();
+            var provider = service.authenticate(issue(key,"api",
+                    "registration:submit registration:read integration:write integration:read"), correlation);
+            var replay = service.submitOpenApi(provider, source, openApiAttempt, "1", "openapi-startup",
+                    openApi.getBytes(StandardCharsets.UTF_8), correlation);
+            assertFalse(replay.created());
+            assertEquals(openApiRegistration, replay.receipt().registrationId());
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            assertEquals("PENDING_CONFIRMATION", registry.qualifyTechnical(provider, openApiRegistration, correlation));
+            var foreign = service.authenticate(issue(key,"other","registration:read"), UUID.randomUUID());
+            assertTrue(service.status(foreign, openApiRegistration, UUID.randomUUID()).isEmpty());
+            String incomplete = openApi.replace("OrchestrateInternalWork", "UnknownCapabilityForTriage");
+            var triage = service.submitOpenApi(provider, source, UUID.randomUUID(), "1", "openapi-triage",
+                    incomplete.getBytes(StandardCharsets.UTF_8), UUID.randomUUID());
+            openApiTriage = triage.receipt().registrationId();
+            assertEquals("EXCEPTION_TRIAGE", registry.qualifyTechnical(provider,
+                    openApiTriage, UUID.randomUUID()));
+            var corrected = service.submitOpenApi(provider, source, UUID.randomUUID(), "1", "openapi-correction",
+                    openApi.getBytes(StandardCharsets.UTF_8), UUID.randomUUID());
+            openApiCorrection = corrected.receipt().registrationId();
+            assertEquals("PENDING_CONFIRMATION", registry.qualifyTechnical(provider,
+                    openApiCorrection, UUID.randomUUID()));
+        }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            assertEquals(openApiQualification, ((RegistryJournal)reopened).qualification(openApiRegistration)
+                    .orElseThrow().id());
+            assertEquals("EXCEPTION_TRIAGE", ((RegistryJournal)reopened).qualification(openApiTriage)
+                    .orElseThrow().state());
+            assertEquals("PENDING_CONFIRMATION", ((RegistryJournal)reopened).qualification(openApiCorrection)
+                    .orElseThrow().state());
+            assertEquals(catalogHead, reopened.current().id());
+        }
+        int openApiPort;
+        try (var socket = new java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
+            openApiPort = socket.getLocalPort();
+        }
+        var openApiChild = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", System.getProperty("java.class.path"), RegistrationHttp.class.getName(),
+                directory.toString(), Integer.toString(openApiPort), "local-reference")
+                .redirectErrorStream(true).redirectOutput(directory.resolve("openapi-startup-child.log").toFile())
+                .start();
+        UUID httpOpenApiRegistration;
+        try {
+            var client = HttpClient.newHttpClient();
+            var uri = URI.create("http://127.0.0.1:" + openApiPort + "/api/v1/registrations/openapi");
+            for (int attempt = 0; attempt < 100; attempt++) {
+                if (!openApiChild.isAlive()) fail("OpenAPI listener exited before admission");
+                try { client.send(HttpRequest.newBuilder(uri).GET().build(), HttpResponse.BodyHandlers.discarding()); break; }
+                catch (java.io.IOException starting) { Thread.sleep(100); }
+            }
+            String requestBody = new com.google.gson.Gson().toJson(Map.of(
+                    "source", source, "attempt", UUID.randomUUID().toString(), "revision", "1",
+                    "key", "openapi-http", "documentBase64", Base64.getEncoder().encodeToString(
+                            openApi.getBytes(StandardCharsets.UTF_8))));
+            var request = HttpRequest.newBuilder(uri)
+                    .header("Authorization", "Bearer " + issue(key,"api",
+                            "registration:submit registration:read integration:write integration:read"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBody)).build();
+            var admitted = client.send(request, HttpResponse.BodyHandlers.ofString());
+            assertEquals(202, admitted.statusCode(), admitted.body());
+            var result = com.google.gson.JsonParser.parseString(admitted.body()).getAsJsonObject();
+            assertEquals("PRIVATE_QUALIFICATION", result.get("status").getAsString());
+            httpOpenApiRegistration = UUID.fromString(result.get("registrationId").getAsString());
+            var foreign = client.send(HttpRequest.newBuilder(URI.create(
+                            "http://127.0.0.1:" + openApiPort + "/api/v1/registrations/" + httpOpenApiRegistration))
+                    .header("Authorization", "Bearer " + issue(key,"other","registration:read"))
+                    .GET().build(), HttpResponse.BodyHandlers.ofString());
+            assertEquals(404, foreign.statusCode());
+            var replay = client.send(request, HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, replay.statusCode(), replay.body());
+            assertEquals(httpOpenApiRegistration.toString(), com.google.gson.JsonParser.parseString(replay.body())
+                    .getAsJsonObject().get("registrationId").getAsString());
+        } finally {
+            openApiChild.destroy();
+            if (!openApiChild.waitFor(15, java.util.concurrent.TimeUnit.SECONDS)) openApiChild.destroyForcibly();
+        }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            assertEquals("PENDING_CONFIRMATION", ((RegistryJournal)reopened)
+                    .qualification(httpOpenApiRegistration).orElseThrow().state());
+            assertTrue(((RegistryJournal)reopened).latest(httpOpenApiRegistration).isEmpty());
+            assertEquals(catalogHead, reopened.current().id());
         }
         var g = SemanticDescriptionBuilder.Graph.ASSERTIONS;
         var builder = new SemanticDescriptionBuilder()

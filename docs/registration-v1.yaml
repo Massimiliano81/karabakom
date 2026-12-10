@@ -22,6 +22,46 @@ paths:
         '202': {$ref: '#/components/responses/IntakeReceipt'}
         '200': {$ref: '#/components/responses/IntakeReceipt'}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/registrations/openapi:
+    post:
+      operationId: submitOpenApi
+      description: Requires registration:submit and integration:write on the authenticated provider. The source must match an installed source assignment and configuration digest. Original document bytes remain private in ImportStorage; this route only starts private qualification and does not publish an offering.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [source, attempt, revision, key, documentBase64]
+              properties:
+                source:
+                  type: object
+                  required: [id, configuration, format, adapter]
+                  properties:
+                    id: {type: string, format: uuid}
+                    configuration: {type: string}
+                    format:
+                      type: object
+                      required: [sourceType, mediaType, version]
+                      properties:
+                        sourceType: {const: openapi}
+                        mediaType: {enum: [application/json, application/yaml]}
+                        version: {enum: [3.0.4, 3.1.1, 3.2.0]}
+                    adapter:
+                      type: object
+                      required: [id, version]
+                      properties:
+                        id: {const: openapi}
+                        version: {enum: ['1', '2']}
+                attempt: {type: string, format: uuid}
+                revision: {type: string, description: Must equal the original OpenAPI info.version.}
+                key: {type: string, pattern: '^[A-Za-z0-9_-]{1,96}$'}
+                documentBase64: {type: string, contentEncoding: base64, description: At most 65536 decoded bytes.}
+      responses:
+        '202': {$ref: '#/components/responses/IntakeReceipt'}
+        '200': {$ref: '#/components/responses/IntakeReceipt'}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/registrations/{registrationId}:
     get:
       operationId: status

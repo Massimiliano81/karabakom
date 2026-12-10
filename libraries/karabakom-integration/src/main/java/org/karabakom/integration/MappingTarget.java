@@ -24,6 +24,7 @@ final class MappingTarget {
 
     static Target category(List<String> p) {
         int i = 2;
+        Target result = Target.SCHEMA;
         if (p.getFirst().equals("operations")) {
             if (p.size() == i) return Target.CAPABILITY;
             if (p.size() >= 5 && (p.get(2).equals("inputSchema") || p.get(2).equals("outputSchema"))) {
@@ -40,12 +41,14 @@ final class MappingTarget {
             }
             switch (p.get(i++)) {
                 case "parameters" -> {
+                    result = Target.PARAMETER;
                     i++;
                     if (p.size() < i) throw invalid("INVALID_SELECTOR");
                     if (p.size() == i) return Target.PARAMETER;
                 }
                 case "responses", "requestBody" -> {
                     boolean output = p.get(2).equals("responses");
+                    result = output ? Target.OUTPUT : Target.INPUT;
                     if (output) i++;
                     if (p.size() < i) throw invalid("INVALID_SELECTOR");
                     if (p.size() == i) return output ? Target.OUTPUT : Target.INPUT;
@@ -56,14 +59,16 @@ final class MappingTarget {
             }
             if (!p.get(i++).equals("schema")) throw invalid("INVALID_SELECTOR");
         } else if (!p.getFirst().equals("schemas")) throw invalid("INVALID_SELECTOR");
-        Target result = Target.SCHEMA;
         while (i < p.size()) {
             switch (p.get(i++)) {
                 case "properties" -> {
                     if (i++ == p.size()) throw invalid("INVALID_SELECTOR");
-                    result = Target.PROPERTY;
+                    if (result == Target.SCHEMA) result = Target.PROPERTY;
+                    else if (result == Target.INPUT) result = Target.PARAMETER;
                 }
-                case "items" -> result = Target.SCHEMA;
+                case "items" -> {
+                    if (result == Target.PROPERTY || result == Target.SCHEMA) result = Target.SCHEMA;
+                }
                 default -> throw invalid("INVALID_SELECTOR");
             }
         }

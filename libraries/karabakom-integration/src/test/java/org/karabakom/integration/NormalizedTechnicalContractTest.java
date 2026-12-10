@@ -80,9 +80,11 @@ class NormalizedTechnicalContractTest {
     @Test void openApiRetainsRequestAndResponseAlternatives() {
         String document = """
                 {"openapi":"3.1.1","info":{"title":"Alternatives","version":"1"},
-                "paths":{"/submit":{"post":{"requestBody":{"required":true,"content":{
+                "paths":{"/submit":{"post":{"parameters":[{"name":"requestId","in":"query","required":true,
+                "schema":{"type":"string"}}],"requestBody":{"required":true,"content":{
                 "application/json":{"schema":{"type":"object","additionalProperties":false,
-                "properties":{"rows":{"type":"array","minItems":1,"items":{"type":"string"}}},"required":["rows"]}},
+                "properties":{"rows":{"type":"array","minItems":1,"items":{"type":"object",
+                "properties":{"code":{"type":"string"}},"required":["code"],"additionalProperties":false}}},"required":["rows"]}},
                 "application/xml":{"schema":{"type":"string"}}}},
                 "responses":{"200":{"description":"Accepted","content":{"application/json":{"schema":{"type":"integer"}}}},
                 "201":{"description":"Created","content":{"application/json":{"schema":{"type":"string"}}}}}}}}}
@@ -91,11 +93,21 @@ class NormalizedTechnicalContractTest {
                 "application/json", "3.1.1"), document);
         assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
         var op = contract.operations().getFirst();
-        assertEquals(2, op.input().positions().size());
+        assertEquals(3, op.input().positions().size());
         assertTrue(op.input().positions().stream().anyMatch(p -> p.identity().endsWith("/rows")
                 && p.constraints().get("minItems").equals("1")));
         assertEquals(2, op.output().positions().size());
         assertTrue(op.output().positions().stream().anyMatch(p -> p.identity().startsWith("201/")));
+        var targets = MatchingSelectorAdapter.inputs(contract);
+        String identity = op.identity();
+        assertTrue(targets.stream().anyMatch(target -> target.path().equals(List.of("operations", identity))));
+        assertTrue(targets.stream().anyMatch(target -> target.path().equals(List.of("operations", identity,
+                "parameters", "query/requestId", "schema"))));
+        assertTrue(targets.stream().anyMatch(target -> target.path().equals(List.of("operations", identity,
+                "requestBody", "content", "application/json", "schema", "properties", "rows", "items",
+                "properties", "code"))));
+        assertTrue(targets.stream().anyMatch(target -> target.path().equals(List.of("operations", identity,
+                "responses", "201", "content", "application/json", "schema"))));
     }
 
     @Test void a2aCardProseNeverEstablishesStructuredPositions() {

@@ -11,6 +11,8 @@ import java.util.*;
 import org.apache.jena.rdf.model.ModelFactory;
 import org.apache.jena.riot.RiotException;
 import org.karabakom.persistence.*;
+import org.karabakom.integration.*;
+import org.karabakom.registry.acquisition.AuthorizedAcquisition;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.security.ResourceServer.Operation;
 import org.karabakom.setup.Installation;
@@ -29,6 +31,9 @@ public final class RegistrationService implements AutoCloseable {
     private final String registryPolicy;
     private final JsonObject context;
     private final boolean ownsStore;
+    private final Map<UUID,String> technicalOwners;
+    private final Map<UUID,String> technicalResources;
+    private final Map<UUID,String> technicalPins;
 
     /** Safe receipt projection. Raw bytes and principal metadata remain internal. */
     public record Receipt(UUID registrationId, String status, String provider, String composition,
@@ -65,7 +70,8 @@ public final class RegistrationService implements AutoCloseable {
     private RegistrationService(Installation installation, ResourceServer security, EnterpriseKnowledgeStore store,
             RegistrationInbox inbox, RegistryJournal journal, Map<String,String> owners, boolean ownsStore) throws IOException {
         this(security, store, inbox, journal, Map.copyOf(owners), new SubmissionPolicy(),
-                registrationContext(installation), ownsStore);
+                registrationContext(installation), ownsStore, installation.technicalSourceOwners(),
+                installation.technicalSourceResources(), installation.technicalSourcePins());
         if (!store.current().metadata().composition().equals(context.get("composition").getAsString()))
             throw new IllegalStateException("COMPOSITION_MISMATCH");
     }
@@ -91,7 +97,8 @@ public final class RegistrationService implements AutoCloseable {
 
     private RegistrationService(ResourceServer security, EnterpriseKnowledgeStore store, RegistrationInbox inbox,
             RegistryJournal journal, Map<String,String> owners,
-            SubmissionPolicy policy, JsonObject context, boolean ownsStore) {
+            SubmissionPolicy policy, JsonObject context, boolean ownsStore,
+            Map<UUID,String> technicalOwners, Map<UUID,String> technicalResources, Map<UUID,String> technicalPins) {
         this.security = security;
         this.store = store;
         this.inbox = inbox;
@@ -101,6 +108,9 @@ public final class RegistrationService implements AutoCloseable {
         this.policy = policy;
         this.context = context;
         this.ownsStore = ownsStore;
+        this.technicalOwners = Map.copyOf(technicalOwners);
+        this.technicalResources = Map.copyOf(technicalResources);
+        this.technicalPins = Map.copyOf(technicalPins);
     }
 
     /** Bind administrative grants to the pinned validator implementation and its processing limits.
@@ -161,6 +171,10 @@ public final class RegistrationService implements AutoCloseable {
         default String qualifyNative(ResourceServer.Principal provider, UUID registration, UUID correlation) {
             return "ADMITTED";
         }
+        /** Resume qualification of an admitted technical registration. */
+        default String qualifyTechnical(ResourceServer.Principal provider, UUID registration, UUID correlation) {
+            return "ADMITTED";
+        }
         /** Confirm one complete Native association under an independent human identity. */
         default Object confirmNative(ResourceServer.Principal reviewer, UUID registration,
                 UUID qualification, String associationDigest, UUID correlation) {
@@ -207,6 +221,17 @@ public final class RegistrationService implements AutoCloseable {
     /** Return the same absence result for a missing receipt or another provider's receipt. */
     public Optional<Receipt> status(ResourceServer.Principal principal, UUID id, UUID correlation) {
         String provider = provider(principal, Operation.READ_RECEIPT, correlation);
+        var technical = inbox.technical(id);
+        if (technical.isPresent()) {
+            var admitted = technical.get();
+            var entry = admitted.registration();
+            if (!entry.provider().equals(provider) || !entry.issuer().equals(principal.issuer())
+                    || !provider.equals(technicalOwners.get(entry.source()))) return Optional.empty();
+            provider(principal, Operation.IMPORT_READ, correlation);
+            return Optional.of(new Receipt(id, journal.qualification(id).isPresent()
+                    ? "PRIVATE_QUALIFICATION" : "ADMITTED", provider, entry.composition(), entry.digest(),
+                    admitted.received().toString(), "/api/v1/registrations/" + id));
+        }
         return inbox.pending(id).filter(p -> p.packet().provider().equals(provider) &&
                 p.packet().issuer().equals(principal.issuer())).map(p -> {
             if (p.packet().intent() != null) {
@@ -221,6 +246,74 @@ public final class RegistrationService implements AutoCloseable {
                             .orElseGet(() -> history.state(registryPolicy)));
             return new Receipt(id,state,provider,original.composition(),original.digest(),original.received(),original.location());
         });
+    }
+
+    /** Admit original provider-supplied OpenAPI evidence under its installed source assignment. */
+    public Submission submitOpenApi(ResourceServer.Principal principal, ContractSource source,
+            UUID attempt, String revision, String key, byte[] input, UUID correlation) {
+        if (source == null || attempt == null || input == null)
+            throw new IllegalArgumentException("MALFORMED_REQUEST");
+        String owner = provider(principal, Operation.CREATE, correlation);
+        if (!owner.equals(technicalOwners.get(source.id()))) throw new SecurityException("RESOURCE_DENIED");
+        String configuration = new com.google.gson.Gson().toJson(source);
+        if (!sha256(configuration.getBytes(StandardCharsets.UTF_8)).equals(technicalPins.get(source.id())))
+            throw new IllegalStateException("STALE_IMPORT_CONTEXT");
+        provider(principal, Operation.IMPORT_WRITE, correlation);
+        if (!"openapi".equals(source.format().sourceType()) || !"openapi".equals(source.adapter().id())
+                || !"1".equals(source.adapter().version()) && !"2".equals(source.adapter().version())
+                || key == null || !key.matches("[A-Za-z0-9_-]{1,96}") || revision == null || revision.isBlank()
+                || input.length > 65536) throw new IllegalArgumentException("MALFORMED_REQUEST");
+        byte[] bytes = input.clone();
+        String digest = sha256(bytes);
+        String fingerprint = sha256(String.join("\n", "openapi", source.id().toString(),
+                source.configuration(), source.format().toString(), source.adapter().toString(),
+                attempt.toString(), revision, digest, store.current().metadata().composition())
+                .getBytes(StandardCharsets.UTF_8));
+        var previous = inbox.technicalRetry(principal.issuer(), owner, key);
+        if (previous.isPresent()) {
+            if (!previous.get().registration().fingerprint().equals(fingerprint))
+                throw new IllegalArgumentException("IDEMPOTENCY_CONFLICT");
+            var imports = (ImportStorage) store;
+            var authority = new AuthorizedAcquisition(imports, security,
+                    List.of(new AuthorizedAcquisition.Assignment(owner, source)));
+            inbox.admitTechnical(previous.get().registration(), () -> {
+                provider(principal, Operation.CREATE, correlation);
+                provider(principal, Operation.IMPORT_READ, correlation);
+                authority.requireConfiguration(source);
+                imports.requireConfiguration(authority.owner(principal, Operation.IMPORT_READ, source.id()),
+                        source.id(), previous.get().registration().configuration());
+            });
+            return new Submission(false, new Receipt(previous.get().id(), "ADMITTED", owner,
+                    previous.get().registration().composition(), digest, previous.get().received().toString(),
+                    "/api/v1/registrations/" + previous.get().id()));
+        }
+        var imports = (ImportStorage) store;
+        var authority = new AuthorizedAcquisition(imports, security,
+                List.of(new AuthorizedAcquisition.Assignment(owner, source)));
+        var grant = authority.owner(principal, Operation.IMPORT_WRITE, source.id());
+        imports.createSource(grant, source.id(), configuration);
+        authority.recordAcquisition(principal, source, attempt,
+                new SecureAcquisition.Acquisition("SUPPLIED_DOCUMENT", java.time.Instant.EPOCH.toString(),
+                        new SecureAcquisition.Evidence("supplied", 0, source.format().mediaType(),
+                                bytes.length, bytes.length, digest)), bytes);
+        var adapter = new OpenApiAdapter("2".equals(source.adapter().version()));
+        var normalized = adapter.normalizeContract(source, revision, bytes);
+        var declared = JsonParser.parseString(normalized.technical().contractJson()).getAsJsonObject()
+                .getAsJsonObject("info").get("version").getAsString();
+        if (!revision.equals(declared)) throw new IllegalArgumentException("INVALID_REVISION");
+        UUID base = store.current().id();
+        var registration = new RegistrationInbox.TechnicalRegistration(principal.issuer(), principal.client(),
+                principal.subject(), owner, "OPENAPI", source.id(), technicalResources.get(source.id()),
+                configuration,
+                attempt, revision, digest, store.current().metadata().composition(), key, fingerprint, base, correlation);
+        var result = inbox.admitTechnical(registration, () -> {
+            provider(principal, Operation.CREATE, correlation);
+            provider(principal, Operation.IMPORT_WRITE, correlation);
+            authority.authorizeConfiguredSource(principal, source);
+        });
+        return new Submission(result.created(), new Receipt(result.pending().id(), "ADMITTED", owner,
+                registration.composition(), digest, result.pending().received().toString(),
+                "/api/v1/registrations/" + result.pending().id()));
     }
 
     /** Admit a complete immutable description against one inspected base snapshot. */

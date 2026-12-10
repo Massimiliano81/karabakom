@@ -185,12 +185,71 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                             model.getResource(root + "core/ResourceVersion")))
                     .map(Resource::getURI).sorted().toList();
             if (bindings.isEmpty()) return "ADMITTED";
+            return qualifyCommon(provider, receipt, packet.provider(), packet.digest(), packet.composition(),
+                    affected, bindings, binding -> nativeTechnical(provider, receipt, binding, correlation, Operation.CREATE),
+                    () -> {
+                        var inspected = journal.inspect(receipt);
+                        if (inspected.validation().isEmpty() || !inspected.state(policy).equals("VALIDATED"))
+                            execute(security.applicationAssessor(), Operation.VALIDATE, receipt, null, correlation);
+                    }, () -> {}, packet, correlation);
+        } finally { model.close(); }
+    }
+
+    /** Resume an authenticated acquired registration from its immutable original source bytes. */
+    @Override public synchronized String qualifyTechnical(ResourceServer.Principal provider, UUID receipt,
+            UUID correlation) {
+        var admitted = inbox.requireTechnical(receipt).registration();
+        String owner = security.provider(provider, Operation.CREATE, correlation).orElseThrow();
+        if (!owner.equals(admitted.provider()) || !provider.issuer().equals(admitted.issuer())
+                || !provider.client().equals(admitted.client())
+                || !owner.equals(owners.get(admitted.resource()))) throw new NoSuchElementException();
+        if (!"OPENAPI".equals(admitted.origin())) throw new IllegalArgumentException("UNSUPPORTED_ORIGIN");
+        var source = new com.google.gson.Gson().fromJson(admitted.configuration(), ContractSource.class);
+        if (!source.id().equals(admitted.source()) || !"openapi".equals(source.format().sourceType()))
+            throw new IllegalStateException("SOURCE_CONFLICT");
+        var authority = new org.karabakom.registry.acquisition.AuthorizedAcquisition((ImportStorage)store, security,
+                List.of(new org.karabakom.registry.acquisition.AuthorizedAcquisition.Assignment(owner, source)));
+        Runnable sourceAuthorize = () -> {
+            security.provider(provider, Operation.IMPORT_READ, correlation).filter(owner::equals)
+                    .orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
+            if (!owner.equals(owners.get(admitted.resource()))) throw new SecurityException("RESOURCE_DENIED");
+            authority.requireConfiguration(source);
+            ((ImportStorage)store).requireConfiguration(authority.owner(provider, Operation.IMPORT_READ, source.id()),
+                    source.id(), admitted.configuration());
+        };
+        sourceAuthorize.run();
+        byte[] bytes = authority.originalEvidence(provider, source.id(), admitted.attempt());
+        if (!admitted.digest().equals(digest(bytes))) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        var adapter = new OpenApiAdapter("2".equals(source.adapter().version()));
+        var contract = adapter.normalizeContract(source, admitted.revision(), bytes);
+        var declared = JsonParser.parseString(contract.technical().contractJson()).getAsJsonObject()
+                .getAsJsonObject("info").get("version").getAsString();
+        if (!admitted.revision().equals(declared)) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        String binding = source.id() + "/" + admitted.revision();
+        return qualifyCommon(provider, receipt, owner, admitted.digest(), admitted.composition(),
+                Set.of(), List.of(binding), ignored -> contract, () -> {}, sourceAuthorize, null, correlation);
+    }
+
+    /** Shared private qualification mechanism for every admitted technical origin. */
+    private String qualifyCommon(ResourceServer.Principal provider, UUID receipt, String owner,
+            String originalDigest, String composition, Set<String> affected, List<String> bindings,
+            java.util.function.Function<String,NormalizedTechnicalContract> technical,
+            Runnable validate, Runnable sourceAuthorize, RegistrationInbox.Packet nativePacket, UUID correlation) {
+            var admitted = inbox.envelope(receipt).orElseThrow();
+            if (!admitted.provider().equals(owner) || !admitted.digest().equals(originalDigest)
+                    || !admitted.composition().equals(composition)
+                    || !admitted.issuer().equals(provider.issuer())
+                    || !"AUTHORIZED".equals(admitted.authorization())
+                    || (nativePacket == null ? !"OPENAPI".equals(admitted.origin())
+                            : !"NATIVE".equals(admitted.origin())))
+                throw new IllegalStateException("QUALIFICATION_STALE");
             var assessor = security.applicationAssessor();
             var semanticGrants = new HashSet<String>();
             Runnable authorize = () -> {
                 security.provider(provider, Operation.CREATE, correlation).filter(owner::equals)
                         .orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
-                security.govern(assessor, Operation.VALIDATE, affected, correlation);
+                if (!affected.isEmpty()) security.govern(assessor, Operation.VALIDATE, affected, correlation);
+                sourceAuthorize.run();
                 security.govern(assessor, Operation.READ,
                         Set.of("urn:karabakom:catalog:standard-read"), correlation);
                 for (String grant : semanticGrants)
@@ -199,10 +258,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             authorize.run();
             UUID base = store.current().id();
             var previous = journal.qualification(receipt);
-            if (previous.isPresent() && previous.get().state().equals("PENDING_CONFIRMATION")) {
+            if (nativePacket != null && previous.isPresent() && previous.get().state().equals("PENDING_CONFIRMATION")) {
                 QualificationEvidence qualified;
                 try {
-                    qualified = currentNativeQualification(previous.get(), packet, affected, base, correlation);
+                    qualified = currentNativeQualification(previous.get(), nativePacket, affected, base, correlation);
                 } catch (IllegalStateException invalidated) {
                     // Retain historical evidence and assess a new private revision below.
                     qualified = null;
@@ -210,13 +269,13 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 if (qualified != null) {
                     var confirmed = journal.confirmation(receipt);
                     if (confirmed.isPresent() && confirmed.get().qualification().equals(previous.get().id())) {
-                        publishNative(packet, previous.get(), qualified, confirmed.get(), affected, correlation);
+                        publishNative(nativePacket, previous.get(), qualified, confirmed.get(), affected, correlation);
                         return "PUBLISHED";
                     }
                     return "PENDING_CONFIRMATION";
                 }
             } else if (previous.isPresent() && previous.get().state().equals("EXCEPTION_TRIAGE")
-                    && previous.get().packetDigest().equals(packet.digest())
+                    && previous.get().packetDigest().equals(originalDigest)
                     && previous.get().base().equals(base) && previous.get().policy().equals(policy)) {
                 return "EXCEPTION_TRIAGE";
             }
@@ -228,12 +287,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             var evidence = new TreeMap<String,EnglishCatalogAssessment.TechnicalAssessment>();
             String currentBinding = "";
             try {
-                var inspected = journal.inspect(receipt);
-                if (inspected.validation().isEmpty() || !inspected.state(policy).equals("VALIDATED"))
-                    execute(assessor, Operation.VALIDATE, receipt, null, correlation);
+                validate.run();
                 for (String binding : bindings) {
                     currentBinding = binding;
-                    var contract = nativeTechnical(provider, receipt, binding, correlation, Operation.CREATE);
+                    var contract = technical.apply(binding);
                     var assessment = technicalAssessment.assessTechnical(store, assessor, security, contract, correlation);
                     if (!assessment.vocabularySnapshot().equals(base))
                         throw new IllegalStateException("STALE_SNAPSHOT");
@@ -250,6 +307,17 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         if (!covered(assessment, org.karabakom.engine.matching.MatchingInput.Category.CAPABILITY,
                                 List.of("operations", operation.identity())))
                             throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + operation.identity());
+                        if (contract.origin() != NormalizedTechnicalContract.Origin.NATIVE) {
+                            for (var position : java.util.stream.Stream.concat(operation.input().positions().stream(),
+                                    operation.output().positions().stream()).toList()) {
+                                String sourcePath = position.sourceSelector().replace("~1", "/").replace("~0", "~");
+                                if (assessment.decisions().stream().noneMatch(decision ->
+                                        String.join("/", decision.selector().path().subList(1,
+                                                decision.selector().path().size())).equals(sourcePath)))
+                                    throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + sourcePath);
+                            }
+                            continue;
+                        }
                         for (var position : operation.input().positions())
                             if (!covered(assessment, org.karabakom.engine.matching.MatchingInput.Category.PARAMETER,
                                     List.of("operations", operation.identity(), "inputSchema", "properties", position.identity())))
@@ -295,7 +363,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     .thenComparing(target -> new com.google.gson.Gson().toJson(target.selector())));
             String retained;
             if (state.equals("PENDING_CONFIRMATION")) {
-                var identity = new AssociationIdentity(2, packet.provider(), packet.digest(), packet.composition(),
+                var identity = new AssociationIdentity(2, owner, originalDigest, composition,
                         policy, org.karabakom.engine.matching.DeterministicMatching.POLICY, base,
                         List.copyOf(new TreeSet<>(semanticGrants)), pins, association);
                 var qualified = new QualificationEvidence(identity,
@@ -316,10 +384,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         "bindings", bindings));
             }
             authorize.run();
-            journal.recordQualification(receipt, packet.digest(), base, policy,
+            journal.recordQualification(receipt, originalDigest, base, policy,
                     state, retained, authorize);
             return state;
-        } finally { model.close(); }
     }
 
     private static boolean covered(EnglishCatalogAssessment.TechnicalAssessment assessment,

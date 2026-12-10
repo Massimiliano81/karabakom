@@ -73,6 +73,33 @@ public final class Installation {
         return Intent.configuration(yaml).assignments();
     }
 
+    /** Approved source ownership for technical registration intake. */
+    public Map<java.util.UUID,String> technicalSourceOwners() throws IOException {
+        var config = Intent.configuration(yaml);
+        var owners = new java.util.HashMap<java.util.UUID,String>();
+        config.importSources().forEach((resource, source) -> {
+            String owner = config.assignments().get(resource);
+            String previous = owners.putIfAbsent(source, owner);
+            if (previous != null && !previous.equals(owner))
+                throw new IllegalArgumentException("SOURCE_OWNER_CONFLICT");
+        });
+        return Map.copyOf(owners);
+    }
+
+    /** One stable assigned resource for each installed technical source. */
+    public Map<java.util.UUID,String> technicalSourceResources() throws IOException {
+        var resources = new java.util.TreeMap<java.util.UUID,String>();
+        Intent.configuration(yaml).importSources().entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .forEach(entry -> resources.putIfAbsent(entry.getValue(), entry.getKey()));
+        return Map.copyOf(resources);
+    }
+
+    /** Accepted exact configuration digests for technical sources. */
+    public Map<java.util.UUID,String> technicalSourcePins() throws IOException {
+        return Intent.configuration(yaml).importConfigurations();
+    }
+
     /** Reads storage and ontology intent together, then verifies the accepted composition.
      * The caller owns the returned engine. This operation never touches the storage directory. */
     public ConfiguredStorage configuredStorage() throws IOException {

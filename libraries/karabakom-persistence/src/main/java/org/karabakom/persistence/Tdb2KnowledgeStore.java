@@ -1334,9 +1334,16 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 || evidence == null || evidence.length() > 131072)
             throw new IllegalArgumentException("INVALID_QUALIFICATION");
         return transaction(true, () -> {
-            var pending = readPending(registration).orElseThrow();
-            if (!pending.packet().digest().equals(packetDigest))
+            var pending = readPending(registration);
+            var technical = readTechnical(registration);
+            if (pending.isEmpty() && technical.isEmpty()) throw new NoSuchElementException();
+            if (pending.isPresent() && !pending.get().packet().digest().equals(technicalDigest(
+                    Base64.getDecoder().decode(pending.get().packet().payloadBase64()))))
                 throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            if (technical.isPresent()) verifyTechnical(technical.get().registration());
+            String retainedDigest = pending.map(p -> p.packet().digest())
+                    .orElseGet(() -> technical.orElseThrow().registration().digest());
+            if (!retainedDigest.equals(packetDigest)) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
             var prior = qualificationInTransaction(registration);
             if (prior.isPresent() && prior.get().packetDigest().equals(packetDigest)
                     && prior.get().base().equals(base) && prior.get().policy().equals(policy)
@@ -1549,7 +1556,9 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     if (scanned >= 10000 || System.nanoTime() - started > 2_000_000_000L)
                         throw new IllegalArgumentException("RATE_LIMITED");
                     var receipt = receipts.next();
-                    UUID id = UUID.fromString(receipt.getURI().substring(INBOX.length() + 1));
+                    String suffix = receipt.getURI().substring(INBOX.length() + 1);
+                    if (suffix.startsWith("technical:")) continue;
+                    UUID id = UUID.fromString(suffix);
                     if (after.isPresent() && id.compareTo(after.get()) <= 0 ||
                             page.size() == 16 && id.compareTo(page.last()) >= 0) continue;
                     if (visible.test(readPending(id).orElseThrow())) {
@@ -2221,9 +2230,131 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     @Override public Optional<Pending> pending(UUID id) { return transaction(false, () -> readPending(id)); }
 
+    @Override public Optional<Envelope> envelope(UUID id) {
+        return transaction(false, () -> {
+            var nativeEntry = readPending(id);
+            if (nativeEntry.isPresent()) {
+                var pending = nativeEntry.get();
+                var packet = pending.packet();
+                return Optional.of(new Envelope(id, packet.issuer(), packet.client(), packet.subject(),
+                        packet.provider(), "NATIVE", packet.provider(), packet.digest(), packet.digest(),
+                        "inbox:" + id, packet.composition(), packet.key(), packet.fingerprint(),
+                        pending.validation(), pending.authorization()));
+            }
+            return readTechnical(id).map(pending -> {
+                var registration = pending.registration();
+                return new Envelope(id, registration.issuer(), registration.client(), registration.subject(),
+                        registration.provider(), registration.origin(), registration.source().toString(),
+                        registration.revision(), registration.digest(),
+                        "source:" + registration.source() + "/attempt:" + registration.attempt(),
+                        registration.composition(), registration.key(), registration.fingerprint(),
+                        pending.validation(), pending.authorization());
+            });
+        });
+    }
+
+    private Optional<TechnicalPending> readTechnical(UUID id) {
+        var row = inbox().getResource(INBOX + ":technical:" + id);
+        if (!row.hasProperty(field("record"))) return Optional.empty();
+        var registration = JSON.fromJson(value(row, "record"), TechnicalRegistration.class);
+        return Optional.of(new TechnicalPending(id, Instant.parse(value(row, "received")),
+                value(row, "status"), value(row, "validation"), value(row, "authorization"), registration));
+    }
+
+    @Override public Optional<TechnicalPending> technical(UUID id) {
+        return transaction(false, () -> readTechnical(id));
+    }
+
+    @Override public TechnicalPending requireTechnical(UUID id) {
+        return transaction(false, () -> {
+            var admitted = readTechnical(id).orElseThrow();
+            verifyTechnical(admitted.registration());
+            return admitted;
+        });
+    }
+
+    @Override public Optional<TechnicalPending> technicalRetry(String issuer, String provider, String key) {
+        return transaction(false, () -> {
+            var slot = key(issuer, provider, key);
+            return slot.hasProperty(field("registration"))
+                    ? Optional.of(readTechnical(UUID.fromString(value(slot, "registration")))
+                            .orElseThrow(() -> new IllegalArgumentException("IDEMPOTENCY_CONFLICT")))
+                    : Optional.empty();
+        });
+    }
+
+    private void verifyTechnical(TechnicalRegistration registration) {
+        if (!Set.of("OPENAPI", "MCP", "A2A").contains(registration.origin())
+                || !registration.digest().matches("[0-9a-f]{64}")
+                || !registration.source().equals(configuration.importSources().get(registration.resource())))
+            throw new IllegalArgumentException("INVALID_TECHNICAL_REGISTRATION");
+        String pin = configuration.importConfigurations().get(registration.source());
+        if (pin == null || !pin.equals(technicalDigest(registration.configuration().getBytes(java.nio.charset.StandardCharsets.UTF_8))))
+            throw new IllegalStateException("STALE_IMPORT_CONTEXT");
+        String owner = JSON.toJson(List.of(registration.issuer(), registration.provider()));
+        String sourceKey = AcquisitionRecords.sourceKey(owner, registration.source());
+        var source = acquisition.workspaceRecord(owner, sourceKey, false);
+        if (!registration.configuration().equals(value(source, "configuration")))
+            throw new IllegalStateException("SOURCE_CONFLICT");
+        var attempt = acquisition.workspaceRecord(owner, sourceKey + "/attempt/" + registration.attempt(), false);
+        var proof = com.google.gson.JsonParser.parseString(value(attempt, "receipt")).getAsJsonObject();
+        if (!registration.digest().equals(proof.get("contentFingerprint").getAsString())
+                || !proof.get("attempt").getAsString().equals(registration.attempt().toString())
+                || !proof.getAsJsonObject("source").get("id").getAsString().equals(registration.source().toString())
+                || !proof.getAsJsonObject("source").equals(com.google.gson.JsonParser.parseString(registration.configuration()))
+                || !registration.client().equals(proof.get("client").getAsString())
+                || !registration.digest().equals(proof.getAsJsonObject("acquisition")
+                        .getAsJsonObject("evidence").get("sha256").getAsString())
+                || !proof.get("originalRetained").getAsBoolean()
+                || !attempt.hasProperty(field("originalEvidence")))
+            throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        byte[] bytes = Base64.getDecoder().decode(value(attempt, "originalEvidence"));
+        if (!registration.digest().equals(technicalDigest(bytes))) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+    }
+
+    private static String technicalDigest(byte[] bytes) {
+        try { return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)); }
+        catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
+    @Override public TechnicalResult admitTechnical(TechnicalRegistration registration, Runnable reauthorize) {
+        return transaction(true, () -> {
+            var slot = key(registration.issuer(), registration.provider(), registration.key());
+            if (slot.hasProperty(field("registration"))) {
+                var existing = readTechnical(UUID.fromString(value(slot, "registration")))
+                        .orElseThrow(() -> new IllegalArgumentException("IDEMPOTENCY_CONFLICT"));
+                if (!existing.registration().fingerprint().equals(registration.fingerprint()))
+                    throw new IllegalArgumentException("IDEMPOTENCY_CONFLICT");
+                verifyTechnical(existing.registration());
+                reauthorize.run();
+                return new TechnicalResult(existing, false);
+            }
+            requireBase(registration.base());
+            if (!metadata().composition().equals(registration.composition()))
+                throw new IllegalArgumentException("COMPOSITION_MISMATCH");
+            verifyTechnical(registration);
+            var ledger = inbox().getResource(INBOX);
+            long count = pendingCount(ledger);
+            if (count >= configuration.maxPending()) throw new IllegalStateException("INBOX_CAPACITY");
+            var accepted = new TechnicalPending(UUID.randomUUID(), Instant.now(), "ADMITTED",
+                    "RETAINED", "AUTHORIZED", registration);
+            inbox().getResource(INBOX + ":technical:" + accepted.id())
+                    .addProperty(field("record"), JSON.toJson(registration))
+                    .addProperty(field("status"), accepted.status())
+                    .addProperty(field("validation"), accepted.validation())
+                    .addProperty(field("authorization"), accepted.authorization())
+                    .addProperty(field("received"), accepted.received().toString());
+            slot.addProperty(field("registration"), accepted.id().toString());
+            ledger.removeAll(field("count")).addLiteral(field("count"), count + 1);
+            reauthorize.run();
+            return new TechnicalResult(accepted, true);
+        });
+    }
+
     private Optional<Pending> lookup(Resource key) {
         if (!key.hasProperty(field("registration"))) return Optional.empty();
-        return Optional.of(readPending(UUID.fromString(value(key,"registration"))).orElseThrow());
+        return Optional.of(readPending(UUID.fromString(value(key,"registration")))
+                .orElseThrow(() -> new IllegalArgumentException("IDEMPOTENCY_CONFLICT")));
     }
 
     @Override public Optional<Pending> retry(String issuer, String provider, String key) {

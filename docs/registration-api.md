@@ -71,6 +71,7 @@ Example contents of `asset.nq`
 | Operation | Exact permission | Success |
 |---|---|---|
 | POST /api/v1/registrations | registration:submit | 202 on commit, 200 on matching provider-scoped retry, both with Location |
+| POST /api/v1/registrations/openapi | registration:submit, integration:write | 202 on acquired technical intake, 200 on exact replay; both return a private qualification receipt |
 | GET /api/v1/registrations/{registrationId} | registration:read | 200 for a receipt owned by the authenticated issuer and local provider |
 | GET /api/v1/registration-context | registration:context:read | Version, composition, selected entry points, release coordinates, format and limits |
 
@@ -78,7 +79,9 @@ The security library verifies the token before dispatch. It intersects local gra
 
 ## Semantic admission
 
-Version 1 accepts UTF-8 N-Quads. The line-oriented format preserves graph names and avoids nested collections, base directives and prefix expansion. Use absolute IRIs and explicit node identities. Graph labels are limited to `urn:registration:assertions` and `urn:registration:governance`. Each subject belongs to one graph. Original bytes retain these boundaries while verification uses their union. The parser receives a byte stream and a fixed language. Submitted URLs are never opened.
+The Native `/api/v1/registrations` route accepts UTF-8 N-Quads. The line-oriented format preserves graph names and avoids nested collections, base directives and prefix expansion. Use absolute IRIs and explicit node identities. Graph labels are limited to `urn:registration:assertions` and `urn:registration:governance`. Each subject belongs to one graph. Original bytes retain these boundaries while verification uses their union. The parser receives a byte stream and a fixed language. Submitted URLs are never opened.
+
+The OpenAPI startup route accepts a bounded JSON envelope with the installed `ContractSource`, an acquisition attempt UUID, an idempotency key, a technical revision equal to `info.version`, and the Base64 encoded original OpenAPI document. The decoded document is limited to 65536 bytes. The installed source assignment and configuration digest, live provider grants, exact document digest and acquisition receipt are checked before private qualification. Original bytes remain once in `ImportStorage`; the inbox retains their source and attempt reference. Complete, uniquely resolved semantic targets enter Pending Confirmation. Incomplete or ambiguous evidence enters private Exception Triage. A corrected source attempt uses a new immutable registration and is qualified automatically. This route does not publish an OpenAPI offering.
 
 The request ceiling is 131072 bytes, 512 quad occurrences including duplicates, 16 semantic references, two graphs, 8192 UTF-16 units per line, 512 per subject IRI, 1024 per object IRI and 2048 per literal. The admission vocabulary comprises instance typing with packaged native classes, native object and datatype properties, literal labels and bounded `rdfs:comment` descriptions. It rejects blank nodes, embedded triples, schema and shape declarations, extensions to native predicates and arbitrary literal datatypes. SemanticReference records can cite terms in other selected releases. Local designations are allowed on a positive set of qualifying predicates such as unit and identifier scheme. Arbitrary external predicates cannot declare new semantics.
 
@@ -88,7 +91,7 @@ Admission uses the inspected head's active membership and explicit historical pi
 
 ## Inbox and replay
 
-A POST fingerprints the ASCII fields `submit`, version, composition, canonical media type and lowercase SHA-256 payload digest joined by LF, then hashes that sequence with SHA-256. A changed byte, including whitespace, produces a distinct request fingerprint. Equal bytes establish request replay only. The key index is scoped to issuer, local provider and submission operation.
+Native POST fingerprints the ASCII fields `submit`, version, composition, canonical media type and lowercase SHA-256 payload digest joined by LF, then hashes that sequence with SHA-256. OpenAPI POST fingerprints the installed source identity and configuration, adapter and format, attempt, revision, original-document digest and composition. A changed byte, including whitespace, produces a distinct request fingerprint. Equal bytes establish request replay only. The key index is scoped to issuer and local provider across both intake routes.
 
 Back up the complete store directory. A Step 17 binary checks its exact graph inventory and cannot open a store after the new inbox graph is first written. Use the registration-aware build for reopening that directory.
 

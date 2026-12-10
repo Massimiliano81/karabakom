@@ -18,10 +18,11 @@ import static org.karabakom.integration.SemanticMappingManifest.*;
 public final class MatchingSelectorAdapter {
     private MatchingSelectorAdapter() {}
 
-    /** Extract Native English-3 observations from the retained normalized document.
+    /** Extract Native or OpenAPI English-3 observations from the retained normalized document.
      * The caller retains the full contract for requiredness, cardinality and constraints. */
     public static List<MatchingInput> inputs(NormalizedTechnicalContract contract) {
-        if (contract.origin() != NormalizedTechnicalContract.Origin.NATIVE)
+        if (contract.origin() != NormalizedTechnicalContract.Origin.NATIVE
+                && contract.origin() != NormalizedTechnicalContract.Origin.OPENAPI)
             throw new IllegalStateException("TARGET_EXTRACTION_UNAVAILABLE");
         if (contract.completeness() != NormalizedTechnicalContract.Completeness.COMPLETE
                 || contract.technical().contractJson() == null)
@@ -33,6 +34,41 @@ public final class MatchingSelectorAdapter {
             selected.add(input(document, new Selector(Target.CAPABILITY, base)));
             var node = document.getAsJsonObject().getAsJsonObject("operations")
                     .getAsJsonObject(operation.identity());
+            if (contract.origin() == NormalizedTechnicalContract.Origin.OPENAPI) {
+                if (node.has("parameters"))
+                    for (var entry : node.getAsJsonObject("parameters").entrySet()) {
+                        var parameter = entry.getValue().getAsJsonObject();
+                        if (!parameter.has("schema")) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
+                        var path = List.of("operations", operation.identity(), "parameters", entry.getKey(), "schema");
+                        var schema = parameter.getAsJsonObject("schema");
+                        if (!schema.has("properties")) selected.add(input(document, new Selector(Target.PARAMETER, path)));
+                        collect(document, schema, path, Target.PARAMETER, selected, 0);
+                    }
+                if (node.has("requestBody"))
+                    for (var entry : node.getAsJsonObject("requestBody").getAsJsonObject("content").entrySet()) {
+                        var media = entry.getValue().getAsJsonObject();
+                        if (!media.has("schema")) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
+                        var path = List.of("operations", operation.identity(), "requestBody", "content", entry.getKey(), "schema");
+                        var schema = media.getAsJsonObject("schema");
+                        if (!schema.has("properties")) selected.add(input(document, new Selector(Target.INPUT, path)));
+                        collect(document, schema, path, Target.PARAMETER, selected, 0);
+                    }
+                if (node.has("responses"))
+                    for (var response : node.getAsJsonObject("responses").entrySet()) {
+                        var value = response.getValue().getAsJsonObject();
+                        if (!value.has("content")) continue;
+                        for (var media : value.getAsJsonObject("content").entrySet()) {
+                            var body = media.getValue().getAsJsonObject();
+                            if (!body.has("schema")) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
+                            var path = List.of("operations", operation.identity(), "responses", response.getKey(),
+                                    "content", media.getKey(), "schema");
+                            var schema = body.getAsJsonObject("schema");
+                            if (!schema.has("properties")) selected.add(input(document, new Selector(Target.OUTPUT, path)));
+                            collect(document, schema, path, Target.OUTPUT, selected, 0);
+                        }
+                    }
+                continue;
+            }
             for (var direction : List.of("inputSchema", "outputSchema")) {
                 if (!node.has(direction) || !node.get(direction).isJsonObject()) continue;
                 var schema = node.getAsJsonObject(direction);

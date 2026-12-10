@@ -14,6 +14,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.security.ResourceServer.Operation;
+import org.karabakom.integration.ContractSource;
 import org.slf4j.LoggerFactory;
 
 /** Dedicated registration listener with direct TLS or explicitly local HTTP.
@@ -340,6 +341,44 @@ public final class RegistrationHttp {
                                 ? withdraw(exchange,principal,id,correlation)
                                 : management.execute(principal, operation, id, header(exchange,"Publication-Plan"), correlation);
                         reply(exchange, 200, result, correlation, operation.name(), id);
+                    } finally { admission.release(); }
+                } else if (path.equals(COLLECTION + "/openapi")) {
+                    method(exchange, method, "POST");
+                    service.provider(principal, Operation.CREATE, correlation);
+                    if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type"))
+                            || header(exchange,"Content-Encoding") != null)
+                        throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
+                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        var raw = exchange.getRequestBody().readNBytes(131073);
+                        if (raw.length > 131072) throw new IllegalArgumentException("BODY_TOO_LARGE");
+                        ContractSource source;
+                        UUID attempt;
+                        String revision, key;
+                        byte[] bytes;
+                        try {
+                            var fields = com.google.gson.JsonParser.parseString(new String(raw, StandardCharsets.UTF_8))
+                                    .getAsJsonObject();
+                            if (!fields.keySet().equals(Set.of("source", "attempt", "revision", "key", "documentBase64")))
+                                throw new IllegalArgumentException();
+                            source = JSON.fromJson(fields.get("source"), ContractSource.class);
+                            attempt = UUID.fromString(fields.get("attempt").getAsString());
+                            revision = fields.get("revision").getAsString();
+                            key = fields.get("key").getAsString();
+                            bytes = Base64.getDecoder().decode(fields.get("documentBase64").getAsString());
+                        } catch (RuntimeException invalid) { throw new IllegalArgumentException("MALFORMED_REQUEST"); }
+                        var result = service.submitOpenApi(principal, source, attempt, revision, key, bytes, correlation);
+                        String state = management == null ? result.receipt().status()
+                                : management.qualifyTechnical(principal, result.receipt().registrationId(), correlation);
+                        if (state.equals("PENDING_CONFIRMATION") || state.equals("EXCEPTION_TRIAGE"))
+                            state = "PRIVATE_QUALIFICATION";
+                        var original = result.receipt();
+                        var receipt = new RegistrationService.Receipt(original.registrationId(), state,
+                                original.provider(), original.composition(), original.digest(),
+                                original.received(), original.location());
+                        exchange.getResponseHeaders().set("Location", receipt.location());
+                        reply(exchange, result.created() ? 202 : 200, receipt, correlation,
+                                result.created() ? "ADMITTED" : "REPLAYED", receipt.registrationId());
                     } finally { admission.release(); }
                 } else if (path.equals(COLLECTION)) {
                     method(exchange, method, "POST");

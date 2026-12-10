@@ -12,6 +12,30 @@ import org.apache.jena.rdf.model.Model;
  * inside the same writer transaction as duplicate detection and receipt creation.
  * Pending packets never acquire enterprise graph membership. */
 public interface RegistrationInbox {
+    /** Common immutable registration identity projected from Native or acquired intake. */
+    record Envelope(UUID id, String issuer, String client, String subject, String provider,
+            String origin, String source, String revision, String digest, String evidenceReference,
+            String composition, String key, String fingerprint, String validation, String authorization) {}
+    /** Resolve an admitted technical registration without copying its original evidence. */
+    Optional<Envelope> envelope(UUID id);
+    /** Authenticated technical intake, referring to immutable evidence held by the existing source store. */
+    record TechnicalRegistration(String issuer, String client, String subject, String provider,
+            String origin, UUID source, String resource, String configuration, UUID attempt, String revision,
+            String digest, String composition, String key, String fingerprint, UUID base,
+            UUID correlation) {}
+    /** Private technical receipt; acquired bytes remain in ImportStorage. */
+    record TechnicalPending(UUID id, Instant received, String status, String validation,
+            String authorization, TechnicalRegistration registration) {}
+    /** Distinguish a committed technical intake from its exact replay. */
+    record TechnicalResult(TechnicalPending pending, boolean created) {}
+    /** Admit or replay one source-pinned technical revision. */
+    TechnicalResult admitTechnical(TechnicalRegistration registration, Runnable reauthorize);
+    /** Read a technical registration without disclosing it through the public receipt. */
+    Optional<TechnicalPending> technical(UUID id);
+    /** Recheck the installed source pin and original evidence before qualification replay. */
+    TechnicalPending requireTechnical(UUID id);
+    /** Resolve an acquired-registration key within its authenticated issuer and provider. */
+    Optional<TechnicalPending> technicalRetry(String issuer, String provider, String key);
     /** Lossless request envelope prepared by trusted registration code. */
     record Packet(String issuer, String client, String subject, String provider, String version,
                   String composition, String key, String fingerprint, String digest, String payloadBase64,
