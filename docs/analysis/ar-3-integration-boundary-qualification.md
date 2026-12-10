@@ -1,5 +1,19 @@
 # AR.3 Integration Boundary qualification
 
+## Definitive qualification closure (2026-12-10)
+
+Independent static review of commit `d49d2ffcc42e37ba9d41d3bca4033878fddcd3ce` accepts AR-F18 and AR-F19 within their qualified scope, including the corrected distinction between a valid individual A2A supplement and aggregate card completeness. The maintainer lifted the earlier one-run restriction solely for a fresh integrated reactor build on that corrected checkout. The earlier failed run and original physical Git index FAIL below remain historical evidence.
+
+| Check | State | Result and evidence |
+| --- | --- | --- |
+| Fresh integrated reactor | PASS | `mvn -o -B clean verify` on Temurin 27.0.1.0.2: **26 projects, 964 tests in 73 suites, 0 failures, 0 errors, 0 skips**. All reactor projects succeeded. Log: `ar3-20261210-closure-reactor.log` in the system temporary directory. |
+| Current execution repository preservation | PASS | HEAD `d49d2ffcc42e37ba9d41d3bca4033878fddcd3ce` on `main`; working tree and staged inventory were empty before the build and after it, with 1067 logical index entries. Raw `.git/index` SHA-256 stayed `D5C1F3D6F9BE64F35CAF5663038945B549EB85FEE91BC103F780EE7ED3DD2D95` before Git inspection, after inspection, after the build and after final inspection. No staging, commit, branch switch or push occurred. |
+| Packaged qualification on the corrected checkout | NOT_RUN | The maintainer directed that packaged qualification not be repeated. Historical packaged evidence is preserved below; it does not establish a fresh packaged result for the corrected checkout. |
+| Ontology composition and historical semantic parity campaigns | NOT_APPLICABLE | No ontology or semantic implementation changed in this closure. These campaigns were not repeated. |
+| Original AR.3 physical Git index preservation | FAIL | The earlier raw-index byte change recorded below is preserved as a historical failure; no maintainer exception has been approved. |
+
+**Definitive AR.3 disposition: recommend technical acceptance, subject to the outstanding historical physical-index maintainer exception.** The corrected checkout has a fresh passing integrated reactor and accepted independent static review. This recommendation does not erase the earlier index FAIL or authorize AR.4, AR.7, or Step 24.
+
 ## AR-F18 and AR-F19 boundary corrections (2026-12-10)
 
 The reviewed entry baseline is `64bc6e1d302abfaab618578c7f8d8ea6855bb8b2` on `main`, with an empty staged inventory and raw index SHA-256 `2DC4C6494A02BC27C18F051DE4DEFA8D254118D902A480F5ADFC257213891DB2`. This follow-up changed only Native technical projection, A2A supplement normalization and private reconstruction, their focused tests, and this report. The ontology, acquisition formats, and original immutable storage mechanism are unchanged.
