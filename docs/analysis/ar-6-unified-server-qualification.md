@@ -73,3 +73,37 @@ Server composition root, explicit injection, listener and store ownership, failu
 restart and packaged client boundaries passed their applicable checks. The first concurrent
 shutdown run's empty MCP response was not reproduced in the isolated final run and remains a
 timing limitation for independent review. AR.7 is outside this authorization.
+
+## Independent static review closure — 2026-12-10
+
+The independent review of `3772409edf25a3681a47244d3ab79d7037096c1c` confirms Server
+composition, explicit application assembly, shared storage ownership and transport migration.
+Its three follow-up findings are resolved as follows. Earlier counts and recommendations above
+remain historical; this section is the current disposition.
+
+| Finding | Resolution and evidence |
+| --- | --- |
+| AR-F21 direct dependencies | Server production imports were mapped to owning artifacts. The Server POM now directly declares Persistence, Setup, Security, Gson, SnakeYAML, SLF4J API, Jackson core/databind, Servlet API and Jetty server/util. Registry and the existing MCP/Jetty servlet dependencies remain direct. There is no production Engine import, so no direct Engine dependency was added. Every coordinate and version was already present in the resolved runtime closure. |
+| AR-F22 shutdown | Static tracing found a concrete failure path: `ServerApplication` logged a failed MCP close and then closed routes and shared storage even though connector shutdown was unconfirmed. Both the JVM hook and startup rollback now retain those shared resources if MCP close fails, while REST admission and workers still drain. `McpListener` continues to wait for graceful handler completion before stopping connectors. The earlier HTTP 200 response with an empty body is recorded in `C:\temp\ar6-shutdown.log`; its timing cause is not established by this correction. |
+| AR-F23 inventory | The 23 projects named by the current reactor POM have 73 Surefire XML suites, 964 actual testcase executions, 964 unique `(classname, name)` identities, zero duplicate identities, zero failures, zero errors and zero skips. The earlier 80/1,012 count included seven suites and 48 executions from removed module directories. The AR.5 reference likewise reports 73 suites and 964 executions. The reviewed test-source diff relocates classes and adds a helper, without new or removed test methods; there is no supported increase in test identities. Current reports were reused for this calculation; no tests were rerun for inventory alone. |
+
+The dependency and lifecycle correction changes Server build and shutdown inputs. Focused Server
+checks, dependency convergence, runtime closure inspection, bounded shutdown repetitions and one
+final clean reactor verification are the delta qualification. Existing packaged parity, ontology,
+semantic and historical storage evidence above is retained only for unchanged inputs. The
+original empty MCP body remains an explicit residual qualification limitation unless targeted
+repetitions reproduce and explain it.
+
+| Closure check | State | Evidence and scope |
+| --- | --- | --- |
+| Focused Server tests and convergence | PASS | `mvn -o -B -pl libraries/karabakom-server -am -Dtest=McpFoundationTest,RegistrationTest -Dsurefire.failIfNoSpecifiedTests=false verify` on Temurin 27 exited 0; `C:\temp\ar6-closure-focused.log`. |
+| Final integrated reactor | PASS | One fresh `mvn -o -B clean verify` on Temurin 27 exited 0 for 23 projects; `C:\temp\ar6-closure-reactor.log`. Current reports contain 73 suites, 964 executions and 964 unique reported identities, with zero failures, errors or skips. Server's `runtime-convergence` execution passed. |
+| Runtime dependency closure | PASS | The packaged `libraries/karabakom-server/target/lib` contains every directly declared internal and external API artifact at the expected existing version. |
+| Concurrent and protected shutdown | PASS | The unchanged `tests/packaging/verify-shutdown.py` exited 0 twice on final artifacts; `C:\temp\ar6-closure-shutdown-1.log` and `C:\temp\ar6-closure-shutdown-2.log`. Both runs passed the HTTP 200 nonempty MCP response assertion, REST responses, reopen and protected native drain cases. |
+| Earlier empty MCP response cause | NOT_RUN | The initial empty body was not reproduced in two bounded repetitions and no causal trace was retained. A source-level review found and corrected the separate unconfirmed MCP-close/storage-close defect, but that does not prove the cause of the earlier response symptom. |
+| Unrelated packaged, ontology, semantic parity and historical storage campaigns | NOT_APPLICABLE | Their inputs and contracts were not changed by this closure; the earlier AR.6 and accepted AR.5 evidence remains as scoped above. |
+
+**Definitive recommendation: accept AR.6 with the explicit residual MCP response timing
+limitation.** The three independent-review findings are resolved on the final source and
+qualified at their affected boundaries. The prior empty-body observation remains unexplained;
+the two bounded passing repetitions do not erase it. No AR.7 work is included.

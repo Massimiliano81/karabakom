@@ -160,29 +160,38 @@ public final class ServerApplication {
                 primary.beginShutdown();
                 try { active.removeContext("/"); }
                 catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("REST admission close failed", failure); }
+                boolean companionStopped = true;
                 try { if (secondary != null) secondary.run(); }
-                catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("MCP close failed", failure); }
+                catch (RuntimeException failure) {
+                    companionStopped = false;
+                    LoggerFactory.getLogger(ServerApplication.class).error("MCP close failed; shared resources remain protected", failure);
+                }
                 primary.awaitRequests();
                 try { active.stop(0); }
                 catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("REST close failed", failure); }
                 RegistrationHttp.drain(activeWorkers);
-                try { if (activeRoutes != null) activeRoutes.close(); }
-                catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Route close failed", failure); }
-                try { closeStore(store); }
-                catch (IOException | RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Store close failed", failure); }
+                if (companionStopped) {
+                    try { if (activeRoutes != null) activeRoutes.close(); }
+                    catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Route close failed", failure); }
+                    try { closeStore(store); }
+                    catch (IOException | RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Store close failed", failure); }
+                }
                 } finally { sequenceEnded.set(true); }
             }, "karabakom-shutdown"));
         } catch (IOException | RuntimeException | Error failure) {
+            boolean companionStopped = true;
             try { if (stopCompanion != null) stopCompanion.run(); }
-            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            catch (RuntimeException cleanup) { companionStopped = false; failure.addSuppressed(cleanup); }
             try { if (server != null) server.stop(0); }
             catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             try { if (workers != null) RegistrationHttp.drain(workers); }
             catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
-            try { if (routes != null) routes.close(); }
-            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
-            try { closeStore(store); }
-            catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            if (companionStopped) {
+                try { if (routes != null) routes.close(); }
+                catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+                try { closeStore(store); }
+                catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            }
             throw failure;
         }
     }
