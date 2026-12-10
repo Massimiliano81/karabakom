@@ -169,6 +169,12 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }
     }
 
+    private NativePublication publication(RegistrationInbox.Envelope admitted, QualificationEvidence qualified) {
+        if (admitted.origin().equals("NATIVE"))
+            return nativePublication(inbox.pending(admitted.id()).orElseThrow().packet(), qualified);
+        throw new IllegalStateException("PUBLICATION_REPRESENTATION_UNAVAILABLE");
+    }
+
     /** Qualify an admitted Native packet without granting the provider review or publication authority.
      * The journal stores a private exact-revision result; no enterprise membership changes here. */
     @Override public synchronized String qualifyNative(ResourceServer.Principal provider, UUID receipt, UUID correlation) {
@@ -259,10 +265,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             authorize.run();
             UUID base = store.current().id();
             var previous = journal.qualification(receipt);
-            if (nativePacket != null && previous.isPresent() && previous.get().state().equals("PENDING_CONFIRMATION")) {
+            if (previous.isPresent() && previous.get().state().equals("PENDING_CONFIRMATION")) {
                 QualificationEvidence qualified;
                 try {
-                    qualified = currentNativeQualification(previous.get(), nativePacket, affected, base, correlation);
+                    qualified = currentQualification(previous.get(), admitted, affected, base, correlation);
                 } catch (IllegalStateException invalidated) {
                     // Retain historical evidence and assess a new private revision below.
                     qualified = null;
@@ -270,7 +276,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 if (qualified != null) {
                     var confirmed = journal.confirmation(receipt);
                     if (confirmed.isPresent() && confirmed.get().qualification().equals(previous.get().id())) {
-                        publishNative(nativePacket, previous.get(), qualified, confirmed.get(), affected, correlation);
+                        publishNative(admitted, previous.get(), qualified, confirmed.get(), affected, correlation);
                         return "PUBLISHED";
                     }
                     return "PENDING_CONFIRMATION";
@@ -413,27 +419,39 @@ public final class SemanticRegistry implements RegistrationService.Management, E
      * competition. A changed global head alone does not invalidate an unchanged meaning. */
     private QualificationEvidence currentNativeQualification(RegistryJournal.Qualification qualification,
             RegistrationInbox.Packet packet, Set<String> affected, UUID expectedHead, UUID correlation) {
-        return currentNativeQualification(qualification, packet, affected, expectedHead, correlation,
+        return currentQualification(qualification, inbox.envelope(qualification.registration()).orElseThrow(), affected, expectedHead, correlation,
                 System.nanoTime() + java.time.Duration.ofSeconds(30).toNanos());
     }
 
     private QualificationEvidence currentNativeQualification(RegistryJournal.Qualification qualification,
             RegistrationInbox.Packet packet, Set<String> affected, UUID expectedHead, UUID correlation,
             long deadline) {
+        return currentQualification(qualification, inbox.envelope(qualification.registration()).orElseThrow(), affected,
+                expectedHead, correlation, deadline);
+    }
+
+    private QualificationEvidence currentQualification(RegistryJournal.Qualification qualification,
+            RegistrationInbox.Envelope admitted, Set<String> affected, UUID expectedHead, UUID correlation) {
+        return currentQualification(qualification, admitted, affected, expectedHead, correlation,
+                System.nanoTime() + java.time.Duration.ofSeconds(30).toNanos());
+    }
+
+    private QualificationEvidence currentQualification(RegistryJournal.Qualification qualification,
+            RegistrationInbox.Envelope admitted, Set<String> affected, UUID expectedHead, UUID correlation,
+            long deadline) {
         if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
         if (!store.current().id().equals(expectedHead)) throw new IllegalStateException("STALE_SNAPSHOT");
         if (!qualification.state().equals("PENDING_CONFIRMATION")
-                || !qualification.packetDigest().equals(packet.digest())
-                || !digest(Base64.getDecoder().decode(packet.payloadBase64())).equals(packet.digest())
-                || !packet.composition().equals(store.current().metadata().composition())
+                || !qualification.packetDigest().equals(admitted.digest())
+                || !admitted.composition().equals(store.current().metadata().composition())
                 || !qualification.policy().equals(policy))
             throw new IllegalStateException("QUALIFICATION_STALE");
         var retained = new com.google.gson.Gson().fromJson(qualification.evidence(), QualificationEvidence.class);
         if (retained == null || retained.identity() == null || retained.identity().version() != 2
                 || retained.assessments() == null || retained.identity().targets() == null
-                || !retained.identity().provider().equals(packet.provider())
-                || !retained.identity().packetDigest().equals(packet.digest())
-                || !retained.identity().composition().equals(packet.composition())
+                || !retained.identity().provider().equals(admitted.provider())
+                || !retained.identity().packetDigest().equals(admitted.digest())
+                || !retained.identity().composition().equals(admitted.composition())
                 || !retained.identity().policy().equals(policy)
                 || !retained.identity().evaluatedHead().equals(qualification.base())
                 || !retained.identity().matchingPolicy().equals(
@@ -441,8 +459,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 || !digest(new com.google.gson.Gson().toJson(retained.identity()).getBytes(StandardCharsets.UTF_8))
                         .equals(retained.digest()))
             throw new IllegalStateException("QUALIFICATION_STALE");
-        security.requireSubmitter(packet.issuer(), packet.client(), packet.provider(), affected);
-        if (affected.stream().anyMatch(resource -> !packet.provider().equals(owners.get(resource))))
+        security.requireSubmitter(admitted.issuer(), admitted.client(), admitted.provider(), affected);
+        if (affected.stream().anyMatch(resource -> !admitted.provider().equals(owners.get(resource))))
             throw new SecurityException("RESOURCE_DENIED");
         var assessor = security.applicationAssessor();
         security.govern(assessor, Operation.VALIDATE, affected, correlation);
@@ -456,9 +474,17 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             if (old == null || old.contract().completeness() != NormalizedTechnicalContract.Completeness.COMPLETE
                     || !old.contract().revision().equals(pin.revision())
                     || !old.contract().documentDigest().equals(pin.documentDigest())
-                    || !pin.documentDigest().equals(packet.digest()))
+                    || !pin.documentDigest().equals(admitted.digest()))
                 throw new IllegalStateException("QUALIFICATION_STALE");
-            var assessment = technicalAssessment.assessTechnical(store, assessor, security, old.contract(),
+            if (old.contract().operations().stream()
+                    .flatMap(op -> java.util.stream.Stream.concat(op.input().positions().stream(),
+                            op.output().positions().stream()))
+                    .anyMatch(position -> position.selectorPath() == null))
+                throw new IllegalStateException("QUALIFICATION_STALE");
+            var currentContract = currentContract(admitted, pin, affected, old.contract());
+            if (!currentContract.equals(old.contract()))
+                throw new IllegalStateException("QUALIFICATION_STALE");
+            var assessment = technicalAssessment.assessTechnical(store, assessor, security, currentContract,
                     correlation, deadline);
             if (!assessment.vocabularySnapshot().equals(expectedHead))
                 throw new IllegalStateException("STALE_SNAPSHOT");
@@ -493,81 +519,120 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         return retained;
     }
 
+    private NormalizedTechnicalContract currentContract(RegistrationInbox.Envelope admitted, TechnicalPin pin,
+            Set<String> affected, NormalizedTechnicalContract retained) {
+        if (admitted.origin().equals("NATIVE")) {
+            var packet = inbox.pending(admitted.id()).orElseThrow().packet();
+            if (!digest(Base64.getDecoder().decode(packet.payloadBase64())).equals(admitted.digest()))
+                throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            return retained;
+        }
+        if (!admitted.origin().equals("OPENAPI")) throw new IllegalStateException("UNSUPPORTED_ORIGIN");
+        var registration = inbox.requireTechnical(admitted.id()).registration();
+        if (!affected.equals(Set.of(registration.resource()))
+                || !registration.source().toString().equals(admitted.source()))
+            throw new IllegalStateException("QUALIFICATION_STALE");
+        var source = new com.google.gson.Gson().fromJson(registration.configuration(), ContractSource.class);
+        var grant = (java.util.function.Supplier<String>) () -> {
+            security.requireImporter(admitted.issuer(), admitted.client(), admitted.provider(), affected);
+            if (!admitted.provider().equals(owners.get(registration.resource())))
+                throw new SecurityException("RESOURCE_DENIED");
+            return new com.google.gson.Gson().toJson(List.of(admitted.issuer(), admitted.provider()));
+        };
+        var imports = (ImportStorage) store;
+        imports.requireConfiguration(grant, source.id(), registration.configuration());
+        byte[] bytes = imports.readEvidence(grant, source.id(), registration.attempt(), admitted.digest());
+        if (!digest(bytes).equals(admitted.digest())) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        var contract = new OpenApiAdapter("2".equals(source.adapter().version()))
+                .normalizeContract(source, admitted.revision(), bytes);
+        if (!pin.binding().equals(source.id() + "/" + admitted.revision())
+                || !pin.revision().equals(contract.revision())
+                || !pin.documentDigest().equals(contract.documentDigest()))
+            throw new IllegalStateException("QUALIFICATION_STALE");
+        return contract;
+    }
+
     /** Confirm the complete association, then invoke a separate application publisher. The
      * confirmation is committed first and remains recoverable if publication is interrupted. */
     @Override public synchronized Object confirmNative(ResourceServer.Principal reviewer, UUID registration,
             UUID qualificationRevision, String associationDigest, UUID correlation) {
-        var packet = inbox.pending(registration).orElseThrow().packet();
-        var model = ModelFactory.createDefaultModel();
-        try {
-            var affected = grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), model);
+        var admitted = inbox.envelope(registration).orElseThrow();
+        var affected = registrationResources(admitted);
             if (!reviewer.human()) throw new SecurityException("HUMAN_CONFIRMATION_REQUIRED");
-            requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), packet,
+            requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), admitted,
                     affected, List.of(), correlation, reviewer);
             var q = journal.qualification(registration).orElseThrow();
             if (!q.id().equals(qualificationRevision)) throw new IllegalStateException("QUALIFICATION_STALE");
             for (int attempt = 0; attempt < 3; attempt++) {
                 try {
                     UUID evaluationHead = store.current().id();
-                    var qualified = currentNativeQualification(q, packet, affected, evaluationHead, correlation);
+                    var qualified = currentQualification(q, admitted, affected, evaluationHead, correlation);
                     if (!qualified.digest().equals(associationDigest))
                         throw new IllegalStateException("ASSOCIATION_CHANGED");
-                    requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), packet,
+                    requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), admitted,
                             affected, qualified.identity().scope(), correlation, reviewer);
-                    try (var publication = nativePublication(packet, qualified)) {
+                    try (var publication = publication(admitted, qualified)) {
                         Runnable authorize = () -> requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(),
-                                packet, affected, qualified.identity().scope(), correlation, reviewer);
-                        var confirmed = journal.confirmNative(registration, q.id(), qualified.digest(), packet.digest(),
-                                packet.composition(), policy, evaluationHead, reviewer.issuer(), reviewer.client(),
+                                admitted, affected, qualified.identity().scope(), correlation, reviewer);
+                        var confirmed = journal.confirmNative(registration, q.id(), qualified.digest(), admitted.digest(),
+                                admitted.composition(), policy, evaluationHead, reviewer.issuer(), reviewer.client(),
                                 reviewer.subject(), publication.assertions(), publication.definitions(), authorize);
-                        return publishNative(packet, q, qualified, confirmed, affected, correlation);
+                        return publishNative(admitted, q, qualified, confirmed, affected, correlation);
                     }
                 } catch (IllegalStateException raced) {
                     if (attempt == 2 || !"STALE_SNAPSHOT".equals(raced.getMessage())) throw raced;
                 }
             }
             throw new IllegalStateException("STALE_SNAPSHOT");
-        } finally { model.close(); }
     }
 
     private void requireReviewer(String issuer, String client, String subject,
-            RegistrationInbox.Packet packet, Set<String> affected, List<String> scope, UUID correlation,
+            RegistrationInbox.Envelope admitted, Set<String> affected, List<String> scope, UUID correlation,
             ResourceServer.Principal active) {
         if (active != null && !active.human()) throw new SecurityException("HUMAN_CONFIRMATION_REQUIRED");
         var jurisdiction = new HashSet<>(affected);
         jurisdiction.addAll(scope);
         security.requireImportOperator(issuer, client, subject, Operation.APPROVE,
-                jurisdiction, packet.provider(), Set.of(packet.client()), Set.of(packet.subject()));
+                jurisdiction, admitted.provider(), Set.of(admitted.client()), Set.of(admitted.subject()));
         security.requireImportOperator(issuer, client, subject, Operation.READ,
-                jurisdiction, packet.provider(), Set.of(packet.client()), Set.of(packet.subject()));
+                jurisdiction, admitted.provider(), Set.of(admitted.client()), Set.of(admitted.subject()));
         if (active != null) {
             security.govern(active, Operation.APPROVE, jurisdiction, correlation);
             security.govern(active, Operation.READ, jurisdiction, correlation);
         }
     }
 
-    private RegistryJournal.Decision publishNative(RegistrationInbox.Packet packet, RegistryJournal.Qualification q,
+    private void requireReviewer(String issuer, String client, String subject,
+            RegistrationInbox.Packet packet, Set<String> affected, List<String> scope, UUID correlation,
+            ResourceServer.Principal active) {
+        requireReviewer(issuer, client, subject, new RegistrationInbox.Envelope(null, packet.issuer(),
+                packet.client(), packet.subject(), packet.provider(), "NATIVE", packet.provider(),
+                packet.digest(), packet.digest(), "", packet.composition(), packet.key(), packet.fingerprint(),
+                "", ""), affected, scope, correlation, active);
+    }
+
+    private RegistryJournal.Decision publishNative(RegistrationInbox.Envelope admitted, RegistryJournal.Qualification q,
             QualificationEvidence qualified, RegistryJournal.Confirmation confirmed,
             Set<String> affected, UUID correlation) {
         if (!confirmed.qualification().equals(q.id()) || !confirmed.associationDigest().equals(qualified.digest()))
             throw new IllegalStateException("CONFIRMATION_STALE");
         var publisher = security.applicationPublisher();
-        if (publisher.client().equals(confirmed.reviewerClient()) || publisher.client().equals(packet.client()))
+        if (publisher.client().equals(confirmed.reviewerClient()) || publisher.client().equals(admitted.client()))
             throw new SecurityException("RESOURCE_DENIED");
-        var retry = digest((packet.provider() + "\n" + qualified.identity().contracts() + "\n"
-                + qualified.digest() + "\n" + confirmed.id() + "\n" + packet.digest() + "\n"
-                + packet.composition()).getBytes(StandardCharsets.UTF_8));
-        try (var publication = nativePublication(packet, qualified)) {
+        var retry = digest((admitted.provider() + "\n" + qualified.identity().contracts() + "\n"
+                + qualified.digest() + "\n" + confirmed.id() + "\n" + admitted.digest() + "\n"
+                + admitted.composition()).getBytes(StandardCharsets.UTF_8));
+        try (var publication = publication(admitted, qualified)) {
             for (int attempt = 0; attempt < 3; attempt++) {
                 try {
                     UUID evaluationHead = store.current().id();
-                    currentNativeQualification(q, packet, affected, evaluationHead, correlation);
+                    currentQualification(q, admitted, affected, evaluationHead, correlation);
                     Runnable authorize = () -> {
-                        security.requireSubmitter(packet.issuer(), packet.client(), packet.provider(), affected);
-                        if (affected.stream().anyMatch(resource -> !packet.provider().equals(owners.get(resource))))
+                        security.requireSubmitter(admitted.issuer(), admitted.client(), admitted.provider(), affected);
+                        if (affected.stream().anyMatch(resource -> !admitted.provider().equals(owners.get(resource))))
                             throw new SecurityException("RESOURCE_DENIED");
                         requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(), confirmed.reviewerSubject(),
-                                packet, affected, qualified.identity().scope(), correlation, null);
+                                admitted, affected, qualified.identity().scope(), correlation, null);
                         security.govern(publisher, Operation.PUBLISH, affected, correlation);
                     };
                     authorize.run();
@@ -586,18 +651,17 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     public synchronized int reconcileNative(int limit) {
         int published = 0;
         for (UUID registration : journal.unpublishedNativeConfirmations(limit)) {
-            var model = ModelFactory.createDefaultModel();
             try {
-                var packet = inbox.pending(registration).orElseThrow().packet();
-                var affected = grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), model);
+                var admitted = inbox.envelope(registration).orElseThrow();
+                var affected = registrationResources(admitted);
                 var q = journal.qualification(registration).orElseThrow();
                 var confirmed = journal.confirmation(registration).orElseThrow();
-                var qualified = currentNativeQualification(q, packet, affected, store.current().id(), UUID.randomUUID());
-                publishNative(packet, q, qualified, confirmed, affected, UUID.randomUUID());
+                var qualified = currentQualification(q, admitted, affected, store.current().id(), UUID.randomUUID());
+                publishNative(admitted, q, qualified, confirmed, affected, UUID.randomUUID());
                 published++;
             } catch (RuntimeException unavailable) {
                 // Preserve the durable confirmation for a later bounded attempt after correction.
-            } finally { model.close(); }
+            }
         }
         return published;
     }
@@ -1000,7 +1064,24 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             if (permitted) {
                 result.put("qualification", Map.of("state", q.get().state(), "revision", q.get().id(),
                         "evidence", evidence));
-                result.put("state", currentSource ? q.get().state() : "STALE_QUALIFICATION");
+                if (!currentSource) result.put("state", "STALE_QUALIFICATION");
+                else if (q.get().state().equals("PENDING_CONFIRMATION")) {
+                    try {
+                        var qualified = currentQualification(q.get(), envelope, resources, store.current().id(), correlation);
+                        var confirmed = journal.confirmation(id);
+                        if (confirmed.isPresent() && confirmed.get().qualification().equals(q.get().id())
+                                && confirmed.get().associationDigest().equals(qualified.digest())) {
+                            requireReviewer(confirmed.get().reviewerIssuer(), confirmed.get().reviewerClient(),
+                                    confirmed.get().reviewerSubject(), envelope, resources,
+                                    qualified.identity().scope(), correlation, null);
+                            result.put("confirmation", confirmed.get());
+                            result.put("state", history.latest().filter(d -> d.state().equals("PUBLISHED"))
+                                    .isPresent() ? "PUBLISHED" : "PENDING_GOVERNED_PUBLICATION");
+                        } else result.put("state", "PENDING_CONFIRMATION");
+                    } catch (RuntimeException invalid) {
+                        result.put("state", "STALE_QUALIFICATION");
+                    }
+                } else result.put("state", q.get().state());
             }
         }
         security.govern(caller, Operation.READ, resources, correlation);

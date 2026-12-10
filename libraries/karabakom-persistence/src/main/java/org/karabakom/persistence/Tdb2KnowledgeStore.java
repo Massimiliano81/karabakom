@@ -1453,11 +1453,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         if (!associationDigest.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("INVALID_ASSOCIATION");
         var inputs = Map.copyOf(definitions);
         return transaction(true, () -> {
-            var packet = readPending(registration).orElseThrow().packet();
+            var admitted = envelopeInTransaction(registration).orElseThrow();
             var q = qualificationInTransaction(registration).orElseThrow();
-            if (packet.intent() != null || !q.id().equals(qualification) || !q.state().equals("PENDING_CONFIRMATION")
-                    || !q.packetDigest().equals(packetDigest) || !packet.digest().equals(packetDigest)
-                    || !packet.composition().equals(composition) || !q.policy().equals(policy))
+            if (!q.id().equals(qualification) || !q.state().equals("PENDING_CONFIRMATION")
+                    || !q.packetDigest().equals(packetDigest) || !admitted.digest().equals(packetDigest)
+                    || !admitted.composition().equals(composition) || !q.policy().equals(policy))
                 throw new IllegalStateException("QUALIFICATION_STALE");
             var previous = confirmationInTransaction(registration);
             if (previous.isPresent() && previous.get().qualification().equals(qualification)
@@ -1466,7 +1466,9 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 return previous.get();
             }
             requireBase(expectedHead);
-            checkAdmissionKind(packet, definitionScope(assertions));
+            readPending(registration).ifPresent(nativeEntry ->
+                    checkAdmissionKind(nativeEntry.packet(), definitionScope(assertions)));
+            readTechnical(registration).ifPresent(technical -> verifyTechnical(technical.registration()));
             checkRevisionKeys(assertions);
             var snapshot = load(expectedHead);
             requireCanonicalPins(q, snapshot);
@@ -1490,13 +1492,13 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             Map<String,Model> definitions, Runnable authorize) {
         var inputs = Map.copyOf(definitions);
         return transaction(true, () -> {
-            var packet = readPending(registration).orElseThrow().packet();
+            var admitted = envelopeInTransaction(registration).orElseThrow();
             var q = qualificationInTransaction(registration).orElseThrow();
             var human = confirmationInTransaction(registration).orElseThrow();
-            if (packet.intent() != null || !q.state().equals("PENDING_CONFIRMATION")
+            if (!q.state().equals("PENDING_CONFIRMATION")
                     || !human.id().equals(confirmation) || !human.qualification().equals(q.id())
-                    || !human.packetDigest().equals(packet.digest()) || !human.policy().equals(policy)
-                    || !human.composition().equals(packet.composition())
+                    || !human.packetDigest().equals(admitted.digest()) || !human.policy().equals(policy)
+                    || !human.composition().equals(admitted.composition())
                     || !human.publicationDigest().equals(effectDigest(inputs)))
                 throw new IllegalStateException("CONFIRMATION_STALE");
             var previous = decision(registration);
@@ -1508,7 +1510,9 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 return previous.get();
             }
             requireBase(expectedHead);
-            checkAdmissionKind(packet, definitionScope(assertions));
+            readPending(registration).ifPresent(nativeEntry ->
+                    checkAdmissionKind(nativeEntry.packet(), definitionScope(assertions)));
+            readTechnical(registration).ifPresent(technical -> verifyTechnical(technical.registration()));
             checkRevisionKeys(assertions);
             inputs.values().forEach(this::rejectReplacedReferences);
             var snapshot = load(expectedHead);
