@@ -14,12 +14,14 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("phase", choices=["export", "qualify", "ontology-upgrade"])
+parser.add_argument("phase", choices=["seed-evidence", "export", "qualify", "ontology-upgrade"])
 parser.add_argument("reactor", type=Path)
 parser.add_argument("originals", type=Path)
 parser.add_argument("archives", type=Path)
 parser.add_argument("--source-reactor", type=Path,
                     help="trusted original reactor required for ontology-upgrade")
+parser.add_argument("--acquisition-evidence", action="store_true",
+                    help="verify the seeded AR.4 immutable acquisition fixture")
 parser.add_argument("--profiles", nargs="+", choices=["karabakom.example", "banking", "manufacturing",
                     "insurance", "cross-domain"], help="limit a focused diagnostic; omit for full qualification")
 args = parser.parse_args()
@@ -28,16 +30,30 @@ args.archives.mkdir(exist_ok=True)
 
 
 def runtime(reactor, lock):
-    modules = [reactor / "libraries" / ("karabakom-" + name)
-               for name in ["registration", "security", "setup", "persistence", "engine"]]
-    if (reactor / "libraries/karabakom-duration").is_dir():
+    reactor_modules = {item.text for item in ET.parse(reactor / "pom.xml").findall(".//{*}modules/{*}module")}
+    registry = next((name for name in ("karabakom-registration", "karabakom-registry")
+                     if f"libraries/{name}" in reactor_modules), None)
+    if registry is None:
+        raise ValueError(f"No registry or registration module in {reactor / 'pom.xml'}")
+    modules = [reactor / "libraries" / name for name in
+               [registry, "karabakom-security", "karabakom-setup", "karabakom-persistence", "karabakom-engine"]]
+    if "libraries/karabakom-duration" in reactor_modules:
         modules.append(reactor / "libraries/karabakom-duration")
     report = next((modules[0] / "target/surefire-reports").glob("TEST-*.xml"))
     tested = ET.parse(report).find(".//property[@name='java.class.path']").get("value")
     external = [p for p in tested.split(os.pathsep) if Path(p).suffix == ".jar" and
                 not Path(p).name.startswith(("karabakom-", "junit-", "opentest4j-", "apiguardian-"))]
     modules.extend(reactor / "ontology" / d["artifact"] for d in lock["distributions"].values())
-    jars = [next((m / "target").glob(m.name + "-*.jar")) for m in modules]
+    jars = []
+    for module in modules:
+        artifact = ET.parse(module / "pom.xml").findtext("./{*}artifactId")
+        version = ET.parse(module / "pom.xml").findtext("./{*}version")
+        if version is None:
+            version = ET.parse(reactor / "pom.xml").findtext("./{*}version")
+        jar = module / "target" / f"{artifact}-{version}.jar"
+        if not jar.is_file():
+            raise FileNotFoundError(f"Expected reactor artifact is missing: {jar}")
+        jars.append(jar)
     return [java, "-Xmx3g", "-cp", os.pathsep.join(map(str, [*jars, *external]))], jars
 
 
@@ -69,6 +85,9 @@ TRUSTED_RESOURCES = {
 
 
 def check_application(command, copy, mode):
+    if args.acquisition_evidence and mode == "karabakom.example":
+        subprocess.run([*command, ROOT / "tests/packaging/AcquisitionCompatibilityCheck.java",
+                        "verify", copy], cwd=ROOT, check=True)
     subprocess.run([*command, ROOT / "tests/packaging/PersistenceCheck.java", copy, "reopen", mode,
                     ROOT / "libraries/karabakom-engine/src/test/resources"], cwd=ROOT, check=True)
     domains = {"karabakom.example": ["native", "second", "third", "fourth"],
@@ -84,6 +103,12 @@ for mode in (args.profiles or ["karabakom.example", "banking", "manufacturing", 
     source = args.originals / mode
     lock = json.loads((source / "karabakom.lock.json").read_bytes())
     command, jars = runtime(args.reactor, lock)
+    if args.phase == "seed-evidence":
+        if mode != "karabakom.example":
+            raise ValueError("Immutable acquisition fixture is seeded only for karabakom.example")
+        subprocess.run([*command, ROOT / "tests/packaging/AcquisitionCompatibilityCheck.java",
+                        "seed", source], cwd=ROOT, check=True)
+        continue
     transfer = [*command, ROOT / "tools/storage/org/karabakom/tools/StoreTransfer.java"]
     archive = args.archives / (mode + ".nq")
     with tempfile.TemporaryDirectory() as work:
