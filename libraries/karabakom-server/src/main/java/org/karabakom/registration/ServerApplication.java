@@ -134,6 +134,7 @@ public final class ServerApplication {
                     throw failure;
                 }
             } else if (runtimeFactory != null) routes = service.attach(runtimeFactory);
+            if (management instanceof SemanticRegistry registry) registry.reconcileNative(16);
             var activeRoutes = routes;
             var primary = new RegistrationHttp(service, management, routes, args[2].equals("https"));
             server.createContext("/", primary::handle);

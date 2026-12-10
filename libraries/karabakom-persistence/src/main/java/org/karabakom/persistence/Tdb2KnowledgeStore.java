@@ -1355,6 +1355,181 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         });
     }
 
+    private Optional<Confirmation> confirmationInTransaction(UUID registration) {
+        var link = workflow(registration).getProperty(field("confirmation"));
+        return link == null ? Optional.empty() : Optional.of(JSON.fromJson(
+                link.getResource().getRequiredProperty(field("record")).getString(), Confirmation.class));
+    }
+
+    private void requireCanonicalPins(Qualification qualification, Snapshot snapshot) {
+        var evidence = com.google.gson.JsonParser.parseString(qualification.evidence()).getAsJsonObject();
+        if (!evidence.has("identity")) throw new IllegalStateException("QUALIFICATION_STALE");
+        for (var item : evidence.getAsJsonObject("identity").getAsJsonArray("targets")) {
+            var target = item.getAsJsonObject();
+            String edition = target.get("edition").getAsString();
+            if (!edition.startsWith("urn:karabakom:enterprise:vocabulary:v-")) continue;
+            String iri = target.get("canonical").getAsString();
+            var graph = dataset.getNamedModel(edition);
+            if (!snapshot.active().contains(edition) || !graph.contains(graph.getResource(iri), null,
+                    (org.apache.jena.rdf.model.RDFNode)null))
+                throw new IllegalStateException("STALE_CANONICAL_REVISION");
+            if (target.get("category").getAsString().equals("CAPABILITY")
+                    && !graph.contains(graph.getResource(iri), org.apache.jena.vocabulary.RDF.type,
+                            graph.getResource("https://karabakom.org/karabakom/ontology/capability/Capability")))
+                throw new IllegalStateException("STALE_CANONICAL_REVISION");
+        }
+    }
+
+    @Override public Optional<Confirmation> confirmation(UUID registration) {
+        return transaction(false, () -> confirmationInTransaction(registration));
+    }
+
+    private Resource nativeOfferingIndex(String offering) {
+        return inbox().getResource(INBOX + ":native-offering:"
+                + UUID.nameUUIDFromBytes(offering.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    @Override public Optional<UUID> nativeOfferingRegistration(String offering) {
+        return transaction(false, () -> {
+            var row = nativeOfferingIndex(offering);
+            var identity = row.getProperty(field("offering"));
+            if (identity == null) return Optional.empty();
+            if (!offering.equals(identity.getString())) throw new IllegalStateException("OFFERING_INDEX_CONFLICT");
+            return Optional.of(UUID.fromString(row.getRequiredProperty(field("registration")).getString()));
+        });
+    }
+
+    @Override public List<UUID> unpublishedNativeConfirmations(int limit) {
+        if (limit < 1 || limit > 64) throw new IllegalArgumentException("INVALID_LIMIT");
+        return transaction(true, () -> {
+            var pending = new TreeSet<UUID>();
+            var workflows = inbox().listSubjectsWithProperty(field("confirmation"));
+            long started = System.nanoTime();
+            try {
+                while (workflows.hasNext()) {
+                    if (pending.size() >= 10000 || System.nanoTime() - started > 2_000_000_000L)
+                        throw new IllegalStateException("RECONCILIATION_LIMIT");
+                    var row = workflows.next();
+                    String uri = row.getURI();
+                    if (uri == null || !uri.startsWith(INBOX + ":workflow:")) continue;
+                    var id = UUID.fromString(uri.substring((INBOX + ":workflow:").length()));
+                    if (decision(id).filter(value -> value.state().equals("PUBLISHED")).isEmpty())
+                        pending.add(id);
+                }
+            } finally { workflows.close(); }
+            if (pending.isEmpty()) return List.of();
+            var reconciliation = inbox().getResource(INBOX + ":native-reconciliation");
+            var cursor = reconciliation.getProperty(field("nativeReconcileCursor"));
+            UUID after = cursor == null ? null : UUID.fromString(cursor.getString());
+            var page = new ArrayList<UUID>(limit);
+            var following = after == null ? pending : pending.tailSet(after, false);
+            for (UUID id : following) {
+                if (page.size() == limit) break;
+                page.add(id);
+            }
+            if (page.size() < limit && after != null) {
+                for (UUID id : pending.headSet(after, true)) {
+                    if (page.size() == limit) break;
+                    page.add(id);
+                }
+            }
+            reconciliation.removeAll(field("nativeReconcileCursor"))
+                    .addProperty(field("nativeReconcileCursor"), page.getLast().toString());
+            return List.copyOf(page);
+        });
+    }
+
+    @Override public Confirmation confirmNative(UUID registration, UUID qualification, String associationDigest,
+            String packetDigest, String composition, String policy, UUID expectedHead,
+            String reviewerIssuer, String reviewerClient, String reviewerSubject,
+            Model assertions, Map<String,Model> definitions, Runnable authorize) {
+        if (!associationDigest.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("INVALID_ASSOCIATION");
+        var inputs = Map.copyOf(definitions);
+        return transaction(true, () -> {
+            var packet = readPending(registration).orElseThrow().packet();
+            var q = qualificationInTransaction(registration).orElseThrow();
+            if (packet.intent() != null || !q.id().equals(qualification) || !q.state().equals("PENDING_CONFIRMATION")
+                    || !q.packetDigest().equals(packetDigest) || !packet.digest().equals(packetDigest)
+                    || !packet.composition().equals(composition) || !q.policy().equals(policy))
+                throw new IllegalStateException("QUALIFICATION_STALE");
+            var previous = confirmationInTransaction(registration);
+            if (previous.isPresent() && previous.get().qualification().equals(qualification)
+                    && previous.get().associationDigest().equals(associationDigest)) {
+                authorize.run();
+                return previous.get();
+            }
+            requireBase(expectedHead);
+            checkAdmissionKind(packet, definitionScope(assertions));
+            checkRevisionKeys(assertions);
+            var snapshot = load(expectedHead);
+            requireCanonicalPins(q, snapshot);
+            var pins = requiredPins(snapshot, assertions);
+            validateCandidate(assertions, union(snapshot.active(), pins));
+            var result = new Confirmation(UUID.randomUUID(), registration, qualification, associationDigest,
+                    packetDigest, composition, policy, effectDigest(inputs), expectedHead,
+                    reviewerIssuer, reviewerClient, reviewerSubject, Instant.now().toString());
+            var row = inbox().getResource(INBOX + ":confirmation:" + result.id());
+            row.addProperty(field("record"), JSON.toJson(result));
+            workflow(registration).removeAll(field("confirmation")).addProperty(field("confirmation"), row);
+            append(registration, "CONFIRMED", expectedHead, null, associationDigest,
+                    reviewerIssuer + " " + reviewerClient + " " + reviewerSubject, policy,
+                    qualification.toString(), authorize);
+            return result;
+        });
+    }
+
+    @Override public Decision publishConfirmedNative(UUID registration, UUID confirmation, UUID expectedHead,
+            String retryIdentity, String actor, String policy, Model assertions,
+            Map<String,Model> definitions, Runnable authorize) {
+        var inputs = Map.copyOf(definitions);
+        return transaction(true, () -> {
+            var packet = readPending(registration).orElseThrow().packet();
+            var q = qualificationInTransaction(registration).orElseThrow();
+            var human = confirmationInTransaction(registration).orElseThrow();
+            if (packet.intent() != null || !q.state().equals("PENDING_CONFIRMATION")
+                    || !human.id().equals(confirmation) || !human.qualification().equals(q.id())
+                    || !human.packetDigest().equals(packet.digest()) || !human.policy().equals(policy)
+                    || !human.composition().equals(packet.composition())
+                    || !human.publicationDigest().equals(effectDigest(inputs)))
+                throw new IllegalStateException("CONFIRMATION_STALE");
+            var previous = decision(registration);
+            if (previous.isPresent() && previous.get().state().equals("PUBLISHED")) {
+                authorize.run();
+                if (!previous.get().plan().equals(retryIdentity))
+                    throw new IllegalStateException("PLAN_MISMATCH");
+                requireCanonicalPins(q, load(head()));
+                return previous.get();
+            }
+            requireBase(expectedHead);
+            checkAdmissionKind(packet, definitionScope(assertions));
+            checkRevisionKeys(assertions);
+            inputs.values().forEach(this::rejectReplacedReferences);
+            var snapshot = load(expectedHead);
+            requireCanonicalPins(q, snapshot);
+            var pins = requiredPins(snapshot, assertions);
+            validateCandidate(assertions, union(snapshot.active(), pins));
+            var active = new TreeSet<>(snapshot.active());
+            active.addAll(inputs.keySet());
+            inputs.forEach(this::define);
+            var empty = ModelFactory.createDefaultModel();
+            try { validateCandidate(empty, union(active, pins)); }
+            finally { empty.close(); }
+            var committed = active.equals(snapshot.active()) && pins.equals(snapshot.references())
+                    ? snapshot : publish(expectedHead, active, pins);
+            var realization = assertions.getProperty("https://karabakom.org/karabakom/ontology/capability/realizesCapability");
+            for (var offering : assertions.listSubjectsWithProperty(realization).toList()) {
+                var row = nativeOfferingIndex(offering.getURI());
+                var existing = row.getProperty(field("registration"));
+                if (existing != null && !registration.toString().equals(existing.getString()))
+                    throw new IllegalStateException("OFFERING_INDEX_CONFLICT");
+                row.removeAll(field("offering")).addProperty(field("offering"), offering.getURI());
+                row.removeAll(field("registration")).addProperty(field("registration"), registration.toString());
+            }
+            return append(registration, "PUBLISHED", expectedHead, committed.id(), retryIdentity,
+                    actor, policy, confirmation.toString(), authorize);
+        });
+    }
+
     private Optional<Decision> decision(UUID id) {
         var row = workflow(id).getProperty(field("latest"));
         if (row == null) return Optional.empty();
@@ -1391,10 +1566,18 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return transaction(false, () -> {
             var latest = decision(registration);
             var approval = latest.filter(d -> "APPROVED".equals(d.state()));
-            if (latest.filter(d -> "PUBLISHED".equals(d.state())).isPresent())
-                approval = Optional.of(referencedDecision(latest.get()));
             var validation = latest.filter(d -> "VALIDATED".equals(d.state()));
-            if (approval.isPresent()) validation = Optional.of(referencedDecision(approval.get()));
+            boolean nativePublication = latest.filter(d -> "PUBLISHED".equals(d.state())).isPresent()
+                    && confirmationInTransaction(registration).filter(confirmed ->
+                            latest.get().evidence().startsWith(confirmed.id().toString())).isPresent();
+            if (nativePublication) {
+                validation = recent(registration,128).stream().filter(d -> d.state().equals("VALIDATED"))
+                        .findFirst();
+            } else {
+                if (latest.filter(d -> "PUBLISHED".equals(d.state())).isPresent())
+                    approval = Optional.of(referencedDecision(latest.get()));
+                if (approval.isPresent()) validation = Optional.of(referencedDecision(approval.get()));
+            }
             return new Inspection(head(), latest, validation, approval, recent(registration,8));
         });
     }

@@ -20,6 +20,29 @@ public interface RegistryJournal {
      * The authorization callback is rechecked in the writer transaction. */
     Qualification recordQualification(UUID registration, String packetDigest, UUID base, String policy,
             String state, String evidence, Runnable authorize);
+
+    /** Independent human decision on the complete exact association and its canonical packet. */
+    record Confirmation(UUID id, UUID registration, UUID qualification, String associationDigest,
+            String packetDigest, String composition, String policy, String publicationDigest, UUID base,
+            String reviewerIssuer, String reviewerClient, String reviewerSubject, String time) {}
+
+    Optional<Confirmation> confirmation(UUID registration);
+
+    /** Registration responsible for a governed Native offering, when one exists. */
+    Optional<UUID> nativeOfferingRegistration(String offering);
+
+    /** Bounded scan of durable confirmations without a matching publication receipt. */
+    List<UUID> unpublishedNativeConfirmations(int limit);
+
+    Confirmation confirmNative(UUID registration, UUID qualification, String associationDigest,
+            String packetDigest, String composition, String policy, UUID expectedHead,
+            String reviewerIssuer, String reviewerClient, String reviewerSubject,
+            Model assertions, Map<String,Model> definitions, Runnable authorize);
+
+    /** Commit the canonical packet, membership and publication receipt in one writer transaction. */
+    Decision publishConfirmedNative(UUID registration, UUID confirmation, UUID expectedHead,
+            String retryIdentity, String actor, String policy, Model assertions,
+            Map<String,Model> definitions, Runnable authorize);
     /** Server-generated evidence of a workflow transition. */
     record Decision(UUID id, UUID registration, String state, UUID base, UUID snapshot, String plan,
             String actor, String policy, String evidence, String time) {}

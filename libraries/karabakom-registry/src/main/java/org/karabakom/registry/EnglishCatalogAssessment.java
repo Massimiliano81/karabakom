@@ -43,12 +43,24 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
      * Incomplete technical evidence is rejected before any semantic proposal is made. */
     public TechnicalAssessment assessTechnical(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
             ResourceServer security, NormalizedTechnicalContract contract, UUID correlation) {
+        return assessTechnical(store, actor, security, contract, correlation, false);
+    }
+
+    /** Assess against the full active enterprise vocabulary. Missing stewardship scope
+     * aborts rather than silently filtering a restricted competing candidate. */
+    public TechnicalAssessment assessTechnicalUniqueness(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
+            ResourceServer security, NormalizedTechnicalContract contract, UUID correlation) {
+        return assessTechnical(store, actor, security, contract, correlation, true);
+    }
+
+    private TechnicalAssessment assessTechnical(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
+            ResourceServer security, NormalizedTechnicalContract contract, UUID correlation, boolean completeScope) {
         if (contract.completeness() != NormalizedTechnicalContract.Completeness.COMPLETE)
             throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
         security.govern(actor, Operation.READ, Set.of("urn:karabakom:catalog:standard-read"), correlation);
         long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
         var grants = new HashSet<String>();
-        var index = authorizedIndex(store, actor, security, correlation, deadline, grants);
+        var index = authorizedIndex(store, actor, security, correlation, deadline, grants, completeScope);
         if (!store.current().id().equals(index.vocabularySnapshot))
             throw new IllegalStateException("STALE_SNAPSHOT");
         var inputs = MatchingSelectorAdapter.inputs(contract);
@@ -65,6 +77,11 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
 
     private InstalledConceptIndex authorizedIndex(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
             ResourceServer security, UUID correlation, long deadline, Set<String> grants) {
+        return authorizedIndex(store, actor, security, correlation, deadline, grants, false);
+    }
+
+    private InstalledConceptIndex authorizedIndex(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
+            ResourceServer security, UUID correlation, long deadline, Set<String> grants, boolean completeScope) {
         grants.add("urn:karabakom:catalog:standard-read");
         return new InstalledConceptIndex(new MatchingVocabularyAccess(imports != null ? imports : (ImportStorage)store,
                 iri -> {
@@ -74,7 +91,10 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
                         security.govern(actor, Operation.READ, Set.of(grant), correlation);
                         grants.add(grant);
                         return true;
-                    } catch (SecurityException denied) { return false; }
+                    } catch (SecurityException denied) {
+                        if (completeScope) throw denied;
+                        return false;
+                    }
                 }), deadline);
     }
 

@@ -30,6 +30,7 @@ paths:
           content: {application/json: {schema: {type: object}}}
         default: {$ref: '#/components/responses/Error'}
   /api/v1/registry/registrations/{id}/validate:
+    # Native association confirmation uses the separate /confirm route below.
     post:
       operationId: validateRegistration
       description: Requires registry:validate. A conformant plan can receive a separate system decision under the configured initial-application policy.
@@ -38,6 +39,28 @@ paths:
       responses:
         '200':
           description: Durable registry decision.
+          content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/registrations/{id}/confirm:
+    post:
+      operationId: confirmNativeAssociation
+      description: Independent interactive reviewer confirms the exact complete Native association; a separately authorized application publisher commits it automatically.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [qualificationRevision, associationDigest]
+              properties:
+                qualificationRevision: {type: string, format: uuid}
+                associationDigest: {type: string, pattern: '^[0-9a-f]{64}$'}
+      responses:
+        '200':
+          description: Durable governed publication receipt.
           content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}
         default: {$ref: '#/components/responses/Error'}
   /api/v1/registry/registrations/{id}/approve:

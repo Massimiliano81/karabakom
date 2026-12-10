@@ -27,6 +27,9 @@ public interface EffectiveMappingReviews {
     default java.util.Optional<Approval> approval(Principal caller, String revision, String context, UUID snapshot,
             java.time.Instant at, UUID correlation) { return java.util.Optional.empty(); }
 
+    /** A published Native offering remains visible only while its confirmed association is current. */
+    default boolean nativePublicationEligible(String offering, UUID snapshot) { return true; }
+
     /** Evaluate at the current server instant, checking read scope before resolving private state. */
     Result lookup(Principal caller, String revision, String context);
 }

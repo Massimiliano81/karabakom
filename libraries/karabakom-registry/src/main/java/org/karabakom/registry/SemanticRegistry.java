@@ -86,6 +86,89 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     /** Access the governed provider-independent catalog on this registry owner. */
     public EnterpriseSemanticCatalog catalog() { return catalog; }
 
+    private record AssociationTarget(String category, List<String> selector, String canonical, String edition) {
+        AssociationTarget { selector = List.copyOf(selector); }
+    }
+
+    private record TechnicalPin(String binding, String revision, String documentDigest) {}
+
+    /** One exact association basis. The evaluation head is historical evidence; current
+     * validity is assessed separately against live authority and vocabulary. */
+    private record AssociationIdentity(int version, String provider, String packetDigest, String composition,
+            String policy, String matchingPolicy, UUID evaluatedHead, List<String> scope,
+            List<TechnicalPin> contracts, List<AssociationTarget> targets) {
+        AssociationIdentity {
+            scope = List.copyOf(scope);
+            contracts = List.copyOf(contracts);
+            targets = List.copyOf(targets);
+        }
+    }
+
+    private record QualificationEvidence(AssociationIdentity identity, String digest,
+            Map<String,EnglishCatalogAssessment.TechnicalAssessment> assessments) {
+        QualificationEvidence { assessments = Map.copyOf(assessments); }
+    }
+
+    private record NativePublication(Model assertions, Map<String,Model> definitions)
+            implements AutoCloseable {
+        @Override public void close() {
+            definitions.values().forEach(Model::close);
+            assertions.close();
+        }
+    }
+
+    /** Convert the retained provider assertion into its confirmed canonical publication form.
+     * The unmodified submitted bytes remain in the private inbox. */
+    private NativePublication nativePublication(RegistrationInbox.Packet packet, QualificationEvidence qualified) {
+        var assertions = ModelFactory.createDefaultModel();
+        var definitions = new TreeMap<String,Model>();
+        try {
+            grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), assertions);
+            var published = ModelFactory.createDefaultModel().add(assertions);
+            assertions.close();
+            assertions = published;
+            String root = "https://karabakom.org/karabakom/ontology/";
+            var realization = assertions.getProperty(root + "capability/realizesCapability");
+            var offeringTargets = new TreeMap<String,String>();
+            var localConcepts = new TreeSet<String>();
+            for (var target : qualified.identity().targets()) {
+                if (!target.category().equals("CAPABILITY")) continue;
+                if (target.selector().size() != 2 || !target.selector().getFirst().equals("operations"))
+                    throw new IllegalStateException("INVALID_ASSOCIATION");
+                var binding = assertions.getResource(target.selector().get(1));
+                var offering = nativeResource(binding, root + "interface/exposesOfferingRevision");
+                var local = nativeResource(offering, realization.getURI());
+                if (offeringTargets.putIfAbsent(offering.getURI(), target.canonical()) != null
+                        && !offeringTargets.get(offering.getURI()).equals(target.canonical()))
+                    throw new IllegalStateException("AMBIGUOUS_CANONICAL_ASSOCIATION");
+                localConcepts.add(local.getURI());
+                assertions.remove(offering, realization, local);
+                assertions.add(offering, realization, assertions.getResource(target.canonical()));
+            }
+            if (offeringTargets.isEmpty()) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
+            for (String local : localConcepts) {
+                var subject = assertions.getResource(local);
+                if (!subject.hasProperty(org.apache.jena.vocabulary.RDF.type,
+                        assertions.getResource(root + "capability/Capability")))
+                    throw new IllegalStateException("INVALID_LOCAL_CAPABILITY");
+                assertions.removeAll(subject, null, null);
+                if (assertions.contains(null, null, subject))
+                    throw new IllegalStateException("UNRESOLVED_LOCAL_CAPABILITY");
+            }
+            for (var subject : assertions.listSubjects().toList()) {
+                String iri = subject.getURI();
+                var definition = ModelFactory.createDefaultModel();
+                definition.add(subject.listProperties());
+                definitions.put(graphFor(iri), definition);
+            }
+            return new NativePublication(assertions, Map.copyOf(definitions));
+        } catch (RuntimeException failure) {
+            definitions.values().forEach(Model::close);
+            assertions.close();
+            throw failure;
+        }
+    }
+
     /** Qualify an admitted Native packet without granting the provider review or publication authority.
      * The journal stores a private exact-revision result; no enterprise membership changes here. */
     @Override public synchronized String qualifyNative(ResourceServer.Principal provider, UUID receipt, UUID correlation) {
@@ -116,21 +199,33 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             authorize.run();
             UUID base = store.current().id();
             var previous = journal.qualification(receipt);
-            if (previous.isPresent() && previous.get().packetDigest().equals(packet.digest())
-                    && previous.get().base().equals(base)
-                    && previous.get().policy().equals(policy)) {
-                if (previous.get().state().equals("PENDING_CONFIRMATION")) {
-                    JsonParser.parseString(previous.get().evidence()).getAsJsonObject()
-                            .getAsJsonArray("grants").forEach(grant -> semanticGrants.add(grant.getAsString()));
-                    authorize.run();
+            if (previous.isPresent() && previous.get().state().equals("PENDING_CONFIRMATION")) {
+                QualificationEvidence qualified;
+                try {
+                    qualified = currentNativeQualification(previous.get(), packet, affected, correlation);
+                } catch (IllegalStateException invalidated) {
+                    // Retain historical evidence and assess a new private revision below.
+                    qualified = null;
                 }
-                return previous.get().state();
+                if (qualified != null) {
+                    var confirmed = journal.confirmation(receipt);
+                    if (confirmed.isPresent() && confirmed.get().qualification().equals(previous.get().id())) {
+                        publishNative(packet, previous.get(), qualified, confirmed.get(), affected, correlation);
+                        return "PUBLISHED";
+                    }
+                    return "PENDING_CONFIRMATION";
+                }
+            } else if (previous.isPresent() && previous.get().state().equals("EXCEPTION_TRIAGE")
+                    && previous.get().packetDigest().equals(packet.digest())
+                    && previous.get().base().equals(base) && previous.get().policy().equals(policy)) {
+                return "EXCEPTION_TRIAGE";
             }
             String state = "PENDING_CONFIRMATION";
             String diagnostic = "";
             String diagnosticTarget = "";
-            var association = new TreeMap<String,String>();
-            var evidence = new TreeMap<String,Object>();
+            var association = new ArrayList<AssociationTarget>();
+            var pins = new ArrayList<TechnicalPin>();
+            var evidence = new TreeMap<String,EnglishCatalogAssessment.TechnicalAssessment>();
             String currentBinding = "";
             try {
                 var inspected = journal.inspect(receipt);
@@ -142,18 +237,26 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     var assessment = technicalAssessment.assessTechnical(store, assessor, security, contract, correlation);
                     if (!assessment.vocabularySnapshot().equals(base))
                         throw new IllegalStateException("STALE_SNAPSHOT");
+                    var targets = MatchingSelectorAdapter.inputs(contract);
+                    if (assessment.decisions().size() != targets.size()
+                            || targets.stream().map(input -> List.of(input.category().name(), input.path()))
+                                    .distinct().count() != targets.size())
+                        throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + binding);
+                    for (int index = 0; index < targets.size(); index++)
+                        if (assessment.decisions().get(index).selector().category() != targets.get(index).category()
+                                || !assessment.decisions().get(index).selector().path().equals(targets.get(index).path()))
+                            throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + binding);
                     for (var operation : contract.operations()) {
-                        if (assessment.decisions().stream().noneMatch(decision ->
-                                decision.selector().category() == org.karabakom.engine.matching.MatchingInput.Category.CAPABILITY
-                                        && decision.selector().path().get(1).equals(operation.identity())))
+                        if (!covered(assessment, org.karabakom.engine.matching.MatchingInput.Category.CAPABILITY,
+                                List.of("operations", operation.identity())))
                             throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + operation.identity());
                         for (var position : operation.input().positions())
-                            if (!covered(assessment, operation.identity(), position.identity(),
-                                    org.karabakom.engine.matching.MatchingInput.Category.PARAMETER))
+                            if (!covered(assessment, org.karabakom.engine.matching.MatchingInput.Category.PARAMETER,
+                                    List.of("operations", operation.identity(), "inputSchema", "properties", position.identity())))
                                 throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + position.identity());
                         for (var position : operation.output().positions())
-                            if (!covered(assessment, operation.identity(), position.identity(),
-                                    org.karabakom.engine.matching.MatchingInput.Category.OUTPUT))
+                            if (!covered(assessment, org.karabakom.engine.matching.MatchingInput.Category.OUTPUT,
+                                    List.of("operations", operation.identity(), "outputSchema", "properties", position.identity())))
                                 throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + position.identity());
                     }
                     for (var decision : assessment.decisions()) {
@@ -173,8 +276,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                                 && entry.graph().equals(candidate.edition())).isEmpty())
                             throw new IllegalStateException("CANONICAL_CAPABILITY_UNAVAILABLE:"
                                     + String.join("/", decision.selector().path()));
-                        association.put(String.join("/", decision.selector().path()), candidate.concept());
+                        association.add(new AssociationTarget(decision.selector().category().name(),
+                                decision.selector().path(), candidate.concept(), candidate.edition()));
                     }
+                    pins.add(new TechnicalPin(binding, contract.revision(), contract.documentDigest()));
                     evidence.put(binding, assessment);
                 }
             } catch (IllegalArgumentException | IllegalStateException unresolved) {
@@ -186,11 +291,25 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         ? parts[0] : "QUALIFICATION_FAILED";
                 diagnosticTarget = parts.length == 2 ? parts[1] : currentBinding;
             }
-            String retained = new com.google.gson.Gson().toJson(state.equals("PENDING_CONFIRMATION")
-                    ? Map.of("association", association, "technicalEvidence", evidence,
-                            "grants", new TreeSet<>(semanticGrants),
-                            "policy", org.karabakom.engine.matching.DeterministicMatching.POLICY)
-                    : Map.of("diagnostic", diagnostic, "target", diagnosticTarget, "bindings", bindings));
+            association.sort(Comparator.comparing(AssociationTarget::category)
+                    .thenComparing(target -> new com.google.gson.Gson().toJson(target.selector())));
+            String retained;
+            if (state.equals("PENDING_CONFIRMATION")) {
+                var identity = new AssociationIdentity(2, packet.provider(), packet.digest(), packet.composition(),
+                        policy, org.karabakom.engine.matching.DeterministicMatching.POLICY, base,
+                        List.copyOf(new TreeSet<>(semanticGrants)), pins, association);
+                var qualified = new QualificationEvidence(identity,
+                        digest(new com.google.gson.Gson().toJson(identity).getBytes(StandardCharsets.UTF_8)), evidence);
+                try { requireCanonicalUniqueness(qualified, correlation); }
+                catch (SecurityException | IllegalStateException incomplete) {
+                    state = "EXCEPTION_TRIAGE";
+                    diagnostic = "STEWARDSHIP_REQUIRED";
+                }
+                retained = state.equals("PENDING_CONFIRMATION") ? new com.google.gson.Gson().toJson(qualified)
+                        : new com.google.gson.Gson().toJson(Map.of("diagnostic", diagnostic,
+                                "target", diagnosticTarget, "bindings", bindings));
+            } else retained = new com.google.gson.Gson().toJson(Map.of("diagnostic", diagnostic,
+                    "target", diagnosticTarget, "bindings", bindings));
             if (retained.length() > 131072) {
                 state = "EXCEPTION_TRIAGE";
                 retained = new com.google.gson.Gson().toJson(Map.of("diagnostic", "EVIDENCE_LIMIT",
@@ -204,11 +323,226 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     private static boolean covered(EnglishCatalogAssessment.TechnicalAssessment assessment,
-            String operation, String position, org.karabakom.engine.matching.MatchingInput.Category category) {
+            org.karabakom.engine.matching.MatchingInput.Category category, List<String> path) {
         return assessment.decisions().stream().anyMatch(decision ->
-                decision.selector().category() == category
-                        && decision.selector().path().get(1).equals(operation)
-                        && decision.selector().path().getLast().equals(position));
+                decision.selector().category() == category && decision.selector().path().equals(path));
+    }
+
+    /** Recheck a historical proposal against live ownership, authority and bounded candidate
+     * competition. A changed global head alone does not invalidate an unchanged meaning. */
+    private QualificationEvidence currentNativeQualification(RegistryJournal.Qualification qualification,
+            RegistrationInbox.Packet packet, Set<String> affected, UUID correlation) {
+        if (!qualification.state().equals("PENDING_CONFIRMATION")
+                || !qualification.packetDigest().equals(packet.digest())
+                || !digest(Base64.getDecoder().decode(packet.payloadBase64())).equals(packet.digest())
+                || !packet.composition().equals(store.current().metadata().composition())
+                || !qualification.policy().equals(policy))
+            throw new IllegalStateException("QUALIFICATION_STALE");
+        var retained = new com.google.gson.Gson().fromJson(qualification.evidence(), QualificationEvidence.class);
+        if (retained == null || retained.identity() == null || retained.identity().version() != 2
+                || retained.assessments() == null || retained.identity().targets() == null
+                || !retained.identity().provider().equals(packet.provider())
+                || !retained.identity().packetDigest().equals(packet.digest())
+                || !retained.identity().composition().equals(packet.composition())
+                || !retained.identity().policy().equals(policy)
+                || !retained.identity().evaluatedHead().equals(qualification.base())
+                || !retained.identity().matchingPolicy().equals(
+                        org.karabakom.engine.matching.DeterministicMatching.POLICY)
+                || !digest(new com.google.gson.Gson().toJson(retained.identity()).getBytes(StandardCharsets.UTF_8))
+                        .equals(retained.digest()))
+            throw new IllegalStateException("QUALIFICATION_STALE");
+        security.requireSubmitter(packet.issuer(), packet.client(), packet.provider(), affected);
+        if (affected.stream().anyMatch(resource -> !packet.provider().equals(owners.get(resource))))
+            throw new SecurityException("RESOURCE_DENIED");
+        var assessor = security.applicationAssessor();
+        security.govern(assessor, Operation.VALIDATE, affected, correlation);
+        for (String grant : retained.identity().scope())
+            security.govern(assessor, Operation.READ, Set.of(grant), correlation);
+        if (retained.identity().contracts().size() != retained.assessments().size())
+            throw new IllegalStateException("QUALIFICATION_STALE");
+        var current = new ArrayList<AssociationTarget>();
+        for (var pin : retained.identity().contracts()) {
+            var old = retained.assessments().get(pin.binding());
+            if (old == null || old.contract().completeness() != NormalizedTechnicalContract.Completeness.COMPLETE
+                    || !old.contract().revision().equals(pin.revision())
+                    || !old.contract().documentDigest().equals(pin.documentDigest())
+                    || !pin.documentDigest().equals(packet.digest()))
+                throw new IllegalStateException("QUALIFICATION_STALE");
+            var assessment = technicalAssessment.assessTechnical(store, assessor, security, old.contract(), correlation);
+            if (assessment.decisions().size() != MatchingSelectorAdapter.inputs(old.contract()).size())
+                throw new IllegalStateException("QUALIFICATION_STALE");
+            for (var decision : assessment.decisions()) {
+                if (decision.outcome() != org.karabakom.engine.matching.DeterministicMatching.Outcome.STRONG_EVIDENCE
+                        || decision.proposals().size() != 1 || !decision.rejected().isEmpty())
+                    throw new IllegalStateException("QUALIFICATION_STALE");
+                var candidate = decision.proposals().getFirst();
+                if (decision.selector().category() == org.karabakom.engine.matching.MatchingInput.Category.CAPABILITY
+                        && catalog.find(assessor, assessment.vocabularySnapshot(), candidate.concept(), correlation)
+                                .filter(entry -> entry.kind() == EnterpriseSemanticCatalog.Kind.CAPABILITY
+                                        && entry.graph().equals(candidate.edition())).isEmpty())
+                    throw new IllegalStateException("QUALIFICATION_STALE");
+                current.add(new AssociationTarget(decision.selector().category().name(),
+                        decision.selector().path(), candidate.concept(), candidate.edition()));
+            }
+        }
+        current.sort(Comparator.comparing(AssociationTarget::category)
+                .thenComparing(target -> new com.google.gson.Gson().toJson(target.selector())));
+        if (!current.equals(retained.identity().targets()))
+            throw new IllegalStateException("QUALIFICATION_STALE");
+        try { requireCanonicalUniqueness(retained, correlation); }
+        catch (SecurityException | IllegalStateException incomplete) {
+            throw new IllegalStateException("QUALIFICATION_STALE", incomplete);
+        }
+        return retained;
+    }
+
+    /** Confirm the complete association, then invoke a separate application publisher. The
+     * confirmation is committed first and remains recoverable if publication is interrupted. */
+    @Override public synchronized Object confirmNative(ResourceServer.Principal reviewer, UUID registration,
+            UUID qualificationRevision, String associationDigest, UUID correlation) {
+        var packet = inbox.pending(registration).orElseThrow().packet();
+        var model = ModelFactory.createDefaultModel();
+        try {
+            var affected = grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), model);
+            if (!reviewer.human()) throw new SecurityException("HUMAN_CONFIRMATION_REQUIRED");
+            requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), packet,
+                    affected, List.of(), correlation, reviewer);
+            var q = journal.qualification(registration).orElseThrow();
+            if (!q.id().equals(qualificationRevision)) throw new IllegalStateException("QUALIFICATION_STALE");
+            var qualified = currentNativeQualification(q, packet, affected, correlation);
+            if (!qualified.digest().equals(associationDigest))
+                throw new IllegalStateException("ASSOCIATION_CHANGED");
+            requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), packet,
+                    affected, qualified.identity().scope(), correlation, reviewer);
+            try (var publication = nativePublication(packet, qualified)) {
+                Runnable authorize = () -> requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(),
+                        packet, affected, qualified.identity().scope(), correlation, reviewer);
+                var confirmed = journal.confirmNative(registration, q.id(), qualified.digest(), packet.digest(),
+                        packet.composition(), policy, store.current().id(), reviewer.issuer(), reviewer.client(),
+                        reviewer.subject(), publication.assertions(), publication.definitions(), authorize);
+                return publishNative(packet, q, qualified, confirmed, affected, correlation);
+            }
+        } finally { model.close(); }
+    }
+
+    private void requireReviewer(String issuer, String client, String subject,
+            RegistrationInbox.Packet packet, Set<String> affected, List<String> scope, UUID correlation,
+            ResourceServer.Principal active) {
+        if (active != null && !active.human()) throw new SecurityException("HUMAN_CONFIRMATION_REQUIRED");
+        var jurisdiction = new HashSet<>(affected);
+        jurisdiction.addAll(scope);
+        security.requireImportOperator(issuer, client, subject, Operation.APPROVE,
+                jurisdiction, packet.provider(), Set.of(packet.client()), Set.of(packet.subject()));
+        security.requireImportOperator(issuer, client, subject, Operation.READ,
+                jurisdiction, packet.provider(), Set.of(packet.client()), Set.of(packet.subject()));
+        if (active != null) {
+            security.govern(active, Operation.APPROVE, jurisdiction, correlation);
+            security.govern(active, Operation.READ, jurisdiction, correlation);
+        }
+    }
+
+    private RegistryJournal.Decision publishNative(RegistrationInbox.Packet packet, RegistryJournal.Qualification q,
+            QualificationEvidence qualified, RegistryJournal.Confirmation confirmed,
+            Set<String> affected, UUID correlation) {
+        if (!confirmed.qualification().equals(q.id()) || !confirmed.associationDigest().equals(qualified.digest()))
+            throw new IllegalStateException("CONFIRMATION_STALE");
+        var publisher = security.applicationPublisher();
+        if (publisher.client().equals(confirmed.reviewerClient()) || publisher.client().equals(packet.client()))
+            throw new SecurityException("RESOURCE_DENIED");
+        var retry = digest((packet.provider() + "\n" + qualified.identity().contracts() + "\n"
+                + qualified.digest() + "\n" + confirmed.id() + "\n" + packet.digest() + "\n"
+                + packet.composition()).getBytes(StandardCharsets.UTF_8));
+        try (var publication = nativePublication(packet, qualified)) {
+            for (int attempt = 0; attempt < 3; attempt++) {
+                try {
+                    currentNativeQualification(q, packet, affected, correlation);
+                    Runnable authorize = () -> {
+                        security.requireSubmitter(packet.issuer(), packet.client(), packet.provider(), affected);
+                        if (affected.stream().anyMatch(resource -> !packet.provider().equals(owners.get(resource))))
+                            throw new SecurityException("RESOURCE_DENIED");
+                        requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(), confirmed.reviewerSubject(),
+                                packet, affected, qualified.identity().scope(), correlation, null);
+                        security.govern(publisher, Operation.PUBLISH, affected, correlation);
+                    };
+                    authorize.run();
+                    return journal.publishConfirmedNative(confirmed.registration(), confirmed.id(), store.current().id(),
+                            retry, actor(publisher), policy, publication.assertions(), publication.definitions(), authorize);
+                } catch (RuntimeException raced) {
+                    if (attempt == 2 || !"STALE_SNAPSHOT".equals(raced.getMessage())) throw raced;
+                }
+            }
+            throw new IllegalStateException("STALE_SNAPSHOT");
+        }
+    }
+
+    /** Bounded restart repair through the same idempotent publication transaction. A stale
+     * or unauthorized confirmation stays private and cannot become discovery membership. */
+    public synchronized int reconcileNative(int limit) {
+        int published = 0;
+        for (UUID registration : journal.unpublishedNativeConfirmations(limit)) {
+            var model = ModelFactory.createDefaultModel();
+            try {
+                var packet = inbox.pending(registration).orElseThrow().packet();
+                var affected = grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), model);
+                var q = journal.qualification(registration).orElseThrow();
+                var confirmed = journal.confirmation(registration).orElseThrow();
+                var qualified = currentNativeQualification(q, packet, affected, UUID.randomUUID());
+                publishNative(packet, q, qualified, confirmed, affected, UUID.randomUUID());
+                published++;
+            } catch (RuntimeException unavailable) {
+                // Preserve the durable confirmation for a later bounded attempt after correction.
+            } finally { model.close(); }
+        }
+        return published;
+    }
+
+    /** Discovery checks the live authority and exact semantic pins behind Native membership.
+     * The private registration identity and failure reason never enter the response. */
+    @Override public boolean nativePublicationEligible(String offering, UUID snapshot) {
+        try {
+            var registration = journal.nativeOfferingRegistration(offering);
+            if (registration.isEmpty()) return true;
+            if (!store.current().id().equals(snapshot)) return false;
+            var packet = inbox.pending(registration.get()).orElseThrow().packet();
+            var model = ModelFactory.createDefaultModel();
+            try {
+                var affected = grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), model);
+                var q = journal.qualification(registration.get()).orElseThrow();
+                var confirmed = journal.confirmation(registration.get()).orElseThrow();
+                var publication = journal.latest(registration.get()).orElseThrow();
+                if (!publication.state().equals("PUBLISHED")
+                        || !publication.evidence().equals(confirmed.id().toString())
+                        || !confirmed.qualification().equals(q.id())) return false;
+                var qualified = currentNativeQualification(q, packet, affected, UUID.randomUUID());
+                if (!confirmed.associationDigest().equals(qualified.digest())) return false;
+                requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(), confirmed.reviewerSubject(),
+                        packet, affected, qualified.identity().scope(), UUID.randomUUID(), null);
+                security.govern(security.applicationPublisher(), Operation.PUBLISH, affected, UUID.randomUUID());
+                return store.current().id().equals(snapshot);
+            } finally { model.close(); }
+        } catch (RuntimeException unavailable) { return false; }
+    }
+
+    private void requireCanonicalUniqueness(QualificationEvidence qualified, UUID correlation) {
+        var steward = security.applicationUniqueness();
+        var reviewed = new ArrayList<AssociationTarget>();
+        for (var pin : qualified.identity().contracts()) {
+            var old = qualified.assessments().get(pin.binding());
+            var assessment = technicalAssessment.assessTechnicalUniqueness(store, steward, security,
+                    old.contract(), correlation);
+            for (var decision : assessment.decisions()) {
+                if (decision.outcome() != org.karabakom.engine.matching.DeterministicMatching.Outcome.STRONG_EVIDENCE
+                        || decision.proposals().size() != 1 || !decision.rejected().isEmpty())
+                    throw new IllegalStateException("STEWARDSHIP_REQUIRED");
+                var candidate = decision.proposals().getFirst();
+                reviewed.add(new AssociationTarget(decision.selector().category().name(),
+                        decision.selector().path(), candidate.concept(), candidate.edition()));
+            }
+        }
+        reviewed.sort(Comparator.comparing(AssociationTarget::category)
+                .thenComparing(target -> new com.google.gson.Gson().toJson(target.selector())));
+        if (!reviewed.equals(qualified.identity().targets()))
+            throw new IllegalStateException("STEWARDSHIP_REQUIRED");
     }
 
     /** Project one validated, retained Native binding for its current authenticated owner.
@@ -568,13 +902,31 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         .ifPresent(q -> {
                             var privateEvidence = JsonParser.parseString(q.evidence()).getAsJsonObject();
                             try {
-                                if (privateEvidence.has("grants"))
-                                    for (var grant : privateEvidence.getAsJsonArray("grants"))
+                                if (privateEvidence.has("identity"))
+                                    for (var grant : privateEvidence.getAsJsonObject("identity").getAsJsonArray("scope"))
                                         security.govern(caller, Operation.READ, Set.of(grant.getAsString()), correlation);
                             } catch (SecurityException unavailable) { return; }
                             result.put("qualification", Map.of("state", q.state(), "revision", q.id(),
                                     "evidence", privateEvidence));
-                            result.put("state", q.state());
+                            if (!q.state().equals("PENDING_CONFIRMATION")) {
+                                result.put("state", q.state());
+                                return;
+                            }
+                            try {
+                                var qualified = currentNativeQualification(q, packet, affected, correlation);
+                                var confirmed = journal.confirmation(id);
+                                if (confirmed.isPresent() && confirmed.get().qualification().equals(q.id())
+                                        && confirmed.get().associationDigest().equals(qualified.digest())) {
+                                    requireReviewer(confirmed.get().reviewerIssuer(), confirmed.get().reviewerClient(),
+                                            confirmed.get().reviewerSubject(), packet, affected,
+                                            qualified.identity().scope(), correlation, null);
+                                    result.put("confirmation", confirmed.get());
+                                    result.put("state", latest.filter(d -> d.state().equals("PUBLISHED"))
+                                            .isPresent() ? "PUBLISHED" : "PENDING_GOVERNED_PUBLICATION");
+                                } else result.put("state", "PENDING_CONFIRMATION");
+                            } catch (RuntimeException invalid) {
+                                result.put("state", "STALE_QUALIFICATION");
+                            }
                         });
                 authorize.run();
                 return result;

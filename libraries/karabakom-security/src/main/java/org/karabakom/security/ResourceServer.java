@@ -301,6 +301,17 @@ public final class ResourceServer {
                 Set.of(Operation.VALIDATE.permission, Operation.READ.permission), false, false);
     }
 
+    /** Separate catalog-wide comparison authority. Every active enterprise candidate must
+     * pass its live namespace grant or uniqueness evaluation fails closed. */
+    public Principal applicationUniqueness() {
+        var client = "application-uniqueness";
+        var grant = policy.operators().get(client);
+        if (grant == null || !grant.permissions().contains(Operation.READ.permission))
+            throw new SecurityException("RESOURCE_DENIED");
+        return new Principal("system-canonical-uniqueness", client, clock.instant().plusSeconds(30),
+                Set.of(Operation.READ.permission), false, false);
+    }
+
     /** Check the current verifier, token lifetime, signed scope and exact administrative jurisdiction. */
     public void govern(Principal caller, Operation operation, Set<String> resources, UUID correlation) {
         boolean valid = authenticatedContext(caller);

@@ -342,6 +342,7 @@ public final class DiscoveryService {
         String provider = owners.get(asset);
         if (provider == null || binding!=null && !provider.equals(owners.get(binding)) || !provider.equals(owners.get(offering))
                 || !grants.containsAll(List.of(contract,row.getResource("role").getURI()))) return null;
+        if (reviews != null && !reviews.nativePublicationEligible(offering, description.snapshot())) return null;
         var technical = binding==null ? null : TechnicalBinding.inspect(description.model(),binding,grants);
         if (!protocols.isEmpty() && (technical == null || technical.protocol() == null
                 || !protocols.contains(technical.protocol().substring(technical.protocol().lastIndexOf('/') + 1)))) return null;

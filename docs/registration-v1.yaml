@@ -58,13 +58,13 @@ components:
     machineBearer: {type: http, scheme: bearer, bearerFormat: JWT}
   responses:
     IntakeReceipt:
-      description: Durable intake receipt; retained Native bindings may already have a private qualification.
+      description: Durable intake receipt; Native replay may reuse private qualification or governed publication.
       content:
         application/json:
           schema:
             allOf:
               - {$ref: '#/components/responses/Receipt/content/application~1json/schema'}
-              - {type: object, properties: {status: {enum: [ADMITTED, PRIVATE_QUALIFICATION]}}}
+              - {type: object, properties: {status: {enum: [ADMITTED, PRIVATE_QUALIFICATION, PUBLISHED]}}}
     Receipt:
       description: Immutable intake receipt on submission or retry. Status reads project the latest workflow state.
       content:

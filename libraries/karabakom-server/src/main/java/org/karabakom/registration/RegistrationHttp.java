@@ -312,7 +312,24 @@ public final class RegistrationHttp {
                         var result = management.execute(principal, Operation.READ, null, header(exchange,"After-Registration"), correlation);
                         reply(exchange, 200, result, correlation, "REGISTRY_LIST", null);
                     } finally { admission.release(); }
-                } else if (managementExposed && path.matches("/api/v1/registry/registrations/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(/(validate|approve|reject|publish|withdraw))?")) {
+                } else if (managementExposed && path.matches("/api/v1/registry/registrations/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/confirm")) {
+                    method(exchange, method, "POST");
+                    if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type"))
+                            || header(exchange,"Content-Encoding") != null)
+                        throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
+                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        var fields = reviewFields(exchange.getRequestBody().readNBytes(4097));
+                        if (fields.size() != 2 || !fields.keySet().equals(Set.of("qualificationRevision","associationDigest"))
+                                || !fields.get("associationDigest").matches("[0-9a-f]{64}"))
+                            throw new IllegalArgumentException("MALFORMED_REQUEST");
+                        var id = UUID.fromString(path.split("/")[5]);
+                        var result = management.confirmNative(principal, id,
+                                UUID.fromString(fields.get("qualificationRevision")),
+                                fields.get("associationDigest"), correlation);
+                        reply(exchange, 200, result, correlation, "NATIVE_CONFIRMATION", id);
+                    } finally { admission.release(); }
+                } else if (managementExposed && path.matches("/api/v1/registry/registrations/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(/(validate|approve|reject|publish|withdraw))?")) {
                     var parts = path.split("/");
                     var operation = parts.length == 6 ? Operation.READ : Operation.valueOf(parts[6].toUpperCase(Locale.ROOT));
                     method(exchange, method, operation == Operation.READ ? "GET" : "POST");
@@ -359,10 +376,10 @@ public final class RegistrationHttp {
                 String code = Objects.toString(failure.getMessage(), "");
                 int status = switch (code) {
                     case "Authentication denied" -> 401;
-                    case "IMPORT_REQUIRED","RESOURCE_DENIED","UNKNOWN_OWNERSHIP","INSUFFICIENT_PERMISSION" -> 403;
+                    case "IMPORT_REQUIRED","RESOURCE_DENIED","UNKNOWN_OWNERSHIP","INSUFFICIENT_PERMISSION","HUMAN_CONFIRMATION_REQUIRED" -> 403;
                     case "UNSUPPORTED_MEDIA_TYPE" -> 415;
                     case "DISCOVERY_LIMIT","BODY_TOO_LARGE","EXCESSIVE_COMPLEXITY","DOCUMENT_LIMIT","HEADER_LIMIT" -> 413;
-                    case "STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT","SOURCE_CONFLICT","ATTEMPT_USED","ASSOCIATION_CONFIRMATION_REQUIRED" -> 409;
+                    case "STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT","SOURCE_CONFLICT","ATTEMPT_USED","ASSOCIATION_CONFIRMATION_REQUIRED","QUALIFICATION_STALE","ASSOCIATION_CHANGED","CONFIRMATION_STALE","STEWARDSHIP_REQUIRED" -> 409;
                     case "RATE_LIMITED" -> 429;
                     case "RUNTIME_CAPACITY" -> 507;
                     case "STALE_GENERATION","INSTANCE_CONFLICT","EXPIRED_LEASE" -> 409;
