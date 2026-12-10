@@ -103,7 +103,7 @@ public final class RuntimeRegistry implements AutoCloseable {
 
     private void authorize(Principal caller,Operation operation,RuntimeInstance instance,UUID correlation) {
         for (String id : instance.revisions()) security.authorize(caller,operation,id,
-                new ResourceServer.Owned(owners.get(id)),correlation).orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
+                new ResourceServer.Owned(org.karabakom.registry.SemanticRegistry.ownerOf(owners,id)),correlation).orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
     }
 
     private UUID verifiedSnapshot(RuntimeInstance instance,String provider,Principal caller,Operation operation,UUID correlation) {
@@ -113,7 +113,7 @@ public final class RuntimeRegistry implements AutoCloseable {
             // Stable resources and revision IRIs can have different namespace assignments.
             for (String id : instance.revisions()) {
                 String stable = values(facts,id,ROOT+"core/isVersionOf").iterator().next();
-                security.authorize(caller,operation,stable,new ResourceServer.Owned(owners.get(stable)),correlation)
+                security.authorize(caller,operation,stable,new ResourceServer.Owned(org.karabakom.registry.SemanticRegistry.ownerOf(owners,stable)),correlation)
                         .orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
             }
             return snapshot;
@@ -179,7 +179,9 @@ public final class RuntimeRegistry implements AutoCloseable {
         if (ids.size()!=1 || !values(facts,revision,TYPE).contains(ROOT+"core/ResourceVersion"))
             throw new Ineligible("UNPUBLISHED_REVISION");
         var id = ids.iterator().next();
-        if (!provider.equals(owners.get(id)) || !provider.equals(owners.get(revision))) throw new Ineligible("RESOURCE_DENIED");
+        if (!provider.equals(org.karabakom.registry.SemanticRegistry.ownerOf(owners,id))
+                || !provider.equals(org.karabakom.registry.SemanticRegistry.ownerOf(owners,revision)))
+            throw new Ineligible("RESOURCE_DENIED");
         return id;
     }
 

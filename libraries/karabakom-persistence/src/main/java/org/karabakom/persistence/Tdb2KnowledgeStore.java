@@ -1362,6 +1362,23 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         });
     }
 
+    @Override public void validateCompiled(UUID registration, UUID expectedHead, Model assertions,
+            Map<String,Model> definitions, Runnable authorize) {
+        transaction(false, () -> {
+            requireBase(expectedHead);
+            readPending(registration).ifPresent(nativeEntry ->
+                    checkAdmissionKind(nativeEntry.packet(), definitionScope(assertions)));
+            readTechnical(registration).ifPresent(technical ->
+                    checkGeneratedPublication(technical.registration(), assertions, definitions));
+            checkRevisionKeys(assertions);
+            var snapshot = load(expectedHead);
+            var pins = requiredPins(snapshot, assertions);
+            validateCandidate(assertions, union(snapshot.active(), pins));
+            authorize.run();
+            return null;
+        });
+    }
+
     private Optional<Confirmation> confirmationInTransaction(UUID registration) {
         var link = workflow(registration).getProperty(field("confirmation"));
         return link == null ? Optional.empty() : Optional.of(JSON.fromJson(
@@ -1468,7 +1485,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             requireBase(expectedHead);
             readPending(registration).ifPresent(nativeEntry ->
                     checkAdmissionKind(nativeEntry.packet(), definitionScope(assertions)));
-            readTechnical(registration).ifPresent(technical -> verifyTechnical(technical.registration()));
+            readTechnical(registration).ifPresent(technical -> checkGeneratedPublication(technical.registration(), assertions, definitions));
             checkRevisionKeys(assertions);
             var snapshot = load(expectedHead);
             requireCanonicalPins(q, snapshot);
@@ -1512,7 +1529,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             requireBase(expectedHead);
             readPending(registration).ifPresent(nativeEntry ->
                     checkAdmissionKind(nativeEntry.packet(), definitionScope(assertions)));
-            readTechnical(registration).ifPresent(technical -> verifyTechnical(technical.registration()));
+            readTechnical(registration).ifPresent(technical -> checkGeneratedPublication(technical.registration(), assertions, definitions));
             checkRevisionKeys(assertions);
             inputs.values().forEach(this::rejectReplacedReferences);
             var snapshot = load(expectedHead);
@@ -2190,6 +2207,32 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             model.listObjectsOfProperty(model.getProperty("https://karabakom.org/karabakom/ontology/core/"+relation))
                     .forEachRemaining(node -> scope.add(node.asResource().getURI()));
         return scope;
+    }
+
+    private void checkGeneratedPublication(TechnicalRegistration registration, Model assertions,
+            Map<String,Model> definitions) {
+        verifyTechnical(registration);
+        String prefix = registration.resource() + ":published:";
+        for (var subject : assertions.listSubjects().toList())
+            if (subject.getURI() == null || !subject.getURI().startsWith(prefix))
+                throw new SecurityException("RESOURCE_DENIED");
+        var merged = ModelFactory.createDefaultModel();
+        try {
+            var seen = new HashSet<String>();
+            for (var entry : definitions.entrySet()) {
+                var definition = entry.getValue();
+                var subjects = definition.listSubjects().toList();
+                if (subjects.size() != 1 || subjects.getFirst().getURI() == null)
+                    throw new IllegalStateException("PUBLICATION_EFFECT_CHANGED");
+                String subject = subjects.getFirst().getURI();
+                if (!subject.startsWith(prefix)) throw new SecurityException("RESOURCE_DENIED");
+                if (!seen.add(subject) || !entry.getKey().equals("urn:karabakom:enterprise:assertions:r-"
+                        + technicalDigest(subject.getBytes(java.nio.charset.StandardCharsets.UTF_8))))
+                    throw new IllegalStateException("PUBLICATION_EFFECT_CHANGED");
+                merged.add(definition);
+            }
+            if (!merged.isIsomorphicWith(assertions)) throw new IllegalStateException("PUBLICATION_EFFECT_CHANGED");
+        } finally { merged.close(); }
     }
 
     private void checkAdmissionKind(Packet packet, Collection<String> subjects) {

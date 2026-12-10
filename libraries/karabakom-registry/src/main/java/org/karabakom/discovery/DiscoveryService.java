@@ -344,8 +344,8 @@ public final class DiscoveryService {
         String offering = row.getResource("offering").getURI();
         String contract = row.getResource("contract").getURI();
         String binding = row.contains("binding") ? row.getResource("binding").getURI() : null;
-        String provider = owners.get(asset);
-        if (provider == null || binding!=null && !provider.equals(owners.get(binding)) || !provider.equals(owners.get(offering))
+        String provider = ownerOf(asset);
+        if (provider == null || binding!=null && !provider.equals(ownerOf(binding)) || !provider.equals(ownerOf(offering))
                 || !grants.containsAll(List.of(contract,row.getResource("role").getURI()))) return null;
         if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
         if (reviews != null && !eligibility.computeIfAbsent(offering,
@@ -358,6 +358,10 @@ public final class DiscoveryService {
         if ((binding==null || !availability.equals("ACTIVE")) && (!includeUnavailable || !runtime.currentlyPublished(description.snapshot(),
                 description.composition(),provider,asset,offering,binding))) return null;
         return new Visible(asset, offering, contract, binding, provider, availability, technical);
+    }
+
+    private String ownerOf(String resource) {
+        return org.karabakom.registry.SemanticRegistry.ownerOf(owners, resource);
     }
 
     private String availability(String provider,String asset,String offering,String binding,UUID snapshot,boolean catalog) {

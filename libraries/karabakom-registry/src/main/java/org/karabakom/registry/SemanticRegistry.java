@@ -86,6 +86,26 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     /** Access the governed provider-independent catalog on this registry owner. */
     public EnterpriseSemanticCatalog catalog() { return catalog; }
 
+    /** Resolve a compiler identity only through an explicitly assigned source resource. */
+    public static String ownerOf(Map<String,String> assignments, String resource) {
+        String exact = assignments.get(resource);
+        if (exact != null) return exact;
+        String owner = null;
+        int longest = -1;
+        for (var entry : assignments.entrySet())
+            if (resource.startsWith(entry.getKey() + ":published:") && entry.getKey().length() > longest) {
+                owner = entry.getValue();
+                longest = entry.getKey().length();
+            }
+        return owner;
+    }
+
+    private void requirePublicationOwnership(RegistrationInbox.Envelope admitted, Model assertions) {
+        for (var subject : assertions.listSubjects().toList())
+            if (subject.getURI() == null || !admitted.provider().equals(ownerOf(owners, subject.getURI())))
+                throw new SecurityException("RESOURCE_DENIED");
+    }
+
     private record AssociationTarget(String category, List<String> selector, String canonical, String edition) {
         AssociationTarget { selector = List.copyOf(selector); }
     }
@@ -104,8 +124,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }
     }
 
+    private record CompiledPublication(String digest, String triples) {}
+
     private record QualificationEvidence(AssociationIdentity identity, String digest,
-            Map<String,EnglishCatalogAssessment.TechnicalAssessment> assessments) {
+            Map<String,EnglishCatalogAssessment.TechnicalAssessment> assessments, CompiledPublication publication) {
         QualificationEvidence { assessments = Map.copyOf(assessments); }
     }
 
@@ -117,49 +139,229 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }
     }
 
-    /** Convert the retained provider assertion into its confirmed canonical publication form.
-     * The unmodified submitted bytes remain in the private inbox. */
-    private NativePublication nativePublication(RegistrationInbox.Packet packet, QualificationEvidence qualified) {
+    /** One internal compiler for qualified technical origins and their governed semantic effect. */
+    private final class SemanticPublicationCompiler {
+        /** Convert the retained provider assertion into its confirmed canonical publication form.
+         * The unmodified submitted bytes remain in the private inbox. */
+        private NativePublication nativePublication(RegistrationInbox.Packet packet, QualificationEvidence qualified) {
+            var assertions = ModelFactory.createDefaultModel();
+            var definitions = new TreeMap<String,Model>();
+            try {
+                grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), assertions);
+                var published = ModelFactory.createDefaultModel().add(assertions);
+                assertions.close();
+                assertions = published;
+                String root = "https://karabakom.org/karabakom/ontology/";
+                var realization = assertions.getProperty(root + "capability/realizesCapability");
+                var offeringTargets = new TreeMap<String,String>();
+                var localConcepts = new TreeSet<String>();
+                for (var target : qualified.identity().targets()) {
+                    if (!target.category().equals("CAPABILITY")) continue;
+                    if (target.selector().size() != 2 || !target.selector().getFirst().equals("operations"))
+                        throw new IllegalStateException("INVALID_ASSOCIATION");
+                    var binding = assertions.getResource(target.selector().get(1));
+                    var offering = nativeResource(binding, root + "interface/exposesOfferingRevision");
+                    var local = nativeResource(offering, realization.getURI());
+                    if (offeringTargets.putIfAbsent(offering.getURI(), target.canonical()) != null
+                            && !offeringTargets.get(offering.getURI()).equals(target.canonical()))
+                        throw new IllegalStateException("AMBIGUOUS_CANONICAL_ASSOCIATION");
+                    localConcepts.add(local.getURI());
+                    assertions.remove(offering, realization, local);
+                    assertions.add(offering, realization, assertions.getResource(target.canonical()));
+                    semanticReference(assertions, offering, assertions.createResource(
+                            offering.getURI() + ":published:meaning"), target, "CAPABILITY",
+                            qualified.identity().evaluatedHead());
+                }
+                if (offeringTargets.isEmpty()) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
+                for (String local : localConcepts) {
+                    var subject = assertions.getResource(local);
+                    if (!subject.hasProperty(org.apache.jena.vocabulary.RDF.type,
+                            assertions.getResource(root + "capability/Capability")))
+                        throw new IllegalStateException("INVALID_LOCAL_CAPABILITY");
+                    assertions.removeAll(subject, null, null);
+                    if (assertions.contains(null, null, subject))
+                        throw new IllegalStateException("UNRESOLVED_LOCAL_CAPABILITY");
+                }
+                for (var target : qualified.identity().targets()) {
+                    if (target.category().equals("CAPABILITY")) continue;
+                    if (target.selector().size() < 5 || !target.selector().getFirst().equals("operations"))
+                        throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
+                    var binding = assertions.getResource(target.selector().get(1));
+                    String selector = "/" + target.selector().getLast();
+                    var graph = assertions;
+                    var matches = binding.listProperties(assertions.getProperty(root + "interface/hasCorrespondence"))
+                            .toList().stream().map(Statement::getResource).filter(field ->
+                                    field.hasProperty(graph.getProperty(root + "interface/selector"), selector)).toList();
+                    if (matches.size() != 1) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
+                    var slot = nativeResource(matches.getFirst(), root + "interface/contractSlot");
+                    semanticReference(assertions, slot, assertions.createResource(
+                            slot.getURI() + ":published:meaning"), target,
+                            semanticKind(target),
+                            qualified.identity().evaluatedHead());
+                }
+                for (var subject : assertions.listSubjects().toList()) {
+                    String iri = subject.getURI();
+                    var definition = ModelFactory.createDefaultModel();
+                    definition.add(subject.listProperties());
+                    definitions.put(graphFor(iri), definition);
+                }
+                return new NativePublication(assertions, Map.copyOf(definitions));
+            } catch (RuntimeException failure) {
+                definitions.values().forEach(Model::close);
+                assertions.close();
+                throw failure;
+            }
+        }
+
+        private NativePublication compile(RegistrationInbox.Envelope admitted, QualificationEvidence qualified) {
+            if (admitted.origin().equals("NATIVE"))
+                return nativePublication(inbox.pending(admitted.id()).orElseThrow().packet(), qualified);
+            if (!admitted.origin().equals("OPENAPI")) throw new IllegalStateException("UNSUPPORTED_ORIGIN");
+            var source = inbox.requireTechnical(admitted.id()).registration();
+            var assertions = ModelFactory.createDefaultModel();
+            var definitions = new TreeMap<String,Model>();
+            try {
+                String root = "https://karabakom.org/karabakom/ontology/";
+                String base = source.resource() + ":published:";
+                for (var pin : qualified.identity().contracts()) {
+                    var contract = qualified.assessments().get(pin.binding()).contract();
+                    for (var operation : contract.operations()) {
+                        var capability = association(qualified, "CAPABILITY", List.of("operations", operation.identity()));
+                        String stable = base + digest(operation.identity().getBytes(StandardCharsets.UTF_8)).substring(0, 24);
+                        String revision = stable + ":revision:" + contract.documentDigest();
+                        var asset = assertions.createResource(stable + ":asset");
+                        var assetRevision = assertions.createResource(revision + ":asset");
+                        var role = assertions.createResource(stable + ":role");
+                        var offering = assertions.createResource(stable + ":offering");
+                        var offeringRevision = assertions.createResource(revision + ":offering");
+                        var semanticContract = assertions.createResource(stable + ":contract");
+                        var contractRevision = assertions.createResource(revision + ":contract");
+                        var iface = assertions.createResource(stable + ":interface");
+                        var ifaceRevision = assertions.createResource(revision + ":interface");
+                        var spec = assertions.createResource(stable + ":specification");
+                        var specRevision = assertions.createResource(revision + ":specification");
+                        var binding = assertions.createResource(stable + ":binding");
+                        var bindingRevision = assertions.createResource(revision + ":binding");
+                        var entry = assertions.createResource(revision + ":operation");
+                        var endpoint = assertions.createResource(revision + ":endpoint");
+                        revision(assertions, asset, assetRevision, root + "asset/DigitalAsset", contract.revision());
+                        revision(assertions, offering, offeringRevision, root + "capability/CapabilityOffering", contract.revision());
+                        revision(assertions, semanticContract, contractRevision, root + "capability/CapabilityContract", contract.revision());
+                        revision(assertions, iface, ifaceRevision, root + "interface/TechnicalInterface", contract.revision());
+                        revision(assertions, spec, specRevision, root + "interface/InterfaceSpecification", contract.revision());
+                        revision(assertions, binding, bindingRevision, root + "interface/ProtocolBinding", contract.revision());
+                        type(assertions, role, root + "asset/ProviderRole");
+                        link(assertions, assetRevision, root + "asset/hasProviderRole", role);
+                        link(assertions, offeringRevision, root + "capability/providerDeclaration", role);
+                        link(assertions, offeringRevision, root + "capability/realizesCapability",
+                                assertions.createResource(capability.canonical()));
+                        semanticReference(assertions, offeringRevision,
+                                assertions.createResource(revision + ":capability-meaning"), capability,
+                                "CAPABILITY", qualified.identity().evaluatedHead());
+                        link(assertions, offeringRevision, root + "capability/commitsToContractRevision", contractRevision);
+                        link(assertions, contractRevision, root + "capability/hasOperationKind",
+                                assertions.createResource(root + "capability/UNKNOWN"));
+                        type(assertions, entry, root + "interface/InterfaceOperation");
+                        type(assertions, endpoint, root + "interface/Endpoint");
+                        link(assertions, ifaceRevision, root + "interface/hasOperation", entry);
+                        link(assertions, entry, root + "interface/usesEndpoint", endpoint);
+                        link(assertions, entry, root + "interface/specifiedBy", specRevision);
+                        link(assertions, entry, root + "interface/protocol", assertions.createResource(root + "interface/REST"));
+                        literal(assertions, entry, root + "interface/protocolVersion", contract.source().format().version());
+                        literal(assertions, entry, root + "interface/operationIdentifier", operation.identity());
+                        String method = operation.attributes().get("method");
+                        String path = operation.attributes().get("path");
+                        if (method == null || path == null) throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
+                        literal(assertions, entry, root + "interface/httpMethod", method.toUpperCase(Locale.ROOT));
+                        literal(assertions, entry, root + "interface/routeTemplate", path);
+                        var normalized = JsonParser.parseString(contract.technical().contractJson()).getAsJsonObject()
+                                .getAsJsonObject("operations").getAsJsonObject(operation.identity());
+                        var servers = normalized.getAsJsonArray("servers");
+                        if (servers == null || servers.size() != 1 || !servers.get(0).getAsJsonObject().has("url"))
+                            throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
+                        String serverUrl = servers.get(0).getAsJsonObject().get("url").getAsString();
+                        String scheme = java.net.URI.create(serverUrl).getScheme();
+                        if (scheme == null || !Set.of("http", "https").contains(scheme.toLowerCase(Locale.ROOT)))
+                            throw new IllegalStateException("INVALID_TECHNICAL_REFERENCE");
+                        uri(assertions, endpoint, root + "interface/accessLocation", serverUrl);
+                        literal(assertions, endpoint, root + "interface/transport", scheme.toUpperCase(Locale.ROOT));
+                        uri(assertions, specRevision, root + "interface/artifactLocation",
+                                "urn:karabakom:source:" + source.source() + ":attempt:" + source.attempt());
+                        literal(assertions, specRevision, root + "interface/artifactKind", "OpenAPI");
+                        literal(assertions, specRevision, root + "interface/dialectVersion", contract.source().format().version());
+                        literal(assertions, specRevision, root + "interface/artifactDigest", contract.documentDigest());
+                        link(assertions, bindingRevision, root + "interface/usesOperation", entry);
+                        link(assertions, bindingRevision, root + "interface/implementsContractRevision", contractRevision);
+                        link(assertions, bindingRevision, root + "interface/exposesOfferingRevision", offeringRevision);
+                        link(assertions, bindingRevision, root + "interface/interactionMode",
+                                assertions.createResource(root + "interface/REQUEST_RESPONSE"));
+                        int slotIndex = 0;
+                        for (var direction : List.of(operation.input(), operation.output()))
+                            for (var position : direction.positions()) {
+                                String category = position.direction() == NormalizedTechnicalContract.Direction.OUTPUT
+                                        ? "OUTPUT" : position.selectorPath().contains("properties")
+                                        || position.selectorPath().contains("parameters") ? "PARAMETER" : "INPUT";
+                                var meaning = association(qualified, category, position.selectorPath());
+                                String member = revision + ":slot:" + slotIndex++;
+                                var slot = assertions.createResource(member);
+                                var field = assertions.createResource(member + ":field");
+                                type(assertions, slot, root + "capability/ContractParameter");
+                                type(assertions, field, root + "interface/ParameterCorrespondence");
+                                link(assertions, contractRevision, root + "capability/hasParameter", slot);
+                                link(assertions, bindingRevision, root + "interface/hasCorrespondence", field);
+                                link(assertions, field, root + "interface/contractSlot", slot);
+                                boolean output = position.direction() == NormalizedTechnicalContract.Direction.OUTPUT;
+                                link(assertions, slot, root + "capability/direction",
+                                        assertions.createResource(root + "capability/" + (output ? "OUTPUT" : "INPUT")));
+                                slot.addLiteral(org.apache.jena.vocabulary.RDFS.label, position.identity());
+                                slot.addLiteral(assertions.createProperty(root + "capability/minimumCardinality"),
+                                        assertions.createTypedLiteral(position.required() ? "1" : "0",
+                                                org.apache.jena.datatypes.xsd.XSDDatatype.XSDinteger));
+                                String maximum = position.cardinality();
+                                if (maximum != null && maximum.matches("[01]\\.\\.[0-9]+"))
+                                    slot.addLiteral(assertions.createProperty(root + "capability/maximumCardinality"),
+                                            assertions.createTypedLiteral(maximum.substring(3),
+                                                    org.apache.jena.datatypes.xsd.XSDDatatype.XSDinteger));
+                                String kind = semanticKind(meaning);
+                                semanticReference(assertions, slot, assertions.createResource(member + ":meaning"),
+                                        meaning, kind, qualified.identity().evaluatedHead());
+                                link(assertions, field, root + "interface/location", assertions.createResource(root
+                                        + "interface/" + (output ? "RESULT" : "ARGUMENT")));
+                                literal(assertions, field, root + "interface/selectorNotation", "JSON Pointer");
+                                literal(assertions, field, root + "interface/selector", jsonPointer(position.selectorPath()));
+                                literal(assertions, field, "http://purl.org/dc/terms/source", position.sourceSelector());
+                            }
+                    }
+                }
+                for (var subject : assertions.listSubjects().toList()) {
+                    var definition = ModelFactory.createDefaultModel();
+                    definition.add(subject.listProperties());
+                    definitions.put(graphFor(subject.getURI()), definition);
+                }
+                return new NativePublication(assertions, Map.copyOf(definitions));
+            } catch (RuntimeException failure) {
+                definitions.values().forEach(Model::close);
+                assertions.close();
+                throw failure;
+            }
+        }
+    }
+
+    private NativePublication publication(RegistrationInbox.Envelope admitted, QualificationEvidence qualified) {
+        var retained = qualified.publication();
+        if (retained == null || !retained.digest().equals(digest(retained.triples().getBytes(StandardCharsets.UTF_8))))
+            throw new IllegalStateException("QUALIFICATION_STALE");
         var assertions = ModelFactory.createDefaultModel();
         var definitions = new TreeMap<String,Model>();
         try {
-            grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), assertions);
-            var published = ModelFactory.createDefaultModel().add(assertions);
-            assertions.close();
-            assertions = published;
-            String root = "https://karabakom.org/karabakom/ontology/";
-            var realization = assertions.getProperty(root + "capability/realizesCapability");
-            var offeringTargets = new TreeMap<String,String>();
-            var localConcepts = new TreeSet<String>();
-            for (var target : qualified.identity().targets()) {
-                if (!target.category().equals("CAPABILITY")) continue;
-                if (target.selector().size() != 2 || !target.selector().getFirst().equals("operations"))
-                    throw new IllegalStateException("INVALID_ASSOCIATION");
-                var binding = assertions.getResource(target.selector().get(1));
-                var offering = nativeResource(binding, root + "interface/exposesOfferingRevision");
-                var local = nativeResource(offering, realization.getURI());
-                if (offeringTargets.putIfAbsent(offering.getURI(), target.canonical()) != null
-                        && !offeringTargets.get(offering.getURI()).equals(target.canonical()))
-                    throw new IllegalStateException("AMBIGUOUS_CANONICAL_ASSOCIATION");
-                localConcepts.add(local.getURI());
-                assertions.remove(offering, realization, local);
-                assertions.add(offering, realization, assertions.getResource(target.canonical()));
-            }
-            if (offeringTargets.isEmpty()) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
-            for (String local : localConcepts) {
-                var subject = assertions.getResource(local);
-                if (!subject.hasProperty(org.apache.jena.vocabulary.RDF.type,
-                        assertions.getResource(root + "capability/Capability")))
-                    throw new IllegalStateException("INVALID_LOCAL_CAPABILITY");
-                assertions.removeAll(subject, null, null);
-                if (assertions.contains(null, null, subject))
-                    throw new IllegalStateException("UNRESOLVED_LOCAL_CAPABILITY");
-            }
+            org.apache.jena.riot.RDFDataMgr.read(assertions,
+                    new java.io.ByteArrayInputStream(retained.triples().getBytes(StandardCharsets.UTF_8)),
+                    org.apache.jena.riot.Lang.NTRIPLES);
+            requirePublicationOwnership(admitted, assertions);
             for (var subject : assertions.listSubjects().toList()) {
-                String iri = subject.getURI();
                 var definition = ModelFactory.createDefaultModel();
                 definition.add(subject.listProperties());
-                definitions.put(graphFor(iri), definition);
+                definitions.put(graphFor(subject.getURI()), definition);
             }
             return new NativePublication(assertions, Map.copyOf(definitions));
         } catch (RuntimeException failure) {
@@ -169,10 +371,105 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }
     }
 
-    private NativePublication publication(RegistrationInbox.Envelope admitted, QualificationEvidence qualified) {
-        if (admitted.origin().equals("NATIVE"))
-            return nativePublication(inbox.pending(admitted.id()).orElseThrow().packet(), qualified);
-        throw new IllegalStateException("PUBLICATION_REPRESENTATION_UNAVAILABLE");
+    private static CompiledPublication retainedPublication(Model assertions) {
+        var bytes = new java.io.ByteArrayOutputStream();
+        org.apache.jena.riot.RDFDataMgr.write(bytes, assertions, org.apache.jena.riot.Lang.NTRIPLES);
+        var lines = Arrays.stream(bytes.toString(StandardCharsets.UTF_8).split("\\R"))
+                .filter(line -> !line.isBlank()).sorted().toList();
+        String triples = String.join("\n", lines) + "\n";
+        return new CompiledPublication(digest(triples.getBytes(StandardCharsets.UTF_8)), triples);
+    }
+
+    private static AssociationTarget association(QualificationEvidence qualified, String category, List<String> selector) {
+        var matches = qualified.identity().targets().stream().filter(target -> target.category().equals(category)
+                && target.selector().equals(selector)).toList();
+        if (matches.size() != 1) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
+        return matches.getFirst();
+    }
+
+    private static void revision(Model model, Resource stable, Resource current, String kind, String version) {
+        type(model, stable, kind);
+        type(model, current, "https://karabakom.org/karabakom/ontology/core/ResourceVersion");
+        link(model, current, "https://karabakom.org/karabakom/ontology/core/isVersionOf", stable);
+        literal(model, current, "https://karabakom.org/karabakom/ontology/core/versionIdentifier", version);
+    }
+
+    private static void type(Model model, Resource subject, String iri) {
+        link(model, subject, org.apache.jena.vocabulary.RDF.type.getURI(), model.createResource(iri));
+    }
+
+    private static void link(Model model, Resource subject, String predicate, Resource object) {
+        model.add(subject, model.createProperty(predicate), object);
+    }
+
+    private static void literal(Model model, Resource subject, String predicate, String value) {
+        model.add(subject, model.createProperty(predicate), value);
+    }
+
+    private static String jsonPointer(List<String> segments) {
+        return segments.stream().map(part -> part.replace("~", "~0").replace("/", "~1"))
+                .collect(java.util.stream.Collectors.joining("/", "/", ""));
+    }
+
+    private static void uri(Model model, Resource subject, String predicate, String value) {
+        if (!java.net.URI.create(value).isAbsolute()) throw new IllegalStateException("INVALID_TECHNICAL_REFERENCE");
+        model.add(subject, model.createProperty(predicate), model.createTypedLiteral(value,
+                org.apache.jena.datatypes.xsd.XSDDatatype.XSDanyURI));
+    }
+
+    private void semanticReference(Model model, Resource owner, Resource reference,
+            AssociationTarget meaning, String kind, UUID snapshot) {
+        String root = "https://karabakom.org/karabakom/ontology/core/";
+        link(model, owner, root + "hasSemanticReference", reference);
+        type(model, reference, root + "SemanticReference");
+        link(model, reference, root + "referencedTermKind", model.createResource(root + kind));
+        uri(model, reference, root + "referencedTermIRI", meaning.canonical());
+        if (meaning.edition().startsWith("urn:karabakom:enterprise:vocabulary:v-")) {
+            uri(model, reference, root + "referencedVocabularyGraphIRI", meaning.edition());
+            uri(model, reference, root + "referencedVocabularySnapshotIRI",
+                    "urn:karabakom:enterprise:snapshot:" + snapshot);
+        } else {
+            var sources = new TreeSet<String>();
+            ((ImportStorage) store).visitOntology((edition, graph) -> {
+                if (!edition.equals(meaning.edition())) return;
+                graph.forEach(org.apache.jena.graph.Node.ANY,
+                        org.apache.jena.vocabulary.RDF.type.asNode(),
+                        org.apache.jena.vocabulary.OWL.Ontology.asNode(), triple -> {
+                            if (triple.getSubject().isURI()) sources.add(triple.getSubject().getURI());
+                        });
+            });
+            if (sources.size() != 1) throw new IllegalStateException("UNRESOLVED_SEMANTIC_SOURCE");
+            uri(model, reference, root + "referencedOntologyIRI", sources.first());
+        }
+    }
+
+    private String semanticKind(AssociationTarget meaning) {
+        var types = new HashSet<String>();
+        if (meaning.edition().startsWith("urn:karabakom:enterprise:vocabulary:v-")) {
+            var definition = store.definition(meaning.edition());
+            try {
+                definition.getResource(meaning.canonical()).listProperties(org.apache.jena.vocabulary.RDF.type)
+                        .toList().stream().filter(statement -> statement.getObject().isResource())
+                        .map(statement -> statement.getResource().getURI()).forEach(types::add);
+            } finally { definition.close(); }
+        } else {
+            ((ImportStorage)store).visitOntology((edition, graph) -> {
+                if (!edition.equals(meaning.edition())) return;
+                graph.forEach(org.apache.jena.graph.NodeFactory.createURI(meaning.canonical()),
+                        org.apache.jena.vocabulary.RDF.type.asNode(), org.apache.jena.graph.Node.ANY,
+                        triple -> { if (triple.getObject().isURI()) types.add(triple.getObject().getURI()); });
+            });
+        }
+        String root = "https://karabakom.org/karabakom/ontology/";
+        if (types.contains(root + "capability/Capability")) return "CAPABILITY";
+        if (types.contains(org.apache.jena.vocabulary.OWL.Class.getURI())) return "CLASS";
+        if (types.contains("http://www.w3.org/2004/02/skos/core#Concept")) return "SKOS_CONCEPT";
+        if (types.contains(org.apache.jena.vocabulary.OWL.ObjectProperty.getURI())) return "OBJECT_PROPERTY";
+        if (types.contains(org.apache.jena.vocabulary.OWL.DatatypeProperty.getURI())) return "DATATYPE_PROPERTY";
+        if (types.contains(org.apache.jena.vocabulary.OWL.AnnotationProperty.getURI())) return "ANNOTATION_PROPERTY";
+        if (types.contains(org.apache.jena.vocabulary.OWL.NamedIndividual.getURI())) return "NAMED_INDIVIDUAL";
+        if (types.contains(org.apache.jena.vocabulary.RDFS.Datatype.getURI())) return "DATATYPE";
+        throw new IllegalStateException("UNRESOLVED_SEMANTIC_TYPE:" + meaning.canonical());
     }
 
     /** Qualify an admitted Native packet without granting the provider review or publication authority.
@@ -311,6 +608,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                 || !assessment.decisions().get(index).selector().path().equals(targets.get(index).path()))
                             throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + binding);
                     for (var operation : contract.operations()) {
+                        requireUniquePositionSelectors(operation);
                         if (!covered(assessment, org.karabakom.engine.matching.MatchingInput.Category.CAPABILITY,
                                 List.of("operations", operation.identity())))
                             throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + operation.identity());
@@ -370,11 +668,23 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         policy, org.karabakom.engine.matching.DeterministicMatching.POLICY, base,
                         List.copyOf(new TreeSet<>(semanticGrants)), pins, association);
                 var qualified = new QualificationEvidence(identity,
-                        digest(new com.google.gson.Gson().toJson(identity).getBytes(StandardCharsets.UTF_8)), evidence);
+                        digest(new com.google.gson.Gson().toJson(identity).getBytes(StandardCharsets.UTF_8)), evidence, null);
                 try { requireCanonicalUniqueness(qualified, base, correlation); }
                 catch (SecurityException | IllegalStateException incomplete) {
                     state = "EXCEPTION_TRIAGE";
                     diagnostic = "STEWARDSHIP_REQUIRED";
+                }
+                if (state.equals("PENDING_CONFIRMATION")) {
+                    try (var compiled = new SemanticPublicationCompiler().compile(admitted, qualified)) {
+                        requirePublicationOwnership(admitted, compiled.assertions());
+                        journal.validateCompiled(receipt, base, compiled.assertions(), compiled.definitions(), authorize);
+                        qualified = new QualificationEvidence(identity, qualified.digest(), evidence,
+                                retainedPublication(compiled.assertions()));
+                    } catch (RuntimeException invalid) {
+                        state = "EXCEPTION_TRIAGE";
+                        diagnostic = "PUBLICATION_VALIDATION_FAILED";
+                        diagnosticTarget = Objects.toString(invalid.getMessage(), "");
+                    }
                 }
                 retained = state.equals("PENDING_CONFIRMATION") ? new com.google.gson.Gson().toJson(qualified)
                         : new com.google.gson.Gson().toJson(Map.of("diagnostic", diagnostic,
@@ -396,6 +706,14 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             org.karabakom.engine.matching.MatchingInput.Category category, List<String> path) {
         return assessment.decisions().stream().anyMatch(decision ->
                 decision.selector().category() == category && decision.selector().path().equals(path));
+    }
+
+    static void requireUniquePositionSelectors(NormalizedTechnicalContract.Operation operation) {
+        var positions = java.util.stream.Stream.concat(operation.input().positions().stream(),
+                operation.output().positions().stream()).toList();
+        if (positions.stream().map(position -> List.of(position.direction().name(), position.selectorPath()))
+                .distinct().count() != positions.size())
+            throw new IllegalStateException("AMBIGUOUS_SELECTOR:" + operation.identity());
     }
 
     /** Compare selector components, category, direction and the retained source reference. */
@@ -446,8 +764,15 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 || !admitted.composition().equals(store.current().metadata().composition())
                 || !qualification.policy().equals(policy))
             throw new IllegalStateException("QUALIFICATION_STALE");
-        var retained = new com.google.gson.Gson().fromJson(qualification.evidence(), QualificationEvidence.class);
+        var historical = JsonParser.parseString(qualification.evidence());
+        if (legacyPosition(historical)) throw new IllegalStateException("QUALIFICATION_STALE");
+        QualificationEvidence retained;
+        try { retained = new com.google.gson.Gson().fromJson(historical, QualificationEvidence.class); }
+        catch (RuntimeException incompatible) { throw new IllegalStateException("QUALIFICATION_STALE", incompatible); }
         if (retained == null || retained.identity() == null || retained.identity().version() != 2
+                || retained.publication() == null || retained.publication().triples() == null
+                || !Objects.equals(retained.publication().digest(), digest(
+                        retained.publication().triples().getBytes(StandardCharsets.UTF_8)))
                 || retained.assessments() == null || retained.identity().targets() == null
                 || !retained.identity().provider().equals(admitted.provider())
                 || !retained.identity().packetDigest().equals(admitted.digest())
@@ -481,6 +806,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                             op.output().positions().stream()))
                     .anyMatch(position -> position.selectorPath() == null))
                 throw new IllegalStateException("QUALIFICATION_STALE");
+            old.contract().operations().forEach(SemanticRegistry::requireUniquePositionSelectors);
             var currentContract = currentContract(admitted, pin, affected, old.contract());
             if (!currentContract.equals(old.contract()))
                 throw new IllegalStateException("QUALIFICATION_STALE");
@@ -517,6 +843,19 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }
         if (!store.current().id().equals(expectedHead)) throw new IllegalStateException("STALE_SNAPSHOT");
         return retained;
+    }
+
+    static boolean legacyPosition(com.google.gson.JsonElement element) {
+        if (element == null || element.isJsonNull()) return false;
+        if (element.isJsonArray()) {
+            for (var member : element.getAsJsonArray()) if (legacyPosition(member)) return true;
+        } else if (element.isJsonObject()) {
+            var object = element.getAsJsonObject();
+            if (object.has("sourceSelector") && object.has("direction") && object.has("identity")
+                    && (!object.has("selectorPath") || !object.get("selectorPath").isJsonArray())) return true;
+            for (var member : object.entrySet()) if (legacyPosition(member.getValue())) return true;
+        }
+        return false;
     }
 
     private NormalizedTechnicalContract currentContract(RegistrationInbox.Envelope admitted, TechnicalPin pin,
@@ -628,6 +967,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     UUID evaluationHead = store.current().id();
                     currentQualification(q, admitted, affected, evaluationHead, correlation);
                     Runnable authorize = () -> {
+                        requirePublicationOwnership(admitted, publication.assertions());
                         security.requireSubmitter(admitted.issuer(), admitted.client(), admitted.provider(), affected);
                         if (affected.stream().anyMatch(resource -> !admitted.provider().equals(owners.get(resource))))
                             throw new SecurityException("RESOURCE_DENIED");
@@ -679,23 +1019,20 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             var registration = journal.nativeOfferingRegistration(offering);
             if (registration.isEmpty()) return System.nanoTime() < deadline;
             if (!store.current().id().equals(snapshot)) return false;
-            var packet = inbox.pending(registration.get()).orElseThrow().packet();
-            var model = ModelFactory.createDefaultModel();
-            try {
-                var affected = grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), model);
+            var admitted = inbox.envelope(registration.get()).orElseThrow();
+            var affected = registrationResources(admitted);
                 var q = journal.qualification(registration.get()).orElseThrow();
                 var confirmed = journal.confirmation(registration.get()).orElseThrow();
                 var publication = journal.latest(registration.get()).orElseThrow();
                 if (!publication.state().equals("PUBLISHED")
                         || !publication.evidence().equals(confirmed.id().toString())
                         || !confirmed.qualification().equals(q.id())) return false;
-                var qualified = currentNativeQualification(q, packet, affected, snapshot, UUID.randomUUID(), deadline);
+                var qualified = currentQualification(q, admitted, affected, snapshot, UUID.randomUUID(), deadline);
                 if (!confirmed.associationDigest().equals(qualified.digest())) return false;
                 requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(), confirmed.reviewerSubject(),
-                        packet, affected, qualified.identity().scope(), UUID.randomUUID(), null);
+                        admitted, affected, qualified.identity().scope(), UUID.randomUUID(), null);
                 security.govern(security.applicationPublisher(), Operation.PUBLISH, affected, UUID.randomUUID());
                 return System.nanoTime() < deadline && store.current().id().equals(snapshot);
-            } finally { model.close(); }
         } catch (RuntimeException unavailable) { return false; }
     }
 

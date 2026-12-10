@@ -23,6 +23,10 @@ public interface RegistryJournal {
     Qualification recordQualification(UUID registration, String packetDigest, UUID base, String policy,
             String state, String evidence, Runnable authorize);
 
+    /** Validate a proposed compiler effect against the selected current membership without publishing it. */
+    void validateCompiled(UUID registration, UUID expectedHead, Model assertions,
+            Map<String,Model> definitions, Runnable authorize);
+
     /** Independent human decision on the complete exact association and its canonical packet. */
     record Confirmation(UUID id, UUID registration, UUID qualification, String associationDigest,
             String packetDigest, String composition, String policy, String publicationDigest, UUID base,
