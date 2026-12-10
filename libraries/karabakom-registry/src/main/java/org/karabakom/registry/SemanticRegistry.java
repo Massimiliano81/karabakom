@@ -202,7 +202,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             if (previous.isPresent() && previous.get().state().equals("PENDING_CONFIRMATION")) {
                 QualificationEvidence qualified;
                 try {
-                    qualified = currentNativeQualification(previous.get(), packet, affected, correlation);
+                    qualified = currentNativeQualification(previous.get(), packet, affected, base, correlation);
                 } catch (IllegalStateException invalidated) {
                     // Retain historical evidence and assess a new private revision below.
                     qualified = null;
@@ -300,7 +300,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         List.copyOf(new TreeSet<>(semanticGrants)), pins, association);
                 var qualified = new QualificationEvidence(identity,
                         digest(new com.google.gson.Gson().toJson(identity).getBytes(StandardCharsets.UTF_8)), evidence);
-                try { requireCanonicalUniqueness(qualified, correlation); }
+                try { requireCanonicalUniqueness(qualified, base, correlation); }
                 catch (SecurityException | IllegalStateException incomplete) {
                     state = "EXCEPTION_TRIAGE";
                     diagnostic = "STEWARDSHIP_REQUIRED";
@@ -331,7 +331,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     /** Recheck a historical proposal against live ownership, authority and bounded candidate
      * competition. A changed global head alone does not invalidate an unchanged meaning. */
     private QualificationEvidence currentNativeQualification(RegistryJournal.Qualification qualification,
-            RegistrationInbox.Packet packet, Set<String> affected, UUID correlation) {
+            RegistrationInbox.Packet packet, Set<String> affected, UUID expectedHead, UUID correlation) {
+        if (!store.current().id().equals(expectedHead)) throw new IllegalStateException("STALE_SNAPSHOT");
         if (!qualification.state().equals("PENDING_CONFIRMATION")
                 || !qualification.packetDigest().equals(packet.digest())
                 || !digest(Base64.getDecoder().decode(packet.payloadBase64())).equals(packet.digest())
@@ -369,6 +370,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     || !pin.documentDigest().equals(packet.digest()))
                 throw new IllegalStateException("QUALIFICATION_STALE");
             var assessment = technicalAssessment.assessTechnical(store, assessor, security, old.contract(), correlation);
+            if (!assessment.vocabularySnapshot().equals(expectedHead))
+                throw new IllegalStateException("STALE_SNAPSHOT");
             if (assessment.decisions().size() != MatchingSelectorAdapter.inputs(old.contract()).size())
                 throw new IllegalStateException("QUALIFICATION_STALE");
             for (var decision : assessment.decisions()) {
@@ -389,10 +392,14 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 .thenComparing(target -> new com.google.gson.Gson().toJson(target.selector())));
         if (!current.equals(retained.identity().targets()))
             throw new IllegalStateException("QUALIFICATION_STALE");
-        try { requireCanonicalUniqueness(retained, correlation); }
-        catch (SecurityException | IllegalStateException incomplete) {
+        try { requireCanonicalUniqueness(retained, expectedHead, correlation); }
+        catch (IllegalStateException raced) {
+            if ("STALE_SNAPSHOT".equals(raced.getMessage())) throw raced;
+            throw new IllegalStateException("QUALIFICATION_STALE", raced);
+        } catch (SecurityException incomplete) {
             throw new IllegalStateException("QUALIFICATION_STALE", incomplete);
         }
+        if (!store.current().id().equals(expectedHead)) throw new IllegalStateException("STALE_SNAPSHOT");
         return retained;
     }
 
@@ -409,19 +416,27 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     affected, List.of(), correlation, reviewer);
             var q = journal.qualification(registration).orElseThrow();
             if (!q.id().equals(qualificationRevision)) throw new IllegalStateException("QUALIFICATION_STALE");
-            var qualified = currentNativeQualification(q, packet, affected, correlation);
-            if (!qualified.digest().equals(associationDigest))
-                throw new IllegalStateException("ASSOCIATION_CHANGED");
-            requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), packet,
-                    affected, qualified.identity().scope(), correlation, reviewer);
-            try (var publication = nativePublication(packet, qualified)) {
-                Runnable authorize = () -> requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(),
-                        packet, affected, qualified.identity().scope(), correlation, reviewer);
-                var confirmed = journal.confirmNative(registration, q.id(), qualified.digest(), packet.digest(),
-                        packet.composition(), policy, store.current().id(), reviewer.issuer(), reviewer.client(),
-                        reviewer.subject(), publication.assertions(), publication.definitions(), authorize);
-                return publishNative(packet, q, qualified, confirmed, affected, correlation);
+            for (int attempt = 0; attempt < 3; attempt++) {
+                try {
+                    UUID evaluationHead = store.current().id();
+                    var qualified = currentNativeQualification(q, packet, affected, evaluationHead, correlation);
+                    if (!qualified.digest().equals(associationDigest))
+                        throw new IllegalStateException("ASSOCIATION_CHANGED");
+                    requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), packet,
+                            affected, qualified.identity().scope(), correlation, reviewer);
+                    try (var publication = nativePublication(packet, qualified)) {
+                        Runnable authorize = () -> requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(),
+                                packet, affected, qualified.identity().scope(), correlation, reviewer);
+                        var confirmed = journal.confirmNative(registration, q.id(), qualified.digest(), packet.digest(),
+                                packet.composition(), policy, evaluationHead, reviewer.issuer(), reviewer.client(),
+                                reviewer.subject(), publication.assertions(), publication.definitions(), authorize);
+                        return publishNative(packet, q, qualified, confirmed, affected, correlation);
+                    }
+                } catch (IllegalStateException raced) {
+                    if (attempt == 2 || !"STALE_SNAPSHOT".equals(raced.getMessage())) throw raced;
+                }
             }
+            throw new IllegalStateException("STALE_SNAPSHOT");
         } finally { model.close(); }
     }
 
@@ -455,7 +470,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         try (var publication = nativePublication(packet, qualified)) {
             for (int attempt = 0; attempt < 3; attempt++) {
                 try {
-                    currentNativeQualification(q, packet, affected, correlation);
+                    UUID evaluationHead = store.current().id();
+                    currentNativeQualification(q, packet, affected, evaluationHead, correlation);
                     Runnable authorize = () -> {
                         security.requireSubmitter(packet.issuer(), packet.client(), packet.provider(), affected);
                         if (affected.stream().anyMatch(resource -> !packet.provider().equals(owners.get(resource))))
@@ -465,7 +481,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         security.govern(publisher, Operation.PUBLISH, affected, correlation);
                     };
                     authorize.run();
-                    return journal.publishConfirmedNative(confirmed.registration(), confirmed.id(), store.current().id(),
+                    return journal.publishConfirmedNative(confirmed.registration(), confirmed.id(), evaluationHead,
                             retry, actor(publisher), policy, publication.assertions(), publication.definitions(), authorize);
                 } catch (RuntimeException raced) {
                     if (attempt == 2 || !"STALE_SNAPSHOT".equals(raced.getMessage())) throw raced;
@@ -486,7 +502,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 var affected = grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), model);
                 var q = journal.qualification(registration).orElseThrow();
                 var confirmed = journal.confirmation(registration).orElseThrow();
-                var qualified = currentNativeQualification(q, packet, affected, UUID.randomUUID());
+                var qualified = currentNativeQualification(q, packet, affected, store.current().id(), UUID.randomUUID());
                 publishNative(packet, q, qualified, confirmed, affected, UUID.randomUUID());
                 published++;
             } catch (RuntimeException unavailable) {
@@ -513,7 +529,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 if (!publication.state().equals("PUBLISHED")
                         || !publication.evidence().equals(confirmed.id().toString())
                         || !confirmed.qualification().equals(q.id())) return false;
-                var qualified = currentNativeQualification(q, packet, affected, UUID.randomUUID());
+                var qualified = currentNativeQualification(q, packet, affected, snapshot, UUID.randomUUID());
                 if (!confirmed.associationDigest().equals(qualified.digest())) return false;
                 requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(), confirmed.reviewerSubject(),
                         packet, affected, qualified.identity().scope(), UUID.randomUUID(), null);
@@ -523,13 +539,15 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         } catch (RuntimeException unavailable) { return false; }
     }
 
-    private void requireCanonicalUniqueness(QualificationEvidence qualified, UUID correlation) {
+    private void requireCanonicalUniqueness(QualificationEvidence qualified, UUID expectedHead, UUID correlation) {
         var steward = security.applicationUniqueness();
         var reviewed = new ArrayList<AssociationTarget>();
         for (var pin : qualified.identity().contracts()) {
             var old = qualified.assessments().get(pin.binding());
             var assessment = technicalAssessment.assessTechnicalUniqueness(store, steward, security,
                     old.contract(), correlation);
+            if (!assessment.vocabularySnapshot().equals(expectedHead))
+                throw new IllegalStateException("STALE_SNAPSHOT");
             for (var decision : assessment.decisions()) {
                 if (decision.outcome() != org.karabakom.engine.matching.DeterministicMatching.Outcome.STRONG_EVIDENCE
                         || decision.proposals().size() != 1 || !decision.rejected().isEmpty())
@@ -543,6 +561,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 .thenComparing(target -> new com.google.gson.Gson().toJson(target.selector())));
         if (!reviewed.equals(qualified.identity().targets()))
             throw new IllegalStateException("STEWARDSHIP_REQUIRED");
+        if (!store.current().id().equals(expectedHead)) throw new IllegalStateException("STALE_SNAPSHOT");
     }
 
     /** Project one validated, retained Native binding for its current authenticated owner.
@@ -913,7 +932,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                 return;
                             }
                             try {
-                                var qualified = currentNativeQualification(q, packet, affected, correlation);
+                                var qualified = currentNativeQualification(q, packet, affected, store.current().id(), correlation);
                                 var confirmed = journal.confirmation(id);
                                 if (confirmed.isPresent() && confirmed.get().qualification().equals(q.id())
                                         && confirmed.get().associationDigest().equals(qualified.digest())) {
