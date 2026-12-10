@@ -64,13 +64,16 @@ class AuthorizedSupplementTest {
                 {"name":"Agent","description":"Metadata only","version":"7","capabilities":{},
                 "supportedInterfaces":[{"url":"https://agent.example/a2a","protocolBinding":"JSONRPC","protocolVersion":"1.0"}],
                 "defaultInputModes":["text/plain"],"defaultOutputModes":["text/plain"],
-                "skills":[{"id":"lookup","name":"Lookup","description":"Look up item","tags":[]}]}
+                "skills":[{"id":"lookup","name":"Lookup","description":"Look up item","tags":[]},
+                {"id":"inspect","name":"Inspect","description":"Inspect item","tags":[]}]}
                 """.getBytes(StandardCharsets.UTF_8);
         byte[] supplement = """
                 {"skillId":"lookup","schemaDialect":"json-schema-2020-12",
                 "inputSchema":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"}},"required":["id"]},
                 "outputSchema":{"type":"object","additionalProperties":false,"properties":{"count":{"type":"integer"}},"required":["count"]}}
                 """.getBytes(StandardCharsets.UTF_8);
+        byte[] second = new String(supplement, StandardCharsets.UTF_8)
+                .replace("\"lookup\"", "\"inspect\"").getBytes(StandardCharsets.UTF_8);
         UUID acquired = UUID.randomUUID(), supplementAttempt = UUID.randomUUID();
         NormalizedTechnicalContract retained;
         try (var store = Tdb2KnowledgeStore.create(installation)) {
@@ -86,10 +89,24 @@ class AuthorizedSupplementTest {
             }
             var normalized = authority.supplement(owner,source,acquired,"7","lookup",supplementAttempt,supplement);
             retained = normalized;
-            assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE,normalized.completeness());
-            assertEquals("integer",normalized.operations().getFirst().output().positions().getFirst().dataType());
-            assertTrue(normalized.operations().getFirst().output().positions().getFirst().sourceSelector()
-                    .startsWith("sha256:" + normalized.operations().getFirst().attributes().get("supplementDigest")));
+            assertEquals(NormalizedTechnicalContract.Completeness.MISSING,normalized.completeness());
+            assertEquals(1, normalized.diagnostics().stream()
+                    .filter(d -> d.code().equals("MISSING_STRUCTURED_CONTRACT")).count());
+            var lookup = normalized.operations().stream().filter(op -> op.attributes().containsKey("supplementDigest"))
+                    .findFirst().orElseThrow();
+            assertEquals("integer",lookup.output().positions().getFirst().dataType());
+            assertTrue(lookup.output().positions().getFirst().sourceSelector()
+                    .startsWith("sha256:" + lookup.attributes().get("supplementDigest")));
+            assertEquals(NormalizedTechnicalContract.Completeness.MISSING,
+                    authority.supplementedCard(owner,source,acquired,"7").completeness());
+            assertThrows(SecurityException.class,
+                    () -> authority.supplementedCard(intruder,source,acquired,"7"));
+            assertThrows(IllegalArgumentException.class,
+                    () -> authority.supplementedCard(owner,source,acquired,"8"));
+            assertEquals(NormalizedTechnicalContract.Completeness.MISSING,
+                    authority.supplement(owner,source,acquired,"7","inspect",UUID.randomUUID(),second).completeness());
+            assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE,
+                    authority.supplementedCard(owner,source,acquired,"7").completeness());
             assertArrayEquals(card,authority.originalEvidence(owner,source.id(),acquired));
             assertEquals(normalized,authority.supplemented(owner,source,supplementAttempt));
             assertThrows(IllegalArgumentException.class,
@@ -103,7 +120,7 @@ class AuthorizedSupplementTest {
             assertThrows(IllegalStateException.class, () -> storage.recordSupplement(
                     authority.owner(owner,ResourceServer.Operation.IMPORT_WRITE,source.id()), source.id(),
                     new Gson().toJson(source),acquired,"0".repeat(64),UUID.randomUUID(),"bad original",
-                    normalized.operations().getFirst().attributes().get("supplementDigest"),supplement));
+                    lookup.attributes().get("supplementDigest"),supplement));
             assertThrows(IllegalArgumentException.class, () -> storage.recordSupplement(
                     authority.owner(owner,ResourceServer.Operation.IMPORT_WRITE,source.id()), source.id(),
                     new Gson().toJson(source),acquired,normalized.documentDigest(),UUID.randomUUID(),"bad supplement",
@@ -113,6 +130,8 @@ class AuthorizedSupplementTest {
             var authority = new AuthorizedAcquisition((ImportStorage)reopened,security,
                     List.of(new AuthorizedAcquisition.Assignment("native",source)));
             assertEquals(retained, authority.supplemented(owner,source,supplementAttempt));
+            assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE,
+                    authority.supplementedCard(owner,source,acquired,"7").completeness());
             assertArrayEquals(card, authority.originalEvidence(owner,source.id(),acquired));
         }
     }

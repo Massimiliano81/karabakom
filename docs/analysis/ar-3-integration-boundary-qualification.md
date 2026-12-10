@@ -1,5 +1,23 @@
 # AR.3 Integration Boundary qualification
 
+## AR-F18 and AR-F19 boundary corrections (2026-12-10)
+
+The reviewed entry baseline is `64bc6e1d302abfaab618578c7f8d8ea6855bb8b2` on `main`, with an empty staged inventory and raw index SHA-256 `2DC4C6494A02BC27C18F051DE4DEFA8D254118D902A480F5ADFC257213891DB2`. This follow-up changed only Native technical projection, A2A supplement normalization and private reconstruction, their focused tests, and this report. The ontology, acquisition formats, and original immutable storage mechanism are unchanged.
+
+**AR-F18 — PASS (focused).** The authenticated retained-packet projection now carries the stable binding IRI, binding revision IRI, operation IRI and identifier, offering and contract revision IRIs, protocol and version, interaction mode, endpoint, access location, and transport. The technical source ID is derived from the stable binding IRI, while the packet digest remains evidence identity. The operation identity and contract revision use the binding revision IRI, so two revisions with the same operation name and version label remain distinct. The focused Native Registry test checked two such revisions in one packet, the effective REST binding, and legacy MISSING classification. No ontology change was needed.
+
+**AR-F19 — PASS (focused).** A structurally complete individual skill supplement can now be retained while another skill is missing. The first supplement for a two-skill Agent Card remains owner-private and leaves aggregate completeness MISSING; the second retained supplement enables COMPLETE reconstruction for the exact original attempt and card revision, including after store reopen. Unrelated unsupported diagnostics remain in the result. Reconstruction enumerates immutable supplement attempts within the owner-scoped source workspace and applies them in deterministic skill order. The focused tests cover owner denial, wrong card revision, original and supplement digest failures, individual versus aggregate completeness, and retained-byte integrity. No automatic registration, Triage, semantic confirmation, or publication was added.
+
+| Check | State | Evidence and scope |
+| --- | --- | --- |
+| Final focused Integration and Registry regression | PASS | `mvn -o -B -pl libraries/karabakom-registry -am -Dtest=NormalizedTechnicalContractTest,RegistryTest#retainedSdkNativeDeclarationProducesAuthorizedTechnicalContract,AuthorizedSupplementTest -Dsurefire.failIfNoSpecifiedTests=false test` on Temurin 27; 10 Integration and 2 Registry tests pass. Log: `ar3-20261210-focused-final.log` in the system temporary directory. |
+| Integrated reactor after boundary changes | FAIL | The single `mvn -o -B clean verify` reached Integration and failed one existing assertion expecting whole-card rejection for an unrelated unsupported interface. The test was corrected to require the retained diagnostic; the final focused run passes. The integrated run was not repeated under the one-run limit. Log: `ar3-20261210-final-reactor.log` in the system temporary directory. |
+| Prior accepted 964-test and packaged qualification | REUSED for unchanged paths only | The 2026-12-09 results below establish the unchanged ontology composition, OpenAPI, MCP, packaged Native, and authority-edition behavior. They do not claim a fresh full-reactor PASS for these corrections. |
+| Ontology composition and AR.2 parity campaigns | NOT_APPLICABLE | No ontology resources or AR.2 parity behavior changed; these campaigns were not repeated. |
+| Physical Git index preservation from original AR.3 | FAIL | The original raw-index change recorded below remains a failure. No maintainer exception is claimed. |
+
+**Definitive AR.3 disposition: NOT PASS.** AR-F18 and AR-F19 meet their focused acceptance checks. The original physical-index FAIL remains, and the single final integrated reactor build failed before the corrected focused assertion could be covered by a full run. Independent review of this follow-up was unavailable; the diff was author reviewed. This record does not authorize AR.4, AR.7, or Step 24.
+
 ## Final implementation qualification (2026-12-09)
 
 The current working-tree implementation completes the ordered Native, A2A and structural checkpoints. The earlier **NOT PASS** tables and pending statements below describe superseded historical attempts, not this implementation. The independently reviewed baseline is commit `228071eb023015d36f2c282b7c85df5834a7d159`; the new changes and results in this section are author implemented and author reviewed. Independent review of the new diff is unavailable and is not claimed.

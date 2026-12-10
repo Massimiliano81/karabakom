@@ -79,6 +79,33 @@ public final class AuthorizedAcquisition implements AcquisitionAuthority {
         return StructuredSchemaSupplement.normalize(source, proof.cardRevision(), card, proof.skillId(), supplement);
     }
 
+    /** Reconstruct every applicable retained skill supplement for one exact card attempt. */
+    NormalizedTechnicalContract supplementedCard(Principal actor, ContractSource source,
+            UUID originalAttempt, String cardRevision) {
+        requireConfiguration(source);
+        var grant = owner(actor, Operation.IMPORT_READ, source.id());
+        storage.requireConfiguration(grant, source.id(), JSON.toJson(source));
+        byte[] card = originalEvidence(actor, source.id(), originalAttempt);
+        var metadata = new org.karabakom.integration.A2aCardAdapter()
+                .normalizeContract(source, cardRevision, card).technical();
+        if (!cardRevision.equals(com.google.gson.JsonParser.parseString(metadata.contractJson())
+                .getAsJsonObject().get("agentVersion").getAsString()))
+            throw new IllegalArgumentException("CARD_REVISION_MISMATCH");
+        var supplements = new java.util.TreeMap<String, byte[]>();
+        for (UUID attempt : storage.supplementAttempts(grant, source.id(), originalAttempt)) {
+            var proof = JSON.fromJson(storage.readReceipt(grant, source.id(), attempt), SupplementReceipt.class);
+            if (!source.id().equals(proof.source()) || !originalAttempt.equals(proof.originalAttempt())
+                    || !sha256(card).equals(proof.originalDigest()) || !cardRevision.equals(proof.cardRevision()))
+                continue;
+            if (!grant.get().equals(JSON.toJson(List.of(actor.issuer(), proof.provider()))))
+                throw new SecurityException("RESOURCE_DENIED");
+            byte[] evidence = storage.readEvidence(grant, source.id(), attempt, proof.supplementDigest());
+            if (supplements.putIfAbsent(proof.skillId(), evidence) != null)
+                throw new IllegalStateException("AMBIGUOUS_SKILL_SUPPLEMENT");
+        }
+        return StructuredSchemaSupplement.normalizeAll(source, cardRevision, card, supplements);
+    }
+
     private static String sha256(byte[] bytes) {
         try { return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)); }
         catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }

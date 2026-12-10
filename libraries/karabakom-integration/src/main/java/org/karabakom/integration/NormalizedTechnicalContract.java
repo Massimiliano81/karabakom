@@ -132,14 +132,16 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                 case OPENAPI -> value(op, "method") + " " + value(op, "path");
                 case MCP -> "MCP:" + value(op, "name");
                 case A2A -> "A2A:" + value(op, "advertisedSkillId");
-                case NATIVE -> String.join(",", legacy.bindings());
+                case NATIVE -> value(op, "protocol") + ":" + value(op, "accessLocation");
             };
             Map<String,String> attributes = new LinkedHashMap<>();
             for (String key : switch (origin) {
                 case OPENAPI -> List.of("method", "path", "operationId");
                 case MCP -> List.of("name");
                 case A2A -> List.of("advertisedSkillId", "selector", "supplementDigest");
-                case NATIVE -> List.<String>of();
+                case NATIVE -> List.of("stableBinding", "bindingRevision", "operation", "name",
+                        "offeringRevision", "contractRevision", "protocol", "protocolVersion",
+                        "interactionMode", "endpoint", "accessLocation", "transport");
             }) if (op.has(key)) attributes.put(key, value(op, key));
             if (origin == Origin.NATIVE && op.has("containers"))
                 attributes.put("containers", op.get("containers").toString());

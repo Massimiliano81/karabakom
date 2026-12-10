@@ -87,10 +87,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             String root = "https://karabakom.org/karabakom/ontology/";
             var binding = model.getResource(bindingRevision);
             var revision = nativeLiteral(binding, root + "core/versionIdentifier");
-            if (!binding.hasProperty(model.getProperty(root + "core/isVersionOf"))
-                    || !binding.hasProperty(org.apache.jena.vocabulary.RDF.type,
+            if (!binding.hasProperty(org.apache.jena.vocabulary.RDF.type,
                             model.getResource(root + "core/ResourceVersion")))
                 throw new IllegalArgumentException("INVALID_NATIVE_REVISION");
+            var stableBinding = nativeResource(binding, root + "core/isVersionOf");
             var operation = nativeResource(binding, root + "interface/usesOperation");
             String identity = nativeLiteral(operation, root + "interface/operationIdentifier");
             var input = nativeDirection(binding, model, true);
@@ -98,22 +98,35 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             var selectors = nativeCorrespondences(binding, model, input, output);
             var entry = new JsonObject();
             entry.addProperty("name", identity);
+            entry.addProperty("stableBinding", stableBinding.getURI());
+            entry.addProperty("bindingRevision", binding.getURI());
+            entry.addProperty("operation", operation.getURI());
+            entry.addProperty("offeringRevision", nativeResource(binding, root + "interface/exposesOfferingRevision").getURI());
+            entry.addProperty("contractRevision", nativeResource(binding, root + "interface/implementsContractRevision").getURI());
+            entry.addProperty("protocol", nativeResource(operation, root + "interface/protocol").getURI());
+            entry.addProperty("protocolVersion", nativeLiteral(operation, root + "interface/protocolVersion"));
+            entry.addProperty("interactionMode", nativeResource(binding, root + "interface/interactionMode").getURI());
+            var endpoint = nativeResource(operation, root + "interface/usesEndpoint");
+            entry.addProperty("endpoint", endpoint.getURI());
+            entry.addProperty("accessLocation", nativeLiteral(endpoint, root + "interface/accessLocation"));
+            entry.addProperty("transport", nativeLiteral(endpoint, root + "interface/transport"));
             entry.addProperty("schemaDialect", nativeOptionalLiteral(binding, root + "interface/technicalSchemaDialect"));
             entry.add("selectors", selectors);
             entry.add("containers", selectors.get("containers"));
             input.entrySet().forEach(e -> entry.add(e.getKey(), e.getValue()));
             output.entrySet().forEach(e -> entry.add(e.getKey(), e.getValue()));
             var inventory = new JsonObject();
-            inventory.add(identity, entry);
+            inventory.add(binding.getURI(), entry);
             var document = new JsonObject();
             document.add("operations", inventory);
-            var metadata = new TechnicalMetadata("", "", List.of(new TechnicalMetadata.Operation(identity, "",
-                    List.of(), List.of(), List.of("NATIVE"), List.of(), List.of())), document.toString());
+            var metadata = new TechnicalMetadata("", "", List.of(new TechnicalMetadata.Operation(binding.getURI(), "",
+                    List.of(), List.of(), List.of(), List.of(), List.of())), document.toString());
             var adapter = new IntegrationAdapter.Identity("native", "1");
-            var source = new ContractSource(receipt, "native", new IntegrationAdapter.Format("native",
+            var source = new ContractSource(UUID.nameUUIDFromBytes(stableBinding.getURI().getBytes(StandardCharsets.UTF_8)),
+                    "native", new IntegrationAdapter.Format("native",
                     "application/n-quads", "1"), adapter);
             var result = new IntegrationAdapter.Result(metadata, List.of());
-            return NormalizedTechnicalContract.from(new ContractRevision(source, revision, packet.digest(),
+            return NormalizedTechnicalContract.from(new ContractRevision(source, binding.getURI(), packet.digest(),
                     adapter, packet.composition(), result), bytes);
         } finally { model.close(); }
     }

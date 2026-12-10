@@ -2062,6 +2062,27 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
 
+    @Override public List<UUID> supplementAttempts(Supplier<String> owner, UUID source, UUID originalAttempt) {
+        return transaction(false, () -> {
+            String grant = owner.get();
+            String prefix = sourceKey(grant, source) + "/attempt/";
+            var found = new ArrayList<UUID>();
+            var records = dataset.getNamedModel(WORKSPACE).listResourcesWithProperty(field("receipt"));
+            try {
+                while (records.hasNext()) {
+                    Resource record = records.next();
+                    String key = value(record, "workspaceKey");
+                    if (!key.startsWith(prefix)) continue;
+                    var proof = com.google.gson.JsonParser.parseString(value(record, "receipt")).getAsJsonObject();
+                    if (proof.has("originalAttempt") && originalAttempt.toString().equals(proof.get("originalAttempt").getAsString()))
+                        found.add(UUID.fromString(key.substring(prefix.length())));
+                }
+            } finally { records.close(); }
+            if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
+            return found.stream().sorted().toList();
+        });
+    }
+
     @Override public String appendCandidate(Supplier<String> owner, UUID source, String draft, UUID manifest,
             int revision, String payload) {
         if (!draft.matches("[0-9a-f]{64}") || revision < 1 || payload.length() > 131072)

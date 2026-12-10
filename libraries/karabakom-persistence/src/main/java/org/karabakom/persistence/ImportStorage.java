@@ -39,6 +39,10 @@ public interface ImportStorage {
             String receipt, String supplementDigest, byte[] evidence) {
         throw new UnsupportedOperationException("ACQUISITION_UNAVAILABLE");
     }
+    /** List retained supplement attempts for one original acquisition in stable order. */
+    default java.util.List<UUID> supplementAttempts(Supplier<String> owner, UUID source, UUID originalAttempt) {
+        throw new UnsupportedOperationException("ACQUISITION_UNAVAILABLE");
+    }
     /** Borrow the store's existing role-checked ontology lookup on its installed composition. */
     default org.karabakom.engine.explorer.OntologyLookup.Result concepts(
             org.karabakom.engine.explorer.OntologyLookup.Request request, java.time.Duration budget) {

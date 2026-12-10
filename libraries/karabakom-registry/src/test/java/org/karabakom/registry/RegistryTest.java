@@ -166,13 +166,24 @@ class RegistryTest {
             var contract = registry.nativeTechnical(provider,receipt.registrationId(),prefix+"binding1",correlation);
             assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
             assertEquals(receipt.digest(), contract.documentDigest());
-            assertEquals("1", contract.revision());
+            assertEquals(prefix+"binding1", contract.revision());
+            assertEquals(prefix+"binding", contract.operations().getFirst().attributes().get("stableBinding"));
+            assertNotEquals(receipt.registrationId(), contract.source().id());
+            assertEquals(prefix+"binding1", contract.operations().getFirst().identity());
+            assertEquals(prefix+"op", contract.operations().getFirst().attributes().get("operation"));
+            assertEquals(prefix+"offer1", contract.operations().getFirst().attributes().get("offeringRevision"));
+            assertEquals(prefix+"contract1", contract.operations().getFirst().attributes().get("contractRevision"));
+            assertEquals(ROOT+"interface/REST", contract.operations().getFirst().attributes().get("protocol"));
+            assertTrue(contract.operations().getFirst().invocationBinding().contains("https://provider.example"));
             assertEquals("integer", contract.operations().getFirst().output().positions().getFirst().dataType());
             assertEquals("/count", contract.operations().getFirst().output().positions().getFirst().sourceSelector());
             assertTrue(contract.operations().getFirst().attributes().get("containers").contains("/rows"));
             assertTrue(contract.operations().getFirst().output().positions().stream()
                     .anyMatch(p -> p.dataType().equals("array") && p.constraints().containsKey("items")));
             var empty = registry.nativeTechnical(provider,receipt.registrationId(),prefix+"emptyBinding1",correlation);
+            assertNotEquals(contract.revision(), empty.revision());
+            assertEquals(contract.operations().getFirst().attributes().get("operation"),
+                    empty.operations().getFirst().attributes().get("operation"));
             assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, empty.completeness());
             assertEquals(NormalizedTechnicalContract.Completeness.EMPTY, empty.operations().getFirst().input().completeness());
             var legacy = registry.nativeTechnical(provider,receipt.registrationId(),prefix+"legacyBinding1",correlation);

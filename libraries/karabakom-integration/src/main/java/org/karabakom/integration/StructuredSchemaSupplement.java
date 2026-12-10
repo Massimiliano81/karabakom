@@ -8,6 +8,7 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Internal deterministic normalization of separately retained owner schema evidence.
@@ -74,8 +75,40 @@ public final class StructuredSchemaSupplement {
         var projected = NormalizedTechnicalContract.from(new ContractRevision(source, revision,
                 originalContract.documentDigest(), source.adapter(), "",
                 new IntegrationAdapter.Result(combined, findings)), original);
-        if (projected.completeness() != NormalizedTechnicalContract.Completeness.COMPLETE)
+        String selectedKey = target;
+        var targetOperation = projected.operations().stream().filter(op -> op.identity().equals(selectedKey))
+                .findFirst().orElseThrow();
+        if (!Set.of(NormalizedTechnicalContract.Completeness.COMPLETE,
+                NormalizedTechnicalContract.Completeness.EMPTY).contains(targetOperation.input().completeness())
+                || !Set.of(NormalizedTechnicalContract.Completeness.COMPLETE,
+                NormalizedTechnicalContract.Completeness.EMPTY).contains(targetOperation.output().completeness()))
             throw new IllegalArgumentException("INCOMPLETE_SUPPLEMENT");
         return projected;
+    }
+
+    /** Reconstruct the aggregate card from independently validated skill evidence. */
+    public static NormalizedTechnicalContract normalizeAll(ContractSource source, String revision,
+            byte[] original, Map<String, byte[]> supplements) {
+        var adapter = new A2aCardAdapter();
+        var base = adapter.normalizeContract(source, revision, original);
+        var document = JsonParser.parseString(base.technical().contractJson()).getAsJsonObject();
+        var operations = document.getAsJsonObject("operations");
+        var findings = new ArrayList<>(base.diagnostics());
+        for (var entry : new java.util.TreeMap<>(supplements).entrySet()) {
+            var individual = normalize(source, revision, original, entry.getKey(), entry.getValue());
+            var individualOperations = JsonParser.parseString(individual.technical().contractJson())
+                    .getAsJsonObject().getAsJsonObject("operations");
+            for (var row : individualOperations.entrySet()) {
+                if (!row.getValue().getAsJsonObject().has("supplementDigest")) continue;
+                operations.add(row.getKey(), row.getValue().deepCopy());
+                findings.removeIf(f -> f.code().equals("MISSING_STRUCTURED_CONTRACT")
+                        && f.pointer().equals("operations." + row.getKey()));
+            }
+        }
+        var metadata = base.technical();
+        return NormalizedTechnicalContract.from(new ContractRevision(source, revision,
+                NormalizedTechnicalContract.sha256(original), source.adapter(), "",
+                new IntegrationAdapter.Result(new TechnicalMetadata(metadata.description(),
+                        metadata.providerDescription(), metadata.operations(), document.toString()), findings)), original);
     }
 }

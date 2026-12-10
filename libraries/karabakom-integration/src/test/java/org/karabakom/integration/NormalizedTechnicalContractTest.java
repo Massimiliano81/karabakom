@@ -126,8 +126,10 @@ class NormalizedTechnicalContractTest {
                 """;
         var source = new ContractSource(UUID.randomUUID(),"approved", A2aCardAdapter.FORMAT,
                 new A2aCardAdapter().identity());
-        assertThrows(IllegalArgumentException.class, () -> StructuredSchemaSupplement.normalize(source,"7",
-                card.getBytes(StandardCharsets.UTF_8),"lookup",supplement.getBytes(StandardCharsets.UTF_8)));
+        var result = StructuredSchemaSupplement.normalize(source,"7",
+                card.getBytes(StandardCharsets.UTF_8),"lookup",supplement.getBytes(StandardCharsets.UTF_8));
+        assertEquals(NormalizedTechnicalContract.Completeness.UNSUPPORTED, result.completeness());
+        assertTrue(result.diagnostics().stream().anyMatch(d -> d.code().equals("UNSUPPORTED_INTERFACE")));
     }
 
     @Test void nativeWithoutDeclarationEvidenceRemainsIncompleteAndChecksDigest() {
