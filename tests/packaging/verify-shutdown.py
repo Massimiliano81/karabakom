@@ -43,6 +43,8 @@ def response(connection, rest):
     status = result.status
     data = result.read()
     connection.close()
+    if not data:
+        raise AssertionError(f"Protected response had status {status} and an empty body")
     return status, json.loads(data)
 
 

@@ -91,7 +91,12 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return connect(installation, false, null);
     }
 
-    private static EnterpriseKnowledgeStore connect(Installation installation, boolean create, OpenObserver observer) throws IOException {
+    /** Opens the existing store and transfers its concrete lifecycle ownership to the caller. */
+    public static Tdb2KnowledgeStore openOwned(Installation installation) throws IOException {
+        return connect(installation, false, null);
+    }
+
+    private static Tdb2KnowledgeStore connect(Installation installation, boolean create, OpenObserver observer) throws IOException {
         if (Thread.currentThread().isInterrupted()) throw new IOException("PERSISTENCE_OPEN_INTERRUPTED");
         var handoff = new OpenHandoff();
         var ownerThread = new Thread(() -> {

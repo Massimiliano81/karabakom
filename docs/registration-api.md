@@ -34,7 +34,7 @@ Use Temurin 27 in a dedicated process. Prepare the accepted lock and existing TD
       'urn:fixture:native:asset:v1': native
 ```
 
-Run with the Registry JAR, its Maven runtime dependencies and the ontology distributions selected by the lock on the classpath. The second argument is the TCP port. Select local-reference for local tests or trusted-loopback-proxy to declare the deployment behind a same-host HTTPS terminator. These plaintext modes bind exclusively to IPv4 loopback. Select https for the direct TLS listener. [Certificate configuration and secure startup](platform-deployment.md) Startup verifies the JWKS and opens the store before binding. Process shutdown stops the listener and releases the store.
+Run with the Server JAR, its Maven runtime dependencies and the ontology distributions selected by the lock on the classpath. The second argument is the TCP port. Select local-reference for local tests or trusted-loopback-proxy to declare the deployment behind a same-host HTTPS terminator. These plaintext modes bind exclusively to IPv4 loopback. Select https for the direct TLS listener. [Certificate configuration and secure startup](platform-deployment.md) Startup verifies the JWKS and opens the store before binding. Process shutdown stops the listener and releases the store.
 
 ```powershell
 java -cp $env:KARABAKOM_CLASSPATH org.karabakom.registration.RegistrationHttp C:\karabakom\installation 8090 local-reference

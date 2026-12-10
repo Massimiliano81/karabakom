@@ -943,7 +943,7 @@ def run(profile, archive=None, verification=None):
             else:
                 verify_parity("banking" if profile == "private-proposal" else profile,
                               directory, tls, issuer, clients, rest, mcp, resource, env,
-                              verification, profile == "private-proposal")
+                              verification)
         print(f"Packaged HTTPS {profile} checks passed.", flush=True)
 
 

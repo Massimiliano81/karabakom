@@ -35,7 +35,7 @@ public final class RegistrationHttp {
     private final RegistrationService.Management management;
     private final RegistrationService.RuntimeRoutes runtime;
     private final Semaphore runtimeAdmission = new Semaphore(2);
-    private RegistrationHttp(RegistrationService service, RegistrationService.Management management, RegistrationService.RuntimeRoutes runtime) {
+    RegistrationHttp(RegistrationService service, RegistrationService.Management management, RegistrationService.RuntimeRoutes runtime) {
         discoveryAdmission = new Semaphore(runtime instanceof RegistrationService.DiscoveryRoutes discovery ? discovery.concurrency() : 0);
         this.runtime = runtime;
         this.service = service;
@@ -44,7 +44,7 @@ public final class RegistrationHttp {
 
     /** Start in a dedicated JVM. Supply the installation, port and explicit deployment mode. */
     public static void main(String[] args) throws IOException {
-        start(args, null);
+        ServerApplication.start(args, ServerApplication.Profile.REGISTRATION);
     }
 
     /** Start the shared listener with optional management routes restricted to direct TLS. */
@@ -98,114 +98,10 @@ public final class RegistrationHttp {
      * enter the same workload controls and application routes for consumer searches. */
     public static void startDiscovery(String[] args, RegistrationService.ManagementFactory factory,
             RegistrationService.RuntimeFactory runtimeFactory, DiscoveryCompanion companion) throws IOException {
-        if ((companion != null || factory != null || runtimeFactory != null) && (args.length != 3 || !"https".equals(args[2])))
-            throw new IllegalArgumentException("Registry management requires HTTPS");
-        if (args.length != 3 || !Set.of("local-reference","trusted-loopback-proxy","https").contains(args[2]))
-            throw new IllegalArgumentException("Expected installation directory, port and explicit transport mode");
-        int port = Integer.parseInt(args[1]);
-        if (port < 1 || port > 65535) throw new IllegalArgumentException("Invalid port");
-        System.setProperty("jdk.httpserver.maxConnections","32");
-        System.setProperty("sun.net.httpserver.maxReqHeaders","32");
-        System.setProperty("sun.net.httpserver.maxReqHeaderSize","12288");
-        System.setProperty("sun.net.httpserver.maxReqTime","15");
-        System.setProperty("sun.net.httpserver.maxRspTime","120");
-        System.setProperty("sun.net.httpserver.idleInterval","10");
-        var service = RegistrationService.open(Path.of(args[0]));
-        ThreadPoolExecutor workers = null;
-        HttpServer server = null;
-        RegistrationService.RuntimeRoutes routes = null;
-        Runnable stopCompanion = null;
-        SSLContext identity = null;
-        try {
-            workers = new ThreadPoolExecutor(8,8,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(32));
-            InetSocketAddress listenAddress;
-            if (args[2].equals("https")) {
-                SSLContext context = tlsContext();
-                identity = context;
-                var secure = HttpsServer.create();
-                server = secure;
-                secure.setHttpsConfigurator(new HttpsConfigurator(context) {
-                    @Override public void configure(HttpsParameters connection) {
-                        var parameters = context.getDefaultSSLParameters();
-                        parameters.setProtocols(new String[]{"TLSv1.3","TLSv1.2"});
-                        connection.setSSLParameters(parameters);
-                    }
-                });
-                var address = System.getenv().getOrDefault("KARABAKOM_TLS_BIND","127.0.0.1");
-                if (address.isBlank()) throw new IOException("Missing TLS bind address");
-                listenAddress = new InetSocketAddress(InetAddress.getByName(address), port);
-            } else {
-                server = HttpServer.create();
-                listenAddress = new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port);
-            }
-            server.setExecutor(workers);
-            routes = runtimeFactory == null ? null : service.attach(runtimeFactory);
-            var activeRoutes = routes;
-            var primary = new RegistrationHttp(service, factory == null ? null : service.attach(factory), routes);
-            server.createContext("/", primary::handle);
-            if (companion != null) stopCompanion = companion.start(identity, service.verifier(), new DiscoverySearch() {
-                public String search(ResourceServer.Principal caller, byte[] body, UUID id) {
-                    return primary.companionSearch(null, caller, body, id);
-                }
-                public String explore(String operation, ResourceServer.Principal caller, byte[] body, UUID id) {
-                    return primary.companionSearch(Objects.requireNonNull(operation), caller, body, id);
-                }
-            });
-            var secondary = stopCompanion;
-            // A bound, never-started JDK listener can retain its socket after stop(0).
-            // Acquire the primary port only after the companion has completed startup.
-            server.bind(listenAddress, 16);
-            server.start();
-            var active = server;
-            var activeWorkers = workers;
-            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                var sequenceEnded = new java.util.concurrent.atomic.AtomicBoolean();
-                CompletableFuture.delayedExecutor(120, TimeUnit.SECONDS).execute(() -> {
-                    if (!sequenceEnded.get()) LoggerFactory.getLogger(RegistrationHttp.class).error(
-                            "Application shutdown exceeded 120 seconds; protected cleanup remains active");
-                });
-                try {
-                primary.beginShutdown();
-                try { active.removeContext("/"); }
-                catch (RuntimeException failure) { LoggerFactory.getLogger(RegistrationHttp.class).error("REST admission close failed", failure); }
-                try { if (secondary != null) secondary.run(); }
-                catch (RuntimeException failure) { LoggerFactory.getLogger(RegistrationHttp.class).error("MCP close failed", failure); }
-                primary.awaitRequests();
-                try { active.stop(0); }
-                catch (RuntimeException failure) { LoggerFactory.getLogger(RegistrationHttp.class).error("REST close failed", failure); }
-                drain(activeWorkers);
-                try { if (activeRoutes != null) activeRoutes.close(); }
-                catch (RuntimeException failure) { LoggerFactory.getLogger(RegistrationHttp.class).error("Route close failed", failure); }
-                try { closeStore(service); }
-                catch (IOException | RuntimeException failure) { LoggerFactory.getLogger(RegistrationHttp.class).error("Store close failed", failure); }
-                } finally { sequenceEnded.set(true); }
-            }, "karabakom-shutdown"));
-        } catch (IOException | RuntimeException | Error failure) {
-            try { if (stopCompanion != null) stopCompanion.run(); }
-            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
-            try { if (server != null) server.stop(0); }
-            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
-            try { if (workers != null) drain(workers); }
-            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
-            try { if (routes != null) routes.close(); }
-            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
-            try { closeStore(service); }
-            catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
-            throw failure;
-        }
+        ServerApplication.startLegacy(args, factory, runtimeFactory, companion);
     }
 
-    private static void closeStore(RegistrationService service) throws IOException {
-        while (true) {
-            try { service.close(); return; }
-            catch (IOException pending) {
-                if (!"PERSISTENCE_CLOSE_TIMEOUT".equals(pending.getMessage())) throw pending;
-                LoggerFactory.getLogger(RegistrationHttp.class).error("Store close exceeded 120 seconds; waiting for protected completion", pending);
-            }
-        }
-    }
-
-    private synchronized void beginShutdown() { closing = true; notifyAll(); }
+    synchronized void beginShutdown() { closing = true; notifyAll(); }
 
     private synchronized boolean enterRequest() {
         if (closing) return false;
@@ -215,7 +111,7 @@ public final class RegistrationHttp {
 
     private synchronized void leaveRequest() { activeRequests--; notifyAll(); }
 
-    private void awaitRequests() {
+    void awaitRequests() {
         boolean interrupted = false;
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(120);
         synchronized (this) {
@@ -233,7 +129,7 @@ public final class RegistrationHttp {
         if (interrupted) LoggerFactory.getLogger(RegistrationHttp.class).warn("Shutdown hook interruption deferred until request drain completes");
     }
 
-    private static void drain(ThreadPoolExecutor workers) {
+    static void drain(ThreadPoolExecutor workers) {
         workers.shutdown();
         boolean interrupted = false;
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(120);
@@ -251,7 +147,7 @@ public final class RegistrationHttp {
         }
     }
 
-    private static SSLContext tlsContext() throws IOException {
+    static SSLContext tlsContext() throws IOException {
         var file = System.getenv("KARABAKOM_TLS_KEYSTORE");
         var secret = System.getenv("KARABAKOM_TLS_PASSWORD_FILE");
         if (file == null || secret == null) throw new IOException("Missing TLS key configuration");
@@ -329,7 +225,7 @@ public final class RegistrationHttp {
         } catch (IOException | RuntimeException invalid) { throw new IllegalArgumentException("MALFORMED_REQUEST"); }
     }
 
-    private String companionSearch(String operation, ResourceServer.Principal caller, byte[] arguments,
+    String companionSearch(String operation, ResourceServer.Principal caller, byte[] arguments,
             UUID correlation) {
         if (!allow(false, true, "POST")) throw new IllegalArgumentException("RATE_LIMITED");
         try {
@@ -354,7 +250,7 @@ public final class RegistrationHttp {
         }
     }
 
-    private void handle(HttpExchange exchange) throws IOException {
+    void handle(HttpExchange exchange) throws IOException {
         UUID correlation = UUID.randomUUID();
         try (exchange) {
             boolean accepted = enterRequest();

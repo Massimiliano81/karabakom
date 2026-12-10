@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package org.karabakom.registry;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.util.*;
@@ -315,7 +314,6 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     /** Launch the existing bounded HTTPS listener with the registry management extension. */
-    public static void main(String[] args) throws IOException { RegistrationHttp.start(args, SemanticRegistry::fromStorage); }
 
     /** Inspect, validate, approve, reject or publish a complete retained packet. */
     @Override public synchronized Object execute(ResourceServer.Principal caller, Operation operation, UUID id, String expected,

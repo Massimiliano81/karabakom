@@ -4,7 +4,7 @@ The registry provides governed review and publication for retained native descri
 
 The provider-free [Enterprise Semantic Catalog foundation](enterprise-semantic-catalog.md) is available through the trusted registry application service. Its namespace grants and vocabulary snapshots are separate from provider registration decisions.
 
-Start `org.karabakom.registry.SemanticRegistry <installation> <port> https` with the registration runtime, the registry JAR and the installation's lock-selected ontology JARs. The launcher uses the existing keystore, password file, JSSE settings, worker pool, request limits and two shared admission permits. Local embedding code belongs to the trusted process. [Deployment](platform-deployment.md)
+Start `org.karabakom.runtime.RuntimeHttp <installation> <port> https` from the Server JAR to enable governance with runtime routes, or `org.karabakom.discovery.DiscoveryHttp` when discovery is enabled. Both use the shared Server assembly, existing keystore, password file, JSSE settings, worker pool, request limits and admission permits. Local embedding code belongs to the trusted process. [Deployment](platform-deployment.md)
 
 ```mermaid
 flowchart LR

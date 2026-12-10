@@ -28,6 +28,7 @@ public final class RegistrationService implements AutoCloseable {
     private final SubmissionPolicy policy;
     private final String registryPolicy;
     private final JsonObject context;
+    private final boolean ownsStore;
 
     /** Safe receipt projection. Raw bytes and principal metadata remain internal. */
     public record Receipt(UUID registrationId, String status, String provider, String composition,
@@ -40,7 +41,36 @@ public final class RegistrationService implements AutoCloseable {
         var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
         security.requireVerificationKeys();
         var owners = installation.registrationAssignments();
-        var policy = new SubmissionPolicy();
+        var store = Tdb2KnowledgeStore.openOwned(installation);
+        try { return new RegistrationService(installation, security, store, store, store, owners, true); }
+        catch (IOException | RuntimeException | Error failure) {
+            try {
+                while (true) {
+                    try { store.close(); break; }
+                    catch (IOException pending) {
+                        if (!"PERSISTENCE_CLOSE_TIMEOUT".equals(pending.getMessage())) throw pending;
+                    }
+                }
+            } catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
+        }
+    }
+
+    /** Borrows verified application capabilities; the caller retains sole store ownership. */
+    public RegistrationService(Installation installation, ResourceServer security, EnterpriseKnowledgeStore store,
+            RegistrationInbox inbox, RegistryJournal journal, Map<String,String> owners) throws IOException {
+        this(installation, security, store, inbox, journal, owners, false);
+    }
+
+    private RegistrationService(Installation installation, ResourceServer security, EnterpriseKnowledgeStore store,
+            RegistrationInbox inbox, RegistryJournal journal, Map<String,String> owners, boolean ownsStore) throws IOException {
+        this(security, store, inbox, journal, Map.copyOf(owners), new SubmissionPolicy(),
+                registrationContext(installation), ownsStore);
+        if (!store.current().metadata().composition().equals(context.get("composition").getAsString()))
+            throw new IllegalStateException("COMPOSITION_MISMATCH");
+    }
+
+    private static JsonObject registrationContext(Installation installation) throws IOException {
         var lock = JsonParser.parseString(installation.show()).getAsJsonObject();
         var context = new JsonObject();
         context.addProperty("contractVersion", "1");
@@ -54,32 +84,14 @@ public final class RegistrationService implements AutoCloseable {
         context.addProperty("maxBytes", SubmissionPolicy.MAX_BYTES);
         context.addProperty("maxQuads", SubmissionPolicy.MAX_QUADS);
         context.addProperty("description", "Closed named-graph description with explicit resource types and a resource revision");
-        var store = Tdb2KnowledgeStore.open(installation);
-        try {
-            if (!store.current().metadata().composition().equals(context.get("composition").getAsString()))
-                throw new IllegalStateException("COMPOSITION_MISMATCH");
-            return new RegistrationService(security, store, (RegistrationInbox)store,
-                    (RegistryJournal)store, owners, policy, context);
-        } catch (RuntimeException | Error failure) {
-            try {
-                while (true) {
-                    try { store.close(); break; }
-                    catch (IOException pending) {
-                        if (!"PERSISTENCE_CLOSE_TIMEOUT".equals(pending.getMessage())) throw pending;
-                    }
-                }
-            }
-            catch (IOException cleanup) { failure.addSuppressed(cleanup); }
-            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
-            throw failure;
-        }
+        return context;
     }
 
     ResourceServer verifier() { return security; }
 
     private RegistrationService(ResourceServer security, EnterpriseKnowledgeStore store, RegistrationInbox inbox,
             RegistryJournal journal, Map<String,String> owners,
-            SubmissionPolicy policy, JsonObject context) {
+            SubmissionPolicy policy, JsonObject context, boolean ownsStore) {
         this.security = security;
         this.store = store;
         this.inbox = inbox;
@@ -88,6 +100,7 @@ public final class RegistrationService implements AutoCloseable {
         this.registryPolicy = publicationPolicyIdentity(security, owners);
         this.policy = policy;
         this.context = context;
+        this.ownsStore = ownsStore;
     }
 
     /** Bind administrative grants to the pinned validator implementation and its processing limits.
@@ -306,6 +319,6 @@ public final class RegistrationService implements AutoCloseable {
                 pending.packet().digest(), pending.received().toString(), "/api/v1/registrations/" + pending.id());
     }
 
-    /** Wait for in-flight store transactions and release the one process owner. */
-    @Override public void close() throws IOException { store.close(); }
+    /** Releases the store only for a standalone service; borrowed services leave it to their owner. */
+    @Override public void close() throws IOException { if (ownsStore) store.close(); }
 }

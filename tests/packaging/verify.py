@@ -21,6 +21,7 @@ libraries = [Path(p) for p in classpath.split(os.pathsep)
              if Path(p).suffix == ".jar" and not Path(p).name.startswith("karabakom-")]
 runtime = [p for p in libraries if not p.name.startswith(("junit-", "opentest4j-", "apiguardian-"))]
 REGISTRY = ROOT / "libraries/karabakom-registry"
+SERVER = ROOT / "libraries/karabakom-server"
 registry_report = next((REGISTRY / "target/surefire-reports").glob("TEST-*.xml"))
 registry_classpath = ET.parse(registry_report).find(".//property[@name='java.class.path']").get("value")
 registry_runtime = [Path(p) for p in registry_classpath.split(os.pathsep)
@@ -31,6 +32,14 @@ java = Path(os.environ["JAVA_HOME"]) / "bin/java"
 
 def artifact(module):
     return next((module / "target").glob(module.name + "-*.jar"))
+
+
+def with_server(base):
+    """Add the Server artifact and only runtime dependencies absent from this classpath."""
+    names = {path.name for path in base}
+    extra = [path for path in (SERVER / "target/lib").glob("*.jar")
+             if not path.name.startswith("karabakom-") and path.name not in names]
+    return [*base, artifact(SERVER), *extra]
 
 
 def run(paths, main, *args):
@@ -395,7 +404,7 @@ class NativeScenario {
                 for domain in ["second", "third", "fourth"]:
                     out.write("        " + domain + ":" + grant.replace("native", domain))
                     submitters.append(domain)
-        run([artifact(registration), artifact(security), nimbus, *jars],
+        run(with_server([artifact(registration), artifact(security), nimbus, *jars]),
             HERE / "RegistrationCheck.java", installation, *submitters)
         assert lock.read_bytes() == accepted
         restart = time.perf_counter()
@@ -407,7 +416,8 @@ class NativeScenario {
             shutil.copytree(installation, options.retain_stores / mode)
         registry_copy = directory / ("registry-" + mode)
         shutil.copytree(installation, registry_copy)
-        registry_cp = [artifact(REGISTRY), artifact(ROOT / "libraries/karabakom-integration"), artifact(security), nimbus, *jars, *registry_runtime]
+        registry_cp = with_server([artifact(REGISTRY), artifact(ROOT / "libraries/karabakom-integration"),
+                                   artifact(security), nimbus, *jars, *registry_runtime])
         if mode == "karabakom.example":
             native_sdk_scenario(directory, registry_cp)
             run(registry_cp, HERE / "DiscoveryCatalogCheck.java", directory / "discovery-catalog")

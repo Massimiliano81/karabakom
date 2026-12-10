@@ -24,18 +24,14 @@ public class RuntimeHttp implements RegistrationService.RuntimeRoutes {
     private int registrations,others;
 
     /** Share this runtime adapter and its lease registry with an extended TLS assembly. */
-    protected RuntimeHttp(RuntimeRegistry registry,RuntimePolicy policy) {
+    public RuntimeHttp(RuntimeRegistry registry,RuntimePolicy policy) {
         this.registry = registry;
         this.policy = policy;
     }
 
     /** Start the single HTTPS listener with both semantic governance and runtime routes. */
     public static void main(String[] args) throws IOException {
-        if (args.length != 3 || !"https".equals(args[2])) throw new IllegalArgumentException("Expected installation, port and https");
-        var policy = new Installation(Path.of(args[0])).runtimePolicy().filter(RuntimePolicy::enabled)
-                .orElseThrow(() -> new IllegalArgumentException("RUNTIME_DISABLED"));
-        RegistrationHttp.start(args,SemanticRegistry::fromStorage,(security,store,owners) ->
-                new RuntimeHttp(new RuntimeRegistry((PublishedMembership)store,security,owners,policy),policy));
+        ServerApplication.start(args, ServerApplication.Profile.RUNTIME);
     }
 
     @Override public int requestBytes() { return policy.requestBytes(); }

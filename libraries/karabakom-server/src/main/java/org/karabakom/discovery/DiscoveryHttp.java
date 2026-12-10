@@ -25,7 +25,7 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
     @Override public int concurrency() { return limits.concurrency(); }
     @Override public int discoveryBytes() { return limits.requestBytes(); }
 
-    private DiscoveryHttp(RuntimeRegistry runtime, RuntimePolicy policy, DiscoveryService discovery,
+    public DiscoveryHttp(RuntimeRegistry runtime, RuntimePolicy policy, DiscoveryService discovery,
             PublishedDescription descriptions, DiscoveryPolicy limits) {
         super(runtime,policy);
         this.discovery = discovery;
@@ -35,9 +35,7 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
 
     /** Start the combined installation service using its existing HTTPS credentials. */
     public static void main(String[] args) throws IOException {
-        if (args.length != 3 || !"https".equals(args[2])) throw new IllegalArgumentException("Expected installation, port and https");
-        var installation = new Installation(Path.of(args[0]));
-        RegistrationHttp.start(args,SemanticRegistry::fromStorage,routes(installation));
+        ServerApplication.start(args, ServerApplication.Profile.DISCOVERY);
     }
 
     /** Assemble the read-only discovery and runtime adapters on the HTTPS owner's existing store. */

@@ -679,7 +679,7 @@ class RegistryTest {
         int port;
         try (var socket = new java.net.ServerSocket(0,1,java.net.InetAddress.getLoopbackAddress())) { port = socket.getLocalPort(); }
         var launch = new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java").toString(),
-                "-cp",System.getProperty("java.class.path"),SemanticRegistry.class.getName(),directory.toString(),""+port,"https");
+                "-cp",System.getProperty("java.class.path"),RegistryHttpTestServer.class.getName(),directory.toString(),""+port,"https");
         launch.environment().put("KARABAKOM_TLS_BIND","127.0.0.1");
         launch.environment().put("KARABAKOM_TLS_KEYSTORE",serverKeys.toString());
         launch.environment().put("KARABAKOM_TLS_PASSWORD_FILE",password.toString());

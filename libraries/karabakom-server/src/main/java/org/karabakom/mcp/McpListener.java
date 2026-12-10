@@ -35,7 +35,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** Hosts a stateless SDK endpoint under the shared installation verifier. The outer
  * filter authenticates each dispatch before the SDK extracts a consumer context.
  * Tool dispatch shares the installation workload controls. */
-final class McpListener implements AutoCloseable {
+public final class McpListener implements AutoCloseable {
     private final Server server;
     private final GracefulHandler graceful;
     private boolean closed;
@@ -45,7 +45,8 @@ final class McpListener implements AutoCloseable {
         this.graceful = graceful;
     }
 
-    static McpListener start(McpPolicy policy, SSLContext tls, ResourceServer verifier, DiscoverySearch search) throws IOException {
+    /** Binds one enabled MCP endpoint to the shared TLS identity and admitted discovery route. */
+    public static McpListener start(McpPolicy policy, SSLContext tls, ResourceServer verifier, DiscoverySearch search) throws IOException {
         if (!policy.enabled()) throw new IllegalArgumentException("MCP disabled");
         var admission = new McpAdmission(policy, verifier);
         verifier.requireVerificationKeys();

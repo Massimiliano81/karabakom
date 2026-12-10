@@ -54,6 +54,11 @@ def classpaths(native_only=False):
         assert not any(any(jar.name.startswith(name+"-") for name in optional_names) for jar in jars)
     else:
         jars.extend(artifact(module) for module in optional_modules)
+    server = ROOT/"libraries/karabakom-server"
+    jars.append(artifact(server))
+    names = {path.name for path in jars}
+    jars.extend(path for path in (server/"target/lib").glob("*.jar")
+                if not path.name.startswith("karabakom-") and path.name not in names)
     sdk = [artifact(ROOT/"libraries/karabakom-provider-sdk"), artifact(ROOT/"libraries/karabakom-duration"), next(p for p in jars if p.name.startswith("gson-"))]
     return os.pathsep.join(map(str, jars)), os.pathsep.join(map(str, sdk))
 

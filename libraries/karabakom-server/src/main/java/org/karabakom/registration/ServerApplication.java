@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.registration;
+
+import com.sun.net.httpserver.*;
+import java.io.*;
+import java.net.*;
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.*;
+import javax.net.ssl.*;
+import org.karabakom.security.ResourceServer;
+import org.karabakom.persistence.*;
+import org.karabakom.setup.*;
+import org.karabakom.registry.SemanticRegistry;
+import org.karabakom.runtime.*;
+import org.karabakom.discovery.*;
+import org.karabakom.mcp.McpListener;
+import org.slf4j.LoggerFactory;
+
+/** Owns installation assembly and the coordinated lifecycle of REST, MCP and storage. */
+public final class ServerApplication {
+    private ServerApplication() {}
+
+    /** Supported deployment profiles of the shared application assembly. */
+    public enum Profile { REGISTRATION, RUNTIME, DISCOVERY, MCP }
+
+    /** Starts one verified installation and its enabled profile adapters. */
+    public static void start(String[] args, Profile profile) throws IOException {
+        startInternal(args, null, null, null, Objects.requireNonNull(profile));
+    }
+
+    static void startLegacy(String[] args, RegistrationService.ManagementFactory factory,
+            RegistrationService.RuntimeFactory runtimeFactory, RegistrationHttp.DiscoveryCompanion companion) throws IOException {
+        startInternal(args, factory, runtimeFactory, companion, null);
+    }
+
+    private static void startInternal(String[] args, RegistrationService.ManagementFactory factory,
+            RegistrationService.RuntimeFactory runtimeFactory, RegistrationHttp.DiscoveryCompanion companion,
+            Profile profile) throws IOException {
+        if ((companion != null || factory != null || runtimeFactory != null || (profile != null && profile != Profile.REGISTRATION))
+                && (args.length != 3 || !"https".equals(args[2])))
+            throw new IllegalArgumentException("Registry management requires HTTPS");
+        if (args.length != 3 || !Set.of("local-reference","trusted-loopback-proxy","https").contains(args[2]))
+            throw new IllegalArgumentException("Expected installation directory, port and explicit transport mode");
+        int port = Integer.parseInt(args[1]);
+        if (port < 1 || port > 65535) throw new IllegalArgumentException("Invalid port");
+        System.setProperty("jdk.httpserver.maxConnections","32");
+        System.setProperty("sun.net.httpserver.maxReqHeaders","32");
+        System.setProperty("sun.net.httpserver.maxReqHeaderSize","12288");
+        System.setProperty("sun.net.httpserver.maxReqTime","15");
+        System.setProperty("sun.net.httpserver.maxRspTime","120");
+        System.setProperty("sun.net.httpserver.idleInterval","10");
+        var installation = new Installation(Path.of(args[0]));
+        if (profile != null && profile != Profile.REGISTRATION) {
+            installation.runtimePolicy().filter(RuntimePolicy::enabled)
+                    .orElseThrow(() -> new IllegalArgumentException("RUNTIME_DISABLED"));
+            if (profile != Profile.RUNTIME) installation.discoveryPolicy().filter(DiscoveryPolicy::enabled)
+                    .orElseThrow(() -> new IllegalArgumentException("DISCOVERY_DISABLED"));
+        }
+        installation.verify();
+        var security = ResourceServer.open(Path.of(args[0]).resolve("karabakom.yaml"));
+        security.requireVerificationKeys();
+        var owners = installation.registrationAssignments();
+        var store = Tdb2KnowledgeStore.openOwned(installation);
+        RegistrationService service;
+        try { service = new RegistrationService(installation, security, store, store, store, owners); }
+        catch (IOException | RuntimeException | Error failure) {
+            try { closeStore(store); } catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
+        }
+        ThreadPoolExecutor workers = null;
+        HttpServer server = null;
+        RegistrationService.RuntimeRoutes routes = null;
+        Runnable stopCompanion = null;
+        SSLContext identity = null;
+        try {
+            workers = new ThreadPoolExecutor(8,8,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(32));
+            InetSocketAddress listenAddress;
+            if (args[2].equals("https")) {
+                SSLContext context = RegistrationHttp.tlsContext();
+                identity = context;
+                var secure = HttpsServer.create();
+                server = secure;
+                secure.setHttpsConfigurator(new HttpsConfigurator(context) {
+                    @Override public void configure(HttpsParameters connection) {
+                        var parameters = context.getDefaultSSLParameters();
+                        parameters.setProtocols(new String[]{"TLSv1.3","TLSv1.2"});
+                        connection.setSSLParameters(parameters);
+                    }
+                });
+                var address = System.getenv().getOrDefault("KARABAKOM_TLS_BIND","127.0.0.1");
+                if (address.isBlank()) throw new IOException("Missing TLS bind address");
+                listenAddress = new InetSocketAddress(InetAddress.getByName(address), port);
+            } else {
+                server = HttpServer.create();
+                listenAddress = new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port);
+            }
+            server.setExecutor(workers);
+            RegistrationService.Management management = factory == null ? null : service.attach(factory);
+            if (profile != null && profile != Profile.REGISTRATION) {
+                var registry = new SemanticRegistry(security, store, store, store, store, store, owners);
+                management = registry;
+                var runtimePolicy = installation.runtimePolicy().filter(RuntimePolicy::enabled)
+                        .orElseThrow(() -> new IllegalArgumentException("RUNTIME_DISABLED"));
+                var runtimeRegistry = new RuntimeRegistry(store, security, owners, runtimePolicy);
+                try {
+                if (profile == Profile.RUNTIME) routes = new RuntimeHttp(runtimeRegistry, runtimePolicy);
+                else {
+                    var discoveryPolicy = installation.discoveryPolicy().filter(DiscoveryPolicy::enabled)
+                            .orElseThrow(() -> new IllegalArgumentException("DISCOVERY_DISABLED"));
+                    var discovery = new DiscoveryService(store, security, runtimeRegistry, owners, discoveryPolicy, registry);
+                    routes = new DiscoveryHttp(runtimeRegistry, runtimePolicy, discovery, store, discoveryPolicy);
+                    if (profile == Profile.MCP) {
+                        McpPolicy mcpPolicy;
+                        try { mcpPolicy = installation.mcpPolicy(); }
+                        catch (IOException | RuntimeException invalid) {
+                            LoggerFactory.getLogger("org.karabakom.security.audit").atError()
+                                    .addKeyValue("code", "INVALID_CONFIGURATION").log("MCP configuration rejected");
+                            throw new IOException("Invalid installation security configuration");
+                        }
+                        if (mcpPolicy.enabled() && mcpPolicy.port() == port)
+                            throw new IllegalArgumentException("MCP and REST require separate ports");
+                        if (mcpPolicy.enabled()) companion = (tls, verifier, search) ->
+                                McpListener.start(mcpPolicy, tls, verifier, search)::close;
+                    }
+                }
+                } catch (IOException | RuntimeException | Error failure) {
+                    if (routes == null) {
+                        try { runtimeRegistry.close(); }
+                        catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+                    }
+                    throw failure;
+                }
+            } else if (runtimeFactory != null) routes = service.attach(runtimeFactory);
+            var activeRoutes = routes;
+            var primary = new RegistrationHttp(service, management, routes);
+            server.createContext("/", primary::handle);
+            if (companion != null) stopCompanion = companion.start(identity, service.verifier(), new RegistrationHttp.DiscoverySearch() {
+                public String search(ResourceServer.Principal caller, byte[] body, UUID id) {
+                    return primary.companionSearch(null, caller, body, id);
+                }
+                public String explore(String operation, ResourceServer.Principal caller, byte[] body, UUID id) {
+                    return primary.companionSearch(Objects.requireNonNull(operation), caller, body, id);
+                }
+            });
+            var secondary = stopCompanion;
+            // A bound, never-started JDK listener can retain its socket after stop(0).
+            // Acquire the primary port only after the companion has completed startup.
+            server.bind(listenAddress, 16);
+            server.start();
+            var active = server;
+            var activeWorkers = workers;
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                var sequenceEnded = new java.util.concurrent.atomic.AtomicBoolean();
+                CompletableFuture.delayedExecutor(120, TimeUnit.SECONDS).execute(() -> {
+                    if (!sequenceEnded.get()) LoggerFactory.getLogger(ServerApplication.class).error(
+                            "Application shutdown exceeded 120 seconds; protected cleanup remains active");
+                });
+                try {
+                primary.beginShutdown();
+                try { active.removeContext("/"); }
+                catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("REST admission close failed", failure); }
+                try { if (secondary != null) secondary.run(); }
+                catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("MCP close failed", failure); }
+                primary.awaitRequests();
+                try { active.stop(0); }
+                catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("REST close failed", failure); }
+                RegistrationHttp.drain(activeWorkers);
+                try { if (activeRoutes != null) activeRoutes.close(); }
+                catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Route close failed", failure); }
+                try { closeStore(store); }
+                catch (IOException | RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Store close failed", failure); }
+                } finally { sequenceEnded.set(true); }
+            }, "karabakom-shutdown"));
+        } catch (IOException | RuntimeException | Error failure) {
+            try { if (stopCompanion != null) stopCompanion.run(); }
+            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            try { if (server != null) server.stop(0); }
+            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            try { if (workers != null) RegistrationHttp.drain(workers); }
+            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            try { if (routes != null) routes.close(); }
+            catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            try { closeStore(store); }
+            catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
+        }
+    }
+
+    private static void closeStore(Tdb2KnowledgeStore store) throws IOException {
+        while (true) {
+            try { store.close(); return; }
+            catch (IOException pending) {
+                if (!"PERSISTENCE_CLOSE_TIMEOUT".equals(pending.getMessage())) throw pending;
+                LoggerFactory.getLogger(ServerApplication.class).error("Store close exceeded 120 seconds; waiting for protected completion", pending);
+            }
+        }
+    }
+
+}
