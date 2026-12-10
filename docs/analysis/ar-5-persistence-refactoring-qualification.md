@@ -1,6 +1,6 @@
 # AR.5 Persistence Internal Refactoring qualification
 
-**Historical compatibility closure (2026-12-10):** The five newly generated AR.4 compatibility fixtures passed AR.5 direct reopen, cold restore, replay and subsequent-write qualification. The original Step 18.3 installations and archives remain unavailable and their check remains **NOT_RUN**. See the closure section below for the acceptance recommendation and required maintainer exception. The earlier verification record and recommendation are retained as the pre-closure disposition.
+**Definitive disposition (2026-12-10): AR.5 -- ACCEPTED WITH MAINTAINER EXCEPTION.** The maintainer accepts commit `60d0e0988b25a77d8f309109ca335962fb8e4bdd`, its qualification evidence and independent static review. The five retained AR.4 fixtures at `C:\Users\fazzini\karabakom-compatibility\ar5-from-ar4-3241a70` are the current historical compatibility reference. Preserve their provenance and `fixture-manifest.json` integrity record. The original Step 18.3 installations and archives remain unavailable and their check remains **NOT_RUN**. This exception does not waive future persisted-data compatibility requirements. Earlier recommendations below are retained as historical pre-acceptance dispositions.
 
 ## Scope and baseline
 

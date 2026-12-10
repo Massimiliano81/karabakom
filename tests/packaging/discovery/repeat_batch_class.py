@@ -233,8 +233,8 @@ def run(options, ledger):
     from qualify import tls
 
     root = options.root
-    target = root / "libraries/karabakom-mcp-server/target"
-    jars = [next(target.glob("karabakom-mcp-server-*.jar")), *sorted((target / "lib").glob("*.jar"))]
+    target = root / "libraries/karabakom-server/target"
+    jars = [next(target.glob("karabakom-server-*.jar")), *sorted((target / "lib").glob("*.jar"))]
     sectors = [next(module.glob("target/*.jar")) for module in (root / "ontology").glob("karabakom-ontology-*")]
     cp = os.pathsep.join(map(str, [*jars, *sectors]))
     ledger.write(jars={jar.name: digest(jar.read_bytes()) for jar in [*jars, *sectors]})

@@ -18,7 +18,7 @@ def build_overlay(root, scratch, java, classpath, process_env):
     if scratch.is_relative_to(root):
         raise ValueError("Fixture output must be outside the source tree")
     scratch.mkdir(exist_ok=False)
-    owner = root / "libraries/karabakom-mcp-server/src/main/java/org/karabakom/mcp/SemanticTools.java"
+    owner = root / "libraries/karabakom-server/src/main/java/org/karabakom/mcp/SemanticTools.java"
     source = owner.read_text(encoding="utf-8")
     registration = "        var schemas = new SearchSchemas();"
     permission = 'case "semantic_concepts" -> "concepts:read";'

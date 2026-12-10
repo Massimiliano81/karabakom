@@ -12,8 +12,6 @@
     <file url="file://$PROJECT_DIR$/libraries/karabakom-engine/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-integration/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-integration/src/main/resources" charset="UTF-8" />
-    <file url="file://$PROJECT_DIR$/libraries/karabakom-mcp-server/src/main/java" charset="UTF-8" />
-    <file url="file://$PROJECT_DIR$/libraries/karabakom-mcp-server/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-persistence/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-persistence/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-provider-sdk/src/main/java" charset="UTF-8" />
@@ -26,6 +24,8 @@
     <file url="file://$PROJECT_DIR$/libraries/karabakom-runtime/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-security/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-security/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/libraries/karabakom-server/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/libraries/karabakom-server/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-setup/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/libraries/karabakom-setup/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ontology/banking-edition-0.2/src/main/java" charset="UTF-8" />

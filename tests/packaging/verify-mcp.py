@@ -30,14 +30,14 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.serialization.pkcs12 import load_key_and_certificates
 
 ROOT = Path(__file__).resolve().parents[2]
-TARGET = ROOT / "libraries/karabakom-mcp-server/target"
+TARGET = ROOT / "libraries/karabakom-server/target"
 JAVA = Path(os.environ["JAVA_HOME"]) / "bin/java"
 KEYTOOL = JAVA.with_name("keytool")
 # Launch disposable fixture processes with the host paths they need to find the JVM and temporary files.
 PROCESS_ENV = {key: os.environ[key] for key in ("JAVA_HOME", "PATH", "SystemRoot", "COMSPEC", "PATHEXT",
                                                "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "LOCALAPPDATA")
                if key in os.environ}
-CP = os.pathsep.join(map(str, [next(TARGET.glob("karabakom-mcp-server-*.jar")), TARGET / "lib/*"]))
+CP = os.pathsep.join(map(str, [next(TARGET.glob("karabakom-server-*.jar")), TARGET / "lib/*"]))
 COMMAND = [JAVA, "-cp", CP, ROOT / "tests/packaging/McpFoundationCheck.java"]
 VERSION = "2026-07-28"
 

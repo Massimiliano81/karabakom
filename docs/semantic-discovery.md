@@ -182,10 +182,10 @@ The consumer selects an offering using published contract evidence, obtains its 
 
 ## Combined HTTPS runtime
 
-With Temurin 27, build the release classpath with `mvn clean package` from the reactor root. The MCP module packages the application jar and its runtime dependencies as separate jars in `target/lib`. From `libraries/karabakom-mcp-server/target` on Windows, run:
+With Temurin 27, build the release classpath with `mvn clean package` from the reactor root. The Server module packages the application jar and its runtime dependencies as separate jars in `target/lib`. From `libraries/karabakom-server/target` on Windows, run:
 
 ```powershell
-java -cp "karabakom-mcp-server-0.1.0-SNAPSHOT.jar;lib/*" org.karabakom.mcp.McpApplication INSTALLATION REST_PORT https
+java -cp "karabakom-server-0.1.0-SNAPSHOT.jar;lib/*" org.karabakom.mcp.McpApplication INSTALLATION REST_PORT https
 ```
 
 On POSIX use a colon between the application jar and `lib/*`. The combined entry point requires an installation with runtime and discovery enabled and the usual registration TLS credentials. Existing REST entry points remain available.
