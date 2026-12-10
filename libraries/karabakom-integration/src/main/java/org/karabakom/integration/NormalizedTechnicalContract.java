@@ -25,12 +25,14 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
     /** Position direction. */
     public enum Direction { INPUT, OUTPUT }
 
-    /** One source-local position, including its exact selector and supported schema facts. */
+    /** One source-local position. The normalized operation path identifies the matcher target;
+     * the source selector retains the original document reference, including a schema ref. */
     public record Position(Direction direction, String identity, boolean required, String cardinality,
-            String dataType, String format, String sourceSelector, String semanticContext,
+            String dataType, String format, List<String> selectorPath, String sourceSelector, String semanticContext,
             String schemaDialect, Map<String, String> constraints) {
         public Position {
             Objects.requireNonNull(direction); Objects.requireNonNull(identity);
+            selectorPath = List.copyOf(selectorPath);
             Objects.requireNonNull(sourceSelector); Objects.requireNonNull(schemaDialect);
             cardinality = cardinality == null ? "0..1" : cardinality;
             constraints = Map.copyOf(constraints);
@@ -222,6 +224,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
             state = worse(state, schemaStructure(root, schema, false, 0));
             String selector = key + "/parameters/" + entry.getKey() + "/schema";
             positions.add(position(Direction.INPUT, entry.getKey(), bool(p, "required"),
+                    List.of("operations", key, "parameters", entry.getKey(), "schema"),
                     sourceSelector(schema, selector), resolve(root, schema), dialect));
         }
         if (op.has("requestBody")) {
@@ -233,6 +236,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                 if (!content.has("schema")) return new DirectionEvidence(Completeness.MISSING, positions);
                 state = worse(state, schemaStructure(root, content.getAsJsonObject("schema"), false, 0));
                 addSchemaPositions(root, positions, Direction.INPUT, entry.getKey(), bool(body, "required"),
+                        List.of("operations", key, "requestBody", "content", entry.getKey(), "schema"),
                         key + "/requestBody/content/" + entry.getKey() + "/schema",
                         content.getAsJsonObject("schema"), dialect);
             }
@@ -255,6 +259,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                 if (!content.has("schema")) return new DirectionEvidence(Completeness.MISSING, positions);
                 state = worse(state, schemaStructure(root, content.getAsJsonObject("schema"), false, 0));
                 addSchemaPositions(root, positions, Direction.OUTPUT, entry.getKey() + "/" + alternative.getKey(), true,
+                        List.of("operations", key, "responses", entry.getKey(), "content", alternative.getKey(), "schema"),
                         key + "/responses/" + entry.getKey() + "/content/" + alternative.getKey() + "/schema",
                         content.getAsJsonObject("schema"), dialect);
             }
@@ -280,6 +285,8 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
             boolean required = schema.has("required") && schema.getAsJsonArray("required").asList().stream()
                     .anyMatch(item -> item.getAsString().equals(entry.getKey()));
             var member = position(direction, entry.getKey(), required,
+                    List.of("operations", selector.substring("operations/".length(),
+                            selector.length() - field.length() - 1), field, "properties", entry.getKey()),
                     selector + "/properties/" + pointerSegment(entry.getKey()), entry.getValue().getAsJsonObject(), dialect);
             positions.add(withParent(member, schema, selector));
         }
@@ -293,14 +300,14 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
         var positions = evidence.positions().stream().map(position -> {
             if (!selectors.has(position.identity())) return position;
             return new Position(position.direction(), position.identity(), position.required(), position.cardinality(),
-                    position.dataType(), position.format(), selectors.get(position.identity()).getAsString(),
+                    position.dataType(), position.format(), position.selectorPath(), selectors.get(position.identity()).getAsString(),
                     position.semanticContext(), position.schemaDialect(), position.constraints());
         }).toList();
         return new DirectionEvidence(evidence.completeness(), positions);
     }
 
     private static void addSchemaPositions(JsonObject root, List<Position> positions, Direction direction, String identity,
-            boolean required, String selector, JsonObject schema, String dialect) {
+            boolean required, List<String> path, String selector, JsonObject schema, String dialect) {
         selector = sourceSelector(schema, selector);
         schema = resolve(root, schema);
         JsonObject properties = object(schema, "properties");
@@ -309,12 +316,16 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                 boolean memberRequired = schema.has("required") && schema.getAsJsonArray("required").asList()
                         .stream().anyMatch(item -> item.getAsString().equals(entry.getKey()));
                 var memberSchema = entry.getValue().getAsJsonObject();
+                var memberPath = new ArrayList<>(path);
+                memberPath.add("properties");
+                memberPath.add(entry.getKey());
                 var member = position(direction, identity + "/" + entry.getKey(), required && memberRequired,
+                        memberPath,
                         sourceSelector(memberSchema, selector + "/properties/" + pointerSegment(entry.getKey())),
                         resolve(root, entry.getValue().getAsJsonObject()), dialect);
                 positions.add(withParent(member, schema, selector));
             }
-        } else positions.add(position(direction, identity, required, selector, schema, dialect));
+        } else positions.add(position(direction, identity, required, path, selector, schema, dialect));
     }
 
     private static String sourceSelector(JsonObject schema, String fallback) {
@@ -331,7 +342,8 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
         var constraints = new LinkedHashMap<>(member.constraints());
         constraints.put("parent", parent.toString());
         return new Position(member.direction(), member.identity(), member.required(), member.cardinality(),
-                member.dataType(), member.format(), member.sourceSelector(), selector, member.schemaDialect(), constraints);
+                member.dataType(), member.format(), member.selectorPath(), member.sourceSelector(), selector,
+                member.schemaDialect(), constraints);
     }
 
     private static JsonObject resolve(JsonObject root, JsonObject schema) {
@@ -456,7 +468,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
         };
     }
 
-    private static Position position(Direction direction, String identity, boolean required, String selector,
+    private static Position position(Direction direction, String identity, boolean required, List<String> path, String selector,
             JsonObject schema, String dialect) {
         Map<String,String> constraints = new LinkedHashMap<>();
         for (String key : List.of("minimum", "maximum", "minLength", "maxLength", "pattern",
@@ -469,7 +481,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                     + ".." + (schema.has("maxItems") ? schema.get("maxItems").getAsString() : "*")
                 : required ? "1..1" : "0..1";
         return new Position(direction, identity, required, cardinality,
-                value(schema, "type"), value(schema, "format"), selector, "", dialect, constraints);
+                value(schema, "type"), value(schema, "format"), path, selector, "", dialect, constraints);
     }
 
     private static JsonObject object(JsonObject parent, String key) {

@@ -61,7 +61,8 @@ class EnglishCatalogAssessmentTest {
                         NormalizedTechnicalContract.Completeness.COMPLETE, List.of(
                                 new NormalizedTechnicalContract.Position(
                                         NormalizedTechnicalContract.Direction.INPUT, "caseId", true, "1..1",
-                                        "string", "", "/caseId", "", "json-schema", Map.of())));
+                                        "string", "", List.of("operations", "orchestrateWork", "inputSchema",
+                                                "properties", "caseId"), "/caseId", "", "json-schema", Map.of())));
                 var operation = new NormalizedTechnicalContract.Operation("orchestrateWork", "Coordinate work",
                         "urn:binding", Map.of(), input, empty);
                 var document = new com.google.gson.JsonObject();

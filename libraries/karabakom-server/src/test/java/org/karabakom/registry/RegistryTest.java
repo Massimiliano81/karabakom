@@ -76,7 +76,7 @@ class RegistryTest {
                         + "        search: {enabled: true, permissions: ['discovery:read'], allow-unavailable: true, resources: ["
                         + resources + ",'" + namespace + "OrchestrateInternalWork']}\n      providers:\n")
                 .replace("resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']",
-                        "resources: [" + resources + ",'" + grant + "','urn:karabakom:catalog:standard-read']")
+                        "resources: [" + resources + ",'" + grant + "','urn:karabakom:catalog:standard-read','urn:fixture:openapi:source']")
                 .replace("'urn:fixture:native:asset': native, 'urn:fixture:native:asset:v1': native, 'urn:fixture:native:asset:v2': native, 'urn:fixture:other:asset': other, 'urn:fixture:nativeX:new': native",
                         assignments)
                 .replace("reviewer: {permissions:",
@@ -175,6 +175,15 @@ class RegistryTest {
             openApiRegistration = admitted.receipt().registrationId();
             var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
             assertEquals("PENDING_CONFIRMATION", registry.qualifyTechnical(provider, openApiRegistration, correlation));
+            var reviewer = service.authenticate(issue(key, "reviewer", "registry:read"),
+                    UUID.randomUUID());
+            var inspection = (Map<?,?>)registry.execute(reviewer, Operation.READ,
+                    openApiRegistration, null, correlation);
+            assertEquals("PENDING_CONFIRMATION", inspection.get("state"));
+            assertNotNull(((Map<?,?>)inspection.get("qualification")).get("revision"));
+            assertTrue(((Map<?,?>)inspection.get("source")).containsKey("configuration"));
+            assertThrows(SecurityException.class, () -> registry.execute(provider, Operation.READ,
+                    openApiRegistration, null, correlation));
         }
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
             var qualified = ((RegistryJournal)reopened).qualification(openApiRegistration).orElseThrow();
@@ -188,7 +197,8 @@ class RegistryTest {
                     .get("canonical").getAsString().equals(outputMeaning.iri())));
             openApiQualification = qualified.id();
             assertEquals(catalogHead, reopened.current().id());
-            assertTrue(((RegistryJournal)reopened).list(Optional.empty(), pending -> true).isEmpty());
+            assertEquals(List.of(openApiRegistration), ((RegistryJournal)reopened)
+                    .list(Optional.empty(), envelope -> true));
             var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
             var actor = security.authenticate(issue(key,"api",
                     "registration:submit registration:read integration:write integration:read"), UUID.randomUUID());

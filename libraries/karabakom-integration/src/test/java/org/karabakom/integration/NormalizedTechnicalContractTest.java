@@ -73,6 +73,8 @@ class NormalizedTechnicalContractTest {
         assertNotEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
         var position = contract.operations().getFirst().output().positions().getFirst();
         assertTrue(position.sourceSelector().contains("#/components/schemas/Item"));
+        assertEquals(List.of("operations", contract.operations().getFirst().identity(), "responses", "200",
+                "content", "application/json", "schema", "properties", "id"), position.selectorPath());
         assertEquals("string", position.dataType());
         assertEquals("3.1.1", position.schemaDialect());
     }
@@ -108,6 +110,29 @@ class NormalizedTechnicalContractTest {
                 "properties", "code"))));
         assertTrue(targets.stream().anyMatch(target -> target.path().equals(List.of("operations", identity,
                 "responses", "201", "content", "application/json", "schema"))));
+        assertTrue(op.output().positions().stream().anyMatch(position -> position.selectorPath().equals(
+                List.of("operations", identity, "responses", "201", "content", "application/json", "schema"))));
+        assertEquals(2, op.output().positions().stream().map(NormalizedTechnicalContract.Position::selectorPath)
+                .distinct().count());
+    }
+
+    @Test void referencedOpenApiMemberKeepsOperationSelectorAndOriginalReference() {
+        String document = """
+                {"openapi":"3.1.1","info":{"title":"Reference","version":"1"},
+                "components":{"schemas":{"Item":{"type":"object","additionalProperties":false,
+                "properties":{"id":{"type":"string"}},"required":["id"]}}},
+                "paths":{"/items":{"get":{"responses":{"200":{"description":"Found",
+                "content":{"application/json":{"schema":{"$ref":"#/components/schemas/Item"}}}}}}}}}
+                """;
+        var contract = project(new OpenApiAdapter(), new IntegrationAdapter.Format("openapi",
+                "application/json", "3.1.1"), document);
+        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
+        var position = contract.operations().getFirst().output().positions().getFirst();
+        assertTrue(position.sourceSelector().contains("#/components/schemas/Item"));
+        assertEquals(List.of("operations", contract.operations().getFirst().identity(), "responses", "200",
+                "content", "application/json", "schema", "properties", "id"), position.selectorPath());
+        assertTrue(MatchingSelectorAdapter.inputs(contract).stream().anyMatch(input ->
+                input.path().equals(position.selectorPath())));
     }
 
     @Test void a2aCardProseNeverEstablishesStructuredPositions() {

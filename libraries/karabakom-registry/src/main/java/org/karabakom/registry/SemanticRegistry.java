@@ -396,44 +396,16 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     private static void requirePositionCoverage(EnglishCatalogAssessment.TechnicalAssessment assessment,
             String operation, NormalizedTechnicalContract.Position position) {
         String source = position.sourceSelector();
-        String prefix = operation + "/";
-        if (!source.startsWith(prefix))
+        var path = position.selectorPath();
+        if (path.size() < 4 || !path.getFirst().equals("operations") || !path.get(1).equals(operation))
             throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + source);
-        var path = new ArrayList<String>();
-        path.add("operations");
-        path.add(operation);
-        String relative = source.substring(prefix.length());
-        if (relative.startsWith("requestBody/content/")) {
-            path.addAll(List.of("requestBody", "content"));
-            relative = relative.substring("requestBody/content/".length());
-            int schema = relative.indexOf("/schema");
-            if (schema < 1) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + source);
-            path.add(relative.substring(0, schema));
-            relative = relative.substring(schema + 1);
-        } else if (relative.startsWith("responses/")) {
-            path.add("responses");
-            relative = relative.substring("responses/".length());
-            int content = relative.indexOf("/content/");
-            if (content < 1) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + source);
-            path.add(relative.substring(0, content));
-            path.add("content");
-            relative = relative.substring(content + "/content/".length());
-            int schema = relative.indexOf("/schema");
-            if (schema < 1) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + source);
-            path.add(relative.substring(0, schema));
-            relative = relative.substring(schema + 1);
-        }
-        for (String segment : relative.split("/", -1))
-            path.add(segment.replace("~1", "/").replace("~0", "~"));
-        var direction = position.direction();
-        var category = direction == NormalizedTechnicalContract.Direction.OUTPUT
-                ? org.karabakom.engine.matching.MatchingInput.Category.OUTPUT : null;
+        var category = position.direction() == NormalizedTechnicalContract.Direction.OUTPUT
+                ? org.karabakom.engine.matching.MatchingInput.Category.OUTPUT
+                : path.get(2).equals("parameters") || path.contains("properties")
+                        ? org.karabakom.engine.matching.MatchingInput.Category.PARAMETER
+                        : org.karabakom.engine.matching.MatchingInput.Category.INPUT;
         if (assessment.decisions().stream().noneMatch(decision ->
-                decision.selector().path().equals(path)
-                        && (category == null
-                                ? decision.selector().category() == org.karabakom.engine.matching.MatchingInput.Category.INPUT
-                                        || decision.selector().category() == org.karabakom.engine.matching.MatchingInput.Category.PARAMETER
-                                : decision.selector().category() == category)))
+                decision.selector().path().equals(path) && decision.selector().category() == category))
             throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + source);
     }
 
@@ -980,6 +952,61 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         return journal.withdrawImported(id,base,scope,actor(caller),policy,reason,authorize);
     }
 
+    private Set<String> registrationResources(RegistrationInbox.Envelope envelope) {
+        if (!envelope.origin().equals("NATIVE")) {
+            var technical = inbox.technical(envelope.id()).orElseThrow().registration();
+            if (!envelope.provider().equals(owners.get(technical.resource()))) throw new NoSuchElementException();
+            return Set.of(technical.resource());
+        }
+        var packet = inbox.pending(envelope.id()).orElseThrow().packet();
+        var model = ModelFactory.createDefaultModel();
+        try { return grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), model); }
+        finally { model.close(); }
+    }
+
+    private Object inspectTechnical(ResourceServer.Principal caller, UUID id, UUID correlation) {
+        var envelope = inbox.envelope(id).orElseThrow();
+        var resources = registrationResources(envelope);
+        try { security.govern(caller, Operation.READ, resources, correlation); }
+        catch (SecurityException denied) { throw new NoSuchElementException(); }
+        var technical = inbox.technical(id).orElseThrow();
+        boolean currentSource;
+        try {
+            inbox.requireTechnical(id);
+            security.requireImporter(envelope.issuer(), envelope.client(), envelope.provider(), resources);
+            currentSource = true;
+        } catch (RuntimeException stale) { currentSource = false; }
+        var history = journal.inspect(id);
+        var result = new LinkedHashMap<String,Object>();
+        result.put("registration", id);
+        result.put("intake", Map.of("status", technical.status(), "provider", envelope.provider(),
+                "origin", envelope.origin(), "digest", envelope.digest(), "composition", envelope.composition(),
+                "received", technical.received().toString()));
+        result.put("resources", new TreeSet<>(resources));
+        result.put("state", history.state(policy));
+        result.put("latest", history.latest().stream().toList());
+        result.put("decisions", history.recent());
+        result.put("source", Map.of("id", envelope.source(),
+                "revision", envelope.revision(), "evidenceReference", envelope.evidenceReference(),
+                "configuration", technical.registration().configuration()));
+        var q = journal.qualification(id).filter(value -> value.packetDigest().equals(envelope.digest()));
+        if (q.isPresent()) {
+            var evidence = JsonParser.parseString(q.get().evidence()).getAsJsonObject();
+            boolean permitted = true;
+            if (evidence.has("identity"))
+                for (var grant : evidence.getAsJsonObject("identity").getAsJsonArray("scope"))
+                    try { security.govern(caller, Operation.READ, Set.of(grant.getAsString()), correlation); }
+                    catch (SecurityException denied) { permitted = false; break; }
+            if (permitted) {
+                result.put("qualification", Map.of("state", q.get().state(), "revision", q.get().id(),
+                        "evidence", evidence));
+                result.put("state", currentSource ? q.get().state() : "STALE_QUALIFICATION");
+            }
+        }
+        security.govern(caller, Operation.READ, resources, correlation);
+        return result;
+    }
+
     private Object handle(ResourceServer.Principal caller, Operation operation, UUID id, String expected,
             String offering, UUID correlation) {
         try { security.govern(caller, operation, Set.of(), correlation); }
@@ -990,19 +1017,28 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }
         if (id == null && operation == Operation.READ) {
             var after = Optional.ofNullable(expected).map(UUID::fromString);
-            var ids = journal.list(after, entry -> {
-                var packet = entry.packet();
-                var assertions = ModelFactory.createDefaultModel();
-                try {
-                    var scope = grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), assertions);
-                    security.govern(caller, Operation.READ, scope, correlation);
-                    return true;
-                } catch (SecurityException denied) { return false; }
-                finally { assertions.close(); }
-            });
+            var ids = new ArrayList<UUID>();
+            for (int page = 0; page < 625 && ids.size() < 16; page++) {
+                var candidates = journal.list(after, entry -> true);
+                if (candidates.isEmpty()) break;
+                for (UUID candidate : candidates) {
+                    var envelope = inbox.envelope(candidate).orElseThrow();
+                    try {
+                        security.govern(caller, Operation.READ, registrationResources(envelope), correlation);
+                        ids.add(candidate);
+                    } catch (SecurityException | NoSuchElementException denied) {
+                        // Hide registrations outside current grants or ownership.
+                    }
+                }
+                after = Optional.of(candidates.getLast());
+                if (candidates.size() < 16) break;
+            }
             security.govern(caller, operation, Set.of(), correlation);
             return ids;
         }
+        if (id != null && operation == Operation.READ && inbox.envelope(id)
+                .filter(entry -> !entry.origin().equals("NATIVE")).isPresent())
+            return inspectTechnical(caller, id, correlation);
         var pending = inbox.pending(id).orElseThrow();
         var packet = pending.packet();
         var model = ModelFactory.createDefaultModel();

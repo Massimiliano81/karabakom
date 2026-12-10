@@ -122,9 +122,9 @@ public interface RegistryJournal {
     /** Read the bounded decision chain and its publication base in one transaction. */
     Inspection inspect(UUID registration);
 
-    /** Select up to sixteen authorized receipt identifiers in ascending UUID order.
+    /** Select up to sixteen authorized Native or acquired receipt identifiers in ascending UUID order.
      * The predicate inspects immutable intake within the read transaction and must not reenter storage. */
-    List<UUID> list(Optional<UUID> after, java.util.function.Predicate<RegistrationInbox.Pending> visible);
+    List<UUID> list(Optional<UUID> after, java.util.function.Predicate<RegistrationInbox.Envelope> visible);
 
     /** Confirm exact membership of one imported binding, its owned members and its offering. */
     default Decision withdrawImported(UUID registration, UUID base, Set<String> confirmed, String actor,

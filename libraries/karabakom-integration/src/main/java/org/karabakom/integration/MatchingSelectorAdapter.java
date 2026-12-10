@@ -82,13 +82,21 @@ public final class MatchingSelectorAdapter {
     private static void collect(JsonElement document, com.google.gson.JsonObject schema, List<String> parent,
             Target target, List<MatchingInput> selected, int depth) {
         if (depth > 8 || selected.size() > 256) throw new IllegalStateException("EXCESSIVE_MATCH_TARGETS");
+        if (schema.has("$ref")) {
+            var definitions = document.getAsJsonObject().getAsJsonObject("schemas");
+            String reference = schema.get("$ref").getAsString();
+            if (definitions == null || !definitions.has(reference)
+                    || !definitions.get(reference).isJsonObject())
+                throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + reference);
+            schema = definitions.getAsJsonObject(reference);
+        }
         if (!schema.has("properties") || !schema.get("properties").isJsonObject()) return;
         for (var entry : schema.getAsJsonObject("properties").entrySet()) {
             var path = new ArrayList<>(parent);
             path.add("properties");
             path.add(entry.getKey());
             var selector = new Selector(target, path);
-            selected.add(input(document, selector));
+            selected.add(TechnicalMatchingInput.extract(document, entry.getValue().getAsJsonObject(), selector));
             if (!entry.getValue().isJsonObject()) continue;
             var property = entry.getValue().getAsJsonObject();
             if (property.has("items") && property.get("items").isJsonObject()) {

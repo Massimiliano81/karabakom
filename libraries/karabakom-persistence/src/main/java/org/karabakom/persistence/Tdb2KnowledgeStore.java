@@ -1546,7 +1546,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     @Override public Optional<Decision> latest(UUID id) { return transaction(false, () -> decision(id)); }
 
-    @Override public List<UUID> list(Optional<UUID> after, java.util.function.Predicate<Pending> visible) {
+    @Override public List<UUID> list(Optional<UUID> after, java.util.function.Predicate<Envelope> visible) {
         return transaction(false, () -> {
             var page = new TreeSet<UUID>();
             var receipts = inbox().listResourcesWithProperty(field("received"));
@@ -1557,11 +1557,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                         throw new IllegalArgumentException("RATE_LIMITED");
                     var receipt = receipts.next();
                     String suffix = receipt.getURI().substring(INBOX.length() + 1);
-                    if (suffix.startsWith("technical:")) continue;
-                    UUID id = UUID.fromString(suffix);
+                    UUID id = UUID.fromString(suffix.startsWith("technical:")
+                            ? suffix.substring("technical:".length()) : suffix);
                     if (after.isPresent() && id.compareTo(after.get()) <= 0 ||
                             page.size() == 16 && id.compareTo(page.last()) >= 0) continue;
-                    if (visible.test(readPending(id).orElseThrow())) {
+                    if (visible.test(envelopeInTransaction(id).orElseThrow())) {
                         page.add(id);
                         if (page.size() > 16) page.pollLast();
                     }
@@ -2231,7 +2231,10 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     @Override public Optional<Pending> pending(UUID id) { return transaction(false, () -> readPending(id)); }
 
     @Override public Optional<Envelope> envelope(UUID id) {
-        return transaction(false, () -> {
+        return transaction(false, () -> envelopeInTransaction(id));
+    }
+
+    private Optional<Envelope> envelopeInTransaction(UUID id) {
             var nativeEntry = readPending(id);
             if (nativeEntry.isPresent()) {
                 var pending = nativeEntry.get();
@@ -2250,7 +2253,6 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                         registration.composition(), registration.key(), registration.fingerprint(),
                         pending.validation(), pending.authorization());
             });
-        });
     }
 
     private Optional<TechnicalPending> readTechnical(UUID id) {
