@@ -28,7 +28,14 @@ final class MappingTarget {
             if (p.size() == i) return Target.CAPABILITY;
             if (p.size() >= 5 && (p.get(2).equals("inputSchema") || p.get(2).equals("outputSchema"))) {
                 boolean output = p.get(2).equals("outputSchema");
-                if (!p.get(3).equals("properties") || p.size() != 5) throw invalid("INVALID_SELECTOR");
+                if (!p.get(3).equals("properties")) throw invalid("INVALID_SELECTOR");
+                int next = 5;
+                while (next < p.size()) {
+                    if (p.get(next).equals("items")) next++;
+                    if (next >= p.size() || !p.get(next++).equals("properties") || next >= p.size())
+                        throw invalid("INVALID_SELECTOR");
+                    next++;
+                }
                 return output ? Target.OUTPUT : Target.PARAMETER;
             }
             switch (p.get(i++)) {

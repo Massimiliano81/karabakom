@@ -33,13 +33,20 @@ public final class RegistrationHttp {
     private final Semaphore discoveryAdmission;
 
     private final RegistrationService.Management management;
+    private final boolean managementExposed;
     private final RegistrationService.RuntimeRoutes runtime;
     private final Semaphore runtimeAdmission = new Semaphore(2);
     RegistrationHttp(RegistrationService service, RegistrationService.Management management, RegistrationService.RuntimeRoutes runtime) {
+        this(service, management, runtime, true);
+    }
+
+    RegistrationHttp(RegistrationService service, RegistrationService.Management management,
+            RegistrationService.RuntimeRoutes runtime, boolean managementExposed) {
         discoveryAdmission = new Semaphore(runtime instanceof RegistrationService.DiscoveryRoutes discovery ? discovery.concurrency() : 0);
         this.runtime = runtime;
         this.service = service;
         this.management = management;
+        this.managementExposed = management != null && managementExposed;
     }
 
     /** Start in a dedicated JVM. Supply the installation, port and explicit deployment mode. */
@@ -283,7 +290,7 @@ public final class RegistrationHttp {
                         var response = runtime.execute(principal,method,path,header(exchange,"Runtime-Lease"),bytes,correlation);
                         reply(exchange,200,response,correlation,"RUNTIME_"+method,null);
                     } finally { runtimeAdmission.release(); }
-                } else if (management != null && path.matches("/api/v1/registry/(mapping-reviews/(inspect|issue|publish)|authority-attestations/(inspect|issue|publish|invalidate))")) {
+                } else if (managementExposed && path.matches("/api/v1/registry/(mapping-reviews/(inspect|issue|publish)|authority-attestations/(inspect|issue|publish|invalidate))")) {
                     method(exchange,method,"POST");
                     if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type")) || header(exchange,"Content-Encoding") != null)
                         throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
@@ -298,14 +305,14 @@ public final class RegistrationHttp {
                                 : management.review(principal,action,fields,correlation);
                         reply(exchange,200,result,correlation,authority ? "AUTHORITY_ATTESTATION" : "MAPPING_REVIEW",null);
                     } finally { admission.release(); }
-                } else if (management != null && path.equals("/api/v1/registry/registrations")) {
+                } else if (managementExposed && path.equals("/api/v1/registry/registrations")) {
                     method(exchange, method, "GET");
                     if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
                     try {
                         var result = management.execute(principal, Operation.READ, null, header(exchange,"After-Registration"), correlation);
                         reply(exchange, 200, result, correlation, "REGISTRY_LIST", null);
                     } finally { admission.release(); }
-                } else if (management != null && path.matches("/api/v1/registry/registrations/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(/(validate|approve|reject|publish|withdraw))?")) {
+                } else if (managementExposed && path.matches("/api/v1/registry/registrations/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(/(validate|approve|reject|publish|withdraw))?")) {
                     var parts = path.split("/");
                     var operation = parts.length == 6 ? Operation.READ : Operation.valueOf(parts[6].toUpperCase(Locale.ROOT));
                     method(exchange, method, operation == Operation.READ ? "GET" : "POST");
@@ -327,8 +334,17 @@ public final class RegistrationHttp {
                         var bytes = exchange.getRequestBody().readNBytes(SubmissionPolicy.MAX_BYTES+1);
                         var result = service.submit(principal, header(exchange,"Registration-Version"),
                                 header(exchange,"Ontology-Composition"), header(exchange,"Idempotency-Key"), bytes, correlation);
-                        exchange.getResponseHeaders().set("Location", result.receipt().location());
-                        reply(exchange, result.created() ? 202 : 200, result.receipt(), correlation, result.created() ? "ADMITTED" : "REPLAYED", result.receipt().registrationId());
+                        String state = management == null ? result.receipt().status()
+                                : management.qualifyNative(principal, result.receipt().registrationId(), correlation);
+                        if (state.equals("PENDING_CONFIRMATION") || state.equals("EXCEPTION_TRIAGE"))
+                            state = "PRIVATE_QUALIFICATION";
+                        var original = result.receipt();
+                        var receipt = new RegistrationService.Receipt(original.registrationId(), state,
+                                original.provider(), original.composition(), original.digest(),
+                                original.received(), original.location());
+                        exchange.getResponseHeaders().set("Location", receipt.location());
+                        reply(exchange, result.created() ? 202 : 200, receipt, correlation,
+                                result.created() ? "ADMITTED" : "REPLAYED", receipt.registrationId());
                     } finally { admission.release(); }
                 } else if (path.equals("/api/v1/registration-context")) {
                     method(exchange, method, "GET");
@@ -346,7 +362,7 @@ public final class RegistrationHttp {
                     case "IMPORT_REQUIRED","RESOURCE_DENIED","UNKNOWN_OWNERSHIP","INSUFFICIENT_PERMISSION" -> 403;
                     case "UNSUPPORTED_MEDIA_TYPE" -> 415;
                     case "DISCOVERY_LIMIT","BODY_TOO_LARGE","EXCESSIVE_COMPLEXITY","DOCUMENT_LIMIT","HEADER_LIMIT" -> 413;
-                    case "STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT","SOURCE_CONFLICT","ATTEMPT_USED" -> 409;
+                    case "STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT","SOURCE_CONFLICT","ATTEMPT_USED","ASSOCIATION_CONFIRMATION_REQUIRED" -> 409;
                     case "RATE_LIMITED" -> 429;
                     case "RUNTIME_CAPACITY" -> 507;
                     case "STALE_GENERATION","INSTANCE_CONFLICT","EXPIRED_LEASE" -> 409;

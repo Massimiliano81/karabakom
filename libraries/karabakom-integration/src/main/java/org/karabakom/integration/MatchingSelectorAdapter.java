@@ -36,15 +36,30 @@ public final class MatchingSelectorAdapter {
             for (var direction : List.of("inputSchema", "outputSchema")) {
                 if (!node.has(direction) || !node.get(direction).isJsonObject()) continue;
                 var schema = node.getAsJsonObject(direction);
-                if (!schema.has("properties") || !schema.get("properties").isJsonObject()) continue;
-                for (String property : schema.getAsJsonObject("properties").keySet()) {
-                    var path = List.of("operations", operation.identity(), direction, "properties", property);
-                    selected.add(input(document, new Selector(direction.equals("inputSchema")
-                            ? Target.PARAMETER : Target.OUTPUT, path)));
-                }
+                collect(document, schema, List.of("operations", operation.identity(), direction),
+                        direction.equals("inputSchema") ? Target.PARAMETER : Target.OUTPUT, selected, 0);
             }
         }
         return List.copyOf(selected);
+    }
+
+    private static void collect(JsonElement document, com.google.gson.JsonObject schema, List<String> parent,
+            Target target, List<MatchingInput> selected, int depth) {
+        if (depth > 8 || selected.size() > 256) throw new IllegalStateException("EXCESSIVE_MATCH_TARGETS");
+        if (!schema.has("properties") || !schema.get("properties").isJsonObject()) return;
+        for (var entry : schema.getAsJsonObject("properties").entrySet()) {
+            var path = new ArrayList<>(parent);
+            path.add("properties");
+            path.add(entry.getKey());
+            var selector = new Selector(target, path);
+            selected.add(input(document, selector));
+            if (!entry.getValue().isJsonObject()) continue;
+            var property = entry.getValue().getAsJsonObject();
+            if (property.has("items") && property.get("items").isJsonObject()) {
+                path.add("items");
+                collect(document, property.getAsJsonObject("items"), path, target, selected, depth + 1);
+            } else collect(document, property, path, target, selected, depth + 1);
+        }
     }
 
     private static MatchingInput input(JsonElement document, Selector selector) {

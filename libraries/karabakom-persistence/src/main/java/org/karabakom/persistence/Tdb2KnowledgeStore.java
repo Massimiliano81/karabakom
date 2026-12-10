@@ -1318,6 +1318,43 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     private Resource workflow(UUID id) { return inbox().getResource(INBOX + ":workflow:" + id); }
 
+    @Override public Optional<Qualification> qualification(UUID registration) {
+        return transaction(false, () -> qualificationInTransaction(registration));
+    }
+
+    private Optional<Qualification> qualificationInTransaction(UUID registration) {
+        var link = workflow(registration).getProperty(field("qualification"));
+        return link == null ? Optional.empty() : Optional.of(JSON.fromJson(
+                link.getResource().getRequiredProperty(field("record")).getString(), Qualification.class));
+    }
+
+    @Override public Qualification recordQualification(UUID registration, String packetDigest, UUID base,
+            String policy, String state, String evidence, Runnable authorize) {
+        if (!Set.of("PENDING_CONFIRMATION", "EXCEPTION_TRIAGE").contains(state)
+                || evidence == null || evidence.length() > 131072)
+            throw new IllegalArgumentException("INVALID_QUALIFICATION");
+        return transaction(true, () -> {
+            var pending = readPending(registration).orElseThrow();
+            if (!pending.packet().digest().equals(packetDigest))
+                throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            var prior = qualificationInTransaction(registration);
+            if (prior.isPresent() && prior.get().packetDigest().equals(packetDigest)
+                    && prior.get().base().equals(base) && prior.get().policy().equals(policy)
+                    && prior.get().state().equals(state) && prior.get().evidence().equals(evidence)) {
+                authorize.run();
+                return prior.get();
+            }
+            requireBase(base);
+            var result = new Qualification(UUID.randomUUID(), registration, packetDigest, base, policy,
+                    state, evidence, Instant.now().toString());
+            var row = inbox().getResource(INBOX + ":qualification:" + result.id());
+            row.addProperty(field("record"), JSON.toJson(result));
+            workflow(registration).removeAll(field("qualification")).addProperty(field("qualification"), row);
+            authorize.run();
+            return result;
+        });
+    }
+
     private Optional<Decision> decision(UUID id) {
         var row = workflow(id).getProperty(field("latest"));
         if (row == null) return Optional.empty();

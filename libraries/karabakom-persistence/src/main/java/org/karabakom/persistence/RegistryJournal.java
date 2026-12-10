@@ -9,6 +9,17 @@ import org.apache.jena.rdf.model.Model;
  * before invoking this interface. The store serializes transitions with enterprise commits
  * and calls the final authorization check after staging all writes. */
 public interface RegistryJournal {
+    /** Private immutable assessment of one retained technical revision and its canonical proposal. */
+    record Qualification(UUID id, UUID registration, String packetDigest, UUID base, String policy,
+            String state, String evidence, String time) {}
+
+    /** Read the latest private qualification without exposing it through enterprise membership. */
+    Optional<Qualification> qualification(UUID registration);
+
+    /** Persist an exact assessment or return its existing record on identical replay.
+     * The authorization callback is rechecked in the writer transaction. */
+    Qualification recordQualification(UUID registration, String packetDigest, UUID base, String policy,
+            String state, String evidence, Runnable authorize);
     /** Server-generated evidence of a workflow transition. */
     record Decision(UUID id, UUID registration, String state, UUID base, UUID snapshot, String plan,
             String actor, String policy, String evidence, String time) {}

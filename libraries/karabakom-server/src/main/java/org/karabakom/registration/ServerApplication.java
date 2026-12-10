@@ -96,7 +96,9 @@ public final class ServerApplication {
                 listenAddress = new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port);
             }
             server.setExecutor(workers);
-            RegistrationService.Management management = factory == null ? null : service.attach(factory);
+            RegistrationService.Management management = factory == null
+                    ? (profile == null ? null : service.attach((RegistrationService.ManagementFactory)SemanticRegistry::new))
+                    : service.attach(factory);
             if (profile != null && profile != Profile.REGISTRATION) {
                 var registry = new SemanticRegistry(security, store, store, store, store, store, owners);
                 management = registry;
@@ -133,7 +135,7 @@ public final class ServerApplication {
                 }
             } else if (runtimeFactory != null) routes = service.attach(runtimeFactory);
             var activeRoutes = routes;
-            var primary = new RegistrationHttp(service, management, routes);
+            var primary = new RegistrationHttp(service, management, routes, args[2].equals("https"));
             server.createContext("/", primary::handle);
             if (companion != null) stopCompanion = companion.start(identity, service.verifier(), new RegistrationHttp.DiscoverySearch() {
                 public String search(ResourceServer.Principal caller, byte[] body, UUID id) {

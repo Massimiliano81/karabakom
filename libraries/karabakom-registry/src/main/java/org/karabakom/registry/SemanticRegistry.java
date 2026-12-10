@@ -36,6 +36,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     private final String policy;
     private final MappingReviews reviews;
     private final EnterpriseSemanticCatalog catalog;
+    private final EnglishCatalogAssessment technicalAssessment;
     private final AuthorityAttestations attestations;
     private final java.util.function.Consumer<Model> modelObserver;
 
@@ -76,19 +77,150 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         this.policy = RegistrationService.publicationPolicyIdentity(security, owners);
         this.attestations=new AuthorityAttestations(store,journal,inbox,security,this.owners,policy,grammar);
         this.reviews = new MappingReviews(security,store,journal,inbox,descriptions,this.owners,policy,grammar);
-        this.catalog = imports == null ? new EnterpriseSemanticCatalog(store,security)
-                : new EnterpriseSemanticCatalog(store, security, new EnglishCatalogAssessment(imports));
+        this.technicalAssessment = imports == null ? new EnglishCatalogAssessment()
+                : new EnglishCatalogAssessment(imports);
+        this.catalog = new EnterpriseSemanticCatalog(store, security, technicalAssessment);
         this.modelObserver = modelObserver;
     }
 
     /** Access the governed provider-independent catalog on this registry owner. */
     public EnterpriseSemanticCatalog catalog() { return catalog; }
 
+    /** Qualify an admitted Native packet without granting the provider review or publication authority.
+     * The journal stores a private exact-revision result; no enterprise membership changes here. */
+    @Override public synchronized String qualifyNative(ResourceServer.Principal provider, UUID receipt, UUID correlation) {
+        var packet = inbox.pending(receipt).orElseThrow().packet();
+        String owner = security.provider(provider, Operation.CREATE, correlation).orElseThrow();
+        if (!packet.provider().equals(owner) || !packet.issuer().equals(provider.issuer()))
+            throw new NoSuchElementException();
+        var model = ModelFactory.createDefaultModel();
+        try {
+            var affected = grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), model);
+            String root = "https://karabakom.org/karabakom/ontology/";
+            var bindings = model.listSubjectsWithProperty(model.getProperty(root + "interface/usesOperation"))
+                    .toList().stream().filter(subject -> subject.hasProperty(org.apache.jena.vocabulary.RDF.type,
+                            model.getResource(root + "core/ResourceVersion")))
+                    .map(Resource::getURI).sorted().toList();
+            if (bindings.isEmpty()) return "ADMITTED";
+            var assessor = security.applicationAssessor();
+            var semanticGrants = new HashSet<String>();
+            Runnable authorize = () -> {
+                security.provider(provider, Operation.CREATE, correlation).filter(owner::equals)
+                        .orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
+                security.govern(assessor, Operation.VALIDATE, affected, correlation);
+                security.govern(assessor, Operation.READ,
+                        Set.of("urn:karabakom:catalog:standard-read"), correlation);
+                for (String grant : semanticGrants)
+                    security.govern(assessor, Operation.READ, Set.of(grant), correlation);
+            };
+            authorize.run();
+            UUID base = store.current().id();
+            var previous = journal.qualification(receipt);
+            if (previous.isPresent() && previous.get().packetDigest().equals(packet.digest())
+                    && previous.get().base().equals(base)
+                    && previous.get().policy().equals(policy)) {
+                if (previous.get().state().equals("PENDING_CONFIRMATION")) {
+                    JsonParser.parseString(previous.get().evidence()).getAsJsonObject()
+                            .getAsJsonArray("grants").forEach(grant -> semanticGrants.add(grant.getAsString()));
+                    authorize.run();
+                }
+                return previous.get().state();
+            }
+            String state = "PENDING_CONFIRMATION";
+            String diagnostic = "";
+            String diagnosticTarget = "";
+            var association = new TreeMap<String,String>();
+            var evidence = new TreeMap<String,Object>();
+            String currentBinding = "";
+            try {
+                var inspected = journal.inspect(receipt);
+                if (inspected.validation().isEmpty() || !inspected.state(policy).equals("VALIDATED"))
+                    execute(assessor, Operation.VALIDATE, receipt, null, correlation);
+                for (String binding : bindings) {
+                    currentBinding = binding;
+                    var contract = nativeTechnical(provider, receipt, binding, correlation, Operation.CREATE);
+                    var assessment = technicalAssessment.assessTechnical(store, assessor, security, contract, correlation);
+                    if (!assessment.vocabularySnapshot().equals(base))
+                        throw new IllegalStateException("STALE_SNAPSHOT");
+                    for (var operation : contract.operations()) {
+                        if (assessment.decisions().stream().noneMatch(decision ->
+                                decision.selector().category() == org.karabakom.engine.matching.MatchingInput.Category.CAPABILITY
+                                        && decision.selector().path().get(1).equals(operation.identity())))
+                            throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + operation.identity());
+                        for (var position : operation.input().positions())
+                            if (!covered(assessment, operation.identity(), position.identity(),
+                                    org.karabakom.engine.matching.MatchingInput.Category.PARAMETER))
+                                throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + position.identity());
+                        for (var position : operation.output().positions())
+                            if (!covered(assessment, operation.identity(), position.identity(),
+                                    org.karabakom.engine.matching.MatchingInput.Category.OUTPUT))
+                                throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + position.identity());
+                    }
+                    for (var decision : assessment.decisions()) {
+                        if (decision.outcome() != org.karabakom.engine.matching.DeterministicMatching.Outcome.STRONG_EVIDENCE
+                                || decision.proposals().size() != 1 || !decision.rejected().isEmpty())
+                            throw new IllegalStateException("UNRESOLVED_SEMANTIC_TARGET:"
+                                    + String.join("/", decision.selector().path()));
+                        var candidate = decision.proposals().getFirst();
+                        if (candidate.edition().startsWith("urn:karabakom:enterprise:vocabulary:v-")) {
+                            String iri = candidate.concept();
+                            int split = Math.max(iri.lastIndexOf('/'), Math.max(iri.lastIndexOf('#'), iri.lastIndexOf(':')));
+                            semanticGrants.add(EnterpriseSemanticCatalog.namespaceGrant(iri.substring(0, split + 1)));
+                        }
+                        if (decision.selector().category() == org.karabakom.engine.matching.MatchingInput.Category.CAPABILITY
+                                && catalog.find(assessor, assessment.vocabularySnapshot(), candidate.concept(),
+                                        correlation).filter(entry -> entry.kind() == EnterpriseSemanticCatalog.Kind.CAPABILITY
+                                                && entry.graph().equals(candidate.edition())).isEmpty())
+                            throw new IllegalStateException("CANONICAL_CAPABILITY_UNAVAILABLE:"
+                                    + String.join("/", decision.selector().path()));
+                        association.put(String.join("/", decision.selector().path()), candidate.concept());
+                    }
+                    evidence.put(binding, assessment);
+                }
+            } catch (IllegalArgumentException | IllegalStateException unresolved) {
+                state = "EXCEPTION_TRIAGE";
+                String[] parts = String.valueOf(unresolved.getMessage()).split(":", 2);
+                diagnostic = Set.of("INCOMPLETE_TECHNICAL_CONTRACT", "INCOMPLETE_TARGET_COVERAGE",
+                        "UNRESOLVED_SEMANTIC_TARGET", "CANONICAL_CAPABILITY_UNAVAILABLE",
+                        "TARGET_EXTRACTION_UNAVAILABLE").contains(parts[0])
+                        ? parts[0] : "QUALIFICATION_FAILED";
+                diagnosticTarget = parts.length == 2 ? parts[1] : currentBinding;
+            }
+            String retained = new com.google.gson.Gson().toJson(state.equals("PENDING_CONFIRMATION")
+                    ? Map.of("association", association, "technicalEvidence", evidence,
+                            "grants", new TreeSet<>(semanticGrants),
+                            "policy", org.karabakom.engine.matching.DeterministicMatching.POLICY)
+                    : Map.of("diagnostic", diagnostic, "target", diagnosticTarget, "bindings", bindings));
+            if (retained.length() > 131072) {
+                state = "EXCEPTION_TRIAGE";
+                retained = new com.google.gson.Gson().toJson(Map.of("diagnostic", "EVIDENCE_LIMIT",
+                        "bindings", bindings));
+            }
+            authorize.run();
+            journal.recordQualification(receipt, packet.digest(), base, policy,
+                    state, retained, authorize);
+            return state;
+        } finally { model.close(); }
+    }
+
+    private static boolean covered(EnglishCatalogAssessment.TechnicalAssessment assessment,
+            String operation, String position, org.karabakom.engine.matching.MatchingInput.Category category) {
+        return assessment.decisions().stream().anyMatch(decision ->
+                decision.selector().category() == category
+                        && decision.selector().path().get(1).equals(operation)
+                        && decision.selector().path().getLast().equals(position));
+    }
+
     /** Project one validated, retained Native binding for its current authenticated owner.
      * The binding and every technical fact are read again from the exact admitted payload. */
     synchronized NormalizedTechnicalContract nativeTechnical(ResourceServer.Principal caller, UUID receipt,
             String bindingRevision, UUID correlation) {
-        String provider = security.provider(caller, Operation.READ_RECEIPT, correlation)
+        return nativeTechnical(caller, receipt, bindingRevision, correlation, Operation.READ_RECEIPT);
+    }
+
+    private NormalizedTechnicalContract nativeTechnical(ResourceServer.Principal caller, UUID receipt,
+            String bindingRevision, UUID correlation, Operation access) {
+        String provider = security.provider(caller, access, correlation)
                 .orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
         var packet = inbox.pending(receipt).orElseThrow().packet();
         if (packet.intent() != null || !packet.provider().equals(provider)
@@ -103,7 +235,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             var affected = grammar.parse(bytes, model);
             for (String id : affected)
                 if (!provider.equals(owners.get(id))) throw new SecurityException("RESOURCE_DENIED");
-            security.provider(caller, Operation.READ_RECEIPT, correlation)
+            security.provider(caller, access, correlation)
                     .filter(provider::equals).orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
             String root = "https://karabakom.org/karabakom/ontology/";
             var binding = model.getResource(bindingRevision);
@@ -119,6 +251,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             var selectors = nativeCorrespondences(binding, model, input, output);
             var entry = new JsonObject();
             entry.addProperty("name", identity);
+            var comments = operation.listProperties(org.apache.jena.vocabulary.RDFS.comment).toList();
+            if (comments.size() > 1) throw new IllegalArgumentException("AMBIGUOUS_NATIVE_DESCRIPTION");
+            if (!comments.isEmpty()) entry.addProperty("description", comments.getFirst().getString());
             entry.addProperty("stableBinding", stableBinding.getURI());
             entry.addProperty("bindingRevision", binding.getURI());
             entry.addProperty("operation", operation.getURI());
@@ -340,6 +475,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         return handle(caller, operation, id, expected, null, correlation);
     }
 
+
     /** Withdraw the exact published offering revision after checking all current dependencies. */
     @Override public synchronized Object withdraw(ResourceServer.Principal caller, UUID id, String offering,
             String reason, UUID correlation) {
@@ -403,6 +539,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 journal.recordFailure(id, store.current().id(), actor(caller), policy, operation.name(), "PAYLOAD_INTEGRITY");
                 throw new IllegalArgumentException("PAYLOAD_INTEGRITY");
             }
+            if ((operation == Operation.APPROVE || operation == Operation.PUBLISH)
+                    && model.contains(null, model.getProperty(
+                            "https://karabakom.org/karabakom/ontology/interface/usesOperation")))
+                throw new IllegalStateException("ASSOCIATION_CONFIRMATION_REQUIRED");
             Runnable authorize = () -> security.govern(caller, operation, affected, correlation);
             if (operation == Operation.READ) {
                 var history = journal.inspect(id);
@@ -424,6 +564,18 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         "latest", latest.stream().toList(), "validation", history.validation().stream().toList(),
                         "approval", history.approval().stream().toList(), "decisions", history.recent(),
                         "description", new String(bytes, StandardCharsets.UTF_8), "resources", new TreeSet<>(affected)));
+                journal.qualification(id).filter(q -> q.packetDigest().equals(packet.digest()))
+                        .ifPresent(q -> {
+                            var privateEvidence = JsonParser.parseString(q.evidence()).getAsJsonObject();
+                            try {
+                                if (privateEvidence.has("grants"))
+                                    for (var grant : privateEvidence.getAsJsonArray("grants"))
+                                        security.govern(caller, Operation.READ, Set.of(grant.getAsString()), correlation);
+                            } catch (SecurityException unavailable) { return; }
+                            result.put("qualification", Map.of("state", q.state(), "revision", q.id(),
+                                    "evidence", privateEvidence));
+                            result.put("state", q.state());
+                        });
                 authorize.run();
                 return result;
             }

@@ -289,6 +289,18 @@ public final class ResourceServer {
                 Set.of(Operation.PUBLISH.permission),false,false);
     }
 
+    /** Issue a short-lived internal qualification identity only when the installation explicitly
+     * grants both validation and authorized vocabulary reading to this separate operator. */
+    public Principal applicationAssessor() {
+        var client = "application-assessor";
+        var grant = policy.operators().get(client);
+        if (grant == null || !grant.permissions().containsAll(Set.of(
+                Operation.VALIDATE.permission, Operation.READ.permission)))
+            throw new SecurityException("RESOURCE_DENIED");
+        return new Principal("system-automatic-qualification", client, clock.instant().plusSeconds(30),
+                Set.of(Operation.VALIDATE.permission, Operation.READ.permission), false, false);
+    }
+
     /** Check the current verifier, token lifetime, signed scope and exact administrative jurisdiction. */
     public void govern(Principal caller, Operation operation, Set<String> resources, UUID correlation) {
         boolean valid = authenticatedContext(caller);

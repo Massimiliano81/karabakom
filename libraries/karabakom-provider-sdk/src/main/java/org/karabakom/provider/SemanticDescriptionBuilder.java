@@ -17,6 +17,7 @@ public final class SemanticDescriptionBuilder {
     public static final String ROOT = "https://karabakom.org/karabakom/ontology/";
     private static final String TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
     private static final String LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
+    private static final String COMMENT = "http://www.w3.org/2000/01/rdf-schema#comment";
     private static final Properties VOCABULARY = vocabulary();
     private final StringBuilder document = new StringBuilder();
     private final Map<String,Graph> roles = new HashMap<>();
@@ -167,6 +168,11 @@ public final class SemanticDescriptionBuilder {
         if (language.length() > 8192 || !language.isEmpty() && !language.matches("[a-zA-Z]++(?:-[a-zA-Z0-9]++)*+"))
             throw new IllegalArgumentException("Invalid language tag");
         return add(graph,subject,LABEL,quote(value) + (language.isEmpty() ? "" : "@" + language));
+    }
+
+    /** Add a bounded English technical description to the Native operation evidence. */
+    public SemanticDescriptionBuilder comment(Graph graph, String subject, String value) {
+        return add(graph, subject, COMMENT, quote(value) + "@en");
     }
 
     private static String quote(String value) {

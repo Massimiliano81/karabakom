@@ -58,13 +58,13 @@ components:
     machineBearer: {type: http, scheme: bearer, bearerFormat: JWT}
   responses:
     IntakeReceipt:
-      description: Durable intake receipt for admission and idempotent retry.
+      description: Durable intake receipt; retained Native bindings may already have a private qualification.
       content:
         application/json:
           schema:
             allOf:
               - {$ref: '#/components/responses/Receipt/content/application~1json/schema'}
-              - {type: object, properties: {status: {const: ADMITTED}}}
+              - {type: object, properties: {status: {enum: [ADMITTED, PRIVATE_QUALIFICATION]}}}
     Receipt:
       description: Immutable intake receipt on submission or retry. Status reads project the latest workflow state.
       content:
@@ -74,7 +74,7 @@ components:
             required: [registrationId, status, provider, composition, digest, received, location]
             properties:
               registrationId: {type: string, format: uuid}
-              status: {type: string, enum: [ADMITTED, VALIDATED, APPROVED, PUBLISHED, REJECTED, STALE]}
+              status: {type: string, enum: [ADMITTED, PRIVATE_QUALIFICATION, VALIDATED, APPROVED, PUBLISHED, REJECTED, STALE]}
               provider: {type: string}
               composition: {type: string}
               digest: {type: string, pattern: '^[0-9a-f]{64}$'}

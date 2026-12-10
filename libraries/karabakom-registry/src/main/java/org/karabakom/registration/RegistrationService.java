@@ -157,6 +157,10 @@ public final class RegistrationService implements AutoCloseable {
 
     /** Dispatch a bounded management request after transport authentication. */
     public interface Management {
+        /** Resume private Native qualification after authenticated intake or exact replay. */
+        default String qualifyNative(ResourceServer.Principal provider, UUID registration, UUID correlation) {
+            return "ADMITTED";
+        }
         /** Dispatch authenticated semantic review requests when installed by the registry. */
         default Object review(ResourceServer.Principal principal, String action, Map<String,String> request, UUID correlation) {
             throw new java.util.NoSuchElementException();
@@ -205,7 +209,8 @@ public final class RegistrationService implements AutoCloseable {
                 inbox.requireImportAccess(inbox.importIntent(principal.issuer(),provider,p.packet().intent()));
             }
             var original = receipt(p);
-            String state = journal.inspect(id).state(registryPolicy);
+            String state = journal.qualification(id).map(ignored -> "PRIVATE_QUALIFICATION")
+                    .orElseGet(() -> journal.inspect(id).state(registryPolicy));
             return new Receipt(id,state,provider,original.composition(),original.digest(),original.received(),original.location());
         });
     }

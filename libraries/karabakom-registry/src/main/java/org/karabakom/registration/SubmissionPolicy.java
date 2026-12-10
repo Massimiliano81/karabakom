@@ -116,9 +116,11 @@ public final class SubmissionPolicy {
                     if (!o.isLiteral() || !org.karabakom.data.AggregationDuration.DATATYPE.equals(o.getLiteralDatatypeURI()))
                         throw prohibited();
                     org.karabakom.data.AggregationDuration.parse(o.getLiteralLexicalForm());
-                } else if (properties.contains(p.getURI()) || RDFS.label.asNode().equals(p)) {
+                } else if (properties.contains(p.getURI()) || RDFS.label.asNode().equals(p)
+                        || RDFS.comment.asNode().equals(p)) {
                     if (!o.isLiteral() || o.getLiteralLexicalForm().length() > 2048 ||
-                            !o.getLiteralLanguage().isEmpty() && !RDFS.label.asNode().equals(p) ||
+                            !o.getLiteralLanguage().isEmpty() && !RDFS.label.asNode().equals(p)
+                                    && !RDFS.comment.asNode().equals(p) ||
                             !Set.of(XSD.getURI()+"string", XSD.getURI()+"integer", XSD.getURI()+"decimal",
                                     XSD.getURI()+"boolean", XSD.getURI()+"dateTimeStamp", XSD.getURI()+"anyURI",
                                     XSD.getURI()+"nonNegativeInteger", RDF.langString.getURI()).contains(o.getLiteralDatatypeURI()))
