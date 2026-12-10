@@ -136,6 +136,7 @@ public final class DiscoveryService {
             if (!request.composition().equals(description.composition())) throw new IllegalStateException("COMPOSITION_MISMATCH");
             var matches = new ArrayList<Candidate>();
             var comparisons = new HashMap<List<String>,SemanticMatchResult>();
+            var eligibility = new HashMap<String,Boolean>();
             var definitions=ModelFactory.createUnion(description.model(),description.references());
             Instant evaluated=Instant.now();
             var mappings=new MappingCompatibility(description.model(),definitions,grants,consumer.mappingReviewRevisions(),request.usage().purpose(),consumer.organization(),
@@ -161,7 +162,8 @@ public final class DiscoveryService {
                     if (++scanned > policy.candidates()) throw new IllegalStateException("DISCOVERY_LIMIT");
                     if (System.nanoTime() - deadline >= 0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
                     var row = rows.next();
-                    var visible = visible(row, description, grants, request.includeUnavailable(), request.protocols());
+                    var visible = visible(row, description, grants, request.includeUnavailable(), request.protocols(),
+                            deadline, eligibility);
                     if (visible == null) continue;
                     String asset = visible.asset(), offering = visible.offering(), contract = visible.contract();
                     String binding = visible.binding(), provider = visible.provider(), availability = visible.availability();
@@ -283,6 +285,7 @@ public final class DiscoveryService {
         if (!consumer.resources().contains(iri)) throw new IllegalArgumentException("RESOURCE_NOT_AVAILABLE");
         long deadline = System.nanoTime() + policy.deadlineMillis() * 1_000_000L;
         try (var description = membership.describe(consumer.resources(), 8192, deadline)) {
+            var eligibility = new HashMap<String,Boolean>();
             String variable = kind.name().toLowerCase(Locale.ROOT);
             var query = new ParameterizedSparqlString(CANDIDATES.replace("# requested capability",
                     "VALUES ?" + variable + " { ?target }").replace("# binding pattern", kind == Kind.BINDING ? BINDING_PATTERN : "OPTIONAL { " + BINDING_PATTERN + " }"));
@@ -294,7 +297,8 @@ public final class DiscoveryService {
                 while (rows.hasNext()) {
                     if (++scanned > policy.candidates()) throw new IllegalStateException("DISCOVERY_LIMIT");
                     if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
-                    var candidate = visible(rows.next(), description, consumer.resources(), consumer.allowUnavailable(), Set.of());
+                    var candidate = visible(rows.next(), description, consumer.resources(), consumer.allowUnavailable(),
+                            Set.of(), deadline, eligibility);
                     if (candidate == null) continue;
                     try (var head = membership.describe(Set.of(), 1, deadline)) {
                         if (!head.snapshot().equals(description.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
@@ -334,7 +338,8 @@ public final class DiscoveryService {
                            String availability, TechnicalBinding technical) {}
 
     private Visible visible(QuerySolution row, PublishedDescription.Description description, Set<String> grants,
-                            boolean includeUnavailable, Set<String> protocols) {
+                            boolean includeUnavailable, Set<String> protocols, long deadline,
+                            Map<String,Boolean> eligibility) {
         String asset = row.getResource("asset").getURI();
         String offering = row.getResource("offering").getURI();
         String contract = row.getResource("contract").getURI();
@@ -342,7 +347,10 @@ public final class DiscoveryService {
         String provider = owners.get(asset);
         if (provider == null || binding!=null && !provider.equals(owners.get(binding)) || !provider.equals(owners.get(offering))
                 || !grants.containsAll(List.of(contract,row.getResource("role").getURI()))) return null;
-        if (reviews != null && !reviews.nativePublicationEligible(offering, description.snapshot())) return null;
+        if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+        if (reviews != null && !eligibility.computeIfAbsent(offering,
+                key -> reviews.nativePublicationEligible(key, description.snapshot(), deadline))) return null;
+        if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
         var technical = binding==null ? null : TechnicalBinding.inspect(description.model(),binding,grants);
         if (!protocols.isEmpty() && (technical == null || technical.protocol() == null
                 || !protocols.contains(technical.protocol().substring(technical.protocol().lastIndexOf('/') + 1)))) return null;

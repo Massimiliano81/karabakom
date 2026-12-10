@@ -60,7 +60,8 @@ class RegistryTest {
         var names = List.of("asset", "asset1", "role", "cap", "offer", "offer1", "contract",
                 "contract1", "in", "out", "inputSelector", "outputSelector", "iface", "iface1",
                 "op", "endpoint", "spec", "spec1", "binding", "binding1");
-        var allNames = java.util.stream.Stream.concat(names.stream(),names.stream().map(name -> "second-" + name))
+        var allNames = java.util.stream.Stream.of(names.stream(),names.stream().map(name -> "second-" + name),
+                        names.stream().map(name -> "third-" + name)).flatMap(java.util.function.Function.identity())
                 .toList();
         String resources = allNames.stream().map(name -> "'" + prefix + name + "'")
                 .collect(java.util.stream.Collectors.joining(","));
@@ -319,15 +320,28 @@ class RegistryTest {
                             UUID.randomUUID())).getMessage());
             assertTrue(((RegistryJournal)reopened).confirmation(pendingId).isEmpty());
             assertEquals(catalogHead,reopened.current().id());
-            var published = (RegistryJournal.Decision)registry.confirmNative(reviewer,pendingId,
+            var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),
+                    UUID.randomUUID());
+            var unrelatedCalls = new java.util.concurrent.atomic.AtomicInteger();
+            var unrelated = (RegistryJournal)java.lang.reflect.Proxy.newProxyInstance(
+                    RegistryJournal.class.getClassLoader(),new Class<?>[]{RegistryJournal.class},
+                    (proxy,method,args) -> {
+                        if (method.getName().equals("publishConfirmedNative")
+                                && unrelatedCalls.getAndIncrement() == 0)
+                            reopened.advanceCanonicalResolution(reopened.current().id(), () -> {});
+                        try { return method.invoke(reopened,args); }
+                        catch (java.lang.reflect.InvocationTargetException wrapped) { throw wrapped.getCause(); }
+                    });
+            var retryRegistry = new SemanticRegistry(security,reopened,reopened,unrelated,reopened,reopened,
+                    installation.registrationAssignments());
+            var published = (RegistryJournal.Decision)retryRegistry.confirmNative(reviewer,pendingId,
                     qualificationRevision,associationDigest,UUID.randomUUID());
+            assertEquals(2,unrelatedCalls.get());
             assertEquals("PUBLISHED", published.state());
             assertNotEquals(catalogHead, reopened.current().id());
             publicationReceipt = published.id();
             publishedHead = reopened.current().id();
             assertFalse(reopened.current().active().contains(SemanticRegistry.graphFor(prefix + "cap")));
-            var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),
-                    UUID.randomUUID());
             assertTrue(registry.catalog().find(steward,publishedHead,definition.iri(),UUID.randomUUID()).isPresent());
             assertEquals(qualificationRevision, ((RegistryJournal)reopened)
                     .confirmation(pendingId).orElseThrow().qualification());
@@ -508,6 +522,50 @@ class RegistryTest {
             assertEquals(recoveredHead,reopened.current().id());
             assertEquals(recoveredReceipt,((RegistryJournal)reopened).latest(interruptedId).orElseThrow().id());
             assertFalse(reopened.current().active().contains(SemanticRegistry.graphFor(prefix + "second-cap")));
+        }
+        UUID racedId;
+        try (var service = RegistrationService.open(directory)) {
+            var correlation = UUID.randomUUID();
+            var provider = service.authenticate(issue(key,"native","registration:submit registration:read"),correlation);
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            byte[] thirdBytes = new String(bytes,StandardCharsets.UTF_8)
+                    .replace(prefix,prefix + "third-").getBytes(StandardCharsets.UTF_8);
+            racedId = service.submit(provider,"1",composition,"native-relevant-race",thirdBytes,
+                    correlation).receipt().registrationId();
+            assertEquals("PENDING_CONFIRMATION",registry.qualifyNative(provider,racedId,correlation));
+        }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),
+                    UUID.randomUUID());
+            var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
+                    "registry:read registry:approve"),UUID.randomUUID());
+            var q = ((RegistryJournal)reopened).qualification(racedId).orElseThrow();
+            String associationDigest = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject()
+                    .get("digest").getAsString();
+            var relevantCalls = new java.util.concurrent.atomic.AtomicInteger();
+            var relevant = (RegistryJournal)java.lang.reflect.Proxy.newProxyInstance(
+                    RegistryJournal.class.getClassLoader(),new Class<?>[]{RegistryJournal.class},
+                    (proxy,method,args) -> {
+                        if (method.getName().equals("publishConfirmedNative")
+                                && relevantCalls.getAndIncrement() == 0)
+                            new EnterpriseSemanticCatalog(reopened,security).retire(steward,reopened.current().id(),
+                                    outputMeaning.iri(),UUID.randomUUID());
+                        try { return method.invoke(reopened,args); }
+                        catch (java.lang.reflect.InvocationTargetException wrapped) { throw wrapped.getCause(); }
+                    });
+            var registry = new SemanticRegistry(security,reopened,reopened,relevant,reopened,reopened,
+                    installation.registrationAssignments());
+            assertThrows(IllegalStateException.class, () -> registry.confirmNative(reviewer,racedId,q.id(),
+                    associationDigest,UUID.randomUUID()));
+            assertEquals(1,relevantCalls.get());
+            assertEquals("CONFIRMED",((RegistryJournal)reopened).latest(racedId).orElseThrow().state());
+            assertTrue(((RegistryJournal)reopened).nativeOfferingRegistration(prefix + "third-offer1").isEmpty());
+            assertFalse(reopened.current().active().contains(SemanticRegistry.graphFor(prefix + "third-offer1")));
+            assertTrue(((RegistryJournal)reopened).nativeOfferingRegistration(prefix + "offer1")
+                    .filter(pendingId::equals).isPresent());
+            assertEquals(publicationReceipt,((RegistryJournal)reopened).latest(pendingId).orElseThrow().id());
+            assertEquals(recoveredReceipt,((RegistryJournal)reopened).latest(interruptedId).orElseThrow().id());
         }
     }
 

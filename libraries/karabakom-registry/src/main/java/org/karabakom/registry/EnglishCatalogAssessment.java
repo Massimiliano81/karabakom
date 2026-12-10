@@ -43,22 +43,37 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
      * Incomplete technical evidence is rejected before any semantic proposal is made. */
     public TechnicalAssessment assessTechnical(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
             ResourceServer security, NormalizedTechnicalContract contract, UUID correlation) {
-        return assessTechnical(store, actor, security, contract, correlation, false);
+        return assessTechnical(store, actor, security, contract, correlation, false,
+                System.nanoTime() + Duration.ofSeconds(30).toNanos());
+    }
+
+    /** Bound every index and match operation by the enclosing discovery request. */
+    public TechnicalAssessment assessTechnical(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
+            ResourceServer security, NormalizedTechnicalContract contract, UUID correlation, long deadline) {
+        return assessTechnical(store, actor, security, contract, correlation, false, deadline);
     }
 
     /** Assess against the full active enterprise vocabulary. Missing stewardship scope
      * aborts rather than silently filtering a restricted competing candidate. */
     public TechnicalAssessment assessTechnicalUniqueness(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
             ResourceServer security, NormalizedTechnicalContract contract, UUID correlation) {
-        return assessTechnical(store, actor, security, contract, correlation, true);
+        return assessTechnical(store, actor, security, contract, correlation, true,
+                System.nanoTime() + Duration.ofSeconds(30).toNanos());
+    }
+
+    /** Bound the complete-scope assessment by the enclosing discovery request. */
+    public TechnicalAssessment assessTechnicalUniqueness(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
+            ResourceServer security, NormalizedTechnicalContract contract, UUID correlation, long deadline) {
+        return assessTechnical(store, actor, security, contract, correlation, true, deadline);
     }
 
     private TechnicalAssessment assessTechnical(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
-            ResourceServer security, NormalizedTechnicalContract contract, UUID correlation, boolean completeScope) {
+            ResourceServer security, NormalizedTechnicalContract contract, UUID correlation, boolean completeScope,
+            long deadline) {
         if (contract.completeness() != NormalizedTechnicalContract.Completeness.COMPLETE)
             throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
         security.govern(actor, Operation.READ, Set.of("urn:karabakom:catalog:standard-read"), correlation);
-        long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+        if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
         var grants = new HashSet<String>();
         var index = authorizedIndex(store, actor, security, correlation, deadline, grants, completeScope);
         if (!store.current().id().equals(index.vocabularySnapshot))

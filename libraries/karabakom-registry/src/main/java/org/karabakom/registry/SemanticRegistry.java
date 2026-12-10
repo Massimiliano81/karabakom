@@ -332,6 +332,14 @@ public final class SemanticRegistry implements RegistrationService.Management, E
      * competition. A changed global head alone does not invalidate an unchanged meaning. */
     private QualificationEvidence currentNativeQualification(RegistryJournal.Qualification qualification,
             RegistrationInbox.Packet packet, Set<String> affected, UUID expectedHead, UUID correlation) {
+        return currentNativeQualification(qualification, packet, affected, expectedHead, correlation,
+                System.nanoTime() + java.time.Duration.ofSeconds(30).toNanos());
+    }
+
+    private QualificationEvidence currentNativeQualification(RegistryJournal.Qualification qualification,
+            RegistrationInbox.Packet packet, Set<String> affected, UUID expectedHead, UUID correlation,
+            long deadline) {
+        if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
         if (!store.current().id().equals(expectedHead)) throw new IllegalStateException("STALE_SNAPSHOT");
         if (!qualification.state().equals("PENDING_CONFIRMATION")
                 || !qualification.packetDigest().equals(packet.digest())
@@ -369,7 +377,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     || !old.contract().documentDigest().equals(pin.documentDigest())
                     || !pin.documentDigest().equals(packet.digest()))
                 throw new IllegalStateException("QUALIFICATION_STALE");
-            var assessment = technicalAssessment.assessTechnical(store, assessor, security, old.contract(), correlation);
+            var assessment = technicalAssessment.assessTechnical(store, assessor, security, old.contract(),
+                    correlation, deadline);
             if (!assessment.vocabularySnapshot().equals(expectedHead))
                 throw new IllegalStateException("STALE_SNAPSHOT");
             if (assessment.decisions().size() != MatchingSelectorAdapter.inputs(old.contract()).size())
@@ -392,7 +401,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 .thenComparing(target -> new com.google.gson.Gson().toJson(target.selector())));
         if (!current.equals(retained.identity().targets()))
             throw new IllegalStateException("QUALIFICATION_STALE");
-        try { requireCanonicalUniqueness(retained, expectedHead, correlation); }
+        try { requireCanonicalUniqueness(retained, expectedHead, correlation, deadline); }
         catch (IllegalStateException raced) {
             if ("STALE_SNAPSHOT".equals(raced.getMessage())) throw raced;
             throw new IllegalStateException("QUALIFICATION_STALE", raced);
@@ -515,9 +524,15 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     /** Discovery checks the live authority and exact semantic pins behind Native membership.
      * The private registration identity and failure reason never enter the response. */
     @Override public boolean nativePublicationEligible(String offering, UUID snapshot) {
+        return nativePublicationEligible(offering, snapshot,
+                System.nanoTime() + java.time.Duration.ofSeconds(30).toNanos());
+    }
+
+    @Override public boolean nativePublicationEligible(String offering, UUID snapshot, long deadline) {
         try {
+            if (System.nanoTime() >= deadline) return false;
             var registration = journal.nativeOfferingRegistration(offering);
-            if (registration.isEmpty()) return true;
+            if (registration.isEmpty()) return System.nanoTime() < deadline;
             if (!store.current().id().equals(snapshot)) return false;
             var packet = inbox.pending(registration.get()).orElseThrow().packet();
             var model = ModelFactory.createDefaultModel();
@@ -529,23 +544,29 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 if (!publication.state().equals("PUBLISHED")
                         || !publication.evidence().equals(confirmed.id().toString())
                         || !confirmed.qualification().equals(q.id())) return false;
-                var qualified = currentNativeQualification(q, packet, affected, snapshot, UUID.randomUUID());
+                var qualified = currentNativeQualification(q, packet, affected, snapshot, UUID.randomUUID(), deadline);
                 if (!confirmed.associationDigest().equals(qualified.digest())) return false;
                 requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(), confirmed.reviewerSubject(),
                         packet, affected, qualified.identity().scope(), UUID.randomUUID(), null);
                 security.govern(security.applicationPublisher(), Operation.PUBLISH, affected, UUID.randomUUID());
-                return store.current().id().equals(snapshot);
+                return System.nanoTime() < deadline && store.current().id().equals(snapshot);
             } finally { model.close(); }
         } catch (RuntimeException unavailable) { return false; }
     }
 
     private void requireCanonicalUniqueness(QualificationEvidence qualified, UUID expectedHead, UUID correlation) {
+        requireCanonicalUniqueness(qualified, expectedHead, correlation,
+                System.nanoTime() + java.time.Duration.ofSeconds(30).toNanos());
+    }
+
+    private void requireCanonicalUniqueness(QualificationEvidence qualified, UUID expectedHead, UUID correlation,
+            long deadline) {
         var steward = security.applicationUniqueness();
         var reviewed = new ArrayList<AssociationTarget>();
         for (var pin : qualified.identity().contracts()) {
             var old = qualified.assessments().get(pin.binding());
             var assessment = technicalAssessment.assessTechnicalUniqueness(store, steward, security,
-                    old.contract(), correlation);
+                    old.contract(), correlation, deadline);
             if (!assessment.vocabularySnapshot().equals(expectedHead))
                 throw new IllegalStateException("STALE_SNAPSHOT");
             for (var decision : assessment.decisions()) {

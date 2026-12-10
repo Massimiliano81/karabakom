@@ -30,6 +30,12 @@ public interface EffectiveMappingReviews {
     /** A published Native offering remains visible only while its confirmed association is current. */
     default boolean nativePublicationEligible(String offering, UUID snapshot) { return true; }
 
+    /** Evaluate eligibility within the enclosing discovery request's monotonic deadline. */
+    default boolean nativePublicationEligible(String offering, UUID snapshot, long deadline) {
+        return System.nanoTime() < deadline && nativePublicationEligible(offering, snapshot)
+                && System.nanoTime() < deadline;
+    }
+
     /** Evaluate at the current server instant, checking read scope before resolving private state. */
     Result lookup(Principal caller, String revision, String context);
 }
