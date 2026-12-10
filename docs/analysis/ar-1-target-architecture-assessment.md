@@ -735,6 +735,8 @@ On startup and on a registration/confirmation request, bounded reconciliation sc
 
 **AR.4 execution update (2026-12-10):** The maintainer accepts AR.3 commit `c830ce4a572370be3b5499da91fe9268303fc440` and its qualification evidence with the historical physical index exception. AR.4 Registry Consolidation is authorized under ADR 0032 and section 16. The additional AR.7.1 Test Suite Reengineering & Qualification Efficiency phase follows AR.7 and precedes AR.8; implementation requires separate authorization. Earlier findings remain historical evidence. AR.5 and later phases, including Step 24, are not authorized by this update.
 
+**AR.5 execution update (2026-12-10):** The maintainer accepts AR.4 commit `3241a70bc89a26eba64690d5bd748eaa70d556f8`, its qualification report and independent static architecture review. **AR.4 — ACCEPTED.** The documented compatibility limitations remain; listener assembly concerns belong to AR.6. AR.5 Persistence Internal Refactoring is authorized under AR-D04 and ADR 0032 with Full Qualification. AR.6, AR.7, AR.7.1 and Step 24 remain unauthorized. This update supersedes earlier phase authorization statements for execution without changing their historical evidence.
+
 | Decision | Active AR.1.1 technical recommendation; maintainer approval still required |
 | --- | --- |
 | AR-D01 | Nine Java libraries as listed in section 5, plus unchanged ontology reactor; count is a preference, boundaries are binding. |

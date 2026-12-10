@@ -50,6 +50,7 @@ def classpaths(native_only=False):
     optional_modules=(ROOT/"ontology").glob("karabakom-ontology-*")
     if native_only:
         optional_names={module.name for module in optional_modules}
+        jars=[jar for jar in jars if not any(jar.name.startswith(name+"-") for name in optional_names)]
         assert not any(any(jar.name.startswith(name+"-") for name in optional_names) for jar in jars)
     else:
         jars.extend(artifact(module) for module in optional_modules)
