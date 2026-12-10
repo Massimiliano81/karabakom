@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted by the maintainer for architectural direction. AR.2 is accepted with maintainer exceptions, and AR.3 Integration Boundary is authorized. Each later phase requires separate authorization.
+Accepted by the maintainer for architectural direction. AR.2 and AR.3 are accepted with maintainer exceptions. AR.4 Registry Consolidation is authorized. Each later phase requires separate authorization.
 
 ## Context
 
@@ -14,8 +14,8 @@ The maintainer accepts AR-D01 through AR-D08 in section 16.8 of the assessment, 
 
 For AR.2, one deterministic English-3 matcher belongs in Engine. Integration owns protocol-specific technical selectors and evidence extraction. Engine receives detached neutral targets and an authorized, edition-pinned vocabulary projection, and returns complete per-target decisions and evidence. Registry retains catalog admission, canonical identity, authorization, and governance decisions. Persistence retains transactional vocabulary reads and physical storage ownership. Existing IOF/OMG lexical and edition accommodations remain unchanged during extraction. The previous roadmap remains suspended; Step 24 remains unauthorized. The maintainer's definitive AR.2 acceptance and historical physical index exceptions are recorded in the [AR.2 qualification report](../analysis/ar-2-semantic-engine-decoupling-qualification.md).
 
-AR.3 is authorized to move application acquisition authority and storage orchestration to Registry, establish one immutable four-origin normalized technical contract in Integration, and remove Integration's Persistence dependency. Integration may depend on Engine and Security; Registry may depend on Integration and its existing approved application dependencies. This authorization does not include AR.4 or the AR.7 lifecycle.
+AR.3 moved application acquisition authority and storage orchestration to Registry, established one immutable four-origin normalized technical contract in Integration, and removed Integration's Persistence dependency. Its definitive acceptance is recorded in the [AR.3 qualification report](../analysis/ar-3-integration-boundary-qualification.md). AR.4 consolidates Registration, Runtime and Discovery responsibilities into Registry with explicit Persistence-owned interface injection; its evidence and recommendation are recorded in the [AR.4 qualification report](../analysis/ar-4-registry-consolidation-qualification.md). It retains existing behavior and does not include AR.5 persistence refactoring, AR.6 server consolidation or the AR.7 lifecycle. The approved AR.7.1 Test Suite Reengineering & Qualification Efficiency phase follows AR.7 and precedes AR.8; it is not authorized now.
 
 ## Consequences
 
-AR.2 required exact decision parity, resource bounds, snapshot consistency, catalog admission, dependency-direction checks, and qualification under the [testing strategy](../engineering/testing-strategy.md). A matcher score or unmatched result does not establish semantic equivalence or novelty. AR.3 must remove Integration-to-Persistence while adding Registry-to-Integration, without an Integration-to-Registry edge. Later phases own the remaining consolidation, confirmation, uniqueness, persistence, and server changes.
+AR.2 required exact decision parity, resource bounds, snapshot consistency, catalog admission, dependency-direction checks, and qualification under the [testing strategy](../engineering/testing-strategy.md). A matcher score or unmatched result does not establish semantic equivalence or novelty. AR.3 removed Integration-to-Persistence while adding Registry-to-Integration, without an Integration-to-Registry edge. AR.4 owns Registry consolidation. Later separately authorized phases own persistence internals, server composition, lifecycle, test suite reengineering, integrated qualification and roadmap decisions.

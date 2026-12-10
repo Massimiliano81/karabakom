@@ -34,6 +34,6 @@ Reuse is permitted only after demonstrating that all relevant inputs, built arti
 
 ## Current implementation guidance
 
-Run Maven from the [reactor root](../../pom.xml). With the offline dependencies available, a focused example is `mvn -o -B -pl libraries/karabakom-discovery -am test`. Complete regression uses `mvn -o -B clean verify`. The reactor includes the ontology aggregator and the Java libraries. Use the checked-out POMs for module selection and prerequisites.
+Run Maven from the [reactor root](../../pom.xml). With the offline dependencies available, a focused example is `mvn -o -B -pl libraries/karabakom-registry -am test`. Complete regression uses `mvn -o -B clean verify`. The reactor includes the ontology aggregator and the Java libraries. Use the checked-out POMs for module selection and prerequisites.
 
 For packaged HTTPS and independent consumers, use the [packaging driver](../../tests/packaging/verify.py). For historical recovery, use the [upgrade harness](../../tests/packaging/verify-upgrade.py) with the required retained originals and archives. See the [acceptance commands and evidence](../analysis/semantic-discovery-final-acceptance.md) and [closure decision](../analysis/semantic-discovery-final-acceptance-closure-2.md) for examples of fresh and reused results.

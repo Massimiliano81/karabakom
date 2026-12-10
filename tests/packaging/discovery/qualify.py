@@ -38,7 +38,7 @@ def artifact(module):
 
 
 def classpaths(native_only=False):
-    report = next((ROOT/"libraries/karabakom-discovery/target/surefire-reports").glob("TEST-*.xml"))
+    report = next((ROOT/"libraries/karabakom-registry/target/surefire-reports").glob("TEST-*.xml"))
     tested = ET.parse(report).find(".//property[@name='java.class.path']").get("value")
     jars = []
     for value in tested.split(os.pathsep):

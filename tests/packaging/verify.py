@@ -388,7 +388,7 @@ class NativeScenario {
         run([artifact(security), artifact(setup), yaml, slf4j, nimbus], HERE / "SecurityCheck.java", config, *domains)
         cli([base[1], *(artifact(native.with_name(native.name + "-" + family)) for family in cases[mode][0])], "verify", installation)
         assert lock.read_bytes() == accepted
-        registration = ROOT / "libraries/karabakom-registration"
+        registration = REGISTRY
         submitters = list(domains)
         if mode == "karabakom.example":
             with config.open("a") as out:
@@ -407,7 +407,7 @@ class NativeScenario {
             shutil.copytree(installation, options.retain_stores / mode)
         registry_copy = directory / ("registry-" + mode)
         shutil.copytree(installation, registry_copy)
-        registry_cp = [artifact(ROOT / "libraries/karabakom-discovery"), artifact(ROOT / "libraries/karabakom-runtime"), artifact(REGISTRY), artifact(ROOT / "libraries/karabakom-integration"), artifact(registration), artifact(security), nimbus, *jars, *registry_runtime]
+        registry_cp = [artifact(REGISTRY), artifact(ROOT / "libraries/karabakom-integration"), artifact(security), nimbus, *jars, *registry_runtime]
         if mode == "karabakom.example":
             native_sdk_scenario(directory, registry_cp)
             run(registry_cp, HERE / "DiscoveryCatalogCheck.java", directory / "discovery-catalog")

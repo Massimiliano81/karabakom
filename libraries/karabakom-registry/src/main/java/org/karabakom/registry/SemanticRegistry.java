@@ -45,18 +45,40 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         this(security, store, owners, null);
     }
 
+    /** Assemble application use cases with capabilities supplied by the Persistence owner. */
+    public SemanticRegistry(ResourceServer security, EnterpriseKnowledgeStore store, RegistrationInbox inbox,
+            RegistryJournal journal, ImportStorage imports, PublishedDescription descriptions,
+            Map<String,String> owners) {
+        this(security,store,inbox,journal,Objects.requireNonNull(imports),
+                Objects.requireNonNull(descriptions),owners,null);
+    }
+
+    /** Wire the current Persistence owner into explicit Registry capabilities at the listener boundary. */
+    public static SemanticRegistry fromStorage(ResourceServer security, EnterpriseKnowledgeStore store,
+            Map<String,String> owners) {
+        return new SemanticRegistry(security,store,(RegistrationInbox)store,(RegistryJournal)store,
+                (ImportStorage)store,(PublishedDescription)store,owners);
+    }
+
     // Per-instance test observation of request-local model creation.
     SemanticRegistry(ResourceServer security, EnterpriseKnowledgeStore store, Map<String,String> owners,
             java.util.function.Consumer<Model> modelObserver) {
+        this(security,store,(RegistrationInbox)store,(RegistryJournal)store,null,null,owners,modelObserver);
+    }
+
+    private SemanticRegistry(ResourceServer security, EnterpriseKnowledgeStore store, RegistrationInbox inbox,
+            RegistryJournal journal, ImportStorage imports, PublishedDescription descriptions,
+            Map<String,String> owners, java.util.function.Consumer<Model> modelObserver) {
         this.security = security;
         this.store = store;
-        this.journal = (RegistryJournal)store;
-        this.inbox = (RegistrationInbox)store;
+        this.journal = Objects.requireNonNull(journal);
+        this.inbox = Objects.requireNonNull(inbox);
         this.owners = Map.copyOf(owners);
         this.policy = RegistrationService.publicationPolicyIdentity(security, owners);
-        this.attestations=new AuthorityAttestations(store,security,this.owners,policy,grammar);
-        this.reviews = new MappingReviews(security,store,this.owners,policy,grammar);
-        this.catalog = new EnterpriseSemanticCatalog(store, security);
+        this.attestations=new AuthorityAttestations(store,journal,inbox,security,this.owners,policy,grammar);
+        this.reviews = new MappingReviews(security,store,journal,inbox,descriptions,this.owners,policy,grammar);
+        this.catalog = imports == null ? new EnterpriseSemanticCatalog(store,security)
+                : new EnterpriseSemanticCatalog(store, security, new EnglishCatalogAssessment(imports));
         this.modelObserver = modelObserver;
     }
 
@@ -293,7 +315,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     /** Launch the existing bounded HTTPS listener with the registry management extension. */
-    public static void main(String[] args) throws IOException { RegistrationHttp.start(args, SemanticRegistry::new); }
+    public static void main(String[] args) throws IOException { RegistrationHttp.start(args, SemanticRegistry::fromStorage); }
 
     /** Inspect, validate, approve, reject or publish a complete retained packet. */
     @Override public synchronized Object execute(ResourceServer.Principal caller, Operation operation, UUID id, String expected,

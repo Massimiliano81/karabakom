@@ -37,7 +37,7 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
     public static void main(String[] args) throws IOException {
         if (args.length != 3 || !"https".equals(args[2])) throw new IllegalArgumentException("Expected installation, port and https");
         var installation = new Installation(Path.of(args[0]));
-        RegistrationHttp.start(args,SemanticRegistry::new,routes(installation));
+        RegistrationHttp.start(args,SemanticRegistry::fromStorage,routes(installation));
     }
 
     /** Assemble the read-only discovery and runtime adapters on the HTTPS owner's existing store. */
@@ -50,7 +50,8 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
             var membership = (PublishedMembership)store;
             var registry = new RuntimeRegistry(membership,security,owners,policy);
             try {
-                var discovery = new DiscoveryService(descriptions, security, registry, owners, limits);
+                var reviews = SemanticRegistry.fromStorage(security,store,owners);
+                var discovery = new DiscoveryService(descriptions, security, registry, owners, limits, reviews);
                 return new DiscoveryHttp(registry, policy, discovery, descriptions, limits);
             } catch (RuntimeException | Error failure) {
                 registry.close();

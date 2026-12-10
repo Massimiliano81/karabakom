@@ -23,8 +23,12 @@ import org.karabakom.security.ResourceServer.Operation;
 /** Registry admission adapter for the installed English-3 index and classifier. The selected
  * active vocabulary must be the same edition that the catalog admission writer expects. */
 public final class EnglishCatalogAssessment implements CatalogSemanticAssessment {
+    private final ImportStorage imports;
     /** Constructed by trusted Registry composition. */
-    public EnglishCatalogAssessment() {}
+    public EnglishCatalogAssessment() { this.imports = null; }
+
+    /** Use the explicitly supplied Persistence vocabulary access capability. */
+    public EnglishCatalogAssessment(ImportStorage imports) { this.imports = java.util.Objects.requireNonNull(imports); }
 
     @Override public Result assess(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
             ResourceServer security, UUID snapshot, EnterpriseSemanticCatalog.Definition definition,
@@ -33,7 +37,7 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
         var grants = new HashSet<String>();
         grants.add("urn:karabakom:catalog:standard-read");
         long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
-        var index = new InstalledConceptIndex(new MatchingVocabularyAccess((ImportStorage) store, iri -> {
+        var index = new InstalledConceptIndex(new MatchingVocabularyAccess(imports != null ? imports : (ImportStorage)store, iri -> {
             try {
                 int split = Math.max(iri.lastIndexOf('/'), Math.max(iri.lastIndexOf('#'), iri.lastIndexOf(':')));
                 String grant = EnterpriseSemanticCatalog.namespaceGrant(iri.substring(0, split + 1));

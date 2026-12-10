@@ -24,16 +24,8 @@ public final class DiscoveryService {
     private final DiscoveryPolicy policy;
     private final org.karabakom.registry.EffectiveMappingReviews reviews;
 
-    /** Attach to the registration listener's existing storage, lease registry and verifier. */
-    public DiscoveryService(PublishedDescription membership, ResourceServer security, RuntimeRegistry runtime,
-                            Map<String,String> owners, DiscoveryPolicy policy) {
-        this(membership,security,runtime,owners,policy,membership instanceof org.karabakom.persistence.EnterpriseKnowledgeStore store
-                && store instanceof org.karabakom.persistence.RegistryJournal && store instanceof org.karabakom.persistence.RegistrationInbox
-                ? new org.karabakom.registry.SemanticRegistry(security,store,owners) : null);
-    }
-
-    /** Attach a read-only review capability to the same store and startup policy as the search. */
-    DiscoveryService(PublishedDescription membership,ResourceServer security,RuntimeRegistry runtime,Map<String,String> owners,
+    /** Attach an explicitly supplied review capability to the same store and startup policy as search. */
+    public DiscoveryService(PublishedDescription membership,ResourceServer security,RuntimeRegistry runtime,Map<String,String> owners,
             DiscoveryPolicy policy,org.karabakom.registry.EffectiveMappingReviews reviews) {
         this.reviews=reviews;
         this.policy = Objects.requireNonNull(policy);

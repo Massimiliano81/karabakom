@@ -17,7 +17,7 @@ Apply KISS, YAGNI and Reuse First to design, implementation and review. Identify
 
 ## Logical Git index integrity
 
-For every task, capture a SHA-256 fingerprint of the raw Git index before the first Git operation. For read-only inspection, set `GIT_OPTIONAL_LOCKS=0` and use applicable no-optional-locks options. Avoid unnecessary Git operations and capture intermediate raw-index fingerprints around operations that might affect it. Preserve HEAD, branch identity, index entry paths, object IDs, modes, stages and flags, staged inventory and pre-existing working-tree changes. If raw bytes change unexpectedly, investigate with non-mutating diagnostics and record both fingerprints. Verified cached filesystem metadata changes are acceptable when logical entries and staged content remain identical. Never restore, overwrite or otherwise manipulate the index merely to reproduce an earlier fingerprint. Optional locks are a preventive control; they are not an established cause of historical index changes.
+For read-only inspection, set `GIT_OPTIONAL_LOCKS=0` and use applicable no-optional-locks options. Preserve HEAD, branch identity, logical index entry paths, object IDs, modes, stages and flags, staged inventory and pre-existing working-tree changes. Run `git diff --check` on the task diff. Do not stage, commit, reset, switch branches or push without authorization. Physical Git index bytes and metadata are not qualification criteria.
 
 ## Environment inspection
 

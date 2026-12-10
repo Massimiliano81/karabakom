@@ -24,14 +24,19 @@ final class MappingReviews {
     private final ResourceServer security;
     private final EnterpriseKnowledgeStore store;
     private final RegistryJournal journal;
+    private final RegistrationInbox inbox;
+    private final PublishedDescription descriptions;
     private final Map<String,String> owners;
     private final String policy;
     private final SubmissionPolicy grammar;
 
-    MappingReviews(ResourceServer security, EnterpriseKnowledgeStore store, Map<String,String> owners, String policy, SubmissionPolicy grammar) {
+    MappingReviews(ResourceServer security, EnterpriseKnowledgeStore store, RegistryJournal journal,
+            RegistrationInbox inbox, PublishedDescription descriptions, Map<String,String> owners, String policy, SubmissionPolicy grammar) {
         this.security = security;
         this.store = store;
-        this.journal = (RegistryJournal)store;
+        this.journal = journal;
+        this.inbox = inbox;
+        this.descriptions = descriptions;
         this.owners = owners;
         this.policy = policy;
         this.grammar = grammar;
@@ -52,7 +57,7 @@ final class MappingReviews {
 
     private Binding bind(UUID receipt, Jurisdiction scope, EnterpriseKnowledgeStore.Snapshot head) {
         if (resources(scope).stream().anyMatch(id -> !scope.owner().equals(owners.get(id)))) deny();
-        var entry = ((RegistrationInbox)store).pending(receipt);
+        var entry = inbox.pending(receipt);
         if (entry.isEmpty()) deny();
         var packet = entry.orElseThrow().packet();
         if (!scope.owner().equals(packet.provider())) deny();
@@ -130,7 +135,8 @@ final class MappingReviews {
         for (var row : context.listProperties().toList()) {
             if (!row.getPredicate().equals(RDF.type) && !permitted.contains(iri(context,row.getPredicate().getURI()))) deny();
         }
-        try (var view = ((PublishedDescription)store).describe(scope.dependencies(),512,System.nanoTime()+2_000_000_000L)) {
+        try (var view = (descriptions == null ? (PublishedDescription)store : descriptions)
+                .describe(scope.dependencies(),512,System.nanoTime()+2_000_000_000L)) {
             if (!view.snapshot().equals(head.id())) throw new IllegalStateException("STALE_SNAPSHOT");
             var facts = new TreeSet<String>();
             String date=context.hasProperty(proposal.getProperty(M+"observationDate")) ? iri(context,M+"observationDate") : null;

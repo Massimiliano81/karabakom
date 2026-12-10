@@ -22,10 +22,8 @@ Establish the working-tree baseline and preserve unrelated changes. Make only
 edits authorized by the task. Staging, committing, switching branches, pushing
 and external repository operations require explicit authorization.
 Apply the [logical Git index integrity rule](docs/engineering/coding-standards.md#logical-git-index-integrity)
-on every task: fingerprint the raw index before the first Git operation,
-disable optional Git locks for read-only inspection, capture relevant
-intermediate fingerprints, investigate unexpected changes without mutating
-the index, and preserve HEAD, branch, logical index entries, staged inventory and pre-existing changes.
+on every task: disable optional Git locks for read-only inspection and preserve
+HEAD, branch, logical index entries, staged inventory and pre-existing changes.
 If guidance conflicts or an architectural decision is unresolved, use the
 decision and exception process in the Engineering Standards. Report the open
 question before relying on an unsupported behavior or expanding scope.
@@ -33,8 +31,11 @@ question before relying on an unsupported behavior or expanding scope.
 ## Simplicity First
 
 The previous [roadmap](ROADMAP.md) remains suspended. AR.0.1 is completed.
-The consolidated semantic platform architecture is approved under [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md),
-and AR.2 implementation is authorized. Every subsequent AR phase requires separate
+The consolidated semantic platform architecture is approved under [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md).
+AR.2 is accepted with maintainer exceptions, AR.3 is accepted with a maintainer
+exception, and AR.4 Registry Consolidation is authorized. AR.7.1 Test Suite
+Reengineering & Qualification Efficiency follows AR.7 and precedes AR.8; it is
+not authorized for implementation. Every subsequent AR phase requires separate
 maintainer authorization. Step 24 must not resume. The replacement development
 roadmap is not yet approved.
 

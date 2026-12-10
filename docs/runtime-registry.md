@@ -16,7 +16,7 @@ flowchart LR
 
 ## Deployment
 
-Launch `org.karabakom.runtime.RuntimeHttp INSTALLATION PORT https` with the registry classpath and runtime JAR. Use the existing TLS identity, security configuration, exact assignments and persistence configuration. Existing installations may omit runtime entirely. Policy changes require restart, which clears all leases. This section shows the defaults for all optional limits.
+Launch `org.karabakom.runtime.RuntimeHttp INSTALLATION PORT https` with the Registry JAR and its runtime classpath. Use the existing TLS identity, security configuration, exact assignments and persistence configuration. Existing installations may omit runtime entirely. Policy changes require restart, which clears all leases. This section shows the defaults for all optional limits.
 
 ```yaml
   runtime:

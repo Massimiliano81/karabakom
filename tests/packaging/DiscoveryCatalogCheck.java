@@ -140,7 +140,8 @@ class DiscoveryCatalogCheck {
             var narrow = authenticate(security,key,"limited");
             try (var store = (Tdb2KnowledgeStore)Tdb2KnowledgeStore.create(installation);
                  var runtime = new RuntimeRegistry(store,security,owners,new RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
-                var discovery = new DiscoveryService(store,security,runtime,owners,installation.discoveryPolicy().orElseThrow());
+                var discovery = new DiscoveryService(store,security,runtime,owners,installation.discoveryPolicy().orElseThrow(),
+                        new org.karabakom.registry.SemanticRegistry(security,store,owners));
                 String graph = "urn:karabakom:enterprise:assertions:catalog";
                 String schemaGraph=graph+"-schema";
                 var oldSchema=ModelFactory.createDefaultModel();
@@ -242,7 +243,8 @@ class DiscoveryCatalogCheck {
                         return store.compareOutputClasses(a,b,deadline);
                     }
                 };
-                var concurrent=new DiscoveryService(duringPublication,security,runtime,owners,installation.discoveryPolicy().orElseThrow());
+                var concurrent=new DiscoveryService(duringPublication,security,runtime,owners,
+                        installation.discoveryPolicy().orElseThrow(),null);
                 var read=java.util.concurrent.CompletableFuture.supplyAsync(() -> concurrent.search(catalog,datasetRequest,CORRELATION));
                 try {
                     if (!projected.await(4,java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("Reader did not detach");

@@ -75,7 +75,7 @@
 
         <dependency>
             <groupId>org.karabakom</groupId>
-            <artifactId>karabakom-discovery</artifactId>
+            <artifactId>karabakom-registry</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

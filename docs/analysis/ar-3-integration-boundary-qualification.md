@@ -1,5 +1,9 @@
 # AR.3 Integration Boundary qualification
 
+## Maintainer acceptance (2026-12-10)
+
+The maintainer explicitly accepts commit `c830ce4a572370be3b5499da91fe9268303fc440` and its qualification evidence, including the historical physical Git index preservation failure. **Definitive disposition: AR.3 — ACCEPTED WITH MAINTAINER EXCEPTION.** The historical FAIL observations below remain unchanged. AR.3 tests are not repeated for AR.4.
+
 ## Definitive qualification closure (2026-12-10)
 
 Independent static review of commit `d49d2ffcc42e37ba9d41d3bca4033878fddcd3ce` accepts AR-F18 and AR-F19 within their qualified scope, including the corrected distinction between a valid individual A2A supplement and aggregate card completeness. The maintainer lifted the earlier one-run restriction solely for a fresh integrated reactor build on that corrected checkout. The earlier failed run and original physical Git index FAIL below remain historical evidence.

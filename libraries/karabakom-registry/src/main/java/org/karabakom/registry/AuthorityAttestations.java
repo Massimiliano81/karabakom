@@ -22,15 +22,18 @@ final class AuthorityAttestations {
     static final String G="https://karabakom.org/karabakom/ontology/governance/";
     private final EnterpriseKnowledgeStore store;
     private final RegistryJournal journal;
+    private final RegistrationInbox inbox;
     private final ResourceServer security;
     private final Map<String,String> owners;
     private final String policy;
     private final SubmissionPolicy grammar;
 
-    AuthorityAttestations(EnterpriseKnowledgeStore store,ResourceServer security,Map<String,String> owners,
+    AuthorityAttestations(EnterpriseKnowledgeStore store,RegistryJournal journal,RegistrationInbox inbox,
+                          ResourceServer security,Map<String,String> owners,
                           String policy,SubmissionPolicy grammar) {
         this.store=store;
-        this.journal=(RegistryJournal)store;
+        this.journal=journal;
+        this.inbox=inbox;
         this.security=security;
         this.owners=owners;
         this.policy=policy;
@@ -77,7 +80,7 @@ final class AuthorityAttestations {
     }
 
     private Binding bind(UUID receipt,String assertion,EnterpriseKnowledgeStore.Snapshot head) {
-        var packet=((RegistrationInbox)store).pending(receipt).orElseThrow(AuthorityAttestations::denied).packet();
+        var packet=inbox.pending(receipt).orElseThrow(AuthorityAttestations::denied).packet();
         if (!packet.provider().equals(owners.get(assertion)) || !head.metadata().composition().equals(packet.composition())) throw denied();
         var publication=journal.latest(receipt).filter(d -> d.state().equals("PUBLISHED"))
                 .orElseThrow(AuthorityAttestations::denied);

@@ -34,7 +34,7 @@ public class RuntimeHttp implements RegistrationService.RuntimeRoutes {
         if (args.length != 3 || !"https".equals(args[2])) throw new IllegalArgumentException("Expected installation, port and https");
         var policy = new Installation(Path.of(args[0])).runtimePolicy().filter(RuntimePolicy::enabled)
                 .orElseThrow(() -> new IllegalArgumentException("RUNTIME_DISABLED"));
-        RegistrationHttp.start(args,SemanticRegistry::new,(security,store,owners) ->
+        RegistrationHttp.start(args,SemanticRegistry::fromStorage,(security,store,owners) ->
                 new RuntimeHttp(new RuntimeRegistry((PublishedMembership)store,security,owners,policy),policy));
     }
 

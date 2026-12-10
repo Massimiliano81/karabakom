@@ -23,6 +23,7 @@ public final class RegistrationService implements AutoCloseable {
     private final ResourceServer security;
     private final EnterpriseKnowledgeStore store;
     private final RegistrationInbox inbox;
+    private final RegistryJournal journal;
     private final Map<String,String> owners;
     private final SubmissionPolicy policy;
     private final String registryPolicy;
@@ -57,7 +58,8 @@ public final class RegistrationService implements AutoCloseable {
         try {
             if (!store.current().metadata().composition().equals(context.get("composition").getAsString()))
                 throw new IllegalStateException("COMPOSITION_MISMATCH");
-            return new RegistrationService(security, store, owners, policy, context);
+            return new RegistrationService(security, store, (RegistrationInbox)store,
+                    (RegistryJournal)store, owners, policy, context);
         } catch (RuntimeException | Error failure) {
             try {
                 while (true) {
@@ -75,11 +77,13 @@ public final class RegistrationService implements AutoCloseable {
 
     ResourceServer verifier() { return security; }
 
-    private RegistrationService(ResourceServer security, EnterpriseKnowledgeStore store, Map<String,String> owners,
+    private RegistrationService(ResourceServer security, EnterpriseKnowledgeStore store, RegistrationInbox inbox,
+            RegistryJournal journal, Map<String,String> owners,
             SubmissionPolicy policy, JsonObject context) {
         this.security = security;
         this.store = store;
-        this.inbox = (RegistrationInbox)store;
+        this.inbox = inbox;
+        this.journal = journal;
         this.owners = owners;
         this.registryPolicy = publicationPolicyIdentity(security, owners);
         this.policy = policy;
@@ -188,7 +192,7 @@ public final class RegistrationService implements AutoCloseable {
                 inbox.requireImportAccess(inbox.importIntent(principal.issuer(),provider,p.packet().intent()));
             }
             var original = receipt(p);
-            String state = ((RegistryJournal)store).inspect(id).state(registryPolicy);
+            String state = journal.inspect(id).state(registryPolicy);
             return new Receipt(id,state,provider,original.composition(),original.digest(),original.received(),original.location());
         });
     }
