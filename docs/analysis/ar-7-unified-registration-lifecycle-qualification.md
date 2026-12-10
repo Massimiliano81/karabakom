@@ -24,7 +24,7 @@ Manual Import Workspace and ordinary manual mapping/publication implementations 
 | Checkpoint | State | Required remaining result |
 | --- | --- | --- |
 | A. Unified automatic registration | NOT_RUN | Authenticated four-origin startup, immutable revision and automatic assessment. |
-| B. Semantic association | IN_PROGRESS | `EnglishCatalogAssessment.assessTechnical` evaluates operation and position targets of a complete `NormalizedTechnicalContract` with English-3 against caller-authorized active vocabulary. Schema/property target coverage, production registration wiring, durable complete association, governed canonical resolution and publication integration remain. |
+| B. Semantic association | IN_PROGRESS | For Native contracts, `MatchingSelectorAdapter.inputs` now obtains meaningful names, descriptions and property observations from Integration's existing selector extractor. `EnglishCatalogAssessment.assessTechnical` uses those observations with English-3 and retains the normalized contract with its requiredness, cardinality, selectors and constraints. Nested schema/property target coverage, canonical association, production registration wiring and durable evidence remain. Other origins fail closed at this new extraction entry point until their target enumeration is connected. |
 | C. Canonical uniqueness | NOT_RUN | Reuse, restricted stewardship, non-disclosure and serialized concurrent decisions. |
 | D. Qualification and private views | NOT_RUN | Durable Pending Confirmation and Exception Triage projections with correction replay. |
 | E. Independent confirmation | NOT_RUN | Exact complete-association human confirmation with live independence checks. |
@@ -38,7 +38,7 @@ Manual Import Workspace and ordinary manual mapping/publication implementations 
 | --- | --- | --- |
 | AR.6 reference | REUSED | Accepted AR.6 qualification report; its limitations remain. |
 | AR-F21 direct Server dependency | PASS | Focused Temurin 27 `mvn -o -B -pl libraries/karabakom-server -am -DskipTests verify`, including Server dependency convergence, and 28 selected Server tests with zero failures, errors or skips. Engine was already in Server's runtime closure through Registry; the direct declaration adds no artifact. This is AR.6 closure, not AR.7 qualification. |
-| Shared contract assessment checkpoint | PASS | Temurin 27 `mvn -o -B -q -pl libraries/karabakom-registry -am '-Dtest=EnglishCatalogAssessmentTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`. The focused test covers complete Native, OpenAPI, MCP and A2A normalized inputs with operation and input position targets, and rejects incomplete inputs. This tests the shared assessment service, not authenticated four-origin startup or persisted lifecycle state. |
+| Native evidence correction | PASS | Temurin 27 focused `EnglishCatalogAssessmentTest` and Server `RegistryTest#retainedSdkNativeDeclarationProducesAuthorizedTechnicalContract`. The latter uses an actual SDK-authored retained Native declaration and verifies that the binding revision remains technical identity while the semantic observation is `lookup`, with input/output property targets. The former verifies retained normalized structural facts. These checks do not establish canonical association or lifecycle state. |
 | Four-origin lifecycle and semantic qualification | NOT_RUN | No completed production lifecycle to exercise. |
 | Full AR.7 reactor, packaged clients and independent review | NOT_RUN | Required after implementation and focused corrections. |
 

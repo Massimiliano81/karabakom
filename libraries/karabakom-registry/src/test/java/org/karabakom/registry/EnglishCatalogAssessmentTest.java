@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the actual catalog admission boundary with the installed English-3 provider. */
 class EnglishCatalogAssessmentTest {
-    @Test void completeNormalizedOriginsUseTheSameAuthorizedEnglishAssessment() throws Exception {
+    @Test void nativeAssessmentPreservesNormalizedEvidenceAndStructuralFacts() throws Exception {
         var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256)
                 .keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(root.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
@@ -51,7 +51,7 @@ class EnglishCatalogAssessmentTest {
         var steward = security.authenticate(token(key,"steward"),correlation);
         try (var store = Tdb2KnowledgeStore.create(installation)) {
             var assessment = new EnglishCatalogAssessment();
-            for (var origin : NormalizedTechnicalContract.Origin.values()) {
+            for (var origin : List.of(NormalizedTechnicalContract.Origin.NATIVE)) {
                 var adapter = new IntegrationAdapter.Identity(origin.name().toLowerCase(), "1");
                 var source = new ContractSource(UUID.randomUUID(), "test",
                         new IntegrationAdapter.Format(origin.name().toLowerCase(), "application/json", "1"), adapter);
@@ -64,15 +64,36 @@ class EnglishCatalogAssessmentTest {
                                         "string", "", "/caseId", "", "json-schema", Map.of())));
                 var operation = new NormalizedTechnicalContract.Operation("orchestrateWork", "Coordinate work",
                         "urn:binding", Map.of(), input, empty);
+                var document = new com.google.gson.JsonObject();
+                var operations = new com.google.gson.JsonObject();
+                var node = new com.google.gson.JsonObject();
+                node.addProperty("name", "Coordinate work");
+                node.addProperty("description", "Coordinate a governed work sequence");
+                var schema = new com.google.gson.JsonObject();
+                var properties = new com.google.gson.JsonObject();
+                var caseId = new com.google.gson.JsonObject();
+                caseId.addProperty("type", "string");
+                caseId.addProperty("description", "Case identifier");
+                properties.add("caseId", caseId);
+                schema.add("properties", properties);
+                node.add("inputSchema", schema);
+                operations.add(operation.identity(), node);
+                document.add("operations", operations);
                 var complete = new NormalizedTechnicalContract(origin, source, "a".repeat(64), "revision-1",
-                        new TechnicalMetadata("", "", List.of()), List.of(operation), List.of(),
+                        new TechnicalMetadata("", "", List.of(), document.toString()), List.of(operation), List.of(),
                         NormalizedTechnicalContract.Completeness.COMPLETE);
                 var result = assessment.assessTechnical(store, steward, security, complete, correlation);
                 assertEquals(store.current().id(), result.vocabularySnapshot());
-                assertEquals("revision-1", result.revision());
+                assertEquals("revision-1", result.contract().revision());
                 assertEquals(2, result.decisions().size());
                 assertEquals("orchestrateWork", result.decisions().getFirst().selector().path().getLast());
+                assertEquals("coordinate work", result.decisions().getFirst().selector().technical().name());
+                assertEquals("coordinate a governed work sequence",
+                        result.decisions().getFirst().selector().technical().description());
                 assertEquals("caseId", result.decisions().get(1).selector().path().getLast());
+                assertEquals("case identifier", result.decisions().get(1).selector().technical().description());
+                assertEquals("1..1", result.contract().operations().getFirst().input().positions()
+                        .getFirst().cardinality());
                 var incomplete = new NormalizedTechnicalContract(origin, source, "a".repeat(64), "revision-1",
                         complete.technical(), List.of(operation), List.of(),
                         NormalizedTechnicalContract.Completeness.UNKNOWN);

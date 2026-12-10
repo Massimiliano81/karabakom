@@ -2,6 +2,8 @@
 package org.karabakom.integration;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import java.util.ArrayList;
 import java.util.List;
 import org.karabakom.engine.matching.InstalledConceptIndex;
 import org.karabakom.engine.matching.MatchingInput;
@@ -13,8 +15,43 @@ import org.karabakom.engine.matching.DeterministicMatching.Trace;
 import static org.karabakom.integration.SemanticMappingManifest.*;
 
 /** Resolves protocol selectors and supplies detached input to the neutral Engine matcher. */
-final class MatchingSelectorAdapter {
+public final class MatchingSelectorAdapter {
     private MatchingSelectorAdapter() {}
+
+    /** Extract Native English-3 observations from the retained normalized document.
+     * The caller retains the full contract for requiredness, cardinality and constraints. */
+    public static List<MatchingInput> inputs(NormalizedTechnicalContract contract) {
+        if (contract.origin() != NormalizedTechnicalContract.Origin.NATIVE)
+            throw new IllegalStateException("TARGET_EXTRACTION_UNAVAILABLE");
+        if (contract.completeness() != NormalizedTechnicalContract.Completeness.COMPLETE
+                || contract.technical().contractJson() == null)
+            throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
+        var document = JsonParser.parseString(contract.technical().contractJson());
+        var selected = new ArrayList<MatchingInput>();
+        for (var operation : contract.operations()) {
+            var base = List.of("operations", operation.identity());
+            selected.add(input(document, new Selector(Target.CAPABILITY, base)));
+            var node = document.getAsJsonObject().getAsJsonObject("operations")
+                    .getAsJsonObject(operation.identity());
+            for (var direction : List.of("inputSchema", "outputSchema")) {
+                if (!node.has(direction) || !node.get(direction).isJsonObject()) continue;
+                var schema = node.getAsJsonObject(direction);
+                if (!schema.has("properties") || !schema.get("properties").isJsonObject()) continue;
+                for (String property : schema.getAsJsonObject("properties").keySet()) {
+                    var path = List.of("operations", operation.identity(), direction, "properties", property);
+                    selected.add(input(document, new Selector(direction.equals("inputSchema")
+                            ? Target.PARAMETER : Target.OUTPUT, path)));
+                }
+            }
+        }
+        return List.copyOf(selected);
+    }
+
+    private static MatchingInput input(JsonElement document, Selector selector) {
+        var node = MappingTarget.resolve(document, selector);
+        if (!node.isJsonObject()) throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
+        return TechnicalMatchingInput.extract(document, node.getAsJsonObject(), selector);
+    }
 
     static Decision decide(InstalledConceptIndex index,JsonElement contract,Selector selector,long end,long[] retrievalNanos) {
         return decide(index,contract,selector,end,retrievalNanos,null);

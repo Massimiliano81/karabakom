@@ -170,6 +170,13 @@ class RegistryTest {
             assertEquals(prefix+"binding", contract.operations().getFirst().attributes().get("stableBinding"));
             assertNotEquals(receipt.registrationId(), contract.source().id());
             assertEquals(prefix+"binding1", contract.operations().getFirst().identity());
+            var observations = org.karabakom.integration.MatchingSelectorAdapter.inputs(contract);
+            assertEquals(prefix+"binding1", observations.getFirst().path().getLast());
+            assertEquals("lookup", observations.getFirst().technical().name());
+            assertTrue(observations.stream().anyMatch(input -> input.path().getLast().equals("query")
+                    && input.category() == org.karabakom.engine.matching.MatchingInput.Category.PARAMETER));
+            assertTrue(observations.stream().anyMatch(input -> input.path().getLast().equals("count")
+                    && input.category() == org.karabakom.engine.matching.MatchingInput.Category.OUTPUT));
             assertEquals(prefix+"op", contract.operations().getFirst().attributes().get("operation"));
             assertEquals(prefix+"offer1", contract.operations().getFirst().attributes().get("offeringRevision"));
             assertEquals(prefix+"contract1", contract.operations().getFirst().attributes().get("contractRevision"));

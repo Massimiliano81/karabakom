@@ -9,6 +9,7 @@ import org.karabakom.engine.matching.LexicalNormalization;
 import org.karabakom.engine.matching.SemanticDigest;
 import org.karabakom.persistence.MatchingVocabularyAccess;
 import org.karabakom.integration.NormalizedTechnicalContract;
+import org.karabakom.integration.MatchingSelectorAdapter;
 import java.time.Duration;
 import java.util.List;
 import java.util.ArrayList;
@@ -16,7 +17,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
-import java.util.Map;
 import org.karabakom.persistence.EnterpriseKnowledgeStore;
 import org.karabakom.persistence.ImportStorage;
 import org.karabakom.security.ResourceServer;
@@ -34,12 +34,12 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
 
     /** Private English-3 decisions for operation and position targets of one technical revision.
      * A match is evidence for an association, never authority to publish it. */
-    public record TechnicalAssessment(String documentDigest, String revision, UUID vocabularySnapshot,
+    public record TechnicalAssessment(NormalizedTechnicalContract contract, UUID vocabularySnapshot,
             List<DeterministicMatching.Decision> decisions) {
         public TechnicalAssessment { decisions = List.copyOf(decisions); }
     }
 
-    /** Evaluate operation and position targets against the current caller-authorized vocabulary.
+    /** Evaluate supported operation and position targets against caller-authorized vocabulary.
      * Incomplete technical evidence is rejected before any semantic proposal is made. */
     public TechnicalAssessment assessTechnical(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
             ResourceServer security, NormalizedTechnicalContract contract, UUID correlation) {
@@ -51,42 +51,16 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
         var index = authorizedIndex(store, actor, security, correlation, deadline, grants);
         if (!store.current().id().equals(index.vocabularySnapshot))
             throw new IllegalStateException("STALE_SNAPSHOT");
+        var inputs = MatchingSelectorAdapter.inputs(contract);
+        if (inputs.size() > 256) throw new IllegalStateException("EXCESSIVE_MATCH_TARGETS");
         var decisions = new ArrayList<DeterministicMatching.Decision>();
         long[] retrievalNanos = {0};
-        for (var operation : contract.operations()) {
-            if (decisions.size() + 1 + operation.input().positions().size()
-                    + operation.output().positions().size() > 256)
-                throw new IllegalStateException("EXCESSIVE_MATCH_TARGETS");
-            String operationName = LexicalNormalization.normalize(operation.identity());
-            decisions.add(DeterministicMatching.match(index,
-                    new MatchingInput(MatchingInput.Category.CAPABILITY,
-                            List.of("operations", operation.identity()),
-                            new TechnicalEvidence(operationName, "",
-                                    LexicalNormalization.normalize(operation.description()), "", "", "", "",
-                                    "", "", "", Map.of(), List.of(), false, false)),
-                    deadline, retrievalNanos, null));
-            for (var position : operation.input().positions())
-                decisions.add(DeterministicMatching.match(index,
-                        positionInput(operation.identity(), position, MatchingInput.Category.PARAMETER),
-                        deadline, retrievalNanos, null));
-            for (var position : operation.output().positions())
-                decisions.add(DeterministicMatching.match(index,
-                        positionInput(operation.identity(), position, MatchingInput.Category.OUTPUT),
-                        deadline, retrievalNanos, null));
-        }
+        for (var input : inputs)
+            decisions.add(DeterministicMatching.match(index, input, deadline, retrievalNanos, null));
         if (!store.current().id().equals(index.vocabularySnapshot))
             throw new IllegalStateException("STALE_SNAPSHOT");
         for (String grant : grants) security.govern(actor, Operation.READ, Set.of(grant), correlation);
-        return new TechnicalAssessment(contract.documentDigest(), contract.revision(),
-                index.vocabularySnapshot, decisions);
-    }
-
-    private static MatchingInput positionInput(String operation, NormalizedTechnicalContract.Position position,
-            MatchingInput.Category category) {
-        return new MatchingInput(category, List.of("operations", operation, category.name().toLowerCase(),
-                position.identity()), new TechnicalEvidence(LexicalNormalization.normalize(position.identity()),
-                "", "", "", LexicalNormalization.normalize(operation), "", "",
-                position.dataType(), position.format(), "", Map.of(), List.of(), false, false));
+        return new TechnicalAssessment(contract, index.vocabularySnapshot, decisions);
     }
 
     private InstalledConceptIndex authorizedIndex(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
