@@ -20,10 +20,68 @@ import org.karabakom.registry.EnterpriseSemanticCatalog;
 import org.karabakom.registry.CatalogSemanticAssessment;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.setup.Installation;
+import org.karabakom.integration.ContractSource;
+import org.karabakom.integration.IntegrationAdapter;
+import org.karabakom.integration.NormalizedTechnicalContract;
+import org.karabakom.integration.TechnicalMetadata;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the actual catalog admission boundary with the installed English-3 provider. */
 class EnglishCatalogAssessmentTest {
+    @Test void completeNormalizedOriginsUseTheSameAuthorizedEnglishAssessment() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256)
+                .keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(root.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
+        Files.writeString(root.resolve("karabakom.yaml"), """
+                karabakom:
+                  setup: {version: 1}
+                  persistence: {version: 1, type: tdb2, directory: db}
+                  security:
+                    version: 1
+                    authentication: {type: oauth2-jwt, issuer-uri: https://issuer.example, audience: test, principal-claim: client_id, jwks-file: keys.json}
+                    authorization:
+                      operators:
+                        steward: {permissions: ['registry:read'], resources: ['urn:karabakom:catalog:standard-read']}
+                      providers: {}
+                """);
+        var installation = new Installation(root);
+        installation.apply();
+        var security = ResourceServer.open(root.resolve("karabakom.yaml"));
+        var correlation = UUID.randomUUID();
+        var steward = security.authenticate(token(key,"steward"),correlation);
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            var assessment = new EnglishCatalogAssessment();
+            for (var origin : NormalizedTechnicalContract.Origin.values()) {
+                var adapter = new IntegrationAdapter.Identity(origin.name().toLowerCase(), "1");
+                var source = new ContractSource(UUID.randomUUID(), "test",
+                        new IntegrationAdapter.Format(origin.name().toLowerCase(), "application/json", "1"), adapter);
+                var empty = new NormalizedTechnicalContract.DirectionEvidence(
+                        NormalizedTechnicalContract.Completeness.EMPTY, List.of());
+                var input = new NormalizedTechnicalContract.DirectionEvidence(
+                        NormalizedTechnicalContract.Completeness.COMPLETE, List.of(
+                                new NormalizedTechnicalContract.Position(
+                                        NormalizedTechnicalContract.Direction.INPUT, "caseId", true, "1..1",
+                                        "string", "", "/caseId", "", "json-schema", Map.of())));
+                var operation = new NormalizedTechnicalContract.Operation("orchestrateWork", "Coordinate work",
+                        "urn:binding", Map.of(), input, empty);
+                var complete = new NormalizedTechnicalContract(origin, source, "a".repeat(64), "revision-1",
+                        new TechnicalMetadata("", "", List.of()), List.of(operation), List.of(),
+                        NormalizedTechnicalContract.Completeness.COMPLETE);
+                var result = assessment.assessTechnical(store, steward, security, complete, correlation);
+                assertEquals(store.current().id(), result.vocabularySnapshot());
+                assertEquals("revision-1", result.revision());
+                assertEquals(2, result.decisions().size());
+                assertEquals("orchestrateWork", result.decisions().getFirst().selector().path().getLast());
+                assertEquals("caseId", result.decisions().get(1).selector().path().getLast());
+                var incomplete = new NormalizedTechnicalContract(origin, source, "a".repeat(64), "revision-1",
+                        complete.technical(), List.of(operation), List.of(),
+                        NormalizedTechnicalContract.Completeness.UNKNOWN);
+                assertEquals("INCOMPLETE_TECHNICAL_CONTRACT", assertThrows(IllegalStateException.class,
+                        () -> assessment.assessTechnical(store, steward, security, incomplete, correlation))
+                        .getMessage());
+            }
+        }
+    }
     @Test void catalogDescriptionUsesOriginalRawFieldLimitBeforeNormalization() {
         for (int length : List.of(511, 512, 513, 1024)) {
             String description = "aB".repeat(length / 2) + (length % 2 == 0 ? "" : "a");

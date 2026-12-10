@@ -8,6 +8,7 @@ import org.karabakom.engine.matching.TechnicalEvidence;
 import org.karabakom.engine.matching.LexicalNormalization;
 import org.karabakom.engine.matching.SemanticDigest;
 import org.karabakom.persistence.MatchingVocabularyAccess;
+import org.karabakom.integration.NormalizedTechnicalContract;
 import java.time.Duration;
 import java.util.List;
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.Map;
 import org.karabakom.persistence.EnterpriseKnowledgeStore;
 import org.karabakom.persistence.ImportStorage;
 import org.karabakom.security.ResourceServer;
@@ -30,6 +32,78 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
     /** Use the explicitly supplied Persistence vocabulary access capability. */
     public EnglishCatalogAssessment(ImportStorage imports) { this.imports = java.util.Objects.requireNonNull(imports); }
 
+    /** Private English-3 decisions for operation and position targets of one technical revision.
+     * A match is evidence for an association, never authority to publish it. */
+    public record TechnicalAssessment(String documentDigest, String revision, UUID vocabularySnapshot,
+            List<DeterministicMatching.Decision> decisions) {
+        public TechnicalAssessment { decisions = List.copyOf(decisions); }
+    }
+
+    /** Evaluate operation and position targets against the current caller-authorized vocabulary.
+     * Incomplete technical evidence is rejected before any semantic proposal is made. */
+    public TechnicalAssessment assessTechnical(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
+            ResourceServer security, NormalizedTechnicalContract contract, UUID correlation) {
+        if (contract.completeness() != NormalizedTechnicalContract.Completeness.COMPLETE)
+            throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
+        security.govern(actor, Operation.READ, Set.of("urn:karabakom:catalog:standard-read"), correlation);
+        long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+        var grants = new HashSet<String>();
+        var index = authorizedIndex(store, actor, security, correlation, deadline, grants);
+        if (!store.current().id().equals(index.vocabularySnapshot))
+            throw new IllegalStateException("STALE_SNAPSHOT");
+        var decisions = new ArrayList<DeterministicMatching.Decision>();
+        long[] retrievalNanos = {0};
+        for (var operation : contract.operations()) {
+            if (decisions.size() + 1 + operation.input().positions().size()
+                    + operation.output().positions().size() > 256)
+                throw new IllegalStateException("EXCESSIVE_MATCH_TARGETS");
+            String operationName = LexicalNormalization.normalize(operation.identity());
+            decisions.add(DeterministicMatching.match(index,
+                    new MatchingInput(MatchingInput.Category.CAPABILITY,
+                            List.of("operations", operation.identity()),
+                            new TechnicalEvidence(operationName, "",
+                                    LexicalNormalization.normalize(operation.description()), "", "", "", "",
+                                    "", "", "", Map.of(), List.of(), false, false)),
+                    deadline, retrievalNanos, null));
+            for (var position : operation.input().positions())
+                decisions.add(DeterministicMatching.match(index,
+                        positionInput(operation.identity(), position, MatchingInput.Category.PARAMETER),
+                        deadline, retrievalNanos, null));
+            for (var position : operation.output().positions())
+                decisions.add(DeterministicMatching.match(index,
+                        positionInput(operation.identity(), position, MatchingInput.Category.OUTPUT),
+                        deadline, retrievalNanos, null));
+        }
+        if (!store.current().id().equals(index.vocabularySnapshot))
+            throw new IllegalStateException("STALE_SNAPSHOT");
+        for (String grant : grants) security.govern(actor, Operation.READ, Set.of(grant), correlation);
+        return new TechnicalAssessment(contract.documentDigest(), contract.revision(),
+                index.vocabularySnapshot, decisions);
+    }
+
+    private static MatchingInput positionInput(String operation, NormalizedTechnicalContract.Position position,
+            MatchingInput.Category category) {
+        return new MatchingInput(category, List.of("operations", operation, category.name().toLowerCase(),
+                position.identity()), new TechnicalEvidence(LexicalNormalization.normalize(position.identity()),
+                "", "", "", LexicalNormalization.normalize(operation), "", "",
+                position.dataType(), position.format(), "", Map.of(), List.of(), false, false));
+    }
+
+    private InstalledConceptIndex authorizedIndex(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
+            ResourceServer security, UUID correlation, long deadline, Set<String> grants) {
+        grants.add("urn:karabakom:catalog:standard-read");
+        return new InstalledConceptIndex(new MatchingVocabularyAccess(imports != null ? imports : (ImportStorage)store,
+                iri -> {
+                    try {
+                        int split = Math.max(iri.lastIndexOf('/'), Math.max(iri.lastIndexOf('#'), iri.lastIndexOf(':')));
+                        String grant = EnterpriseSemanticCatalog.namespaceGrant(iri.substring(0, split + 1));
+                        security.govern(actor, Operation.READ, Set.of(grant), correlation);
+                        grants.add(grant);
+                        return true;
+                    } catch (SecurityException denied) { return false; }
+                }), deadline);
+    }
+
     @Override public Result assess(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
             ResourceServer security, UUID snapshot, EnterpriseSemanticCatalog.Definition definition,
             UUID correlation) {
@@ -37,15 +111,7 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
         var grants = new HashSet<String>();
         grants.add("urn:karabakom:catalog:standard-read");
         long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
-        var index = new InstalledConceptIndex(new MatchingVocabularyAccess(imports != null ? imports : (ImportStorage)store, iri -> {
-            try {
-                int split = Math.max(iri.lastIndexOf('/'), Math.max(iri.lastIndexOf('#'), iri.lastIndexOf(':')));
-                String grant = EnterpriseSemanticCatalog.namespaceGrant(iri.substring(0, split + 1));
-                security.govern(actor, Operation.READ, java.util.Set.of(grant), correlation);
-                grants.add(grant);
-                return true;
-            } catch (SecurityException denied) { return false; }
-        }), deadline);
+        var index = authorizedIndex(store, actor, security, correlation, deadline, grants);
         if (!snapshot.equals(index.vocabularySnapshot))
             throw new IllegalStateException("STALE_SNAPSHOT");
         var labels = new TreeSet<String>();
