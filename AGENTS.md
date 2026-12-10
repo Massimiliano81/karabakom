@@ -34,7 +34,7 @@ The previous [roadmap](ROADMAP.md) remains suspended. AR.0.1 is completed.
 The consolidated semantic platform architecture is approved under [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md).
 AR.2 is accepted with maintainer exceptions, AR.3 is accepted with a maintainer
 exception. AR.4 Registry Consolidation is accepted, and AR.5 Persistence Internal
-Refactoring is accepted with a maintainer exception. AR.6 Unified Server is authorized. AR.7.1 Test Suite
+Refactoring is accepted with a maintainer exception. AR.6 Unified Server is accepted with a documented residual limitation. AR.7 Unified Registration Lifecycle is authorized. AR.7.1 Test Suite
 Reengineering & Qualification Efficiency follows AR.7 and precedes AR.8; it is
 not authorized for implementation. Every subsequent AR phase requires separate
 maintainer authorization. Step 24 must not resume. The replacement development

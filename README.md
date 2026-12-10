@@ -11,7 +11,7 @@ Karabakom is an independent, Apache-2.0, domain-agnostic semantic platform. Its 
 - OAuth2/JWT authentication, local RBAC and namespace grants, audit, and authorization-aware semantic discovery through REST and MCP.
 - Provider identities and leases, a Java provider SDK, and bounded OpenAPI, MCP and A2A contract acquisition and normalization. Native registration and governance/catalog primitives remain available through their supported interfaces.
 
-These foundations do not constitute an implemented automatic provider-to-publication lifecycle. Manual import, mapping and publication orchestration from the previous roadmap has been removed. Future lifecycle and product workflows require separate architectural approval and qualification. Karabakom Studio is not part of the current implementation.
+These foundations do not constitute an implemented automatic provider-to-publication lifecycle. Manual import, mapping and publication orchestration from the previous roadmap has been removed. AR.7 Unified Registration Lifecycle is authorized for implementation and qualification. Karabakom Studio is not part of the current implementation.
 
 ## Source and build
 

@@ -1,6 +1,8 @@
 # AR.6 Unified Server qualification
 
-## Status and baseline
+**Maintainer disposition (2026-12-10): AR.6 — ACCEPTED WITH DOCUMENTED RESIDUAL LIMITATION.** The maintainer accepts commit `0e43f5801050514f0d4bd1cb3dbf71d0607b7fdd`, its qualification evidence and independent static review. The historical MCP HTTP 200 empty response remains unexplained. Exceptional shutdown recovery can retain shared resources when MCP close is unconfirmed; automatic recovery of that exceptional state is not established. The historical recommendations below remain as recorded at their respective checkpoints.
+
+## Historical technical status before maintainer acceptance
 
 **Implementation and technical qualification complete; maintainer acceptance and independent AR.6 review remain open.** The maintainer accepted AR.5 at commit `60d0e0988b25a77d8f309109ca335962fb8e4bdd` with the documented historical compatibility exception. The original Step 18.3 check remains NOT_RUN. The accepted reference is nine Java libraries, 23 Maven projects, 964 tests and 73 suites. AR.5 qualification was not repeated for this work.
 
@@ -107,3 +109,7 @@ repetitions reproduce and explain it.
 limitation.** The three independent-review findings are resolved on the final source and
 qualified at their affected boundaries. The prior empty-body observation remains unexplained;
 the two bounded passing repetitions do not erase it. No AR.7 work is included.
+
+## Maintainer acceptance and AR-F21 final dependency correction
+
+The maintainer accepted AR.6 at `0e43f5801050514f0d4bd1cb3dbf71d0607b7fdd` with the residual limitations above. `DiscoveryHttp.java` directly references `OntologyLookup` and `ConceptType` by fully qualified Engine names. Server now declares `karabakom-engine` directly. The artifact and version were already in Server's transitive runtime closure through Registry; the direct edge changes dependency ownership, not the resolved artifact set. Focused `mvn -o -B -pl libraries/karabakom-server -am -DskipTests verify` on Temurin 27: PASS, including Server dependency convergence. The selected `McpFoundationTest` and `RegistrationTest` run also passed: 28 tests, zero failures, errors or skips. AR.6 Full Qualification was not repeated for this POM-only correction; the accepted 23-project, 964-distinct-test, 73-suite baseline remains historical evidence.

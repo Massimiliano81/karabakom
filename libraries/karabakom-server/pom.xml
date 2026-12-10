@@ -86,6 +86,7 @@
             <artifactId>karabakom-registry</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency><groupId>org.karabakom</groupId><artifactId>karabakom-engine</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>org.karabakom</groupId><artifactId>karabakom-persistence</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>org.karabakom</groupId><artifactId>karabakom-setup</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>org.karabakom</groupId><artifactId>karabakom-security</artifactId><version>${project.version}</version></dependency>
