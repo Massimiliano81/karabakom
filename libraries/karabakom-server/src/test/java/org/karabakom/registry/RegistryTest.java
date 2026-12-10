@@ -101,7 +101,11 @@ class RegistryTest {
                         + "        other: {principal:")
                 .replace("    assignments: {", "    import-sources: {'urn:fixture:openapi:source': '" + openApiSource + "'}\n"
                         + "    import-configurations: {'" + openApiSource + "': '" + sourcePin + "'}\n"
-                        + "    assignments: {'urn:fixture:openapi:source': api, ");
+                        + "    assignments: {'urn:fixture:openapi:source': api, ")
+                .replace("application-assessor: {permissions: ['registry:read','registry:validate'], resources: ["
+                        + resources,
+                        "application-assessor: {permissions: ['registry:read','registry:validate'], resources: ['urn:fixture:openapi:source',"
+                        + resources);
         var key = new RSAKeyGenerator(2048).keyID("pending").algorithm(JWSAlgorithm.RS256)
                 .keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(directory.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
@@ -174,7 +178,7 @@ class RegistryTest {
         }
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
             var qualified = ((RegistryJournal)reopened).qualification(openApiRegistration).orElseThrow();
-            assertEquals("PENDING_CONFIRMATION", qualified.state());
+            assertEquals("PENDING_CONFIRMATION", qualified.state(), qualified.evidence());
             var targets = com.google.gson.JsonParser.parseString(qualified.evidence()).getAsJsonObject()
                     .getAsJsonObject("identity").getAsJsonArray("targets");
             assertEquals(3, targets.size());

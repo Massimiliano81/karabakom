@@ -227,7 +227,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         if (!admitted.revision().equals(declared)) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
         String binding = source.id() + "/" + admitted.revision();
         return qualifyCommon(provider, receipt, owner, admitted.digest(), admitted.composition(),
-                Set.of(), List.of(binding), ignored -> contract, () -> {}, sourceAuthorize, null, correlation);
+                Set.of(admitted.resource()), List.of(binding), ignored -> contract, () -> {}, sourceAuthorize, null,
+                correlation);
     }
 
     /** Shared private qualification mechanism for every admitted technical origin. */
@@ -308,14 +309,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                 List.of("operations", operation.identity())))
                             throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + operation.identity());
                         if (contract.origin() != NormalizedTechnicalContract.Origin.NATIVE) {
-                            for (var position : java.util.stream.Stream.concat(operation.input().positions().stream(),
-                                    operation.output().positions().stream()).toList()) {
-                                String sourcePath = position.sourceSelector().replace("~1", "/").replace("~0", "~");
-                                if (assessment.decisions().stream().noneMatch(decision ->
-                                        String.join("/", decision.selector().path().subList(1,
-                                                decision.selector().path().size())).equals(sourcePath)))
-                                    throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + sourcePath);
-                            }
+                            for (var position : operation.input().positions())
+                                requirePositionCoverage(assessment, operation.identity(), position);
+                            for (var position : operation.output().positions())
+                                requirePositionCoverage(assessment, operation.identity(), position);
                             continue;
                         }
                         for (var position : operation.input().positions())
@@ -393,6 +390,51 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             org.karabakom.engine.matching.MatchingInput.Category category, List<String> path) {
         return assessment.decisions().stream().anyMatch(decision ->
                 decision.selector().category() == category && decision.selector().path().equals(path));
+    }
+
+    /** Compare selector components, category, direction and the retained source reference. */
+    private static void requirePositionCoverage(EnglishCatalogAssessment.TechnicalAssessment assessment,
+            String operation, NormalizedTechnicalContract.Position position) {
+        String source = position.sourceSelector();
+        String prefix = operation + "/";
+        if (!source.startsWith(prefix))
+            throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + source);
+        var path = new ArrayList<String>();
+        path.add("operations");
+        path.add(operation);
+        String relative = source.substring(prefix.length());
+        if (relative.startsWith("requestBody/content/")) {
+            path.addAll(List.of("requestBody", "content"));
+            relative = relative.substring("requestBody/content/".length());
+            int schema = relative.indexOf("/schema");
+            if (schema < 1) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + source);
+            path.add(relative.substring(0, schema));
+            relative = relative.substring(schema + 1);
+        } else if (relative.startsWith("responses/")) {
+            path.add("responses");
+            relative = relative.substring("responses/".length());
+            int content = relative.indexOf("/content/");
+            if (content < 1) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + source);
+            path.add(relative.substring(0, content));
+            path.add("content");
+            relative = relative.substring(content + "/content/".length());
+            int schema = relative.indexOf("/schema");
+            if (schema < 1) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + source);
+            path.add(relative.substring(0, schema));
+            relative = relative.substring(schema + 1);
+        }
+        for (String segment : relative.split("/", -1))
+            path.add(segment.replace("~1", "/").replace("~0", "~"));
+        var direction = position.direction();
+        var category = direction == NormalizedTechnicalContract.Direction.OUTPUT
+                ? org.karabakom.engine.matching.MatchingInput.Category.OUTPUT : null;
+        if (assessment.decisions().stream().noneMatch(decision ->
+                decision.selector().path().equals(path)
+                        && (category == null
+                                ? decision.selector().category() == org.karabakom.engine.matching.MatchingInput.Category.INPUT
+                                        || decision.selector().category() == org.karabakom.engine.matching.MatchingInput.Category.PARAMETER
+                                : decision.selector().category() == category)))
+            throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE:" + source);
     }
 
     /** Recheck a historical proposal against live ownership, authority and bounded candidate
