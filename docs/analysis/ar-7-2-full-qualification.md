@@ -187,3 +187,64 @@ remains **PASS** and was not rerun. MCP and A2A packaged confirmation, the compl
 packaged campaign, recovery, performance, historical compatibility and independent
 critical-change review remain **NOT_RUN** for the AR.7.2 full gate. AR.7 and AR.7.2
 remain **IN PROGRESS**.
+
+## Focused packaged MCP confirmation checkpoint
+
+The focused [MCP runner](../../tests/packaging/verify-mcp-confirmation.py),
+[lifecycle fixture](../../tests/packaging/PackagedMcpCheck.java), and independent
+[provider process](../../tests/packaging/PackagedMcpProvider.java) reuse the
+accepted packaged Server, Registry and Native catalog setup. The MCP document
+comes from the complete `OrchestrateInternalWork` tool listing in `RegistryTest`:
+protocol version `2026-07-28`, an explicit capability description, a structured
+`minimumCardinality` input schema and a structured `workReceipt` output schema.
+It associates with the same two previously established catalog entries and
+standard ontology property; no semantic concept was duplicated. The provider
+process has only its own class and Gson on its classpath and submits through the
+packaged Server's HTTPS MCP registration route. The runner explicitly checks
+Temurin 27 and excludes obsolete compatibility JARs.
+
+`python -X utf8 tests/packaging/verify-mcp-confirmation.py` **PASS** on explicitly
+selected Temurin 27.0.1.0.2. The [final MCP lifecycle log](../../ar72-mcp-confirmation.log)
+has SHA-256 `ea33aeb9291496fd82e37b0b203b18054ea5bb8e508e6379e3a2d64b86c13ca8`.
+The provider registration is `832e7a77-c57c-490a-81b3-2c63c428aae5`.
+Store reopen verified durable `PENDING_CONFIRMATION` at qualification revision
+`a27d9bda-59f5-463b-b287-8e81f9b8104f` with association digest
+`1c1705f268369cce3b2f8a30894b1340a55a4a38c711976bd2242c21a55f1036`.
+The exact associations were capability `OrchestrateInternalWork` at selector
+`operations/OrchestrateInternalWork`, standard `minimumCardinality` at
+`operations/OrchestrateInternalWork/inputSchema/properties/minimumCardinality`,
+and catalog `WorkReceipt` at
+`operations/OrchestrateInternalWork/outputSchema/properties/workReceipt`.
+The pending offering was excluded from Discovery.
+
+After qualification, the fixture scoped the generated publication resources to
+the application publisher, independent reviewer and Discovery consumer. It
+requalified through the supported Registry service under the finalized policy,
+then closed and reopened the store. The successor remained
+`PENDING_CONFIRMATION` and excluded from Discovery. Independent human
+confirmation used exact revision `6fa53c3b-f946-46c8-8918-dfaf67ba176c` and
+association digest
+`163ea4c0a0a40b5d1ac782fe476629e1abd250ae5b41b444d0516e36c3256a43`.
+Automatic governed publication returned receipt
+`16e392d2-e212-4b33-8c39-33c1716b6db2`; semantic Discovery and Describe
+found the published offering. No legacy manual transition or persistence
+injection was used.
+
+The generated-resource grants are a **fixture provisioning requirement under
+the current authorization policy**: generated publication subjects cannot be
+authorized by the fixture's initial exact-resource list before qualification
+identifies them. Updating that list changes the qualification policy, so the
+supported requalification and exact successor confirmation are required.
+The same sequence in a production onboarding process would require a governed
+way to provision those exact generated resources before confirmation. This is
+an **outstanding operational onboarding concern**, not evidence that production
+authorization should be relaxed or that the current lifecycle is defective.
+This checkpoint makes no authorization architecture change.
+
+The MCP checkpoint is **PASS**. The previously accepted Native and OpenAPI
+checkpoints remain **PASS** and were not rerun. A2A packaged confirmation and
+the remaining AR.7.2 Full Qualification gates remain **NOT_RUN**. AR.7 and
+AR.7.2 remain **IN PROGRESS**. Author self-review inspected the new fixture,
+provider-only classpath, scoped authorities, exact selectors and final log;
+`git diff --check` passed. Independent critical-change review remains a full-gate
+activity.
