@@ -24,6 +24,11 @@ class RegistryCheck {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args[1].startsWith("native-")) {
+            Class.forName("PackagedNativeCheck").getMethod("main",String[].class).invoke(null,
+                    (Object)new String[]{args[1].substring("native-".length()),args[0]});
+            return;
+        }
         var dir = Path.of(args[0]);
         var installation = new Installation(dir);
         if (args[1].equals("initialize-sdk")) {

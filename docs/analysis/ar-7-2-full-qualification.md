@@ -96,3 +96,48 @@ The complete five-profile compatibility command passed on isolated copies: `pyth
 The focused packaged qualification probe is reusable after the final production correction: its later code delta only guards a blank-node subject URI in the governance scan and changes terminal receipt projection. Neither supplies the missing canonical property for the historical synthetic input. The original Step 18.3 exception, AR.6 recovery limits, unequal listing benchmark samples, and AR.7.1 resource-accounting and parallelism limits remain as documented above.
 
 **Definitive remediation recommendation: NOT PASS.** The Native assessor authority and historical application replay defects are corrected and verified, but complete packaged AR.7 publication, independent consumer, protocol and cold-restore qualification remains blocked by obsolete synthetic semantic fixtures and the old Discovery driver. The next qualification work is to supply an accurate selected ontology property or a purpose-built AR.7 Native packaged confirmation fixture, then replace the obsolete manual technical-packet publication checks and rerun the dependent packaged campaign. Do not equate private triage or legacy manual publication with AR.7 confirmation. AR.7 and AR.7.2 remain IN PROGRESS; AR.7.1 remains ACCEPTED WITH DOCUMENTED LIMITATIONS. AR.8 and AR.9 remain unauthorized.
+
+## Focused packaged Native confirmation checkpoint
+
+The focused Native checkpoint now **PASSES** against packaged artifacts on explicitly selected
+Temurin 27.0.1.0.2. The existing [Registry driver](../../tests/packaging/RegistryCheck.java)
+invokes the focused [fixture](../../tests/packaging/PackagedNativeCheck.java), which
+reuses the `RegistryTest` `OrchestrateInternalWork` declaration, its accurate
+`minimumCardinality` input and `workReceipt` output, structured schemas and exact
+selectors. It prepares the two canonical catalog entries and scoped application
+authorities before submission. The [runner](../../tests/packaging/verify-native-confirmation.py)
+uses the consolidated Registry JAR and actual Server JAR, and launches the
+independent provider SDK on a provider-only classpath. The existing packaged
+registration driver has a focused mode for this packet.
+
+The command `python -X utf8 tests/packaging/verify-native-confirmation.py` passed
+after a focused offline `mvn -o -B -pl libraries/karabakom-registry -am -DskipTests package`
+build. [Build log](../../ar72-native-build.log) and [lifecycle log](../../ar72-native-confirmation.log)
+record the final artifact run. The SDK submitted registration
+`1c1135af-0795-41a4-b4b8-fa24ef2f468c` through the packaged Server. A separate
+store reopen verified durable `PENDING_CONFIRMATION` at qualification revision
+`954616b3-4df1-4189-9791-4a557709c4e7`, all three association targets,
+the exact capability, input and output selectors, and exclusion from Discovery. An
+independent human identity confirmed with that revision and the recorded exact
+association digest. Governed publication returned receipt
+`b2e7b2bc-05a7-4b35-a897-07ddd7ed0aca`; semantic Discovery and Describe found
+the published offering.
+
+The first development runs exposed a harness classpath error: retired Registration,
+Runtime and Discovery compatibility JARs contain older copies of consolidated
+classes. The focused runner now excludes them. A subsequent SHACL result showed
+that the selected shapes require `xsd:string` labels, so the final fixture uses
+the original plain labels from `RegistryTest`. Temporary diagnostic changes to
+production source were removed before the final build and run. The final task
+diff changes only the packaged harness and this qualification record; no ontology
+or production behavior changed. The author reviewed the complete harness diff,
+the SDK and Server boundary, authority scopes, exact association selectors and
+the final log. Independent review was not repeated for this harness-only
+checkpoint; it remains a full-gate activity.
+
+This checkpoint is **PASS** for one packaged Native registration, independent
+confirmation, automatic publication and semantic Discovery. The complete packaged
+four-origin campaign and its downstream recovery and protocol checks remain
+**NOT_RUN** at this checkpoint, so it does not supersede the earlier full-gate
+**NOT PASS** recommendation. AR.7 and AR.7.2 remain **IN PROGRESS**. AR.7.1 retains
+its accepted status; AR.8 and AR.9 remain unauthorized.

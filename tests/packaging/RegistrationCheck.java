@@ -259,13 +259,14 @@ class RegistrationCheck {
             System.exit(0);
         }
         boolean observed = args[0].startsWith("--sdk-");
-        boolean staged = args[0].equals("--stage");
+        boolean staged = args[0].equals("--stage") || args[0].equals("--native-packaged");
+        boolean nativePackaged = args[0].equals("--native-packaged");
         boolean disabled = args[0].equals("--disabled-replay");
         boolean replay = disabled || observed || args[0].equals("--replay");
         boolean sdk = System.getenv("SDK_CHECK_CP") != null;
         boolean extend = args[0].equals("--extend");
         String expectedState = observed ? args[0].substring(6).toUpperCase(Locale.ROOT)
-                : sdk && !replay && !staged ? "PRIVATE_QUALIFICATION" : "ADMITTED";
+                : nativePackaged || sdk && !replay && !staged ? "PRIVATE_QUALIFICATION" : "ADMITTED";
         if (replay || extend || staged) args = Arrays.copyOfRange(args,1,args.length);
         Path directory = Path.of(args[0]);
         var installation = new Installation(directory);
@@ -307,6 +308,7 @@ class RegistrationCheck {
             }
         }
         var key = new RSAKeyGenerator(2048).keyID("registration").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        if (nativePackaged) Files.writeString(directory.resolve("reviewer-key.json"),new JWKSet(key).toString(false));
         Files.writeString(directory.resolve("public-keys.json"),new JWKSet(key.toPublicJWK()).toString());
         EnterpriseKnowledgeStore.Snapshot base;
         var previousIds = new HashMap<String,UUID>();
@@ -374,7 +376,7 @@ class RegistrationCheck {
                             continue;
                         }
                         sdkId = observedReceipt(consumer,expectedState);
-                        if (installation.runtimePolicy().isPresent())
+                        if (!nativePackaged && installation.runtimePolicy().isPresent())
                             runtimeCheck(consumer,origin,document,key,domain,base.metadata().composition(),expectedState);
                         if (loss != null && !commits.equals(List.of(sdkId,sdkId)))
                             throw new AssertionError("Ambiguous commit replay failed");
