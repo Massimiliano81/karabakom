@@ -404,7 +404,8 @@ class NativeScenario {
                 for domain in ["second", "third", "fourth"]:
                     out.write("        " + domain + ":" + grant.replace("native", domain))
                     submitters.append(domain)
-        run(with_server([artifact(registration), artifact(security), nimbus, *jars]),
+        run(with_server([artifact(registration), artifact(ROOT / "libraries/karabakom-integration"),
+                         artifact(security), nimbus, *jars]),
             HERE / "RegistrationCheck.java", installation, *submitters)
         assert lock.read_bytes() == accepted
         restart = time.perf_counter()

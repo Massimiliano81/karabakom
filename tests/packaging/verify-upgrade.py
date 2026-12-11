@@ -37,12 +37,19 @@ def runtime(reactor, lock):
         raise ValueError(f"No registry or registration module in {reactor / 'pom.xml'}")
     modules = [reactor / "libraries" / name for name in
                [registry, "karabakom-security", "karabakom-setup", "karabakom-persistence", "karabakom-engine"]]
+    if "libraries/karabakom-server" in reactor_modules:
+        modules.append(reactor / "libraries/karabakom-server")
+    if "libraries/karabakom-integration" in reactor_modules:
+        modules.append(reactor / "libraries/karabakom-integration")
     if "libraries/karabakom-duration" in reactor_modules:
         modules.append(reactor / "libraries/karabakom-duration")
     report = next((modules[0] / "target/surefire-reports").glob("TEST-*.xml"))
     tested = ET.parse(report).find(".//property[@name='java.class.path']").get("value")
     external = [p for p in tested.split(os.pathsep) if Path(p).suffix == ".jar" and
                 not Path(p).name.startswith(("karabakom-", "junit-", "opentest4j-", "apiguardian-"))]
+    if "libraries/karabakom-server" in reactor_modules:
+        external.extend(p for p in (reactor / "libraries/karabakom-server/target/lib").glob("*.jar")
+                        if not p.name.startswith("karabakom-") and p.name not in {Path(e).name for e in external})
     modules.extend(reactor / "ontology" / d["artifact"] for d in lock["distributions"].values())
     jars = []
     for module in modules:
