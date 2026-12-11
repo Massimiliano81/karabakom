@@ -396,3 +396,115 @@ results are **NOT_RUN**, not inferred from this focused PASS. `git diff --check`
 passed. Checkpoint 2 four-origin coexistence is the next executable action.
 AR.7 and AR.7.2 remain **IN PROGRESS**. AR.7.1 is not reopened, and AR.8 and
 AR.9 are not begun.
+
+## Sequential completion — Checkpoints 2 and 3 shared packaged installation
+
+Checkpoint 1 remains **PASS** within its accepted focused boundary. The
+Checkpoint 2–3 run used the existing packaged Server and provider fixtures,
+one temporary installation, one persistent TDB2 Registry and one shared
+semantic catalog. `PackagedFourOriginCheck.prepare` prepared the Native
+catalog, the three technical source documents and all source assignments,
+configuration pins and authority grants before the first registration. The
+Python driver selected Temurin 27.0.1.0.2 through `JAVA_HOME` and `PATH`,
+compiled the fixture classes against the existing packaged JARs, and checked
+the SHA-256 of `karabakom.yaml` after every registration and after all
+confirmations. It never changed authorization configuration after registration.
+No ontology distribution or production source was changed for these two
+checkpoints.
+
+### Checkpoint 2 — four-origin coexistence: PASS
+
+Each provider authenticated independently and submitted through the packaged
+Server. Native used the SDK registration path. OpenAPI, MCP and A2A used their
+existing protocol-specific normalization paths; A2A also used the authenticated,
+revision-bound schema supplement. Each qualification reached durable
+`PENDING_CONFIRMATION` with canonical capability, parameter and output targets.
+Before confirmation, Discovery returned exactly the previously published
+provider set; the pending provider was absent. An independent human reviewer
+confirmed each exact current qualification revision and association digest,
+which triggered automatic governed publication. Discovery then returned the
+expanded provider set. No legacy manual transition or direct persistence
+injection was used.
+
+| Origin | Registration | Qualification revision | Association digest | Confirmation | Publication |
+| --- | --- | --- | --- | --- | --- |
+| Native | `526fe97f-58b6-4731-b575-591fe3a44d77` | `07ad1a12-4f30-4313-8048-db959adcfd50` | `84c9490efa2dcc120dbdb97913af783aceb38ff989bd253ced16e3ce4bdb62ba` | `c96024db-3816-4732-b8df-04c7a731a620` | `1fc9e498-7824-4f07-af71-26ca7f2f4cc9` |
+| OpenAPI | `9be1254d-378d-4acd-9900-30cdaec71b9b` | `6e635844-7d3f-456c-aa9f-b2cc9d7a3bb4` | `b010859905678ca897f4e9fd9f6a420d1d03b5d2693dd5ef126062605d775ed7` | `552673a7-6f68-4c96-9d5f-2ebecbc89a57` | `fd0828a7-2132-4cc7-85e3-480c13cb74c3` |
+| MCP | `f64b79f9-49f3-4401-9f95-3afbc1817962` | `3c53679d-eca0-4238-92ff-e4f27307345e` | `7c81ebb9f74286e84296dc52c3398fd1c67135a6a8e08cb5719fed8832da4123` | `0d933d70-8cdc-4fcd-9616-69976a7733bd` | `a60c9761-601e-47e5-8a7d-94e324fa8ee8` |
+| A2A | `e70bc973-ac33-4573-9a54-4de2f0cf89ee` | `9cdc8ac4-703e-4b00-9729-754e27832ef9` | `75bb4ad0c599b45cba072a8e277002808c3900ef9d54ed3234e332ba0e5b5aea` | `e4038db7-1281-4066-81a5-d24e26bbfdc6` | `5c1ed024-c261-4a27-b20e-42a945082c85` |
+
+After closing and reopening the same store, one semantic Discovery request
+returned exactly four distinct authorized providers, offerings, contracts and
+bindings. Describe succeeded for every offering; each retained the expected
+provider source, canonical capability and REST, MCP or A2A protocol binding.
+The restricted consumer saw only the Native offering, and Describe rejected
+the other three. All four persisted qualifications, confirmations and
+publications were inspected after reopen. The final executable run passed with
+15 Java driver phases (prepare; four registrations, pending inspections and
+confirmations; reopened verification; negative semantic cases), zero failed
+assertions and no skipped phase:
+[shared qualification log](../../ar72-cp23-shared-qualification.log),
+SHA-256 `3d0530b7fac51772dead4c75405db1b0419656ef4a2220d8891dee819d13d0de`.
+The executable driver is
+[`verify-four-origin-canonical.py`](../../tests/packaging/verify-four-origin-canonical.py)
+and the shared inspection fixture is
+[`PackagedFourOriginCheck.java`](../../tests/packaging/PackagedFourOriginCheck.java).
+
+### Checkpoint 3 — canonical semantic uniqueness: PASS
+
+The active enterprise catalog contained **two** canonical entries before
+registration and **two** after all four registrations and publications:
+`urn:fixture:work:OrchestrateInternalWork` and
+`urn:fixture:work:WorkReceipt`. All four qualification records associated
+their capability and output with those exact identities, and their input with
+the same established ontology identity
+`https://karabakom.org/karabakom/ontology/capability/minimumCardinality`.
+The four offering, contract and binding identities remained distinct. The
+count uses active enterprise vocabulary entries; provider-local declarations,
+technical resources and historical graph revisions are not counted as new
+canonical concepts.
+
+As a negative boundary, steward adjudication established the genuinely
+different `urn:fixture:work:ArchiveInternalWork` meaning, increasing the active
+enterprise count from **two to three**. An automatically assessed and
+registered Archive OpenAPI contract produced `STRONG_EVIDENCE` for that
+archive identity and `PENDING_CONFIRMATION` for registration
+`2e73d421-93bb-4d59-abc1-71c778c6c29f`; it remained private without human
+confirmation. A deliberately mixed coordinate-or-archive contract produced an
+`AMBIGUOUS` English-3 assessment (`INSUFFICIENT_CORROBORATION`) and persisted
+`EXCEPTION_TRIAGE` for registration
+`70fa927a-feea-49a9-a0f5-183785cff556`, with no confirmation. The exact
+four published offering identities were unchanged after both negative cases.
+These checks ran in the same installation after the four-origin publication,
+and are recorded in the shared qualification log above.
+
+Independent review initially found three evidence gaps: pending visibility
+was checked by count alone; the distinct meaning had only a steward decision;
+and post-triage Discovery was checked by count alone. The fixture now checks
+the exact expected provider sets during each pending and publication step,
+automatically assesses and registers the distinct contract, and compares the
+exact published offering ID set before and after the negative cases. Follow-up
+source review found no remaining material gap. The corrected harness passed
+the final packaged execution. `git diff --check` passed.
+
+The accepted isolated origin and Checkpoint 1 evidence above was **REUSED**;
+the shared four-origin and semantic boundary evidence above is **NEW**. This
+run did not execute the complete reactor or complete packaged campaign.
+
+| Sequential checkpoint | Current disposition | Evidence boundary |
+| --- | --- | --- |
+| 1 — generated-resource authorization | **PASS**, maintainer accepted | Focused Security, Registry and packaged OpenAPI evidence above |
+| 2 — four-origin coexistence | **PASS** | Shared packaged installation, four governed publications, reopened Discovery and Describe, restricted consumer |
+| 3 — canonical uniqueness | **PASS** | Shared catalog identities and counts; distinct and ambiguous private registrations |
+| 4 — provider lifecycle continuity | **NOT_RUN** | Later gate |
+| 5 — security and governance | **NOT_RUN** | Later gate beyond the focused checks already accepted |
+| 6 — protocol acquisition | **NOT_RUN** | Later gate; document submission evidence is not substituted |
+| 7 — persistence and recovery | **NOT_RUN** | Later gate beyond the shared-store reopen above |
+| 8 — performance | **NOT_RUN** | Later gate |
+| 9 — historical compatibility | **NOT_RUN** | Later gate |
+| 10 — final full qualification | **NOT_RUN** | Requires checkpoints 1–9 and the final campaign |
+
+The new source index still needs its planned performance, recovery and
+historical compatibility qualification. AR.7 and AR.7.2 remain **IN PROGRESS**
+pending the later gates and explicit maintainer acceptance. AR.7.1 is not
+reopened; AR.8 and AR.9 are not begun.

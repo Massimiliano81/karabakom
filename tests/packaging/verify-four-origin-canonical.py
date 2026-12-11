@@ -1,0 +1,90 @@
+"""Qualify four independently authenticated origins in one packaged installation."""
+import os
+import hashlib
+import subprocess
+import tempfile
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+JAVA = Path(os.environ["JAVA_HOME"]) / "bin" / "java"
+version = subprocess.check_output([JAVA, "-version"], stderr=subprocess.STDOUT, text=True)
+if not version.startswith('openjdk version "27.') or "Temurin-27" not in version:
+    raise RuntimeError("Temurin Java 27 must be selected through JAVA_HOME")
+server = ROOT / "libraries/karabakom-server"
+report = next((server / "target/surefire-reports").glob("TEST-*.xml"))
+tested = ET.parse(report).find(".//property[@name='java.class.path']").get("value")
+dependencies = [Path(p) for p in tested.split(os.pathsep)
+                if Path(p).suffix == ".jar" and not Path(p).name.startswith("karabakom-")]
+artifacts = [next((module / "target").glob(module.name + "-*.jar"))
+             for module in (ROOT / "libraries").glob("karabakom-*")
+             if module.name not in {"karabakom-discovery", "karabakom-registration", "karabakom-runtime"}
+             and (module / "target").exists() and list((module / "target").glob(module.name + "-*.jar"))]
+artifacts.append(next((ROOT / "ontology/karabakom-ontology/target").glob("karabakom-ontology-*.jar")))
+cp = os.pathsep.join(map(str, [*artifacts, *dependencies]))
+gson = next(p for p in dependencies if p.name.startswith("gson-"))
+sdk = next((ROOT / "libraries/karabakom-provider-sdk/target").glob("karabakom-provider-sdk-*.jar"))
+duration = next((ROOT / "libraries/karabakom-duration/target").glob("karabakom-duration-*.jar"))
+
+with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
+    directory = Path(temporary)
+    classes = directory / "classes"
+    classes.mkdir()
+    providers = directory / "providers"
+    providers.mkdir()
+    subprocess.run([JAVA.with_name("javac"), "-cp", cp, "-d", classes,
+                    *[HERE / name for name in ("RegistrationCheck.java", "RegistryCheck.java",
+                        "PackagedNativeCheck.java", "PackagedOpenApiCheck.java",
+                        "PackagedMcpCheck.java", "PackagedA2aCheck.java",
+                        "PackagedFourOriginCheck.java")]], cwd=ROOT, check=True)
+    subprocess.run([JAVA.with_name("javac"), "-cp", str(gson), "-d", providers,
+                    *[HERE / name for name in ("PackagedOpenApiProvider.java",
+                        "PackagedMcpProvider.java", "PackagedA2aProvider.java")]], cwd=ROOT, check=True)
+    compiled = os.pathsep.join((str(classes), cp))
+    provider_cp = os.pathsep.join((str(providers), str(gson)))
+    os.environ.update(OPENAPI_PROVIDER_CP=provider_cp, MCP_PROVIDER_CP=provider_cp,
+                      A2A_PROVIDER_CP=provider_cp,
+                      SDK_CHECK_CP=os.pathsep.join(map(str, [sdk, duration, gson])))
+    password = directory / "tls-password"
+    password.write_text(os.urandom(24).hex())
+    listener = directory / "listener.p12"
+    trust = directory / "trust.jks"
+    cert = directory / "listener.cer"
+    keytool = JAVA.with_name("keytool")
+    for args, target in [
+        (["-genkeypair", "-keyalg", "RSA", "-dname", "CN=localhost",
+          "-ext", "SAN=ip:127.0.0.1", "-validity", "2"], listener),
+        (["-exportcert", "-file", str(cert)], listener),
+        (["-importcert", "-noprompt", "-file", str(cert)], trust),
+    ]:
+        subprocess.run([keytool, *args, "-alias", "listener", "-keystore", target,
+                        "-storetype", "JKS" if target == trust else "PKCS12",
+                        "-storepass:file", password], check=True)
+    os.environ.update(KARABAKOM_TLS_KEYSTORE=str(listener), KARABAKOM_TLS_PASSWORD_FILE=str(password),
+                      SDK_CHECK_TRUST=str(trust), OPENAPI_TRUST_STORE=str(trust),
+                      MCP_TRUST_STORE=str(trust), A2A_TRUST_STORE=str(trust))
+    installation = directory / "shared"
+
+    def run(main, *args):
+        subprocess.run([JAVA, "-Xmx3g", "-cp", compiled, main, *map(str, args)], cwd=ROOT, check=True)
+
+    run("PackagedFourOriginCheck", "prepare", installation)
+    policy_digest = hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest()
+    run("RegistrationCheck", "--native-packaged", installation, "native")
+    if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
+        raise AssertionError("Native registration changed authorization configuration")
+    run("PackagedFourOriginCheck", "pending", installation, "NATIVE", 0)
+    run("PackagedFourOriginCheck", "confirm", installation, "NATIVE", 0)
+    for count, (origin, provider) in enumerate((("OPENAPI", "PackagedOpenApiCheck"),
+                                                ("MCP", "PackagedMcpCheck"),
+                                                ("A2A", "PackagedA2aCheck")), start=1):
+        run(provider, "submit", installation)
+        if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
+            raise AssertionError(f"{origin} registration changed authorization configuration")
+        run("PackagedFourOriginCheck", "pending", installation, origin, count)
+        run("PackagedFourOriginCheck", "confirm", installation, origin, count)
+    if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
+        raise AssertionError("Governed lifecycle changed authorization configuration")
+    run("PackagedFourOriginCheck", "verify", installation)
+    run("PackagedFourOriginCheck", "negative", installation)

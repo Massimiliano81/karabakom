@@ -92,6 +92,11 @@ public class PackagedMcpCheck {
     public static void main(String[] args) throws Exception {
         String stage = args[0];
         Path dir = Path.of(args[1]);
+        if (stage.equals("prepare-source")) {
+            Files.writeString(dir.resolve("mcp.json"),DOCUMENT);
+            Files.writeString(dir.resolve("mcp-source.json"),new Gson().toJson(CONTRACT_SOURCE));
+            return;
+        }
         if (stage.equals("prepare")) {
             PackagedNativeCheck.main(new String[]{"prepare",dir.toString()});
             String sourceJson = new Gson().toJson(CONTRACT_SOURCE);

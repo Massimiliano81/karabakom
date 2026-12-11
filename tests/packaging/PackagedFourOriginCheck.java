@@ -1,0 +1,432 @@
+// SPDX-License-Identifier: Apache-2.0
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.*;
+import com.google.gson.*;
+import com.nimbusds.jose.*;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jwt.*;
+import org.karabakom.discovery.DiscoveryService;
+import org.karabakom.integration.ContractSource;
+import org.karabakom.persistence.*;
+import org.karabakom.registry.EnterpriseSemanticCatalog;
+import org.karabakom.registry.EnglishCatalogAssessment;
+import org.karabakom.registry.SemanticRegistry;
+import org.karabakom.registration.RegistrationService;
+import org.karabakom.runtime.RuntimeRegistry;
+import org.karabakom.security.ResourceServer;
+import org.karabakom.setup.Installation;
+
+/** One packaged installation and catalog shared by four independently registered origins. */
+public final class PackagedFourOriginCheck {
+    private static final String CAPABILITY = "urn:fixture:work:OrchestrateInternalWork";
+    private static final String OUTPUT = "urn:fixture:work:WorkReceipt";
+    private static final String INPUT = "https://karabakom.org/karabakom/ontology/capability/minimumCardinality";
+    private static final List<String> ORIGINS = List.of("NATIVE","OPENAPI","MCP","A2A");
+    private static final Map<String,String> SOURCES = Map.of("OPENAPI","urn:fixture:openapi:source",
+            "MCP","urn:fixture:mcp:source","A2A","urn:fixture:a2a:source");
+    private static final Map<String,String> PROVIDERS = Map.of("NATIVE","native","OPENAPI","api",
+            "MCP","mcp","A2A","a2a");
+
+    private static String human(RSAKey key) throws Exception {
+        var now = Instant.now();
+        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
+                .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),
+                new JWTClaimsSet.Builder().issuer("https://identity.example.org/machines")
+                        .audience("karabakom").subject("independent-reviewer")
+                        .claim("client_id","reviewer").claim("azp","reviewer")
+                        .claim("gty","authorization_code")
+                        .claim("scope","registry:read registry:approve")
+                        .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
+        jwt.sign(new RSASSASigner(key));
+        return jwt.serialize();
+    }
+
+    private static String addResources(String yaml, String client, Collection<String> additions) {
+        String marker = "        " + client + ": {";
+        int start = yaml.indexOf(marker);
+        if (start < 0) throw new IllegalStateException("Missing grant " + client);
+        int end = yaml.indexOf('\n', start);
+        String line = yaml.substring(start,end);
+        int left = line.indexOf('[',line.indexOf("resources:"));
+        int right = line.indexOf(']',left);
+        var resources = new TreeSet<String>(List.of(new Gson().fromJson(line.substring(left,right+1),String[].class)));
+        resources.addAll(additions);
+        return yaml.substring(0,start) + line.substring(0,left) + new Gson().toJson(resources)
+                + line.substring(right+1) + yaml.substring(end);
+    }
+
+    private static void prepare(Path dir) throws Exception {
+        PackagedNativeCheck.main(new String[]{"prepare",dir.toString()});
+        PackagedOpenApiCheck.main(new String[]{"prepare-source",dir.toString()});
+        PackagedMcpCheck.main(new String[]{"prepare-source",dir.toString()});
+        PackagedA2aCheck.main(new String[]{"prepare-source",dir.toString()});
+        String yaml = Files.readString(dir.resolve("karabakom.yaml"));
+        StringBuilder providers = new StringBuilder();
+        StringBuilder sources = new StringBuilder("    import-sources: {");
+        StringBuilder pins = new StringBuilder("    import-configurations: {");
+        StringBuilder assignments = new StringBuilder();
+        for (String origin : List.of("OPENAPI","MCP","A2A")) {
+            String name = origin.toLowerCase(Locale.ROOT);
+            String provider = PROVIDERS.get(origin);
+            String source = SOURCES.get(origin);
+            UUID id = UUID.nameUUIDFromBytes((name+"-startup-source").getBytes(StandardCharsets.UTF_8));
+            byte[] config = Files.readAllBytes(dir.resolve(name+"-source.json"));
+            String pin = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(config));
+            if (!origin.equals("OPENAPI")) { sources.append(", "); pins.append(", "); }
+            sources.append("'").append(source).append("': '").append(id).append("'");
+            pins.append("'").append(id).append("': '").append(pin).append("'");
+            assignments.append("      '").append(source).append("': ").append(provider).append('\n');
+            providers.append("        ").append(provider).append(": {principal: ").append(provider)
+                    .append("-client, enabled: true, permissions: ['registration:submit','registration:read','integration:write','integration:read'], allowed-resource-namespaces: ['urn:fixture:")
+                    .append(name).append(":']}\n");
+        }
+        yaml = yaml.replace("        native: {principal:",providers + "        native: {principal:");
+        yaml = yaml.replace("  registration:\n    version: 1\n    assignments:\n",
+                "  registration:\n    version: 1\n"+sources+"}\n"+pins+"}\n    assignments:\n"+assignments);
+        for (String client : List.of("application-assessor","application-publisher","reviewer","search"))
+            yaml = addResources(yaml,client,SOURCES.values());
+        String searchLine = yaml.lines().filter(line -> line.startsWith("        search: {")).findFirst().orElseThrow();
+        String originalSearch = Files.readString(dir.resolve("karabakom.yaml")).lines()
+                .filter(line -> line.startsWith("        search: {")).findFirst().orElseThrow();
+        yaml = yaml.replace(searchLine + "\n", searchLine + "\n"
+                + originalSearch.replace("search:","restricted:") + "\n");
+        Files.writeString(dir.resolve("karabakom.yaml"),yaml);
+        int baseline = catalogCount(new Installation(dir));
+        if (baseline != 2) throw new AssertionError("Expected two canonical catalog entries, got " + baseline);
+        System.out.println("FOUR-ORIGIN PREPARED catalog="+baseline+" sources="+SOURCES.values());
+    }
+
+    private static int catalogCount(Installation installation) throws Exception {
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            return (int)store.current().active().stream()
+                    .filter(graph -> graph.startsWith("urn:karabakom:enterprise:vocabulary:v-")).count();
+        }
+    }
+
+    private static UUID registration(RegistryJournal journal, RegistrationInbox inbox, String origin) {
+        if (origin.equals("NATIVE")) return inbox.retry("https://identity.example.org/machines","native","packaged")
+                .orElseThrow().id();
+        var ids = journal.list(Optional.empty(),envelope -> origin.equals(envelope.origin()));
+        if (ids.size()!=1) throw new AssertionError(origin+" registrations "+ids);
+        return ids.getFirst();
+    }
+
+    private static void check(Path dir, String stage, String origin, int expected) throws Exception {
+        var installation = new Installation(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            UUID id = registration(journal,(RegistrationInbox)store,origin);
+            var q = journal.qualification(id).orElseThrow();
+            if (!q.state().equals("PENDING_CONFIRMATION")) throw new AssertionError(origin+" "+q.state());
+            var evidence = JsonParser.parseString(q.evidence()).getAsJsonObject();
+            var targets = evidence.getAsJsonObject("identity").getAsJsonArray("targets");
+            if (targets.size()!=3 || !targets.asList().stream().map(JsonElement::getAsJsonObject)
+                    .map(target -> target.get("category").getAsString()).collect(java.util.stream.Collectors.toSet())
+                    .equals(Set.of("CAPABILITY","PARAMETER","OUTPUT"))
+                    || targets.asList().stream().map(JsonElement::getAsJsonObject)
+                    .filter(target -> "CAPABILITY".equals(target.get("category").getAsString()))
+                    .anyMatch(target -> !CAPABILITY.equals(target.get("canonical").getAsString()))
+                    || targets.asList().stream().map(JsonElement::getAsJsonObject)
+                    .filter(target -> "PARAMETER".equals(target.get("category").getAsString()))
+                    .anyMatch(target -> !INPUT.equals(target.get("canonical").getAsString()))
+                    || targets.asList().stream().map(JsonElement::getAsJsonObject)
+                    .filter(target -> "OUTPUT".equals(target.get("category").getAsString()))
+                    .anyMatch(target -> !OUTPUT.equals(target.get("canonical").getAsString())))
+                throw new AssertionError(origin+" canonical associations "+targets);
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+            var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
+                        installation.discoveryPolicy().orElseThrow(),registry);
+                var request = new DiscoveryService.Request(store.current().metadata().composition(),
+                        CAPABILITY,16,List.of(),List.of(),Set.of(),true,null);
+                var before = discovery.search(consumer,request,UUID.randomUUID()).conditional();
+                var previousProviders = ORIGINS.subList(0,expected).stream().map(PROVIDERS::get)
+                        .collect(java.util.stream.Collectors.toSet());
+                if (before.size()!=expected || !before.stream().map(DiscoveryService.Candidate::provider)
+                        .collect(java.util.stream.Collectors.toSet()).equals(previousProviders))
+                    throw new AssertionError(origin+" pending visibility "+before+" expected "+previousProviders);
+                if (stage.equals("pending")) {
+                    System.out.println("FOUR-ORIGIN PENDING origin="+origin+" registration="+id
+                            +" qualification="+q.id()+" digest="+evidence.get("digest").getAsString()
+                            +" publishedBefore="+expected);
+                    return;
+                }
+                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                var result = (RegistryJournal.Decision)registry.confirmNative(reviewer,id,q.id(),
+                        evidence.get("digest").getAsString(),UUID.randomUUID());
+                if (!result.state().equals("PUBLISHED")) throw new AssertionError(origin+" "+result.state());
+                var after = discovery.search(consumer,request,UUID.randomUUID()).conditional();
+                var publishedProviders = ORIGINS.subList(0,expected+1).stream().map(PROVIDERS::get)
+                        .collect(java.util.stream.Collectors.toSet());
+                if (after.size()!=expected+1 || !after.stream().map(DiscoveryService.Candidate::provider)
+                        .collect(java.util.stream.Collectors.toSet()).equals(publishedProviders))
+                    throw new AssertionError(origin+" published visibility "+after+" expected "+publishedProviders);
+                System.out.println("FOUR-ORIGIN PUBLISHED origin="+origin+" registration="+id
+                        +" qualification="+q.id()+" digest="+evidence.get("digest").getAsString()
+                        +" confirmation="+journal.confirmation(id).orElseThrow().id()+" publication="+result.id());
+            }
+        }
+    }
+
+    private static void verify(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            int catalog = (int)store.current().active().stream()
+                    .filter(graph -> graph.startsWith("urn:karabakom:enterprise:vocabulary:v-")).count();
+            if (catalog != 2) throw new AssertionError("Duplicate canonical catalog entries: "+catalog);
+            var journal = (RegistryJournal)store;
+            var inbox = (RegistrationInbox)store;
+            var registrationIds = new HashSet<UUID>();
+            for (String origin : ORIGINS) {
+                UUID id = registration(journal,inbox,origin);
+                if (!registrationIds.add(id)) throw new AssertionError("Duplicate registration identity");
+                var q = journal.qualification(id).orElseThrow();
+                var confirmation = journal.confirmation(id).orElseThrow();
+                var published = journal.latest(id).orElseThrow();
+                if (!q.state().equals("PENDING_CONFIRMATION") || !confirmation.qualification().equals(q.id())
+                        || !published.state().equals("PUBLISHED"))
+                    throw new AssertionError(origin+" incomplete governed lifecycle");
+                var targets = JsonParser.parseString(q.evidence()).getAsJsonObject()
+                        .getAsJsonObject("identity").getAsJsonArray("targets");
+                if (targets.size()!=3 || !targets.asList().stream().map(JsonElement::getAsJsonObject)
+                        .map(target -> target.get("category").getAsString())
+                        .collect(java.util.stream.Collectors.toSet())
+                        .equals(Set.of("CAPABILITY","PARAMETER","OUTPUT")))
+                    throw new AssertionError(origin+" incomplete canonical targets");
+                for (var entry : targets) {
+                    var target = entry.getAsJsonObject();
+                    String expected = switch (target.get("category").getAsString()) {
+                        case "CAPABILITY" -> CAPABILITY;
+                        case "PARAMETER" -> INPUT;
+                        case "OUTPUT" -> OUTPUT;
+                        default -> throw new AssertionError("Unexpected association category");
+                    };
+                    if (!expected.equals(target.get("canonical").getAsString()))
+                        throw new AssertionError(origin+" mismatched canonical target "+target);
+                }
+            }
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+            var search = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            var restricted = security.authenticate(RegistrationCheck.token(key,"restricted","restricted",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
+                        installation.discoveryPolicy().orElseThrow(),registry);
+                var request = new DiscoveryService.Request(store.current().metadata().composition(),
+                        CAPABILITY,16,List.of(),List.of(),Set.of(),true,null);
+                var offerings = discovery.search(search,request,UUID.randomUUID()).conditional();
+                if (offerings.size()!=4 || offerings.stream().map(DiscoveryService.Candidate::provider).distinct().count()!=4
+                        || offerings.stream().map(DiscoveryService.Candidate::offering).distinct().count()!=4
+                        || offerings.stream().map(DiscoveryService.Candidate::contract).distinct().count()!=4
+                        || offerings.stream().map(DiscoveryService.Candidate::binding).distinct().count()!=4)
+                    throw new AssertionError("Four distinct provider offerings unavailable: "+offerings);
+                for (var offering : offerings) {
+                    if (!CAPABILITY.equals(offering.capability())
+                            || !Set.copyOf(PROVIDERS.values()).contains(offering.provider()))
+                        throw new AssertionError("Wrong provider or canonical meaning: "+offering);
+                    String sourcePrefix = switch (offering.provider()) {
+                        case "native" -> "urn:fixture:native:";
+                        case "api" -> SOURCES.get("OPENAPI") + ":published:";
+                        case "mcp" -> SOURCES.get("MCP") + ":published:";
+                        case "a2a" -> SOURCES.get("A2A") + ":published:";
+                        default -> throw new AssertionError("Unexpected provider");
+                    };
+                    if (!offering.offering().startsWith(sourcePrefix)
+                            || !offering.contract().startsWith(sourcePrefix)
+                            || !offering.binding().startsWith(sourcePrefix))
+                        throw new AssertionError("Provider source identity mismatch: "+offering);
+                    var detail = discovery.describe(search,DiscoveryService.Kind.OFFERING,
+                            offering.offering(),UUID.randomUUID());
+                    if (!offering.offering().equals(detail.iri()) || !offering.contract().equals(detail.contract()))
+                        throw new AssertionError("Describe mismatch: "+offering.offering());
+                    String expectedProtocol = switch (offering.provider()) {
+                        case "native", "api" -> "REST";
+                        case "mcp" -> "MCP";
+                        case "a2a" -> "A2A";
+                        default -> throw new AssertionError("Unexpected provider");
+                    };
+                    if (offering.technical()==null || offering.technical().protocol()==null
+                            || !offering.technical().protocol().endsWith("/"+expectedProtocol))
+                        throw new AssertionError("Protocol mismatch: "+offering.provider());
+                    System.out.println("FOUR-ORIGIN OFFERING provider="+offering.provider()+" offering="+offering.offering()
+                            +" contract="+offering.contract()+" binding="+offering.binding()
+                            +" protocol="+offering.technical().protocol());
+                }
+                var limited = discovery.search(restricted,request,UUID.randomUUID()).conditional();
+                if (limited.size()!=1 || !limited.getFirst().provider().equals("native"))
+                    throw new AssertionError("Restricted consumer visibility: "+limited);
+                for (var hidden : offerings) if (!hidden.provider().equals("native")) {
+                    try {
+                        discovery.describe(restricted,DiscoveryService.Kind.OFFERING,
+                                hidden.offering(),UUID.randomUUID());
+                        throw new AssertionError("Restricted Describe exposed "+hidden.offering());
+                    } catch (IllegalArgumentException expected) { /* Exact source grant is absent. */ }
+                }
+                System.out.println("FOUR-ORIGIN VERIFIED reopened offerings=4 restricted=1 catalogBefore=2 catalogAfter="+catalog);
+            }
+        }
+    }
+
+    private static void negative(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var originalOfferings = publishedOfferings(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var distinct = new EnterpriseSemanticCatalog.Definition("urn:fixture:work:","ArchiveInternalWork",
+                EnterpriseSemanticCatalog.Kind.CAPABILITY,"archive internal work",
+                "Preserve a completed internal work record for later retrieval.",null,null);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var steward = security.authenticate(RegistrationCheck.token(key,"steward","steward",
+                    "registry:read registry:declaration"),UUID.randomUUID());
+            var catalog = new EnterpriseSemanticCatalog(store,security);
+            var base = store.current().id();
+            catalog.resolve(steward,base,distinct,new EnterpriseSemanticCatalog.Adjudication(
+                    EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,null,null,Set.of(),
+                    "Archiving a completed record has a different business result from coordinating work.",
+                    new EnterpriseSemanticCatalog.NoveltyEvidence(base,distinct,
+                            "Preserve completed work records.","Return an archived record identifier.",
+                            "Records retention context.","Does not coordinate a work sequence.",
+                            Set.of(),Set.of(),Set.of())),null,UUID.randomUUID());
+            if (catalog.find(steward,store.current().id(),CAPABILITY,UUID.randomUUID()).isEmpty()
+                    || catalog.find(steward,store.current().id(),distinct.iri(),UUID.randomUUID()).isEmpty())
+                throw new AssertionError("Distinct business meanings were merged");
+            System.out.println("FOUR-ORIGIN DISTINCT meaning="+distinct.iri()+" catalogAfterDistinct="
+                    +store.current().active().stream().filter(graph ->
+                    graph.startsWith("urn:karabakom:enterprise:vocabulary:v-")).count());
+        }
+        var source = new Gson().fromJson(Files.readString(dir.resolve("openapi-source.json")),ContractSource.class);
+        String original = Files.readString(dir.resolve("openapi.json"));
+        String ambiguous = original.replace("OrchestrateInternalWork", "InternalWork")
+                .replace("Orchestrate internal work", "Coordinate or archive internal work")
+                .replace("Coordinate a governed internal work sequence.",
+                        "Coordinate internal work or archive its completed record.");
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var assessor = security.applicationAssessor();
+            var contract = new org.karabakom.integration.OpenApiAdapter().normalizeContract(
+                    source,"1",ambiguous.getBytes(StandardCharsets.UTF_8));
+            var assessment = new EnglishCatalogAssessment().assessTechnical(store,assessor,security,
+                    contract,UUID.randomUUID());
+            var capabilityDecisions = assessment.decisions().stream().filter(decision ->
+                    decision.selector().category().name().equals("CAPABILITY"))
+                    .toList();
+            if (capabilityDecisions.size()!=1 || capabilityDecisions.getFirst().outcome()
+                    != org.karabakom.engine.matching.DeterministicMatching.Outcome.AMBIGUOUS)
+                throw new AssertionError("Expected ambiguous capability association: "+capabilityDecisions);
+            capabilityDecisions.forEach(decision -> System.out.println("FOUR-ORIGIN NEGATIVE-MATCH outcome="+decision.outcome()
+                            +" reason="+decision.reason()+" proposals="+decision.proposals().size()
+                            +" conflicts="+decision.rejected().size()));
+        }
+        UUID registration;
+        try (var service = RegistrationService.open(dir)) {
+            var provider = service.authenticate(RegistrationCheck.token(key,"api-client","api",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            registration = service.submitOpenApi(provider,source,UUID.randomUUID(),"1","shared-semantic-triage",
+                    ambiguous.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()).receipt().registrationId();
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            String state = registry.qualifyTechnical(provider,registration,UUID.randomUUID());
+            if (!state.equals("EXCEPTION_TRIAGE")) throw new AssertionError("Ambiguous meaning was not private: "+state);
+        }
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var q = ((RegistryJournal)store).qualification(registration).orElseThrow();
+            if (!q.state().equals("EXCEPTION_TRIAGE") || ((RegistryJournal)store).confirmation(registration).isPresent())
+                throw new AssertionError("Triage gained confirmation");
+            System.out.println("FOUR-ORIGIN TRIAGE registration="+registration+" state="+q.state()
+                    +" evidence="+q.evidence());
+        }
+        String distinctDocument = original.replace("OrchestrateInternalWork", "ArchiveInternalWork")
+                .replace("Orchestrate internal work", "Archive internal work")
+                .replace("Coordinate a governed internal work sequence.",
+                        "Preserve a completed internal work record for later retrieval.");
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var contract = new org.karabakom.integration.OpenApiAdapter().normalizeContract(
+                    source,"1",distinctDocument.getBytes(StandardCharsets.UTF_8));
+            var assessment = new EnglishCatalogAssessment().assessTechnical(store,
+                    security.applicationAssessor(),security,contract,UUID.randomUUID());
+            var capability = assessment.decisions().stream().filter(decision ->
+                    decision.selector().category().name().equals("CAPABILITY")).toList();
+            if (capability.size()!=1 || capability.getFirst().outcome()
+                    == org.karabakom.engine.matching.DeterministicMatching.Outcome.STRONG_EVIDENCE
+                    && capability.getFirst().proposals().stream().anyMatch(proposal ->
+                            CAPABILITY.equals(proposal.concept())))
+                throw new AssertionError("Distinct archive meaning merged into orchestration: "+capability);
+            System.out.println("FOUR-ORIGIN DISTINCT-MATCH outcome="+capability.getFirst().outcome()
+                    +" proposals="+capability.getFirst().proposals().stream().map(p -> p.concept()).toList());
+        }
+        UUID distinctRegistration;
+        try (var service = RegistrationService.open(dir)) {
+            var provider = service.authenticate(RegistrationCheck.token(key,"api-client","api",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            distinctRegistration = service.submitOpenApi(provider,source,UUID.randomUUID(),"1",
+                    "shared-distinct-meaning",distinctDocument.getBytes(StandardCharsets.UTF_8),
+                    UUID.randomUUID()).receipt().registrationId();
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            String state = registry.qualifyTechnical(provider,distinctRegistration,UUID.randomUUID());
+            if (!Set.of("PENDING_CONFIRMATION","EXCEPTION_TRIAGE").contains(state))
+                throw new AssertionError("Distinct meaning published unexpectedly: "+state);
+        }
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var q = ((RegistryJournal)store).qualification(distinctRegistration).orElseThrow();
+            if (q.state().equals("PENDING_CONFIRMATION")) {
+                var targets = JsonParser.parseString(q.evidence()).getAsJsonObject()
+                        .getAsJsonObject("identity").getAsJsonArray("targets");
+                var capabilities = targets.asList().stream().map(JsonElement::getAsJsonObject)
+                        .filter(target -> "CAPABILITY".equals(target.get("category").getAsString()))
+                        .map(target -> target.get("canonical").getAsString()).toList();
+                if (!capabilities.equals(List.of(distinct.iri())))
+                    throw new AssertionError("Distinct registration merged: "+capabilities);
+            }
+            if (((RegistryJournal)store).confirmation(distinctRegistration).isPresent())
+                throw new AssertionError("Distinct private registration gained confirmation");
+            System.out.println("FOUR-ORIGIN DISTINCT-REGISTRATION registration="+distinctRegistration
+                    +" state="+q.state());
+        }
+        if (!publishedOfferings(dir).equals(originalOfferings))
+            throw new AssertionError("Triage changed the four published offering identities");
+    }
+
+    private static Set<String> publishedOfferings(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+            var search = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
+                        installation.discoveryPolicy().orElseThrow(),registry);
+                var request = new DiscoveryService.Request(store.current().metadata().composition(),
+                        CAPABILITY,16,List.of(),List.of(),Set.of(),true,null);
+                var offerings = discovery.search(search,request,UUID.randomUUID()).conditional().stream()
+                        .map(DiscoveryService.Candidate::offering).collect(java.util.stream.Collectors.toSet());
+                if (offerings.size()!=4) throw new AssertionError("Expected four published offerings: "+offerings);
+                return offerings;
+            }
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Path dir = Path.of(args[1]);
+        if (args[0].equals("prepare")) { prepare(dir); return; }
+        if (args[0].equals("verify")) { verify(dir); return; }
+        if (args[0].equals("negative")) { negative(dir); return; }
+        check(dir,args[0],args[2],Integer.parseInt(args[3]));
+    }
+}
