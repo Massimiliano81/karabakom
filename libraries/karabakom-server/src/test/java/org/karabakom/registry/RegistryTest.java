@@ -438,6 +438,19 @@ class RegistryTest {
                     duplicate.receipt().registrationId(),UUID.randomUUID()),
                     registry.execute(service.authenticate(issue(key,"reviewer","registry:read"),UUID.randomUUID()),
                             Operation.READ,duplicate.receipt().registrationId(),null,UUID.randomUUID()).toString());
+            var inspection = (Map<?,?>)registry.execute(
+                    service.authenticate(issue(key,"reviewer","registry:read"),UUID.randomUUID()),
+                    Operation.READ,duplicateRegistration,null,UUID.randomUUID());
+            assertEquals("PUBLISHED",inspection.get("state"));
+            assertEquals(publishedConfirmation,
+                    ((RegistryJournal.Confirmation)inspection.get("confirmation")).id());
+            var reader = service.authenticate(issue(key,"reviewer","registry:read"),UUID.randomUUID());
+            var listed = (List<?>)registry.execute(reader,Operation.READ,null,null,UUID.randomUUID());
+            assertTrue(listed.contains(registration));
+            assertTrue(listed.contains(duplicateRegistration));
+            var afterFirst = (List<?>)registry.execute(reader,Operation.READ,null,
+                    Collections.min(List.of(registration,duplicateRegistration)).toString(),UUID.randomUUID());
+            assertTrue(afterFirst.contains(Collections.max(List.of(registration,duplicateRegistration))));
         }
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
             assertEquals(publishedHead,reopened.current().id());

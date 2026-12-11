@@ -828,6 +828,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     private boolean reuseTechnicalPublication(RegistrationInbox.Envelope admitted,
             QualificationEvidence qualified, Runnable authorize, UUID correlation) {
         if (qualified.publication() == null) return false;
+        UUID expectedHead = store.current().id();
         var assertions = ModelFactory.createDefaultModel();
         try {
             org.apache.jena.riot.RDFDataMgr.read(assertions, new java.io.ByteArrayInputStream(
@@ -842,13 +843,13 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 var indexed = journal.nativeOfferingRegistration(offering.getURI());
                 if (indexed.isEmpty() || indexed.get().equals(admitted.id())
                         || original != null && !original.equals(indexed.get())
-                        || !nativePublicationEligible(offering.getURI(), store.current().id())) return false;
+                        || !nativePublicationEligible(offering.getURI(), expectedHead)) return false;
                 original = indexed.get();
             }
             var originalAdmitted = inbox.envelope(original).orElseThrow();
             var old = journal.qualification(original).orElseThrow();
             var retained = currentQualification(old, originalAdmitted, registrationResources(originalAdmitted),
-                    store.current().id(), correlation);
+                    expectedHead, correlation);
             if (!qualified.identity().targets().equals(retained.identity().targets())
                     || !qualified.identity().contracts().equals(retained.identity().contracts())
                     || !qualified.identity().scope().equals(retained.identity().scope())
@@ -862,7 +863,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 security.govern(security.applicationPublisher(), Operation.PUBLISH,
                         registrationResources(originalAdmitted), correlation);
             };
-            journal.reusePublishedTechnical(admitted.id(), original, store.current().id(), reuseAuthorize);
+            journal.reusePublishedTechnical(admitted.id(), original, expectedHead, reuseAuthorize);
             return true;
         } catch (IllegalStateException unavailable) { return false; }
         finally { assertions.close(); }
@@ -1204,7 +1205,47 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 if (!publication.state().equals("PUBLISHED")
                         || !publication.evidence().equals(confirmed.id().toString())
                         || !confirmed.qualification().equals(q.id())) return false;
-                var qualified = currentQualification(q, admitted, affected, snapshot, UUID.randomUUID(), deadline);
+                QualificationEvidence qualified;
+                var current = store.current();
+                var publishedSnapshot = store.snapshot(publication.snapshot());
+                if (current.active().equals(publishedSnapshot.active())
+                        && current.references().equals(publishedSnapshot.references())) {
+                    if (!q.state().equals("PENDING_CONFIRMATION")
+                            || !q.packetDigest().equals(admitted.digest())
+                            || !q.policy().equals(policy)
+                            || !admitted.composition().equals(current.metadata().composition())) return false;
+                    if (legacyPosition(JsonParser.parseString(q.evidence()))) return false;
+                    qualified = new com.google.gson.Gson().fromJson(q.evidence(), QualificationEvidence.class);
+                    if (qualified == null || qualified.identity() == null
+                            || qualified.identity().version() != 2
+                            || qualified.identity().scope() == null
+                            || qualified.publication() == null
+                            || qualified.publication().triples() == null
+                            || !qualified.publication().digest().equals(digest(qualified.publication().triples()
+                                    .getBytes(StandardCharsets.UTF_8)))
+                            || !qualified.identity().provider().equals(admitted.provider())
+                            || !qualified.identity().packetDigest().equals(admitted.digest())
+                            || !qualified.identity().composition().equals(admitted.composition())
+                            || !qualified.identity().policy().equals(policy)
+                            || !qualified.identity().matchingPolicy().equals(
+                                    org.karabakom.engine.matching.DeterministicMatching.POLICY)
+                            || !qualified.identity().evaluatedHead().equals(q.base())
+                            || !digest(new com.google.gson.Gson().toJson(qualified.identity())
+                                    .getBytes(StandardCharsets.UTF_8)).equals(qualified.digest())) return false;
+                    security.requireSubmitter(admitted.issuer(), admitted.client(), admitted.provider(), affected);
+                    if (affected.stream().anyMatch(resource -> !admitted.provider().equals(owners.get(resource))))
+                        return false;
+                    var assessor = security.applicationAssessor();
+                    security.govern(assessor, Operation.VALIDATE, affected, UUID.randomUUID());
+                    for (String grant : qualified.identity().scope())
+                        security.govern(assessor, Operation.READ, Set.of(grant), UUID.randomUUID());
+                    if (qualified.identity().contracts().size() != qualified.assessments().size()) return false;
+                    for (var pin : qualified.identity().contracts()) {
+                        var retained = qualified.assessments().get(pin.binding());
+                        if (retained == null || !currentContract(admitted, pin, affected,
+                                retained.contract()).equals(retained.contract())) return false;
+                    }
+                } else qualified = currentQualification(q, admitted, affected, snapshot, UUID.randomUUID(), deadline);
                 if (!confirmed.associationDigest().equals(qualified.digest())) return false;
                 requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(), confirmed.reviewerSubject(),
                         admitted, affected, qualified.identity().scope(), UUID.randomUUID(), null);
@@ -1583,8 +1624,24 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     try {
                         var qualified = currentQualification(q.get(), envelope, resources, store.current().id(), correlation);
                         var confirmed = journal.confirmation(id);
-                        if (confirmed.isPresent() && confirmed.get().qualification().equals(q.get().id())
-                                && confirmed.get().associationDigest().equals(qualified.digest())) {
+                        boolean direct = confirmed.isPresent()
+                                && confirmed.get().qualification().equals(q.get().id())
+                                && confirmed.get().associationDigest().equals(qualified.digest());
+                        boolean reused = confirmed.isPresent() && history.latest().filter(d ->
+                                d.state().equals("PUBLISHED") && d.actor().equals("REUSED_CONFIRMATION")
+                                        && d.evidence().equals(confirmed.get().id().toString())).isPresent();
+                        if (reused) {
+                            var original = journal.qualification(confirmed.get().registration()).orElseThrow();
+                            var originalEnvelope = inbox.envelope(confirmed.get().registration()).orElseThrow();
+                            var retained = currentQualification(original, originalEnvelope,
+                                    registrationResources(originalEnvelope), store.current().id(), correlation);
+                            reused = confirmed.get().associationDigest().equals(retained.digest())
+                                    && qualified.identity().targets().equals(retained.identity().targets())
+                                    && qualified.identity().contracts().equals(retained.identity().contracts())
+                                    && qualified.identity().scope().equals(retained.identity().scope())
+                                    && qualified.publication().digest().equals(retained.publication().digest());
+                        }
+                        if (direct || reused) {
                             requireReviewer(confirmed.get().reviewerIssuer(), confirmed.get().reviewerClient(),
                                     confirmed.get().reviewerSubject(), envelope, resources,
                                     qualified.identity().scope(), correlation, null);
@@ -1613,20 +1670,14 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         if (id == null && operation == Operation.READ) {
             var after = Optional.ofNullable(expected).map(UUID::fromString);
             var ids = new ArrayList<UUID>();
-            for (int page = 0; page < 625 && ids.size() < 16; page++) {
-                var candidates = journal.list(after, entry -> true);
-                if (candidates.isEmpty()) break;
-                for (UUID candidate : candidates) {
-                    var envelope = inbox.envelope(candidate).orElseThrow();
-                    try {
-                        security.govern(caller, Operation.READ, registrationResources(envelope), correlation);
-                        ids.add(candidate);
-                    } catch (SecurityException | NoSuchElementException denied) {
-                        // Hide registrations outside current grants or ownership.
-                    }
+            for (var envelope : journal.candidates(after)) {
+                if (ids.size() == 16) break;
+                try {
+                    security.govern(caller, Operation.READ, registrationResources(envelope), correlation);
+                    ids.add(envelope.id());
+                } catch (SecurityException | NoSuchElementException denied) {
+                    // Hide registrations outside current grants or ownership.
                 }
-                after = Optional.of(candidates.getLast());
-                if (candidates.size() < 16) break;
             }
             security.govern(caller, operation, Set.of(), correlation);
             return ids;

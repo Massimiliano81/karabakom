@@ -134,6 +134,9 @@ public interface RegistryJournal {
      * The predicate inspects immutable intake within the read transaction and must not reenter storage. */
     List<UUID> list(Optional<UUID> after, java.util.function.Predicate<RegistrationInbox.Envelope> visible);
 
+    /** Bounded ordered intake candidates for one authorization-filtered result page. */
+    List<RegistrationInbox.Envelope> candidates(Optional<UUID> after);
+
     /** Confirm exact membership of one imported binding, its owned members and its offering. */
     default Decision withdrawImported(UUID registration, UUID base, Set<String> confirmed, String actor,
             String policy, String reason, Runnable authorize) { throw new UnsupportedOperationException(); }

@@ -18,4 +18,6 @@ AR.3 moved application acquisition authority and storage orchestration to Regist
 
 ## Consequences
 
+The maintainer approved the revised sequence on 2026-12-11: AR.7 functional completion, performance optimization and focused qualification; AR.7.1 Test Suite Reengineering and Coverage Preservation after acceptance of that implementation checkpoint; AR.7.2 AR.7 Full Qualification and independent critical-change review; AR.8 Integrated Architecture Qualification; and AR.9 Replacement Roadmap. AR.7 remains IN PROGRESS until AR.7.2 passes. Later phases need separate authorization, and historical evidence remains intact.
+
 AR.2 required exact decision parity, resource bounds, snapshot consistency, catalog admission, dependency-direction checks, and qualification under the [testing strategy](../engineering/testing-strategy.md). A matcher score or unmatched result does not establish semantic equivalence or novelty. AR.3 removed Integration-to-Persistence while adding Registry-to-Integration, without an Integration-to-Registry edge. AR.4 owns Registry consolidation. AR.5 changed only Persistence internals under AR-D04. AR.6 owns Server composition and listener lifecycle. AR.7 owns the unified registration lifecycle. Later separately authorized phases own test suite reengineering, integrated qualification and roadmap decisions.

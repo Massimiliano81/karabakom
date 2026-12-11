@@ -1645,6 +1645,32 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         });
     }
 
+    @Override public List<Envelope> candidates(Optional<UUID> after) {
+        return transaction(false, () -> {
+            var candidates = new TreeSet<UUID>();
+            var receipts = inbox().listResourcesWithProperty(field("received"));
+            long started = System.nanoTime();
+            try {
+                for (int scanned = 0; receipts.hasNext(); scanned++) {
+                    if (scanned >= 10000 || System.nanoTime() - started > 2_000_000_000L)
+                        throw new IllegalArgumentException("RATE_LIMITED");
+                    var receipt = receipts.next();
+                    String suffix = receipt.getURI().substring(INBOX.length() + 1);
+                    UUID id = UUID.fromString(suffix.startsWith("technical:")
+                            ? suffix.substring("technical:".length()) : suffix);
+                    if (after.isEmpty() || id.compareTo(after.get()) > 0) candidates.add(id);
+                }
+            } finally { receipts.close(); }
+            var envelopes = new ArrayList<Envelope>(candidates.size());
+            for (UUID id : candidates) {
+                if (System.nanoTime() - started > 2_000_000_000L)
+                    throw new IllegalArgumentException("RATE_LIMITED");
+                envelopes.add(envelopeInTransaction(id).orElseThrow());
+            }
+            return List.copyOf(envelopes);
+        });
+    }
+
     @Override public Inspection inspect(UUID registration) {
         return transaction(false, () -> {
             var latest = decision(registration);
