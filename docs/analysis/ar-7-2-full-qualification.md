@@ -633,3 +633,30 @@ evidence. Checkpoint 6 was not begun. Protocol acquisition, recovery,
 performance, historical compatibility and final Full Qualification remain
 outstanding. AR.7 and AR.7.2 remain **IN PROGRESS**; AR.7.1, AR.8 and AR.9
 were not reopened or begun.
+
+## Checkpoint 4 continuation — attempted Batch A, no accepted change
+
+An implementation rehearsal under explicitly selected Temurin 27 tested
+independent Native acquisition against its trusted original intake packet and
+the active compiler publication. The focused Server and Registry tests passed
+(30 tests, zero failures; [log](../../ar72-batch-a-focused.log)), and the
+affected packaged build passed ([log](../../ar72-batch-a-package.log)). These runs
+preceded later experimental corrections and are **not admissible final
+verification** of a retained implementation. The final shared packaged
+[development log](../../ar72-batch-a-development-7.log), SHA-256
+`beeec6d8794ce2a2c5da3924acdd9773030ef45303c52698a35611c51d50de72`,
+failed in Batch A after the accepted four-origin fixture setup: independent
+Native submission reached private `PENDING_CONFIRMATION` but did not reuse the
+original publication and confirmation. Earlier failed development attempts
+were inspected, then their temporary logs were discarded. The experimental
+production and fixture edits were removed after this failed result; the
+accepted Checkpoints 1–3 and partial Checkpoints 4–5 implementation and
+evidence were preserved.
+
+Batch A is **FAIL** for independent equivalent Native reuse. Its Native
+technical and semantic successor cases remain **NOT_RUN**. Batches B–E remain
+**NOT_RUN** because the requested sequential Batch A gate did not pass. No
+independent critical-change review of a completed implementation was possible.
+The definitive Checkpoint 4 disposition remains **NOT PASS**. Checkpoint 5
+retains its previous partial evidence and **NOT PASS** disposition. Checkpoint 6,
+AR.8 and AR.9 were not begun; AR.7 and AR.7.2 remain **IN PROGRESS**.
