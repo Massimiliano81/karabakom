@@ -79,6 +79,31 @@ class RegistryTest {
         externalOriginPublication("A2A");
     }
 
+    private static void benchmark(String name, Runnable request) {
+        for (int i = 0; i < 3; i++) request.run();
+        var times = new long[12];
+        int timeouts = 0;
+        var process = (com.sun.management.OperatingSystemMXBean)
+                java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+        long cpu = process.getProcessCpuTime();
+        long heap = java.lang.management.ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed();
+        for (int i = 0; i < times.length; i++) {
+            long start = System.nanoTime();
+            try { request.run(); }
+            catch (IllegalStateException failure) {
+                if (!"DISCOVERY_TIMEOUT".equals(failure.getMessage())) throw failure;
+                timeouts++;
+            }
+            times[i] = System.nanoTime() - start;
+        }
+        java.util.Arrays.sort(times);
+        System.out.printf(java.util.Locale.ROOT,
+                "AR7_BENCH %s median=%.3f p95=%.3f max=%.3f timeouts=%d cpuMs=%.3f heapDeltaBytes=%d%n",
+                name,times[5]/1e6,times[11]/1e6,times[11]/1e6,timeouts,
+                (process.getProcessCpuTime()-cpu)/1e6,
+                java.lang.management.ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed()-heap);
+    }
+
     private void externalOriginPublication(String origin) throws Exception {
         String sourceResource = "urn:fixture:external:source";
         String namespace = "urn:fixture:work:";
@@ -96,7 +121,7 @@ class RegistryTest {
                 karabakom:
                   setup: {version: 1}
                   persistence: {version: 1, type: tdb2, directory: db}
-                  discovery: {version: 1, enabled: true, deadline-millis: 5000}
+                  discovery: {version: 1, enabled: true, deadline-millis: 2000}
                   security:
                     version: 1
                     authentication: {type: oauth2-jwt, issuer-uri: https://issuer.example, audience: test, principal-claim: client_id, jwks-file: keys.json}
@@ -108,7 +133,7 @@ class RegistryTest {
                         application-publisher: {permissions: ['registry:publish'], resources: ['%s','%s','urn:karabakom:catalog:standard-read']}
                         reviewer: {permissions: ['registry:read','registry:approve'], resources: ['%s','%s','urn:karabakom:catalog:standard-read']}
                       consumers:
-                        search: {enabled: true, permissions: ['discovery:read'], allow-unavailable: true, resources: ['%s','%sOrchestrateInternalWork']}
+                        search: {enabled: true, permissions: ['discovery:read','describe:read'], allow-unavailable: true, resources: ['%s','%sOrchestrateInternalWork']}
                       providers:
                         external: {principal: external, enabled: true, permissions: ['registration:submit','registration:read','integration:write','integration:read'], allowed-resource-namespaces: ['urn:fixture:external:']}
                         other: {principal: other, enabled: true, permissions: ['registration:read'], allowed-resource-namespaces: ['urn:fixture:other:']}
@@ -370,7 +395,10 @@ class RegistryTest {
             String offering = triples.lines().filter(line -> line.contains("capability/realizesCapability"))
                     .map(line -> line.substring(1,line.indexOf('>'))).findFirst().orElseThrow();
             assertTrue(registry.nativePublicationEligible(offering,reopened.current().id()));
-            var search = security.authenticate(issue(key,"search","discovery:read"),UUID.randomUUID());
+            var listingReader = security.authenticate(issue(key,"reviewer","registry:read"),UUID.randomUUID());
+            benchmark(origin + "-single-list", () -> registry.execute(listingReader,Operation.READ,
+                    null,null,UUID.randomUUID()));
+            var search = security.authenticate(issue(key,"search","discovery:read describe:read"),UUID.randomUUID());
             try (var runtime = new org.karabakom.runtime.RuntimeRegistry(reopened,security,
                     installation.registrationAssignments(),
                     new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
@@ -384,6 +412,15 @@ class RegistryTest {
                         composition,capability.iri(),16,List.of(inputMeaning),List.of(outputField),Set.of(),true,null),
                         UUID.randomUUID());
                 assertTrue(found.compatible().stream().anyMatch(row -> row.offering().equals(offering)),found.toString());
+                assertEquals(offering,discovery.describe(search,
+                        org.karabakom.discovery.DiscoveryService.Kind.OFFERING,offering,
+                        UUID.randomUUID()).iri());
+                benchmark(origin + "-search", () -> discovery.search(search,
+                        new org.karabakom.discovery.DiscoveryService.Request(
+                                composition,capability.iri(),16,List.of(inputMeaning),List.of(outputField),
+                                Set.of(),true,null),UUID.randomUUID()));
+                benchmark(origin + "-describe", () -> discovery.describe(search,
+                        org.karabakom.discovery.DiscoveryService.Kind.OFFERING,offering,UUID.randomUUID()));
             }
         }
         if (origin.equals("MCP")) {
@@ -402,6 +439,24 @@ class RegistryTest {
                 String offering = triples.lines().filter(line -> line.contains("capability/realizesCapability"))
                         .map(line -> line.substring(1,line.indexOf('>'))).findFirst().orElseThrow();
                 assertTrue(registry.nativePublicationEligible(offering,reopened.current().id()));
+                var original = ((RegistryJournal)reopened).qualification(registration).orElseThrow();
+                String originalTriples = com.google.gson.JsonParser.parseString(original.evidence())
+                        .getAsJsonObject().getAsJsonObject("publication").get("triples").getAsString();
+                String originalOffering = originalTriples.lines()
+                        .filter(line -> line.contains("capability/realizesCapability"))
+                        .map(line -> line.substring(1,line.indexOf('>'))).findFirst().orElseThrow();
+                var indexVisits = new java.util.concurrent.atomic.AtomicInteger();
+                var observedImports = (ImportStorage)java.lang.reflect.Proxy.newProxyInstance(
+                        ImportStorage.class.getClassLoader(),new Class<?>[]{ImportStorage.class},
+                        (proxy,method,args) -> {
+                            if (method.getName().equals("visitMatchingVocabulary")) indexVisits.incrementAndGet();
+                            try { return method.invoke(reopened,args); }
+                            catch (java.lang.reflect.InvocationTargetException wrapped) { throw wrapped.getCause(); }
+                        });
+                var observed = new SemanticRegistry(security,reopened,reopened,reopened,observedImports,
+                        reopened,installation.registrationAssignments());
+                assertTrue(observed.nativePublicationEligible(originalOffering,reopened.current().id()));
+                assertEquals(0,indexVisits.get(),"unrelated publication must not rebuild English-3");
             }
         }
         UUID publishedHead;
@@ -451,6 +506,7 @@ class RegistryTest {
             var afterFirst = (List<?>)registry.execute(reader,Operation.READ,null,
                     Collections.min(List.of(registration,duplicateRegistration)).toString(),UUID.randomUUID());
             assertTrue(afterFirst.contains(Collections.max(List.of(registration,duplicateRegistration))));
+            benchmark(origin + "-list", () -> registry.execute(reader,Operation.READ,null,null,UUID.randomUUID()));
         }
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
             assertEquals(publishedHead,reopened.current().id());
@@ -661,9 +717,9 @@ class RegistryTest {
                 .collect(java.util.stream.Collectors.joining(", "));
         String grant = EnterpriseSemanticCatalog.namespaceGrant(namespace);
         String configuration = YAML.replace("  security:\n",
-                        "  discovery: {version: 1, enabled: true, deadline-millis: 5000}\n  security:\n")
+                        "  discovery: {version: 1, enabled: true, deadline-millis: 2000}\n  security:\n")
                 .replace("      providers:\n", "      consumers:\n"
-                        + "        search: {enabled: true, permissions: ['discovery:read'], allow-unavailable: true, resources: ["
+                        + "        search: {enabled: true, permissions: ['discovery:read','describe:read'], allow-unavailable: true, resources: ["
                         + resources + ",'" + namespace + "OrchestrateInternalWork']}\n      providers:\n")
                 .replace("resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']",
                         "resources: [" + resources + ",'" + grant + "','urn:karabakom:catalog:standard-read','urn:fixture:openapi:source']")
@@ -1062,7 +1118,7 @@ class RegistryTest {
                     pendingId, null, UUID.randomUUID());
             assertEquals("PENDING_CONFIRMATION", projection.get("state"));
             assertTrue(projection.containsKey("qualification"));
-            var search = security.authenticate(issue(key,"search","discovery:read"), UUID.randomUUID());
+            var search = security.authenticate(issue(key,"search","discovery:read describe:read"), UUID.randomUUID());
             try (var runtime = new org.karabakom.runtime.RuntimeRegistry(reopened,security,
                     installation.registrationAssignments(),
                     new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
@@ -1138,7 +1194,7 @@ class RegistryTest {
             assertTrue(registry.catalog().find(steward,publishedHead,definition.iri(),UUID.randomUUID()).isPresent());
             assertEquals(qualificationRevision, ((RegistryJournal)reopened)
                     .confirmation(pendingId).orElseThrow().qualification());
-            var search = security.authenticate(issue(key,"search","discovery:read"), UUID.randomUUID());
+            var search = security.authenticate(issue(key,"search","discovery:read describe:read"), UUID.randomUUID());
             try (var runtime = new org.karabakom.runtime.RuntimeRegistry(reopened,security,
                     installation.registrationAssignments(),
                     new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
@@ -1149,6 +1205,9 @@ class RegistryTest {
                 assertTrue(response.conditional().stream().anyMatch(candidate ->
                         candidate.offering().equals(prefix + "offer1")
                                 && candidate.capability().equals(definition.iri())));
+                assertEquals(prefix + "offer1",discovery.describe(search,
+                        org.karabakom.discovery.DiscoveryService.Kind.OFFERING,prefix + "offer1",
+                        UUID.randomUUID()).iri());
             }
         }
         // A live reviewer grant change makes the published Native offering ineligible.
@@ -1158,7 +1217,7 @@ class RegistryTest {
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
             var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
-            var search = security.authenticate(issue(key,"search","discovery:read"),UUID.randomUUID());
+            var search = security.authenticate(issue(key,"search","discovery:read describe:read"),UUID.randomUUID());
             try (var runtime = new org.karabakom.runtime.RuntimeRegistry(reopened,security,
                     installation.registrationAssignments(),
                     new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
@@ -1361,7 +1420,7 @@ class RegistryTest {
                     openApiRegistration,q.id(),associationDigest,UUID.randomUUID())).id());
             assertEquals(openApiHead,reopened.current().id());
             assertEquals("api",installation.registrationAssignments().get("urn:fixture:openapi:source"));
-            var search = security.authenticate(issue(key,"search","discovery:read"),UUID.randomUUID());
+            var search = security.authenticate(issue(key,"search","discovery:read describe:read"),UUID.randomUUID());
             assertTrue(security.discoveryGrant(search,true,UUID.randomUUID()).resources().contains(generatedOffering));
             try (var visible = reopened.describe(security.discoveryGrant(search,true,UUID.randomUUID()).resources(),8192,
                     System.nanoTime() + java.time.Duration.ofSeconds(30).toNanos())) {
@@ -1387,6 +1446,9 @@ class RegistryTest {
                         UUID.randomUUID());
                 assertTrue(semantic.compatible().stream().anyMatch(candidate ->
                         candidate.offering().equals(generatedOffering)),semantic.toString());
+                assertEquals(generatedOffering,discovery.describe(search,
+                        org.karabakom.discovery.DiscoveryService.Kind.OFFERING,generatedOffering,
+                        UUID.randomUUID()).iri());
             }
         }
         String alternateOpenApi = openApi.replace("\"/work\":", "\"/work2\":");

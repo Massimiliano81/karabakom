@@ -1208,8 +1208,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 QualificationEvidence qualified;
                 var current = store.current();
                 var publishedSnapshot = store.snapshot(publication.snapshot());
-                if (current.active().equals(publishedSnapshot.active())
-                        && current.references().equals(publishedSnapshot.references())) {
+                // English-3 visits active catalog packets only. Offering publications and
+                // historical references cannot change its candidates or their revisions.
+                if (EnterpriseSemanticCatalog.activeVocabulary(current).equals(
+                        EnterpriseSemanticCatalog.activeVocabulary(publishedSnapshot))) {
                     if (!q.state().equals("PENDING_CONFIRMATION")
                             || !q.packetDigest().equals(admitted.digest())
                             || !q.policy().equals(policy)

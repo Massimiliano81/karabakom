@@ -30,6 +30,11 @@ import org.karabakom.security.ResourceServer.Operation;
  * The caller owns the store and verifier. This service owns no store, engine or model. */
 public final class EnterpriseSemanticCatalog {
     private static final String GRAPH = "urn:karabakom:enterprise:vocabulary:v-";
+
+    static Set<String> activeVocabulary(EnterpriseKnowledgeStore.Snapshot snapshot) {
+        return snapshot.active().stream().filter(graph -> graph.startsWith(GRAPH))
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
     private static final String CAPABILITY = "https://karabakom.org/karabakom/ontology/capability/Capability";
     private static final String NATIVE = "https://karabakom.org/karabakom/ontology/";
     private static final String STANDARD_READ = "urn:karabakom:catalog:standard-read";
