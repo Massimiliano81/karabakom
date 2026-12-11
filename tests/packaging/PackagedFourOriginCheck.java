@@ -18,6 +18,7 @@ import org.karabakom.registry.EnglishCatalogAssessment;
 import org.karabakom.registry.SemanticRegistry;
 import org.karabakom.registration.RegistrationService;
 import org.karabakom.runtime.RuntimeRegistry;
+import org.karabakom.runtime.RuntimeInstance;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.setup.Installation;
 
@@ -86,6 +87,8 @@ public final class PackagedFourOriginCheck {
                     .append(name).append(":']}\n");
         }
         yaml = yaml.replace("        native: {principal:",providers + "        native: {principal:");
+        yaml = yaml.replace("'registration:context:read'], allowed-resource-namespaces:",
+                "'registration:context:read','runtime:register','runtime:heartbeat','runtime:deregister'], allowed-resource-namespaces:");
         yaml = yaml.replace("  registration:\n    version: 1\n    assignments:\n",
                 "  registration:\n    version: 1\n"+sources+"}\n"+pins+"}\n    assignments:\n"+assignments);
         for (String client : List.of("application-assessor","application-publisher","reviewer","search"))
@@ -95,6 +98,18 @@ public final class PackagedFourOriginCheck {
                 .filter(line -> line.startsWith("        search: {")).findFirst().orElseThrow();
         yaml = yaml.replace(searchLine + "\n", searchLine + "\n"
                 + originalSearch.replace("search:","restricted:") + "\n");
+        for (String origin : List.of("OPENAPI","MCP","A2A")) {
+            String client = origin.toLowerCase(Locale.ROOT) + "-restricted";
+            String scoped = originalSearch.replace("search:",client+":");
+            int left = scoped.indexOf('[',scoped.indexOf("resources:"));
+            int right = scoped.indexOf(']',left);
+            var resources = Arrays.stream(new Gson().fromJson(scoped.substring(left,right+1),String[].class))
+                    .filter(resource -> !resource.startsWith("urn:fixture:native:"))
+                    .collect(java.util.stream.Collectors.toCollection(TreeSet::new));
+            resources.add(SOURCES.get(origin));
+            scoped = scoped.substring(0,left) + new Gson().toJson(resources) + scoped.substring(right+1);
+            yaml = yaml.replace(searchLine + "\n",searchLine + "\n" + scoped + "\n");
+        }
         Files.writeString(dir.resolve("karabakom.yaml"),yaml);
         int baseline = catalogCount(new Installation(dir));
         if (baseline != 2) throw new AssertionError("Expected two canonical catalog entries, got " + baseline);
@@ -162,6 +177,27 @@ public final class PackagedFourOriginCheck {
                     return;
                 }
                 var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                try {
+                    registry.confirmNative(reviewer,id,UUID.randomUUID(),
+                            evidence.get("digest").getAsString(),UUID.randomUUID());
+                    throw new AssertionError(origin+" accepted foreign qualification revision");
+                } catch (IllegalArgumentException | IllegalStateException rejected) {
+                    System.out.println("FOUR-ORIGIN REJECTED-REVISION origin="+origin);
+                }
+                try {
+                    registry.confirmNative(reviewer,id,q.id(),"0".repeat(64),UUID.randomUUID());
+                    throw new AssertionError(origin+" accepted foreign association digest");
+                } catch (IllegalArgumentException | IllegalStateException rejected) {
+                    System.out.println("FOUR-ORIGIN REJECTED-DIGEST origin="+origin);
+                }
+                var provider = security.authenticate(RegistrationCheck.token(key,PROVIDERS.get(origin)+"-client",
+                        PROVIDERS.get(origin),"registry:approve"),UUID.randomUUID());
+                try {
+                    registry.confirmNative(provider,id,q.id(),evidence.get("digest").getAsString(),UUID.randomUUID());
+                    throw new AssertionError(origin+" accepted provider confirmation");
+                } catch (SecurityException | IllegalArgumentException rejected) {
+                    System.out.println("FOUR-ORIGIN REJECTED-PROVIDER-CONFIRMATION origin="+origin);
+                }
                 var result = (RegistryJournal.Decision)registry.confirmNative(reviewer,id,q.id(),
                         evidence.get("digest").getAsString(),UUID.randomUUID());
                 if (!result.state().equals("PUBLISHED")) throw new AssertionError(origin+" "+result.state());
@@ -275,6 +311,26 @@ public final class PackagedFourOriginCheck {
                                 hidden.offering(),UUID.randomUUID());
                         throw new AssertionError("Restricted Describe exposed "+hidden.offering());
                     } catch (IllegalArgumentException expected) { /* Exact source grant is absent. */ }
+                }
+                for (String origin : List.of("OPENAPI","MCP","A2A")) {
+                    String provider = PROVIDERS.get(origin);
+                    String client = origin.toLowerCase(Locale.ROOT) + "-restricted";
+                    var sourceConsumer = security.authenticate(RegistrationCheck.token(key,client,client,
+                            "discovery:read describe:read"),UUID.randomUUID());
+                    var visible = discovery.search(sourceConsumer,request,UUID.randomUUID()).conditional();
+                    if (visible.size()!=1 || !provider.equals(visible.getFirst().provider()))
+                        throw new AssertionError(client+" source visibility "+visible);
+                    for (var offering : offerings) {
+                        try {
+                            var detail = discovery.describe(sourceConsumer,DiscoveryService.Kind.OFFERING,
+                                    offering.offering(),UUID.randomUUID());
+                            if (!provider.equals(offering.provider()) || !offering.offering().equals(detail.iri()))
+                                throw new AssertionError(client+" described foreign offering");
+                        } catch (IllegalArgumentException denied) {
+                            if (provider.equals(offering.provider())) throw denied;
+                        }
+                    }
+                    System.out.println("FOUR-ORIGIN SOURCE-SCOPED client="+client+" provider="+provider);
                 }
                 System.out.println("FOUR-ORIGIN VERIFIED reopened offerings=4 restricted=1 catalogBefore=2 catalogAfter="+catalog);
             }
@@ -422,11 +478,110 @@ public final class PackagedFourOriginCheck {
         }
     }
 
+    private static void unchanged(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var before = new TreeMap<String,List<String>>();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            for (String origin : ORIGINS) {
+                UUID id = registration(journal,(RegistrationInbox)store,origin);
+                var q = journal.qualification(id).orElseThrow();
+                var c = journal.confirmation(id).orElseThrow();
+                var p = journal.latest(id).orElseThrow();
+                before.put(origin,List.of(id.toString(),q.id().toString(),
+                        JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString(),
+                        c.id().toString(),p.id().toString()));
+            }
+        }
+        Set<String> originalOfferings = publishedOfferings(dir);
+        for (String origin : ORIGINS) {
+            try (var service = RegistrationService.open(dir)) {
+                String providerName = PROVIDERS.get(origin);
+                var provider = service.authenticate(RegistrationCheck.token(key,providerName+"-client",providerName,
+                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                UUID id = UUID.fromString(before.get(origin).getFirst());
+                String state = origin.equals("NATIVE") ? registry.qualifyNative(provider,id,UUID.randomUUID())
+                        : registry.qualifyTechnical(provider,id,UUID.randomUUID());
+                if (!"PUBLISHED".equals(state)) throw new AssertionError(origin+" unchanged state "+state);
+            }
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                UUID id = UUID.fromString(before.get(origin).getFirst());
+                var q = journal.qualification(id).orElseThrow();
+                var c = journal.confirmation(id).orElseThrow();
+                var p = journal.latest(id).orElseThrow();
+                var after = List.of(id.toString(),q.id().toString(),
+                        JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString(),
+                        c.id().toString(),p.id().toString());
+                if (!before.get(origin).equals(after))
+                    throw new AssertionError(origin+" unchanged lifecycle changed "+before.get(origin)+" -> "+after);
+                System.out.println("FOUR-ORIGIN UNCHANGED origin="+origin+" registration="+id+
+                        " qualification="+q.id()+" digest="+after.get(2)+" confirmation="+c.id()+
+                        " publication="+p.id());
+            }
+        }
+        if (!publishedOfferings(dir).equals(originalOfferings) || catalogCount(installation)!=2)
+            throw new AssertionError("Unchanged qualification changed semantic publication");
+    }
+
+    private static void availability(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            var policy = new org.karabakom.setup.RuntimePolicy(true,2,1,16,16,8,8,64,4096,10,60);
+            try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),policy)) {
+                var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
+                        installation.discoveryPolicy().orElseThrow(),registry);
+                String composition = store.current().metadata().composition();
+                var all = new DiscoveryService.Request(composition,CAPABILITY,16,List.of(),List.of(),Set.of(),true,null);
+                var live = new DiscoveryService.Request(composition,CAPABILITY,16,List.of(),List.of(),Set.of(),false,null);
+                var offerings = discovery.search(consumer,all,UUID.randomUUID()).conditional();
+                if (offerings.size()!=4 || !discovery.search(consumer,live,UUID.randomUUID()).conditional().isEmpty())
+                    throw new AssertionError("Initial availability differs from semantic publication");
+                var nativeOffering = offerings.stream().filter(row -> row.provider().equals("native")).findFirst().orElseThrow();
+                var provider = security.authenticate(RegistrationCheck.token(key,"native-client","native",
+                        "runtime:register runtime:heartbeat runtime:deregister"),UUID.randomUUID());
+                var first = new RuntimeInstance("replica-one",composition,nativeOffering.asset(),
+                        Set.of(nativeOffering.offering()),Set.of(nativeOffering.binding()));
+                var second = new RuntimeInstance("replica-two",composition,nativeOffering.asset(),
+                        Set.of(nativeOffering.offering()),Set.of(nativeOffering.binding()));
+                var leaseOne = runtime.register(provider,first,UUID.randomUUID());
+                if (!leaseOne.generation().equals(runtime.register(provider,first,UUID.randomUUID()).generation()))
+                    throw new AssertionError("Identical instance replay changed generation");
+                var leaseTwo = runtime.register(provider,second,UUID.randomUUID());
+                if (leaseOne.generation().equals(leaseTwo.generation())
+                        || runtime.lookup("native",nativeOffering.asset(),nativeOffering.offering(),nativeOffering.binding()).size()!=2)
+                    throw new AssertionError("Independent replicas share lease identity");
+                if (discovery.search(consumer,live,UUID.randomUUID()).conditional().stream()
+                        .filter(row -> row.provider().equals("native")).count()!=1)
+                    throw new AssertionError("Replicas duplicated semantic offering");
+                runtime.renew(provider,first.instanceId(),leaseOne.generation(),UUID.randomUUID());
+                Thread.sleep(2300);
+                if (!runtime.lookup("native",nativeOffering.asset(),nativeOffering.offering(),nativeOffering.binding()).isEmpty()
+                        || !discovery.search(consumer,live,UUID.randomUUID()).conditional().isEmpty()
+                        || discovery.search(consumer,all,UUID.randomUUID()).conditional().size()!=4
+                        || store.current().active().stream().filter(graph ->
+                                graph.startsWith("urn:karabakom:enterprise:vocabulary:v-")).count()!=2)
+                    throw new AssertionError("Expiration changed semantic publication or availability");
+                System.out.println("FOUR-ORIGIN AVAILABILITY provider=native replicas=2 generations="+
+                        leaseOne.generation()+","+leaseTwo.generation()+" expired=true published=4 catalog=2");
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Path dir = Path.of(args[1]);
         if (args[0].equals("prepare")) { prepare(dir); return; }
         if (args[0].equals("verify")) { verify(dir); return; }
         if (args[0].equals("negative")) { negative(dir); return; }
+        if (args[0].equals("unchanged")) { unchanged(dir); return; }
+        if (args[0].equals("availability")) { availability(dir); return; }
         check(dir,args[0],args[2],Integer.parseInt(args[3]));
     }
 }

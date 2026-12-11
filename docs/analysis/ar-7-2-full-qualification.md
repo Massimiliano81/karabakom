@@ -508,3 +508,53 @@ The new source index still needs its planned performance, recovery and
 historical compatibility qualification. AR.7 and AR.7.2 remain **IN PROGRESS**
 pending the later gates and explicit maintainer acceptance. AR.7.1 is not
 reopened; AR.8 and AR.9 are not begun.
+
+## Checkpoints 4 and 5 — partial execution, NOT PASS
+
+The maintainer accepted Checkpoints 1–3 as PASS within their existing boundaries.
+This run preserved their implementation and evidence. It selected Temurin
+27.0.1.0.2 explicitly through `JAVA_HOME` and `PATH`, extended the same
+four-origin packaged driver and used one temporary installation. The final
+`python -X utf8 tests/packaging/verify-four-origin-canonical.py` run **PASS**
+for the added assertions; the [execution log](../../ar72-cp45-shared-qualification.log)
+has SHA-256 `d1a94c5cf754ca43d828d0dbd22df938e35df9942db5c98e6a1a1a75e444c33d`.
+No production source or ontology distribution changed. The temporary fixture
+provisioned test-only runtime and source-scoped consumer grants before registration;
+its authorization configuration hash was stable thereafter.
+
+| Focused scenario | State | Observation and limit |
+| --- | --- | --- |
+| Unchanged qualification after restart, all four origins | PASS | Reopened each published registration, called the production qualification path with its provider principal, and compared the exact registration ID, qualification ID, association digest, confirmation ID and publication ID before and after. All stayed equal; four offering identities and two catalog identities stayed equal. This exercises qualification replay of the same receipt, not a second document acquisition. |
+| Multiple Native runtime instances and availability | PASS | Two instance IDs received different lease generations for one offering and binding. Exact instance replay retained its generation. Discovery returned one available semantic offering, then none after two-second lease expiration, while include-unavailable Discovery still returned four published offerings and the catalog count stayed two. Renewal succeeded before expiration. Other origins and withdrawal transitions are untested. |
+| Exact confirmation binding and independent reviewer, all four origins | PASS | A foreign qualification UUID, false association digest and provider principal were rejected before each valid human confirmation. The valid confirmation then published automatically. |
+| Acquired-source consumer isolation | PASS | Dedicated OpenAPI, MCP and A2A consumers each saw and described only their own published offering. Foreign Describe requests were rejected. The existing Native-restricted consumer still saw only Native. |
+| Existing generated-resource authorization test | PASS | `mvn -o -B -pl libraries/karabakom-security -am '-Dtest=ResourceServerTest#generatedJurisdictionRequiresExactSourceAndIndependentOperator' '-Dsurefire.failIfNoSpecifiedTests=false' test`: 1 test, 0 failures/errors/skips, [log](../../ar72-cp45-security.log), SHA-256 `0e3733d15869da6ef1e9ffc0c0971f4e725be7828d5f5461d4ad279a5d33c69e`. |
+| Source publication index | REUSED | The accepted Checkpoint 1 source-index implementation and focused evidence were not modified. This run exercised source-grant Discovery after four publications, but did not separately test index backfill, withdrawal, supersession, recovery or historical compatibility. |
+
+The first development runtime rehearsal used a one-second lease and failed
+the supported `RuntimePolicy` minimum of two seconds. Its
+[failure log](../../ar72-cp45-runtime-policy-development.log), SHA-256
+`05181e08389c5f7889a716280ebc3d529ff9011a76013e1e561b393f815d7657`,
+is retained. The corrected two-second rehearsal passed in the final run.
+Author self-review inspected the complete task diff and final assertions;
+`git diff --check` passed. Independent critical-change review is unavailable
+in this execution and remains a qualification gap.
+
+**Checkpoint 4: NOT PASS.** Exact registration replay from a second acquisition,
+material technical and semantic revisions, withdrawal and subsequent registration,
+supersession, and lease/availability transitions across the other applicable
+origins remain **NOT_RUN**. The assertions above do not establish complete provider
+lifecycle continuity.
+
+**Checkpoint 5: NOT PASS.** Focused negatives above passed, but complete provider
+and source ownership isolation, unauthorized publication, policy-change
+invalidation, stale catalog and contract dependency revalidation, source-index
+behavior after withdrawal and supersession, and audit completeness remain
+**NOT_RUN**. A genuine policy change has not been rehearsed in this shared
+installation. Checkpoint 5 therefore has no full security and governance
+disposition beyond these focused results.
+
+Protocol acquisition, recovery, performance, historical compatibility and
+the final full qualification remain outstanding. Checkpoint 6 was not begun.
+AR.7 and AR.7.2 remain **IN PROGRESS**. AR.7.1 was not reopened; AR.8 and
+AR.9 were not begun.

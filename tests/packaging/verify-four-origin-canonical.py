@@ -87,4 +87,6 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
     if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
         raise AssertionError("Governed lifecycle changed authorization configuration")
     run("PackagedFourOriginCheck", "verify", installation)
+    run("PackagedFourOriginCheck", "unchanged", installation)
+    run("PackagedFourOriginCheck", "availability", installation)
     run("PackagedFourOriginCheck", "negative", installation)
