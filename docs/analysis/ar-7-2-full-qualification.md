@@ -317,3 +317,32 @@ Author self-review inspected the new fixture and provider-only classpath,
 authenticated supplement request, authority grants, exact selectors, final
 execution log and report diff. Independent review remains outstanding for the
 Full Qualification gate.
+
+## Sequential completion campaign — execution boundary
+
+The next campaign began at `b9e73f0945ee6bedc146348ddfc1e621b6cd7adf` on
+`main` with an empty working tree and staged inventory. The four accepted
+focused packaged Native, OpenAPI, MCP and A2A checkpoints above remain PASS;
+none was rerun or reclassified. Preflight explicitly selected Temurin
+27.0.1.0.2 through `JAVA_HOME` and `PATH` and confirmed that version with
+`java -version`. No physical Git index verification, staging, commit or push
+was performed.
+
+Checkpoint 1 is **NOT_RUN**. Source inspection established that
+`ResourceServer.govern` and `requireImportOperator` check exact configured
+operator resource sets; `DiscoveryService` uses exact consumer resource sets;
+and `SemanticRegistry.ownerOf` recognizes compiler-generated identities under
+an assigned source's `:published:` boundary. The packaged OpenAPI fixture
+currently adds generated subjects to `karabakom.yaml` after qualification
+and requalifies under the changed policy. No production authorization change,
+focused test or packaged lifecycle run has yet occurred in this campaign.
+
+The next executable action is to implement source-anchored, provider-owned
+generated-resource jurisdiction in the existing Security and Registry paths,
+including consumer Discovery and Describe visibility, while preserving the
+policy identity and staleness checks. Then remove the OpenAPI fixture's
+post-registration YAML edit and refresh stage, and run focused positive and
+negative authorization checks plus its packaged lifecycle. Checkpoints 2–10
+remain **NOT_RUN**. This boundary is an execution interruption, not a
+technical blocker or a Full Qualification result; AR.7 and AR.7.2 remain
+**IN PROGRESS**.
