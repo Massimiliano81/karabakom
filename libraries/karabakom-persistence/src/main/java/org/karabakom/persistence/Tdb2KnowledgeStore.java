@@ -1469,12 +1469,201 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     @Override public Optional<UUID> nativeOfferingRegistration(String offering) {
-        return transaction(false, () -> {
-            var row = nativeOfferingIndex(offering);
-            var identity = row.getProperty(field("offering"));
-            if (identity == null) return Optional.empty();
-            if (!offering.equals(identity.getString())) throw new IllegalStateException("OFFERING_INDEX_CONFLICT");
-            return Optional.of(UUID.fromString(row.getRequiredProperty(field("registration")).getString()));
+        return transaction(false, () -> nativeOfferingOriginal(offering));
+    }
+
+    private Optional<UUID> nativeOfferingOriginal(String offering) {
+        var row = nativeOfferingIndex(offering);
+        var identity = row.getProperty(field("offering"));
+        if (identity == null) return Optional.empty();
+        if (!offering.equals(identity.getString())) throw new IllegalStateException("OFFERING_INDEX_CONFLICT");
+        return Optional.of(UUID.fromString(row.getRequiredProperty(field("registration")).getString()));
+    }
+
+    @Override public Optional<Set<String>> activeNativeOriginal(UUID base, Set<String> affected,
+            Model assertions, String packetDigest) {
+        return stableNativeTransaction(false, assertions,
+                stable -> nativeOriginal(base, affected, stable, packetDigest));
+    }
+
+    private <T> T stableNativeTransaction(boolean write, Model borrowed,
+            java.util.function.Function<Model,T> work) {
+        var stable = ModelFactory.createDefaultModel().add(borrowed);
+        boolean transferred = false;
+        try {
+            return transaction(write, () -> work.apply(stable),
+                    System.nanoTime() + PersistenceExecution.WAIT_NANOS, stable::close, false);
+        } catch (RuntimeException failure) {
+            transferred = failure.getCause() instanceof java.util.concurrent.TimeoutException
+                    && Set.of("PERSISTENCE_DEADLINE_CANCELLED", "PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN")
+                            .contains(failure.getMessage())
+                    || failure.getCause() instanceof InterruptedException
+                    && Set.of("PERSISTENCE_CALLER_INTERRUPTED_CANCELLED", "PERSISTENCE_CALLER_INTERRUPTED_OUTCOME_UNKNOWN")
+                            .contains(failure.getMessage());
+            throw failure;
+        } finally {
+            if (!transferred) stable.close();
+        }
+    }
+
+    private Optional<Set<String>> nativeOriginal(UUID base, Set<String> affected,
+            Model assertions, String packetDigest) {
+        requireBase(base);
+        var realization = assertions.getProperty("https://karabakom.org/karabakom/ontology/capability/realizesCapability");
+        var offerings = assertions.listSubjectsWithProperty(realization).toList();
+        if (offerings.isEmpty()) return Optional.empty();
+        UUID original = null;
+        for (var offering : offerings) {
+            var indexed = nativeOfferingOriginal(offering.getURI()).orElse(null);
+            if (indexed == null) return Optional.empty();
+            if (original != null && !original.equals(indexed)) return Optional.empty();
+            original = indexed;
+        }
+        var packet = readPending(original).orElseThrow().packet();
+        if (packet.intent() != null || !packet.digest().equals(packetDigest)
+                || !packet.digest().equals(technicalDigest(java.util.Base64.getDecoder().decode(packet.payloadBase64()))))
+            throw new IllegalArgumentException("IMMUTABLE_REVISION_CONFLICT");
+        var published = decision(original).orElseThrow();
+        var confirmation = confirmationInTransaction(original).orElseThrow();
+        var qualification = qualificationInTransaction(original).orElseThrow();
+        if (!"PUBLISHED".equals(published.state())
+                || !published.evidence().equals(confirmation.id().toString())
+                || !confirmation.qualification().equals(qualification.id())
+                || !publicationNotWithdrawn(original, published)) return Optional.empty();
+        var evidence = com.google.gson.JsonParser.parseString(qualification.evidence()).getAsJsonObject();
+        var effect = evidence.getAsJsonObject("publication");
+        if (effect == null || !effect.has("triples") || !effect.has("digest"))
+            throw new IllegalStateException("QUALIFICATION_STALE");
+        byte[] bytes = effect.get("triples").getAsString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        if (!effect.get("digest").getAsString().equals(technicalDigest(bytes)))
+            throw new IllegalStateException("QUALIFICATION_STALE");
+        var compiled = ModelFactory.createDefaultModel();
+        try {
+            org.apache.jena.riot.RDFDataMgr.read(compiled, new java.io.ByteArrayInputStream(bytes),
+                    org.apache.jena.riot.Lang.NTRIPLES);
+            var active = load(base).active();
+            var provenance = load(published.snapshot()).active();
+            var publishedSubjects = definitionScope(compiled);
+            var matched = new TreeSet<String>();
+            for (String iri : publishedSubjects) {
+                var expected = compiled.listStatements(compiled.getResource(iri), null, (RDFNode)null).toSet();
+                var graphs = activeGraphsFor(iri, active);
+                if (graphs.isEmpty()) return Optional.empty();
+                if (graphs.size() != 1 || !provenance.contains(graphs.getFirst()))
+                    throw new IllegalArgumentException("IMMUTABLE_REVISION_CONFLICT");
+                var definition = dataset.getNamedModel(graphs.getFirst());
+                if (!definition.listStatements(definition.getResource(iri), null, (RDFNode)null)
+                        .toSet().equals(expected))
+                    throw new IllegalArgumentException("IMMUTABLE_REVISION_CONFLICT");
+                matched.add(iri);
+            }
+            for (String iri : affected) {
+                if (matched.contains(iri)) continue;
+                if (!activeGraphsFor(iri, active).isEmpty())
+                    throw new IllegalArgumentException("IMMUTABLE_REVISION_CONFLICT");
+            }
+            return Optional.of(Set.copyOf(matched));
+        } finally { compiled.close(); }
+    }
+
+    private List<String> activeGraphsFor(String iri, Set<String> active) {
+        var matches = new TreeSet<String>();
+        var iter = dataset.asDatasetGraph().find(org.apache.jena.graph.Node.ANY,
+                org.apache.jena.graph.NodeFactory.createURI(iri), org.apache.jena.graph.Node.ANY,
+                org.apache.jena.graph.Node.ANY);
+        try {
+            int visited = 0;
+            while (iter.hasNext()) {
+                if (++visited > 1024) throw new IllegalArgumentException("EXCESSIVE_COMPLEXITY");
+                var graph = iter.next().getGraph();
+                if (graph.isURI() && active.contains(graph.getURI())) matches.add(graph.getURI());
+                if (matches.size() > 2) throw new IllegalArgumentException("AMBIGUOUS_DEFINITION");
+            }
+        } finally { org.apache.jena.atlas.iterator.Iter.close(iter); }
+        return List.copyOf(matches);
+    }
+
+    private static boolean matchesNativePacket(Packet packet, Model assertions) {
+        byte[] bytes = java.util.Base64.getDecoder().decode(packet.payloadBase64());
+        if (!packet.digest().equals(technicalDigest(bytes))) return false;
+        var parsed = ModelFactory.createDefaultModel();
+        try {
+            org.apache.jena.riot.RDFParser.source(new java.io.ByteArrayInputStream(bytes))
+                    .lang(org.apache.jena.riot.Lang.NQUADS).strict(true)
+                    .resolveURIs(false).canonicalValues(false)
+                    .errorHandler(org.apache.jena.riot.system.ErrorHandlerFactory.errorHandlerStrictNoLogging)
+                    .parse(new org.apache.jena.riot.system.StreamRDFBase() {
+                        @Override public void quad(org.apache.jena.sparql.core.Quad quad) {
+                            parsed.getGraph().add(quad.asTriple());
+                        }
+                    });
+            return parsed.isIsomorphicWith(assertions);
+        } finally { parsed.close(); }
+    }
+
+    private boolean publicationNotWithdrawn(UUID registration, Decision published) {
+        var link = workflow(registration).getProperty(field("lastEvent"));
+        for (int inspected = 0; link != null && inspected < 1024; inspected++) {
+            var event = link.getResource();
+            var decision = JSON.fromJson(value(event, "decision"), Decision.class);
+            if (decision.id().equals(published.id())) return true;
+            if ("WITHDRAWN".equals(decision.state())) return false;
+            link = event.getProperty(field("previous"));
+        }
+        return false;
+    }
+
+    private boolean publicationEffectActive(Qualification qualification, Decision published, Snapshot snapshot) {
+        if (!publicationNotWithdrawn(published.registration(), published)) return false;
+        var provenance = load(published.snapshot()).active();
+        var evidence = com.google.gson.JsonParser.parseString(qualification.evidence()).getAsJsonObject();
+        var publication = evidence.getAsJsonObject("publication");
+        if (publication == null || !publication.has("triples") || !publication.has("digest")) return false;
+        byte[] bytes = publication.get("triples").getAsString()
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        if (!publication.get("digest").getAsString().equals(technicalDigest(bytes))) return false;
+        var model = ModelFactory.createDefaultModel();
+        try {
+            org.apache.jena.riot.RDFDataMgr.read(model, new java.io.ByteArrayInputStream(bytes),
+                    org.apache.jena.riot.Lang.NTRIPLES);
+            var subjects = definitionScope(model);
+            if (subjects.isEmpty() || subjects.size() > 512) return false;
+            for (String iri : subjects) {
+                var expected = model.listStatements(model.getResource(iri), null, (RDFNode)null).toSet();
+                var graphs = activeGraphsFor(iri, snapshot.active());
+                if (graphs.size() != 1 || !provenance.contains(graphs.getFirst())) return false;
+                var definition = dataset.getNamedModel(graphs.getFirst());
+                if (!definition.listStatements(definition.getResource(iri), null, (RDFNode)null)
+                        .toSet().equals(expected)) return false;
+            }
+            return true;
+        } finally { model.close(); }
+    }
+
+    @Override public Decision validateEquivalentNative(UUID registration, UUID base, Set<String> affected,
+            Model assertions, String actor, String policy, Runnable authorize) {
+        return stableNativeTransaction(true, assertions, stable -> {
+            var packet = readPending(registration).orElseThrow().packet();
+            if (packet.intent() != null || nativeOriginal(base, affected, stable,
+                    packet.digest()).isEmpty()) throw new IllegalStateException("QUALIFICATION_STALE");
+            if (!matchesNativePacket(packet, stable))
+                throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            var realization = stable.getProperty("https://karabakom.org/karabakom/ontology/capability/realizesCapability");
+            var offering = stable.listSubjectsWithProperty(realization).toList().getFirst().getURI();
+            var original = nativeOfferingOriginal(offering).orElseThrow();
+            var priorPacket = readPending(original).orElseThrow().packet();
+            if (!packet.issuer().equals(priorPacket.issuer())
+                    || !packet.provider().equals(priorPacket.provider()))
+                throw new IllegalStateException("QUALIFICATION_STALE");
+            var previous = decision(registration);
+            if (previous.isPresent() && "VALIDATED".equals(previous.get().state())
+                    && base.equals(previous.get().base()) && policy.equals(previous.get().policy())) {
+                authorize.run();
+                return previous.get();
+            }
+            openWorkflow(registration, base);
+            return append(registration, "VALIDATED", base, null, packet.digest(), actor, policy,
+                    "EXACT_ACTIVE_NATIVE_ORIGINAL", authorize);
         });
     }
 
@@ -1482,17 +1671,35 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             Runnable authorize) {
         return transaction(true, () -> {
             requireBase(expectedHead);
-            var incoming = readTechnical(registration).orElseThrow().registration();
-            var retained = readTechnical(original).orElseThrow().registration();
-            verifyTechnical(incoming);
-            verifyTechnical(retained);
-            if (registration.equals(original) || !incoming.source().equals(retained.source())
-                    || !incoming.provider().equals(retained.provider())
-                    || !incoming.configuration().equals(retained.configuration())
-                    || !incoming.revision().equals(retained.revision())
-                    || !incoming.digest().equals(retained.digest())
-                    || !incoming.composition().equals(retained.composition()))
+            if (registration.equals(original)) throw new IllegalStateException("QUALIFICATION_STALE");
+            var incomingTechnical = readTechnical(registration);
+            var retainedTechnical = readTechnical(original);
+            if (incomingTechnical.isPresent() != retainedTechnical.isPresent())
                 throw new IllegalStateException("QUALIFICATION_STALE");
+            if (incomingTechnical.isPresent()) {
+                var incoming = incomingTechnical.get().registration();
+                var retained = retainedTechnical.orElseThrow().registration();
+                verifyTechnical(incoming);
+                verifyTechnical(retained);
+                if (!incoming.source().equals(retained.source())
+                        || !incoming.provider().equals(retained.provider())
+                        || !incoming.configuration().equals(retained.configuration())
+                        || !incoming.revision().equals(retained.revision())
+                        || !incoming.digest().equals(retained.digest())
+                        || !incoming.composition().equals(retained.composition()))
+                    throw new IllegalStateException("QUALIFICATION_STALE");
+            } else {
+                var incoming = readPending(registration).orElseThrow().packet();
+                var retained = readPending(original).orElseThrow().packet();
+                if (incoming.intent() != null || retained.intent() != null
+                        || !incoming.issuer().equals(retained.issuer())
+                        || !incoming.provider().equals(retained.provider())
+                        || !incoming.digest().equals(retained.digest())
+                        || !incoming.composition().equals(retained.composition())
+                        || !incoming.digest().equals(technicalDigest(java.util.Base64.getDecoder().decode(
+                                incoming.payloadBase64()))))
+                    throw new IllegalStateException("QUALIFICATION_STALE");
+            }
             var current = qualificationInTransaction(registration).orElseThrow();
             var prior = qualificationInTransaction(original).orElseThrow();
             var confirmation = confirmationInTransaction(original).orElseThrow();
@@ -1503,6 +1710,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     || !published.state().equals("PUBLISHED")
                     || !published.evidence().equals(confirmation.id().toString())
                     || !current.policy().equals(prior.policy()))
+                throw new IllegalStateException("CONFIRMATION_STALE");
+            if (!publicationEffectActive(prior, published, load(expectedHead)))
                 throw new IllegalStateException("CONFIRMATION_STALE");
             var currentEvidence = com.google.gson.JsonParser.parseString(current.evidence()).getAsJsonObject();
             var priorEvidence = com.google.gson.JsonParser.parseString(prior.evidence()).getAsJsonObject();
@@ -1516,11 +1725,19 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 throw new IllegalStateException("ASSOCIATION_CHANGED");
             var existing = decision(registration);
             if (existing.isPresent()) {
-                if (!existing.get().state().equals("PUBLISHED")
-                        || !existing.get().evidence().equals(confirmation.id().toString()))
+                if (existing.get().state().equals("PUBLISHED")) {
+                    if (!existing.get().evidence().equals(confirmation.id().toString())
+                            || !publicationNotWithdrawn(registration, existing.get()))
+                        throw new IllegalStateException("PLAN_MISMATCH");
+                    authorize.run();
+                    return existing.get();
+                }
+                if (incomingTechnical.isPresent() || !existing.get().state().equals("VALIDATED")
+                        || !existing.get().base().equals(expectedHead)
+                        || !existing.get().policy().equals(current.policy())
+                        || !existing.get().plan().equals(current.packetDigest())
+                        || !existing.get().evidence().equals("EXACT_ACTIVE_NATIVE_ORIGINAL"))
                     throw new IllegalStateException("PLAN_MISMATCH");
-                authorize.run();
-                return existing.get();
             }
             var inherited = workflow(original).getRequiredProperty(field("confirmation")).getResource();
             workflow(registration).removeAll(field("confirmation"))
@@ -2697,7 +2914,10 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             rejectReplacedReferences(assertions);
             var snapshot = load(packet.base());
             var names = union(snapshot.active(), requiredPins(snapshot,assertions));
-            validateCandidate(assertions, names);
+            if (packet.intent() != null || nativeOriginal(packet.base(), definitionScope(assertions), assertions,
+                    packet.digest()).isEmpty()) validateCandidate(assertions, names);
+            else if (!matchesNativePacket(packet, assertions))
+                throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
             var accepted = new Pending(UUID.randomUUID(), Instant.now(), "ADMITTED", "CONFORMANT", "AUTHORIZED", packet);
             var r = inbox().getResource(INBOX + ":" + accepted.id());
             r.addProperty(field("status"), accepted.status()).addProperty(field("validation"), accepted.validation())

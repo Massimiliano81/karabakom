@@ -660,3 +660,52 @@ independent critical-change review of a completed implementation was possible.
 The definitive Checkpoint 4 disposition remains **NOT PASS**. Checkpoint 5
 retains its previous partial evidence and **NOT PASS** disposition. Checkpoint 6,
 AR.8 and AR.9 were not begun; AR.7 and AR.7.2 remain **IN PROGRESS**.
+
+## Focused Native equivalent registration reuse — retained implementation
+
+This focused continuation supersedes only the prior **FAIL** for independent
+equivalent Native registration. It does not qualify Native material successors,
+withdrawal or later Checkpoint 4 batches. Registry now uses its existing
+four-origin publication reuse path for Native. Persistence compares an
+independent Native receipt with trusted original intake, exact current
+qualification targets, contract pins and scope, and the unchanged compiled
+publication effect. It checks active graph identities against the original
+confirmed publication snapshot and excludes a later withdrawal event. The
+writer links the existing independent human confirmation to the new
+registration without advancing enterprise membership. The original packet
+remains immutable; canonical concepts and definitions are not rewritten.
+
+The focused shared packaged [execution log](../../ar72-native-reuse-final.log),
+SHA-256 `152d74933e3d00f7cc11bc037cf070fa1cfe35a4cbac3cc459ce0f6884598b71`,
+is **PASS** under explicitly selected Temurin 27.0.1.0.2. An independently
+keyed Native submission received a new registration and qualification,
+automatically reached `PUBLISHED`, inherited the exact original confirmation,
+and left the semantic head, offering, contracts and two canonical catalog
+identities unchanged. Requalification after store reopen preserved the reuse
+decision and confirmation. A changed declaration under the same immutable
+identity was rejected with `IMMUTABLE_REVISION_CONFLICT`. Revoking reviewer
+approval authority prevented a further Native acquisition from reusing that
+confirmation. A synthetic inactive snapshot, made only in the temporary
+fixture, left the historical `PUBLISHED` receipt intact while the Persistence
+reuse call rejected it with `CONFIRMATION_STALE`; this is an inactive-membership
+check, not a withdrawal qualification. The same run passed the established
+OpenAPI, MCP and A2A equivalent acquisition checks.
+
+The focused [Java execution log](../../ar72-native-reuse-focused.log), SHA-256
+`07b63c1fcce0b76ef2f81bbc8cda31c40e561ed510ad9d49b61eebfc186d84b8`,
+is **PASS**: `RegistrationTest` 9 and `RegistryTest` 21, zero failures, errors
+or skips; the affected packaged build succeeded. The shared packaged fixture
+also exercised the current ontology, SHACL admission, canonical association
+and Discovery boundaries without changing semantic artifacts. Separate RDF,
+OWL and SHACL resource qualification is **NOT_APPLICABLE** to this scoped code
+change. The complete reactor and Full Qualification are **NOT_RUN** as directed.
+
+Independent review found provenance, model-lifetime and parser-equivalence
+issues in the first passing implementation; all three were corrected before
+the final runs above. The review also prompted an indexed, bounded active-graph
+lookup and exact offering-index identity checks. Its final read-only follow-up
+found no remaining material defect in the focused diff. Checkpoint 4 remains **NOT
+PASS** because Native successor revisions, governed withdrawal and subsequent
+registration are outside this focused result. Checkpoint 5 retains its partial
+evidence. Checkpoint 6, AR.8 and AR.9 were not begun; AR.7 and AR.7.2 remain
+**IN PROGRESS**.

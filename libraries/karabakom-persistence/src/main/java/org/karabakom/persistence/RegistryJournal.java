@@ -158,6 +158,15 @@ public interface RegistryJournal {
      * The caller owns and stabilizes assertions until this method returns, even after cancellation. */
     Map<String,String> existingGraphs(UUID base, Set<String> affected, Model assertions);
 
+    /** Match a Native intake packet to its trusted original and active compiled publication.
+     * An empty result means that the offering has no eligible active publication. */
+    default Optional<Set<String>> activeNativeOriginal(UUID base, Set<String> affected,
+            Model assertions, String packetDigest) { throw new UnsupportedOperationException(); }
+
+    /** Record validation of an equivalent Native packet against its active original. */
+    default Decision validateEquivalentNative(UUID registration, UUID base, Set<String> affected,
+            Model assertions, String actor, String policy, Runnable authorize) { throw new UnsupportedOperationException(); }
+
     /** Internal request handoff: after accepted-task abandonment, close the supplied models
      * only after protected execution's final use. The ordinary overload remains borrowed. */
     default Map<String,String> existingGraphs(UUID base, Set<String> affected, Model assertions, Runnable abandonedCleanup) {

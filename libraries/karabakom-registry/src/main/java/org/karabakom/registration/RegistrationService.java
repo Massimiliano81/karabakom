@@ -421,7 +421,7 @@ public final class RegistrationService implements AutoCloseable {
                                                                     org.apache.jena.datatypes.xsd.XSDDatatype.XSDanyURI)))))
                 throw new SecurityException("QUALIFIED_IMPORT_REQUIRED");
             SubmissionPolicy.requireMappingProposal(assertions);
-            authorizeDefinitions(principal,provider,base.id(),affected,assertions,correlation,cleanup);
+            authorizeDefinitions(principal,provider,base.id(),affected,assertions,digest,correlation,cleanup);
             var packet = new RegistrationInbox.Packet(principal.issuer(), principal.client(), principal.subject(), provider,
                     version, composition, key, fingerprint, digest, Base64.getEncoder().encodeToString(bytes), correlation, base.id());
             RegistrationInbox.Result result;
@@ -460,17 +460,21 @@ public final class RegistrationService implements AutoCloseable {
     }
 
     private void authorizeDefinitions(ResourceServer.Principal principal, String provider, UUID base, Set<String> affected,
-            org.apache.jena.rdf.model.Model assertions, UUID correlation, ModelCleanup cleanup) {
+            org.apache.jena.rdf.model.Model assertions, String packetDigest, UUID correlation, ModelCleanup cleanup) {
         for (String id : affected) {
             var assigned = owners.get(id);
             if (assigned == null) throw new SecurityException("UNKNOWN_OWNERSHIP");
             if (!assigned.equals(provider)) throw new SecurityException("RESOURCE_DENIED");
         }
         Set<String> committed;
-        try { committed = inbox.existing(base, affected, assertions, assertions::close); }
-        catch (RuntimeException failure) {
-            if (transferred(failure)) cleanup.callerCloses = false;
-            throw failure;
+        var equivalent = journal.activeNativeOriginal(base, affected, assertions, packetDigest);
+        if (equivalent.isPresent()) committed = equivalent.get();
+        else {
+            try { committed = inbox.existing(base, affected, assertions, assertions::close); }
+            catch (RuntimeException failure) {
+                if (transferred(failure)) cleanup.callerCloses = false;
+                throw failure;
+            }
         }
         for (String id : affected) {
             boolean existing = committed.contains(id);

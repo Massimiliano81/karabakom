@@ -656,16 +656,67 @@ public final class PackagedFourOriginCheck {
             }
         }
         var nativeInput = inputs.get("NATIVE");
+        UUID nativeEquivalent;
+        UUID nativeHead;
+        UUID nativeReuseDecision;
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) { nativeHead = store.current().id(); }
+        try (var service = RegistrationService.open(dir)) {
+            var provider = service.authenticate(RegistrationCheck.token(key,"native-client","native",
+                    "registration:submit registration:read registration:context:read"),UUID.randomUUID());
+            var acquired = service.submit(provider,"1",nativeInput.composition(),
+                    "equivalent-native",nativeInput.document(),UUID.randomUUID());
+            nativeEquivalent = acquired.receipt().registrationId();
+            if (!acquired.created() || nativeEquivalent.equals(nativeInput.original()))
+                throw new AssertionError("Native equivalent acquisition did not get independent receipt");
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            var state = registry.qualifyNative(provider,nativeEquivalent,UUID.randomUUID());
+            if (!"PUBLISHED".equals(state))
+                throw new AssertionError("Native equivalent acquisition did not reuse publication: "+state);
+        }
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var confirmation = journal.confirmation(nativeEquivalent).orElseThrow();
+            var decision = journal.latest(nativeEquivalent).orElseThrow();
+            nativeReuseDecision = decision.id();
+            if (!store.current().id().equals(nativeHead)
+                    || !confirmation.id().equals(nativeInput.confirmation())
+                    || !decision.state().equals("PUBLISHED")
+                    || !decision.actor().equals("REUSED_CONFIRMATION")
+                    || !decision.evidence().equals(confirmation.id().toString())
+                    || !journal.latest(nativeInput.original()).orElseThrow().id().equals(nativeInput.publication()))
+                throw new AssertionError("Native equivalent acquisition changed governed publication");
+            System.out.println("FOUR-ORIGIN EQUIVALENT origin=NATIVE registration="+nativeEquivalent
+                    +" qualification="+journal.qualification(nativeEquivalent).orElseThrow().id()
+                    +" reusedConfirmation="+confirmation.id()+" reuseDecision="+decision.id());
+        }
+        try (var service = RegistrationService.open(dir)) {
+            var provider = service.authenticate(RegistrationCheck.token(key,"native-client","native",
+                    "registration:submit registration:read registration:context:read"),UUID.randomUUID());
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            if (!"PUBLISHED".equals(registry.qualifyNative(provider,nativeEquivalent,UUID.randomUUID())))
+                throw new AssertionError("Native equivalent restart did not reuse confirmation");
+        }
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            if (!journal.latest(nativeEquivalent).orElseThrow().id().equals(nativeReuseDecision)
+                    || !journal.confirmation(nativeEquivalent).orElseThrow().id().equals(nativeInput.confirmation())
+                    || !store.current().id().equals(nativeHead))
+                throw new AssertionError("Native equivalent restart changed governance evidence");
+        }
+        String originalText = new String(nativeInput.document(),StandardCharsets.UTF_8);
+        String conflictingText = originalText.replace("Coordinate a governed internal work sequence.",
+                "Archive a governed internal work sequence.");
+        if (conflictingText.equals(originalText)) throw new AssertionError("Native conflict fixture was unchanged");
         try (var service = RegistrationService.open(dir)) {
             var provider = service.authenticate(RegistrationCheck.token(key,"native-client","native",
                     "registration:submit registration:read registration:context:read"),UUID.randomUUID());
             try {
-                service.submit(provider,"1",nativeInput.composition(),
-                        "equivalent-native",nativeInput.document(),UUID.randomUUID());
-                throw new AssertionError("Duplicate immutable Native revision was admitted");
+                service.submit(provider,"1",nativeInput.composition(),"conflicting-native",
+                        conflictingText.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+                throw new AssertionError("Conflicting immutable Native content was admitted");
             } catch (IllegalArgumentException rejected) {
                 if (!"IMMUTABLE_REVISION_CONFLICT".equals(rejected.getMessage())) throw rejected;
-                System.out.println("FOUR-ORIGIN EQUIVALENT-REJECTED origin=NATIVE reason="+rejected.getMessage());
+                System.out.println("FOUR-ORIGIN CONFLICT-REJECTED origin=NATIVE");
             }
         }
         if (!publishedOfferings(dir).equals(initialOfferings) || !visibleContracts(dir).equals(initialContracts)
@@ -714,6 +765,59 @@ public final class PackagedFourOriginCheck {
         if (!publishedOfferings(dir).equals(initialOfferings) || !visibleContracts(dir).equals(initialContracts)
                 || catalogCount(installation)!=2)
             throw new AssertionError("Equivalent acquisition duplicated semantic publication");
+        String configuration = Files.readString(dir.resolve("karabakom.yaml"));
+        String reviewerLine = configuration.lines().filter(line -> line.startsWith("        reviewer: {"))
+                .findFirst().orElseThrow();
+        String disabledReviewer = reviewerLine.replace(",'registry:approve'", "");
+        if (disabledReviewer.equals(reviewerLine)) throw new AssertionError("Reviewer invalidation fixture unchanged");
+        UUID invalidated;
+        Files.writeString(dir.resolve("karabakom.yaml"),configuration.replace(reviewerLine,disabledReviewer));
+        try {
+            try (var service = RegistrationService.open(dir)) {
+                var provider = service.authenticate(RegistrationCheck.token(key,"native-client","native",
+                        "registration:submit registration:read registration:context:read"),UUID.randomUUID());
+                invalidated = service.submit(provider,"1",nativeInput.composition(),"invalidated-native",
+                        nativeInput.document(),UUID.randomUUID()).receipt().registrationId();
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                if ("PUBLISHED".equals(registry.qualifyNative(provider,invalidated,UUID.randomUUID())))
+                    throw new AssertionError("Invalidated reviewer evidence reactivated Native publication");
+            }
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                if (journal.confirmation(invalidated).isPresent()
+                        || journal.latest(invalidated).filter(d -> d.state().equals("PUBLISHED")).isPresent()
+                        || !store.current().id().equals(nativeHead))
+                    throw new AssertionError("Invalidated Native evidence changed publication");
+            }
+            System.out.println("FOUR-ORIGIN INVALIDATED-REUSE-REJECTED origin=NATIVE");
+        } finally { Files.writeString(dir.resolve("karabakom.yaml"),configuration); }
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var before = store.current();
+            var active = new TreeSet<>(before.active());
+            int retired = 0;
+            for (String graph : before.active()) {
+                var definition = store.definition(graph);
+                try {
+                    if (definition.listSubjects().toList().stream().anyMatch(subject ->
+                            subject.getURI() != null && subject.getURI().startsWith("urn:fixture:native:"))) {
+                        active.remove(graph);
+                        retired++;
+                    }
+                } finally { definition.close(); }
+            }
+            if (retired == 0) throw new AssertionError("Inactive membership fixture found no Native graphs");
+            var inactive = store.commit(before.id(),Map.of(),active,before.references()).snapshot();
+            if (!journal.latest(nativeInput.original()).orElseThrow().state().equals("PUBLISHED"))
+                throw new AssertionError("Inactive fixture erased Native publication history");
+            try {
+                journal.reusePublishedTechnical(nativeEquivalent,nativeInput.original(),inactive.id(),() -> {});
+                throw new AssertionError("Inactive Native publication evidence was reused");
+            } catch (IllegalStateException rejected) {
+                if (!"CONFIRMATION_STALE".equals(rejected.getMessage())) throw rejected;
+            }
+            System.out.println("FOUR-ORIGIN INACTIVE-REUSE-REJECTED origin=NATIVE removedGraphs="+retired);
+        }
     }
 
     private static void batchB(Path dir) throws Exception {

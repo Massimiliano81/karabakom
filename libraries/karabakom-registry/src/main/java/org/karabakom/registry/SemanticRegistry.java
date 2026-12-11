@@ -663,6 +663,14 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             return qualifyCommon(provider, receipt, packet.provider(), packet.digest(), packet.composition(),
                     affected, bindings, binding -> nativeTechnical(provider, receipt, binding, correlation, Operation.CREATE),
                     () -> {
+                        if (journal.activeNativeOriginal(store.current().id(), affected, model,
+                                packet.digest()).isPresent()) {
+                            journal.validateEquivalentNative(receipt, store.current().id(), affected, model,
+                                    actor(security.applicationAssessor()), policy,
+                                    () -> security.govern(security.applicationAssessor(), Operation.VALIDATE,
+                                            affected, correlation));
+                            return;
+                        }
                         var inspected = journal.inspect(receipt);
                         if (inspected.validation().isEmpty() || !inspected.state(policy).equals("VALIDATED"))
                             handle(security.applicationAssessor(), Operation.VALIDATE, receipt, null, null,
@@ -755,8 +763,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     qualified = null;
                 }
                 if (qualified != null) {
-                    if (!admitted.origin().equals("NATIVE")
-                            && reuseTechnicalPublication(admitted, qualified, authorize, correlation))
+                    if (reuseTechnicalPublication(admitted, qualified, authorize, correlation))
                         return "PUBLISHED";
                     var confirmed = journal.confirmation(receipt);
                     if (confirmed.isPresent() && confirmed.get().qualification().equals(previous.get().id())) {
@@ -886,7 +893,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             authorize.run();
             journal.recordQualification(receipt, originalDigest, base, policy,
                     state, retained, authorize);
-            if (state.equals("PENDING_CONFIRMATION") && !admitted.origin().equals("NATIVE")) {
+            if (state.equals("PENDING_CONFIRMATION")) {
                 var qualified = new com.google.gson.Gson().fromJson(retained, QualificationEvidence.class);
                 if (reuseTechnicalPublication(admitted, qualified, authorize, correlation))
                     return "PUBLISHED";
