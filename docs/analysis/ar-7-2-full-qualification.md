@@ -248,3 +248,72 @@ AR.7.2 remain **IN PROGRESS**. Author self-review inspected the new fixture,
 provider-only classpath, scoped authorities, exact selectors and final log;
 `git diff --check` passed. Independent critical-change review remains a full-gate
 activity.
+
+## Focused packaged A2A confirmation checkpoint
+
+The focused [A2A runner](../../tests/packaging/verify-a2a-confirmation.py),
+[lifecycle fixture](../../tests/packaging/PackagedA2aCheck.java), and independent
+[provider process](../../tests/packaging/PackagedA2aProvider.java) reuse the
+accepted packaged Server, Registry and Native catalog setup. The provider has
+only its own class and Gson on its classpath. It submits the complete A2A 1.0
+Agent Card from the successful `RegistryTest` fixture through HTTPS and then
+submits its supported JSON Schema 2020-12 input/output contract through the
+authenticated, revision-bound A2A supplement route. The source format is
+`a2a/application/json/1.0.1`, and the card revision is `7`. No ontology
+distribution, production source, authorization rule or semantic catalog entry
+changed.
+
+`python -X utf8 tests/packaging/verify-a2a-confirmation.py` **PASS** with
+`JAVA_HOME` and `PATH` explicitly set to Temurin 27.0.1.0.2. The
+[lifecycle log](../../ar72-a2a-confirmation.log) has SHA-256
+`402df0d1ce2fe47e55b00a8203aa31abdeb8aa2904c08339885b9b5cb9db7d31`.
+Provider registration `0e3c1d0b-340d-4729-b68d-f56f1a442188` reached durable
+`PENDING_CONFIRMATION` after store reopen at qualification revision
+`058aef58-5f88-4992-a309-57a3a299b9cc`, association digest
+`e2321adf6059257649efe898b917c6516797966b09171c8d80357b795b683846`.
+The exact three association targets were:
+
+| Category | Canonical identity | A2A selector after `operations/skill-7af01563f75f72fb5e72b4391dd86f6e39270d3407224d635eaf4dbc04ff762c` |
+| --- | --- | --- |
+| Capability | `urn:fixture:work:OrchestrateInternalWork` | Skill operation itself |
+| Parameter | `https://karabakom.org/karabakom/ontology/capability/minimumCardinality` | `inputSchema/properties/minimumCardinality` |
+| Output | `urn:fixture:work:WorkReceipt` | `outputSchema/properties/workReceipt` |
+
+The reopened pending offering was excluded from Discovery. After the fixture
+scoped exact generated publication resources to the application publisher,
+reviewer and Discovery consumer, it requalified through the production Registry
+boundary. A second reopen remained `PENDING_CONFIRMATION` and excluded from
+Discovery. Independent human confirmation used the exact successor revision
+`4df5f445-027b-40a3-9265-9b98b5651d25` and association digest
+`189dfddcf3a9e40873b1854b308f66ac7bc26ea0997fe3db43d0a4855965bc27`.
+Automatic governed publication returned receipt
+`093a97a5-0969-43d9-9c4d-a404a1ce4686`; semantic Discovery and Describe found
+the published offering. No legacy manual transition was used.
+
+The first development run failed only because the new harness expected the
+literal skill ID in the semantic selector; the A2A adapter uses a stable hashed
+skill operation ID. The corrected harness checks that exact ID consistently
+across the capability, input and output targets, and the final run passed.
+
+### Consolidated four-origin packaged checkpoint matrix
+
+| Origin | Focused packaged lifecycle | Confirmation and semantic evidence | Full Qualification boundary |
+| --- | --- | --- | --- |
+| Native | **PASS**, accepted earlier | Reopened pending, exact associations, independent confirmation, automatic publication, Discovery and Describe | One isolated Native fixture |
+| OpenAPI | **PASS**, accepted earlier | Same lifecycle; successor revision confirmed after generated-resource grants | One isolated OpenAPI fixture |
+| MCP | **PASS**, accepted earlier | Same lifecycle; successor revision confirmed after generated-resource grants | One isolated MCP fixture |
+| A2A | **PASS**, this checkpoint | Authenticated schema supplement, reopened pending, three exact associations, successor confirmation, automatic publication, Discovery and Describe | One isolated A2A fixture |
+
+These four focused passes do not constitute AR.7.2 Full Qualification. The
+following remain outstanding: governed provisioning of generated-resource
+authorizations without per-registration manual intervention; four-origin
+coexistence within the **same Registry** with canonical semantic identities
+reused without duplication; remaining protocol acquisition, security,
+recovery, performance and historical compatibility qualification; and
+independent critical-change review. Generated-resource grants remain an
+outstanding production onboarding concern. AR.7 and AR.7.2 remain **IN
+PROGRESS**; AR.7.1 is not reopened, and AR.8 and AR.9 are not begun.
+Author self-review inspected the new fixture and provider-only classpath,
+authenticated supplement request, authority grants, exact selectors, final
+execution log and report diff. Independent review remains outstanding for the
+Full Qualification gate.
