@@ -229,7 +229,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     for (var operation : contract.operations()) {
                         var capability = association(qualified, "CAPABILITY", List.of("operations", operation.identity()));
                         String stable = base + digest(operation.identity().getBytes(StandardCharsets.UTF_8)).substring(0, 24);
+                        // The original digest alone cannot distinguish revision-bound supplements.
+                        // The normalized document includes their digests and the resulting structure.
                         String revision = stable + ":revision:" + digest((contract.documentDigest() + "\n"
+                                + contract.technical().contractJson() + "\n"
                                 + new com.google.gson.Gson().toJson(qualified.identity().targets()))
                                 .getBytes(StandardCharsets.UTF_8));
                         var asset = assertions.createResource(stable + ":asset");

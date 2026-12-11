@@ -97,3 +97,16 @@ This checkpoint is a focused implementation result, not AR.7 acceptance. The aut
 | Full Qualification and independent critical-change review | NOT_RUN | Deferred until all four origins work and the outstanding findings are resolved. No independent review was available for this checkpoint. |
 
 The MCP source configuration must provide an explicit HTTPS endpoint for the current compiler; an opaque source configuration enters private Exception Triage rather than supplying a guessed location. A2A compilation currently requires one unambiguous supported interface. These are current limitations, not accepted AR.7 behavior. No Full Qualification, physical Git index verification, staging, commit or push was performed.
+
+## 2026-12-11 revision identity correction checkpoint
+
+**AR.7 remains IN PROGRESS.** The shared compiler now includes the normalized technical contract document in its generated revision identity. This document contains the effective operation and position structure and, for A2A, the separately retained supplement digest. The original document digest and exact semantic association targets remain inputs. The change addresses a collision in which two different revision-bound supplements of one original document could otherwise produce the same immutable revision IRI.
+
+| Check | State | Evidence and limit |
+| --- | --- | --- |
+| Native/OpenAPI production regression after identity correction | PASS | Temurin 27 offline `mvn -o -B -q -pl libraries/karabakom-server -am '-Dtest=RegistryTest#nativeHttpAdmissionReachesDurablePendingConfirmation' '-Dsurefire.failIfNoSpecifiedTests=false' test`: one Server test, zero failures, errors or skips; Surefire reports 33.56 seconds. This exercises the existing authenticated listener, TDB2 qualification, confirmation, publication, discovery and recovery fixture. |
+| Revision identity input inspection | PASS | Source inspection of `SemanticRegistry.SemanticPublicationCompiler`: generated revisions include original document digest, normalized contract JSON and semantic target identities. Policy and enterprise head are absent from this generated IRI. The normalized A2A contract includes the supplement digest. This is static evidence, not an executable variation matrix. |
+| MCP/A2A authenticated lifecycle and supplement variation matrix | NOT_RUN | No production-path fixture yet establishes their confirmation, publication, discovery, restart, recovery, negative supplementation or identity-variation outcomes. The current MCP endpoint and A2A interface limitations remain unresolved against the previously approved requirements. |
+| Full Qualification, AR-F30 and listing efficiency | NOT_RUN | Outside this checkpoint; AR-F30 and administrative listing efficiency remain open. |
+
+An initial run used the installed Java 21 default and stopped at compiler configuration (`release version 27 not supported`). The Temurin 27 rerun above is the admissible result. No physical Git index verification, staging, commit or push was performed.
