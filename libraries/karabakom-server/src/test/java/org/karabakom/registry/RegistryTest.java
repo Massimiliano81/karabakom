@@ -25,9 +25,16 @@ import org.karabakom.integration.ContractSource;
 import org.karabakom.integration.IntegrationAdapter;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Drives the public registration and registry assembly with fresh credentials. A second
- * equivalent intake exercises stale approval and no-op publication under separate decisions. */
+/** Drives the public registration and registry assembly with isolated installations
+ * and process-local credentials. A second equivalent intake exercises stale approval
+ * and no-op publication under separate decisions. */
 class RegistryTest {
+    private static RSAKey testKey;
+
+    @BeforeAll static void createSharedTestKey() throws Exception {
+        testKey = new RSAKeyGenerator(2048).keyID("test")
+                .algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+    }
     @Test void ambiguousStructuredSelectorIsRejected() {
         var path = List.of("operations", "create", "requestBody", "content", "application/json", "schema");
         var first = new NormalizedTechnicalContract.Position(NormalizedTechnicalContract.Direction.INPUT,
@@ -223,12 +230,10 @@ class RegistryTest {
         }
     }
 
-    @Test void mcpProductionPublicationAndDiscovery() throws Exception {
-        externalOriginPublication("MCP");
-    }
-
-    @Test void a2aSupplementedProductionPublicationAndDiscovery() throws Exception {
-        externalOriginPublication("A2A");
+    @org.junit.jupiter.params.ParameterizedTest(name = "{0} production publication and discovery")
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"MCP", "A2A"})
+    void externalProductionPublicationAndDiscovery(String origin) throws Exception {
+        externalOriginPublication(origin);
     }
 
     private static void benchmark(String name, Runnable request) {
@@ -1985,7 +1990,7 @@ class RegistryTest {
     }
 
     @Test void interactiveConfirmationInvokesGovernedPublisher() throws Exception {
-        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
         String configuration = YAML.replace("'registry:validate','registry:publish','registry:reject'",
                 "'registry:validate','registry:reject'").replace("      providers:",
@@ -2027,8 +2032,7 @@ class RegistryTest {
     }
 
     @Test void catalogFailsClosedWithoutTrustedAssessment() throws Exception {
-        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256)
-                .keyUse(KeyUse.SIGNATURE).generate();
+        var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
         String namespace = "https://example.org/guard/";
         Files.writeString(directory.resolve("karabakom.yaml"), YAML.replace("      operators:\n",
@@ -2087,7 +2091,7 @@ class RegistryTest {
     }
 
     @Test void independentHumanApprovalCanPrecedeApplicationPublication() throws Exception {
-        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
         String configuration = YAML.replace("      providers:",
                 "        application-publisher: {permissions: ['registry:publish'], resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']}\n"
@@ -2121,7 +2125,7 @@ class RegistryTest {
     }
 
     @Test void internalPublicationPreservesTypedAndLanguageLiteralsAndApprovalDigest() throws Exception {
-        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
         Files.writeString(directory.resolve("karabakom.yaml"),YAML);
         var installation = new Installation(directory);
@@ -2184,7 +2188,7 @@ class RegistryTest {
     }
 
     private void runAbandonedRegistryModelUse(Operation operation, boolean interrupt) throws Exception {
-        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
         Files.writeString(directory.resolve("karabakom.yaml"),YAML);
         var installation = new Installation(directory);
@@ -2259,7 +2263,7 @@ class RegistryTest {
     }
 
     @Test void fourthProviderAndOfferingWithdrawalPreserveExactHistory() throws Exception {
-        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
         var providers = new StringBuilder();
         var assignments = new StringBuilder();
@@ -2359,7 +2363,7 @@ class RegistryTest {
     }
 
     @Test void restartRechecksProviderAndPolicyBeforePublication() throws Exception {
-        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
         var yaml = directory.resolve("karabakom.yaml");
         Files.writeString(yaml,YAML);
@@ -2416,7 +2420,7 @@ class RegistryTest {
         var tls=javax.net.ssl.SSLContext.getInstance("TLS");
         tls.init(null,trust.getTrustManagers(),null);
         var client = HttpClient.newBuilder().sslContext(tls).build();
-        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
         Files.writeString(directory.resolve("karabakom.yaml"),YAML.replace("      operators:", "      operators:\n        restricted: {permissions: ['registry:read'], resources: ['" + ASSET + "']}"));
         var installation = new Installation(directory);
@@ -2473,7 +2477,7 @@ class RegistryTest {
     }
 
     @Test void equivalentDefinitionsInLegacyPacketProduceNoOp() throws Exception {
-        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
         Files.writeString(directory.resolve("karabakom.yaml"),YAML);
         var installation = new Installation(directory);
@@ -2502,7 +2506,7 @@ class RegistryTest {
     }
 
     @Test void corruptRetainedBytesCannotEnterAPlan() throws Exception {
-        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
         Files.writeString(directory.resolve("karabakom.yaml"),YAML);
         var installation = new Installation(directory);
@@ -2536,7 +2540,7 @@ class RegistryTest {
     }
 
     @Test void incompatibleConcurrentPublicationsPreserveOneDefinition() throws Exception {
-        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
         Files.writeString(directory.resolve("karabakom.yaml"),YAML);
         var installation = new Installation(directory);
@@ -2573,7 +2577,7 @@ class RegistryTest {
     }
 
     private void run(boolean automatic, boolean configured) throws Exception {
-        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
         var yaml = directory.resolve("karabakom.yaml");
         String config = YAML.replace("resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']",
