@@ -71,6 +71,158 @@ class RegistryTest {
                     assignments: {'urn:fixture:native:asset': native, 'urn:fixture:native:asset:v1': native, 'urn:fixture:native:asset:v2': native, 'urn:fixture:other:asset': other, 'urn:fixture:nativeX:new': native}
                 """;
 
+    @Test void populatedFourOriginAdministrativeListing() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("listing").algorithm(JWSAlgorithm.RS256)
+                .keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        var sources = new LinkedHashMap<String,ContractSource>();
+        var hiddenSources = new LinkedHashMap<String,ContractSource>();
+        var config = YAML.replace("resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']",
+                "resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1',"
+                        + "'urn:fixture:openapi:source','urn:fixture:mcp:source','urn:fixture:a2a:source']")
+                .replace("allowed-resource-namespaces: ['urn:fixture:native:']",
+                        "allowed-resource-namespaces: ['urn:fixture:native:', 'urn:fixture:openapi:',"
+                                + " 'urn:fixture:mcp:', 'urn:fixture:a2a:']")
+                .replace("native: {principal: native, enabled: true, permissions: ['registration:submit','registration:read','registration:context:read']",
+                        "native: {principal: native, enabled: true, permissions: ['registration:submit','registration:read','registration:context:read','integration:write','integration:read']")
+                .replace("other: {principal: other, enabled: true, permissions: ['registration:read']",
+                        "other: {principal: other, enabled: true, permissions: ['registration:submit','registration:read','integration:write','integration:read']")
+                .replace("'urn:fixture:other:asset': other,",
+                        "'urn:fixture:other:asset': other, 'urn:fixture:other:asset:v1': other,")
+                .replace("    assignments:", "    max-pending: 128\n    assignments:");
+        var sourceEntries = new ArrayList<String>();
+        var pinEntries = new ArrayList<String>();
+        var assignments = new ArrayList<String>();
+        for (String origin : List.of("openapi","mcp","a2a")) {
+            var adapter = switch (origin) {
+                case "openapi" -> new org.karabakom.integration.OpenApiAdapter();
+                case "mcp" -> new org.karabakom.integration.McpCatalogAdapter();
+                default -> new org.karabakom.integration.A2aCardAdapter();
+            };
+            var source = new ContractSource(UUID.randomUUID(),"https://provider.example/"+origin,
+                    new IntegrationAdapter.Format(origin,"application/json",switch (origin) {
+                        case "openapi" -> "3.1.1";
+                        case "mcp" -> "2026-07-28";
+                        default -> "1.0.1";
+                    }),adapter.identity());
+            sources.put(origin,source);
+            var pin = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(new com.google.gson.Gson().toJson(source).getBytes(StandardCharsets.UTF_8)));
+            sourceEntries.add("'urn:fixture:"+origin+":source': '"+source.id()+"'");
+            pinEntries.add("'"+source.id()+"': '"+pin+"'");
+            assignments.add("'urn:fixture:"+origin+":source': native");
+            var hiddenSource = new ContractSource(UUID.randomUUID(),"https://other.example/"+origin,
+                    source.format(),adapter.identity());
+            hiddenSources.put(origin,hiddenSource);
+            var hiddenPin = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(new com.google.gson.Gson().toJson(hiddenSource).getBytes(StandardCharsets.UTF_8)));
+            sourceEntries.add("'urn:fixture:other:"+origin+":source': '"+hiddenSource.id()+"'");
+            pinEntries.add("'"+hiddenSource.id()+"': '"+hiddenPin+"'");
+            assignments.add("'urn:fixture:other:"+origin+":source': other");
+        }
+        config = config.replace("    assignments:", "    import-sources: {"+String.join(", ",sourceEntries)
+                +"}\n    import-configurations: {"+String.join(", ",pinEntries)+"}\n    assignments:")
+                .replace("    assignments: {", "    assignments: {"+String.join(", ",assignments)+", ");
+        Files.writeString(directory.resolve("karabakom.yaml"),config);
+        var installation = new Installation(directory);
+        installation.apply();
+        String composition;
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            composition = store.current().metadata().composition();
+        }
+        var documents = Map.of(
+                "openapi", """
+                        {"openapi":"3.1.1","info":{"title":"Listing","version":"1"},
+                        "paths":{"/work":{"get":{"operationId":"work","responses":{"200":{"description":"ok"}}}}}}
+                        """,
+                "mcp", new com.google.gson.Gson().toJson(Map.of(
+                        "discover", """
+                                {"jsonrpc":"2.0","id":1,"result":{"supportedVersions":["2026-07-28"],
+                                "capabilities":{"tools":{}},"ttlMs":0,"cacheScope":"private","resultType":"complete"}}
+                                """,
+                        "page0", """
+                                {"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"work",
+                                "description":"Perform work","inputSchema":{"type":"object"},
+                                "outputSchema":{"type":"object"}}],"ttlMs":0,"cacheScope":"private"}}
+                                """)),
+                "a2a", """
+                        {"name":"Agent","description":"Perform work","version":"7","capabilities":{},
+                        "securitySchemes":{"bearer":{"type":"http","scheme":"bearer"}},
+                        "securityRequirements":[{"schemes":{"bearer":{"list":[]}}}],
+                        "supportedInterfaces":[{"url":"https://agent.example/a2a","protocolBinding":"JSONRPC",
+                        "protocolVersion":"1.0"}],"defaultInputModes":["application/json"],
+                        "defaultOutputModes":["application/json"],
+                        "skills":[{"id":"work","name":"Work","description":"Perform work","tags":[]}]}
+                        """);
+        var expected = new TreeSet<UUID>();
+        var hidden = new TreeSet<UUID>();
+        try (var service = RegistrationService.open(directory)) {
+            var correlation = UUID.randomUUID();
+            var nativeProvider = service.authenticate(issue(key,"native","registration:submit registration:read"
+                    + " integration:write integration:read"),correlation);
+            var otherProvider = service.authenticate(issue(key,"other","registration:submit registration:read"
+                    + " integration:write integration:read"),correlation);
+            var reader = service.authenticate(issue(key,"reviewer","registry:read"),correlation);
+            var registry = service.attach(SemanticRegistry::new);
+            for (int i = 0; i < 9; i++) {
+                expected.add(service.submit(nativeProvider,"1",composition,"native-"+i,
+                        BODY.getBytes(StandardCharsets.UTF_8),correlation).receipt().registrationId());
+                for (String origin : sources.keySet()) {
+                    var source = sources.get(origin);
+                    String revision = switch (origin) {
+                        case "openapi" -> "1";
+                        case "mcp" -> "2026-07-28";
+                        default -> "7";
+                    };
+                    expected.add(service.submitTechnical(nativeProvider,source,UUID.randomUUID(),revision,
+                            origin+"-"+i,documents.get(origin).getBytes(StandardCharsets.UTF_8),correlation)
+                            .receipt().registrationId());
+                }
+                hidden.add(service.submit(otherProvider,"1",composition,"other-"+i,
+                        BODY.replace("urn:fixture:native:asset","urn:fixture:other:asset")
+                                .getBytes(StandardCharsets.UTF_8),correlation).receipt().registrationId());
+                if (i == 0) for (String origin : hiddenSources.keySet()) {
+                    var source = hiddenSources.get(origin);
+                    String revision = switch (origin) {
+                        case "openapi" -> "1";
+                        case "mcp" -> "2026-07-28";
+                        default -> "7";
+                    };
+                    hidden.add(service.submitTechnical(otherProvider,source,UUID.randomUUID(),revision,
+                            "hidden-"+origin,documents.get(origin).getBytes(StandardCharsets.UTF_8),correlation)
+                            .receipt().registrationId());
+                }
+            }
+            var all = new ArrayList<UUID>();
+            String cursor = null;
+            int fullPages = 0;
+            do {
+                var page = (List<UUID>)registry.execute(reader,Operation.READ,null,cursor,correlation);
+                assertEquals(page.stream().sorted().toList(),page);
+                assertTrue(page.size() <= 16);
+                if (page.size() == 16) fullPages++;
+                if (!page.isEmpty()) {
+                    if (cursor != null) assertTrue(page.getFirst().compareTo(UUID.fromString(cursor)) > 0);
+                    cursor = page.getLast().toString();
+                    all.addAll(page);
+                }
+                if (page.size() < 16) break;
+            } while (true);
+            assertTrue(fullPages >= 2);
+            assertEquals(new ArrayList<>(expected),all);
+            assertEquals(all.size(),new HashSet<>(all).size());
+            assertTrue(all.stream().noneMatch(hidden::contains));
+            assertTrue(hidden.stream().anyMatch(id -> id.compareTo(expected.first()) > 0
+                    && id.compareTo(expected.last()) < 0));
+            var ordered = new ArrayList<>(expected);
+            benchmark("four-origin-populated-list",() -> {
+                registry.execute(reader,Operation.READ,null,null,UUID.randomUUID());
+                registry.execute(reader,Operation.READ,null,ordered.get(15).toString(),UUID.randomUUID());
+                registry.execute(reader,Operation.READ,null,ordered.get(31).toString(),UUID.randomUUID());
+            });
+        }
+    }
+
     @Test void mcpProductionPublicationAndDiscovery() throws Exception {
         externalOriginPublication("MCP");
     }
@@ -99,7 +251,7 @@ class RegistryTest {
         java.util.Arrays.sort(times);
         System.out.printf(java.util.Locale.ROOT,
                 "AR7_BENCH %s median=%.3f p95=%.3f max=%.3f timeouts=%d cpuMs=%.3f heapDeltaBytes=%d%n",
-                name,times[5]/1e6,times[11]/1e6,times[11]/1e6,timeouts,
+                name,(times[5]+times[6])/2e6,times[11]/1e6,times[11]/1e6,timeouts,
                 (process.getProcessCpuTime()-cpu)/1e6,
                 java.lang.management.ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed()-heap);
     }
