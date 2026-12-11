@@ -2,6 +2,7 @@
 package org.karabakom.registry;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.karabakom.persistence.RegistryJournal.ReviewState;
 import org.karabakom.security.ResourceServer.Principal;
@@ -34,6 +35,11 @@ public interface EffectiveMappingReviews {
     default boolean nativePublicationEligible(String offering, UUID snapshot, long deadline) {
         return System.nanoTime() < deadline && nativePublicationEligible(offering, snapshot)
                 && System.nanoTime() < deadline;
+    }
+
+    /** Trusted published compiler subjects under explicitly granted source identities. */
+    default Set<String> publishedGeneratedResources(Set<String> sources, UUID snapshot, long deadline) {
+        return Set.of();
     }
 
     /** Evaluate at the current server instant, checking read scope before resolving private state. */

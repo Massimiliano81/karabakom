@@ -134,6 +134,50 @@ class ResourceServerTest {
         }
     }
 
+    @Test void generatedJurisdictionRequiresExactSourceAndIndependentOperator() throws Exception {
+        Files.writeString(yaml, config + """
+                      operators:
+                        reviewer:
+                          permissions: ["registry:read", "registry:approve"]
+                          resources: ["urn:fixture:openapi:source"]
+                        application-publisher:
+                          permissions: ["registry:publish"]
+                          resources: ["urn:fixture:openapi:source"]
+                """);
+        server = restart();
+        var claims = claims();
+        claims.put("client_id", "reviewer");
+        claims.put("sub", "reviewer-human");
+        claims.put("azp", "reviewer");
+        claims.put("gty", "authorization_code");
+        claims.put("scope", "registry:read registry:approve");
+        var reviewer = server.authenticate(token(first, claims), REQUEST);
+        String generated = "urn:fixture:openapi:source:published:offering";
+        var subjects = Set.of(generated);
+        var provenance = Map.of(generated, "urn:fixture:openapi:source");
+        server.govern(reviewer, APPROVE, subjects, provenance, REQUEST);
+        server.requireImportOperator(ISSUER, "reviewer", "reviewer-human", APPROVE,
+                subjects, provenance, "api", Set.of("api-client"), Set.of("api-client"));
+        assertThrows(SecurityException.class, () -> server.govern(reviewer, APPROVE, subjects, REQUEST));
+        assertThrows(SecurityException.class, () -> server.govern(reviewer, APPROVE, subjects,
+                Map.of(generated, "urn:fixture:other:source"), REQUEST));
+        assertThrows(SecurityException.class, () -> server.requireImportOperator(ISSUER,
+                "reviewer", "reviewer-human", APPROVE, subjects, Map.of(), "api",
+                Set.of("api-client"), Set.of("api-client")));
+        assertThrows(SecurityException.class, () -> server.requireImportOperator(ISSUER,
+                "reviewer", "api-client", APPROVE, subjects, provenance, "api",
+                Set.of("api-client"), Set.of("api-client")));
+        assertThrows(SecurityException.class, () -> server.govern(reviewer, PUBLISH, subjects,
+                provenance, REQUEST));
+        server.govern(server.applicationPublisher(), PUBLISH, subjects, provenance, REQUEST);
+        String originalPolicy = server.registryPolicyIdentity(Map.of("urn:fixture:openapi:source", "api"));
+        Files.writeString(yaml, Files.readString(yaml).replace(
+                "resources: [\"urn:fixture:openapi:source\"]",
+                "resources: [\"urn:fixture:openapi:source\", \"urn:fixture:openapi:other\"]"));
+        server = restart();
+        assertNotEquals(originalPolicy, server.registryPolicyIdentity(Map.of("urn:fixture:openapi:source", "api")));
+    }
+
     @Test void machineResourceUsesOnlyItsOwnAudienceAndIdentityConvention() throws Exception {
         var uri = java.net.URI.create("https://discovery.example/mcp");
         var machine = server.machineResource(uri);

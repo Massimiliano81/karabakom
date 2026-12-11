@@ -346,3 +346,53 @@ negative authorization checks plus its packaged lifecycle. Checkpoints 2–10
 remain **NOT_RUN**. This boundary is an execution interruption, not a
 technical blocker or a Full Qualification result; AR.7 and AR.7.2 remain
 **IN PROGRESS**.
+
+## Sequential completion — Checkpoint 1 generated-resource authorization
+
+Checkpoint 1 is **PASS** for the focused new-installation boundary. The
+implementation retains exact grants on installed source resources and derives
+the corresponding compiler-generated publication subjects from trusted
+registration, qualification, confirmation and publication records. Security
+preserves operation permissions and independent reviewer/publisher identities.
+Registry checks the source's provider assignment and rechecks generated
+reviewer jurisdiction in the confirmation writer callback and generated
+publisher jurisdiction in the publication writer callback. A source-scoped
+consumer grant expands only to confirmed, published subjects for that source.
+The existing TDB2 journal now indexes published technical registrations by
+exact source resource. A bounded read fallback handles pre-index publications,
+and the next publication for that source backfills the index.
+
+The OpenAPI packaged fixture provisions source grants before registration and
+has no post-registration YAML modification or refresh stage. It asserts that
+an unissued `:published:` IRI cannot be described and a provider without a
+consumer grant cannot search or describe. The same qualification revision
+and association digest observed after store reopen were confirmed without
+requalification; governed publication, semantic Discovery and Describe
+succeeded. No legacy manual transition or direct persistence injection ran.
+
+| Check | State | Evidence |
+| --- | --- | --- |
+| Scoped operator positive and negative authorization, independence, policy identity change | PASS | `mvn -o -B -pl libraries/karabakom-security -am '-Dtest=ResourceServerTest#generatedJurisdictionRequiresExactSourceAndIndependentOperator' '-Dsurefire.failIfNoSpecifiedTests=false' test`: 1 test, 0 failures/errors/skips. [Security log](../../ar72-cp1-security-final.log), SHA-256 `a175e0d3828509e1ec6463e431a03ea9f398e27ae81eaabbc32a85535b27e647`. |
+| Registry qualification, confirmation, replay, policy-change eligibility and recovery regression | PASS | Focused `RegistryTest#nativeHttpAdmissionReachesDurablePendingConfirmation`, 1 test, 0 failures/errors/skips; affected-module `package` succeeded. [Registry log](../../ar72-cp1-registry-final2.log), SHA-256 `7be309b7e21cc53d07ef1059ce5a28630d83e504944d04d1712f8e8a3fe56c37`. A later bounded source-filter correction in Persistence was compiled and covered by the final packaged run; it did not change this Registry test's policy or confirmation paths. |
+| Final affected packaged artifacts | PASS | `mvn -o -B -pl libraries/karabakom-server -am -DskipTests package`, all selected modules succeeded. [Package log](../../ar72-cp1-package-final.log), SHA-256 `83aaf9b768bba54972a990303f5b823a2fc68f5d92f914c2eabfa8fdf77f09ef`. |
+| Packaged OpenAPI without authorization edit after registration | PASS | `python -X utf8 tests/packaging/verify-openapi-confirmation.py` with `JAVA_HOME` and `PATH` set to Temurin 27.0.1.0.2. Registration `a2320d63-3976-4408-baac-aa60c061953f`, qualification `e755de63-53a5-4b81-9ef0-deb2b3fad5b1`, association digest `d26fb6c8c0c56dcf501c724ecde316a7b0578ac875c52b63eb48621c8b1c54fd`, publication receipt `855c960c-9280-485e-b37d-54031566d721`. The same qualification identity appears at pending and confirmation. Positive Discovery/Describe and the negative consumer and unissued-resource assertions passed. [Definitive log](../../ar72-cp1-openapi-definitive.log), SHA-256 `0a027c028c8ea8b485cc2447ee1c99f82a2e9ce79aacbf38aa3b1d89dfc61d6b`. |
+| Complete reactor and four-origin shared-installation campaign | NOT_RUN | Reserved for later sequential checkpoints and the final full gate; previously accepted isolated Native, OpenAPI, MCP and A2A evidence remains intact. |
+
+The first development packaged run failed at confirmation because the
+registration envelope's source field is a UUID rather than the assigned
+source resource IRI. Registry now resolves that IRI from the trusted
+technical registration. [Failed development run](../../ar72-cp1-openapi.log)
+is retained; subsequent packaged runs passed. Independent critical-change
+review found two material issues: the confirmation callback initially omitted
+the generated reviewer recheck, and Discovery initially scanned all technical
+registrations. Both were corrected. A follow-up review identified a legacy
+index gap and repeated fallback scans for non-source grants; the bounded
+fallback, publication-time backfill and installed-source filter resolved those
+findings. The reviewer found no remaining material issue in this scoped review.
+
+The new persistent source index and its pre-index fallback still require the
+planned recovery, historical compatibility and performance campaigns; their
+results are **NOT_RUN**, not inferred from this focused PASS. `git diff --check`
+passed. Checkpoint 2 four-origin coexistence is the next executable action.
+AR.7 and AR.7.2 remain **IN PROGRESS**. AR.7.1 is not reopened, and AR.8 and
+AR.9 are not begun.

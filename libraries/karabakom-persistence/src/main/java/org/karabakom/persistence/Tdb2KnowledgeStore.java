@@ -1413,6 +1413,61 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 + UUID.nameUUIDFromBytes(offering.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
 
+    private Resource publishedSourceIndex(String source) {
+        return inbox().getResource(INBOX + ":published-source:"
+                + UUID.nameUUIDFromBytes(source.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    @Override public List<UUID> publishedTechnicalRegistrations(Set<String> sources, int maximum, long deadline) {
+        if (sources.size() > 256 || maximum < 1 || maximum > 256)
+            throw new IllegalArgumentException("DISCOVERY_LIMIT");
+        return transaction(false, () -> {
+            var result = new TreeSet<UUID>();
+            int inspected = 0;
+            for (String source : sources) {
+                if (!configuration.importSources().containsKey(source)) continue;
+                if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+                var row = publishedSourceIndex(source);
+                var identity = row.getProperty(field("sourceResource"));
+                if (identity == null) {
+                    // Pre-index installations retain immutable technical receipts. The bounded
+                    // read fallback preserves their publication visibility after an upgrade.
+                    var receipts = inbox().listResourcesWithProperty(field("received"));
+                    try {
+                        while (receipts.hasNext()) {
+                            if (++inspected > 10000 || System.nanoTime() >= deadline)
+                                throw new IllegalStateException("DISCOVERY_TIMEOUT");
+                            var iri = receipts.next().getURI();
+                            String prefix = INBOX + ":technical:";
+                            if (!iri.startsWith(prefix)) continue;
+                            UUID id = UUID.fromString(iri.substring(prefix.length()));
+                            if (readTechnical(id).filter(pending -> source.equals(pending.registration().resource())).isPresent()
+                                    && decision(id).filter(value -> value.state().equals("PUBLISHED")).isPresent()) {
+                                result.add(id);
+                                if (result.size() > maximum) throw new IllegalStateException("DISCOVERY_LIMIT");
+                            }
+                        }
+                    } finally { receipts.close(); }
+                    continue;
+                }
+                if (!source.equals(identity.getString())) throw new IllegalStateException("SOURCE_INDEX_CONFLICT");
+                var links = row.listProperties(field("registration"));
+                try {
+                    while (links.hasNext()) {
+                        if (++inspected > 1024 || System.nanoTime() >= deadline)
+                            throw new IllegalStateException("DISCOVERY_LIMIT");
+                        UUID id = UUID.fromString(links.next().getString());
+                        if (decision(id).filter(value -> value.state().equals("PUBLISHED")).isPresent()) {
+                            result.add(id);
+                            if (result.size() > maximum) throw new IllegalStateException("DISCOVERY_LIMIT");
+                        }
+                    }
+                } finally { links.close(); }
+            }
+            return List.copyOf(result);
+        });
+    }
+
     @Override public Optional<UUID> nativeOfferingRegistration(String offering) {
         return transaction(false, () -> {
             var row = nativeOfferingIndex(offering);
@@ -1606,6 +1661,33 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 row.removeAll(field("offering")).addProperty(field("offering"), offering.getURI());
                 row.removeAll(field("registration")).addProperty(field("registration"), registration.toString());
             }
+            readTechnical(registration).ifPresent(technical -> {
+                var source = technical.registration().resource();
+                var row = publishedSourceIndex(source);
+                var identity = row.getProperty(field("sourceResource"));
+                if (identity != null && !source.equals(identity.getString()))
+                    throw new IllegalStateException("SOURCE_INDEX_CONFLICT");
+                if (identity == null) {
+                    // First publication for this source also indexes retained pre-index
+                    // publications, preserving source-scoped reads after an upgrade.
+                    var receipts = inbox().listResourcesWithProperty(field("received"));
+                    int inspected = 0;
+                    try {
+                        while (receipts.hasNext()) {
+                            if (++inspected > 10000) throw new IllegalStateException("SOURCE_INDEX_LIMIT");
+                            var iri = receipts.next().getURI();
+                            String prefix = INBOX + ":technical:";
+                            if (!iri.startsWith(prefix)) continue;
+                            UUID id = UUID.fromString(iri.substring(prefix.length()));
+                            if (readTechnical(id).filter(pending -> source.equals(pending.registration().resource())).isPresent()
+                                    && decision(id).filter(value -> value.state().equals("PUBLISHED")).isPresent())
+                                row.addLiteral(field("registration"), id.toString());
+                        }
+                    } finally { receipts.close(); }
+                }
+                row.removeAll(field("sourceResource")).addProperty(field("sourceResource"), source);
+                row.addLiteral(field("registration"), registration.toString());
+            });
             return append(registration, "PUBLISHED", expectedHead, committed.id(), retryIdentity,
                     actor, policy, confirmation.toString(), authorize);
         });

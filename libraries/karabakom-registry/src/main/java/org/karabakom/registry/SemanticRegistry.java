@@ -86,7 +86,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     /** Access the governed provider-independent catalog on this registry owner. */
     public EnterpriseSemanticCatalog catalog() { return catalog; }
 
-    /** Resolve a compiler identity only through an explicitly assigned source resource. */
+    /** Resolve a candidate generated owner through an exact source assignment. The
+     * URI pattern alone is not publication provenance; authorization also requires
+     * a subject in trusted compiler evidence or the published source index. */
     public static String ownerOf(Map<String,String> assignments, String resource) {
         String exact = assignments.get(resource);
         if (exact != null) return exact;
@@ -104,6 +106,49 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         for (var subject : assertions.listSubjects().toList())
             if (subject.getURI() == null || !admitted.provider().equals(ownerOf(owners, subject.getURI())))
                 throw new SecurityException("RESOURCE_DENIED");
+    }
+
+    private Map<String,String> generatedSources(RegistrationInbox.Envelope admitted, Model assertions) {
+        if (admitted.origin().equals("NATIVE")) return Map.of();
+        var source = inbox.requireTechnical(admitted.id()).registration().resource();
+        if (!admitted.provider().equals(owners.get(source))) throw new SecurityException("RESOURCE_DENIED");
+        var generated = new HashMap<String,String>();
+        for (var subject : assertions.listSubjects().toList()) {
+            var iri = subject.getURI();
+            if (iri != null && iri.startsWith(source + ":published:")
+                    && admitted.provider().equals(ownerOf(owners, iri))) generated.put(iri, source);
+        }
+        return Map.copyOf(generated);
+    }
+
+    @Override public Set<String> publishedGeneratedResources(Set<String> sources, UUID snapshot, long deadline) {
+        if (sources.isEmpty()) return Set.of();
+        var resources = new HashSet<String>();
+        for (var id : journal.publishedTechnicalRegistrations(sources, 256, deadline)) {
+            if (System.nanoTime() >= deadline || !store.current().id().equals(snapshot))
+                throw new IllegalStateException("DISCOVERY_TIMEOUT");
+            var admitted = inbox.envelope(id).orElseThrow();
+            var source = inbox.requireTechnical(id).registration().resource();
+            if (!sources.contains(source) || !admitted.provider().equals(owners.get(source))) continue;
+            var q = journal.qualification(id).filter(value -> value.state().equals("PENDING_CONFIRMATION")
+                    && value.packetDigest().equals(admitted.digest()));
+            if (q.isEmpty() || journal.confirmation(id).filter(value -> value.qualification().equals(q.get().id())).isEmpty())
+                continue;
+            var retained = new com.google.gson.Gson().fromJson(q.get().evidence(), QualificationEvidence.class);
+            if (retained == null || retained.publication() == null || retained.publication().triples() == null
+                    || !retained.publication().digest().equals(digest(retained.publication().triples()
+                            .getBytes(StandardCharsets.UTF_8)))) continue;
+            var model = ModelFactory.createDefaultModel();
+            try {
+                org.apache.jena.riot.RDFDataMgr.read(model, new java.io.ByteArrayInputStream(
+                        retained.publication().triples().getBytes(StandardCharsets.UTF_8)),
+                        org.apache.jena.riot.Lang.NTRIPLES);
+                resources.addAll(generatedSources(admitted, model).keySet());
+                if (resources.size() > 256) throw new IllegalStateException("DISCOVERY_LIMIT");
+            } finally { model.close(); }
+        }
+        if (!store.current().id().equals(snapshot)) throw new IllegalStateException("STALE_SNAPSHOT");
+        return Set.copyOf(resources);
     }
 
     private record AssociationTarget(String category, List<String> selector, String canonical, String edition) {
@@ -1116,8 +1161,15 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), admitted,
                             affected, qualified.identity().scope(), correlation, reviewer);
                     try (var publication = publication(admitted, qualified)) {
-                        Runnable authorize = () -> requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(),
-                                admitted, affected, qualified.identity().scope(), correlation, reviewer);
+                        var generated = generatedSources(admitted, publication.assertions());
+                        requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), admitted,
+                                generated.keySet(), generated, correlation, reviewer);
+                        Runnable authorize = () -> {
+                            requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(),
+                                    admitted, affected, qualified.identity().scope(), correlation, reviewer);
+                            requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(),
+                                    admitted, generated.keySet(), generated, correlation, reviewer);
+                        };
                         var confirmed = journal.confirmNative(registration, q.id(), qualified.digest(), admitted.digest(),
                                 admitted.composition(), policy, evaluationHead, reviewer.issuer(), reviewer.client(),
                                 reviewer.subject(), publication.assertions(), publication.definitions(), authorize);
@@ -1147,6 +1199,19 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     private void requireReviewer(String issuer, String client, String subject,
+            RegistrationInbox.Envelope admitted, Set<String> generated, Map<String,String> sources,
+            UUID correlation, ResourceServer.Principal active) {
+        security.requireImportOperator(issuer, client, subject, Operation.APPROVE, generated,
+                sources, admitted.provider(), Set.of(admitted.client()), Set.of(admitted.subject()));
+        security.requireImportOperator(issuer, client, subject, Operation.READ, generated,
+                sources, admitted.provider(), Set.of(admitted.client()), Set.of(admitted.subject()));
+        if (active != null) {
+            security.govern(active, Operation.APPROVE, generated, sources, correlation);
+            security.govern(active, Operation.READ, generated, sources, correlation);
+        }
+    }
+
+    private void requireReviewer(String issuer, String client, String subject,
             RegistrationInbox.Packet packet, Set<String> affected, List<String> scope, UUID correlation,
             ResourceServer.Principal active) {
         requireReviewer(issuer, client, subject, new RegistrationInbox.Envelope(null, packet.issuer(),
@@ -1167,6 +1232,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 + qualified.digest() + "\n" + confirmed.id() + "\n" + admitted.digest() + "\n"
                 + admitted.composition()).getBytes(StandardCharsets.UTF_8));
         try (var publication = publication(admitted, qualified)) {
+            var generated = generatedSources(admitted, publication.assertions());
             for (int attempt = 0; attempt < 3; attempt++) {
                 try {
                     UUID evaluationHead = store.current().id();
@@ -1178,7 +1244,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                             throw new SecurityException("RESOURCE_DENIED");
                         requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(), confirmed.reviewerSubject(),
                                 admitted, affected, qualified.identity().scope(), correlation, null);
+                        requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(), confirmed.reviewerSubject(),
+                                admitted, generated.keySet(), generated, correlation, null);
                         security.govern(publisher, Operation.PUBLISH, affected, correlation);
+                        security.govern(publisher, Operation.PUBLISH, generated.keySet(), generated, correlation);
                     };
                     authorize.run();
                     return journal.publishConfirmedNative(confirmed.registration(), confirmed.id(), evaluationHead,

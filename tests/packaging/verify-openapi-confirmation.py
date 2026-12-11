@@ -55,6 +55,6 @@ with tempfile.TemporaryDirectory(prefix="karabakom-openapi-confirm-") as tempora
     os.environ.update(KARABAKOM_TLS_KEYSTORE=str(listener), KARABAKOM_TLS_PASSWORD_FILE=str(password),
                       OPENAPI_TRUST_STORE=str(trust))
     installation = directory / "openapi"
-    for stage in ("prepare", "submit", "pending", "refresh", "confirm"):
+    for stage in ("prepare", "submit", "pending", "confirm"):
         subprocess.run([JAVA, "-Xmx3g", "-cp", compiled_cp, "PackagedOpenApiCheck",
                         stage, str(installation)], cwd=ROOT, check=True)

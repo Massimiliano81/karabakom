@@ -82,7 +82,7 @@ Nimbus is Apache-2.0 licensed. Its optional cryptographic providers are unnecess
 
 The [registration API](registration-api.md) binds each protected request to this verifier, its startup policy and the accepted installation.
 
-Machine applications can use the Java Provider SDK with their existing credential source or a trusted HTTPS Client Credentials endpoint. The administrator supplies the provider mapping, local grants and exact resource assignments before onboarding. [Provider integration guide](provider-sdk.md)
+Machine applications can use the Java Provider SDK with their existing credential source or a trusted HTTPS Client Credentials endpoint. The administrator supplies the provider mapping, local grants and exact source resource assignments before onboarding. The governed Registry derives jurisdiction for its confirmed compiler-generated publication subjects from that assigned source; routine registration does not require adding each generated IRI to the installation policy. [Provider integration guide](provider-sdk.md)
 
 The [governed registry](semantic-registry.md) describes the HTTPS management launcher, operator grants, durable decisions and snapshot publication on this installation.
 

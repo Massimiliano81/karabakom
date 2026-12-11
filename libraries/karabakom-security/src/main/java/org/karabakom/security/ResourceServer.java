@@ -314,11 +314,18 @@ public final class ResourceServer {
 
     /** Check the current verifier, token lifetime, signed scope and exact administrative jurisdiction. */
     public void govern(Principal caller, Operation operation, Set<String> resources, UUID correlation) {
+        govern(caller, operation, resources, Map.of(), correlation);
+    }
+
+    /** A trusted compiler may identify generated subjects by their exactly assigned source.
+     * The source itself must be granted; arbitrary URI spelling supplies no jurisdiction. */
+    public void govern(Principal caller, Operation operation, Set<String> resources,
+            Map<String,String> generatedSources, UUID correlation) {
         boolean valid = authenticatedContext(caller);
         var grant = valid ? policy.operators().get(caller.client) : null;
         boolean allowed = grant != null && operation.permission.startsWith("registry:")
                 && caller.scopes.contains(operation.permission) && grant.permissions().contains(operation.permission)
-                && grant.resources().containsAll(resources);
+                && scopedResources(grant.resources(), resources, generatedSources);
         audit(correlation, allowed ? "AUTHORIZED" : "RESOURCE_DENIED", valid ? caller : null, null, operation);
         if (!allowed) throw new SecurityException("RESOURCE_DENIED");
     }
@@ -459,11 +466,28 @@ public final class ResourceServer {
     /** Verify exact current review jurisdiction and independence of both signed actor identities. */
     public void requireImportOperator(String issuer, String client, String subject, Operation operation,
             Set<String> resources, String owner, Set<String> ownerClients, Set<String> ownerSubjects) {
+        requireImportOperator(issuer, client, subject, operation, resources, Map.of(), owner,
+                ownerClients, ownerSubjects);
+    }
+
+    /** Recheck a retained reviewer against source-scoped compiler subjects and independence. */
+    public void requireImportOperator(String issuer, String client, String subject, Operation operation,
+            Set<String> resources, Map<String,String> generatedSources, String owner,
+            Set<String> ownerClients, Set<String> ownerSubjects) {
         var operator = policy.operators().get(client);
         var provider = policy.providers().get(client);
         if (!issuer.equals(policy.issuer()) || operator == null || !operator.permissions().contains(operation.permission)
-                || !operator.resources().containsAll(resources) || ownerClients.contains(client) || ownerSubjects.contains(subject)
+                || !scopedResources(operator.resources(), resources, generatedSources)
+                || ownerClients.contains(client) || ownerSubjects.contains(subject)
                 || provider != null && owner.equals(provider.provider())) throw new SecurityException("RESOURCE_DENIED");
+    }
+
+    private static boolean scopedResources(Set<String> grants, Set<String> resources,
+            Map<String,String> generatedSources) {
+        return resources.stream().allMatch(resource -> grants.contains(resource)
+                || generatedSources.containsKey(resource)
+                && resource.startsWith(generatedSources.get(resource) + ":published:")
+                && grants.contains(generatedSources.get(resource)));
     }
 
     private String permission(Principal principal, Operation operation) {

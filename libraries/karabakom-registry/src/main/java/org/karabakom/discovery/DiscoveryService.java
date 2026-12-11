@@ -128,10 +128,10 @@ public final class DiscoveryService {
      * of subject probes. Result limiting happens only after filtering and stable ordering. */
     public Response search(ResourceServer.Principal caller, Request request, UUID correlation) {
         var consumer = security.discoveryGrant(caller,request.includeUnavailable(),correlation);
-        var grants = consumer.resources();
         if (request.inputs().size()+request.outputs().size()>policy.criteria() || request.maxResults()>policy.results())
             throw new IllegalArgumentException("DISCOVERY_LIMIT");
         long deadline = System.nanoTime() + policy.deadlineMillis()*1_000_000L;
+        var grants = scopedResources(consumer.resources(), deadline);
         try (var description = membership.describe(grants,8192,deadline)) {
             if (!request.composition().equals(description.composition())) throw new IllegalStateException("COMPOSITION_MISMATCH");
             var matches = new ArrayList<Candidate>();
@@ -282,9 +282,10 @@ public final class DiscoveryService {
      * Historical definitions and related enterprise identities never enter the response. */
     public ResourceDetail describe(ResourceServer.Principal caller, Kind kind, String iri, UUID correlation) {
         var consumer = security.consumerGrant(caller, "describe:read", false, correlation);
-        if (!consumer.resources().contains(iri)) throw new IllegalArgumentException("RESOURCE_NOT_AVAILABLE");
         long deadline = System.nanoTime() + policy.deadlineMillis() * 1_000_000L;
-        try (var description = membership.describe(consumer.resources(), 8192, deadline)) {
+        var grants = scopedResources(consumer.resources(), deadline);
+        if (!grants.contains(iri)) throw new IllegalArgumentException("RESOURCE_NOT_AVAILABLE");
+        try (var description = membership.describe(grants, 8192, deadline)) {
             var eligibility = new HashMap<String,Boolean>();
             String variable = kind.name().toLowerCase(Locale.ROOT);
             var query = new ParameterizedSparqlString(CANDIDATES.replace("# requested capability",
@@ -297,7 +298,7 @@ public final class DiscoveryService {
                 while (rows.hasNext()) {
                     if (++scanned > policy.candidates()) throw new IllegalStateException("DISCOVERY_LIMIT");
                     if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
-                    var candidate = visible(rows.next(), description, consumer.resources(), consumer.allowUnavailable(),
+                    var candidate = visible(rows.next(), description, grants, consumer.allowUnavailable(),
                             Set.of(), deadline, eligibility);
                     if (candidate == null) continue;
                     try (var head = membership.describe(Set.of(), 1, deadline)) {
@@ -306,7 +307,7 @@ public final class DiscoveryService {
                     var detail = new ResourceDetail(description.composition(), description.snapshot(), kind, iri,
                             kind == Kind.BINDING && candidate.technical() != null ? candidate.technical().protocol() : null,
                             kind == Kind.CONTRACT ? null : candidate.contract(),
-                            kind == Kind.CONTRACT ? currentParameters(description.model(), iri, consumer.resources()) : List.of());
+                            kind == Kind.CONTRACT ? currentParameters(description.model(), iri, grants) : List.of());
                     remaining(deadline);
                     membership.requireAvailable();
                     return detail;
@@ -362,6 +363,16 @@ public final class DiscoveryService {
 
     private String ownerOf(String resource) {
         return org.karabakom.registry.SemanticRegistry.ownerOf(owners, resource);
+    }
+
+    private Set<String> scopedResources(Set<String> exact, long deadline) {
+        if (reviews == null || exact.isEmpty()) return exact;
+        UUID snapshot;
+        try (var head = membership.describe(Set.of(), 1, deadline)) { snapshot = head.snapshot(); }
+        var resources = new HashSet<>(exact);
+        resources.addAll(reviews.publishedGeneratedResources(exact, snapshot, deadline));
+        if (resources.size() > 256) throw new IllegalStateException("DISCOVERY_LIMIT");
+        return Set.copyOf(resources);
     }
 
     private String availability(String provider,String asset,String offering,String binding,UUID snapshot,boolean catalog) {

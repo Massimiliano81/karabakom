@@ -14,7 +14,6 @@ import com.nimbusds.jose.jwk.*;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import org.karabakom.integration.*;
 import org.karabakom.registry.*;
-import org.karabakom.registration.RegistrationService;
 import org.karabakom.persistence.*;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.setup.Installation;
@@ -159,19 +158,6 @@ public class PackagedOpenApiCheck {
             }
             return;
         }
-        if (stage.equals("refresh")) {
-            var registration = UUID.fromString(Files.readString(dir.resolve("registration-id")));
-            var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
-            try (var service = RegistrationService.open(dir)) {
-                var provider = service.authenticate(RegistrationCheck.token(key,"api-client","api",
-                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
-                var registry = service.attach(SemanticRegistry::new);
-                String state = registry.qualifyTechnical(provider,registration,UUID.randomUUID());
-                if (!"PENDING_CONFIRMATION".equals(state)) throw new AssertionError("OpenAPI refreshed " + state);
-            }
-            System.out.println("OPENAPI refreshed qualification under publication grants");
-            return;
-        }
         var installation = new Installation(dir);
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
             var journal = (RegistryJournal)store;
@@ -204,21 +190,13 @@ public class PackagedOpenApiCheck {
                 if (stage.equals("pending")) {
                     if (!discovery.search(search,request,UUID.randomUUID()).conditional().isEmpty())
                         throw new AssertionError("Pending OpenAPI offering is discoverable");
-                    String triples = evidence.getAsJsonObject("publication").get("triples").getAsString();
-                    var generated = new TreeSet<String>();
-                    triples.lines().filter(line -> line.startsWith("<"))
-                            .forEach(line -> generated.add(line.substring(1,line.indexOf('>'))));
-                    String yaml = Files.readString(dir.resolve("karabakom.yaml"));
-                    for (String operator : List.of("application-publisher","reviewer","search"))
-                        yaml = addResources(yaml,operator,generated);
-                    Files.writeString(dir.resolve("karabakom.yaml"),yaml);
                     Files.writeString(dir.resolve("registration-id"),registration.toString());
                     System.out.println("OPENAPI durable PENDING_CONFIRMATION registration="+registration
                             +" qualification="+qualification.id()+" digest="+evidence.get("digest").getAsString());
                     return;
                 }
                 if (!discovery.search(search,request,UUID.randomUUID()).conditional().isEmpty())
-                    throw new AssertionError("Refreshed pending OpenAPI offering is discoverable");
+                    throw new AssertionError("Pending OpenAPI offering is discoverable");
                 System.out.println("OPENAPI confirm qualification="+qualification.id()
                         +" digest="+evidence.get("digest").getAsString());
                 var reviewer = security.authenticate(human(key),UUID.randomUUID());
@@ -231,6 +209,21 @@ public class PackagedOpenApiCheck {
                 if (!published.offering().equals(discovery.describe(search,DiscoveryService.Kind.OFFERING,
                         published.offering(),UUID.randomUUID()).iri()))
                     throw new AssertionError("OpenAPI Describe missing offering");
+                try {
+                    discovery.describe(search,DiscoveryService.Kind.OFFERING,
+                            SOURCE + ":published:unissued",UUID.randomUUID());
+                    throw new AssertionError("Unissued generated IRI was describable");
+                } catch (IllegalArgumentException expected) { /* Publication provenance is required. */ }
+                var providerOnly = security.authenticate(RegistrationCheck.token(key,"api-client","api",
+                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                try {
+                    discovery.search(providerOnly,request,UUID.randomUUID());
+                    throw new AssertionError("Provider without consumer grant discovered offering");
+                } catch (SecurityException expected) { /* Independent consumer grant is required. */ }
+                try {
+                    discovery.describe(providerOnly,DiscoveryService.Kind.OFFERING,published.offering(),UUID.randomUUID());
+                    throw new AssertionError("Provider without consumer grant described offering");
+                } catch (SecurityException expected) { /* Independent consumer grant is required. */ }
                 System.out.println("OPENAPI PUBLISHED and DISCOVERED registration="+registration
                         +" receipt="+result.id()+" offering="+published.offering());
             }

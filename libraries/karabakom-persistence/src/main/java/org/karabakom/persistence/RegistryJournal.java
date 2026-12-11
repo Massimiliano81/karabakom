@@ -37,6 +37,9 @@ public interface RegistryJournal {
     /** Registration responsible for a governed Native offering, when one exists. */
     Optional<UUID> nativeOfferingRegistration(String offering);
 
+    /** Bounded published technical registrations indexed by their assigned source resource. */
+    default List<UUID> publishedTechnicalRegistrations(Set<String> sources, int maximum, long deadline) { return List.of(); }
+
     /** Link an independent identical acquisition to its existing governed publication. */
     Decision reusePublishedTechnical(UUID registration, UUID original, UUID expectedHead,
             Runnable authorize);
