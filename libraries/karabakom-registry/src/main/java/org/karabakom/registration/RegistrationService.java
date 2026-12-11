@@ -248,8 +248,8 @@ public final class RegistrationService implements AutoCloseable {
         });
     }
 
-    /** Admit original provider-supplied OpenAPI evidence under its installed source assignment. */
-    public Submission submitOpenApi(ResourceServer.Principal principal, ContractSource source,
+    /** Admit original provider-supplied technical evidence under its installed source assignment. */
+    public Submission submitTechnical(ResourceServer.Principal principal, ContractSource source,
             UUID attempt, String revision, String key, byte[] input, UUID correlation) {
         if (source == null || attempt == null || input == null)
             throw new IllegalArgumentException("MALFORMED_REQUEST");
@@ -259,13 +259,19 @@ public final class RegistrationService implements AutoCloseable {
         if (!sha256(configuration.getBytes(StandardCharsets.UTF_8)).equals(technicalPins.get(source.id())))
             throw new IllegalStateException("STALE_IMPORT_CONTEXT");
         provider(principal, Operation.IMPORT_WRITE, correlation);
-        if (!"openapi".equals(source.format().sourceType()) || !"openapi".equals(source.adapter().id())
-                || !"1".equals(source.adapter().version()) && !"2".equals(source.adapter().version())
+        String origin = source.format().sourceType();
+        IntegrationAdapter adapter = switch (origin) {
+            case "openapi" -> new OpenApiAdapter("2".equals(source.adapter().version()));
+            case "mcp" -> new McpCatalogAdapter();
+            case "a2a" -> new A2aCardAdapter();
+            default -> throw new IllegalArgumentException("UNSUPPORTED_ORIGIN");
+        };
+        if (!adapter.identity().equals(source.adapter()) || !adapter.formats().contains(source.format())
                 || key == null || !key.matches("[A-Za-z0-9_-]{1,96}") || revision == null || revision.isBlank()
                 || input.length > 65536) throw new IllegalArgumentException("MALFORMED_REQUEST");
         byte[] bytes = input.clone();
         String digest = sha256(bytes);
-        String fingerprint = sha256(String.join("\n", "openapi", source.id().toString(),
+        String fingerprint = sha256(String.join("\n", origin, source.id().toString(),
                 source.configuration(), source.format().toString(), source.adapter().toString(),
                 attempt.toString(), revision, digest, store.current().metadata().composition())
                 .getBytes(StandardCharsets.UTF_8));
@@ -296,14 +302,18 @@ public final class RegistrationService implements AutoCloseable {
                 new SecureAcquisition.Acquisition("SUPPLIED_DOCUMENT", java.time.Instant.EPOCH.toString(),
                         new SecureAcquisition.Evidence("supplied", 0, source.format().mediaType(),
                                 bytes.length, bytes.length, digest)), bytes);
-        var adapter = new OpenApiAdapter("2".equals(source.adapter().version()));
         var normalized = adapter.normalizeContract(source, revision, bytes);
-        var declared = JsonParser.parseString(normalized.technical().contractJson()).getAsJsonObject()
-                .getAsJsonObject("info").get("version").getAsString();
-        if (!revision.equals(declared)) throw new IllegalArgumentException("INVALID_REVISION");
+        if (origin.equals("openapi")) {
+            var declared = JsonParser.parseString(normalized.technical().contractJson()).getAsJsonObject()
+                    .getAsJsonObject("info").get("version").getAsString();
+            if (!revision.equals(declared)) throw new IllegalArgumentException("INVALID_REVISION");
+        } else if (origin.equals("mcp") && !revision.equals(source.format().version())
+                || origin.equals("a2a") && !revision.equals(JsonParser.parseString(
+                        normalized.technical().contractJson()).getAsJsonObject().get("agentVersion").getAsString()))
+            throw new IllegalArgumentException("INVALID_REVISION");
         UUID base = store.current().id();
         var registration = new RegistrationInbox.TechnicalRegistration(principal.issuer(), principal.client(),
-                principal.subject(), owner, "OPENAPI", source.id(), technicalResources.get(source.id()),
+                principal.subject(), owner, origin.toUpperCase(Locale.ROOT), source.id(), technicalResources.get(source.id()),
                 configuration,
                 attempt, revision, digest, store.current().metadata().composition(), key, fingerprint, base, correlation);
         var result = inbox.admitTechnical(registration, () -> {
@@ -314,6 +324,38 @@ public final class RegistrationService implements AutoCloseable {
         return new Submission(result.created(), new Receipt(result.pending().id(), "ADMITTED", owner,
                 registration.composition(), digest, result.pending().received().toString(),
                 "/api/v1/registrations/" + result.pending().id()));
+    }
+
+    /** Compatibility entry point for existing OpenAPI clients. */
+    public Submission submitOpenApi(ResourceServer.Principal principal, ContractSource source,
+            UUID attempt, String revision, String key, byte[] input, UUID correlation) {
+        if (source == null || !"openapi".equals(source.format().sourceType()))
+            throw new IllegalArgumentException("UNSUPPORTED_ORIGIN");
+        return submitTechnical(principal, source, attempt, revision, key, input, correlation);
+    }
+
+    /** Retain one provider-authorized structured skill supplement for an admitted Agent Card. */
+    public UUID supplementA2a(ResourceServer.Principal principal, UUID registration, String skillId,
+            UUID supplementAttempt, byte[] input, UUID correlation) {
+        if (registration == null || supplementAttempt == null || input == null || input.length > 65536)
+            throw new IllegalArgumentException("MALFORMED_REQUEST");
+        var admitted = inbox.requireTechnical(registration).registration();
+        String owner = provider(principal, Operation.IMPORT_WRITE, correlation);
+        if (!"A2A".equals(admitted.origin()) || !owner.equals(admitted.provider())
+                || !principal.issuer().equals(admitted.issuer())
+                || !principal.client().equals(admitted.client())
+                || !owner.equals(technicalOwners.get(admitted.source())))
+            throw new SecurityException("RESOURCE_DENIED");
+        var source = new com.google.gson.Gson().fromJson(admitted.configuration(), ContractSource.class);
+        if (!sha256(admitted.configuration().getBytes(StandardCharsets.UTF_8)).equals(technicalPins.get(source.id()))
+                || !owner.equals(owners.get(admitted.resource()))
+                || !admitted.resource().equals(technicalResources.get(source.id())))
+            throw new IllegalStateException("STALE_IMPORT_CONTEXT");
+        var authority = new AuthorizedAcquisition((ImportStorage)store, security,
+                List.of(new AuthorizedAcquisition.Assignment(owner, source)));
+        authority.supplement(principal, source, admitted.attempt(), admitted.revision(), skillId,
+                supplementAttempt, input.clone());
+        return registration;
     }
 
     /** Admit a complete immutable description against one inspected base snapshot. */

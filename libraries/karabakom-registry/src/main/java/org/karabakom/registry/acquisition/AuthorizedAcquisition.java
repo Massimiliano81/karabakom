@@ -35,7 +35,7 @@ public final class AuthorizedAcquisition implements AcquisitionAuthority {
             String originalDigest, String cardRevision, String skillId, String supplementDigest) {}
 
     /** Retain one owner-declared schema under the exact original Agent Card revision. */
-    NormalizedTechnicalContract supplement(Principal actor, ContractSource source, UUID originalAttempt,
+    public NormalizedTechnicalContract supplement(Principal actor, ContractSource source, UUID originalAttempt,
             String cardRevision, String skillId, UUID supplementAttempt, byte[] bytes) {
         if (!"a2a".equals(source.format().sourceType()) || originalAttempt.equals(supplementAttempt))
             throw new IllegalArgumentException("UNSUPPORTED_SUPPLEMENT");
@@ -80,7 +80,7 @@ public final class AuthorizedAcquisition implements AcquisitionAuthority {
     }
 
     /** Reconstruct every applicable retained skill supplement for one exact card attempt. */
-    NormalizedTechnicalContract supplementedCard(Principal actor, ContractSource source,
+    public NormalizedTechnicalContract supplementedCard(Principal actor, ContractSource source,
             UUID originalAttempt, String cardRevision) {
         requireConfiguration(source);
         var grant = owner(actor, Operation.IMPORT_READ, source.id());
@@ -98,6 +98,35 @@ public final class AuthorizedAcquisition implements AcquisitionAuthority {
                     || !sha256(card).equals(proof.originalDigest()) || !cardRevision.equals(proof.cardRevision()))
                 continue;
             if (!grant.get().equals(JSON.toJson(List.of(actor.issuer(), proof.provider()))))
+                throw new SecurityException("RESOURCE_DENIED");
+            byte[] evidence = storage.readEvidence(grant, source.id(), attempt, proof.supplementDigest());
+            if (supplements.putIfAbsent(proof.skillId(), evidence) != null)
+                throw new IllegalStateException("AMBIGUOUS_SKILL_SUPPLEMENT");
+        }
+        return StructuredSchemaSupplement.normalizeAll(source, cardRevision, card, supplements);
+    }
+
+    /** Reconstruct an acquired card under a live, source-bound importer grant for publication checks. */
+    public NormalizedTechnicalContract supplementedCard(Supplier<String> grant, ContractSource source,
+            UUID originalAttempt, String cardRevision, String originalDigest) {
+        requireConfiguration(source);
+        storage.requireConfiguration(grant, source.id(), JSON.toJson(source));
+        byte[] card = storage.readEvidence(grant, source.id(), originalAttempt, originalDigest);
+        if (!sha256(card).equals(originalDigest)) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        var metadata = new org.karabakom.integration.A2aCardAdapter()
+                .normalizeContract(source, cardRevision, card).technical();
+        if (!cardRevision.equals(com.google.gson.JsonParser.parseString(metadata.contractJson())
+                .getAsJsonObject().get("agentVersion").getAsString()))
+            throw new IllegalStateException("CARD_REVISION_MISMATCH");
+        var identity = com.google.gson.JsonParser.parseString(grant.get()).getAsJsonArray();
+        if (identity.size() != 2) throw new SecurityException("RESOURCE_DENIED");
+        var supplements = new java.util.TreeMap<String, byte[]>();
+        for (UUID attempt : storage.supplementAttempts(grant, source.id(), originalAttempt)) {
+            var proof = JSON.fromJson(storage.readReceipt(grant, source.id(), attempt), SupplementReceipt.class);
+            if (!source.id().equals(proof.source()) || !originalAttempt.equals(proof.originalAttempt())
+                    || !originalDigest.equals(proof.originalDigest()) || !cardRevision.equals(proof.cardRevision()))
+                continue;
+            if (!identity.get(1).getAsString().equals(proof.provider()))
                 throw new SecurityException("RESOURCE_DENIED");
             byte[] evidence = storage.readEvidence(grant, source.id(), attempt, proof.supplementDigest());
             if (supplements.putIfAbsent(proof.skillId(), evidence) != null)

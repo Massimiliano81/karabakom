@@ -342,7 +342,35 @@ public final class RegistrationHttp {
                                 : management.execute(principal, operation, id, header(exchange,"Publication-Plan"), correlation);
                         reply(exchange, 200, result, correlation, operation.name(), id);
                     } finally { admission.release(); }
-                } else if (path.equals(COLLECTION + "/openapi")) {
+                } else if (path.equals(COLLECTION + "/a2a/supplement")) {
+                    method(exchange, method, "POST");
+                    service.provider(principal, Operation.IMPORT_WRITE, correlation);
+                    if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type"))
+                            || header(exchange,"Content-Encoding") != null)
+                        throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
+                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        var raw = exchange.getRequestBody().readNBytes(131073);
+                        if (raw.length > 131072) throw new IllegalArgumentException("BODY_TOO_LARGE");
+                        UUID registration, attempt;
+                        String skill;
+                        byte[] bytes;
+                        try {
+                            var fields = com.google.gson.JsonParser.parseString(new String(raw, StandardCharsets.UTF_8))
+                                    .getAsJsonObject();
+                            if (!fields.keySet().equals(Set.of("registration", "skillId", "attempt", "documentBase64")))
+                                throw new IllegalArgumentException();
+                            registration = UUID.fromString(fields.get("registration").getAsString());
+                            skill = fields.get("skillId").getAsString();
+                            attempt = UUID.fromString(fields.get("attempt").getAsString());
+                            bytes = Base64.getDecoder().decode(fields.get("documentBase64").getAsString());
+                        } catch (RuntimeException invalid) { throw new IllegalArgumentException("MALFORMED_REQUEST"); }
+                        service.supplementA2a(principal, registration, skill, attempt, bytes, correlation);
+                        String state = management.qualifyTechnical(principal, registration, correlation);
+                        reply(exchange, 202, Map.of("registrationId", registration.toString(), "state", state),
+                                correlation, "SUPPLEMENTED", registration);
+                    } finally { admission.release(); }
+                } else if (Set.of(COLLECTION + "/openapi", COLLECTION + "/mcp", COLLECTION + "/a2a").contains(path)) {
                     method(exchange, method, "POST");
                     service.provider(principal, Operation.CREATE, correlation);
                     if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type"))
@@ -367,7 +395,9 @@ public final class RegistrationHttp {
                             key = fields.get("key").getAsString();
                             bytes = Base64.getDecoder().decode(fields.get("documentBase64").getAsString());
                         } catch (RuntimeException invalid) { throw new IllegalArgumentException("MALFORMED_REQUEST"); }
-                        var result = service.submitOpenApi(principal, source, attempt, revision, key, bytes, correlation);
+                        if (!path.equals(COLLECTION + "/" + source.format().sourceType()))
+                            throw new IllegalArgumentException("SOURCE_ADAPTER_CONFLICT");
+                        var result = service.submitTechnical(principal, source, attempt, revision, key, bytes, correlation);
                         String state = management == null ? result.receipt().status()
                                 : management.qualifyTechnical(principal, result.receipt().registrationId(), correlation);
                         if (state.equals("PENDING_CONFIRMATION") || state.equals("EXCEPTION_TRIAGE"))

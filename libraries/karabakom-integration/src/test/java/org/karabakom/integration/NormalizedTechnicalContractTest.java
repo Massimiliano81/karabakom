@@ -17,6 +17,42 @@ class NormalizedTechnicalContractTest {
         return adapter.normalizeContract(source, "revision-1", bytes);
     }
 
+    @Test void mcpAndSupplementedA2aExposeCompleteMeaningSelectors() {
+        String catalog = new com.google.gson.Gson().toJson(java.util.Map.of(
+                "discover", """
+                        {"jsonrpc":"2.0","id":1,"result":{"supportedVersions":["2026-07-28"],
+                        "capabilities":{"tools":{}},"ttlMs":0,"cacheScope":"private","resultType":"complete"}}
+                        """,
+                "page0", """
+                        {"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"lookup",
+                        "description":"Look up an account","inputSchema":{"type":"object",
+                        "properties":{"accountId":{"type":"string"}},"required":["accountId"],"additionalProperties":false},
+                        "outputSchema":{"type":"object","properties":{"accountName":{"type":"string"}},
+                        "required":["accountName"],"additionalProperties":false}}],"ttlMs":0,"cacheScope":"private"}}
+                        """));
+        var mcp = project(new McpCatalogAdapter(), McpCatalogAdapter.FORMAT, catalog);
+        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, mcp.completeness());
+        assertEquals(3, MatchingSelectorAdapter.inputs(mcp).size());
+
+        String card = """
+                {"name":"Agent","description":"Look up accounts","version":"7","capabilities":{},
+                 "supportedInterfaces":[{"url":"https://agent.example/a2a","protocolBinding":"JSONRPC","protocolVersion":"1.0"}],
+                 "defaultInputModes":["application/json"],"defaultOutputModes":["application/json"],
+                 "skills":[{"id":"lookup","name":"Lookup","description":"Look up an account","tags":[]}]}
+                """;
+        String supplement = """
+                {"skillId":"lookup","schemaDialect":"json-schema-2020-12",
+                 "inputSchema":{"type":"object","properties":{"accountId":{"type":"string"}},"required":["accountId"],"additionalProperties":false},
+                 "outputSchema":{"type":"object","properties":{"accountName":{"type":"string"}},"required":["accountName"],"additionalProperties":false}}
+                """;
+        var adapter = new A2aCardAdapter();
+        var source = new ContractSource(UUID.randomUUID(), "approved", A2aCardAdapter.FORMAT, adapter.identity());
+        var a2a = StructuredSchemaSupplement.normalizeAll(source, "7", card.getBytes(StandardCharsets.UTF_8),
+                java.util.Map.of("lookup", supplement.getBytes(StandardCharsets.UTF_8)));
+        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, a2a.completeness());
+        assertEquals(3, MatchingSelectorAdapter.inputs(a2a).size());
+    }
+
     @Test void openApiPreservesOutputPositionAndExplicitEmptyInput() {
         var contract = project(new OpenApiAdapter(), new IntegrationAdapter.Format("openapi",
                 "application/json", "3.1.1"), OpenApiAdapterTest.fixture("3.1.1", "Accounts",

@@ -216,7 +216,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         private NativePublication compile(RegistrationInbox.Envelope admitted, QualificationEvidence qualified) {
             if (admitted.origin().equals("NATIVE"))
                 return nativePublication(inbox.pending(admitted.id()).orElseThrow().packet(), qualified);
-            if (!admitted.origin().equals("OPENAPI")) throw new IllegalStateException("UNSUPPORTED_ORIGIN");
+            if (!Set.of("OPENAPI", "MCP", "A2A").contains(admitted.origin()))
+                throw new IllegalStateException("UNSUPPORTED_ORIGIN");
             var source = inbox.requireTechnical(admitted.id()).registration();
             var assertions = ModelFactory.createDefaultModel();
             var definitions = new TreeMap<String,Model>();
@@ -228,7 +229,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     for (var operation : contract.operations()) {
                         var capability = association(qualified, "CAPABILITY", List.of("operations", operation.identity()));
                         String stable = base + digest(operation.identity().getBytes(StandardCharsets.UTF_8)).substring(0, 24);
-                        String revision = stable + ":revision:" + contract.documentDigest();
+                        String revision = stable + ":revision:" + digest((contract.documentDigest() + "\n"
+                                + new com.google.gson.Gson().toJson(qualified.identity().targets()))
+                                .getBytes(StandardCharsets.UTF_8));
                         var asset = assertions.createResource(stable + ":asset");
                         var assetRevision = assertions.createResource(revision + ":asset");
                         var role = assertions.createResource(stable + ":role");
@@ -266,35 +269,61 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         link(assertions, ifaceRevision, root + "interface/hasOperation", entry);
                         link(assertions, entry, root + "interface/usesEndpoint", endpoint);
                         link(assertions, entry, root + "interface/specifiedBy", specRevision);
-                        link(assertions, entry, root + "interface/protocol", assertions.createResource(root + "interface/REST"));
-                        literal(assertions, entry, root + "interface/protocolVersion", contract.source().format().version());
+                        link(assertions, entry, root + "interface/protocol", assertions.createResource(root
+                                + "interface/" + (admitted.origin().equals("OPENAPI") ? "REST" : admitted.origin())));
                         literal(assertions, entry, root + "interface/operationIdentifier", operation.identity());
-                        String method = operation.attributes().get("method");
-                        String path = operation.attributes().get("path");
-                        if (method == null || path == null) throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
-                        literal(assertions, entry, root + "interface/httpMethod", method.toUpperCase(Locale.ROOT));
-                        literal(assertions, entry, root + "interface/routeTemplate", path);
-                        var normalized = JsonParser.parseString(contract.technical().contractJson()).getAsJsonObject()
-                                .getAsJsonObject("operations").getAsJsonObject(operation.identity());
-                        var servers = normalized.getAsJsonArray("servers");
-                        if (servers == null || servers.size() != 1 || !servers.get(0).getAsJsonObject().has("url"))
-                            throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
-                        String serverUrl = servers.get(0).getAsJsonObject().get("url").getAsString();
-                        String scheme = java.net.URI.create(serverUrl).getScheme();
-                        if (scheme == null || !Set.of("http", "https").contains(scheme.toLowerCase(Locale.ROOT)))
+                        var normalizedDocument = JsonParser.parseString(contract.technical().contractJson()).getAsJsonObject();
+                        var normalized = normalizedDocument.getAsJsonObject("operations")
+                                .getAsJsonObject(operation.identity());
+                        String serverUrl;
+                        String scheme;
+                        String protocolVersion = contract.source().format().version();
+                        if (admitted.origin().equals("OPENAPI")) {
+                            String method = operation.attributes().get("method");
+                            String path = operation.attributes().get("path");
+                            if (method == null || path == null)
+                                throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
+                            literal(assertions, entry, root + "interface/httpMethod", method.toUpperCase(Locale.ROOT));
+                            literal(assertions, entry, root + "interface/routeTemplate", path);
+                            var servers = normalized.getAsJsonArray("servers");
+                            if (servers == null || servers.size() != 1 || !servers.get(0).getAsJsonObject().has("url"))
+                                throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
+                            serverUrl = servers.get(0).getAsJsonObject().get("url").getAsString();
+                            scheme = java.net.URI.create(serverUrl).getScheme();
+                        } else if (admitted.origin().equals("MCP")) {
+                            serverUrl = contract.source().configuration();
+                            scheme = java.net.URI.create(serverUrl).getScheme();
+                        } else {
+                            var interfaces = normalizedDocument.getAsJsonArray("supportedInterfaces");
+                            if (interfaces == null || interfaces.size() != 1)
+                                throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
+                            var selected = interfaces.get(0).getAsJsonObject();
+                            serverUrl = selected.get("url").getAsString();
+                            scheme = selected.get("protocolBinding").getAsString();
+                            protocolVersion = selected.get("protocolVersion").getAsString();
+                            literal(assertions, entry, root + "interface/advertisedSkill",
+                                    operation.attributes().get("advertisedSkillId"));
+                            for (var mode : normalized.getAsJsonArray("effectiveInputModes"))
+                                literal(assertions, entry, root + "interface/inputMediaType", mode.getAsString());
+                            for (var mode : normalized.getAsJsonArray("effectiveOutputModes"))
+                                literal(assertions, entry, root + "interface/outputMediaType", mode.getAsString());
+                        }
+                        if (scheme == null || serverUrl == null || !serverUrl.startsWith("https://"))
                             throw new IllegalStateException("INVALID_TECHNICAL_REFERENCE");
+                        literal(assertions, entry, root + "interface/protocolVersion", protocolVersion);
                         uri(assertions, endpoint, root + "interface/accessLocation", serverUrl);
                         literal(assertions, endpoint, root + "interface/transport", scheme.toUpperCase(Locale.ROOT));
                         uri(assertions, specRevision, root + "interface/artifactLocation",
                                 "urn:karabakom:source:" + source.source() + ":attempt:" + source.attempt());
-                        literal(assertions, specRevision, root + "interface/artifactKind", "OpenAPI");
+                        literal(assertions, specRevision, root + "interface/artifactKind", admitted.origin());
                         literal(assertions, specRevision, root + "interface/dialectVersion", contract.source().format().version());
                         literal(assertions, specRevision, root + "interface/artifactDigest", contract.documentDigest());
                         link(assertions, bindingRevision, root + "interface/usesOperation", entry);
                         link(assertions, bindingRevision, root + "interface/implementsContractRevision", contractRevision);
                         link(assertions, bindingRevision, root + "interface/exposesOfferingRevision", offeringRevision);
                         link(assertions, bindingRevision, root + "interface/interactionMode",
-                                assertions.createResource(root + "interface/REQUEST_RESPONSE"));
+                                assertions.createResource(root + "interface/"
+                                        + (admitted.origin().equals("A2A") ? "TASK" : "REQUEST_RESPONSE")));
                         int slotIndex = 0;
                         for (var direction : List.of(operation.input(), operation.output()))
                             for (var position : direction.positions()) {
@@ -506,9 +535,11 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         if (!owner.equals(admitted.provider()) || !provider.issuer().equals(admitted.issuer())
                 || !provider.client().equals(admitted.client())
                 || !owner.equals(owners.get(admitted.resource()))) throw new NoSuchElementException();
-        if (!"OPENAPI".equals(admitted.origin())) throw new IllegalArgumentException("UNSUPPORTED_ORIGIN");
+        if (!Set.of("OPENAPI", "MCP", "A2A").contains(admitted.origin()))
+            throw new IllegalArgumentException("UNSUPPORTED_ORIGIN");
         var source = new com.google.gson.Gson().fromJson(admitted.configuration(), ContractSource.class);
-        if (!source.id().equals(admitted.source()) || !"openapi".equals(source.format().sourceType()))
+        if (!source.id().equals(admitted.source())
+                || !admitted.origin().equals(source.format().sourceType().toUpperCase(Locale.ROOT)))
             throw new IllegalStateException("SOURCE_CONFLICT");
         var authority = new org.karabakom.registry.acquisition.AuthorizedAcquisition((ImportStorage)store, security,
                 List.of(new org.karabakom.registry.acquisition.AuthorizedAcquisition.Assignment(owner, source)));
@@ -523,11 +554,20 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         sourceAuthorize.run();
         byte[] bytes = authority.originalEvidence(provider, source.id(), admitted.attempt());
         if (!admitted.digest().equals(digest(bytes))) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
-        var adapter = new OpenApiAdapter("2".equals(source.adapter().version()));
-        var contract = adapter.normalizeContract(source, admitted.revision(), bytes);
-        var declared = JsonParser.parseString(contract.technical().contractJson()).getAsJsonObject()
-                .getAsJsonObject("info").get("version").getAsString();
-        if (!admitted.revision().equals(declared)) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        org.karabakom.integration.IntegrationAdapter adapter = switch (admitted.origin()) {
+            case "OPENAPI" -> new OpenApiAdapter("2".equals(source.adapter().version()));
+            case "MCP" -> new org.karabakom.integration.McpCatalogAdapter();
+            case "A2A" -> new org.karabakom.integration.A2aCardAdapter();
+            default -> throw new IllegalStateException("UNSUPPORTED_ORIGIN");
+        };
+        var contract = admitted.origin().equals("A2A")
+                ? authority.supplementedCard(provider, source, admitted.attempt(), admitted.revision())
+                : adapter.normalizeContract(source, admitted.revision(), bytes);
+        if (admitted.origin().equals("OPENAPI")) {
+            var declared = JsonParser.parseString(contract.technical().contractJson()).getAsJsonObject()
+                    .getAsJsonObject("info").get("version").getAsString();
+            if (!admitted.revision().equals(declared)) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        }
         String binding = source.id() + "/" + admitted.revision();
         return qualifyCommon(provider, receipt, owner, admitted.digest(), admitted.composition(),
                 Set.of(admitted.resource()), List.of(binding), ignored -> contract, () -> {}, sourceAuthorize, null,
@@ -544,7 +584,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     || !admitted.composition().equals(composition)
                     || !admitted.issuer().equals(provider.issuer())
                     || !"AUTHORIZED".equals(admitted.authorization())
-                    || (nativePacket == null ? !"OPENAPI".equals(admitted.origin())
+                    || (nativePacket == null ? !Set.of("OPENAPI", "MCP", "A2A").contains(admitted.origin())
                             : !"NATIVE".equals(admitted.origin())))
                 throw new IllegalStateException("QUALIFICATION_STALE");
             var assessor = security.applicationAssessor();
@@ -578,7 +618,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     }
                     return "PENDING_CONFIRMATION";
                 }
-            } else if (previous.isPresent() && previous.get().state().equals("EXCEPTION_TRIAGE")
+            } else if (nativePacket != null && previous.isPresent() && previous.get().state().equals("EXCEPTION_TRIAGE")
                     && previous.get().packetDigest().equals(originalDigest)
                     && previous.get().base().equals(base) && previous.get().policy().equals(policy)) {
                 return "EXCEPTION_TRIAGE";
@@ -866,7 +906,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
             return retained;
         }
-        if (!admitted.origin().equals("OPENAPI")) throw new IllegalStateException("UNSUPPORTED_ORIGIN");
+        if (!Set.of("OPENAPI", "MCP", "A2A").contains(admitted.origin()))
+            throw new IllegalStateException("UNSUPPORTED_ORIGIN");
         var registration = inbox.requireTechnical(admitted.id()).registration();
         if (!affected.equals(Set.of(registration.resource()))
                 || !registration.source().toString().equals(admitted.source()))
@@ -882,8 +923,18 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         imports.requireConfiguration(grant, source.id(), registration.configuration());
         byte[] bytes = imports.readEvidence(grant, source.id(), registration.attempt(), admitted.digest());
         if (!digest(bytes).equals(admitted.digest())) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
-        var contract = new OpenApiAdapter("2".equals(source.adapter().version()))
-                .normalizeContract(source, admitted.revision(), bytes);
+        org.karabakom.integration.IntegrationAdapter adapter = switch (admitted.origin()) {
+            case "OPENAPI" -> new OpenApiAdapter("2".equals(source.adapter().version()));
+            case "MCP" -> new org.karabakom.integration.McpCatalogAdapter();
+            case "A2A" -> new org.karabakom.integration.A2aCardAdapter();
+            default -> throw new IllegalStateException("UNSUPPORTED_ORIGIN");
+        };
+        var contract = admitted.origin().equals("A2A")
+                ? new org.karabakom.registry.acquisition.AuthorizedAcquisition(imports, security,
+                        List.of(new org.karabakom.registry.acquisition.AuthorizedAcquisition.Assignment(
+                                admitted.provider(), source))).supplementedCard(grant, source,
+                        registration.attempt(), admitted.revision(), admitted.digest())
+                : adapter.normalizeContract(source, admitted.revision(), bytes);
         if (!pin.binding().equals(source.id() + "/" + admitted.revision())
                 || !pin.revision().equals(contract.revision())
                 || !pin.documentDigest().equals(contract.documentDigest()))

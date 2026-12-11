@@ -18,12 +18,9 @@ import static org.karabakom.integration.SemanticMappingManifest.*;
 public final class MatchingSelectorAdapter {
     private MatchingSelectorAdapter() {}
 
-    /** Extract Native or OpenAPI English-3 observations from the retained normalized document.
+    /** Extract English-3 observations from the retained normalized document.
      * The caller retains the full contract for requiredness, cardinality and constraints. */
     public static List<MatchingInput> inputs(NormalizedTechnicalContract contract) {
-        if (contract.origin() != NormalizedTechnicalContract.Origin.NATIVE
-                && contract.origin() != NormalizedTechnicalContract.Origin.OPENAPI)
-            throw new IllegalStateException("TARGET_EXTRACTION_UNAVAILABLE");
         if (contract.completeness() != NormalizedTechnicalContract.Completeness.COMPLETE
                 || contract.technical().contractJson() == null)
             throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
