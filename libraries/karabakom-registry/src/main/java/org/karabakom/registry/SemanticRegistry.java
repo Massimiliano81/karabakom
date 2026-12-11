@@ -1956,11 +1956,15 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             if (offering == null || !affected.contains(offering) || !model.getResource(offering).hasProperty(model.getProperty(
                     "https://karabakom.org/karabakom/ontology/capability/providerDeclaration")))
                 throw new IllegalArgumentException("MALFORMED_REQUEST");
-            String graph;
-            try { graph = journal.existingGraphs(base.id(),Set.of(offering),model,model::close).get(offering); }
-            catch (RuntimeException failure) {
-                if (transferred(failure)) cleanup.model = false;
-                throw failure;
+            String graph = null;
+            // Legacy manual publication retains its exact packet comparison. Qualified Native
+            // publication resolves the canonical graph from trusted journal provenance.
+            if (journal.qualification(id).isEmpty()) {
+                try { graph = journal.existingGraphs(base.id(),Set.of(offering),model,model::close).get(offering); }
+                catch (RuntimeException failure) {
+                    if (transferred(failure)) cleanup.model = false;
+                    throw failure;
+                }
             }
             return journal.withdraw(id, base.id(), graph, offering, actor, policy, expected, authorize);
         }

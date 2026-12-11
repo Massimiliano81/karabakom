@@ -709,3 +709,46 @@ PASS** because Native successor revisions, governed withdrawal and subsequent
 registration are outside this focused result. Checkpoint 5 retains its partial
 evidence. Checkpoint 6, AR.8 and AR.9 were not begun; AR.7 and AR.7.2 remain
 **IN PROGRESS**.
+
+## Focused governed Native publication withdrawal — retained implementation
+
+The accepted four-origin reuse mechanism and its evidence above remain intact.
+The governed Registry Native withdrawal path now distinguishes legacy manual
+publication from qualified canonical publication. For the latter, Persistence
+binds the requested offering to the original indexed registration, checks the
+retained intake digest, qualification publication effect, original publication
+snapshot and exact current active definitions, then retires the qualified
+publication's owned definition graphs in one writer transaction. The existing
+dependency and semantic candidate checks reject references from resources
+outside that set. Immutable graphs, original provider declarations, confirmation
+and publication decisions are retained. The independent equivalent receipt
+does not acquire authority to withdraw the original publication. Legacy manual
+publication retains exact packet comparison and the independent-revision
+active-history policy remains unchanged. A qualified publication with multiple
+offerings rejects this single-offering withdrawal operation, preserving its
+siblings; exact per-offering closure for that case remains outside this focused
+implementation. No ontology or storage format changed.
+
+The first [focused development run](../../ar72-native-withdraw-focused.log)
+found a legacy manual-publication regression, corrected by retaining its exact
+packet path. The first [packaged development run](../../ar72-native-withdraw-packaged.log)
+reached the qualified publication and found that removing only the offering
+graph left its binding dependent on the offering. The journal was corrected to
+retire the exact qualified publication set together. A subsequent fixture run
+found that Batch A's synthetic inactive snapshot removed Native membership;
+the Batch C driver now runs after Batch A's real reuse assertions and before
+that synthetic-only step, without running Batch B's separate successor campaign.
+These failed runs are diagnostic evidence, not acceptance results.
+
+| Check | State | Evidence and limit |
+| --- | --- | --- |
+| Affected packaged Java build and Registry regression | PASS | Explicit Temurin 27.0.1.0.2; `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`. All 21 Registry tests passed, including legacy dependency rejection and unauthorized withdrawal. [Log](../../ar72-native-withdraw-focused-final.log), SHA-256 `2b9ee70327e65e8f1e77ae44b2eacc2c7f8594291b966db66217fb48a9cddcac`. |
+| Focused shared packaged Native lifecycle | PASS | Explicit Temurin 27.0.1.0.2; PowerShell `$env:AR72_BATCH='C'; python -X utf8 tests/packaging/verify-four-origin-canonical.py`. Original and independent equivalent Native registrations reused confirmation; governed withdrawal succeeded. Discovery and Describe excluded the withdrawn offering while unrelated offerings and canonical graph identities and statements remained unchanged; runtime pin lookup became ineligible before and after reopen. Unauthorized withdrawal and equivalent-receipt withdrawal were rejected. Historical publication, confirmation and withdrawal decisions survived reopen, including authorized Registry READ. Exact submission replay and equivalent requalification did not reactivate membership. [Log](../../ar72-native-withdraw-packaged-final.log), SHA-256 `ec32894d6d2bf72c2077002b4951cf95ef48e30d098c5af90c853bb01fde2194`. Original registration `8318c5df-6019-4482-bd1b-b4bc1a35818b`, equivalent `228b9ac5-8565-488f-b381-ad6abd66626b`, publication `6772c26b-5b41-45b0-90dd-77775c9404bc`, withdrawal `f697bc80-f36a-4ae8-87a2-481fb1aa203d`. |
+| Semantic admission, current dependencies and history | PASS | Packaged withdrawal exercised current ontology, SHACL candidate validation, exact graph membership, external dependency scanning, Discovery and Describe; the focused Registry test retained invalid dependency removal coverage. Separate RDF, OWL and shape resource qualification is NOT_APPLICABLE because semantic resources did not change. |
+| Independent critical-change review | PASS | Independent read-only review found two material defects: removing a multi-offering publication could retire siblings, and the withdrawal qualification was not bound to the exact original confirmation and publication decision. The code now rejects the multi-offering case and verifies both evidence IDs. Review also requested authorized Registry READ and canonical graph identity/content assertions. Final independent follow-up found no remaining material defect. `git diff --check` passed. |
+| Complete reactor and full AR.7.2 qualification | NOT_RUN | Outside this focused execution. Acquired-origin withdrawal, Native successors and subsequent registration remain unqualified. |
+
+This focused Native withdrawal result is **PASS** with the multi-offering
+limitation above. Checkpoint 4 as a whole remains **NOT PASS**. AR.7 and AR.7.2
+remain **IN PROGRESS**. No complete reactor, acquired-origin withdrawal,
+physical Git index verification, staging, commit or push was performed.

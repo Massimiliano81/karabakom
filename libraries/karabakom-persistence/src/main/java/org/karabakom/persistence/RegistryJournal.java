@@ -144,7 +144,8 @@ public interface RegistryJournal {
     default Decision withdrawImported(UUID registration, UUID base, Set<String> confirmed, String actor,
             String policy, String reason, Runnable authorize) { throw new UnsupportedOperationException(); }
 
-    /** Withdraw an independent offering graph at the expected semantic head. */
+    /** Withdraw an offering at the expected semantic head. A null graph requests the exact
+     * qualified Native original publication set; legacy manual publication supplies its graph. */
     Decision withdraw(UUID registration, UUID base, String packetGraph, String offering, String actor, String policy,
             String reason, Runnable authorize);
 

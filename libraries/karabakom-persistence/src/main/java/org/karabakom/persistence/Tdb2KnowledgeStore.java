@@ -2009,17 +2009,68 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     @Override public Decision withdraw(UUID registration, UUID base, String packetGraph, String offering, String actor, String policy,
             String reason, Runnable authorize) {
         return transaction(true, () -> {
+            authorize.run();
             requireBase(base);
             var outcome = decision(registration).orElseThrow();
             var snapshot = load(base);
-            if (!"PUBLISHED".equals(outcome.state()) || packetGraph == null || !snapshot.active().contains(packetGraph))
+            String graph = packetGraph;
+            if (!"PUBLISHED".equals(outcome.state()) || !publicationNotWithdrawn(registration, outcome))
                 throw new IllegalStateException("PLAN_MISMATCH");
+            var qualification = qualificationInTransaction(registration);
+            var removal = new TreeSet<>(Set.of(offering));
+            var graphsToRemove = new TreeSet<String>();
+            if (qualification.isPresent()) {
+                if (!nativeOfferingOriginal(offering).equals(Optional.of(registration)))
+                    throw new IllegalStateException("PLAN_MISMATCH");
+                var confirmation = confirmationInTransaction(registration).orElseThrow();
+                if (!outcome.evidence().equals(confirmation.id().toString())
+                        || !confirmation.qualification().equals(qualification.get().id()))
+                    throw new IllegalStateException("PLAN_MISMATCH");
+                var intake = readPending(registration).orElseThrow().packet();
+                if (intake.intent() != null || !intake.digest().equals(technicalDigest(
+                        java.util.Base64.getDecoder().decode(intake.payloadBase64()))))
+                    throw new IllegalArgumentException("PAYLOAD_INTEGRITY");
+                if (!publicationEffectActive(qualification.get(), outcome, snapshot))
+                    throw new IllegalStateException("PLAN_MISMATCH");
+                var effect = com.google.gson.JsonParser.parseString(qualification.get().evidence())
+                        .getAsJsonObject().getAsJsonObject("publication");
+                var compiled = ModelFactory.createDefaultModel();
+                try {
+                    byte[] bytes = effect.get("triples").getAsString()
+                            .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    org.apache.jena.riot.RDFDataMgr.read(compiled, new java.io.ByteArrayInputStream(bytes),
+                            org.apache.jena.riot.Lang.NTRIPLES);
+                    var declaredOfferings = compiled.listSubjectsWithProperty(compiled.getProperty(
+                            "https://karabakom.org/karabakom/ontology/capability/providerDeclaration")).toList();
+                    if (declaredOfferings.size() != 1 || !offering.equals(declaredOfferings.getFirst().getURI()))
+                        throw new IllegalArgumentException("WITHDRAWAL_REQUIRES_INDEPENDENT_PACKET");
+                    var scope = definitionScope(compiled);
+                    if (!scope.contains(offering) || scope.size() > 512)
+                        throw new IllegalStateException("PLAN_MISMATCH");
+                    removal.addAll(scope);
+                    var provenance = load(outcome.snapshot()).active();
+                    for (String iri : removal) {
+                        var graphs = activeGraphsFor(iri, snapshot.active());
+                        if (graphs.size() != 1 || !provenance.contains(graphs.getFirst()))
+                            throw new IllegalStateException("PLAN_MISMATCH");
+                        var definition = dataset.getNamedModel(graphs.getFirst());
+                        if (definition.size() > 512 || !definition.listSubjects().toSet()
+                                .equals(Set.of(definition.getResource(iri))))
+                            throw new IllegalArgumentException("WITHDRAWAL_REQUIRES_INDEPENDENT_PACKET");
+                        graphsToRemove.add(graphs.getFirst());
+                    }
+                } finally { compiled.close(); }
+            } else {
+                if (graph == null || !snapshot.active().contains(graph))
+                    throw new IllegalStateException("PLAN_MISMATCH");
+                var packet = dataset.getNamedModel(graph);
+                if (packet.size() > 512 || !packet.listSubjects().toSet().equals(Set.of(packet.getResource(offering))))
+                    throw new IllegalArgumentException("WITHDRAWAL_REQUIRES_INDEPENDENT_PACKET");
+                graphsToRemove.add(graph);
+            }
             var active = new TreeSet<>(snapshot.active());
-            var packet = dataset.getNamedModel(packetGraph);
-            if (packet.size() > 512 || !packet.listSubjects().toSet().equals(Set.of(packet.getResource(offering))))
-                throw new IllegalArgumentException("WITHDRAWAL_REQUIRES_INDEPENDENT_PACKET");
-            active.remove(packetGraph);
-            return finishWithdrawal(registration, snapshot, active, Set.of(offering), outcome, actor, policy, reason, authorize);
+            active.removeAll(graphsToRemove);
+            return finishWithdrawal(registration, snapshot, active, removal, outcome, actor, policy, reason, authorize);
         });
     }
 

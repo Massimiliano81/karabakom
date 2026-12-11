@@ -89,7 +89,7 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         raise AssertionError("Governed lifecycle changed authorization configuration")
     if os.getenv("AR72_BATCH") in ("A", "B", "C"):
         run("PackagedFourOriginCheck", "batch-a", installation)
-        if os.getenv("AR72_BATCH") in ("B", "C"):
+        if os.getenv("AR72_BATCH") == "B":
             run("PackagedFourOriginCheck", "batch-b", installation)
         if os.getenv("AR72_BATCH") == "C":
             run("PackagedFourOriginCheck", "batch-c", installation)
