@@ -16,13 +16,8 @@ final class OutboundDestination {
 
     OutboundDestination(URI uri, Set<InetAddress> peers, KeyStore anchors) {
         this.uri = Objects.requireNonNull(uri);
+        requireEndpoint(uri);
         String host = uri.getHost();
-        String path = uri.getRawPath();
-        if (!"https".equals(uri.getScheme()) || host == null || uri.getRawUserInfo() != null
-                || uri.getRawQuery() != null || uri.getRawFragment() != null || uri.getPort() == 0
-                || uri.getPort() > 65535 || !uri.getRawAuthority().equals(host + (uri.getPort() < 0 ? "" : ":" + uri.getPort()))
-                || !path.matches("/(?:[A-Za-z0-9._~-]+/)*[A-Za-z0-9._~-]*") || Arrays.stream(path.split("/")).anyMatch(x -> x.equals(".") || x.equals("..")) || !uri.normalize().equals(uri)
-                || !validHost(host)) throw new IllegalArgumentException("INVALID_DESTINATION");
         this.peers = Set.copyOf(peers);
         if (this.peers.isEmpty() || this.peers.size() > 32 || this.peers.stream().anyMatch(OutboundDestination::unsafe))
             throw new IllegalArgumentException("DENIED_ADDRESS");
@@ -39,6 +34,16 @@ final class OutboundDestination {
             context.init(new javax.net.ssl.KeyManager[0], trust.getTrustManagers(), null);
             tls = context.getSocketFactory();
         } catch (java.security.GeneralSecurityException e) { throw new IllegalArgumentException("INVALID_TRUST"); }
+    }
+
+    static void requireEndpoint(URI uri) {
+        String host = uri.getHost();
+        String path = uri.getRawPath();
+        if (!"https".equals(uri.getScheme()) || host == null || uri.getRawUserInfo() != null
+                || uri.getRawQuery() != null || uri.getRawFragment() != null || uri.getPort() == 0
+                || uri.getPort() > 65535 || !uri.getRawAuthority().equals(host + (uri.getPort() < 0 ? "" : ":" + uri.getPort()))
+                || !path.matches("/(?:[A-Za-z0-9._~-]+/)*[A-Za-z0-9._~-]*") || Arrays.stream(path.split("/")).anyMatch(x -> x.equals(".") || x.equals("..")) || !uri.normalize().equals(uri)
+                || !validHost(host)) throw new IllegalArgumentException("INVALID_DESTINATION");
     }
 
     /** Connect directly to one approved DNS answer. The caller owns the returned verified socket. */

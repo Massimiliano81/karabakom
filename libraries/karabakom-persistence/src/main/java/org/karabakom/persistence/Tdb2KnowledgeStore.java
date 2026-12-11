@@ -1423,6 +1423,59 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         });
     }
 
+    @Override public Decision reusePublishedTechnical(UUID registration, UUID original, UUID expectedHead,
+            Runnable authorize) {
+        return transaction(true, () -> {
+            requireBase(expectedHead);
+            var incoming = readTechnical(registration).orElseThrow().registration();
+            var retained = readTechnical(original).orElseThrow().registration();
+            verifyTechnical(incoming);
+            verifyTechnical(retained);
+            if (registration.equals(original) || !incoming.source().equals(retained.source())
+                    || !incoming.provider().equals(retained.provider())
+                    || !incoming.configuration().equals(retained.configuration())
+                    || !incoming.revision().equals(retained.revision())
+                    || !incoming.digest().equals(retained.digest())
+                    || !incoming.composition().equals(retained.composition()))
+                throw new IllegalStateException("QUALIFICATION_STALE");
+            var current = qualificationInTransaction(registration).orElseThrow();
+            var prior = qualificationInTransaction(original).orElseThrow();
+            var confirmation = confirmationInTransaction(original).orElseThrow();
+            var published = decision(original).orElseThrow();
+            if (!current.state().equals("PENDING_CONFIRMATION")
+                    || !prior.state().equals("PENDING_CONFIRMATION")
+                    || !confirmation.qualification().equals(prior.id())
+                    || !published.state().equals("PUBLISHED")
+                    || !published.evidence().equals(confirmation.id().toString())
+                    || !current.policy().equals(prior.policy()))
+                throw new IllegalStateException("CONFIRMATION_STALE");
+            var currentEvidence = com.google.gson.JsonParser.parseString(current.evidence()).getAsJsonObject();
+            var priorEvidence = com.google.gson.JsonParser.parseString(prior.evidence()).getAsJsonObject();
+            var currentIdentity = currentEvidence.getAsJsonObject("identity");
+            var priorIdentity = priorEvidence.getAsJsonObject("identity");
+            if (!currentIdentity.get("targets").equals(priorIdentity.get("targets"))
+                    || !currentIdentity.get("contracts").equals(priorIdentity.get("contracts"))
+                    || !currentIdentity.get("scope").equals(priorIdentity.get("scope"))
+                    || !currentEvidence.getAsJsonObject("publication").get("digest").equals(
+                            priorEvidence.getAsJsonObject("publication").get("digest")))
+                throw new IllegalStateException("ASSOCIATION_CHANGED");
+            var existing = decision(registration);
+            if (existing.isPresent()) {
+                if (!existing.get().state().equals("PUBLISHED")
+                        || !existing.get().evidence().equals(confirmation.id().toString()))
+                    throw new IllegalStateException("PLAN_MISMATCH");
+                authorize.run();
+                return existing.get();
+            }
+            var inherited = workflow(original).getRequiredProperty(field("confirmation")).getResource();
+            workflow(registration).removeAll(field("confirmation"))
+                    .addProperty(field("confirmation"), inherited);
+            return append(registration, "PUBLISHED", expectedHead, expectedHead,
+                    confirmation.id().toString(), "REUSED_CONFIRMATION", current.policy(),
+                    confirmation.id().toString(), authorize);
+        });
+    }
+
     @Override public List<UUID> unpublishedNativeConfirmations(int limit) {
         if (limit < 1 || limit > 64) throw new IllegalArgumentException("INVALID_LIMIT");
         return transaction(true, () -> {

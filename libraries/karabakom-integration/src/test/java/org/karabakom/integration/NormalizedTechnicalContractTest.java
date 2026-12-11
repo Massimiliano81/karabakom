@@ -10,6 +10,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the common private projection against retained production adapters. */
 class NormalizedTechnicalContractTest {
+    @Test void publishedMcpEndpointUsesAcquisitionUriProfile() {
+        assertDoesNotThrow(() -> AcquisitionGrant.requireEndpoint(java.net.URI.create("https://provider.example/mcp")));
+        assertThrows(IllegalArgumentException.class, () -> AcquisitionGrant.requireEndpoint(
+                java.net.URI.create("https://user:secret@provider.example/mcp")));
+        assertThrows(IllegalArgumentException.class, () -> AcquisitionGrant.requireEndpoint(
+                java.net.URI.create("https://provider.example/mcp?token=secret")));
+    }
+
     private static NormalizedTechnicalContract project(IntegrationAdapter adapter,
             IntegrationAdapter.Format format, String document) {
         byte[] bytes = document.getBytes(StandardCharsets.UTF_8);

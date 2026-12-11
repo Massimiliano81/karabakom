@@ -294,10 +294,12 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                             scheme = java.net.URI.create(serverUrl).getScheme();
                         } else if (admitted.origin().equals("MCP")) {
                             serverUrl = contract.source().configuration();
-                            scheme = java.net.URI.create(serverUrl).getScheme();
+                            var endpointUri = java.net.URI.create(serverUrl);
+                            org.karabakom.integration.AcquisitionGrant.requireEndpoint(endpointUri);
+                            scheme = endpointUri.getScheme();
                         } else {
                             var interfaces = normalizedDocument.getAsJsonArray("supportedInterfaces");
-                            if (interfaces == null || interfaces.size() != 1)
+                            if (interfaces == null || interfaces.isEmpty())
                                 throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
                             var selected = interfaces.get(0).getAsJsonObject();
                             serverUrl = selected.get("url").getAsString();
@@ -305,6 +307,19 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                             protocolVersion = selected.get("protocolVersion").getAsString();
                             literal(assertions, entry, root + "interface/advertisedSkill",
                                     operation.attributes().get("advertisedSkillId"));
+                            var securityEvidence = new com.google.gson.JsonObject();
+                            if (normalizedDocument.has("securitySchemes"))
+                                securityEvidence.add("securitySchemes",
+                                        normalizedDocument.get("securitySchemes").deepCopy());
+                            if (normalized.has("securityRequirements"))
+                                securityEvidence.add("securityRequirements",
+                                        normalized.get("securityRequirements").deepCopy());
+                            else if (normalizedDocument.has("securityRequirements"))
+                                securityEvidence.add("securityRequirements",
+                                        normalizedDocument.get("securityRequirements").deepCopy());
+                            if (!securityEvidence.isEmpty())
+                                literal(assertions, entry, root + "interface/securityMetadata",
+                                        securityEvidence.toString());
                             for (var mode : normalized.getAsJsonArray("effectiveInputModes"))
                                 literal(assertions, entry, root + "interface/inputMediaType", mode.getAsString());
                             for (var mode : normalized.getAsJsonArray("effectiveOutputModes"))
@@ -362,6 +377,56 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                 literal(assertions, field, root + "interface/selector", jsonPointer(position.selectorPath()));
                                 literal(assertions, field, "http://purl.org/dc/terms/source", position.sourceSelector());
                             }
+                        if (admitted.origin().equals("A2A")) {
+                            var alternatives = normalizedDocument.getAsJsonArray("supportedInterfaces");
+                            var seen = new HashSet<String>();
+                            for (int index = 0; index < alternatives.size(); index++) {
+                                var alternative = alternatives.get(index).getAsJsonObject();
+                                String location = alternative.get("url").getAsString();
+                                String transport = alternative.get("protocolBinding").getAsString();
+                                String alternativeVersion = alternative.get("protocolVersion").getAsString();
+                                if (!location.startsWith("https://") || !seen.add(location + "\n" + transport
+                                        + "\n" + alternativeVersion))
+                                    throw new IllegalStateException("INVALID_TECHNICAL_REFERENCE");
+                                if (index == 0) continue;
+                                String suffix = ":alternative:" + index;
+                                var alternateInterface = assertions.createResource(stable + suffix + ":interface");
+                                var alternateRevision = assertions.createResource(revision + suffix + ":interface");
+                                var alternateBinding = assertions.createResource(stable + suffix + ":binding");
+                                var alternateBindingRevision = assertions.createResource(revision + suffix + ":binding");
+                                var alternateOperation = assertions.createResource(revision + suffix + ":operation");
+                                var alternateEndpoint = assertions.createResource(revision + suffix + ":endpoint");
+                                revision(assertions, alternateInterface, alternateRevision,
+                                        root + "interface/TechnicalInterface", version);
+                                revision(assertions, alternateBinding, alternateBindingRevision,
+                                        root + "interface/ProtocolBinding", version);
+                                type(assertions, alternateOperation, root + "interface/InterfaceOperation");
+                                type(assertions, alternateEndpoint, root + "interface/Endpoint");
+                                link(assertions, alternateRevision, root + "interface/hasOperation", alternateOperation);
+                                link(assertions, alternateOperation, root + "interface/usesEndpoint", alternateEndpoint);
+                                for (var statement : entry.listProperties().toList())
+                                    if (!statement.getPredicate().getURI().endsWith("usesEndpoint")
+                                            && !statement.getPredicate().getURI().endsWith("protocolVersion"))
+                                        assertions.add(alternateOperation, statement.getPredicate(), statement.getObject());
+                                literal(assertions, alternateOperation, root + "interface/protocolVersion", alternativeVersion);
+                                uri(assertions, alternateEndpoint, root + "interface/accessLocation", location);
+                                literal(assertions, alternateEndpoint, root + "interface/transport", transport);
+                                link(assertions, alternateBindingRevision, root + "interface/usesOperation", alternateOperation);
+                                link(assertions, alternateBindingRevision, root + "interface/implementsContractRevision", contractRevision);
+                                link(assertions, alternateBindingRevision, root + "interface/exposesOfferingRevision", offeringRevision);
+                                link(assertions, alternateBindingRevision, root + "interface/interactionMode",
+                                        assertions.createResource(root + "interface/TASK"));
+                                for (var statement : bindingRevision.listProperties(
+                                        assertions.getProperty(root + "interface/hasCorrespondence")).toList()) {
+                                    var originalField = statement.getResource();
+                                    var alternateField = assertions.createResource(originalField.getURI() + suffix);
+                                    type(assertions, alternateField, root + "interface/ParameterCorrespondence");
+                                    for (var property : originalField.listProperties().toList())
+                                        assertions.add(alternateField, property.getPredicate(), property.getObject());
+                                    link(assertions, alternateBindingRevision, root + "interface/hasCorrespondence", alternateField);
+                                }
+                            }
+                        }
                     }
                 }
                 for (var subject : assertions.listSubjects().toList()) {
@@ -570,7 +635,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             case "A2A" -> new org.karabakom.integration.A2aCardAdapter();
             default -> throw new IllegalStateException("UNSUPPORTED_ORIGIN");
         };
-        var contract = admitted.origin().equals("A2A")
+        var contract = Set.of("A2A", "MCP").contains(admitted.origin())
                 ? authority.supplementedCard(provider, source, admitted.attempt(), admitted.revision())
                 : adapter.normalizeContract(source, admitted.revision(), bytes);
         if (admitted.origin().equals("OPENAPI")) {
@@ -621,6 +686,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     qualified = null;
                 }
                 if (qualified != null) {
+                    if (!admitted.origin().equals("NATIVE")
+                            && reuseTechnicalPublication(admitted, qualified, authorize, correlation))
+                        return "PUBLISHED";
                     var confirmed = journal.confirmation(receipt);
                     if (confirmed.isPresent() && confirmed.get().qualification().equals(previous.get().id())) {
                         publishNative(admitted, previous.get(), qualified, confirmed.get(), affected, correlation);
@@ -749,7 +817,55 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             authorize.run();
             journal.recordQualification(receipt, originalDigest, base, policy,
                     state, retained, authorize);
+            if (state.equals("PENDING_CONFIRMATION") && !admitted.origin().equals("NATIVE")) {
+                var qualified = new com.google.gson.Gson().fromJson(retained, QualificationEvidence.class);
+                if (reuseTechnicalPublication(admitted, qualified, authorize, correlation))
+                    return "PUBLISHED";
+            }
             return state;
+    }
+
+    private boolean reuseTechnicalPublication(RegistrationInbox.Envelope admitted,
+            QualificationEvidence qualified, Runnable authorize, UUID correlation) {
+        if (qualified.publication() == null) return false;
+        var assertions = ModelFactory.createDefaultModel();
+        try {
+            org.apache.jena.riot.RDFDataMgr.read(assertions, new java.io.ByteArrayInputStream(
+                    qualified.publication().triples().getBytes(StandardCharsets.UTF_8)),
+                    org.apache.jena.riot.Lang.NTRIPLES);
+            var realization = assertions.getProperty(
+                    "https://karabakom.org/karabakom/ontology/capability/realizesCapability");
+            var offerings = assertions.listSubjectsWithProperty(realization).toList();
+            if (offerings.isEmpty()) return false;
+            UUID original = null;
+            for (var offering : offerings) {
+                var indexed = journal.nativeOfferingRegistration(offering.getURI());
+                if (indexed.isEmpty() || indexed.get().equals(admitted.id())
+                        || original != null && !original.equals(indexed.get())
+                        || !nativePublicationEligible(offering.getURI(), store.current().id())) return false;
+                original = indexed.get();
+            }
+            var originalAdmitted = inbox.envelope(original).orElseThrow();
+            var old = journal.qualification(original).orElseThrow();
+            var retained = currentQualification(old, originalAdmitted, registrationResources(originalAdmitted),
+                    store.current().id(), correlation);
+            if (!qualified.identity().targets().equals(retained.identity().targets())
+                    || !qualified.identity().contracts().equals(retained.identity().contracts())
+                    || !qualified.identity().scope().equals(retained.identity().scope())
+                    || !qualified.publication().digest().equals(retained.publication().digest())) return false;
+            var oldConfirmation = journal.confirmation(original).orElseThrow();
+            Runnable reuseAuthorize = () -> {
+                authorize.run();
+                requireReviewer(oldConfirmation.reviewerIssuer(), oldConfirmation.reviewerClient(),
+                        oldConfirmation.reviewerSubject(), originalAdmitted,
+                        registrationResources(originalAdmitted), retained.identity().scope(), correlation, null);
+                security.govern(security.applicationPublisher(), Operation.PUBLISH,
+                        registrationResources(originalAdmitted), correlation);
+            };
+            journal.reusePublishedTechnical(admitted.id(), original, store.current().id(), reuseAuthorize);
+            return true;
+        } catch (IllegalStateException unavailable) { return false; }
+        finally { assertions.close(); }
     }
 
     private static boolean covered(EnglishCatalogAssessment.TechnicalAssessment assessment,
@@ -939,7 +1055,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             case "A2A" -> new org.karabakom.integration.A2aCardAdapter();
             default -> throw new IllegalStateException("UNSUPPORTED_ORIGIN");
         };
-        var contract = admitted.origin().equals("A2A")
+        var contract = Set.of("A2A", "MCP").contains(admitted.origin())
                 ? new org.karabakom.registry.acquisition.AuthorizedAcquisition(imports, security,
                         List.of(new org.karabakom.registry.acquisition.AuthorizedAcquisition.Assignment(
                                 admitted.provider(), source))).supplementedCard(grant, source,

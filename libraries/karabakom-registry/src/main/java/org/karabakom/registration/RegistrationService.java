@@ -337,11 +337,24 @@ public final class RegistrationService implements AutoCloseable {
     /** Retain one provider-authorized structured skill supplement for an admitted Agent Card. */
     public UUID supplementA2a(ResourceServer.Principal principal, UUID registration, String skillId,
             UUID supplementAttempt, byte[] input, UUID correlation) {
+        return supplementTechnical(principal, registration, "A2A", skillId, supplementAttempt, input, correlation);
+    }
+
+    /** Private application boundary for an owner-supplied missing MCP output schema. */
+    public String supplementMcp(ResourceServer.Principal principal, UUID registration,
+            String toolIdentity, UUID supplementAttempt, byte[] input, UUID correlation) {
+        supplementTechnical(principal, registration, "MCP", toolIdentity, supplementAttempt, input, correlation);
+        return attach((ManagementFactory)org.karabakom.registry.SemanticRegistry::new)
+                .qualifyTechnical(principal, registration, correlation);
+    }
+
+    private UUID supplementTechnical(ResourceServer.Principal principal, UUID registration, String origin,
+            String skillId, UUID supplementAttempt, byte[] input, UUID correlation) {
         if (registration == null || supplementAttempt == null || input == null || input.length > 65536)
             throw new IllegalArgumentException("MALFORMED_REQUEST");
         var admitted = inbox.requireTechnical(registration).registration();
         String owner = provider(principal, Operation.IMPORT_WRITE, correlation);
-        if (!"A2A".equals(admitted.origin()) || !owner.equals(admitted.provider())
+        if (!origin.equals(admitted.origin()) || !owner.equals(admitted.provider())
                 || !principal.issuer().equals(admitted.issuer())
                 || !principal.client().equals(admitted.client())
                 || !owner.equals(technicalOwners.get(admitted.source())))

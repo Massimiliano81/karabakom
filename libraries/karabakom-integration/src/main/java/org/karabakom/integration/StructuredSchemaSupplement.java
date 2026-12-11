@@ -57,6 +57,10 @@ public final class StructuredSchemaSupplement {
         }
         if (target == null) throw new IllegalArgumentException("SKILL_MISMATCH");
         var selected = operations.getAsJsonObject(target);
+        if ("mcp".equals(source.format().sourceType()) && (selected.has("outputSchema")
+                || originalContract.diagnostics().stream().noneMatch(f -> f.code().equals("MISSING_OUTPUT_SCHEMA")
+                        && f.pointer().equals(skill))))
+            throw new IllegalArgumentException("OUTPUT_SCHEMA_NOT_MISSING");
         if (selected.has("inputSchema") && !selected.get("inputSchema").equals(payload.get("inputSchema"))
                 || selected.has("outputSchema") && !selected.get("outputSchema").equals(payload.get("outputSchema")))
             throw new IllegalArgumentException("STRUCTURED_CONTRACT_CONFLICT");
@@ -89,7 +93,8 @@ public final class StructuredSchemaSupplement {
     /** Reconstruct the aggregate card from independently validated skill evidence. */
     public static NormalizedTechnicalContract normalizeAll(ContractSource source, String revision,
             byte[] original, Map<String, byte[]> supplements) {
-        var adapter = new A2aCardAdapter();
+        IntegrationAdapter adapter = "mcp".equals(source.format().sourceType())
+                ? new McpCatalogAdapter() : new A2aCardAdapter();
         var base = adapter.normalizeContract(source, revision, original);
         var document = JsonParser.parseString(base.technical().contractJson()).getAsJsonObject();
         var operations = document.getAsJsonObject("operations");
@@ -102,7 +107,9 @@ public final class StructuredSchemaSupplement {
                 if (!row.getValue().getAsJsonObject().has("supplementDigest")) continue;
                 operations.add(row.getKey(), row.getValue().deepCopy());
                 findings.removeIf(f -> f.code().equals("MISSING_STRUCTURED_CONTRACT")
-                        && f.pointer().equals("operations." + row.getKey()));
+                        && f.pointer().equals("operations." + row.getKey())
+                        || f.code().equals("MISSING_OUTPUT_SCHEMA")
+                        && f.pointer().equals(entry.getKey()));
             }
         }
         var metadata = base.technical();

@@ -37,6 +37,10 @@ public interface RegistryJournal {
     /** Registration responsible for a governed Native offering, when one exists. */
     Optional<UUID> nativeOfferingRegistration(String offering);
 
+    /** Link an independent identical acquisition to its existing governed publication. */
+    Decision reusePublishedTechnical(UUID registration, UUID original, UUID expectedHead,
+            Runnable authorize);
+
     /** Bounded scan of durable confirmations without a matching publication receipt. */
     List<UUID> unpublishedNativeConfirmations(int limit);
 

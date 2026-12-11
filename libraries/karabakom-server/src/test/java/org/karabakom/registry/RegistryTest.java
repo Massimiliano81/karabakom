@@ -185,6 +185,8 @@ class RegistryTest {
                     "page0",page.replace(",\"outputSchema\":" + output,"")));
         } else document = """
                 {"name":"Agent","description":"Coordinate governed work","version":"7","capabilities":{},
+                "securitySchemes":{"bearer":{"type":"http","scheme":"bearer"}},
+                "securityRequirements":[{"schemes":{"bearer":{"list":[]}}}],
                 "supportedInterfaces":[{"url":"https://agent.example/a2a","protocolBinding":"JSONRPC","protocolVersion":"1.0"}],
                 "defaultInputModes":["application/json"],"defaultOutputModes":["application/json"],
                 "skills":[{"id":"%s","name":"Orchestrate internal work","description":"%s","tags":[]}]}
@@ -201,6 +203,9 @@ class RegistryTest {
                 .redirectErrorStream(true).redirectOutput(directory.resolve("external-startup-child.log").toFile())
                 .start();
         UUID registration;
+        UUID supplementedMcpRegistration = null;
+        UUID incompleteMcpAttempt = null;
+        UUID mcpSupplementAttempt = null;
         try {
             var client = HttpClient.newHttpClient();
             var uri = URI.create("http://127.0.0.1:" + port + "/api/v1/registrations/"
@@ -267,10 +272,23 @@ class RegistryTest {
                 assertThrows(IllegalArgumentException.class,() -> service.supplementA2a(provider,registration,
                         "wrong-skill",UUID.randomUUID(),supplement.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()));
             } else {
-                var incomplete = service.submitTechnical(provider,source,UUID.randomUUID(),revision,
+                incompleteMcpAttempt = UUID.randomUUID();
+                var incomplete = service.submitTechnical(provider,source,incompleteMcpAttempt,revision,
                         "incomplete-output",incompleteMcp.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+                supplementedMcpRegistration = incomplete.receipt().registrationId();
                 assertEquals("EXCEPTION_TRIAGE",registry.qualifyTechnical(provider,
                         incomplete.receipt().registrationId(),UUID.randomUUID()));
+                var foreign = service.authenticate(issue(key,"other","registration:read"),UUID.randomUUID());
+                assertThrows(SecurityException.class, () -> service.supplementMcp(foreign,
+                        incomplete.receipt().registrationId(),skill,UUID.randomUUID(),
+                        supplement.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()));
+                assertThrows(IllegalArgumentException.class, () -> service.supplementMcp(provider,
+                        incomplete.receipt().registrationId(),"wrong-tool",UUID.randomUUID(),
+                        supplement.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()));
+                mcpSupplementAttempt = UUID.randomUUID();
+                assertEquals("PENDING_CONFIRMATION",service.supplementMcp(provider,
+                        incomplete.receipt().registrationId(),skill,mcpSupplementAttempt,
+                        supplement.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()));
             }
         }
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
@@ -296,7 +314,28 @@ class RegistryTest {
             var acquisition = new org.karabakom.registry.acquisition.AuthorizedAcquisition(reopened,security,
                     List.of(new org.karabakom.registry.acquisition.AuthorizedAcquisition.Assignment("external",source)));
             assertArrayEquals(document.getBytes(StandardCharsets.UTF_8),acquisition.originalEvidence(actor,source.id(),attempt));
-            String generated = triples.lines().filter(line -> line.startsWith("<"))
+            if (origin.equals("MCP")) {
+                assertArrayEquals(incompleteMcp.getBytes(StandardCharsets.UTF_8),
+                        acquisition.originalEvidence(actor,source.id(),incompleteMcpAttempt));
+                var ownerGrant = acquisition.owner(actor, ResourceServer.Operation.IMPORT_READ, source.id());
+                assertEquals(List.of(mcpSupplementAttempt),reopened.supplementAttempts(ownerGrant,source.id(),
+                        incompleteMcpAttempt));
+                var proof = com.google.gson.JsonParser.parseString(reopened.readReceipt(ownerGrant,source.id(),
+                        mcpSupplementAttempt)).getAsJsonObject();
+                assertEquals(skill,proof.get("skillId").getAsString());
+                assertEquals(revision,proof.get("cardRevision").getAsString());
+                assertEquals(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(incompleteMcp.getBytes(StandardCharsets.UTF_8))),
+                        proof.get("originalDigest").getAsString());
+                assertArrayEquals(supplement.getBytes(StandardCharsets.UTF_8),reopened.readEvidence(ownerGrant,
+                        source.id(),mcpSupplementAttempt,proof.get("supplementDigest").getAsString()));
+            }
+            String supplementalTriples = origin.equals("MCP")
+                    ? com.google.gson.JsonParser.parseString(((RegistryJournal)reopened)
+                            .qualification(supplementedMcpRegistration).orElseThrow().evidence())
+                            .getAsJsonObject().getAsJsonObject("publication").get("triples").getAsString()
+                    : "";
+            String generated = (triples + supplementalTriples).lines().filter(line -> line.startsWith("<"))
                     .map(line -> line.substring(1,line.indexOf('>'))).distinct()
                     .map(iri -> "'" + iri + "'").collect(java.util.stream.Collectors.joining(","));
             config = config.replace("resources: ['" + sourceResource + "','" + grant
@@ -313,6 +352,9 @@ class RegistryTest {
             var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
             assertEquals("PENDING_CONFIRMATION",registry.qualifyTechnical(provider,registration,UUID.randomUUID()),
                     origin);
+            if (origin.equals("MCP"))
+                assertEquals("PENDING_CONFIRMATION",registry.qualifyTechnical(provider,
+                        supplementedMcpRegistration,UUID.randomUUID()));
         }
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
             var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
@@ -344,12 +386,33 @@ class RegistryTest {
                 assertTrue(found.compatible().stream().anyMatch(row -> row.offering().equals(offering)),found.toString());
             }
         }
+        if (origin.equals("MCP")) {
+            try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+                var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+                var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
+                var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
+                        "registry:read registry:approve"),UUID.randomUUID());
+                var q = ((RegistryJournal)reopened).qualification(supplementedMcpRegistration).orElseThrow();
+                String evidence = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject()
+                        .get("digest").getAsString();
+                assertEquals("PUBLISHED",((RegistryJournal.Decision)registry.confirmNative(reviewer,
+                        supplementedMcpRegistration,q.id(),evidence,UUID.randomUUID())).state());
+                String triples = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject()
+                        .getAsJsonObject("publication").get("triples").getAsString();
+                String offering = triples.lines().filter(line -> line.contains("capability/realizesCapability"))
+                        .map(line -> line.substring(1,line.indexOf('>'))).findFirst().orElseThrow();
+                assertTrue(registry.nativePublicationEligible(offering,reopened.current().id()));
+            }
+        }
         UUID publishedHead;
         UUID publishedReceipt;
+        UUID publishedConfirmation;
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
             publishedHead = reopened.current().id();
             publishedReceipt = ((RegistryJournal)reopened).latest(registration).orElseThrow().id();
+            publishedConfirmation = ((RegistryJournal)reopened).confirmation(registration).orElseThrow().id();
         }
+        UUID duplicateRegistration;
         try (var service = RegistrationService.open(directory)) {
             var provider = service.authenticate(issue(key,"external",
                     "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
@@ -363,6 +426,7 @@ class RegistryTest {
             assertTrue(service.status(foreign,registration,UUID.randomUUID()).isEmpty());
             var duplicate = service.submitTechnical(provider,source,UUID.randomUUID(),revision,"second-attempt",
                     document.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+            duplicateRegistration = duplicate.receipt().registrationId();
             assertTrue(duplicate.created());
             if (origin.equals("A2A")) {
                 assertEquals("EXCEPTION_TRIAGE",registry.qualifyTechnical(provider,
@@ -370,7 +434,7 @@ class RegistryTest {
                 service.supplementA2a(provider,duplicate.receipt().registrationId(),skill,UUID.randomUUID(),
                         supplement.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
             }
-            assertEquals("PENDING_CONFIRMATION",registry.qualifyTechnical(provider,
+            assertEquals("PUBLISHED",registry.qualifyTechnical(provider,
                     duplicate.receipt().registrationId(),UUID.randomUUID()),
                     registry.execute(service.authenticate(issue(key,"reviewer","registry:read"),UUID.randomUUID()),
                             Operation.READ,duplicate.receipt().registrationId(),null,UUID.randomUUID()).toString());
@@ -378,6 +442,10 @@ class RegistryTest {
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
             assertEquals(publishedHead,reopened.current().id());
             assertEquals(publishedReceipt,((RegistryJournal)reopened).latest(registration).orElseThrow().id());
+            assertEquals(publishedConfirmation,((RegistryJournal)reopened).confirmation(duplicateRegistration)
+                    .orElseThrow().id());
+            assertEquals("PUBLISHED",((RegistryJournal)reopened).latest(duplicateRegistration)
+                    .orElseThrow().state());
         }
         if (origin.equals("A2A")) {
             String changedSupplement = supplement.replace("\"required\":[\"minimumCardinality\"]",
@@ -425,12 +493,37 @@ class RegistryTest {
                         .receipt().registrationId();
                 service.supplementA2a(provider,multiRegistration,skill,UUID.randomUUID(),
                         supplement.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
-                assertEquals("EXCEPTION_TRIAGE",registry.qualifyTechnical(provider,multiRegistration,UUID.randomUUID()));
+                assertEquals("PENDING_CONFIRMATION",registry.qualifyTechnical(provider,multiRegistration,UUID.randomUUID()),
+                        registry.execute(service.authenticate(issue(key,"reviewer","registry:read"),UUID.randomUUID()),
+                                Operation.READ,multiRegistration,null,UUID.randomUUID()).toString());
             }
             try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-                assertEquals("EXCEPTION_TRIAGE",((RegistryJournal)reopened).qualification(multiRegistration)
-                        .orElseThrow().state());
+                var multiQualification = ((RegistryJournal)reopened).qualification(multiRegistration).orElseThrow();
+                assertEquals("PENDING_CONFIRMATION",multiQualification.state());
+                String multiTriples = com.google.gson.JsonParser.parseString(multiQualification.evidence())
+                        .getAsJsonObject().getAsJsonObject("publication").get("triples").getAsString();
+                assertEquals(2,multiTriples.lines().filter(line -> line.contains("ontology/interface/TechnicalInterface>"))
+                        .count());
+                assertEquals(2,multiTriples.lines().filter(line -> line.contains("ontology/interface/ProtocolBinding>"))
+                        .count());
+                assertEquals(2,multiTriples.lines().filter(line -> line.contains("ontology/interface/securityMetadata>"))
+                        .count());
+                assertEquals(1,multiTriples.lines().filter(line -> line.contains("ontology/capability/CapabilityOffering>"))
+                        .count());
                 assertEquals(publishedHead,reopened.current().id());
+            }
+            var contradictory = multi.deepCopy();
+            contradictory.getAsJsonArray("supportedInterfaces").add(interfaces.get(0).deepCopy());
+            try (var service = RegistrationService.open(directory)) {
+                var provider = service.authenticate(issue(key,"external",
+                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                var rejected = service.submitTechnical(provider,source,UUID.randomUUID(),revision,
+                        "duplicate-interface",contradictory.toString().getBytes(StandardCharsets.UTF_8),
+                        UUID.randomUUID()).receipt().registrationId();
+                service.supplementA2a(provider,rejected,skill,UUID.randomUUID(),
+                        supplement.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+                assertEquals("EXCEPTION_TRIAGE",registry.qualifyTechnical(provider,rejected,UUID.randomUUID()));
             }
         }
         String changedDocument = origin.equals("MCP")

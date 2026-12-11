@@ -20,6 +20,11 @@ public final class AcquisitionGrant {
         this(source, uri, peers, credential, anchors, false);
     }
 
+    /** Check a published endpoint against the same canonical HTTPS URI profile as acquisition. */
+    public static void requireEndpoint(URI endpoint) {
+        OutboundDestination.requireEndpoint(endpoint);
+    }
+
     /** A required signer policy cannot be met by the unsigned-card acquisition profile. */
     public AcquisitionGrant(ContractSource source, URI uri, Set<InetAddress> peers,
                             CredentialReference credential, KeyStore anchors, boolean requireVerifiedSignature) {
