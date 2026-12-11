@@ -2183,7 +2183,8 @@ class RegistryTest {
         runAbandonedRegistryModelUse(Operation.VALIDATE, true);
     }
 
-    @Test void timedOutRegistryPublicationKeepsModelsUntilProtectedUseCompletes() throws Exception {
+    @Test @Tag("extended-timeout")
+    void timedOutRegistryPublicationKeepsModelsUntilProtectedUseCompletes() throws Exception {
         runAbandonedRegistryModelUse(Operation.PUBLISH, false);
     }
 

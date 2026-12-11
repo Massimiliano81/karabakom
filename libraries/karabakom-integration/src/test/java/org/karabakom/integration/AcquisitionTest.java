@@ -38,6 +38,7 @@ class AcquisitionTest {
     }
 
     record TlsFixture(SSLContext context, KeyStore trust) {}
+    static final java.util.concurrent.atomic.AtomicInteger KEYTOOL_STARTS = new java.util.concurrent.atomic.AtomicInteger();
 
     static TlsFixture tlsFixture(Path parent, boolean expired) throws Exception {
         Path dir = Files.createTempDirectory(parent,"tls");
@@ -69,6 +70,7 @@ class AcquisitionTest {
         command.addAll(List.of("-noprompt","-storetype","PKCS12","-storepass","fixture-pass"));
         var process = new ProcessBuilder(command).directory(dir.toFile()).redirectOutput(ProcessBuilder.Redirect.DISCARD)
                 .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        KEYTOOL_STARTS.incrementAndGet();
         try { assertTrue(process.waitFor(30,TimeUnit.SECONDS)); assertEquals(0,process.exitValue()); }
         finally { process.destroyForcibly(); }
     }

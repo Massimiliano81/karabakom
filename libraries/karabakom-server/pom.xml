@@ -119,6 +119,12 @@
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.4</version>
+                <configuration><excludedGroups>${karabakom.test.excludedGroups}</excludedGroups></configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>
                 <version>3.6.2</version>
                 <executions>
@@ -150,4 +156,13 @@
             </plugin>
         </plugins>
     </build>
+    <properties>
+        <karabakom.test.excludedGroups>extended-timeout</karabakom.test.excludedGroups>
+    </properties>
+    <profiles>
+        <profile>
+            <id>extended-timeout</id>
+            <properties><karabakom.test.excludedGroups></karabakom.test.excludedGroups></properties>
+        </profile>
+    </profiles>
 </project>

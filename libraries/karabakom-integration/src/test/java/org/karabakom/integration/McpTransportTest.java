@@ -8,20 +8,38 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
 import javax.net.ssl.*;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Proves the restricted MCP POST shape over the same pinned TLS destination as GET acquisition. */
+/** Proves the restricted MCP POST shape over pinned TLS destinations. The immutable
+ * certificate contexts are shared; each case owns its listener and credential directory. */
 class McpTransportTest {
     @TempDir Path directory;
+    @TempDir static Path certificateDirectory;
+    private static AcquisitionTest.TlsFixture validCertificate;
+    private static AcquisitionTest.TlsFixture expiredCertificate;
+    private static int keytoolStartsBefore;
     private static final InetAddress ADDRESS=AcquisitionTest.fixtureAddress();
     private static final SecureAcquisition.Limits LIMITS=SecureAcquisition.Limits.defaults();
 
+    @BeforeAll static void certificates() throws Exception {
+        keytoolStartsBefore=AcquisitionTest.KEYTOOL_STARTS.get();
+        validCertificate=AcquisitionTest.tlsFixture(certificateDirectory,false);
+        expiredCertificate=AcquisitionTest.tlsFixture(certificateDirectory,true);
+    }
+
+    @AfterAll static void reportFixtureStarts() {
+        System.out.println("MCP_TLS_KEYTOOL_STARTS="
+                + (AcquisitionTest.KEYTOOL_STARTS.get()-keytoolStartsBefore));
+    }
+
     @Test void rejectsChangedAndMixedDnsBeforePosting() throws Exception {
-        var fixture=AcquisitionTest.tlsFixture(directory,false);
+        var fixture=validCertificate;
         try (var listener=(SSLServerSocket)fixture.context().getServerSocketFactory().createServerSocket(0,1,ADDRESS)) {
             var source=new ContractSource(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
                     new McpCatalogAdapter().identity());
@@ -38,7 +56,7 @@ class McpTransportTest {
     }
 
     @Test void rejectsBadTlsBeforeResolvingPostCredential() throws Exception {
-        var fixture=AcquisitionTest.tlsFixture(directory,false);
+        var fixture=validCertificate;
         var source=new ContractSource(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
                 new McpCatalogAdapter().identity());
         var missing=new CredentialReference.Mounted(directory,"absent-secret");
@@ -60,7 +78,7 @@ class McpTransportTest {
     }
 
     @Test void rejectsExpiredPostCertificateBeforeResolvingCredential() throws Exception {
-        var fixture=AcquisitionTest.tlsFixture(directory,true);
+        var fixture=expiredCertificate;
         var source=new ContractSource(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
                 new McpCatalogAdapter().identity());
         try (var listener=(SSLServerSocket)fixture.context().getServerSocketFactory().createServerSocket(0,1,ADDRESS)) {
@@ -79,7 +97,7 @@ class McpTransportTest {
     }
 
     @Test void isolatesCredentialsByConfiguredPostDestination() throws Exception {
-        var fixture=AcquisitionTest.tlsFixture(directory,false);
+        var fixture=validCertificate;
         Files.writeString(directory.resolve("first-token"),"synthetic-first");
         Files.writeString(directory.resolve("second-token"),"synthetic-second");
         for (String token:List.of("first","second")) {
@@ -133,7 +151,7 @@ class McpTransportTest {
     }
 
     @Test void sendsOnlyMetadataMethodWithPinnedPeerAndScopedBearer() throws Exception {
-        var fixture=AcquisitionTest.tlsFixture(directory,false);
+        var fixture=validCertificate;
         Files.writeString(directory.resolve("mcp-bearer"),"fixture-only-token");
         try (var listener=(SSLServerSocket)fixture.context().getServerSocketFactory().createServerSocket(0,1,ADDRESS)) {
             var source=new ContractSource(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
@@ -183,7 +201,7 @@ class McpTransportTest {
 
     @ParameterizedTest @ValueSource(strings={"redirect","sse","oversized"})
     void rejectsUnsupportedMetadataResponses(String kind) throws Exception {
-        var fixture=AcquisitionTest.tlsFixture(directory,false);
+        var fixture=validCertificate;
         try (var listener=(SSLServerSocket)fixture.context().getServerSocketFactory().createServerSocket(0,1,ADDRESS)) {
             var source=new ContractSource(UUID.randomUUID(),"mcp",McpCatalogAdapter.FORMAT,
                     new McpCatalogAdapter().identity());

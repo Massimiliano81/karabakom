@@ -7,6 +7,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import org.apache.jena.rdf.model.ModelFactory;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -177,8 +178,9 @@ class PersistenceExecutionTest {
         assertEquals(1,workEntered.getCount());
     }
 
-    @Test void borrowedDeadlineWaitsForTaskRelease() throws Exception {
+    @Test void borrowedDeadlineWaitsForTaskReleaseAndPreservesModel() throws Exception {
         var execution = new PersistenceExecution();
+        var model = ModelFactory.createDefaultModel();
         var entered = new CountDownLatch(1);
         var release = new CountDownLatch(1);
         var returned = new CountDownLatch(1);
@@ -188,8 +190,9 @@ class PersistenceExecutionTest {
                 entered.countDown();
                 try { assertTrue(release.await(10, TimeUnit.SECONDS)); }
                 catch (InterruptedException interrupted) { throw new AssertionError(interrupted); }
+                assertFalse(model.isClosed());
                 return null;
-            }, () -> {}, () -> {}, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(100), null, true); }
+            }, () -> {}, () -> {}, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(100), model::close, true); }
             catch (Throwable failure) { outcome.set(failure); }
             finally { returned.countDown(); }
         });
@@ -205,6 +208,7 @@ class PersistenceExecutionTest {
                     frame.getClassName().equals("java.util.concurrent.CompletableFuture")
                             && frame.getMethodName().equals("join")));
             assertEquals(1, returned.getCount());
+            assertFalse(model.isClosed());
         } finally {
             release.countDown();
             caller.join(10_000);
@@ -213,6 +217,7 @@ class PersistenceExecutionTest {
         }
         assertEquals(0, returned.getCount());
         assertEquals("PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN", outcome.get().getMessage());
+        assertTrue(model.isClosed());
     }
     @Test void eightAcceptedOperationsBoundQueueAndRecoverAfterFailure() throws Exception {
         var execution = new PersistenceExecution();

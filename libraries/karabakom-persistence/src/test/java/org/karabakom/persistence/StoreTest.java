@@ -14,19 +14,32 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.karabakom.setup.Installation;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Exercises one real embedded installation per test. The tests compare the
- * committed lineage after failures and reopen, independently of any in-memory
+/** Exercises fresh embedded stores from a validated immutable installation lock.
+ * The tests compare committed lineage after failures and reopen, independently of any in-memory
  * engine results retained by a caller. No optional sector artifacts participate. */
 class StoreTest {
     @TempDir Path directory;
+    @TempDir static Path seedDirectory;
     private static final String CONFIG = "karabakom:\n  setup: {version: 1}\n";
     private static final String STORAGE = "  persistence: {version: 1, type: tdb2, directory: db}\n";
     private static final String GRAPH = "urn:karabakom:enterprise:assertions:test";
+    private static String seedLock;
+    private static final java.util.concurrent.atomic.AtomicInteger fixtureCopies = new java.util.concurrent.atomic.AtomicInteger();
+
+    @BeforeAll static void prepareInstallationLock() throws Exception {
+        Files.writeString(seedDirectory.resolve("karabakom.yaml"), CONFIG + STORAGE);
+        seedLock = new Installation(seedDirectory).apply();
+    }
+
     private Installation install() throws Exception {
         Files.writeString(directory.resolve("karabakom.yaml"), CONFIG + STORAGE);
-        var installation = new Installation(directory);
-        installation.apply();
-        return installation;
+        Files.writeString(directory.resolve("karabakom.lock.json"), seedLock);
+        fixtureCopies.incrementAndGet();
+        return new Installation(directory);
+    }
+
+    @AfterAll static void reportFixtureCopies() {
+        System.out.println("STORE_LOCK_COPIES=" + fixtureCopies.get() + " STORE_LOCK_APPLIES=1");
     }
 
     private Model packet() {
