@@ -141,3 +141,49 @@ four-origin campaign and its downstream recovery and protocol checks remain
 **NOT_RUN** at this checkpoint, so it does not supersede the earlier full-gate
 **NOT PASS** recommendation. AR.7 and AR.7.2 remain **IN PROGRESS**. AR.7.1 retains
 its accepted status; AR.8 and AR.9 remain unauthorized.
+
+## Focused packaged OpenAPI confirmation checkpoint
+
+The focused [OpenAPI runner](../../tests/packaging/verify-openapi-confirmation.py)
+and [lifecycle fixture](../../tests/packaging/PackagedOpenApiCheck.java) reuse the
+accepted Native catalog setup and the complete `Internal Work` OpenAPI 3.1.1
+contract from `RegistryTest`. The independent [provider process](../../tests/packaging/PackagedOpenApiProvider.java)
+has only its own class and Gson on its classpath. It submits the document to the
+packaged Server's HTTPS OpenAPI registration route. The runner explicitly checks
+for Temurin 27 and excludes obsolete Registration, Runtime and Discovery
+compatibility JARs. No production source or ontology distribution changed.
+
+`python -X utf8 tests/packaging/verify-openapi-confirmation.py` **PASS** on
+explicitly selected Temurin 27.0.1.0.2. The [final lifecycle log](../../ar72-openapi-confirmation.log)
+has SHA-256 `53a0a20e9b67a698d67fdd81865b3cb987b07f7a79075df881ef7f7ebf8ee17c`
+and records provider registration `8d7bba42-4794-406a-b19b-b518a458e564`.
+Store reopen verified durable `PENDING_CONFIRMATION`, exact capability,
+`minimumCardinality` input and `workReceipt` output associations with their
+protocol selectors, and exclusion from Discovery. Initial qualification revision
+`540049fe-ac78-40ca-b7e4-772fee074415` had association digest
+`bfd299edff79a8eec17df9e46d63ae0afd8b91a5b07254b8c6afb24e55204d94`.
+The fixture then scoped the generated publication resources to the application
+publisher, reviewer and Discovery consumer, and invoked supported technical
+qualification again under that final policy. A second store reopen found
+`PENDING_CONFIRMATION` and confirmed exclusion from Discovery. The independent
+human confirmation used exact qualification revision
+`164ec439-bf7f-4ab2-86f3-38be31abde27` and association digest
+`91d4848f9ce7e7393e988534aace6e0562a83942cd03005515b864de664952e4`.
+Automatic governed publication returned receipt
+`cddd5b0f-9323-4ed4-b79a-169ee5bfe705`; semantic Discovery and Describe
+found the published offering. No manual validation, approval or publication
+transition was used.
+
+Development runs exposed two harness defects, both corrected before the final
+run: the first listener used the local HTTP reference route although Registry
+management requires HTTPS; the second attempted a Native retry lookup for a
+technical registration. A later run exposed qualification staleness after the
+fixture added generated resource grants. The final fixture requalifies through
+the supported Registry boundary and confirms the successor revision. These
+failures do not indicate production defects and are not acceptance evidence.
+
+The OpenAPI checkpoint is **PASS**. The previously accepted Native checkpoint
+remains **PASS** and was not rerun. MCP and A2A packaged confirmation, the complete
+packaged campaign, recovery, performance, historical compatibility and independent
+critical-change review remain **NOT_RUN** for the AR.7.2 full gate. AR.7 and AR.7.2
+remain **IN PROGRESS**.
