@@ -1,0 +1,248 @@
+Generating 3072-bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 2 days
+	for: CN=localhost
+Certificate stored in file <C:\Users\fazzini\AppData\Local\Temp\tmp5ra0m13z\listener.cer>
+Certificate was added to keystore
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_EDITION catalog, inventory, OWL Micro and SHACL verified. 100000 iterations: parseNs=61915200 parseEquivalentNs=79014000 comparisonNs=8293400
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+native: 8 documents, 8 graphs, 863 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+native: 8 documents, 8 graphs, 863 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+bian: 16 documents, 12 graphs, 10300 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+bian: 16 documents, 12 graphs, 10300 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+fibo: 194 documents, 12 graphs, 155518 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+fibo: 194 documents, 12 graphs, 155518 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+banking: 202 documents, 16 graphs, 164961 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+banking: 202 documents, 16 graphs, 164961 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmp5ra0m13z\setup-karabakom.example 8 documents, 8 graphs, 863 quads, 7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmp5ra0m13z\setup-karabakom.example 8 documents, 8 graphs, 863 quads, 7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION karabakom.example 7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9 d61d3a361d81ed112bb30161da29b971689709c7cac9dbf402bc2fa20e45a799
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Match COMPLETE: offered to required ESTABLISHED, required to offered NOT_ESTABLISHED
+SHACL COMPLETE: NON_CONFORMANT, provider findings returned 1 of 1
+Limitation: The reasoning profile supplies positive observations without a complete derivation trace.
+Limitation: Unestablished reverse support leaves strict subsumption unresolved.
+Offered: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> (EXPECTED_KIND)
+Required: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> (EXPECTED_KIND)
+Strategy: REASONING_ON_DEMAND
+Observed relationships: [OFFERED_SUBSUMED_BY_REQUIRED]
+Consistency: NOT_CHECKED
+Selected scope: QueryScope[kind=SEMANTIC_UNION, graphIris=[]]
+Snapshot: 0a8e2266-288f-4ec9-9ce1-d36003d7fa64
+Reasoning: OWL_MICRO (http://jena.hpl.hp.com/2003/OWLMicroFBRuleReasoner 6.3.0)
+Reasoning input: QueryScope[kind=SEMANTIC_UNION, graphIris=[]] in snapshot 0a8e2266-288f-4ec9-9ce1-d36003d7fa64
+Ground check ENTAILED (INFERRED): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2002/07/owl#equivalentClass> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Limitation: Source-shape definitions require the original capture.
+Data: independent caller model
+Validator: Apache Jena SHACL 6.3.0
+Shape capture: 0b6b9480-1f70-48d7-921e-ca20064c5a4f SHA-256 15aa3711fb21add82ce6355777e4025c6966f1d2dd7d787d175759252535c654
+Caller-associated subject: <https://example.org/n>
+Caller-supplied type: <https://example.org/n> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan>
+Returned finding names this subject: true
+Validation decision applies to: the entire supplied graph
+Support [LOGICAL_ENTAILMENT]: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement>
+Observed origin: INFERRED
+Finding focus: <https://example.org/n>
+Result path: <https://example.org/localIdentifier>
+Source shape: _:Bf85a832bX2D959eX2D4704X2Da90dX2D3f5246dab0cb
+Constraint component: <http://www.w3.org/ns/shacl#MinCountConstraintComponent>
+Severity: <http://www.w3.org/ns/shacl#Violation>
+Provider message: "minCount[1]: Invalid cardinality: expected min 1: Got count = 0"
+Match COMPLETE: offered to required ESTABLISHED, required to offered NOT_ESTABLISHED
+SHACL COMPLETE: CONFORMANT, provider findings returned 0 of 0
+Limitation: The reasoning profile supplies positive observations without a complete derivation trace.
+Limitation: Unestablished reverse support leaves strict subsumption unresolved.
+Offered: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> (EXPECTED_KIND)
+Required: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> (EXPECTED_KIND)
+Strategy: REASONING_ON_DEMAND
+Observed relationships: [OFFERED_SUBSUMED_BY_REQUIRED]
+Consistency: NOT_CHECKED
+Selected scope: QueryScope[kind=SEMANTIC_UNION, graphIris=[]]
+Snapshot: 0a8e2266-288f-4ec9-9ce1-d36003d7fa64
+Reasoning: OWL_MICRO (http://jena.hpl.hp.com/2003/OWLMicroFBRuleReasoner 6.3.0)
+Reasoning input: QueryScope[kind=SEMANTIC_UNION, graphIris=[]] in snapshot 0a8e2266-288f-4ec9-9ce1-d36003d7fa64
+Ground check ENTAILED (INFERRED): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2002/07/owl#equivalentClass> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Data: independent caller model
+Validator: Apache Jena SHACL 6.3.0
+Shape capture: 0b6b9480-1f70-48d7-921e-ca20064c5a4f SHA-256 15aa3711fb21add82ce6355777e4025c6966f1d2dd7d787d175759252535c654
+Caller-associated subject: <https://example.org/n>
+Caller-supplied type: <https://example.org/n> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan>
+Returned finding names this subject: false
+Validation decision applies to: the entire supplied graph
+Association scope: the caller's scenario; the report supplies no confirming focus entry
+Support [LOGICAL_ENTAILMENT]: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement>
+Observed origin: INFERRED
+C:\Users\fazzini\AppData\Local\Temp\tmp5ra0m13z\setup-financial 194 documents, 12 graphs, 155518 quads, 50b4ad46605de0ed90575d6abef95d0bfd54e341cc47c451255ed7102da6009f
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Match COMPLETE: offered to required ESTABLISHED, required to offered NOT_ESTABLISHED
+SHACL COMPLETE: NON_CONFORMANT, provider findings returned 1 of 1
+Limitation: The reasoning profile supplies positive observations without a complete derivation trace.
+Limitation: Unestablished reverse support leaves strict subsumption unresolved.
+Offered: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> (EXPECTED_KIND)
+Required: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> (EXPECTED_KIND)
+Strategy: REASONING_ON_DEMAND
+Observed relationships: [OFFERED_SUBSUMED_BY_REQUIRED]
+Consistency: NOT_CHECKED
+Selected scope: QueryScope[kind=SEMANTIC_UNION, graphIris=[]]
+Snapshot: 98cd4cb3-00eb-4ecc-94d1-9f0d4a0b619c
+Reasoning: OWL_MICRO (http://jena.hpl.hp.com/2003/OWLMicroFBRuleReasoner 6.3.0)
+Reasoning input: QueryScope[kind=SEMANTIC_UNION, graphIris=[]] in snapshot 98cd4cb3-00eb-4ecc-94d1-9f0d4a0b619c
+Ground check ENTAILED (INFERRED): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2002/07/owl#equivalentClass> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Limitation: Source-shape definitions require the original capture.
+Data: independent caller model
+Validator: Apache Jena SHACL 6.3.0
+Shape capture: 21dffc77-de90-4ec0-938f-254d6cd06cb2 SHA-256 ad418ff3cc1b5f958248174ceaf5fe72dec2a5bf2ba8a98652b987ca40dfd1e1
+Caller-associated subject: <https://example.org/n>
+Caller-supplied type: <https://example.org/n> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan>
+Returned finding names this subject: true
+Validation decision applies to: the entire supplied graph
+Support [LOGICAL_ENTAILMENT]: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement>
+Observed origin: INFERRED
+Finding focus: <https://example.org/n>
+Result path: <https://example.org/localIdentifier>
+Source shape: _:B4e44bb4cX2D038bX2D4637X2Da303X2D6a960ac7c47f
+Constraint component: <http://www.w3.org/ns/shacl#MinCountConstraintComponent>
+Severity: <http://www.w3.org/ns/shacl#Violation>
+Provider message: "minCount[1]: Invalid cardinality: expected min 1: Got count = 0"
+Match COMPLETE: offered to required ESTABLISHED, required to offered NOT_ESTABLISHED
+SHACL COMPLETE: CONFORMANT, provider findings returned 0 of 0
+Limitation: The reasoning profile supplies positive observations without a complete derivation trace.
+Limitation: Unestablished reverse support leaves strict subsumption unresolved.
+Offered: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> (EXPECTED_KIND)
+Required: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> (EXPECTED_KIND)
+Strategy: REASONING_ON_DEMAND
+Observed relationships: [OFFERED_SUBSUMED_BY_REQUIRED]
+Consistency: NOT_CHECKED
+Selected scope: QueryScope[kind=SEMANTIC_UNION, graphIris=[]]
+Snapshot: 98cd4cb3-00eb-4ecc-94d1-9f0d4a0b619c
+Reasoning: OWL_MICRO (http://jena.hpl.hp.com/2003/OWLMicroFBRuleReasoner 6.3.0)
+Reasoning input: QueryScope[kind=SEMANTIC_UNION, graphIris=[]] in snapshot 98cd4cb3-00eb-4ecc-94d1-9f0d4a0b619c
+Ground check ENTAILED (INFERRED): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2002/07/owl#equivalentClass> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Data: independent caller model
+Validator: Apache Jena SHACL 6.3.0
+Shape capture: 21dffc77-de90-4ec0-938f-254d6cd06cb2 SHA-256 ad418ff3cc1b5f958248174ceaf5fe72dec2a5bf2ba8a98652b987ca40dfd1e1
+Caller-associated subject: <https://example.org/n>
+Caller-supplied type: <https://example.org/n> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan>
+Returned finding names this subject: false
+Validation decision applies to: the entire supplied graph
+Association scope: the caller's scenario; the report supplies no confirming focus entry
+Support [LOGICAL_ENTAILMENT]: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement>
+Observed origin: INFERRED
+C:\Users\fazzini\AppData\Local\Temp\tmp5ra0m13z\setup-financial 194 documents, 12 graphs, 155518 quads, 50b4ad46605de0ed90575d6abef95d0bfd54e341cc47c451255ed7102da6009f
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION financial 50b4ad46605de0ed90575d6abef95d0bfd54e341cc47c451255ed7102da6009f 2d3c074627f7697247cb818327b181d3e5d18f562c445e4f57e887ad2a01c557
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmp5ra0m13z\setup-bian 16 documents, 12 graphs, 10300 quads, 1f0a74af548cf0b46c997224e5723e3e237101efb37a8a20d920330cfbf039a8
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmp5ra0m13z\setup-bian 16 documents, 12 graphs, 10300 quads, 1f0a74af548cf0b46c997224e5723e3e237101efb37a8a20d920330cfbf039a8
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION bian 1f0a74af548cf0b46c997224e5723e3e237101efb37a8a20d920330cfbf039a8 37566d604a827869c8d751010539ee88c515875e43af04903b185fcb92cf7514
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmp5ra0m13z\setup-omg-classifiers 13 documents, 9 graphs, 1398 quads, 250957772682474ae66f3a986981e11957c7b62b339305df046578a37d51f679
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmp5ra0m13z\setup-omg-classifiers 13 documents, 9 graphs, 1398 quads, 250957772682474ae66f3a986981e11957c7b62b339305df046578a37d51f679
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION omg-classifiers 250957772682474ae66f3a986981e11957c7b62b339305df046578a37d51f679 11bdb8f6f035e02048d8dd99d3dc59c9e64853d044b5c00014046afa8df47229
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmp5ra0m13z\setup-manufacturing 17 documents, 14 graphs, 13777 quads, a5950dae63db939a7f60a8a7badb25eb6a287e33a623f22428ac8f096504e517
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmp5ra0m13z\setup-manufacturing 17 documents, 14 graphs, 13777 quads, a5950dae63db939a7f60a8a7badb25eb6a287e33a623f22428ac8f096504e517
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION manufacturing a5950dae63db939a7f60a8a7badb25eb6a287e33a623f22428ac8f096504e517 9050ff661398bc6a16d901306487e916823ecce1d9868126c3541551f75922f3
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmp5ra0m13z\setup-insurance 195 documents, 13 graphs, 155629 quads, 45e5c6d0b71fca9b506ea4ec7483b3f111510937e4f69b29c7d74271074b67b7
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmp5ra0m13z\setup-insurance 195 documents, 13 graphs, 155629 quads, 45e5c6d0b71fca9b506ea4ec7483b3f111510937e4f69b29c7d74271074b67b7
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.

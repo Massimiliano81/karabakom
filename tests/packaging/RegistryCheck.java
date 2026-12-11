@@ -53,18 +53,33 @@ class RegistryCheck {
         UUID initial;
         try (var store = Tdb2KnowledgeStore.open(installation)) {
             initial = store.current().id();
-            for (var domain : Arrays.copyOfRange(args, 2, args.length))
-                ids.put(domain, ((RegistrationInbox)store).retry("https://identity.example.org/machines",domain,"packaged").orElseThrow().id());
+            for (var domain : Arrays.copyOfRange(args, 2, args.length)) {
+                var id = ((RegistrationInbox)store).retry("https://identity.example.org/machines",domain,"packaged")
+                        .orElseThrow().id();
+                ids.put(domain, id);
+                var qualification = ((RegistryJournal)store).qualification(id);
+                if (qualification.isPresent())
+                    System.out.println("PACKAGED QUALIFICATION " + domain + " " + qualification.get().state()
+                            + " " + qualification.get().evidence());
+                if (args[1].equals("publish") && qualification.isPresent()
+                        && !qualification.get().state().equals("PENDING_CONFIRMATION"))
+                    throw new AssertionError("Packaged Native receipt lacks confirmable qualification: "
+                            + domain + " " + qualification.get().state());
+            }
         }
+        if (args[1].equals("probe")) return;
         var config = dir.resolve("karabakom.yaml");
         var permissions = "registry:read registry:validate registry:approve registry:publish registry:reject registry:declaration registry:withdraw";
         if (args[1].equals("publish")) {
             if (ids.containsKey("native"))
                 Files.writeString(config,"      'urn:fixture:native:registrySuccessor': native\n", StandardOpenOption.APPEND);
-            var grants = "      operators:\n        reviewer:\n          permissions: ['" +
+            var grants = "        reviewer:\n          permissions: ['" +
                     permissions.replace(" ", "','") + "']\n          resources: ['" +
                     String.join("','", new TreeSet<>(installation.registrationAssignments().keySet())) + "']\n";
-            Files.writeString(config, Files.readString(config).replace("      providers:",grants + "      providers:"));
+            var configured = Files.readString(config);
+            if (configured.contains("      operators:"))
+                Files.writeString(config, configured.replace("      operators:\n", "      operators:\n" + grants));
+            else Files.writeString(config, configured.replace("      providers:","      operators:\n" + grants + "      providers:"));
         }
         var key = new RSAKeyGenerator(2048).keyID("registry").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(dir.resolve("public-keys.json"),new JWKSet(key.toPublicJWK()).toString());

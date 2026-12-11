@@ -148,6 +148,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             var definitions = new TreeMap<String,Model>();
             try {
                 grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), assertions);
+                if (containsGovernance(assertions))
+                    throw new IllegalStateException("UNTRUSTED_GOVERNANCE_ASSERTION");
                 var published = ModelFactory.createDefaultModel().add(assertions);
                 assertions.close();
                 assertions = published;
@@ -453,6 +455,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             org.apache.jena.riot.RDFDataMgr.read(assertions,
                     new java.io.ByteArrayInputStream(retained.triples().getBytes(StandardCharsets.UTF_8)),
                     org.apache.jena.riot.Lang.NTRIPLES);
+            if (admitted.origin().equals("NATIVE") && containsGovernance(assertions))
+                throw new IllegalStateException("UNTRUSTED_GOVERNANCE_ASSERTION");
             requirePublicationOwnership(admitted, assertions);
             for (var subject : assertions.listSubjects().toList()) {
                 var definition = ModelFactory.createDefaultModel();
@@ -474,6 +478,25 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 .filter(line -> !line.isBlank()).sorted().toList();
         String triples = String.join("\n", lines) + "\n";
         return new CompiledPublication(digest(triples.getBytes(StandardCharsets.UTF_8)), triples);
+    }
+
+    private static boolean containsGovernance(Model assertions) {
+        return assertions.listStatements().toList().stream().anyMatch(row ->
+                row.getSubject().isURIResource() && row.getSubject().getURI().startsWith(GOVERNANCE)
+                        || row.getPredicate().getURI().startsWith(GOVERNANCE)
+                        || row.getObject().isURIResource()
+                        && row.getResource().getURI().startsWith(GOVERNANCE));
+    }
+
+    private static boolean retainedContainsGovernance(String triples) {
+        if (!triples.contains("<" + GOVERNANCE)) return false;
+        var assertions = ModelFactory.createDefaultModel();
+        try {
+            org.apache.jena.riot.RDFDataMgr.read(assertions,
+                    new java.io.ByteArrayInputStream(triples.getBytes(StandardCharsets.UTF_8)),
+                    org.apache.jena.riot.Lang.NTRIPLES);
+            return containsGovernance(assertions);
+        } finally { assertions.close(); }
     }
 
     private static AssociationTarget association(QualificationEvidence qualified, String category, List<String> selector) {
@@ -597,7 +620,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     () -> {
                         var inspected = journal.inspect(receipt);
                         if (inspected.validation().isEmpty() || !inspected.state(policy).equals("VALIDATED"))
-                            execute(security.applicationAssessor(), Operation.VALIDATE, receipt, null, correlation);
+                            handle(security.applicationAssessor(), Operation.VALIDATE, receipt, null, null,
+                                    correlation, true);
                     }, () -> {}, packet, correlation);
         } finally { model.close(); }
     }
@@ -951,6 +975,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 || !digest(new com.google.gson.Gson().toJson(retained.identity()).getBytes(StandardCharsets.UTF_8))
                         .equals(retained.digest()))
             throw new IllegalStateException("QUALIFICATION_STALE");
+        if (admitted.origin().equals("NATIVE")
+                && retainedContainsGovernance(retained.publication().triples()))
+            throw new IllegalStateException("QUALIFICATION_STALE");
         security.requireSubmitter(admitted.issuer(), admitted.client(), admitted.provider(), affected);
         if (affected.stream().anyMatch(resource -> !admitted.provider().equals(owners.get(resource))))
             throw new SecurityException("RESOURCE_DENIED");
@@ -1234,6 +1261,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                             || !qualified.identity().evaluatedHead().equals(q.base())
                             || !digest(new com.google.gson.Gson().toJson(qualified.identity())
                                     .getBytes(StandardCharsets.UTF_8)).equals(qualified.digest())) return false;
+                    if (admitted.origin().equals("NATIVE")
+                            && retainedContainsGovernance(qualified.publication().triples())) return false;
                     security.requireSubmitter(admitted.issuer(), admitted.client(), admitted.provider(), affected);
                     if (affected.stream().anyMatch(resource -> !admitted.provider().equals(owners.get(resource))))
                         return false;
@@ -1663,6 +1692,11 @@ public final class SemanticRegistry implements RegistrationService.Management, E
 
     private Object handle(ResourceServer.Principal caller, Operation operation, UUID id, String expected,
             String offering, UUID correlation) {
+        return handle(caller, operation, id, expected, offering, correlation, false);
+    }
+
+    private Object handle(ResourceServer.Principal caller, Operation operation, UUID id, String expected,
+            String offering, UUID correlation, boolean privateQualification) {
         try { security.govern(caller, operation, Set.of(), correlation); }
         catch (SecurityException denied) {
             if (security.authenticatedContext(caller))
@@ -1769,7 +1803,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             String actor = actor(caller);
             try {
                 return transition(caller, operation, id, expected, correlation, packet, model, definitions, affected,
-                        authorize, prior, base, actor, offering, cleanup);
+                        authorize, prior, base, actor, offering, cleanup, privateQualification);
             } catch (RuntimeException failure) {
                 String diagnostic = Objects.toString(failure.getMessage(), "");
                 if (!Set.of("RESOURCE_DENIED","IMMUTABLE_REVISION_CONFLICT","PROHIBITED_ASSERTION",
@@ -1839,7 +1873,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     private Object transition(ResourceServer.Principal caller, Operation operation, UUID id, String expected,
             UUID correlation, RegistrationInbox.Packet packet, Model model, Map<String,Model> definitions, Set<String> affected,
             Runnable authorize, Optional<RegistryJournal.Decision> prior, EnterpriseKnowledgeStore.Snapshot base, String actor,
-            String offering, ModelCleanup cleanup) {
+            String offering, ModelCleanup cleanup, boolean privateQualification) {
         if (operation == Operation.WITHDRAW) {
             if (expected == null || !expected.matches("[A-Za-z0-9 ._-]{1,160}") || expected.isBlank())
                 throw new IllegalArgumentException("MALFORMED_REQUEST");
@@ -1903,7 +1937,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 throw new IllegalArgumentException("PROHIBITED_ASSERTION");
             declaration |= predicate.startsWith(GOVERNANCE) || object.startsWith(GOVERNANCE);
         }
-        if (declaration) security.govern(caller, Operation.DECLARATION, affected, correlation);
+        // The assessor may validate provider claims privately. Only an authorized declaration
+        // issuer may advance them through the ordinary governance path.
+        if (declaration && !privateQualification) security.govern(caller, Operation.DECLARATION, affected, correlation);
         var effect = new PublicationPlan(id, packet.digest(), packet.composition(), base.id(), packet.provider(),
                 List.copyOf(new TreeSet<>(affected)), List.copyOf(subjects), Collections.unmodifiableMap(existing),
                 List.copyOf(definitions.keySet()), revisionLinks(model, "isVersionOf"), revisionLinks(model, "supersedesVersion"), policy);
@@ -1948,7 +1984,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 if (transferred(failure)) { cleanup.model = false; cleanup.definitions = false; }
                 throw failure;
             }
-            if (initial && security.permitsAutomaticApplication(packet.provider(), packet.composition(), affected))
+            if (initial && !declaration && security.permitsAutomaticApplication(packet.provider(), packet.composition(), affected))
                 return journal.approve(id, base.id(), plan, "system:automatic-application-v1", policy, authorize);
             return validation;
         }

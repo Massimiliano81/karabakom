@@ -240,8 +240,9 @@ public final class RegistrationService implements AutoCloseable {
             }
             var original = receipt(p);
             var history = journal.inspect(id);
-            String state = history.latest().filter(decision -> decision.state().equals("PUBLISHED"))
-                    .map(ignored -> "PUBLISHED")
+            String state = history.latest().filter(decision -> Set.of("PUBLISHED", "REJECTED")
+                            .contains(decision.state()))
+                    .map(RegistryJournal.Decision::state)
                     .orElseGet(() -> journal.qualification(id).map(ignored -> "PRIVATE_QUALIFICATION")
                             .orElseGet(() -> history.state(registryPolicy)));
             return new Receipt(id,state,provider,original.composition(),original.digest(),original.received(),original.location());
@@ -387,7 +388,16 @@ public final class RegistrationService implements AutoCloseable {
         var previous = inbox.retry(principal.issuer(), provider, key);
         if (previous.isPresent()) {
             if (!previous.get().packet().fingerprint().equals(fingerprint)) throw new IllegalArgumentException("IDEMPOTENCY_CONFLICT");
-            return new Submission(false, receipt(previous.get()));
+            var original = receipt(previous.get());
+            var history = journal.inspect(original.registrationId());
+            String state = history.latest().filter(decision -> Set.of("PUBLISHED", "REJECTED")
+                            .contains(decision.state()))
+                    .map(RegistryJournal.Decision::state)
+                    .orElseGet(() -> journal.qualification(original.registrationId())
+                            .map(ignored -> "PRIVATE_QUALIFICATION")
+                            .orElseGet(() -> history.state(registryPolicy)));
+            return new Submission(false, new Receipt(original.registrationId(), state, original.provider(),
+                    original.composition(), original.digest(), original.received(), original.location()));
         }
         var assertions = ModelFactory.createDefaultModel();
         var cleanup = new ModelCleanup();

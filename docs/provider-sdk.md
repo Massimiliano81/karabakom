@@ -48,6 +48,8 @@ Automatic retries share the frozen envelope and a monotonic operation deadline. 
 
 HTTP 202 and matching HTTP 200 submissions return the same durable registration identity. Retained Native bindings are automatically validated and privately qualified; their receipts expose `PRIVATE_QUALIFICATION` for both Pending Confirmation and Exception Triage. `client.status(receipt.registrationId())` projects the same private state to the owning provider without exposing candidate meanings or diagnostics. Other registrations retain their existing workflow status. Independent business confirmation and publication are not available through the provider client. A receipt carries no runtime availability or invocation authority. [Publication workflow](semantic-registry.md)
 
+An authenticated exact Native replay recovers the retained receipt and recorded state without running the current semantic qualifier. This supports older installations whose policy predates the application assessor. It does not certify current semantic validity or make an offering eligible for publication or Discovery. New qualification and publication still require the current explicitly configured assessor, independent reviewer and publisher grants. An operator must add those grants deliberately during an upgrade; replay does not migrate or expand historical policy.
+
 ## Execute the examples
 
 From the repository root with Temurin 27 selected, run the complete reactor and then the packaged checks.

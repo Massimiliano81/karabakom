@@ -50,6 +50,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--retain-stores", type=Path, help="copy the five closed synthetic installations to a new directory")
 parser.add_argument("--sdk-native-only", action="store_true", help="run just the standalone native onboarding rehearsal")
 parser.add_argument("--discovery-scenario", help="run one governed discovery scenario against the packaged artifacts")
+parser.add_argument("--native-qualification-probe", action="store_true",
+                    help="inspect first disposable Native registration before the full registry rehearsal")
 options = parser.parse_args()
 if options.discovery_scenario:
     if options.sdk_native_only or options.retain_stores is not None:
@@ -419,6 +421,9 @@ class NativeScenario {
         shutil.copytree(installation, registry_copy)
         registry_cp = with_server([artifact(REGISTRY), artifact(ROOT / "libraries/karabakom-integration"),
                                    artifact(security), nimbus, *jars, *registry_runtime])
+        if options.native_qualification_probe:
+            run(registry_cp, HERE / "RegistryCheck.java", registry_copy, "probe", *submitters)
+            raise SystemExit(0)
         if mode == "karabakom.example":
             native_sdk_scenario(directory, registry_cp)
             run(registry_cp, HERE / "DiscoveryCatalogCheck.java", directory / "discovery-catalog")

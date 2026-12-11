@@ -71,9 +71,11 @@ The archive includes snapshot and inbox metadata, registry plans, approvals, sec
 
 Apache recommends reloading TDB2 data across the Jena 6 transition, particularly for decimal handling. Direct reads on synthetic copies do not qualify arbitrary existing stores for an in-place binary upgrade. Roll back by stopping the new owner and restoring the complete cold backup with the previous binaries. New writes after cutover require reconciliation before rollback. Binary downgrade and crash/power-loss recovery across versions have no qualification here. [Jena release notes](https://github.com/apache/jena/blob/jena-6.3.0/CHANGES.txt)
 
+Before enabling new semantic qualification on an upgraded installation, configure the internal application assessor with exact READ and VALIDATE jurisdiction and the separately authorized reviewer and publisher. Do not copy those grants into an older policy automatically. An exact authorized replay can recover its retained receipt under the older policy; current qualification and publication remain subject to the live grants and a new assessment. Rehearse this on a cold copy and preserve the original installation unchanged.
+
 ### Reproducing the synthetic upgrade rehearsal
 
-Use separate disposable reactors for the accepted old sources and the upgraded sources. Build each offline after populating its Maven cache. In the old scratch reactor use the current packaging verifier's `--retain-stores` option to keep the five freshly created, cleanly closed installations in a new directory. That option only copies stores after the existing packaged checks. From the upgraded checkout run the two phases with their respective reactor roots.
+Use separate disposable reactors for the accepted old sources and the upgraded sources. Build each offline after populating its Maven cache. In the old scratch reactor use the current packaging verifier's `--retain-stores` option to keep the five freshly created, cleanly closed installations in a new directory. That option copies each installation after its persistence and registration checks and before the separate registry rehearsal. From the upgraded checkout run the two phases with their respective reactor roots.
 
 ```powershell
 # In the disposable old reactor, using the verifier with --retain-stores support

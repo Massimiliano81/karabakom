@@ -862,7 +862,7 @@ class RegistryTest {
     @Test void nativeHttpAdmissionReachesDurablePendingConfirmation() throws Exception {
         String prefix = "urn:fixture:native:";
         String namespace = "urn:fixture:work:";
-        var names = List.of("asset", "asset1", "role", "cap", "offer", "offer1", "contract",
+        var names = List.of("asset", "asset1", "role", "cap", "offer", "offer1", "policy", "policy1", "contract",
                 "contract1", "in", "out", "inputSelector", "outputSelector", "iface", "iface1",
                 "op", "endpoint", "spec", "spec1", "binding", "binding1");
         var allNames = java.util.stream.Stream.of(names.stream(),names.stream().map(name -> "second-" + name),
@@ -1197,7 +1197,10 @@ class RegistryTest {
                         "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"workReceipt\":{\"type\":\"object\",\"title\":\"work receipt\",\"description\":\"Recorded completion of governed internal work.\",\"additionalProperties\":false}},\"required\":[\"workReceipt\"]}")
                 .technicalCorrespondence(prefix+"binding1",prefix+"inputSelector",prefix+"in","ARGUMENT","/minimumCardinality","JSON Pointer")
                 .technicalCorrespondence(prefix+"binding1",prefix+"outputSelector",prefix+"out","RESULT","/workReceipt","JSON Pointer");
-        byte[] bytes = builder.prepare(composition,"native-pending").payload();
+        byte[] bytes = (new String(builder.prepare(composition,"native-pending").payload(),
+                StandardCharsets.UTF_8) + quad("urn:fixture:native:spec1",
+                "<http://www.w3.org/2000/01/rdf-schema#comment>",
+                "\"Example literal <" + ROOT + "governance/GovernancePolicy>\"")).getBytes(StandardCharsets.UTF_8);
         int port;
         try (var socket = new java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
             port = socket.getLocalPort();
@@ -1208,6 +1211,7 @@ class RegistryTest {
                 .redirectErrorStream(true).redirectOutput(directory.resolve("native-pending-child.log").toFile())
                 .start();
         UUID pendingId;
+        UUID governedId;
         try {
             var client = HttpClient.newHttpClient();
             var uri = URI.create("http://127.0.0.1:" + port + "/api/v1/registrations");
@@ -1243,6 +1247,24 @@ class RegistryTest {
             var replay = client.send(request, HttpResponse.BodyHandlers.ofString());
             assertEquals(200, replay.statusCode(), replay.body());
             assertEquals(pendingId.toString(), com.google.gson.JsonParser.parseString(replay.body())
+                    .getAsJsonObject().get("registrationId").getAsString());
+            byte[] declared = (new String(bytes,StandardCharsets.UTF_8)
+                    + quad("urn:fixture:native:policy", TYPE, "<" + ROOT + "governance/GovernancePolicy>")
+                    + quad("urn:fixture:native:policy1", TYPE, "<" + ROOT + "core/ResourceVersion>")
+                    + quad("urn:fixture:native:policy1", "<" + ROOT + "core/isVersionOf>",
+                            "<urn:fixture:native:policy>")
+                    + quad("urn:fixture:native:policy1", "<" + ROOT + "core/versionIdentifier>", "\"1\""))
+                    .getBytes(StandardCharsets.UTF_8);
+            var governed = client.send(HttpRequest.newBuilder(uri)
+                    .header("Authorization", "Bearer " + issue(key,"native","registration:submit registration:read"))
+                    .header("Content-Type", "application/n-quads")
+                    .header("Registration-Version", "1")
+                    .header("Ontology-Composition", composition)
+                    .header("Idempotency-Key", "native-governed")
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(declared)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(202, governed.statusCode(), governed.body());
+            governedId = UUID.fromString(com.google.gson.JsonParser.parseString(governed.body())
                     .getAsJsonObject().get("registrationId").getAsString());
         } finally {
             child.destroy();
@@ -1301,6 +1323,10 @@ class RegistryTest {
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
             assertEquals(qualificationRevision, ((RegistryJournal)reopened)
                     .qualification(pendingId).orElseThrow().id());
+            assertEquals("VALIDATED", ((RegistryJournal)reopened).inspect(governedId)
+                    .validation().orElseThrow().state());
+            assertEquals("EXCEPTION_TRIAGE", ((RegistryJournal)reopened).qualification(governedId)
+                    .orElseThrow().state());
             assertEquals(catalogHead, reopened.current().id());
             var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security, reopened, installation.registrationAssignments());
@@ -1675,6 +1701,7 @@ class RegistryTest {
                     correlation).receipt().registrationId();
             assertEquals("PENDING_CONFIRMATION",registry.qualifyNative(provider,racedId,correlation));
         }
+        byte[] rejectedBytes;
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
             var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
             var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),
@@ -1707,6 +1734,20 @@ class RegistryTest {
                     .filter(pendingId::equals).isPresent());
             assertEquals(publicationReceipt,((RegistryJournal)reopened).latest(pendingId).orElseThrow().id());
             assertEquals(recoveredReceipt,((RegistryJournal)reopened).latest(interruptedId).orElseThrow().id());
+            rejectedBytes = java.util.Base64.getDecoder().decode(((RegistrationInbox)reopened)
+                    .pending(governedId).orElseThrow().packet().payloadBase64());
+            var rejecting = security.authenticate(issue(key,"reviewer","registry:reject"),UUID.randomUUID());
+            registry.execute(rejecting,Operation.REJECT,governedId,null,UUID.randomUUID());
+            assertEquals("REJECTED",((RegistryJournal)reopened).latest(governedId).orElseThrow().state());
+        }
+        try (var service = RegistrationService.open(directory)) {
+            var correlation = UUID.randomUUID();
+            var provider = service.authenticate(issue(key,"native","registration:submit registration:read"),correlation);
+            assertEquals("REJECTED",service.status(provider,governedId,correlation).orElseThrow().status());
+            var replay = service.submit(provider,"1",composition,"native-governed",rejectedBytes,correlation);
+            assertFalse(replay.created());
+            assertEquals(governedId,replay.receipt().registrationId());
+            assertEquals("REJECTED",replay.receipt().status());
         }
     }
 
@@ -2326,6 +2367,10 @@ class RegistryTest {
                     assertThrows(SecurityException.class, () -> registry.withdraw(provider,id,
                             "urn:fixture:four:offer2","unauthorized",correlation));
                     registry.withdraw(operator,id,"urn:fixture:four:offer2","retired",correlation);
+                    var recovered = service.submit(provider,"1",composition,"next",description(domain,body),correlation);
+                    assertFalse(recovered.created());
+                    assertEquals(id,recovered.receipt().registrationId());
+                    assertEquals("PUBLISHED",recovered.receipt().status());
                     var removed = (RegistryJournal.Decision)registry.withdraw(operator,original,"urn:fixture:four:offer1","retired",correlation);
                     snapshots.add(removed.snapshot());
                     String pinned = """
@@ -2651,7 +2696,7 @@ class RegistryTest {
                     "capacity",BODY.getBytes(StandardCharsets.UTF_8),corr));
             assertEquals("INBOX_CAPACITY",full.getMessage());
             assertEquals("PUBLISHED",service.status(provider,first,corr).orElseThrow().status());
-            assertEquals("ADMITTED",service.submit(provider,"1",composition,"first",BODY.getBytes(StandardCharsets.UTF_8),corr).receipt().status());
+            assertEquals("PUBLISHED",service.submit(provider,"1",composition,"first",BODY.getBytes(StandardCharsets.UTF_8),corr).receipt().status());
         }
         try (var service = RegistrationService.open(directory)) {
             var caller = service.authenticate(issue(key,"reviewer",scope),corr);

@@ -63,11 +63,11 @@ public final class ProviderClient implements AutoCloseable {
         return submit(prepared);
     }
 
-    /** Submit or replay exactly this envelope, returning its original durable receipt. */
+    /** Submit or replay exactly this envelope, returning the durable identity and current state. */
     public RegistrationReceipt submit(PreparedRegistration prepared) throws IOException, InterruptedException {
         if (!config.composition().equals(prepared.composition())) throw new ProviderException(0,"COMPOSITION_MISMATCH");
         var receipt = receipt(exchange(COLLECTION,prepared));
-        if (!receipt.digest().equals(prepared.digest()) || receipt.status() != RegistrationReceipt.Status.ADMITTED)
+        if (!receipt.digest().equals(prepared.digest()))
             throw new ProviderException(0,"RECEIPT_MISMATCH");
         return receipt;
     }

@@ -200,6 +200,7 @@ class ProviderSdkTest {
             for (var state : RegistrationReceipt.Status.values()) {
                 handler = e -> reply(e,200,receipt(state.name()));
                 assertEquals(state,client.status(ID).status());
+                assertEquals(state,client.submit(packet()).status());
             }
             handler = e -> reply(e,200,receipt("ADMITTED").replace("/api/v1/registrations/","https://elsewhere.invalid/"));
             assertThrows(ProviderException.class, () -> client.status(ID));

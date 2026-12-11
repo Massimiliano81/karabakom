@@ -420,7 +420,7 @@ public final class RegistrationHttp {
                         var bytes = exchange.getRequestBody().readNBytes(SubmissionPolicy.MAX_BYTES+1);
                         var result = service.submit(principal, header(exchange,"Registration-Version"),
                                 header(exchange,"Ontology-Composition"), header(exchange,"Idempotency-Key"), bytes, correlation);
-                        String state = management == null ? result.receipt().status()
+                        String state = management == null || !result.created() ? result.receipt().status()
                                 : management.qualifyNative(principal, result.receipt().registrationId(), correlation);
                         if (state.equals("PENDING_CONFIRMATION") || state.equals("EXCEPTION_TRIAGE"))
                             state = "PRIVATE_QUALIFICATION";

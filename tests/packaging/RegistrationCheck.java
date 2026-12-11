@@ -125,6 +125,22 @@ class RegistrationCheck {
         var dataset = DatasetFactory.create();
         try {
             for (var file : files) RDFDataMgr.read(model,file.toUri().toString());
+            // These older semantic fixtures include governance assertions. The packaged
+            // provider submits technical declarations; governance is tested separately.
+            String governance = "https://karabakom.org/karabakom/ontology/governance/";
+            var asserted = model.listStatements(null,org.apache.jena.vocabulary.RDF.type,
+                    (org.apache.jena.rdf.model.RDFNode)null).toList().stream()
+                    .filter(row -> row.getObject().isURIResource()
+                            && row.getResource().getURI().startsWith(governance))
+                    .map(org.apache.jena.rdf.model.Statement::getSubject).toList();
+            var removed = new HashSet<org.apache.jena.rdf.model.Resource>(asserted);
+            for (var subject : asserted) model.listSubjectsWithProperty(
+                    model.getProperty("https://karabakom.org/karabakom/ontology/core/isVersionOf"), subject)
+                    .forEachRemaining(removed::add);
+            for (var subject : removed) {
+                model.removeAll(subject,null,null);
+                model.removeAll(null,null,subject);
+            }
             if (System.getenv("SDK_CHECK_CP") != null && Set.of("banking","closing","operational").contains(domain)) {
                 var value = model.getResource("urn:fixture:banking:value");
                 String capability = "https://karabakom.org/karabakom/ontology/capability/";
@@ -163,6 +179,42 @@ class RegistrationCheck {
                     model.getResource(prefix+name+"Binding1").addProperty(model.getProperty(iface+"hasCorrespondence"),field);
                 }
             }
+            // Current Native qualification needs exact technical evidence for every
+            // correspondence. The older semantic examples used field names alone.
+            var schemaProperty = model.getProperty(iface + "technicalInputSchema");
+            var outputSchema = model.getProperty(iface + "technicalOutputSchema");
+            var schemaDialect = model.getProperty(iface + "technicalSchemaDialect");
+            var hasCorrespondence = model.getProperty(iface + "hasCorrespondence");
+            var location = model.getProperty(iface + "location");
+            var notation = model.getProperty(iface + "selectorNotation");
+            var selector = model.getProperty(iface + "selector");
+            for (var binding : model.listSubjectsWithProperty(model.getProperty(iface + "usesOperation")).toList()) {
+                var input = new JsonObject();
+                var output = new JsonObject();
+                input.addProperty("type", "object");
+                output.addProperty("type", "object");
+                input.addProperty("additionalProperties", false);
+                output.addProperty("additionalProperties", false);
+                var inputProperties = new JsonObject();
+                var outputProperties = new JsonObject();
+                input.add("properties", inputProperties);
+                output.add("properties", outputProperties);
+                for (var link : binding.listProperties(hasCorrespondence).toList()) {
+                    var correspondence = link.getResource();
+                    String field = correspondence.getRequiredProperty(selector).getString();
+                    String place = correspondence.getRequiredProperty(location).getResource().getURI();
+                    var properties = Set.of("PATH", "QUERY", "ARGUMENT", "MESSAGE_INPUT").stream()
+                            .anyMatch(kind -> place.equals(iface + kind)) ? inputProperties : outputProperties;
+                    var definition = new JsonObject();
+                    definition.addProperty("type", "string");
+                    properties.add(field, definition);
+                    correspondence.removeAll(notation).addLiteral(notation, "JSON Pointer");
+                    correspondence.removeAll(selector).addLiteral(selector, "/" + field.replace("~", "~0").replace("/", "~1"));
+                }
+                binding.addLiteral(schemaProperty, input.toString());
+                binding.addLiteral(outputSchema, output.toString());
+                binding.addLiteral(schemaDialect, "json-schema-2020-12");
+            }
             dataset.addNamedModel("urn:registration:assertions",model);
             var output = new ByteArrayOutputStream();
             RDFDataMgr.write(output,dataset,Lang.NQUADS);
@@ -176,6 +228,21 @@ class RegistrationCheck {
             }
             return output.toString(StandardCharsets.UTF_8).replace("urn:fixture:",prefix);
         } finally { dataset.close(); model.close(); }
+    }
+
+    private static String extendOperatorResources(String yaml, String operator, Set<String> additions) {
+        String marker = "        " + operator + ": {permissions:";
+        int start = yaml.indexOf(marker);
+        if (start < 0) throw new IllegalStateException("Missing packaged operator " + operator);
+        int end = yaml.indexOf('\n', start);
+        String line = yaml.substring(start, end);
+        int opening = line.indexOf('[', line.indexOf("resources:"));
+        int closing = line.lastIndexOf(']') + 1;
+        var resources = new TreeSet<>(List.of(new com.google.gson.Gson().fromJson(
+                line.substring(opening, closing), String[].class)));
+        resources.addAll(additions);
+        return yaml.substring(0, start) + line.substring(0, opening)
+                + new com.google.gson.Gson().toJson(resources) + line.substring(closing) + yaml.substring(end);
     }
 
     public static void main(String[] args) throws Exception {
@@ -192,12 +259,13 @@ class RegistrationCheck {
             System.exit(0);
         }
         boolean observed = args[0].startsWith("--sdk-");
-        String expectedState = observed ? args[0].substring(6).toUpperCase(Locale.ROOT) : "ADMITTED";
         boolean staged = args[0].equals("--stage");
         boolean disabled = args[0].equals("--disabled-replay");
         boolean replay = disabled || observed || args[0].equals("--replay");
         boolean sdk = System.getenv("SDK_CHECK_CP") != null;
         boolean extend = args[0].equals("--extend");
+        String expectedState = observed ? args[0].substring(6).toUpperCase(Locale.ROOT)
+                : sdk && !replay && !staged ? "PRIVATE_QUALIFICATION" : "ADMITTED";
         if (replay || extend || staged) args = Arrays.copyOfRange(args,1,args.length);
         Path directory = Path.of(args[0]);
         var installation = new Installation(directory);
@@ -205,6 +273,7 @@ class RegistrationCheck {
         var domains = List.of(Arrays.copyOfRange(args,1,args.length));
         var bodies = new LinkedHashMap<String,String>();
         var owners = new StringBuilder(extend ? "" : "  registration:\n    version: 1\n    assignments:\n");
+        var resources = new TreeSet<String>();
         for (String domain : domains) {
             if (replay) continue;
             if (staged) {
@@ -213,9 +282,30 @@ class RegistrationCheck {
             }
             var ids = new TreeSet<String>();
             bodies.put(domain,body(domain,ids));
-            ids.forEach(id -> owners.append("      '").append(id).append("': ").append(domain).append("\n"));
+            ids.forEach(id -> {
+                resources.add(id);
+                owners.append("      '").append(id).append("': ").append(domain).append("\n");
+            });
         }
-        if (!replay && !staged) Files.writeString(config,owners,StandardOpenOption.APPEND);
+        if (!replay && !staged) {
+            Files.writeString(config,owners,StandardOpenOption.APPEND);
+            if (!extend) {
+                var assessorResources = new ArrayList<>(resources);
+                assessorResources.add("urn:karabakom:catalog:standard-read");
+                String scope = new com.google.gson.Gson().toJson(resources);
+                String operators = "      operators:\n"
+                        + "        application-assessor: {permissions: ['registry:read','registry:validate'], resources: "
+                        + new com.google.gson.Gson().toJson(assessorResources) + "}\n"
+                        + "        application-uniqueness: {permissions: ['registry:read'], resources: ['urn:karabakom:catalog:standard-read']}\n"
+                        + "        application-publisher: {permissions: ['registry:publish'], resources: " + scope + "}\n";
+                Files.writeString(config,Files.readString(config).replace("      providers:",operators + "      providers:"));
+            } else {
+                String policy = Files.readString(config);
+                policy = extendOperatorResources(policy,"application-assessor",resources);
+                policy = extendOperatorResources(policy,"application-publisher",resources);
+                Files.writeString(config,policy);
+            }
+        }
         var key = new RSAKeyGenerator(2048).keyID("registration").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(directory.resolve("public-keys.json"),new JWKSet(key.toPublicJWK()).toString());
         EnterpriseKnowledgeStore.Snapshot base;
@@ -313,6 +403,24 @@ class RegistrationCheck {
                     throw new AssertionError("SDK and independent replay disagree");
                 if (replay && !previousIds.get(domain).toString().equals(receipt.get("registrationId").getAsString()))
                     throw new AssertionError("Replay returned a different registration");
+                if (replay) {
+                    var changed = HttpRequest.newBuilder(origin.resolve("/api/v1/registrations"))
+                            .header("Authorization","Bearer " + jwt)
+                            .header("Content-Type","application/n-quads")
+                            .header("Ontology-Composition",base.metadata().composition())
+                            .header("Registration-Version","1").header("Idempotency-Key","packaged")
+                            .POST(HttpRequest.BodyPublishers.ofString(bodies.get(domain) + "\n")).build();
+                    if (http.send(changed,HttpResponse.BodyHandlers.ofString()).statusCode()!=409)
+                        throw new AssertionError("Material revision reused the historical idempotency key");
+                    var foreign = HttpRequest.newBuilder(origin.resolve("/api/v1/registrations"))
+                            .header("Authorization","Bearer " + token(key,domain+"-other-client",domain,scopes))
+                            .header("Content-Type","application/n-quads")
+                            .header("Ontology-Composition",base.metadata().composition())
+                            .header("Registration-Version","1").header("Idempotency-Key","packaged")
+                            .POST(HttpRequest.BodyPublishers.ofString(bodies.get(domain))).build();
+                    if (!Set.of(401,403).contains(http.send(foreign,HttpResponse.BodyHandlers.ofString()).statusCode()))
+                        throw new AssertionError("Unauthorized historical replay was accepted");
+                }
                 System.out.println("REGISTRATION verified "+domain+" "+receipt.get("registrationId"));
                 if (domain.equals("one") && expectedState.equals("PUBLISHED")) {
                     var r = runtimeRequest(http,origin,key,"POST","",null,base.metadata().composition());
