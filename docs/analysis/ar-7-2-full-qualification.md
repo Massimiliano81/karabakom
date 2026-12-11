@@ -558,3 +558,78 @@ Protocol acquisition, recovery, performance, historical compatibility and
 the final full qualification remain outstanding. Checkpoint 6 was not begun.
 AR.7 and AR.7.2 remain **IN PROGRESS**. AR.7.1 was not reopened; AR.8 and
 AR.9 were not begun.
+
+## Checkpoint 4 continuation — batches A through D
+
+The partial Checkpoint 4 and 5 results above remain accepted within their
+boundaries. This continuation used the same shared four-origin packaged driver
+and explicitly selected Temurin 27.0.1.0.2 with `JAVA_HOME` and `PATH`.
+`AR72_BATCH=C` ran the baseline fixture and Batches A, B and C in sequence;
+`AR72_BATCH=D` ran Batch D in a fresh shared four-origin installation. The
+separate temporary installations are not a recovery or cross-installation
+compatibility claim. The earlier baseline phases were necessary fixture setup,
+not a reassessment of accepted Checkpoints 1–3. The final [A–C log](../../ar72-cp4-batch-c.log)
+has SHA-256 `efe112fab5713d750f4c6b8b62b07183745d3ec69489081371a7e744510fc195`;
+the final [D log](../../ar72-cp4-batch-d.log) has SHA-256
+`445ab0901f61401fd11e786e1a9b571b030c090e1ec5cd23c6896fad790dc50a`.
+Both driver invocations exited zero for their asserted results. The affected
+[packaged build](../../ar72-cp4-final-package.log) passed. No final production
+source change or ontology change was retained.
+
+| Origin | A: registration boundary | B: material revisions | C: withdrawal and return | D: runtime |
+| --- | --- | --- | --- | --- |
+| Native | Exact submission replay preserved registration, qualification, confirmation and publication IDs. A new key for the same immutable resource revision was rejected with `IMMUTABLE_REVISION_CONFLICT`; an independent equivalent acquisition is therefore not qualified. | No material Native technical or semantic successor exercised. | Withdrawal of the shared published offering was rejected with `IMMUTABLE_REVISION_CONFLICT`; no subsequent registration was possible in this fixture. | PASS: independent replicas, generation replay, renewal, deregistration, expiration, and semantic publication retained. |
+| OpenAPI | Exact replay preserved all IDs. A separate unchanged acquisition got its own registration and qualification, inherited the original confirmation, recorded a reuse decision, kept the original publication receipt and did not advance the enterprise head. | Technical revision received new qualification, digest, independent confirmation and publication. Previous evidence was rejected and the pending revision stayed private. A distinct Archive business meaning was separately established and published with its own canonical capability. | Acquired-origin aggregate withdrawal and return not exercised. | PASS: the same runtime transitions as Native. |
+| MCP | Same replay and equivalent acquisition results as OpenAPI. | Same technical and distinct semantic revision results. | Acquired-origin aggregate withdrawal and return not exercised. | PASS: the same runtime transitions as Native. |
+| A2A | Same replay and equivalent acquisition results as OpenAPI, with an exact skill supplement. | Same technical and distinct semantic revision results, with new card revisions and authenticated supplements. | Acquired-origin aggregate withdrawal and return not exercised. | PASS: the same runtime transitions as Native. |
+
+The A–C log records the exact registration, qualification, digest, confirmation,
+publication, reuse-decision and offering identities for each executed transition.
+Across the three unchanged acquired-origin acquisitions, the original four
+offering identities, four contract identities and two catalog identities
+remained unchanged. Batch B
+verified that each unconfirmed technical successor was absent from Discovery
+and that each governed publication added a distinct revision while preserving
+all prior published offerings. This is the supported active-history policy:
+publication of a successor can leave its predecessor active, as stated in the
+[runtime contract](../runtime-registry.md). The fixture does not claim that
+publication alone withdraws or hides the predecessor. Each acquired semantic
+revision associated with the separately stewarded Archive capability; the
+original Orchestrate results stayed unchanged and the catalog count became
+three. Batch D found one available semantic offering per provider despite
+two independent instance identities. It verified that renewal extended each
+lease past its original deadline without changing the generation, then found
+no operational offering after the renewed deadline while all four remained
+available to authorized catalog Discovery.
+
+**Checkpoint 4: NOT PASS.** Batch C established a concrete lifecycle gap. The
+current Native withdrawal path compares its original packet with the canonicalized
+published definition and rejects the shared fixture with
+`IMMUTABLE_REVISION_CONFLICT`. Acquired technical publications have no supported
+aggregate withdrawal operation for the dependent compiled resource set.
+Consequently, successful withdrawal, source-scoped post-withdrawal Discovery
+and Describe, subsequent registration, and source-index invalidation remain
+**NOT_RUN**. Native material successors and independent equivalent acquisition
+also remain unqualified. The source publication index filters independently
+reused `PUBLISHED` registrations by their own latest decision; a future
+withdrawal must account for those links before obsolete generated resources
+can be considered excluded. These gaps prevent a Checkpoint 4 PASS.
+
+Independent review identified an unsafe experimental Registry withdrawal
+lookup that dropped the exact-definition comparison without binding the graph
+to the registration. It was reverted before the final build and runs. The
+review also identified missing reuse-ID assertions and a misleading
+supersession label; the harness now checks the inherited confirmation and
+unchanged publication receipt and calls the added revision a technical
+successor. The first [Native acquisition development run](../../ar72-cp4-batch-a-native-conflict-development.log)
+and [active-predecessor development run](../../ar72-cp4-batch-b-active-predecessor-development.log)
+are retained as diagnostic history. A final independent read-only review found
+no remaining material defect in the scoped harness and report, confirmed that
+the experimental production change was fully reverted, and agreed with the
+Checkpoint 4 NOT PASS disposition. Final `git diff --check` passed.
+
+Checkpoint 5 retains its prior **NOT PASS** disposition and accepted partial
+evidence. Checkpoint 6 was not begun. Protocol acquisition, recovery,
+performance, historical compatibility and final Full Qualification remain
+outstanding. AR.7 and AR.7.2 remain **IN PROGRESS**; AR.7.1, AR.8 and AR.9
+were not reopened or begun.

@@ -83,7 +83,7 @@ public final class PackagedFourOriginCheck {
             pins.append("'").append(id).append("': '").append(pin).append("'");
             assignments.append("      '").append(source).append("': ").append(provider).append('\n');
             providers.append("        ").append(provider).append(": {principal: ").append(provider)
-                    .append("-client, enabled: true, permissions: ['registration:submit','registration:read','integration:write','integration:read'], allowed-resource-namespaces: ['urn:fixture:")
+                    .append("-client, enabled: true, permissions: ['registration:submit','registration:read','integration:write','integration:read','runtime:register','runtime:heartbeat','runtime:deregister'], allowed-resource-namespaces: ['urn:fixture:")
                     .append(name).append(":']}\n");
         }
         yaml = yaml.replace("        native: {principal:",providers + "        native: {principal:");
@@ -93,6 +93,10 @@ public final class PackagedFourOriginCheck {
                 "  registration:\n    version: 1\n"+sources+"}\n"+pins+"}\n    assignments:\n"+assignments);
         for (String client : List.of("application-assessor","application-publisher","reviewer","search"))
             yaml = addResources(yaml,client,SOURCES.values());
+        String reviewerLine = yaml.lines().filter(line -> line.startsWith("        reviewer: {")).findFirst().orElseThrow();
+        String withdrawer = reviewerLine.replace("reviewer:","withdrawer:")
+                .replaceFirst("permissions: \\[.*?\\]", "permissions: ['registry:withdraw']");
+        yaml = yaml.replace(reviewerLine+"\n",reviewerLine+"\n"+withdrawer+"\n");
         String searchLine = yaml.lines().filter(line -> line.startsWith("        search: {")).findFirst().orElseThrow();
         String originalSearch = Files.readString(dir.resolve("karabakom.yaml")).lines()
                 .filter(line -> line.startsWith("        search: {")).findFirst().orElseThrow();
@@ -457,6 +461,26 @@ public final class PackagedFourOriginCheck {
     }
 
     private static Set<String> publishedOfferings(Path dir) throws Exception {
+        var offerings = visibleOfferings(dir);
+        if (offerings.size()!=4) throw new AssertionError("Expected four published offerings: "+offerings);
+        return offerings;
+    }
+
+    private static Set<String> visibleOfferings(Path dir) throws Exception {
+        return visibleOfferings(dir,CAPABILITY);
+    }
+
+    private static Set<String> visibleOfferings(Path dir,String capability) throws Exception {
+        return visibleCandidates(dir,capability).stream().map(DiscoveryService.Candidate::offering)
+                .collect(java.util.stream.Collectors.toSet());
+    }
+
+    private static Set<String> visibleContracts(Path dir) throws Exception {
+        return visibleCandidates(dir,CAPABILITY).stream().map(DiscoveryService.Candidate::contract)
+                .collect(java.util.stream.Collectors.toSet());
+    }
+
+    private static List<DiscoveryService.Candidate> visibleCandidates(Path dir,String capability) throws Exception {
         var installation = new Installation(dir);
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
@@ -469,11 +493,8 @@ public final class PackagedFourOriginCheck {
                 var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
                         installation.discoveryPolicy().orElseThrow(),registry);
                 var request = new DiscoveryService.Request(store.current().metadata().composition(),
-                        CAPABILITY,16,List.of(),List.of(),Set.of(),true,null);
-                var offerings = discovery.search(search,request,UUID.randomUUID()).conditional().stream()
-                        .map(DiscoveryService.Candidate::offering).collect(java.util.stream.Collectors.toSet());
-                if (offerings.size()!=4) throw new AssertionError("Expected four published offerings: "+offerings);
-                return offerings;
+                        capability,16,List.of(),List.of(),Set.of(),true,null);
+                return discovery.search(search,request,UUID.randomUUID()).conditional();
             }
         }
     }
@@ -575,6 +596,380 @@ public final class PackagedFourOriginCheck {
         }
     }
 
+    private record ReplayInput(UUID original, String origin, String composition, String key,
+            String revision, UUID attempt, byte[] document, ContractSource source,
+            UUID qualification, UUID confirmation, UUID publication, String digest) {}
+
+    private static void batchA(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var inputs = new LinkedHashMap<String,ReplayInput>();
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        Set<String> initialOfferings = publishedOfferings(dir);
+        Set<String> initialContracts = visibleContracts(dir);
+        if (initialContracts.size()!=4) throw new AssertionError("Expected four distinct semantic contracts");
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var inbox = (RegistrationInbox)store;
+            for (String origin : ORIGINS) {
+                UUID id = registration(journal,inbox,origin);
+                var envelope = inbox.envelope(id).orElseThrow();
+                var q = journal.qualification(id).orElseThrow();
+                var c = journal.confirmation(id).orElseThrow();
+                var p = journal.latest(id).orElseThrow();
+                if (origin.equals("NATIVE")) {
+                    var packet = inbox.pending(id).orElseThrow().packet();
+                    inputs.put(origin,new ReplayInput(id,origin,packet.composition(),packet.key(),"1",null,
+                            Base64.getDecoder().decode(packet.payloadBase64()),null,q.id(),c.id(),p.id(),
+                            JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString()));
+                } else {
+                    var technical = inbox.requireTechnical(id).registration();
+                    var source = new Gson().fromJson(technical.configuration(),ContractSource.class);
+                    inputs.put(origin,new ReplayInput(id,origin,envelope.composition(),technical.key(),
+                            technical.revision(),technical.attempt(),Files.readAllBytes(dir.resolve(
+                                    origin.toLowerCase(Locale.ROOT)+".json")),source,q.id(),c.id(),p.id(),
+                            JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString()));
+                }
+            }
+        }
+        for (var input : inputs.values()) {
+            String origin = input.origin();
+            String providerName = PROVIDERS.get(origin);
+            try (var service = RegistrationService.open(dir)) {
+                var provider = service.authenticate(RegistrationCheck.token(key,providerName+"-client",providerName,
+                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                RegistrationService.Submission replay = origin.equals("NATIVE")
+                        ? service.submit(provider,"1",input.composition(),input.key(),input.document(),UUID.randomUUID())
+                        : service.submitTechnical(provider,input.source(),input.attempt(),input.revision(),
+                                input.key(),input.document(),UUID.randomUUID());
+                if (replay.created() || !input.original().equals(replay.receipt().registrationId()))
+                    throw new AssertionError(origin+" exact submission created a registration");
+                System.out.println("FOUR-ORIGIN EXACT-REPLAY origin="+origin+" registration="+input.original()+
+                        " qualification="+input.qualification()+" digest="+input.digest()+
+                        " confirmation="+input.confirmation()+" publication="+input.publication());
+            }
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                if (!journal.qualification(input.original()).orElseThrow().id().equals(input.qualification())
+                        || !journal.confirmation(input.original()).orElseThrow().id().equals(input.confirmation())
+                        || !journal.latest(input.original()).orElseThrow().id().equals(input.publication()))
+                    throw new AssertionError(origin+" replay changed governance evidence");
+            }
+        }
+        var nativeInput = inputs.get("NATIVE");
+        try (var service = RegistrationService.open(dir)) {
+            var provider = service.authenticate(RegistrationCheck.token(key,"native-client","native",
+                    "registration:submit registration:read registration:context:read"),UUID.randomUUID());
+            try {
+                service.submit(provider,"1",nativeInput.composition(),
+                        "equivalent-native",nativeInput.document(),UUID.randomUUID());
+                throw new AssertionError("Duplicate immutable Native revision was admitted");
+            } catch (IllegalArgumentException rejected) {
+                if (!"IMMUTABLE_REVISION_CONFLICT".equals(rejected.getMessage())) throw rejected;
+                System.out.println("FOUR-ORIGIN EQUIVALENT-REJECTED origin=NATIVE reason="+rejected.getMessage());
+            }
+        }
+        if (!publishedOfferings(dir).equals(initialOfferings) || !visibleContracts(dir).equals(initialContracts)
+                || catalogCount(installation)!=2)
+            throw new AssertionError("Exact replay changed publication or catalog");
+        for (String origin : List.of("OPENAPI","MCP","A2A")) {
+            var input = inputs.get(origin);
+            String providerName = PROVIDERS.get(origin);
+            UUID headBefore;
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) { headBefore = store.current().id(); }
+            UUID equivalent;
+            try (var service = RegistrationService.open(dir)) {
+                var provider = service.authenticate(RegistrationCheck.token(key,providerName+"-client",providerName,
+                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                var acquired = service.submitTechnical(provider,input.source(),UUID.randomUUID(),input.revision(),
+                        "equivalent-"+origin.toLowerCase(Locale.ROOT),input.document(),UUID.randomUUID());
+                UUID id = acquired.receipt().registrationId();
+                equivalent = id;
+                if (!acquired.created() || id.equals(input.original()))
+                    throw new AssertionError(origin+" independent acquisition reused registration identity");
+                if (origin.equals("A2A")) service.supplementA2a(provider,id,"OrchestrateInternalWork",
+                        UUID.randomUUID(),Files.readAllBytes(dir.resolve("a2a-supplement.json")),UUID.randomUUID());
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                String state = registry.qualifyTechnical(provider,id,UUID.randomUUID());
+                if (!"PUBLISHED".equals(state)) throw new AssertionError(origin+" equivalent acquisition "+state);
+                System.out.println("FOUR-ORIGIN EQUIVALENT origin="+origin+" original="+input.original()+
+                        " registration="+id+" state="+state);
+            }
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                var q = journal.qualification(equivalent).orElseThrow();
+                var c = journal.confirmation(equivalent).orElseThrow();
+                var p = journal.latest(equivalent).orElseThrow();
+                if (!store.current().id().equals(headBefore) || q.id().equals(input.qualification())
+                        || !c.id().equals(input.confirmation()) || !p.state().equals("PUBLISHED")
+                        || !p.actor().equals("REUSED_CONFIRMATION")
+                        || !p.evidence().equals(c.id().toString())
+                        || !journal.latest(input.original()).orElseThrow().id().equals(input.publication()))
+                    throw new AssertionError(origin+" equivalent acquisition did not reuse governance evidence");
+                System.out.println("FOUR-ORIGIN EQUIVALENT-EVIDENCE origin="+origin+
+                        " qualification="+q.id()+" reusedConfirmation="+c.id()+
+                        " reusedPublication="+input.publication()+" reuseDecision="+p.id()+
+                        " snapshot="+headBefore);
+            }
+        }
+        if (!publishedOfferings(dir).equals(initialOfferings) || !visibleContracts(dir).equals(initialContracts)
+                || catalogCount(installation)!=2)
+            throw new AssertionError("Equivalent acquisition duplicated semantic publication");
+    }
+
+    private static void batchB(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        for (String origin : List.of("OPENAPI","MCP","A2A")) {
+            String providerName = PROVIDERS.get(origin);
+            Set<String> before = visibleOfferings(dir);
+            UUID oldId;
+            UUID oldQualification;
+            String oldDigest;
+            RegistrationInbox.TechnicalRegistration old;
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                var pending = ((RegistrationInbox)store).technicalRetry(
+                        "https://identity.example.org/machines",providerName,"packaged").orElseThrow();
+                oldId = pending.id();
+                old = pending.registration();
+                var q = journal.qualification(oldId).orElseThrow();
+                oldQualification = q.id();
+                oldDigest = JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+            }
+            var source = new Gson().fromJson(old.configuration(),ContractSource.class);
+            String document = Files.readString(dir.resolve(origin.toLowerCase(Locale.ROOT)+".json"));
+            String revision = old.revision();
+            if (origin.equals("OPENAPI")) {
+                document = document.replace("\"version\":\"1\"","\"version\":\"2\"")
+                        .replace("https://provider.example","https://provider.example/v2");
+                revision = "2";
+            } else if (origin.equals("MCP")) {
+                document = document.replace("Coordinate a governed internal work sequence.",
+                        "Coordinate a governed internal work sequence with updated transport behavior.");
+            } else {
+                document = document.replace("\"version\":\"7\"","\"version\":\"8\"")
+                        .replace("Coordinate governed work","Coordinate governed work with updated transport behavior");
+                revision = "8";
+            }
+            UUID successor;
+            try (var service = RegistrationService.open(dir)) {
+                var provider = service.authenticate(RegistrationCheck.token(key,providerName+"-client",providerName,
+                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                var result = service.submitTechnical(provider,source,UUID.randomUUID(),revision,
+                        "technical-revision-"+origin.toLowerCase(Locale.ROOT),
+                        document.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+                successor = result.receipt().registrationId();
+                if (!result.created() || successor.equals(oldId)) throw new AssertionError(origin+" revision not admitted");
+                if (origin.equals("A2A")) service.supplementA2a(provider,successor,"OrchestrateInternalWork",
+                        UUID.randomUUID(),Files.readAllBytes(dir.resolve("a2a-supplement.json")),UUID.randomUUID());
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                String state = registry.qualifyTechnical(provider,successor,UUID.randomUUID());
+                if (!"PENDING_CONFIRMATION".equals(state)) throw new AssertionError(origin+" revision "+state);
+            }
+            UUID newQualification;
+            String newDigest;
+            if (!visibleOfferings(dir).equals(before))
+                throw new AssertionError(origin+" pending revision became discoverable");
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                var q = journal.qualification(successor).orElseThrow();
+                newQualification = q.id();
+                newDigest = JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+                if (newQualification.equals(oldQualification) || newDigest.equals(oldDigest)
+                        || journal.confirmation(successor).isPresent())
+                    throw new AssertionError(origin+" material revision reused obsolete confirmation");
+                var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+                var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                try {
+                    registry.confirmNative(reviewer,successor,oldQualification,oldDigest,UUID.randomUUID());
+                    throw new AssertionError(origin+" old confirmation bound to successor");
+                } catch (IllegalArgumentException | IllegalStateException rejected) {
+                    System.out.println("FOUR-ORIGIN REVISION-REJECTED-OLD origin="+origin);
+                }
+                var result = (RegistryJournal.Decision)registry.confirmNative(reviewer,successor,
+                        newQualification,newDigest,UUID.randomUUID());
+                if (!"PUBLISHED".equals(result.state())) throw new AssertionError(origin+" revision not published");
+                System.out.println("FOUR-ORIGIN REVISION origin="+origin+" old="+oldId+
+                        " oldQualification="+oldQualification+" oldDigest="+oldDigest+
+                        " successor="+successor+" qualification="+newQualification+" digest="+newDigest+
+                        " confirmation="+journal.confirmation(successor).orElseThrow().id()+
+                        " publication="+result.id());
+            }
+            Set<String> after = visibleOfferings(dir);
+            if (after.size()!=before.size()+1 || !after.containsAll(before))
+                throw new AssertionError(origin+" successor did not preserve existing offerings: "+after);
+            System.out.println("FOUR-ORIGIN TECHNICAL-SUCCESSOR origin="+origin+
+                    " predecessorActive=true before="+before+" after="+after);
+        }
+        String archive = "urn:fixture:work:ArchiveInternalWork";
+        Set<String> before = visibleOfferings(dir);
+        var distinct = new EnterpriseSemanticCatalog.Definition("urn:fixture:work:","ArchiveInternalWork",
+                EnterpriseSemanticCatalog.Kind.CAPABILITY,"archive internal work",
+                "Preserve a completed internal work record for later retrieval.",null,null);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var steward = security.authenticate(RegistrationCheck.token(key,"steward","steward",
+                    "registry:read registry:declaration"),UUID.randomUUID());
+            var catalog = new EnterpriseSemanticCatalog(store,security);
+            UUID base = store.current().id();
+            catalog.resolve(steward,base,distinct,new EnterpriseSemanticCatalog.Adjudication(
+                    EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,null,null,Set.of(),
+                    "Archiving a completed record has a different business result from coordinating work.",
+                    new EnterpriseSemanticCatalog.NoveltyEvidence(base,distinct,
+                            "Preserve completed work records.","Return an archived record identifier.",
+                            "Records retention context.","Does not coordinate a work sequence.",
+                            Set.of(),Set.of(),Set.of())),null,UUID.randomUUID());
+        }
+        for (String origin : List.of("OPENAPI","MCP","A2A")) {
+            String name = origin.toLowerCase(Locale.ROOT);
+            String original = Files.readString(dir.resolve(name+".json"));
+            String document = original.replace("OrchestrateInternalWork","ArchiveInternalWork")
+                    .replace("Orchestrate internal work","Archive internal work")
+                    .replace("Coordinate a governed internal work sequence.",
+                            "Preserve a completed internal work record for later retrieval.");
+            String revision = origin.equals("OPENAPI") ? "3" : origin.equals("A2A") ? "9" : "2026-07-28";
+            if (origin.equals("OPENAPI")) document = document.replace("\"version\":\"1\"","\"version\":\"3\"");
+            if (origin.equals("A2A")) document = document.replace("\"version\":\"7\"","\"version\":\"9\"");
+            var source = new Gson().fromJson(Files.readString(dir.resolve(name+"-source.json")),ContractSource.class);
+            UUID registration;
+            try (var service = RegistrationService.open(dir)) {
+                String providerName = PROVIDERS.get(origin);
+                var provider = service.authenticate(RegistrationCheck.token(key,providerName+"-client",providerName,
+                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                var admitted = service.submitTechnical(provider,source,UUID.randomUUID(),revision,
+                        "semantic-revision-"+name,document.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+                registration = admitted.receipt().registrationId();
+                if (origin.equals("A2A")) service.supplementA2a(provider,registration,"ArchiveInternalWork",
+                        UUID.randomUUID(),Files.readString(dir.resolve("a2a-supplement.json"))
+                                .replace("OrchestrateInternalWork","ArchiveInternalWork")
+                                .getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                if (!"PENDING_CONFIRMATION".equals(registry.qualifyTechnical(provider,registration,UUID.randomUUID())))
+                    throw new AssertionError(origin+" distinct semantic revision did not await confirmation");
+            }
+            if (!visibleOfferings(dir).equals(before)) throw new AssertionError(origin+" unconfirmed distinct meaning escaped");
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                var q = journal.qualification(registration).orElseThrow();
+                var evidence = JsonParser.parseString(q.evidence()).getAsJsonObject();
+                var targets = evidence.getAsJsonObject("identity").getAsJsonArray("targets");
+                if (targets.asList().stream().map(JsonElement::getAsJsonObject).filter(target ->
+                        "CAPABILITY".equals(target.get("category").getAsString()))
+                        .noneMatch(target -> archive.equals(target.get("canonical").getAsString())))
+                    throw new AssertionError(origin+" distinct meaning merged with orchestration");
+                var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+                var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                var published = (RegistryJournal.Decision)registry.confirmNative(reviewer,registration,q.id(),
+                        evidence.get("digest").getAsString(),UUID.randomUUID());
+                if (!"PUBLISHED".equals(published.state())) throw new AssertionError(origin+" distinct meaning not published");
+                System.out.println("FOUR-ORIGIN SEMANTIC-REVISION origin="+origin+" registration="+registration+
+                        " qualification="+q.id()+" digest="+evidence.get("digest").getAsString()+
+                        " confirmation="+journal.confirmation(registration).orElseThrow().id()+
+                        " publication="+published.id()+" canonical="+archive);
+            }
+            Set<String> archived = visibleOfferings(dir,archive);
+            if (!visibleOfferings(dir).equals(before) || archived.size()!=List.of("OPENAPI","MCP","A2A").indexOf(origin)+1
+                    || catalogCount(installation)!=3)
+                throw new AssertionError(origin+" distinct semantic publication changed unrelated offerings or catalog");
+            System.out.println("FOUR-ORIGIN SEMANTIC-VISIBILITY origin="+origin+
+                    " archiveOfferings="+archived+" unrelatedOfferings="+before.size()+" catalog=3");
+        }
+    }
+
+    private static void batchC(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        Set<String> before = visibleOfferings(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            UUID nativeId = ((RegistrationInbox)store).retry(
+                    "https://identity.example.org/machines","native","packaged").orElseThrow().id();
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var withdrawer = security.authenticate(RegistrationCheck.token(key,"withdrawer","withdrawer",
+                    "registry:withdraw"),UUID.randomUUID());
+            try {
+                registry.withdraw(withdrawer,nativeId,"urn:fixture:native:offer1",
+                        "provider retirement",UUID.randomUUID());
+                System.out.println("FOUR-ORIGIN WITHDRAW origin=NATIVE registration="+nativeId+" state=WITHDRAWN");
+            } catch (IllegalArgumentException blocked) {
+                if (!"IMMUTABLE_REVISION_CONFLICT".equals(blocked.getMessage())) throw blocked;
+                System.out.println("FOUR-ORIGIN WITHDRAW-BLOCKED origin=NATIVE registration="+nativeId+
+                        " reason="+blocked.getMessage());
+            }
+        }
+        if (!visibleOfferings(dir).equals(before))
+            throw new AssertionError("Rejected withdrawal changed publication");
+    }
+
+    private static void batchD(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            var policy = new org.karabakom.setup.RuntimePolicy(true,5,1,16,16,8,8,64,4096,10,60);
+            try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),policy)) {
+                var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
+                        installation.discoveryPolicy().orElseThrow(),registry);
+                String composition = store.current().metadata().composition();
+                var all = new DiscoveryService.Request(composition,CAPABILITY,16,List.of(),List.of(),Set.of(),true,null);
+                var live = new DiscoveryService.Request(composition,CAPABILITY,16,List.of(),List.of(),Set.of(),false,null);
+                var offerings = discovery.search(consumer,all,UUID.randomUUID()).conditional();
+                if (offerings.size()!=4 || !discovery.search(consumer,live,UUID.randomUUID()).conditional().isEmpty())
+                    throw new AssertionError("Runtime fixture began with active instances");
+                for (String origin : ORIGINS) {
+                    var row = offerings.stream().filter(candidate ->
+                            PROVIDERS.get(origin).equals(candidate.provider())).findFirst().orElseThrow();
+                    String providerName = PROVIDERS.get(origin);
+                    var provider = security.authenticate(RegistrationCheck.token(key,providerName+"-client",providerName,
+                            "runtime:register runtime:heartbeat runtime:deregister"),UUID.randomUUID());
+                    var first = new RuntimeInstance(origin.toLowerCase(Locale.ROOT)+"-one",composition,row.asset(),
+                            Set.of(row.offering()),Set.of(row.binding()));
+                    var second = new RuntimeInstance(origin.toLowerCase(Locale.ROOT)+"-two",composition,row.asset(),
+                            Set.of(row.offering()),Set.of(row.binding()));
+                    var one = runtime.register(provider,first,UUID.randomUUID());
+                    if (!runtime.register(provider,first,UUID.randomUUID()).generation().equals(one.generation()))
+                        throw new AssertionError(origin+" runtime replay changed identity");
+                    var two = runtime.register(provider,second,UUID.randomUUID());
+                    if (one.generation().equals(two.generation())
+                            || runtime.lookup(providerName,row.asset(),row.offering(),row.binding()).size()!=2)
+                        throw new AssertionError(origin+" replica identity collision");
+                    if (discovery.search(consumer,live,UUID.randomUUID()).conditional().stream()
+                            .filter(candidate -> providerName.equals(candidate.provider())).count()!=1)
+                        throw new AssertionError(origin+" runtime replicas duplicated semantic offering");
+                    runtime.remove(provider,second.instanceId(),two.generation(),UUID.randomUUID());
+                    if (runtime.lookup(providerName,row.asset(),row.offering(),row.binding()).size()!=1)
+                        throw new AssertionError(origin+" deregistration failed");
+                    Thread.sleep(1200);
+                    var renewed = runtime.renew(provider,first.instanceId(),one.generation(),UUID.randomUUID());
+                    if (!renewed.generation().equals(one.generation())
+                            || !renewed.expires().isAfter(one.expires()))
+                        throw new AssertionError(origin+" renewal did not extend the same generation");
+                    long beyondOriginal = java.time.Duration.between(Instant.now(),one.expires()).toMillis()+150;
+                    if (beyondOriginal>0) Thread.sleep(beyondOriginal);
+                    if (runtime.lookup(providerName,row.asset(),row.offering(),row.binding()).size()!=1)
+                        throw new AssertionError(origin+" renewed lease expired at its old deadline");
+                    long beyondRenewed = java.time.Duration.between(Instant.now(),renewed.expires()).toMillis()+150;
+                    if (beyondRenewed>0) Thread.sleep(beyondRenewed);
+                    if (!runtime.lookup(providerName,row.asset(),row.offering(),row.binding()).isEmpty()
+                            || discovery.search(consumer,live,UUID.randomUUID()).conditional().stream()
+                                    .anyMatch(candidate -> providerName.equals(candidate.provider()))
+                            || discovery.search(consumer,all,UUID.randomUUID()).conditional().size()!=4)
+                        throw new AssertionError(origin+" expiration changed publication or availability");
+                    System.out.println("FOUR-ORIGIN RUNTIME origin="+origin+" offering="+row.offering()+
+                            " instances="+first.instanceId()+","+second.instanceId()+
+                            " generations="+one.generation()+","+two.generation()+
+                            " replay=true renewed=true deregistered=true expired=true published=4");
+                }
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Path dir = Path.of(args[1]);
         if (args[0].equals("prepare")) { prepare(dir); return; }
@@ -582,6 +977,10 @@ public final class PackagedFourOriginCheck {
         if (args[0].equals("negative")) { negative(dir); return; }
         if (args[0].equals("unchanged")) { unchanged(dir); return; }
         if (args[0].equals("availability")) { availability(dir); return; }
+        if (args[0].equals("batch-a")) { batchA(dir); return; }
+        if (args[0].equals("batch-b")) { batchB(dir); return; }
+        if (args[0].equals("batch-c")) { batchC(dir); return; }
+        if (args[0].equals("batch-d")) { batchD(dir); return; }
         check(dir,args[0],args[2],Integer.parseInt(args[3]));
     }
 }

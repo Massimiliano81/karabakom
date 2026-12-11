@@ -1,5 +1,6 @@
 """Qualify four independently authenticated origins in one packaged installation."""
 import os
+import sys
 import hashlib
 import subprocess
 import tempfile
@@ -86,6 +87,16 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         run("PackagedFourOriginCheck", "confirm", installation, origin, count)
     if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
         raise AssertionError("Governed lifecycle changed authorization configuration")
+    if os.getenv("AR72_BATCH") in ("A", "B", "C"):
+        run("PackagedFourOriginCheck", "batch-a", installation)
+        if os.getenv("AR72_BATCH") in ("B", "C"):
+            run("PackagedFourOriginCheck", "batch-b", installation)
+        if os.getenv("AR72_BATCH") == "C":
+            run("PackagedFourOriginCheck", "batch-c", installation)
+        sys.exit(0)
+    if os.getenv("AR72_BATCH") == "D":
+        run("PackagedFourOriginCheck", "batch-d", installation)
+        sys.exit(0)
     run("PackagedFourOriginCheck", "verify", installation)
     run("PackagedFourOriginCheck", "unchanged", installation)
     run("PackagedFourOriginCheck", "availability", installation)
