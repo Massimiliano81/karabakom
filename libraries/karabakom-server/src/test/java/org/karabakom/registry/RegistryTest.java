@@ -71,6 +71,475 @@ class RegistryTest {
                     assignments: {'urn:fixture:native:asset': native, 'urn:fixture:native:asset:v1': native, 'urn:fixture:native:asset:v2': native, 'urn:fixture:other:asset': other, 'urn:fixture:nativeX:new': native}
                 """;
 
+    @Test void mcpProductionPublicationAndDiscovery() throws Exception {
+        externalOriginPublication("MCP");
+    }
+
+    @Test void a2aSupplementedProductionPublicationAndDiscovery() throws Exception {
+        externalOriginPublication("A2A");
+    }
+
+    private void externalOriginPublication(String origin) throws Exception {
+        String sourceResource = "urn:fixture:external:source";
+        String namespace = "urn:fixture:work:";
+        String grant = EnterpriseSemanticCatalog.namespaceGrant(namespace);
+        var adapter = origin.equals("MCP") ? new org.karabakom.integration.McpCatalogAdapter()
+                : new org.karabakom.integration.A2aCardAdapter();
+        var format = new IntegrationAdapter.Format(origin.toLowerCase(Locale.ROOT), "application/json",
+                origin.equals("MCP") ? "2026-07-28" : "1.0.1");
+        var source = new ContractSource(UUID.randomUUID(),
+                origin.equals("MCP") ? "https://provider.example/mcp" : "https://agent.example/a2a",
+                format, adapter.identity());
+        String pin = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(new com.google.gson.Gson().toJson(source).getBytes(StandardCharsets.UTF_8)));
+        String config = """
+                karabakom:
+                  setup: {version: 1}
+                  persistence: {version: 1, type: tdb2, directory: db}
+                  discovery: {version: 1, enabled: true, deadline-millis: 5000}
+                  security:
+                    version: 1
+                    authentication: {type: oauth2-jwt, issuer-uri: https://issuer.example, audience: test, principal-claim: client_id, jwks-file: keys.json}
+                    authorization:
+                      operators:
+                        steward: {permissions: ['registry:read','registry:declaration'], resources: ['%s','urn:karabakom:catalog:standard-read']}
+                        application-uniqueness: {permissions: ['registry:read'], resources: ['%s','urn:karabakom:catalog:standard-read']}
+                        application-assessor: {permissions: ['registry:read','registry:validate'], resources: ['%s','%s','urn:karabakom:catalog:standard-read']}
+                        application-publisher: {permissions: ['registry:publish'], resources: ['%s','%s','urn:karabakom:catalog:standard-read']}
+                        reviewer: {permissions: ['registry:read','registry:approve'], resources: ['%s','%s','urn:karabakom:catalog:standard-read']}
+                      consumers:
+                        search: {enabled: true, permissions: ['discovery:read'], allow-unavailable: true, resources: ['%s','%sOrchestrateInternalWork']}
+                      providers:
+                        external: {principal: external, enabled: true, permissions: ['registration:submit','registration:read','integration:write','integration:read'], allowed-resource-namespaces: ['urn:fixture:external:']}
+                        other: {principal: other, enabled: true, permissions: ['registration:read'], allowed-resource-namespaces: ['urn:fixture:other:']}
+                  registration:
+                    version: 1
+                    import-sources: {'%s': '%s'}
+                    import-configurations: {'%s': '%s'}
+                    assignments: {'%s': external}
+                """.formatted(grant, grant, sourceResource, grant, sourceResource, grant, sourceResource, grant,
+                sourceResource, namespace, sourceResource, source.id(), source.id(), pin, sourceResource);
+        var key = new RSAKeyGenerator(2048).keyID("external").algorithm(JWSAlgorithm.RS256)
+                .keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
+        Files.writeString(directory.resolve("karabakom.yaml"), config);
+        var installation = new Installation(directory);
+        installation.apply();
+        var capability = new EnterpriseSemanticCatalog.Definition(namespace, "OrchestrateInternalWork",
+                EnterpriseSemanticCatalog.Kind.CAPABILITY, "Orchestrate internal work",
+                "Coordinate a governed internal work sequence.", null, null);
+        var outputMeaning = new EnterpriseSemanticCatalog.Definition(namespace, "WorkReceipt",
+                EnterpriseSemanticCatalog.Kind.OWL_CLASS, "work receipt",
+                "Recorded completion of governed internal work.", null, null);
+        String composition;
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            composition = store.current().metadata().composition();
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),UUID.randomUUID());
+            var catalog = new EnterpriseSemanticCatalog(store,security);
+            var head = store.current().id();
+            catalog.resolve(steward,head,capability,new EnterpriseSemanticCatalog.Adjudication(
+                    EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,null,null,Set.of(),
+                    "Steward confirms a distinct internal work capability.",
+                    new EnterpriseSemanticCatalog.NoveltyEvidence(head,capability,
+                            "Coordinate governed internal work.","Produce the requested coordinated outcome.",
+                            "Enterprise internal work context.","Distinct governed sequence of work.",
+                            Set.of(),Set.of(),Set.of())),null,UUID.randomUUID());
+            head = store.current().id();
+            catalog.resolve(steward,head,outputMeaning,new EnterpriseSemanticCatalog.Adjudication(
+                    EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,null,null,Set.of(),
+                    "Steward confirms a distinct work receipt meaning.",
+                    new EnterpriseSemanticCatalog.NoveltyEvidence(head,outputMeaning,
+                            "Represent a completed work receipt.","Return its structured outcome.",
+                            "Governed work result context.","Distinct result record meaning.",
+                            Set.of(),Set.of(),Set.of())),null,UUID.randomUUID());
+        }
+        String input = """
+                {"type":"object","properties":{"minimumCardinality":{"type":"integer","title":"minimum cardinality",
+                "description":"Specifies the least number of occurrences of this slot in a conforming exchange."}},
+                "required":["minimumCardinality"],"additionalProperties":false}
+                """.trim();
+        String output = """
+                {"type":"object","properties":{"workReceipt":{"type":"object","title":"work receipt",
+                "description":"Recorded completion of governed internal work.","additionalProperties":false}},
+                "required":["workReceipt"],"additionalProperties":false}
+                """.trim();
+        String skill = "OrchestrateInternalWork";
+        String description = "Coordinate a governed internal work sequence.";
+        String document;
+        String incompleteMcp = null;
+        String supplement = """
+                {"skillId":"%s","schemaDialect":"json-schema-2020-12","inputSchema":%s,"outputSchema":%s}
+                """.formatted(skill,input,output);
+        if (origin.equals("MCP")) {
+            String discover = """
+                    {"jsonrpc":"2.0","id":1,"result":{"supportedVersions":["2026-07-28"],
+                    "capabilities":{"tools":{}},"ttlMs":0,"cacheScope":"private","resultType":"complete"}}
+                    """;
+            String page = """
+                    {"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"%s","description":"%s",
+                    "inputSchema":%s,"outputSchema":%s}],"ttlMs":0,"cacheScope":"private"}}
+                    """.formatted(skill,description,input,output);
+            document = new com.google.gson.Gson().toJson(Map.of("discover",discover,"page0",page));
+            incompleteMcp = new com.google.gson.Gson().toJson(Map.of("discover",discover,
+                    "page0",page.replace(",\"outputSchema\":" + output,"")));
+        } else document = """
+                {"name":"Agent","description":"Coordinate governed work","version":"7","capabilities":{},
+                "supportedInterfaces":[{"url":"https://agent.example/a2a","protocolBinding":"JSONRPC","protocolVersion":"1.0"}],
+                "defaultInputModes":["application/json"],"defaultOutputModes":["application/json"],
+                "skills":[{"id":"%s","name":"Orchestrate internal work","description":"%s","tags":[]}]}
+                """.formatted(skill,description);
+        String revision = origin.equals("MCP") ? format.version() : "7";
+        UUID attempt = UUID.randomUUID();
+        int port;
+        try (var socket = new java.net.ServerSocket(0,1,java.net.InetAddress.getLoopbackAddress())) {
+            port = socket.getLocalPort();
+        }
+        var child = new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java").toString(),
+                "-cp",System.getProperty("java.class.path"),RegistrationHttp.class.getName(),
+                directory.toString(),Integer.toString(port),"local-reference")
+                .redirectErrorStream(true).redirectOutput(directory.resolve("external-startup-child.log").toFile())
+                .start();
+        UUID registration;
+        try {
+            var client = HttpClient.newHttpClient();
+            var uri = URI.create("http://127.0.0.1:" + port + "/api/v1/registrations/"
+                    + origin.toLowerCase(Locale.ROOT));
+            for (int count = 0; count < 100; count++) {
+                if (!child.isAlive()) fail("External registration listener exited before admission");
+                try { client.send(HttpRequest.newBuilder(uri).GET().build(),HttpResponse.BodyHandlers.discarding());
+                    break; }
+                catch (java.io.IOException starting) { Thread.sleep(100); }
+            }
+            String body = new com.google.gson.Gson().toJson(Map.of(
+                    "source",source,"attempt",attempt.toString(),"revision",revision,"key","startup",
+                    "documentBase64",Base64.getEncoder().encodeToString(document.getBytes(StandardCharsets.UTF_8))));
+            var request = HttpRequest.newBuilder(uri)
+                    .header("Authorization","Bearer " + issue(key,"external",
+                            "registration:submit registration:read integration:write integration:read"))
+                    .header("Content-Type","application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+            var response = client.send(request,HttpResponse.BodyHandlers.ofString());
+            assertEquals(202,response.statusCode(),response.body());
+            var receipt = com.google.gson.JsonParser.parseString(response.body()).getAsJsonObject();
+            assertEquals("PRIVATE_QUALIFICATION",receipt.get("status").getAsString());
+            registration = UUID.fromString(receipt.get("registrationId").getAsString());
+            var replay = client.send(request,HttpResponse.BodyHandlers.ofString());
+            assertEquals(200,replay.statusCode(),replay.body());
+            assertEquals(registration.toString(),com.google.gson.JsonParser.parseString(replay.body())
+                    .getAsJsonObject().get("registrationId").getAsString());
+            if (origin.equals("A2A")) {
+                var supplementUri = URI.create("http://127.0.0.1:" + port + "/api/v1/registrations/a2a/supplement");
+                var supplementBody = new com.google.gson.Gson().toJson(Map.of(
+                        "registration",registration.toString(),"skillId",skill,"attempt",UUID.randomUUID().toString(),
+                        "documentBase64",Base64.getEncoder().encodeToString(supplement.getBytes(StandardCharsets.UTF_8))));
+                var denied = client.send(HttpRequest.newBuilder(supplementUri)
+                        .header("Authorization","Bearer " + issue(key,"other","registration:read"))
+                        .header("Content-Type","application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(supplementBody)).build(),HttpResponse.BodyHandlers.ofString());
+                assertEquals(403,denied.statusCode(),denied.body());
+                var corrected = client.send(HttpRequest.newBuilder(supplementUri)
+                        .header("Authorization","Bearer " + issue(key,"external",
+                                "registration:submit registration:read integration:write integration:read"))
+                        .header("Content-Type","application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(supplementBody)).build(),HttpResponse.BodyHandlers.ofString());
+                assertEquals(202,corrected.statusCode(),corrected.body());
+                assertEquals("PENDING_CONFIRMATION",com.google.gson.JsonParser.parseString(corrected.body())
+                        .getAsJsonObject().get("state").getAsString());
+            }
+        } finally {
+            child.destroy();
+            if (!child.waitFor(15,java.util.concurrent.TimeUnit.SECONDS)) child.destroyForcibly();
+        }
+        try (var service = RegistrationService.open(directory)) {
+            var provider = service.authenticate(issue(key,"external",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            var submitted = service.submitTechnical(provider,source,attempt,revision,"startup",
+                    document.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+            assertFalse(submitted.created());
+            assertEquals(registration,submitted.receipt().registrationId());
+            assertEquals("PENDING_CONFIRMATION",registry.qualifyTechnical(provider,registration,UUID.randomUUID()));
+            if (origin.equals("A2A")) {
+                var foreign = service.authenticate(issue(key,"other","registration:read"),UUID.randomUUID());
+                assertThrows(SecurityException.class,() -> service.supplementA2a(foreign,registration,skill,
+                        UUID.randomUUID(),supplement.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()));
+                assertThrows(IllegalArgumentException.class,() -> service.supplementA2a(provider,registration,
+                        "wrong-skill",UUID.randomUUID(),supplement.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()));
+            } else {
+                var incomplete = service.submitTechnical(provider,source,UUID.randomUUID(),revision,
+                        "incomplete-output",incompleteMcp.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+                assertEquals("EXCEPTION_TRIAGE",registry.qualifyTechnical(provider,
+                        incomplete.receipt().registrationId(),UUID.randomUUID()));
+            }
+        }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            var q = ((RegistryJournal)reopened).qualification(registration).orElseThrow();
+            assertEquals("PENDING_CONFIRMATION",q.state(),q.evidence());
+            var evidence = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject();
+            var targets = evidence.getAsJsonObject("identity").getAsJsonArray("targets");
+            assertEquals(3,targets.size(),q.evidence());
+            assertTrue(targets.asList().stream().anyMatch(t -> t.getAsJsonObject().get("canonical")
+                    .getAsString().equals(capability.iri())));
+            assertTrue(targets.asList().stream().anyMatch(t -> t.getAsJsonObject().get("canonical")
+                    .getAsString().equals(outputMeaning.iri())));
+            String triples = evidence.getAsJsonObject("publication").get("triples").getAsString();
+            var model = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+            try {
+                org.apache.jena.riot.RDFDataMgr.read(model,new java.io.ByteArrayInputStream(
+                        triples.getBytes(StandardCharsets.UTF_8)),org.apache.jena.riot.Lang.NTRIPLES);
+                assertFalse(model.isEmpty());
+            } finally { model.close(); }
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var actor = security.authenticate(issue(key,"external",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            var acquisition = new org.karabakom.registry.acquisition.AuthorizedAcquisition(reopened,security,
+                    List.of(new org.karabakom.registry.acquisition.AuthorizedAcquisition.Assignment("external",source)));
+            assertArrayEquals(document.getBytes(StandardCharsets.UTF_8),acquisition.originalEvidence(actor,source.id(),attempt));
+            String generated = triples.lines().filter(line -> line.startsWith("<"))
+                    .map(line -> line.substring(1,line.indexOf('>'))).distinct()
+                    .map(iri -> "'" + iri + "'").collect(java.util.stream.Collectors.joining(","));
+            config = config.replace("resources: ['" + sourceResource + "','" + grant
+                            + "','urn:karabakom:catalog:standard-read']}",
+                    "resources: ['" + sourceResource + "','" + grant
+                            + "','urn:karabakom:catalog:standard-read'," + generated + "]}");
+            config = config.replace("'" + capability.iri() + "']}",
+                    "'" + capability.iri() + "'," + generated + "]}");
+        }
+        Files.writeString(directory.resolve("karabakom.yaml"),config);
+        try (var service = RegistrationService.open(directory)) {
+            var provider = service.authenticate(issue(key,"external",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            assertEquals("PENDING_CONFIRMATION",registry.qualifyTechnical(provider,registration,UUID.randomUUID()),
+                    origin);
+        }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
+            var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
+                    "registry:read registry:approve"),UUID.randomUUID());
+            var q = ((RegistryJournal)reopened).qualification(registration).orElseThrow();
+            String digest = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+            assertEquals("PUBLISHED",((RegistryJournal.Decision)registry.confirmNative(reviewer,registration,
+                    q.id(),digest,UUID.randomUUID())).state());
+            String triples = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject()
+                    .getAsJsonObject("publication").get("triples").getAsString();
+            String offering = triples.lines().filter(line -> line.contains("capability/realizesCapability"))
+                    .map(line -> line.substring(1,line.indexOf('>'))).findFirst().orElseThrow();
+            assertTrue(registry.nativePublicationEligible(offering,reopened.current().id()));
+            var search = security.authenticate(issue(key,"search","discovery:read"),UUID.randomUUID());
+            try (var runtime = new org.karabakom.runtime.RuntimeRegistry(reopened,security,
+                    installation.registrationAssignments(),
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                var discovery = new org.karabakom.discovery.DiscoveryService(reopened,security,runtime,
+                        installation.registrationAssignments(),installation.discoveryPolicy().orElseThrow(),registry);
+                var inputMeaning = new org.karabakom.discovery.ContractCompatibility.Field(
+                        offering.replace(":offering",":slot:0:meaning"),null,null,null,null,null);
+                var outputField = new org.karabakom.discovery.ContractCompatibility.Field(
+                        offering.replace(":offering",":slot:1:meaning"),null,null,null,null,null);
+                var found = discovery.search(search,new org.karabakom.discovery.DiscoveryService.Request(
+                        composition,capability.iri(),16,List.of(inputMeaning),List.of(outputField),Set.of(),true,null),
+                        UUID.randomUUID());
+                assertTrue(found.compatible().stream().anyMatch(row -> row.offering().equals(offering)),found.toString());
+            }
+        }
+        UUID publishedHead;
+        UUID publishedReceipt;
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            publishedHead = reopened.current().id();
+            publishedReceipt = ((RegistryJournal)reopened).latest(registration).orElseThrow().id();
+        }
+        try (var service = RegistrationService.open(directory)) {
+            var provider = service.authenticate(issue(key,"external",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            var replay = service.submitTechnical(provider,source,attempt,revision,"startup",
+                    document.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+            assertFalse(replay.created());
+            assertEquals(registration,replay.receipt().registrationId());
+            assertEquals("PUBLISHED",registry.qualifyTechnical(provider,registration,UUID.randomUUID()));
+            var foreign = service.authenticate(issue(key,"other","registration:read"),UUID.randomUUID());
+            assertTrue(service.status(foreign,registration,UUID.randomUUID()).isEmpty());
+            var duplicate = service.submitTechnical(provider,source,UUID.randomUUID(),revision,"second-attempt",
+                    document.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+            assertTrue(duplicate.created());
+            if (origin.equals("A2A")) {
+                assertEquals("EXCEPTION_TRIAGE",registry.qualifyTechnical(provider,
+                        duplicate.receipt().registrationId(),UUID.randomUUID()));
+                service.supplementA2a(provider,duplicate.receipt().registrationId(),skill,UUID.randomUUID(),
+                        supplement.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+            }
+            assertEquals("PENDING_CONFIRMATION",registry.qualifyTechnical(provider,
+                    duplicate.receipt().registrationId(),UUID.randomUUID()),
+                    registry.execute(service.authenticate(issue(key,"reviewer","registry:read"),UUID.randomUUID()),
+                            Operation.READ,duplicate.receipt().registrationId(),null,UUID.randomUUID()).toString());
+        }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            assertEquals(publishedHead,reopened.current().id());
+            assertEquals(publishedReceipt,((RegistryJournal)reopened).latest(registration).orElseThrow().id());
+        }
+        if (origin.equals("A2A")) {
+            String changedSupplement = supplement.replace("\"required\":[\"minimumCardinality\"]",
+                    "\"required\":[]");
+            assertNotEquals(supplement,changedSupplement);
+            UUID revised;
+            try (var service = RegistrationService.open(directory)) {
+                var provider = service.authenticate(issue(key,"external",
+                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                revised = service.submitTechnical(provider,source,UUID.randomUUID(),revision,"supplement-revision",
+                        document.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()).receipt().registrationId();
+                assertEquals("EXCEPTION_TRIAGE",registry.qualifyTechnical(provider,revised,UUID.randomUUID()));
+                service.supplementA2a(provider,revised,skill,UUID.randomUUID(),
+                        changedSupplement.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+                assertEquals("PENDING_CONFIRMATION",registry.qualifyTechnical(provider,revised,UUID.randomUUID()));
+            }
+            try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)reopened;
+                String first = com.google.gson.JsonParser.parseString(journal.qualification(registration)
+                        .orElseThrow().evidence()).getAsJsonObject().getAsJsonObject("publication")
+                        .get("triples").getAsString();
+                String changed = com.google.gson.JsonParser.parseString(journal.qualification(revised)
+                        .orElseThrow().evidence()).getAsJsonObject().getAsJsonObject("publication")
+                        .get("triples").getAsString();
+                String oldOffering = first.lines().filter(line -> line.contains("capability/realizesCapability"))
+                        .map(line -> line.substring(1,line.indexOf('>'))).findFirst().orElseThrow();
+                String newOffering = changed.lines().filter(line -> line.contains("capability/realizesCapability"))
+                        .map(line -> line.substring(1,line.indexOf('>'))).findFirst().orElseThrow();
+                assertNotEquals(oldOffering,newOffering);
+                assertEquals(publishedHead,reopened.current().id());
+            }
+            var multi = com.google.gson.JsonParser.parseString(document).getAsJsonObject();
+            var interfaces = multi.getAsJsonArray("supportedInterfaces");
+            var additional = interfaces.get(0).getAsJsonObject().deepCopy();
+            additional.addProperty("url","https://agent.example/alternate");
+            interfaces.add(additional);
+            UUID multiRegistration;
+            try (var service = RegistrationService.open(directory)) {
+                var provider = service.authenticate(issue(key,"external",
+                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                multiRegistration = service.submitTechnical(provider,source,UUID.randomUUID(),revision,
+                        "multi-interface",multi.toString().getBytes(StandardCharsets.UTF_8),UUID.randomUUID())
+                        .receipt().registrationId();
+                service.supplementA2a(provider,multiRegistration,skill,UUID.randomUUID(),
+                        supplement.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+                assertEquals("EXCEPTION_TRIAGE",registry.qualifyTechnical(provider,multiRegistration,UUID.randomUUID()));
+            }
+            try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+                assertEquals("EXCEPTION_TRIAGE",((RegistryJournal)reopened).qualification(multiRegistration)
+                        .orElseThrow().state());
+                assertEquals(publishedHead,reopened.current().id());
+            }
+        }
+        String changedDocument = origin.equals("MCP")
+                ? document.replace("\\\"ttlMs\\\":0", "\\\"ttlMs\\\":1")
+                : document.replace("Coordinate governed work", "Coordinate governed work securely");
+        assertNotEquals(document,changedDocument);
+        UUID interrupted;
+        try (var service = RegistrationService.open(directory)) {
+            var provider = service.authenticate(issue(key,"external",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            interrupted = service.submitTechnical(provider,source,UUID.randomUUID(),revision,"interrupted",
+                    changedDocument.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()).receipt().registrationId();
+            if (origin.equals("A2A")) {
+                assertEquals("EXCEPTION_TRIAGE",registry.qualifyTechnical(provider,interrupted,UUID.randomUUID()));
+                service.supplementA2a(provider,interrupted,skill,UUID.randomUUID(),
+                        supplement.getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
+            }
+            assertEquals("PENDING_CONFIRMATION",registry.qualifyTechnical(provider,interrupted,UUID.randomUUID()),
+                    registry.execute(service.authenticate(issue(key,"reviewer","registry:read"),UUID.randomUUID()),
+                            Operation.READ,interrupted,null,UUID.randomUUID()).toString());
+        }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            var old = ((RegistryJournal)reopened).qualification(registration).orElseThrow();
+            var next = ((RegistryJournal)reopened).qualification(interrupted).orElseThrow();
+            String oldTriples = com.google.gson.JsonParser.parseString(old.evidence()).getAsJsonObject()
+                    .getAsJsonObject("publication").get("triples").getAsString();
+            String nextTriples = com.google.gson.JsonParser.parseString(next.evidence()).getAsJsonObject()
+                    .getAsJsonObject("publication").get("triples").getAsString();
+            String oldOffering = oldTriples.lines().filter(line -> line.contains("capability/realizesCapability"))
+                    .map(line -> line.substring(1,line.indexOf('>'))).findFirst().orElseThrow();
+            String nextOffering = nextTriples.lines().filter(line -> line.contains("capability/realizesCapability"))
+                    .map(line -> line.substring(1,line.indexOf('>'))).findFirst().orElseThrow();
+            assertNotEquals(oldOffering,nextOffering);
+            String existingPolicy = config;
+            String additionalGrants = nextTriples.lines().filter(line -> line.startsWith("<"))
+                    .map(line -> line.substring(1,line.indexOf('>'))).distinct()
+                    .filter(iri -> !existingPolicy.contains("'" + iri + "'"))
+                    .map(iri -> "'" + iri + "'").collect(java.util.stream.Collectors.joining(","));
+            config = config.replace("'" + capability.iri() + "',",
+                    "'" + capability.iri() + "'," + additionalGrants + ",");
+            config = config.replace("'urn:karabakom:catalog:standard-read',",
+                    "'urn:karabakom:catalog:standard-read'," + additionalGrants + ",");
+        }
+        Files.writeString(directory.resolve("karabakom.yaml"),config);
+        try (var service = RegistrationService.open(directory)) {
+            var provider = service.authenticate(issue(key,"external",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            assertEquals("PENDING_CONFIRMATION",((SemanticRegistry)service.attach(SemanticRegistry::new))
+                    .qualifyTechnical(provider,interrupted,UUID.randomUUID()));
+        }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
+                    "registry:read registry:approve"),UUID.randomUUID());
+            var q = ((RegistryJournal)reopened).qualification(interrupted).orElseThrow();
+            var fault = (RegistryJournal)java.lang.reflect.Proxy.newProxyInstance(
+                    RegistryJournal.class.getClassLoader(),new Class<?>[]{RegistryJournal.class},
+                    (proxy,method,args) -> {
+                        if (method.getName().equals("publishConfirmedNative"))
+                            throw new IllegalStateException("INJECTED_INTERRUPTION");
+                        try { return method.invoke(reopened,args); }
+                        catch (java.lang.reflect.InvocationTargetException wrapped) { throw wrapped.getCause(); }
+                    });
+            var registry = new SemanticRegistry(security,reopened,reopened,fault,reopened,reopened,
+                    installation.registrationAssignments());
+            String digest = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+            assertEquals("INJECTED_INTERRUPTION",assertThrows(IllegalStateException.class,
+                    () -> registry.confirmNative(reviewer,interrupted,q.id(),digest,UUID.randomUUID())).getMessage());
+            assertTrue(((RegistryJournal)reopened).confirmation(interrupted).isPresent());
+        }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
+            assertEquals(1,registry.reconcileNative(16));
+            assertEquals("PUBLISHED",((RegistryJournal)reopened).latest(interrupted).orElseThrow().state());
+            assertEquals(0,registry.reconcileNative(16));
+        }
+        String originalPolicy = config;
+        Files.writeString(directory.resolve("karabakom.yaml"),config.replace(
+                "reviewer: {permissions: ['registry:read','registry:approve']",
+                "reviewer: {permissions: ['registry:read']"));
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
+            String triples = com.google.gson.JsonParser.parseString(((RegistryJournal)reopened)
+                    .qualification(registration).orElseThrow().evidence()).getAsJsonObject()
+                    .getAsJsonObject("publication").get("triples").getAsString();
+            String offering = triples.lines().filter(line -> line.contains("capability/realizesCapability"))
+                    .map(line -> line.substring(1,line.indexOf('>'))).findFirst().orElseThrow();
+            assertFalse(registry.nativePublicationEligible(offering,reopened.current().id()));
+        }
+        Files.writeString(directory.resolve("karabakom.yaml"),originalPolicy);
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),
+                    UUID.randomUUID());
+            var catalog = new EnterpriseSemanticCatalog(reopened,security);
+            catalog.retire(steward,reopened.current().id(),outputMeaning.iri(),UUID.randomUUID());
+            var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
+            String triples = com.google.gson.JsonParser.parseString(((RegistryJournal)reopened)
+                    .qualification(registration).orElseThrow().evidence()).getAsJsonObject()
+                    .getAsJsonObject("publication").get("triples").getAsString();
+            String offering = triples.lines().filter(line -> line.contains("capability/realizesCapability"))
+                    .map(line -> line.substring(1,line.indexOf('>'))).findFirst().orElseThrow();
+            assertFalse(registry.nativePublicationEligible(offering,reopened.current().id()));
+        }
+    }
+
     @Test void nativeHttpAdmissionReachesDurablePendingConfirmation() throws Exception {
         String prefix = "urn:fixture:native:";
         String namespace = "urn:fixture:work:";

@@ -92,9 +92,9 @@ class ManifestFormatTest {
     @CsvSource({
         "CAPABILITY,operations|op", "INPUT,operations|op|requestBody",
         "OUTPUT,operations|op|responses|201","PARAMETER,operations|op|parameters|query/a",
-        "SCHEMA,operations|op|parameters|query/a|schema",
-        "SCHEMA,operations|op|responses|201|content|text/plain|schema",
-        "SCHEMA,operations|op|requestBody|content|application/json|schema",
+        "PARAMETER,operations|op|parameters|query/a|schema",
+        "OUTPUT,operations|op|responses|201|content|text/plain|schema",
+        "INPUT,operations|op|requestBody|content|application/json|schema",
         "PROPERTY,schemas|ref|properties|x/y|items|properties|y",
         "SCHEMA,schemas|ref|properties|x/y|items"
     })

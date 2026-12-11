@@ -169,8 +169,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     assertions.remove(offering, realization, local);
                     assertions.add(offering, realization, assertions.getResource(target.canonical()));
                     semanticReference(assertions, offering, assertions.createResource(
-                            offering.getURI() + ":published:meaning"), target, "CAPABILITY",
-                            qualified.identity().evaluatedHead());
+                            offering.getURI() + ":published:meaning"), target, "CAPABILITY");
                 }
                 if (offeringTargets.isEmpty()) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
                 for (String local : localConcepts) {
@@ -196,8 +195,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     var slot = nativeResource(matches.getFirst(), root + "interface/contractSlot");
                     semanticReference(assertions, slot, assertions.createResource(
                             slot.getURI() + ":published:meaning"), target,
-                            semanticKind(target),
-                            qualified.identity().evaluatedHead());
+                            semanticKind(target));
                 }
                 for (var subject : assertions.listSubjects().toList()) {
                     String iri = subject.getURI();
@@ -235,9 +233,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                 + contract.technical().contractJson() + "\n"
                                 + new com.google.gson.Gson().toJson(qualified.identity().targets()))
                                 .getBytes(StandardCharsets.UTF_8));
+                        String version = contract.revision() + "+sha256." + revision.substring(revision.lastIndexOf(':') + 1);
                         var asset = assertions.createResource(stable + ":asset");
                         var assetRevision = assertions.createResource(revision + ":asset");
-                        var role = assertions.createResource(stable + ":role");
+                        var role = assertions.createResource(revision + ":role");
                         var offering = assertions.createResource(stable + ":offering");
                         var offeringRevision = assertions.createResource(revision + ":offering");
                         var semanticContract = assertions.createResource(stable + ":contract");
@@ -250,12 +249,12 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         var bindingRevision = assertions.createResource(revision + ":binding");
                         var entry = assertions.createResource(revision + ":operation");
                         var endpoint = assertions.createResource(revision + ":endpoint");
-                        revision(assertions, asset, assetRevision, root + "asset/DigitalAsset", contract.revision());
-                        revision(assertions, offering, offeringRevision, root + "capability/CapabilityOffering", contract.revision());
-                        revision(assertions, semanticContract, contractRevision, root + "capability/CapabilityContract", contract.revision());
-                        revision(assertions, iface, ifaceRevision, root + "interface/TechnicalInterface", contract.revision());
-                        revision(assertions, spec, specRevision, root + "interface/InterfaceSpecification", contract.revision());
-                        revision(assertions, binding, bindingRevision, root + "interface/ProtocolBinding", contract.revision());
+                        revision(assertions, asset, assetRevision, root + "asset/DigitalAsset", version);
+                        revision(assertions, offering, offeringRevision, root + "capability/CapabilityOffering", version);
+                        revision(assertions, semanticContract, contractRevision, root + "capability/CapabilityContract", version);
+                        revision(assertions, iface, ifaceRevision, root + "interface/TechnicalInterface", version);
+                        revision(assertions, spec, specRevision, root + "interface/InterfaceSpecification", version);
+                        revision(assertions, binding, bindingRevision, root + "interface/ProtocolBinding", version);
                         type(assertions, role, root + "asset/ProviderRole");
                         link(assertions, assetRevision, root + "asset/hasProviderRole", role);
                         link(assertions, offeringRevision, root + "capability/providerDeclaration", role);
@@ -263,7 +262,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                 assertions.createResource(capability.canonical()));
                         semanticReference(assertions, offeringRevision,
                                 assertions.createResource(revision + ":capability-meaning"), capability,
-                                "CAPABILITY", qualified.identity().evaluatedHead());
+                                "CAPABILITY");
                         link(assertions, offeringRevision, root + "capability/commitsToContractRevision", contractRevision);
                         link(assertions, contractRevision, root + "capability/hasOperationKind",
                                 assertions.createResource(root + "capability/UNKNOWN"));
@@ -317,7 +316,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         uri(assertions, endpoint, root + "interface/accessLocation", serverUrl);
                         literal(assertions, endpoint, root + "interface/transport", scheme.toUpperCase(Locale.ROOT));
                         uri(assertions, specRevision, root + "interface/artifactLocation",
-                                "urn:karabakom:source:" + source.source() + ":attempt:" + source.attempt());
+                                "urn:karabakom:source:" + source.source() + ":sha256:" + contract.documentDigest());
                         literal(assertions, specRevision, root + "interface/artifactKind", admitted.origin());
                         literal(assertions, specRevision, root + "interface/dialectVersion", contract.source().format().version());
                         literal(assertions, specRevision, root + "interface/artifactDigest", contract.documentDigest());
@@ -356,7 +355,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                                     org.apache.jena.datatypes.xsd.XSDDatatype.XSDinteger));
                                 String kind = semanticKind(meaning);
                                 semanticReference(assertions, slot, assertions.createResource(member + ":meaning"),
-                                        meaning, kind, qualified.identity().evaluatedHead());
+                                        meaning, kind);
                                 link(assertions, field, root + "interface/location", assertions.createResource(root
                                         + "interface/" + (output ? "RESULT" : "ARGUMENT")));
                                 literal(assertions, field, root + "interface/selectorNotation", "JSON Pointer");
@@ -450,7 +449,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     private void semanticReference(Model model, Resource owner, Resource reference,
-            AssociationTarget meaning, String kind, UUID snapshot) {
+            AssociationTarget meaning, String kind) {
         String root = "https://karabakom.org/karabakom/ontology/core/";
         link(model, owner, root + "hasSemanticReference", reference);
         type(model, reference, root + "SemanticReference");
@@ -458,8 +457,16 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         uri(model, reference, root + "referencedTermIRI", meaning.canonical());
         if (meaning.edition().startsWith("urn:karabakom:enterprise:vocabulary:v-")) {
             uri(model, reference, root + "referencedVocabularyGraphIRI", meaning.edition());
+            // A revision cites the edition's first durable snapshot, not an unrelated
+            // later enterprise head reached by an identical acquisition attempt.
+            UUID editionSnapshot = null;
+            for (var historical : store.snapshots()) {
+                if (historical.active().contains(meaning.edition())) editionSnapshot = historical.id();
+                else if (editionSnapshot != null) break;
+            }
+            if (editionSnapshot == null) throw new IllegalStateException("CANONICAL_EDITION_UNAVAILABLE");
             uri(model, reference, root + "referencedVocabularySnapshotIRI",
-                    "urn:karabakom:enterprise:snapshot:" + snapshot);
+                    "urn:karabakom:enterprise:snapshot:" + editionSnapshot);
         } else {
             var sources = new TreeSet<String>();
             ((ImportStorage) store).visitOntology((edition, graph) -> {

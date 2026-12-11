@@ -164,20 +164,20 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                     output = openApiOutput(root, legacy.key(), op, dialect);
                 }
                 case MCP -> {
-                    input = schemaDirection(op, "inputSchema", Direction.INPUT,
+                    input = schemaDirection(op, legacy.key(), "inputSchema", Direction.INPUT,
                             "operations/" + legacy.key() + "/inputSchema", "json-schema-2020-12");
-                    output = schemaDirection(op, "outputSchema", Direction.OUTPUT,
+                    output = schemaDirection(op, legacy.key(), "outputSchema", Direction.OUTPUT,
                             "operations/" + legacy.key() + "/outputSchema", "json-schema-2020-12");
                 }
                 case NATIVE -> {
                     String schemaDialect = value(op, "schemaDialect");
                     input = bool(op, "emptyInput")
                             ? new DirectionEvidence(Completeness.EMPTY, List.of())
-                            : schemaDirection(op, "inputSchema", Direction.INPUT,
+                            : schemaDirection(op, legacy.key(), "inputSchema", Direction.INPUT,
                                     "operations/" + legacy.key() + "/inputSchema", schemaDialect);
                     output = bool(op, "emptyOutput")
                             ? new DirectionEvidence(Completeness.EMPTY, List.of())
-                            : schemaDirection(op, "outputSchema", Direction.OUTPUT,
+                            : schemaDirection(op, legacy.key(), "outputSchema", Direction.OUTPUT,
                                     "operations/" + legacy.key() + "/outputSchema", schemaDialect);
                     JsonObject selectors = object(op, "selectors");
                     input = nativeSelectors(input, object(selectors, "input"));
@@ -197,9 +197,9 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                 case A2A -> {
                     String supplementSelector = op.has("supplementDigest")
                             ? "sha256:" + value(op, "supplementDigest") + "#/" : "operations/" + legacy.key() + "/";
-                    input = schemaDirection(op, "inputSchema", Direction.INPUT,
+                    input = schemaDirection(op, legacy.key(), "inputSchema", Direction.INPUT,
                             supplementSelector + "inputSchema", value(op, "schemaDialect"));
-                    output = schemaDirection(op, "outputSchema", Direction.OUTPUT,
+                    output = schemaDirection(op, legacy.key(), "outputSchema", Direction.OUTPUT,
                             supplementSelector + "outputSchema", value(op, "schemaDialect"));
                 }
                 default -> throw new IllegalStateException();
@@ -268,7 +268,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                 ? Completeness.EMPTY : worse(state, structure(positions)), positions);
     }
 
-    private static DirectionEvidence schemaDirection(JsonObject op, String field, Direction direction,
+    private static DirectionEvidence schemaDirection(JsonObject op, String operation, String field, Direction direction,
             String selector, String dialect) {
         if (!op.has(field)) return new DirectionEvidence(Completeness.MISSING, List.of());
         JsonObject schema = op.getAsJsonObject(field);
@@ -285,8 +285,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
             boolean required = schema.has("required") && schema.getAsJsonArray("required").asList().stream()
                     .anyMatch(item -> item.getAsString().equals(entry.getKey()));
             var member = position(direction, entry.getKey(), required,
-                    List.of("operations", selector.substring("operations/".length(),
-                            selector.length() - field.length() - 1), field, "properties", entry.getKey()),
+                    List.of("operations", operation, field, "properties", entry.getKey()),
                     selector + "/properties/" + pointerSegment(entry.getKey()), entry.getValue().getAsJsonObject(), dialect);
             positions.add(withParent(member, schema, selector));
         }
