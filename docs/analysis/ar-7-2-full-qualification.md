@@ -1818,3 +1818,182 @@ those assertions and are the final evidence cited above. Earlier failed
 fixture and diagnostic runs remain preserved in the workspace. The complete
 task diff passed `git diff --check`. No staging, commit, push or physical Git
 index verification was performed.
+
+## Checkpoint 8 Batch A — indexed Discovery scalability remediation
+
+**Final Batch A disposition: ACCEPTED WITH DOCUMENTED MAINTAINER EXCEPTION.**
+The maintainer accepted the achieved first-release scalability and directed a
+stop to further optimization and benchmarking. This is not an unconditional
+2,000 ms PASS: cold 250-offering Search timed out on repeated attempts, and
+the 250-offering runtime-aware and acquired-revalidation groups did not finish
+under the final harness. Checkpoint 8 remains IN PROGRESS; no later batch or
+checkpoint was begun.
+
+The approved remediation retains the Registry, Persistence, Semantic Engine
+and publication source index. Search selects trusted published candidate
+groups for the requested sources and capability, packs them into bounded
+projections, evaluates all selected results under one 256 joined-tuple budget,
+then applies deterministic global ranking and the requested result maximum.
+Describe resolves the requested resource and its dependency closure. Current
+membership, source ownership, row authorization, acquired qualification and
+contract/supplement validity, reviewer and publisher authority, runtime pins
+and committed-head consistency are checked before disclosure. Budget and
+deadline failures return errors rather than successful partial results. A
+fixed four-worker, 32-queue projection pool and verified immutable historical
+vocabulary cache remain in the implementation. No numeric production limit or
+new architectural component was added.
+
+An independent critical review found that an earlier benchmark used the
+Native-only eligibility lookup on an acquired offering. That sample was
+invalidated. The corrected path carries the trusted indexed registration ID
+into Search, Describe and runtime publication checks; it binds the ID to the
+admitted source and qualified offering. Authorization occurs before private
+evidence reads, and RuntimeRegistry calculates eligibility rather than
+accepting caller-supplied decisions. Independent review of the corrected
+production path found no remaining material security or semantic issue. A
+streaming parsing experiment did not resolve cold timeouts and was reverted;
+the simpler reviewed model parsing remains in the final implementation.
+
+### Workload and measured results
+
+The existing packaged four-origin harness built governed Native, OpenAPI,
+MCP and A2A publications. Its independent ledger verified every registration's
+qualification, confirmation and active offering. It checked the exact sorted
+mixed and OpenAPI-scoped top 16, truncation, Describe identity and the sole
+live Native runtime lease. The 10/50/100 campaign completed five operations
+at each size with ten warm-up and 120 serial measured calls per operation,
+zero errors and zero timeouts. Its acquired publication-revalidation operation
+uses the corrected registration-aware eligibility path. The earlier 90-second
+runtime fixture lease expired during the longer 250 campaign; the fixture was
+corrected to 600 seconds, within the existing supported 3,600-second limit.
+This changes benchmark lease duration, not a production limit.
+
+The final stopped 250 campaign recorded three prewarm timeouts in four attempts
+and one Search warm-up timeout. Its 120 measured mixed Search and 120 measured
+source-scoped Search calls each returned exact results with zero measured
+timeouts or errors. A prior 250 run on the same production code completed a
+120-call Describe group with exact identity and zero errors; its later
+runtime-aware group failed when the *old fixture lease* expired, so no runtime
+measurement from that run is accepted. Neither 250 acquired revalidation nor
+runtime-aware Search has a complete final 120-call distribution. The stopped
+run has no process RSS peak because its monitor reports RSS only on normal
+completion. Repeated separate cold attempts also failed closed with
+`DISCOVERY_TIMEOUT`; one diagnostic measured 1,124 ms in source-index selection
+and about 835 ms for the first four projections before the deadline. The
+cold cause is localized to selection and initial projection work, but JVM,
+storage-cache and workstation contributions were not isolated.
+
+| Active offerings | Origin counts Native / OpenAPI / MCP / A2A | Exact grant | Resources under old eager expansion | Complete measured operations | Process RSS peak bytes |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 10 | 1 / 3 / 3 / 3 | 24 | 186 | 5 / 5 | 413,642,752 |
+| 50 | 1 / 17 / 16 / 16 | 24 | 826 | 5 / 5 | 1,129,336,832 |
+| 100 | 1 / 33 / 33 / 33 | 24 | 1,626 | 5 / 5 | 1,016,012,800 |
+| 250 | 1 / 83 / 83 / 83 | 24 | 4,026 | 3 / 5 across two runs | UNAVAILABLE (stopped run) |
+
+Every row below has ten warm-up attempts and 120 measured calls. At 250 the
+Search row had one warm-up timeout; its measured calls had none. The 250
+Describe row is from the earlier partial run; no response or metric from the
+lease-expired runtime group is counted. Throughput includes identity checks
+and Gson serialization. Response sizes are mean Gson UTF-8 bytes for
+successful calls, not HTTPS wire sizes. CPU is per-group JVM process CPU;
+peak heap sums memory-pool peaks reset per group and is not a simultaneous
+whole-process peak. Percentiles use sorted 120 samples: median is the mean of
+indexes 59 and 60, p95 index 113, and p99 index 118.
+
+| Offerings | Operation | Log | Latency ms median / p95 / p99 / max | Validated calls/s | Mean response bytes | Process CPU ms | Peak heap bytes |
+| ---: | --- | --- | --- | ---: | ---: | ---: | ---: |
+| 10 | search | small | 41.106 / 55.293 / 58.732 / 64.121 | 23.28 | 30,430.7 | 11,265.625 | 119,623,640 |
+| 10 | source-scoped | small | 13.169 / 15.949 / 17.581 / 19.070 | 71.38 | 9,875.7 | 2,843.750 | 114,653,864 |
+| 10 | describe | small | 16.249 / 19.517 / 20.761 / 21.069 | 60.35 | 469.0 | 3,093.750 | 116,695,296 |
+| 10 | runtime-aware | small | 35.277 / 53.476 / 58.245 / 76.342 | 25.74 | 1,777.6 | 6,156.250 | 115,278,184 |
+| 10 | publication-revalidation | small | 3.511 / 3.948 / 4.953 / 4.955 | 295.69 | 4.0 | 406.250 | 114,874,528 |
+| 50 | search | small | 111.667 / 133.817 / 150.000 / 158.618 | 8.78 | 54,824.7 | 38,640.625 | 566,582,184 |
+| 50 | source-scoped | small | 62.441 / 72.379 / 92.957 / 101.502 | 15.69 | 51,656.8 | 10,250.000 | 418,525,584 |
+| 50 | describe | small | 57.035 / 60.324 / 62.538 / 63.011 | 17.50 | 469.0 | 7,656.250 | 347,496,304 |
+| 50 | runtime-aware | small | 110.490 / 117.231 / 118.223 / 122.939 | 9.00 | 1,777.8 | 29,562.500 | 302,895,600 |
+| 50 | publication-revalidation | small | 4.997 / 5.786 / 6.408 / 8.543 | 195.14 | 4.0 | 625.000 | 278,124,816 |
+| 100 | search | small | 231.004 / 261.140 / 286.779 / 305.755 | 4.28 | 54,832.7 | 75,156.250 | 485,250,984 |
+| 100 | source-scoped | small | 91.761 / 97.857 / 99.627 / 111.767 | 10.76 | 51,658.8 | 20,015.625 | 346,248,656 |
+| 100 | describe | small | 109.359 / 181.988 / 184.956 / 187.997 | 8.05 | 469.0 | 15,500.000 | 303,904,368 |
+| 100 | runtime-aware | small | 251.262 / 316.869 / 359.763 / 362.095 | 3.87 | 1,777.8 | 68,421.875 | 333,242,360 |
+| 100 | publication-revalidation | small | 8.304 / 12.092 / 13.339 / 17.687 | 111.33 | 4.0 | 1,078.125 | 317,517,056 |
+| 250 | search | stopped 250 | 699.156 / 796.522 / 860.885 / 886.457 | 1.44 | 54,841.9 | 227,015.625 | 536,827,952 |
+| 250 | source-scoped | stopped 250 | 627.910 / 742.294 / 794.496 / 795.754 | 1.84 | 51,673.6 | 138,781.250 | 414,540,896 |
+| 250 | describe | earlier 250 | 293.274 / 437.383 / 457.504 / 465.779 | 3.22 | 469.0 | 38,390.625 | 398,162,792 |
+
+The 250 mixed request had 250 eligible offerings and returned the exact first
+16 with `truncated=true`; the OpenAPI-scoped request returned the exact first
+16 of 83 OpenAPI offerings with no other origin. These are governed
+publications, not injected active-graph subjects. The 10/50/100 groups and
+the completed *warmed* 250 Search, source-scoped Search and Describe groups
+are qualified within their stated direct application-service envelope.
+Cold 250 Search, 250 runtime-aware Search and 250 acquired revalidation are
+**partially qualified or unqualified**, as detailed above. No 250 process RSS
+claim is made. A timeout returned an error; no incomplete response was
+accepted as complete.
+
+Measurements used explicitly selected Temurin 27.0.1.0.2+1, `-Xmx3g`,
+Windows 11 Pro, Intel Core Ultra 9 275HX (24 logical processors), and
+68,137,205,760 bytes RAM. There was no CPU isolation or forced GC. Process
+RSS was sampled every 5 ms over each normally completed measurement JVM.
+The deadline remained 2,000 ms. The old eager 256-resource installation
+boundary is removed: the 250-offering installation contains 4,026 distinct
+resources under that expansion. This demonstrates capacity, not a numerical
+latency improvement against the old implementation.
+
+| Existing limit | Batch A finding |
+| --- | --- |
+| Installed resources versus exact grant | 250 governed offerings and 4,026 old-expanded resources were installed; the exact consumer grant stayed at 24 of the configured maximum 256. The source index has no 256-publication collection cap. |
+| Candidate evaluation | One request-wide 256 joined-tuple limit remains. This fixture did not hit it; larger tuple counts are unqualified and fail closed. |
+| Semantic projection | Each projection remains at most 256 resources and 8,192 asserted triples. The retained 250 installation required 18 projections of 238–254 resources. Exact triple headroom was not measured; a dense dependency closure can still fail closed. |
+| Returned results | The configured maximum is 32 and these requests asked for 16. The maximum is distinct from installation capacity. All evaluated results are ranked before paging. |
+| Deadline and concurrency | The request deadline is 2,000 ms. The four-worker queue is bounded at 32 tasks. Direct serial warmed Search was measured; cold 250 Search had timeouts. Listener admission and concurrent runtime churn were not qualified here. |
+| Listener admission | The installation default is one concurrent Discovery request, configurable to two; shared Search admission is ten per minute. This direct packaged service benchmark does not measure HTTP/MCP admission. |
+
+### Evidence, limits and decision
+
+Reproduce the affected-module package with `JAVA_HOME` explicitly set to
+`C:\Users\fazzini\.jdks\temurin-27.0.1.0.2` and its `bin` first on
+`PATH`: `mvn -o -B -q -pl libraries/karabakom-server -am -DskipTests package`.
+The [build log](../../libraries/karabakom-server/target/cp8a-acquired-final-build.log)
+exited zero (SHA-256 `17b6e6239c3064a662bb9910dd09f9b8771959b1e73eee79f8f71c75a7100c00`).
+Run the existing `tests/packaging/verify-four-origin-canonical.py` with
+`AR72_BATCH=CP8AREMEDIATION`, `AR72_CP8_DIR` set to the retained installation,
+and `AR72_CP8_STOP_AFTER=100` for the [10/50/100 full log](../../libraries/karabakom-server/target/cp8a-acquired-final-small.log)
+(SHA-256 `288cd18b7f45144f81b37cbcd292c5a17a8aaed86ed8bcfcb483a5af5b675870`).
+The stopped [250 log](../../libraries/karabakom-server/target/cp8a-acquired-final-250.log)
+(SHA-256 `18aa8ac0c9692629c57edac8a68783fc92d04f83d477d45ecb91259fde23c5ef`)
+contains its prewarm and two complete groups. The earlier
+[250 partial log](../../libraries/karabakom-server/target/cp8a-acquired-250-lease-patch-miss.log)
+(SHA-256 `aa0e083d0d7925912d8fb6b4ad3c40e4ea3b27f997f8dcb25fbae216a38e7a4a`)
+contains the qualified Describe group and the invalid lease-expired runtime
+attempt. The [cold diagnostic](../../libraries/karabakom-server/target/cp8a-acquired-250-cold-summary.log)
+(SHA-256 `3d64d64820f5eaa1b683d15b4327c8ca73ba74ade4116a75c9f8b11021011601`)
+records the selection and projection timings. The compact
+[evidence manifest](../../ar72-cp8a-remediation-final-evidence.log) indexes
+the accepted and failed observations separately.
+
+Accepted earlier snapshot-race evidence showed a concurrent head change
+failing closed and a fresh Search returning the new exact head. The accepted
+source-index audit covered withdrawal, successor, source isolation and reopen.
+Their logs remain [snapshot race](../../libraries/karabakom-server/target/cp8a-snapshot-race-final.log)
+and [source-index audit](../../libraries/karabakom-server/target/cp8a-index-withdrawal-final.log).
+The earlier focused registry/persistence regression and final source review
+remain in the evidence record; those tests were not rerun after the acquired
+eligibility correction under the maintainer's stop instruction. The complete
+reactor was not run.
+
+Historical latency comparison is **NOT_COMPARABLE**. Earlier response sizes,
+eligibility behavior, harness revision and unsynchronized workstation
+conditions differ; the old 50-offering eager expansion failed before any
+latency sample, and no accepted prior 100/250 packaged distributions exist.
+The values above form a current baseline within the measured conditions.
+
+The maintainer accepts Batch A **with a documented exception** for cold-start
+timeouts and the remaining 250-offering qualification gaps. The first release
+may use the achieved source-index capacity improvement within the qualified
+workloads. Further Discovery optimization is deferred to the post-first-release
+roadmap; no new threshold was invented or approval inferred for cold requests.
+Checkpoint 8 remains IN PROGRESS, and Checkpoints 9, 10 and 11 retain their
+prior scope. No staging, commit, push or physical Git index verification was
+performed.

@@ -2594,7 +2594,7 @@ public final class PackagedFourOriginCheck {
             var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
                     "discovery:read describe:read"),UUID.randomUUID());
             try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
-                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60),registry)) {
+                    new org.karabakom.setup.RuntimePolicy(true,600,30,16,16,8,8,64,4096,10,60),registry)) {
                 var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
                         installation.discoveryPolicy().orElseThrow(),registry);
                 for (var row : baseline) {
@@ -3524,7 +3524,7 @@ public final class PackagedFourOriginCheck {
             var scoped = security.authenticate(RegistrationCheck.token(key,"openapi-restricted","openapi-restricted",
                     "discovery:read describe:read"),UUID.randomUUID());
             try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
-                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60),registry)) {
+                    new org.karabakom.setup.RuntimePolicy(true,600,30,16,16,8,8,64,4096,10,60),registry)) {
                 var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
                         installation.discoveryPolicy().orElseThrow(),registry);
                 var composition = store.current().metadata().composition();
@@ -3545,6 +3545,7 @@ public final class PackagedFourOriginCheck {
                 if (registrations.size()!=target) throw new AssertionError("Expected governed registration count "+target
                         +" got "+registrations.size());
                 var expectedOfferings = new HashSet<String>();
+                var expectedRegistrations = new HashMap<String,UUID>();
                 var expectedOpenApi = new HashSet<String>();
                 for (var id : registrations) {
                     var envelope = ((RegistrationInbox)store).envelope(id).orElseThrow();
@@ -3564,6 +3565,7 @@ public final class PackagedFourOriginCheck {
                     if (!journal.activePublicationMembers(id,store.current().id()).contains(offering)
                             || !expectedOfferings.add(offering))
                         throw new AssertionError("Benchmark offering missing or duplicated: "+offering);
+                    expectedRegistrations.put(offering,id);
                     if ("OPENAPI".equals(envelope.origin())) expectedOpenApi.add(offering);
                 }
                 for (String origin : List.of("OPENAPI","MCP","A2A")) {
@@ -3582,46 +3584,43 @@ public final class PackagedFourOriginCheck {
                 }
                 System.out.println("CP8_A size="+target+" exactGrant="+exact.size()+" generatedByOrigin="+counts
                         +" expandedUnique="+expanded.size()+" resourceLimit=256");
-                DiscoveryService.Response initial;
-                try { initial = discovery.search(consumer,all,UUID.randomUUID()); }
-                catch (IllegalStateException limit) {
-                    if (target < 50 || !"DISCOVERY_LIMIT".equals(limit.getMessage()) || expanded.size()<=256)
-                        throw limit;
-                    System.out.println("CP8_A size="+target+" mixedSearch=DISCOVERY_LIMIT expandedUnique="
-                            +expanded.size()+" phase=published-generated-resources");
-                    try {
-                        var scopedBaseline = discovery.search(scoped,all,UUID.randomUUID()).conditional().stream()
-                                .map(DiscoveryService.Candidate::offering).toList().toString();
-                        checkpoint8Samples(target,"source-scoped",() -> discovery.search(scoped,all,UUID.randomUUID()),
-                                value -> ((DiscoveryService.Response)value).conditional().stream()
-                                        .map(DiscoveryService.Candidate::offering).toList().toString(),scopedBaseline);
-                    } catch (IllegalStateException scopedLimit) {
-                        if (!"DISCOVERY_LIMIT".equals(scopedLimit.getMessage())) throw scopedLimit;
-                        System.out.println("CP8_A size="+target+" sourceScoped=DISCOVERY_LIMIT source=OPENAPI");
+                DiscoveryService.Response initial = null;
+                int coldTimeouts = 0;
+                for (int attempt=0;attempt<5 && initial==null;attempt++) {
+                    try { initial = discovery.search(consumer,all,UUID.randomUUID()); }
+                    catch (IllegalStateException timeout) {
+                        if (!"DISCOVERY_TIMEOUT".equals(timeout.getMessage()) || attempt==4) throw timeout;
+                        coldTimeouts++;
                     }
-                    return;
                 }
+                System.out.println("CP8_A size="+target+" prewarmTimeouts="+coldTimeouts
+                        +" prewarmAttempts="+(coldTimeouts+1));
                 var first = initial.conditional();
                 if (first.size()!=Math.min(target,16) || first.stream().map(DiscoveryService.Candidate::offering).distinct().count()!=first.size())
                     throw new AssertionError("Benchmark Search count or identity mismatch: "+first.size()+" target="+target);
-                if (target <= 16 && !first.stream().map(DiscoveryService.Candidate::offering)
-                        .collect(java.util.stream.Collectors.toSet()).equals(expectedOfferings))
+                if (!expectedOfferings.stream().sorted().limit(16).toList().equals(first.stream()
+                        .map(DiscoveryService.Candidate::offering).toList())
+                        || initial.truncated() != (target>16))
                     throw new AssertionError("Search differs from independently published offerings");
+                if (Boolean.getBoolean("karabakom.cp8.once")) {
+                    System.out.println("CP8_ONESHOT size="+target+" exactResults="+first.size());
+                    return;
+                }
                 var selected = first.getFirst();
-                var nativeCandidate = first.stream().filter(row -> row.provider().equals("native"))
-                        .findFirst().orElseThrow();
+                String nativeOffering = "urn:fixture:native:offer1";
                 var provider = security.authenticate(RegistrationCheck.token(key,"native-client","native",
                         "runtime:register runtime:heartbeat runtime:deregister"),UUID.randomUUID());
-                runtime.register(provider,new RuntimeInstance("cp8-native",composition,nativeCandidate.asset(),
-                        Set.of(nativeCandidate.offering()),Set.of(nativeCandidate.binding())),UUID.randomUUID());
                 var baseline = first.stream().map(DiscoveryService.Candidate::offering).toList().toString();
                 checkpoint8Samples(target,"search",() -> discovery.search(consumer,all,UUID.randomUUID()),
                         value -> ((DiscoveryService.Response)value).conditional().stream()
                                 .map(DiscoveryService.Candidate::offering).toList().toString(),baseline);
                 var restricted = discovery.search(scoped,all,UUID.randomUUID()).conditional().stream()
                         .map(DiscoveryService.Candidate::offering).toList().toString();
-                if (target <= 16 && !new HashSet<>(discovery.search(scoped,all,UUID.randomUUID()).conditional()
-                        .stream().map(DiscoveryService.Candidate::offering).toList()).equals(expectedOpenApi))
+                var scopedResponse = discovery.search(scoped,all,UUID.randomUUID());
+                if (!expectedOpenApi.stream().sorted().limit(16).toList().equals(scopedResponse.conditional().stream()
+                        .map(DiscoveryService.Candidate::offering).toList())
+                        || scopedResponse.conditional().size()!=Math.min(expectedOpenApi.size(),16)
+                        || scopedResponse.truncated() != (expectedOpenApi.size()>16))
                     throw new AssertionError("Source-scoped Search differs from published OpenAPI offerings");
                 checkpoint8Samples(target,"source-scoped",() -> discovery.search(scoped,all,UUID.randomUUID()),
                         value -> ((DiscoveryService.Response)value).conditional().stream()
@@ -3629,25 +3628,36 @@ public final class PackagedFourOriginCheck {
                 checkpoint8Samples(target,"describe",() -> discovery.describe(consumer,
                         DiscoveryService.Kind.OFFERING,selected.offering(),UUID.randomUUID()),
                         value -> ((DiscoveryService.ResourceDetail)value).iri(),selected.offering());
+                runtime.register(provider,new RuntimeInstance("cp8-native",composition,"urn:fixture:native:asset1",
+                        Set.of(nativeOffering),Set.of("urn:fixture:native:binding1")),UUID.randomUUID());
                 var liveBaseline = discovery.search(consumer,live,UUID.randomUUID()).conditional().stream()
                         .map(DiscoveryService.Candidate::offering).toList().toString();
-                if (!liveBaseline.equals(List.of(nativeCandidate.offering()).toString()))
+                if (!liveBaseline.equals(List.of(nativeOffering).toString()))
                     throw new AssertionError("Runtime-aware Search differs from the sole active lease: "+liveBaseline);
                 checkpoint8Samples(target,"runtime-aware",() -> discovery.search(consumer,live,UUID.randomUUID()),
                         value -> ((DiscoveryService.Response)value).conditional().stream()
                                 .map(DiscoveryService.Candidate::offering).toList().toString(),liveBaseline);
-                checkpoint8Samples(target,"publication-revalidation",() -> registry.nativePublicationEligible(
-                        selected.offering(),store.current().id()),Object::toString,"true");
+                checkpoint8Samples(target,"publication-revalidation",() -> registry.publicationEligibilityBatch(
+                        Set.of(selected.offering()),Map.of(selected.offering(),expectedRegistrations.get(selected.offering())),
+                        store.current().id(),System.nanoTime()+2_000_000_000L).get(selected.offering()),
+                        Object::toString,"true");
             }
         }
     }
 
     private static void checkpoint8Samples(int target,String name,java.util.function.Supplier<?> work,
             java.util.function.Function<Object,String> identity,String expected) {
-        for (int i=0;i<10;i++) work.get();
+        int warmupTimeouts=0;
+        for (int i=0;i<10;i++) {
+            try { work.get(); }
+            catch (IllegalStateException failure) {
+                if (!"DISCOVERY_TIMEOUT".equals(failure.getMessage())) throw failure;
+                warmupTimeouts++;
+            }
+        }
         long[] times = new long[120];
         long bytes=0;
-        int errors=0;
+        int errors=0, timeouts=0, deadlineExcess=0;
         var cpu = (com.sun.management.OperatingSystemMXBean)
                 java.lang.management.ManagementFactory.getOperatingSystemMXBean();
         var pools = java.lang.management.ManagementFactory.getMemoryPoolMXBeans();
@@ -3655,10 +3665,16 @@ public final class PackagedFourOriginCheck {
         long cpuStart=cpu.getProcessCpuTime(), wallStart=System.nanoTime();
         for (int i=0;i<times.length;i++) {
             long start=System.nanoTime();
-            Object result;
+            Object result=null;
             try { result=work.get(); }
+            catch (IllegalStateException failure) {
+                if (!"DISCOVERY_TIMEOUT".equals(failure.getMessage())) throw failure;
+                timeouts++;
+            }
             catch (RuntimeException failure) { errors++; throw failure; }
             times[i]=System.nanoTime()-start;
+            if (times[i]>2_000_000_000L) deadlineExcess++;
+            if (result==null) continue;
             if (!expected.equals(identity.apply(result))) throw new AssertionError(name+" changed result identity");
             bytes+=new Gson().toJson(result).getBytes(StandardCharsets.UTF_8).length;
         }
@@ -3668,16 +3684,89 @@ public final class PackagedFourOriginCheck {
         Arrays.sort(times);
         System.out.printf(Locale.ROOT,"CP8_A size=%d operation=%s warmup=10 samples=120 medianMs=%.3f "
                         +"p95Ms=%.3f p99Ms=%.3f maxMs=%.3f throughputPerSec=%.2f "
-                        +"responseBytesAvg=%.1f cpuMs=%.3f peakHeapBytes=%d errors=%d%n",
+                        +"responseBytesAvg=%.1f cpuMs=%.3f peakHeapBytes=%d warmupTimeouts=%d "
+                        +"timeouts=%d deadlineExcess=%d errors=%d%n",
                 target,name,(times[59]+times[60])/2e6,times[113]/1e6,times[118]/1e6,times[119]/1e6,
-                times.length/(wall/1e9),bytes/(double)times.length,processCpu/1e6,peakHeap,errors);
-        if (times[119]>2_000_000_000L) throw new AssertionError(name+" exceeded Discovery deadline");
+                times.length/(wall/1e9),times.length==timeouts ? 0 : bytes/(double)(times.length-timeouts),
+                processCpu/1e6,peakHeap,
+                warmupTimeouts,timeouts,deadlineExcess,errors);
+    }
+
+    /** Force a committed head change between Discovery's first head read and candidate selection. */
+    private static void checkpoint8SnapshotRace(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var consumer = security.authenticate(RegistrationCheck.token(key,"search","search","discovery:read"),
+                    UUID.randomUUID());
+            var observed = new java.util.concurrent.CountDownLatch(1);
+            var released = new java.util.concurrent.CountDownLatch(1);
+            var intercepted = new java.util.concurrent.atomic.AtomicBoolean();
+            PublishedDescription changing = new PublishedDescription() {
+                @Override public void prepareDiscoveryReasoning() { store.prepareDiscoveryReasoning(); }
+                @Override public void requireAvailable() { store.requireAvailable(); }
+                @Override public org.karabakom.engine.explorer.SemanticMatchResult compareOutputClasses(
+                        String offered,String required,long deadline) {
+                    return store.compareOutputClasses(offered,required,deadline);
+                }
+                @Override public Description describe(Set<String> subjects,int maximumTriples,long deadline) {
+                    var description = store.describe(subjects,maximumTriples,deadline);
+                    if (subjects.isEmpty() && intercepted.compareAndSet(false,true)) {
+                        observed.countDown();
+                        try {
+                            if (!released.await(30,java.util.concurrent.TimeUnit.SECONDS))
+                                throw new IllegalStateException("RACE_FIXTURE_TIMEOUT");
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                            throw new IllegalStateException("RACE_FIXTURE_INTERRUPTED",interrupted);
+                        }
+                    }
+                    return description;
+                }
+            };
+            try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60),registry)) {
+                var discovery = new DiscoveryService(changing,security,runtime,installation.registrationAssignments(),
+                        installation.discoveryPolicy().orElseThrow(),registry);
+                var before = store.current();
+                var request = new DiscoveryService.Request(before.metadata().composition(),CAPABILITY,16,
+                        List.of(),List.of(),Set.of(),true,null);
+                var result = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+                var search = Thread.ofPlatform().start(() -> {
+                    try { discovery.search(consumer,request,UUID.randomUUID()); }
+                    catch (Throwable failure) { result.set(failure); }
+                });
+                try {
+                    if (!observed.await(10,java.util.concurrent.TimeUnit.SECONDS))
+                        throw new AssertionError("Discovery did not read the initial head");
+                    var committed = store.commit(before.id(),Map.of(),before.active(),before.references(),() -> {});
+                    if (committed.snapshot().id().equals(before.id()))
+                        throw new AssertionError("Concurrent fixture did not advance the head");
+                } finally { released.countDown(); }
+                search.join(10_000);
+                if (search.isAlive()) throw new AssertionError("Discovery failed to complete after head change");
+                if (!(result.get() instanceof IllegalStateException stale)
+                        || !Set.of("STALE_SNAPSHOT","DISCOVERY_TIMEOUT","PERSISTENCE_ADMISSION_TIMEOUT",
+                                "PERSISTENCE_DEADLINE_CANCELLED","PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN")
+                                .contains(stale.getMessage()))
+                    throw new AssertionError("Discovery returned a result across committed heads",result.get());
+                var fresh = discovery.search(consumer,request,UUID.randomUUID());
+                if (!fresh.snapshot().equals(store.current().id()) || fresh.conditional().size()!=16
+                        || !fresh.truncated())
+                    throw new AssertionError("Fresh Discovery did not observe the committed head");
+                System.out.println("CP8_SNAPSHOT_RACE old="+before.id()+" new="+store.current().id()
+                        +" firstDiscovery="+stale.getMessage()+" freshResults="+fresh.conditional().size());
+            }
+        }
     }
 
     public static void main(String[] args) throws Exception {
         Path dir = Path.of(args[1]);
         if (args[0].equals("cp8-populate")) { checkpoint8Populate(dir,Integer.parseInt(args[2]),Integer.parseInt(args[3])); return; }
         if (args[0].equals("cp8-measure")) { checkpoint8Measure(dir,Integer.parseInt(args[2])); return; }
+        if (args[0].equals("cp8-race")) { checkpoint8SnapshotRace(dir); return; }
         if (args[0].equals("prepare")) { prepare(dir); return; }
         if (args[0].equals("verify")) { verify(dir); return; }
         if (args[0].equals("negative")) { negative(dir); return; }

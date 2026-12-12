@@ -4,6 +4,8 @@ package org.karabakom.discovery;
 import java.time.Instant;
 import org.karabakom.setup.DiscoveryPolicy;
 import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.jena.query.*;
 import org.apache.jena.rdf.model.*;
 import org.karabakom.engine.explorer.SemanticMatchResult;
@@ -11,12 +13,17 @@ import org.karabakom.persistence.PublishedDescription;
 import org.karabakom.runtime.RuntimeRegistry;
 import org.karabakom.security.ResourceServer;
 
-/** Operational discovery of exact enterprise capability identities. Each call inspects one
- * published membership projection, joins only explicitly granted revision identities, and
+/** Operational discovery of exact enterprise capability identities. Each call inspects bounded
+ * published membership projections, joins only explicitly granted revision identities, and
  * verifies availability through the running registry. A tuple can be established when contract,
  * usage and technical evidence satisfy the request. Invocation authorization remains provider-side.
  * All request state is local. The runtime snapshot must agree with the semantic observation. */
 public final class DiscoveryService {
+    /** Bound timed-out projection work independently of unrelated JVM tasks. */
+    private static final ExecutorService PROJECTIONS = new ThreadPoolExecutor(4,4,0,
+            TimeUnit.MILLISECONDS,new ArrayBlockingQueue<>(32),
+            Thread.ofPlatform().daemon().name("karabakom-discovery-projection-",0).factory(),
+            new ThreadPoolExecutor.AbortPolicy());
     private final PublishedDescription membership;
     private final ResourceServer security;
     private final RuntimeRegistry runtime;
@@ -124,21 +131,121 @@ public final class DiscoveryService {
         public Response { conditional = List.copyOf(conditional); compatible=List.copyOf(compatible); rejected=List.copyOf(rejected); }
     }
 
-    /** Authorize before inspecting any candidate. The fixed grant bound limits the number
-     * of subject probes. Result limiting happens only after filtering and stable ordering. */
+    /** Authorize before candidate selection. Each projection retains the exact grant and
+     * a bounded set of trusted publication subjects. Rank all evaluated results before paging. */
     public Response search(ResourceServer.Principal caller, Request request, UUID correlation) {
         var consumer = security.discoveryGrant(caller,request.includeUnavailable(),correlation);
         if (request.inputs().size()+request.outputs().size()>policy.criteria() || request.maxResults()>policy.results())
             throw new IllegalArgumentException("DISCOVERY_LIMIT");
         long deadline = System.nanoTime() + policy.deadlineMillis()*1_000_000L;
-        var grants = scopedResources(consumer.resources(), deadline);
+        UUID snapshot;
+        try (var head = membership.describe(Set.of(),1,deadline)) { snapshot = head.snapshot(); }
+        var exact = consumer.resources();
+        long selectionStart = System.nanoTime();
+        var groups = reviews == null ? List.<org.karabakom.registry.EffectiveMappingReviews.PublicationGroup>of()
+                : reviews.candidatePublicationGroups(exact,
+                request.capabilityMapping()==null ? request.capability() : null,null,snapshot,deadline);
+        if (Boolean.getBoolean("karabakom.discovery.probe")
+                || Boolean.getBoolean("karabakom.discovery.probe.summary"))
+            System.err.println("CP8_PROBE selectionMs="+(System.nanoTime()-selectionStart)/1e6+" groups="+groups.size());
+        var projections = new ArrayList<Set<String>>();
+        var resourceProjection = new HashMap<String,Integer>();
+        var registrations = new HashMap<String,UUID>();
+        var current = new HashSet<String>(exact);
+        for (var group : groups) {
+            if (group.resources().size()+exact.size()>256) throw new IllegalStateException("DISCOVERY_LIMIT");
+            var combined = new HashSet<String>(current);
+            combined.addAll(group.resources());
+            if (combined.size()>256) {
+                projections.add(Set.copyOf(current));
+                current = new HashSet<>(exact);
+            }
+            for (var offering : group.offerings())
+                resourceProjection.putIfAbsent(offering,projections.size());
+            group.registrations().forEach((offering,registration) -> registrations.putIfAbsent(offering,registration));
+            current.addAll(group.resources());
+        }
+        projections.add(Set.copyOf(current));
+        var evaluated = Instant.now();
+        var comparisons = new ConcurrentHashMap<List<String>,SemanticMatchResult>();
+        var eligibility = new ConcurrentHashMap<String,Boolean>();
+        var scanned = ConcurrentHashMap.<List<String>>newKeySet();
+        var scannedCount = new AtomicInteger();
+        var all = new ArrayList<Candidate>();
+        boolean truncated = false;
+        var parts = new ArrayList<Response>();
+        if (projections.size()==1) {
+            parts.add(searchProjected(caller,request,correlation,consumer,projections.getFirst(),deadline,snapshot,
+                    evaluated,comparisons,eligibility,scanned,scannedCount,registrations));
+        } else {
+            try {
+                var tasks = new ArrayList<Callable<Response>>();
+                for (int index=0;index<projections.size();index++) {
+                    int projection = index;
+                    var grants = projections.get(index);
+                    tasks.add(() -> {
+                        long started = System.nanoTime();
+                        try {
+                            return searchProjected(caller,request,correlation,consumer,grants,deadline,snapshot,
+                                    evaluated,comparisons,eligibility,scanned,scannedCount,registrations);
+                        } finally {
+                            if (Boolean.getBoolean("karabakom.discovery.probe.summary"))
+                                System.err.println("CP8_PROBE projection="+projection+" grants="+grants.size()
+                                        +" elapsedMs="+(System.nanoTime()-started)/1e6);
+                        }
+                    });
+                }
+                for (var result : PROJECTIONS.invokeAll(tasks,remaining(deadline),TimeUnit.NANOSECONDS)) {
+                    try { parts.add(result.get()); }
+                    catch (CancellationException timedOut) { throw new IllegalStateException("DISCOVERY_TIMEOUT",timedOut); }
+                    catch (ExecutionException failed) {
+                        if (failed.getCause() instanceof RuntimeException runtime) throw runtime;
+                        throw new IllegalStateException("DISCOVERY_UNAVAILABLE",failed.getCause());
+                    }
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("DISCOVERY_TIMEOUT",interrupted);
+            } catch (RejectedExecutionException saturated) {
+                throw new IllegalArgumentException("RATE_LIMITED",saturated);
+            }
+        }
+        for (int projection=0;projection<parts.size();projection++) {
+            var part = parts.get(projection);
+            truncated |= part.truncated();
+            for (var candidate : java.util.stream.Stream.of(part.compatible(),part.conditional(),part.rejected())
+                    .flatMap(Collection::stream).toList())
+                if (projection == resourceProjection.getOrDefault(candidate.offering(),
+                        exact.contains(candidate.offering()) ? 0 : -1)) all.add(candidate);
+        }
+        var matches = new ArrayList<>(all);
+        matches.sort(ranking(request));
+        int size = Math.min(request.maxResults(),matches.size());
+        var page = matches.subList(0,size);
+        remaining(deadline);
+        try (var head = membership.describe(Set.of(),1,deadline)) {
+            if (!snapshot.equals(head.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
+        }
+        membership.requireAvailable();
+        return new Response(request.composition(),snapshot,evaluated.toString(),
+                page.stream().filter(c -> c.outcome()!=Compatibility.ESTABLISHED && c.outcome()!=Compatibility.INCOMPATIBLE).toList(),
+                truncated || size<matches.size(),
+                page.stream().filter(c -> c.outcome()==Compatibility.ESTABLISHED).toList(),
+                page.stream().filter(c -> c.outcome()==Compatibility.INCOMPATIBLE).toList());
+    }
+
+    private Response searchProjected(ResourceServer.Principal caller, Request request, UUID correlation,
+            org.karabakom.setup.ProviderPolicy.ConsumerGrant consumer,Set<String> grants,long deadline,UUID snapshot,
+            Instant evaluated,Map<List<String>,SemanticMatchResult> comparisons,Map<String,Boolean> eligibility,
+            Set<List<String>> scanned,AtomicInteger scannedCount,Map<String,UUID> registrations) {
+        long projectionStart = System.nanoTime();
         try (var description = membership.describe(grants,8192,deadline)) {
+            if (Boolean.getBoolean("karabakom.discovery.probe"))
+                System.err.println("CP8_PROBE describeMs="+(System.nanoTime()-projectionStart)/1e6);
+            if (!snapshot.equals(description.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
             if (!request.composition().equals(description.composition())) throw new IllegalStateException("COMPOSITION_MISMATCH");
             var matches = new ArrayList<Candidate>();
-            var comparisons = new HashMap<List<String>,SemanticMatchResult>();
-            var eligibility = new HashMap<String,Boolean>();
             var definitions=ModelFactory.createUnion(description.model(),description.references());
-            Instant evaluated=Instant.now();
             var mappings=new MappingCompatibility(description.model(),definitions,grants,consumer.mappingReviewRevisions(),request.usage().purpose(),consumer.organization(),
                     description.composition(),description.snapshot(),key -> {
                         if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
@@ -157,13 +264,58 @@ public final class DiscoveryService {
             try (var execution = QueryExecution.model(description.model()).query(query.asQuery())
                     .timeout(remaining(deadline),java.util.concurrent.TimeUnit.NANOSECONDS).build()) {
                 var rows = execution.execSelect();
-                int scanned = 0;
+                var selectedRows = new ArrayList<QuerySolution>();
                 while (rows.hasNext()) {
-                    if (++scanned > policy.candidates()) throw new IllegalStateException("DISCOVERY_LIMIT");
                     if (System.nanoTime() - deadline >= 0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
                     var row = rows.next();
+                    var tuple = List.of(row.getResource("asset").getURI(),row.getResource("role").getURI(),row.getResource("offering").getURI(),
+                            row.getResource("contract").getURI(),row.getResource("meaning").getURI(),
+                            row.contains("binding") ? row.getResource("binding").getURI() : "");
+                    if (scanned.add(tuple) && scannedCount.incrementAndGet() > policy.candidates())
+                        throw new IllegalStateException("DISCOVERY_LIMIT");
+                    selectedRows.add(row);
+                }
+                if (reviews != null && !request.includeUnavailable() && !selectedRows.isEmpty()) {
+                    var offerings = new HashSet<String>();
+                    for (var row : selectedRows)
+                        if (authorizedCandidateRow(row,grants)) offerings.add(row.getResource("offering").getURI());
+                    if (!offerings.isEmpty())
+                        eligibility.putAll(reviews.publicationEligibilityBatch(offerings,registrations,snapshot,deadline));
+                }
+                Map<RuntimeRegistry.PublicationPin,Boolean> publication = null;
+                if (request.includeUnavailable() && !selectedRows.isEmpty()) {
+                    var pins = new HashSet<String>();
+                    var candidates = new HashSet<RuntimeRegistry.PublicationPin>();
+                    for (var row : selectedRows) {
+                        String asset = row.getResource("asset").getURI();
+                        String offering = row.getResource("offering").getURI();
+                        String binding = row.contains("binding") ? row.getResource("binding").getURI() : null;
+                        String provider = ownerOf(asset);
+                        if (provider!=null && provider.equals(ownerOf(offering))
+                                && (binding==null || provider.equals(ownerOf(binding)))
+                                && grants.contains(row.getResource("contract").getURI())
+                                && grants.contains(row.getResource("role").getURI())) {
+                            pins.add(asset);
+                            pins.add(offering);
+                            if (binding!=null) pins.add(binding);
+                            candidates.add(new RuntimeRegistry.PublicationPin(provider,asset,offering,binding));
+                        }
+                    }
+                    if (candidates.isEmpty()) publication = Map.of();
+                    else {
+                        var catalogView = runtime.catalogView(pins,snapshot,deadline);
+                        publication = runtime.currentlyPublishedBatch(catalogView,snapshot,
+                                description.composition(),candidates,deadline,registrations);
+                    }
+                }
+                if (Boolean.getBoolean("karabakom.discovery.probe"))
+                    System.err.println("CP8_PROBE preEvaluationMs="+(System.nanoTime()-projectionStart)/1e6
+                            +" rows="+selectedRows.size());
+                for (var row : selectedRows) {
+                    long candidateStart = System.nanoTime();
                     var visible = visible(row, description, grants, request.includeUnavailable(), request.protocols(),
-                            deadline, eligibility);
+                            deadline,eligibility,publication);
+                    long visibleDone = System.nanoTime();
                     if (visible == null) continue;
                     String asset = visible.asset(), offering = visible.offering(), contract = visible.contract();
                     String binding = visible.binding(), provider = visible.provider(), availability = visible.availability();
@@ -174,6 +326,7 @@ public final class DiscoveryService {
                     var capabilityWitness=alternative!=null && alternative.offered().equals(meaning) ? alternative : null;
                     var assessment=ContractCompatibility.assess(description.model(),definitions,asset,contract,grants,request.inputs(),request.outputs(),technical,evaluated,
                             (available,required) -> establishedClass(compareClass(available,required,deadline,comparisons)),mappings);
+                    long assessmentDone = System.nanoTime();
                     if (capabilityWitness!=null) {
                         var conditions=new ArrayList<>(assessment.conditions());
                         conditions.add(new ContractCompatibility.Condition(null,-1,Compatibility.ESTABLISHED,
@@ -209,6 +362,10 @@ public final class DiscoveryService {
                                                 "AUTHORITY_UNESTABLISHED",null,null,null);
                                         return authority.authority(caller,description.snapshot(),id,request.usage().issuer(),correlation);
                                     } : null);
+                    if (Boolean.getBoolean("karabakom.discovery.probe"))
+                        System.err.println("CP8_PROBE candidate visibleMs="+(visibleDone-candidateStart)/1e6
+                                +" assessmentMs="+(assessmentDone-visibleDone)/1e6
+                                +" governanceMs="+(System.nanoTime()-assessmentDone)/1e6);
                     var bindingStatus=bindingOutcome(technical,assessment);
                     if (ontology!=null) {
                         var witness=new ContractCompatibility.Condition(ontology.slot(),-1,Compatibility.ESTABLISHED,"OUTPUT_CLASS_MATCH",null);
@@ -234,15 +391,12 @@ public final class DiscoveryService {
                 if (!description.snapshot().equals(latest.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
             }
             if (System.nanoTime() - deadline >= 0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
-            matches.sort(Comparator.comparingInt((Candidate c) -> c.outcome()==Compatibility.INCOMPATIBLE ? 2 : c.outcome()==Compatibility.ESTABLISHED ? 0 : 1)
-                    .thenComparing(c -> request.preferredProtocol()!=null && (c.technical()==null
-                            || !("https://karabakom.org/karabakom/ontology/interface/"+request.preferredProtocol()).equals(c.technical().protocol())))
-                    .thenComparing(Candidate::offering).thenComparing(Candidate::binding,Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(Candidate::asset));
-            int size = Math.min(request.maxResults(),matches.size());
+            matches.sort(ranking(request));
+            int size = matches.size();
             var page=matches.subList(0,size);
             var response = new Response(description.composition(),description.snapshot(),evaluated.toString(),
                     page.stream().filter(c -> c.outcome()!=Compatibility.ESTABLISHED && c.outcome()!=Compatibility.INCOMPATIBLE).toList(),
-                    size<matches.size(),page.stream().filter(c -> c.outcome()==Compatibility.ESTABLISHED).toList(),
+                    false,page.stream().filter(c -> c.outcome()==Compatibility.ESTABLISHED).toList(),
                     page.stream().filter(c -> c.outcome()==Compatibility.INCOMPATIBLE).toList());
             if (System.nanoTime() - deadline >= 0) throw new IllegalStateException("DISCOVERY_TIMEOUT");
             membership.requireAvailable();
@@ -283,9 +437,13 @@ public final class DiscoveryService {
     public ResourceDetail describe(ResourceServer.Principal caller, Kind kind, String iri, UUID correlation) {
         var consumer = security.consumerGrant(caller, "describe:read", false, correlation);
         long deadline = System.nanoTime() + policy.deadlineMillis() * 1_000_000L;
-        var grants = scopedResources(consumer.resources(), deadline);
+        UUID snapshot;
+        try (var head = membership.describe(Set.of(),1,deadline)) { snapshot = head.snapshot(); }
+        var registrations = new HashMap<String,UUID>();
+        var grants = resourceClosure(consumer.resources(),iri,snapshot,deadline,registrations);
         if (!grants.contains(iri)) throw new IllegalArgumentException("RESOURCE_NOT_AVAILABLE");
         try (var description = membership.describe(grants, 8192, deadline)) {
+            if (!snapshot.equals(description.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
             var eligibility = new HashMap<String,Boolean>();
             String variable = kind.name().toLowerCase(Locale.ROOT);
             var query = new ParameterizedSparqlString(CANDIDATES.replace("# requested capability",
@@ -298,8 +456,14 @@ public final class DiscoveryService {
                 while (rows.hasNext()) {
                     if (++scanned > policy.candidates()) throw new IllegalStateException("DISCOVERY_LIMIT");
                     if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
-                    var candidate = visible(rows.next(), description, grants, consumer.allowUnavailable(),
-                            Set.of(), deadline, eligibility);
+                    var row = rows.next();
+                    if (!authorizedCandidateRow(row,grants)) continue;
+                    String offering = row.getResource("offering").getURI();
+                    if (reviews != null && !eligibility.containsKey(offering))
+                        eligibility.putAll(reviews.publicationEligibilityBatch(Set.of(offering),registrations,
+                                snapshot,deadline));
+                    var candidate = visible(row, description, grants, consumer.allowUnavailable(),
+                            Set.of(), deadline,eligibility,null);
                     if (candidate == null) continue;
                     try (var head = membership.describe(Set.of(), 1, deadline)) {
                         if (!head.snapshot().equals(description.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
@@ -315,6 +479,9 @@ public final class DiscoveryService {
             } catch (QueryCancelledException timeout) { throw new IllegalStateException("DISCOVERY_TIMEOUT"); }
         }
         remaining(deadline);
+        try (var head = membership.describe(Set.of(),1,deadline)) {
+            if (!snapshot.equals(head.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
+        }
         throw new IllegalArgumentException("RESOURCE_NOT_AVAILABLE");
     }
 
@@ -338,26 +505,53 @@ public final class DiscoveryService {
     private record Visible(String asset, String offering, String contract, String binding, String provider,
                            String availability, TechnicalBinding technical) {}
 
+    private boolean authorizedCandidateRow(QuerySolution row,Set<String> grants) {
+        String asset = row.getResource("asset").getURI();
+        String offering = row.getResource("offering").getURI();
+        String binding = row.contains("binding") ? row.getResource("binding").getURI() : null;
+        String provider = ownerOf(asset);
+        return provider != null && provider.equals(ownerOf(offering))
+                && (binding == null || provider.equals(ownerOf(binding)))
+                && grants.contains(row.getResource("contract").getURI())
+                && grants.contains(row.getResource("role").getURI());
+    }
+
+    private static Comparator<Candidate> ranking(Request request) {
+        return Comparator.comparingInt((Candidate c) -> c.outcome()==Compatibility.INCOMPATIBLE ? 2
+                : c.outcome()==Compatibility.ESTABLISHED ? 0 : 1)
+                .thenComparing(c -> request.preferredProtocol()!=null && (c.technical()==null
+                        || !("https://karabakom.org/karabakom/ontology/interface/"+request.preferredProtocol())
+                                .equals(c.technical().protocol())))
+                .thenComparing(Candidate::offering)
+                .thenComparing(Candidate::binding,Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(Candidate::asset);
+    }
+
     private Visible visible(QuerySolution row, PublishedDescription.Description description, Set<String> grants,
                             boolean includeUnavailable, Set<String> protocols, long deadline,
-                            Map<String,Boolean> eligibility) {
+                            Map<String,Boolean> eligibility,Map<RuntimeRegistry.PublicationPin,Boolean> publication) {
         String asset = row.getResource("asset").getURI();
         String offering = row.getResource("offering").getURI();
         String contract = row.getResource("contract").getURI();
         String binding = row.contains("binding") ? row.getResource("binding").getURI() : null;
         String provider = ownerOf(asset);
-        if (provider == null || binding!=null && !provider.equals(ownerOf(binding)) || !provider.equals(ownerOf(offering))
-                || !grants.containsAll(List.of(contract,row.getResource("role").getURI()))) return null;
+        if (!authorizedCandidateRow(row,grants)) return null;
         if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
-        if (reviews != null && !eligibility.computeIfAbsent(offering,
-                key -> reviews.nativePublicationEligible(key, description.snapshot(), deadline))) return null;
-        if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+        if (reviews != null && publication == null && !eligibility.computeIfAbsent(offering,
+                key -> reviews.nativePublicationEligible(key,description.snapshot(),deadline))) return null;
+        if (publication != null && !publication.getOrDefault(
+                new RuntimeRegistry.PublicationPin(provider,asset,offering,binding),false)) return null;
         var technical = binding==null ? null : TechnicalBinding.inspect(description.model(),binding,grants);
         if (!protocols.isEmpty() && (technical == null || technical.protocol() == null
                 || !protocols.contains(technical.protocol().substring(technical.protocol().lastIndexOf('/') + 1)))) return null;
-        String availability = availability(provider,asset,offering,binding,description.snapshot(),includeUnavailable);
-        if ((binding==null || !availability.equals("ACTIVE")) && (!includeUnavailable || !runtime.currentlyPublished(description.snapshot(),
-                description.composition(),provider,asset,offering,binding))) return null;
+        String availability = availability(provider,asset,offering,binding,description.snapshot(),includeUnavailable,deadline);
+        if (binding==null || !availability.equals("ACTIVE")) {
+            if (!includeUnavailable) return null;
+            boolean published = publication == null
+                    ? runtime.currentlyPublished(description.snapshot(),description.composition(),provider,asset,offering,binding,deadline)
+                    : publication.getOrDefault(new RuntimeRegistry.PublicationPin(provider,asset,offering,binding),false);
+            if (!published) return null;
+        }
         return new Visible(asset, offering, contract, binding, provider, availability, technical);
     }
 
@@ -365,20 +559,22 @@ public final class DiscoveryService {
         return org.karabakom.registry.SemanticRegistry.ownerOf(owners, resource);
     }
 
-    private Set<String> scopedResources(Set<String> exact, long deadline) {
+    private Set<String> resourceClosure(Set<String> exact,String resource,UUID snapshot,long deadline,
+            Map<String,UUID> registrations) {
         if (reviews == null || exact.isEmpty()) return exact;
-        UUID snapshot;
-        try (var head = membership.describe(Set.of(), 1, deadline)) { snapshot = head.snapshot(); }
         var resources = new HashSet<>(exact);
-        resources.addAll(reviews.publishedGeneratedResources(exact, snapshot, deadline));
+        for (var group : reviews.candidatePublicationGroups(exact,null,resource,snapshot,deadline)) {
+            resources.addAll(group.resources());
+            group.registrations().forEach((offering,registration) -> registrations.putIfAbsent(offering,registration));
+        }
         if (resources.size() > 256) throw new IllegalStateException("DISCOVERY_LIMIT");
         return Set.copyOf(resources);
     }
 
-    private String availability(String provider,String asset,String offering,String binding,UUID snapshot,boolean catalog) {
+    private String availability(String provider,String asset,String offering,String binding,UUID snapshot,boolean catalog,long deadline) {
         List<RuntimeRegistry.Availability> leases;
         try {
-            leases = runtime.lookup(provider,asset,offering,binding);
+            leases = runtime.lookup(provider,asset,offering,binding,deadline);
         } catch (IllegalStateException failure) {
             if (catalog && "SERVICE_SHUTDOWN".equals(failure.getMessage())) return "UNKNOWN";
             throw failure;
@@ -448,8 +644,10 @@ public final class DiscoveryService {
 
     private SemanticMatchResult compareClass(String offered,String required,long deadline,Map<List<String>,SemanticMatchResult> cache) {
         var pair = List.of(offered,required);
-        if (!cache.containsKey(pair) && cache.size()>=2) throw new IllegalStateException("DISCOVERY_LIMIT");
-        return cache.computeIfAbsent(pair,key -> membership.compareOutputClasses(offered,required,deadline));
+        synchronized (cache) {
+            if (!cache.containsKey(pair) && cache.size()>=2) throw new IllegalStateException("DISCOVERY_LIMIT");
+            return cache.computeIfAbsent(pair,key -> membership.compareOutputClasses(offered,required,deadline));
+        }
     }
 
     private static boolean establishedClass(SemanticMatchResult match) {

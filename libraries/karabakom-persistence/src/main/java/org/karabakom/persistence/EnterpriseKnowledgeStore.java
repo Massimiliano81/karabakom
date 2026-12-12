@@ -20,6 +20,15 @@ import org.karabakom.engine.validation.ValidationResult;
  * Callers own each independently closeable read view. All methods except close
  * require an open handle. Concurrent callers must supply the snapshot they inspected. */
 public interface EnterpriseKnowledgeStore extends AutoCloseable {
+    /** Current committed head identity without materializing its immutable graph membership. */
+    default UUID currentHead() { return current().id(); }
+    /** Current committed head within a caller's absolute deadline. */
+    default UUID currentHead(long deadline) {
+        if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+        var head = currentHead();
+        if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+        return head;
+    }
     /** Persistent store identity and the ontology composition applicable to this snapshot. */
     record Metadata(UUID store, String composition, int format) {}
     /** Exact active and historical graph membership as committed by one writer. */
@@ -94,6 +103,12 @@ public interface EnterpriseKnowledgeStore extends AutoCloseable {
     List<Snapshot> snapshots();
     /** Looks up an exact committed identity. */
     Snapshot snapshot(UUID id);
+    /** Active vocabulary graph identities at an exact historical snapshot. */
+    default Set<String> activeVocabularyGraphs(UUID id) {
+        return snapshot(id).active().stream()
+                .filter(graph -> graph.startsWith("urn:karabakom:enterprise:vocabulary:v-"))
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
     /** Publishes immutable descriptions and complete membership in one transaction.
      * Previously submitted graph names may be reused with isomorphic contents. The caller
      * owns each model and must keep it stable and accessible for the entire invocation.

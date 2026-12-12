@@ -47,6 +47,12 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private final FileChannel owner;
     private final PersistenceExecution execution;
     private final AcquisitionRecords acquisition;
+    private final Map<UUID,Set<String>> verifiedVocabulary = Collections.synchronizedMap(
+            new LinkedHashMap<UUID,Set<String>>(512,0.75f,true) {
+                @Override protected boolean removeEldestEntry(Map.Entry<UUID,Set<String>> eldest) {
+                    return size()>512;
+                }
+            });
     private final java.util.concurrent.Semaphore writers = new java.util.concurrent.Semaphore(1, true);
     private final ThreadLocal<Boolean> activeWrite = new ThreadLocal<>();
     private final ReentrantReadWriteLock lifecycle = new ReentrantReadWriteLock(true);
@@ -747,32 +753,45 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     @Override public PublishedFacts publishedFacts(Set<String> subjects) {
+        return publishedFacts(subjects,System.nanoTime()+PersistenceExecution.WAIT_NANOS);
+    }
+
+    @Override public PublishedFacts publishedFacts(Set<String> subjects,long deadline) {
         var requested = Set.copyOf(subjects);
         return transaction(false, () -> {
+            if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
             var snapshot = load(head());
             var facts = new HashMap<String,Map<String,Set<String>>>();
             var stable = new HashSet<String>();
             var related = new HashSet<String>();
             String root = "https://karabakom.org/karabakom/ontology/";
             for (String subject : requested) {
-                var values = activeFacts(snapshot,subject);
+                if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+                var values = activeFacts(snapshot,subject,deadline);
                 facts.put(subject,values);
                 related.addAll(values.getOrDefault(root+"capability/commitsToContractRevision",Set.of()));
                 related.addAll(values.getOrDefault(root+"capability/providerDeclaration",Set.of()));
             }
-            for (String subject : related) facts.computeIfAbsent(subject,key -> activeFacts(snapshot,key));
+            for (String subject : related) {
+                if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+                facts.computeIfAbsent(subject,key -> activeFacts(snapshot,key,deadline));
+            }
             for (var values : facts.values()) stable.addAll(values.getOrDefault(root+"core/isVersionOf",Set.of()));
-            for (String subject : stable) facts.computeIfAbsent(subject, key -> activeFacts(snapshot,key));
+            for (String subject : stable) {
+                if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+                facts.computeIfAbsent(subject,key -> activeFacts(snapshot,key,deadline));
+            }
             return new PublishedFacts(snapshot.id(),snapshot.metadata().composition(),Map.copyOf(facts));
-        });
+        },deadline);
     }
 
-    private Map<String,Set<String>> activeFacts(Snapshot snapshot,String subject) {
+    private Map<String,Set<String>> activeFacts(Snapshot snapshot,String subject,long deadline) {
         var values = new HashMap<String,Set<String>>();
         var matches = dataset.asDatasetGraph().find(org.apache.jena.graph.Node.ANY,
                 org.apache.jena.graph.NodeFactory.createURI(subject),org.apache.jena.graph.Node.ANY,org.apache.jena.graph.Node.ANY);
         try {
             matches.forEachRemaining(quad -> {
+                if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
                 if (quad.getGraph().isURI() && snapshot.active().contains(quad.getGraph().getURI()) && quad.getObject().isURI())
                     values.computeIfAbsent(quad.getPredicate().getURI(),key -> new HashSet<>()).add(quad.getObject().getURI());
             });
@@ -782,7 +801,19 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     @Override public Snapshot current() { return transaction(false, () -> load(head())); }
+    @Override public UUID currentHead() { return transaction(false, this::head); }
+    @Override public UUID currentHead(long deadline) { return transaction(false,this::head,deadline); }
     @Override public Snapshot snapshot(UUID id) { return transaction(false, () -> load(id)); }
+    @Override public Set<String> activeVocabularyGraphs(UUID id) {
+        requireAvailable();
+        var verified = verifiedVocabulary.get(id);
+        if (verified != null) return verified;
+        return transaction(false, () -> {
+            var vocabulary = vocabularyGraphs(load(id));
+            verifiedVocabulary.put(id,vocabulary);
+            return vocabulary;
+        });
+    }
 
     @Override public List<Snapshot> snapshots() {
         return transaction(false, this::history);
@@ -822,6 +853,15 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         if (stored.contains(SEMANTIC_PROPOSALS)) graphs.add(SEMANTIC_PROPOSALS);
         if (index().size() != statements || !stored.equals(graphs) || !dataset.getDefaultModel().isEmpty())
             throw new IllegalStateException("Unexpected stored graphs or metadata outside the committed lineage");
+        // History was fully loaded and checked above. Immutable snapshots remain owned
+        // by this store, so vocabulary identity can be reused without reloading every graph.
+        for (int i=history.size()-1;i>=0;i--)
+            verifiedVocabulary.put(history.get(i).id(),vocabularyGraphs(history.get(i)));
+    }
+
+    private static Set<String> vocabularyGraphs(Snapshot snapshot) {
+        return snapshot.active().stream().filter(graph -> graph.startsWith(GRAPH+"vocabulary:v-"))
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
     private static GraphDescriptor descriptor(String name) {
@@ -1416,6 +1456,48 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private Resource publishedSourceIndex(String source) {
         return inbox().getResource(INBOX + ":published-source:"
                 + UUID.nameUUIDFromBytes(source.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    @Override public void visitPublishedTechnicalRegistrations(Set<String> sources, long deadline,
+            java.util.function.Consumer<UUID> visitor) {
+        if (sources.size() > 256) throw new IllegalArgumentException("DISCOVERY_LIMIT");
+        transaction(false, () -> {
+            for (String source : sources.stream().sorted().toList()) {
+                if (!configuration.importSources().containsKey(source)) continue;
+                if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+                var row = publishedSourceIndex(source);
+                var identity = row.getProperty(field("sourceResource"));
+                if (identity == null) {
+                    var receipts = inbox().listResourcesWithProperty(field("received"));
+                    try {
+                        while (receipts.hasNext()) {
+                            if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+                            var iri = receipts.next().getURI();
+                            String prefix = INBOX + ":technical:";
+                            if (!iri.startsWith(prefix)) continue;
+                            UUID id = UUID.fromString(iri.substring(prefix.length()));
+                            if (readTechnical(id).filter(pending -> source.equals(pending.registration().resource())).isPresent()
+                                    && activeTechnicalPublication(id)) visitor.accept(id);
+                        }
+                    } finally { receipts.close(); }
+                    continue;
+                }
+                if (!source.equals(identity.getString())) throw new IllegalStateException("SOURCE_INDEX_CONFLICT");
+                var links = row.listProperties(field("registration"));
+                try {
+                    while (links.hasNext()) {
+                        if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+                        UUID id = UUID.fromString(links.next().getString());
+                        if (activeTechnicalPublication(id)) visitor.accept(id);
+                    }
+                } finally { links.close(); }
+            }
+            return null;
+        },deadline);
+    }
+
+    @Override public <T> T readPublishedRegistration(long deadline,java.util.function.Supplier<T> work) {
+        return transaction(false,work,deadline);
     }
 
     @Override public List<UUID> publishedTechnicalRegistrations(Set<String> sources, int maximum, long deadline) {

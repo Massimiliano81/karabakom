@@ -40,6 +40,17 @@ public interface RegistryJournal {
     /** Bounded published technical registrations indexed by their assigned source resource. */
     default List<UUID> publishedTechnicalRegistrations(Set<String> sources, int maximum, long deadline) { return List.of(); }
 
+    /** Visit the source index under one bounded read without collecting the installation's registrations. */
+    default void visitPublishedTechnicalRegistrations(Set<String> sources, long deadline,
+            java.util.function.Consumer<UUID> visitor) {
+        publishedTechnicalRegistrations(sources,256,deadline).forEach(visitor);
+    }
+
+    /** Keep one offering's current journal evidence in one deadline-bound read. */
+    default <T> T readPublishedRegistration(long deadline,java.util.function.Supplier<T> work) {
+        return work.get();
+    }
+
     /** Link an independent identical acquisition to its existing governed publication. */
     Decision reusePublishedTechnical(UUID registration, UUID original, UUID expectedHead,
             Runnable authorize);

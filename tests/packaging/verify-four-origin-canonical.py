@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import socket
 import time
+from contextlib import nullcontext
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -33,12 +34,15 @@ gson = next(p for p in dependencies if p.name.startswith("gson-"))
 sdk = next((ROOT / "libraries/karabakom-provider-sdk/target").glob("karabakom-provider-sdk-*.jar"))
 duration = next((ROOT / "libraries/karabakom-duration/target").glob("karabakom-duration-*.jar"))
 
-with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
+benchmark_dir = os.getenv("AR72_CP8_DIR") if os.getenv("AR72_BATCH") == "CP8AREMEDIATION" else None
+with (nullcontext(benchmark_dir) if benchmark_dir else
+      tempfile.TemporaryDirectory(prefix="karabakom-four-origin-")) as temporary:
     directory = Path(temporary)
+    directory.mkdir(parents=True, exist_ok=True)
     classes = directory / "classes"
-    classes.mkdir()
+    classes.mkdir(exist_ok=True)
     providers = directory / "providers"
-    providers.mkdir()
+    providers.mkdir(exist_ok=True)
     subprocess.run([JAVA.with_name("javac"), "-cp", cp, "-d", classes,
                     *[HERE / name for name in ("RegistrationCheck.java", "RegistryCheck.java",
                         "PackagedNativeCheck.java", "PackagedOpenApiCheck.java",
@@ -55,28 +59,35 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
                       A2A_PROVIDER_CP=provider_cp,
                       SDK_CHECK_CP=os.pathsep.join(map(str, [sdk, duration, gson])))
     password = directory / "tls-password"
-    password.write_text(os.urandom(24).hex())
+    if not password.exists():
+        password.write_text(os.urandom(24).hex())
     listener = directory / "listener.p12"
     trust = directory / "trust.jks"
     cert = directory / "listener.cer"
     keytool = JAVA.with_name("keytool")
-    for args, target in [
+    for args, target, output in [
         (["-genkeypair", "-keyalg", "RSA", "-dname", "CN=localhost",
-          "-ext", "SAN=ip:127.0.0.1", "-validity", "2"], listener),
-        (["-exportcert", "-file", str(cert)], listener),
-        (["-importcert", "-noprompt", "-file", str(cert)], trust),
+          "-ext", "SAN=ip:127.0.0.1", "-validity", "2"], listener, listener),
+        (["-exportcert", "-file", str(cert)], listener, cert),
+        (["-importcert", "-noprompt", "-file", str(cert)], trust, trust),
     ]:
-        subprocess.run([keytool, *args, "-alias", "listener", "-keystore", target,
-                        "-storetype", "JKS" if target == trust else "PKCS12",
-                        "-storepass:file", password], check=True)
+        if not output.exists():
+            subprocess.run([keytool, *args, "-alias", "listener", "-keystore", target,
+                            "-storetype", "JKS" if target == trust else "PKCS12",
+                            "-storepass:file", password], check=True)
     os.environ.update(KARABAKOM_TLS_KEYSTORE=str(listener), KARABAKOM_TLS_PASSWORD_FILE=str(password),
                       SDK_CHECK_TRUST=str(trust), OPENAPI_TRUST_STORE=str(trust),
                       MCP_TRUST_STORE=str(trust), A2A_TRUST_STORE=str(trust))
     installation = directory / "shared"
 
     def run(main, *args):
-        command = [JAVA, "-Xmx3g", "-cp", compiled, main, *map(str, args)]
-        if os.getenv("AR72_BATCH") in ("CP8A", "CP8A10", "CP8A50") and args and args[0] == "cp8-measure":
+        probe = ["-Dkarabakom.discovery.probe=true"] if os.getenv("AR72_CP8_PROBE") and args and args[0] == "cp8-measure" else []
+        if os.getenv("AR72_CP8_PROBE_SUMMARY") and args and args[0] == "cp8-measure":
+            probe.append("-Dkarabakom.discovery.probe.summary=true")
+        if os.getenv("AR72_CP8_ONESHOT") and args and args[0] == "cp8-measure":
+            probe.append("-Dkarabakom.cp8.once=true")
+        command = [JAVA, "-Xmx3g", *probe, "-cp", compiled, main, *map(str, args)]
+        if os.getenv("AR72_BATCH") in ("CP8A", "CP8A10", "CP8A50", "CP8AREMEDIATION") and args and args[0] == "cp8-measure":
             import psutil
             child = subprocess.Popen(command, cwd=ROOT)
             process = psutil.Process(child.pid)
@@ -93,7 +104,8 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         else:
             subprocess.run(command, cwd=ROOT, check=True)
 
-    run("PackagedFourOriginCheck", "prepare", installation)
+    if not benchmark_dir or not (installation / "karabakom.yaml").exists():
+        run("PackagedFourOriginCheck", "prepare", installation)
     if os.getenv("AR72_BATCH") in ("CP6B", "CP6C", "CP6D", "CP6E", "CP7AC"):
         mcp_document = installation / "mcp.json"
         mcp_catalog = json.loads(mcp_document.read_text(encoding="utf-8"))
@@ -335,29 +347,52 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         run("PackagedFourOriginCheck", "batch-f", installation)
         sys.exit(0)
     policy_digest = hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest()
-    run("RegistrationCheck", "--native-packaged", installation, "native")
-    if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
-        raise AssertionError("Native registration changed authorization configuration")
-    run("PackagedFourOriginCheck", "pending", installation, "NATIVE", 0)
-    run("PackagedFourOriginCheck", "confirm", installation, "NATIVE", 0)
-    for count, (origin, provider) in enumerate((("OPENAPI", "PackagedOpenApiCheck"),
-                                                ("MCP", "PackagedMcpCheck"),
-                                                ("A2A", "PackagedA2aCheck")), start=1):
-        run(provider, "submit", installation)
+    size_file = installation / "cp8-populated-size"
+    if not benchmark_dir or not size_file.exists():
+        run("RegistrationCheck", "--native-packaged", installation, "native")
         if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
-            raise AssertionError(f"{origin} registration changed authorization configuration")
-        run("PackagedFourOriginCheck", "pending", installation, origin, count)
-        run("PackagedFourOriginCheck", "confirm", installation, origin, count)
+            raise AssertionError("Native registration changed authorization configuration")
+        run("PackagedFourOriginCheck", "pending", installation, "NATIVE", 0)
+        run("PackagedFourOriginCheck", "confirm", installation, "NATIVE", 0)
+        for count, (origin, provider) in enumerate((("OPENAPI", "PackagedOpenApiCheck"),
+                                                    ("MCP", "PackagedMcpCheck"),
+                                                    ("A2A", "PackagedA2aCheck")), start=1):
+            run(provider, "submit", installation)
+            if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
+                raise AssertionError(f"{origin} registration changed authorization configuration")
+            run("PackagedFourOriginCheck", "pending", installation, origin, count)
+            run("PackagedFourOriginCheck", "confirm", installation, origin, count)
+        if benchmark_dir:
+            size_file.write_text("4", encoding="ascii")
     if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
         raise AssertionError("Governed lifecycle changed authorization configuration")
-    if os.getenv("AR72_BATCH") in ("CP8A", "CP8A10", "CP8A50"):
-        previous = 4
-        # Stop at the first demonstrated monotone grant bound; larger requests
-        # cannot restore mixed visibility under the same fixed 256-resource cap.
-        for size in ((10,) if os.getenv("AR72_BATCH") == "CP8A10" else (10, 50)):
-            run("PackagedFourOriginCheck", "cp8-populate", installation, previous, size)
-            if size == 50 or os.getenv("AR72_BATCH") in ("CP8A", "CP8A10"):
-                run("PackagedFourOriginCheck", "cp8-measure", installation, size)
+    if benchmark_dir and os.getenv("AR72_CP8_RACE"):
+        run("PackagedFourOriginCheck", "cp8-race", installation)
+        sys.exit(0)
+    if os.getenv("AR72_BATCH") in ("CP8A", "CP8A10", "CP8A50", "CP8AREMEDIATION"):
+        previous = int(size_file.read_text(encoding="ascii")) if benchmark_dir else 4
+        measured_file = installation / "cp8-measured-size"
+        measured = int(measured_file.read_text(encoding="ascii")) if benchmark_dir and measured_file.exists() else 0
+        sizes = ((10,) if os.getenv("AR72_BATCH") == "CP8A10" else
+                 (10, 50, 100, 250) if os.getenv("AR72_BATCH") == "CP8AREMEDIATION" else (10, 50))
+        for size in sizes:
+            if size < previous:
+                continue
+            if size > previous:
+                run("PackagedFourOriginCheck", "cp8-populate", installation, previous, size)
+                if benchmark_dir:
+                    size_file.write_text(str(size), encoding="ascii")
+            if size == 10 and os.getenv("AR72_CP8_SKIP_SMALL"):
+                previous = size
+                continue
+            if size <= measured and os.getenv("AR72_CP8_SKIP_MEASURED"):
+                previous = size
+                continue
+            run("PackagedFourOriginCheck", "cp8-measure", installation, size)
+            if benchmark_dir and not os.getenv("AR72_CP8_ONESHOT"):
+                measured_file.write_text(str(size), encoding="ascii")
+            if os.getenv("AR72_CP8_STOP_AFTER") == str(size):
+                sys.exit(0)
             previous = size
         sys.exit(0)
     if os.getenv("AR72_BATCH") == "CP5A":

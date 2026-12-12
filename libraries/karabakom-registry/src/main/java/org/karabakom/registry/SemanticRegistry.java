@@ -39,6 +39,21 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     private final EnglishCatalogAssessment technicalAssessment;
     private final AuthorityAttestations attestations;
     private final java.util.function.Consumer<Model> modelObserver;
+    private final Map<UUID,EnterpriseKnowledgeStore.Snapshot> discoverySnapshots =
+            Collections.synchronizedMap(new LinkedHashMap<UUID,EnterpriseKnowledgeStore.Snapshot>(256,0.75f,true) {
+                @Override protected boolean removeEldestEntry(Map.Entry<UUID,EnterpriseKnowledgeStore.Snapshot> eldest) {
+                    return size()>256;
+                }
+            });
+
+    private EnterpriseKnowledgeStore.Snapshot discoverySnapshot(UUID id) {
+        var cached = discoverySnapshots.get(id);
+        if (cached != null) return cached;
+        var loaded = store.snapshot(id);
+        synchronized (discoverySnapshots) {
+            return discoverySnapshots.computeIfAbsent(id,ignored -> loaded);
+        }
+    }
 
     /** Assemble within the trusted process that owns the open enterprise store. */
     public SemanticRegistry(ResourceServer security, EnterpriseKnowledgeStore store, Map<String,String> owners) {
@@ -131,41 +146,118 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     @Override public Set<String> publishedGeneratedResources(Set<String> sources, UUID snapshot, long deadline) {
-        if (sources.isEmpty()) return Set.of();
         var resources = new HashSet<String>();
-        for (var id : journal.publishedTechnicalRegistrations(sources, 256, deadline)) {
-            if (System.nanoTime() >= deadline || !store.current().id().equals(snapshot))
+        for (var group : candidatePublicationResources(sources,null,null,snapshot,deadline)) {
+            resources.addAll(group);
+            if (resources.size() > 256) throw new IllegalStateException("DISCOVERY_LIMIT");
+        }
+        return Set.copyOf(resources);
+    }
+
+    @Override public List<Set<String>> candidatePublicationResources(Set<String> sources,String capability,
+            String exactResource,UUID snapshot,long deadline) {
+        return candidatePublicationGroups(sources,capability,exactResource,snapshot,deadline).stream()
+                .map(EffectiveMappingReviews.PublicationGroup::resources).toList();
+    }
+
+    private record IndexedPublication(UUID registration,Set<String> offerings,Set<String> resources,Set<String> references,
+            boolean relevant) {}
+
+    private static Set<String> dependencyClosure(Set<String> initial,Set<String> references,
+            Map<String,List<IndexedPublication>> indexed,long deadline) {
+        var resources = new HashSet<String>(initial);
+        var pending = new ArrayDeque<String>(references);
+        var visited = Collections.newSetFromMap(new IdentityHashMap<IndexedPublication,Boolean>());
+        while (!pending.isEmpty()) {
+            if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+            for (var dependency : indexed.getOrDefault(pending.removeFirst(),List.of()))
+                if (visited.add(dependency)) {
+                    resources.addAll(dependency.resources());
+                    pending.addAll(dependency.references());
+                }
+        }
+        return Set.copyOf(resources);
+    }
+
+    @Override public List<EffectiveMappingReviews.PublicationGroup> candidatePublicationGroups(Set<String> sources,
+            String capability,String exactResource,UUID snapshot,long deadline) {
+        if (sources.isEmpty()) return List.of();
+        var indexed = new ArrayList<IndexedPublication>();
+        journal.visitPublishedTechnicalRegistrations(sources,deadline,id -> {
+            if (System.nanoTime() >= deadline)
                 throw new IllegalStateException("DISCOVERY_TIMEOUT");
             var admitted = inbox.envelope(id).orElseThrow();
             String source;
             try { source = inbox.requireTechnical(id).registration().resource(); }
             catch (IllegalArgumentException | IllegalStateException stale) {
                 if (Set.of("INVALID_TECHNICAL_REGISTRATION", "STALE_IMPORT_CONTEXT")
-                        .contains(stale.getMessage())) continue;
+                        .contains(stale.getMessage())) return;
                 throw stale;
             }
-            if (!sources.contains(source) || !admitted.provider().equals(owners.get(source))) continue;
+            if (!sources.contains(source) || !admitted.provider().equals(owners.get(source))) return;
             var q = journal.qualification(id).filter(value -> value.state().equals("PENDING_CONFIRMATION")
                     && value.packetDigest().equals(admitted.digest()));
             if (q.isEmpty() || journal.confirmation(id).filter(value -> value.qualification().equals(q.get().id())).isEmpty())
-                continue;
+                return;
             var retained = new com.google.gson.Gson().fromJson(q.get().evidence(), QualificationEvidence.class);
             if (retained == null || retained.publication() == null || retained.publication().triples() == null
                     || !retained.publication().digest().equals(digest(retained.publication().triples()
-                            .getBytes(StandardCharsets.UTF_8)))) continue;
+                            .getBytes(StandardCharsets.UTF_8)))) return;
             var model = ModelFactory.createDefaultModel();
             try {
                 org.apache.jena.riot.RDFDataMgr.read(model, new java.io.ByteArrayInputStream(
                         retained.publication().triples().getBytes(StandardCharsets.UTF_8)),
                         org.apache.jena.riot.Lang.NTRIPLES);
-                var active = journal.activePublicationMembers(id, snapshot);
-                for (String resource : generatedSources(admitted, model).keySet())
-                    if (active.contains(resource)) resources.add(resource);
-                if (resources.size() > 256) throw new IllegalStateException("DISCOVERY_LIMIT");
+                boolean relevant = capability == null || model.contains(null,model.getProperty(
+                        "https://karabakom.org/karabakom/ontology/capability/realizesCapability"),
+                        model.getResource(capability));
+                // This is a trusted candidate superset. Current active membership and
+                // exact publication pins are checked by Discovery before disclosure.
+                var group = new HashSet<>(generatedSources(admitted, model).keySet());
+                if (group.isEmpty()) return;
+                var realization = model.getProperty(
+                        "https://karabakom.org/karabakom/ontology/capability/realizesCapability");
+                var offerings = new HashSet<String>();
+                for (var offering : model.listSubjectsWithProperty(realization).toList())
+                    if (group.contains(offering.getURI())) offerings.add(offering.getURI());
+                var references = new HashSet<String>();
+                for (var statement : model.listStatements().toList())
+                    if (statement.getSubject().isURIResource()
+                            && group.contains(statement.getSubject().getURI())
+                            && statement.getObject().isURIResource()
+                            && !group.contains(statement.getObject().asResource().getURI()))
+                        references.add(statement.getObject().asResource().getURI());
+                indexed.add(new IndexedPublication(id,Set.copyOf(offerings),Set.copyOf(group),
+                        Set.copyOf(references),relevant));
             } finally { model.close(); }
+        });
+        if (!store.currentHead(deadline).equals(snapshot)) throw new IllegalStateException("STALE_SNAPSHOT");
+        var byResource = new HashMap<String,List<IndexedPublication>>();
+        for (var publication : indexed)
+            for (var resource : publication.resources())
+                byResource.computeIfAbsent(resource,ignored -> new ArrayList<>()).add(publication);
+        var groups = new ArrayList<EffectiveMappingReviews.PublicationGroup>();
+        if (exactResource == null || sources.contains(exactResource)) {
+            var pins = exactResource == null ? sources : Set.of(exactResource);
+            if (!(store instanceof org.karabakom.persistence.PublishedMembership membership))
+                throw new IllegalStateException("DISCOVERY_UNAVAILABLE");
+            var facts = membership.publishedFacts(pins);
+            if (!snapshot.equals(facts.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
+            var references = new HashSet<String>();
+            for (var values : facts.subjects().values())
+                for (var targets : values.values())
+                    for (var target : targets)
+                        if (!pins.contains(target) && byResource.containsKey(target)) references.add(target);
+            if (!references.isEmpty()) groups.add(new EffectiveMappingReviews.PublicationGroup(Set.of(),
+                    dependencyClosure(Set.of(),references,byResource,deadline)));
         }
-        if (!store.current().id().equals(snapshot)) throw new IllegalStateException("STALE_SNAPSHOT");
-        return Set.copyOf(resources);
+        for (var publication : indexed)
+            if (publication.relevant() && (exactResource == null || publication.resources().contains(exactResource)))
+                groups.add(new EffectiveMappingReviews.PublicationGroup(publication.offerings(),
+                        dependencyClosure(publication.resources(),publication.references(),byResource,deadline),
+                        publication.offerings().stream().collect(java.util.stream.Collectors.toMap(
+                                java.util.function.Function.identity(),ignored -> publication.registration()))));
+        return List.copyOf(groups);
     }
 
     private record AssociationTarget(String category, List<String> selector, String canonical, String edition) {
@@ -1100,12 +1192,16 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             throw new IllegalStateException("QUALIFICATION_STALE");
         try { requireCanonicalUniqueness(retained, expectedHead, correlation, deadline); }
         catch (IllegalStateException raced) {
-            if ("STALE_SNAPSHOT".equals(raced.getMessage())) throw raced;
+            String code = Objects.toString(raced.getMessage(),"");
+            if (code.equals("STALE_SNAPSHOT") || code.startsWith("PERSISTENCE_")
+                    || code.startsWith("DISCOVERY_") || code.equals("SERVICE_SHUTDOWN")
+                    || code.equals("AUDIT_UNAVAILABLE")) throw raced;
             throw new IllegalStateException("QUALIFICATION_STALE", raced);
         } catch (SecurityException incomplete) {
+            if ("AUDIT_UNAVAILABLE".equals(incomplete.getMessage())) throw incomplete;
             throw new IllegalStateException("QUALIFICATION_STALE", incomplete);
         }
-        if (!store.current().id().equals(expectedHead)) throw new IllegalStateException("STALE_SNAPSHOT");
+        if (!store.currentHead(deadline).equals(expectedHead)) throw new IllegalStateException("STALE_SNAPSHOT");
         return retained;
     }
 
@@ -1315,10 +1411,59 @@ public final class SemanticRegistry implements RegistrationService.Management, E
 
     @Override public boolean nativePublicationEligible(String offering, UUID snapshot, long deadline) {
         try {
+            boolean eligible = journal.readPublishedRegistration(deadline,
+                    () -> nativePublicationEligibleRead(offering,snapshot,deadline));
+            return eligible && System.nanoTime()<deadline && store.currentHead(deadline).equals(snapshot);
+        } catch (RuntimeException unavailable) { return false; }
+    }
+
+    @Override public Map<String,Boolean> publicationEligibilityBatch(Set<String> offerings,UUID snapshot,long deadline) {
+        return publicationEligibilityBatch(offerings,Map.of(),snapshot,deadline);
+    }
+
+    @Override public Map<String,Boolean> publicationEligibilityBatch(Set<String> offerings,
+            Map<String,UUID> registrations,UUID snapshot,long deadline) {
+        var result = new HashMap<String,Boolean>();
+        for (var offering : offerings) {
+            if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+            try {
+                result.put(offering,journal.readPublishedRegistration(deadline,
+                        () -> registrations.containsKey(offering) || journal.nativeOfferingRegistration(offering).isPresent()
+                                ? nativePublicationEligibleRead(offering,registrations.get(offering),snapshot,deadline)
+                                : false));
+            } catch (SecurityException denied) {
+                if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT",denied);
+                if ("AUDIT_UNAVAILABLE".equals(denied.getMessage()))
+                    throw new IllegalStateException("DISCOVERY_UNAVAILABLE",denied);
+                result.put(offering,false);
+            } catch (IllegalArgumentException | NoSuchElementException ineligible) {
+                if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT",ineligible);
+                result.put(offering,false);
+            } catch (RuntimeException unavailable) {
+                if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT",unavailable);
+                if (Set.of("QUALIFICATION_STALE","STEWARDSHIP_REQUIRED","STALE_IMPORT_CONTEXT",
+                        "INVALID_TECHNICAL_REGISTRATION","AMBIGUOUS_SKILL_SUPPLEMENT")
+                        .contains(unavailable.getMessage()))
+                    result.put(offering,false);
+                else throw new IllegalStateException("DISCOVERY_UNAVAILABLE",unavailable);
+            }
+        }
+        if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+        if (!store.currentHead(deadline).equals(snapshot)) throw new IllegalStateException("STALE_SNAPSHOT");
+        return Map.copyOf(result);
+    }
+
+    private boolean nativePublicationEligibleRead(String offering,UUID snapshot,long deadline) {
+        return nativePublicationEligibleRead(offering,null,snapshot,deadline);
+    }
+
+    private boolean nativePublicationEligibleRead(String offering,UUID indexedRegistration,UUID snapshot,long deadline) {
+            long probeStart = System.nanoTime();
             if (System.nanoTime() >= deadline) return false;
-            var registration = journal.nativeOfferingRegistration(offering);
+            var registration = indexedRegistration == null ? journal.nativeOfferingRegistration(offering)
+                    : Optional.of(indexedRegistration);
             if (registration.isEmpty()) return System.nanoTime() < deadline;
-            if (!store.current().id().equals(snapshot)) return false;
+            if (!store.currentHead().equals(snapshot)) return false;
             var admitted = inbox.envelope(registration.get()).orElseThrow();
             var affected = registrationResources(admitted);
                 var q = journal.qualification(registration.get()).orElseThrow();
@@ -1328,12 +1473,12 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         || !publication.evidence().equals(confirmed.id().toString())
                         || !confirmed.qualification().equals(q.id())) return false;
                 QualificationEvidence qualified;
-                var current = store.current();
-                var publishedSnapshot = store.snapshot(publication.snapshot());
+                var current = discoverySnapshot(snapshot);
+                var publishedVocabulary = store.activeVocabularyGraphs(publication.snapshot());
+                long snapshotDone = System.nanoTime();
                 // English-3 visits active catalog packets only. Offering publications and
                 // historical references cannot change its candidates or their revisions.
-                if (EnterpriseSemanticCatalog.activeVocabulary(current).equals(
-                        EnterpriseSemanticCatalog.activeVocabulary(publishedSnapshot))) {
+                if (EnterpriseSemanticCatalog.activeVocabulary(current).equals(publishedVocabulary)) {
                     if (!q.state().equals("PENDING_CONFIRMATION")
                             || !q.packetDigest().equals(admitted.digest())
                             || !currentPolicy(admitted, q.policy())
@@ -1372,12 +1517,31 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                 retained.contract()).equals(retained.contract())) return false;
                     }
                 } else qualified = currentQualification(q, admitted, affected, snapshot, UUID.randomUUID(), deadline);
+                long qualificationDone = System.nanoTime();
+                if (indexedRegistration != null && !publicationContainsOffering(
+                        admitted,qualified.publication().triples(),offering))
+                    return false;
                 if (!confirmed.associationDigest().equals(qualified.digest())) return false;
                 requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(), confirmed.reviewerSubject(),
                         admitted, affected, qualified.identity().scope(), UUID.randomUUID(), null);
                 security.govern(security.applicationPublisher(), Operation.PUBLISH, affected, UUID.randomUUID());
-                return System.nanoTime() < deadline && store.current().id().equals(snapshot);
-        } catch (RuntimeException unavailable) { return false; }
+                if (Boolean.getBoolean("karabakom.discovery.probe"))
+                    System.err.println("CP8_ELIG snapshotMs="+(snapshotDone-probeStart)/1e6
+                            +" qualificationMs="+(qualificationDone-snapshotDone)/1e6
+                            +" reviewerMs="+(System.nanoTime()-qualificationDone)/1e6);
+                return System.nanoTime() < deadline && store.currentHead().equals(snapshot);
+    }
+
+    private boolean publicationContainsOffering(RegistrationInbox.Envelope admitted,String triples,String offering) {
+        var model = ModelFactory.createDefaultModel();
+        try {
+            org.apache.jena.riot.RDFDataMgr.read(model,new java.io.ByteArrayInputStream(
+                    triples.getBytes(StandardCharsets.UTF_8)),org.apache.jena.riot.Lang.NTRIPLES);
+            return generatedSources(admitted,model).containsKey(offering)
+                    && model.contains(model.getResource(offering),model.getProperty(
+                    "https://karabakom.org/karabakom/ontology/capability/realizesCapability"),
+                    (org.apache.jena.rdf.model.RDFNode)null);
+        } finally { model.close(); }
     }
 
     private void requireCanonicalUniqueness(QualificationEvidence qualified, UUID expectedHead, UUID correlation) {

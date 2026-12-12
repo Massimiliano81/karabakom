@@ -25,6 +25,11 @@ public final class RuntimeRegistry implements AutoCloseable {
     private final RuntimePolicy policy;
     private final EffectiveMappingReviews publicationEligibility;
 
+    /** Discovery can avoid repeating the same eligibility check only when this registry enforces it. */
+    public boolean checksPublicationEligibility(EffectiveMappingReviews expected) {
+        return expected != null && publicationEligibility == expected;
+    }
+
     /** Attach to the running store owner, freezing administrator assignments for this process. */
     public RuntimeRegistry(PublishedMembership journal, ResourceServer security, Map<String,String> owners, RuntimePolicy policy) {
         this(journal, security, owners, policy, null);
@@ -86,16 +91,25 @@ public final class RuntimeRegistry implements AutoCloseable {
      * propagates, leaving availability unknown. A null binding selects offering-level
      * availability. Two null pins select asset-level availability. Consumers enforce their own access policy. */
     public synchronized List<Availability> lookup(String provider,String asset,String offering,String binding) {
+        return lookup(provider,asset,offering,binding,System.nanoTime()+java.time.Duration.ofSeconds(30).toNanos());
+    }
+
+    /** Discovery lookup with the caller's absolute request deadline. */
+    public synchronized List<Availability> lookup(String provider,String asset,String offering,String binding,long deadline) {
         if (binding != null && offering == null) throw new IllegalArgumentException("INVALID_REFERENCE");
+        if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
         var result = new ArrayList<Availability>();
         var candidates = store.candidates(provider,asset,offering,binding);
+        if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
         if (candidates.isEmpty()) return List.of();
         var revisions = new HashSet<String>();
         candidates.forEach(lease -> revisions.addAll(lease.instance().revisions()));
-        var facts = journal.publishedFacts(revisions);
+        var facts = journal.publishedFacts(revisions,deadline);
         for (var lease : candidates) {
+            if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
             try {
-                var snapshot = verify(facts,lease.instance(),provider,offering,binding);
+                var snapshot = verifyPins(facts,lease.instance().composition(),lease.instance().asset(),
+                        lease.instance().offerings(),lease.instance().bindings(),provider,offering,binding,deadline);
                 if (store.active(lease)) result.add(available(lease,snapshot));
             } catch (Ineligible ignored) { /* Candidate no longer published with these pins. */ }
         }
@@ -139,18 +153,101 @@ public final class RuntimeRegistry implements AutoCloseable {
     /** Verify a catalog tuple using the same membership checks as a runtime instance, even
      * when no lease exists. A changed head makes the caller's earlier observation unusable. */
     public boolean currentlyPublished(UUID snapshot,String composition,String provider,String asset,String offering,String binding) {
+        return currentlyPublished(snapshot,composition,provider,asset,offering,binding,
+                System.nanoTime()+java.time.Duration.ofSeconds(30).toNanos());
+    }
+
+    public boolean currentlyPublished(UUID snapshot,String composition,String provider,String asset,String offering,
+            String binding,long deadline) {
         var pins = new HashSet<>(List.of(asset,offering));
         if (binding!=null) pins.add(binding);
-        var facts = journal.publishedFacts(pins);
+        return currentlyPublished(new CatalogView(this,journal.publishedFacts(pins,deadline)),snapshot,composition,
+                provider,asset,offering,binding,deadline);
+    }
+
+    /** One trusted current-membership read shared by candidates in a bounded Discovery projection. */
+    public static final class CatalogView {
+        private final RuntimeRegistry owner;
+        private final PublishedFacts facts;
+        private CatalogView(RuntimeRegistry owner,PublishedFacts facts) { this.owner = owner; this.facts = facts; }
+    }
+
+    public CatalogView catalogView(Set<String> pins,UUID snapshot) {
+        return catalogView(pins,snapshot,System.nanoTime()+java.time.Duration.ofSeconds(30).toNanos());
+    }
+
+    public CatalogView catalogView(Set<String> pins,UUID snapshot,long deadline) {
+        var view = new CatalogView(this,journal.publishedFacts(pins,deadline));
+        if (!snapshot.equals(view.facts.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
+        if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+        return view;
+    }
+
+    public boolean currentlyPublished(CatalogView view,UUID snapshot,String composition,String provider,
+            String asset,String offering,String binding) {
+        return currentlyPublished(view,snapshot,composition,provider,asset,offering,binding,
+                System.nanoTime()+java.time.Duration.ofSeconds(30).toNanos());
+    }
+
+    public boolean currentlyPublished(CatalogView view,UUID snapshot,String composition,String provider,
+            String asset,String offering,String binding,long deadline) {
+        if (view.owner != this) throw new IllegalArgumentException("INVALID_REFERENCE");
+        var facts = view.facts;
         if (!snapshot.equals(facts.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
         try {
-            verifyPins(facts,composition,asset,Set.of(offering),binding==null ? Set.of() : Set.of(binding),provider,offering,binding);
+            verifyPins(facts,composition,asset,Set.of(offering),binding==null ? Set.of() : Set.of(binding),
+                    provider,offering,binding,deadline);
             return true;
         } catch (Ineligible ignored) { return false; }
     }
 
+    /** Evaluate one projected candidate set and recheck the head before exposing any result. */
+    public record PublicationPin(String provider,String asset,String offering,String binding) {}
+
+    public Map<PublicationPin,Boolean> currentlyPublishedBatch(CatalogView view,UUID snapshot,
+            String composition,Set<PublicationPin> pins,long deadline) {
+        return currentlyPublishedBatch(view,snapshot,composition,pins,deadline,Map.of());
+    }
+
+    public Map<PublicationPin,Boolean> currentlyPublishedBatch(CatalogView view,UUID snapshot,
+            String composition,Set<PublicationPin> pins,long deadline,Map<String,UUID> registrations) {
+        if (view.owner != this) throw new IllegalArgumentException("INVALID_REFERENCE");
+        var facts = view.facts;
+        if (!snapshot.equals(facts.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
+        var offerings = new HashSet<String>();
+        for (var pin : pins) offerings.add(pin.offering());
+        var eligibility = publicationEligibility == null ? Map.<String,Boolean>of()
+                : publicationEligibility.publicationEligibilityBatch(offerings,registrations,snapshot,deadline);
+        var result = new HashMap<PublicationPin,Boolean>();
+        for (var pin : pins) {
+            try {
+                verifyPins(facts,composition,pin.asset(),Set.of(pin.offering()),
+                        pin.binding()==null ? Set.of() : Set.of(pin.binding()),pin.provider(),
+                        pin.offering(),pin.binding(),deadline,eligibility);
+                result.put(pin,true);
+            } catch (Ineligible ignored) { result.put(pin,false); }
+        }
+        if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+        if (!snapshot.equals(journal.currentHead(deadline)))
+            throw new IllegalStateException("STALE_SNAPSHOT");
+        return Map.copyOf(result);
+    }
+
     private UUID verifyPins(PublishedFacts facts,String composition,String assetRevision,Set<String> offerings,
                             Set<String> bindings,String provider,String offering,String binding) {
+        return verifyPins(facts,composition,assetRevision,offerings,bindings,provider,offering,binding,
+                System.nanoTime()+java.time.Duration.ofSeconds(30).toNanos());
+    }
+
+    private UUID verifyPins(PublishedFacts facts,String composition,String assetRevision,Set<String> offerings,
+                            Set<String> bindings,String provider,String offering,String binding,long deadline) {
+        return verifyPins(facts,composition,assetRevision,offerings,bindings,provider,offering,binding,deadline,null);
+    }
+
+    private UUID verifyPins(PublishedFacts facts,String composition,String assetRevision,Set<String> offerings,
+                            Set<String> bindings,String provider,String offering,String binding,long deadline,
+                            Map<String,Boolean> eligibility) {
+        if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
         if (!composition.equals(facts.composition())) throw new Ineligible("COMPOSITION_MISMATCH");
         String asset = stable(facts,assetRevision,provider);
         var types = values(facts,asset,TYPE);
@@ -158,7 +255,12 @@ public final class RuntimeRegistry implements AutoCloseable {
                 .noneMatch(t -> types.contains(ROOT+"asset/"+t))) throw new Ineligible("UNPUBLISHED_ASSET");
         var roles = values(facts,assetRevision,ROOT+"asset/hasProviderRole");
         for (String id : offerings) {
-            if (publicationEligibility != null && !publicationEligibility.nativePublicationEligible(id, facts.snapshot()))
+            if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+            boolean eligible = publicationEligibility == null || (eligibility == null
+                    ? publicationEligibility.nativePublicationEligible(id,facts.snapshot(),deadline)
+                    : eligibility.getOrDefault(id,false));
+            if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
+            if (!eligible)
                 throw new Ineligible("UNPUBLISHED_OFFERING");
             var declaredRoles = values(facts,id,ROOT+"capability/providerDeclaration");
             var contracts = values(facts,id,ROOT+"capability/commitsToContractRevision");
@@ -169,6 +271,7 @@ public final class RuntimeRegistry implements AutoCloseable {
                 throw new Ineligible("UNPUBLISHED_OFFERING");
         }
         for (String id : bindings) {
+            if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
             var exposed = values(facts,id,ROOT+"interface/exposesOfferingRevision");
             var contracts = values(facts,id,ROOT+"interface/implementsContractRevision");
             if (!values(facts,stable(facts,id,provider),TYPE).contains(ROOT+"interface/ProtocolBinding")
@@ -176,6 +279,7 @@ public final class RuntimeRegistry implements AutoCloseable {
                     || !contracts.equals(values(facts,exposed.iterator().next(),ROOT+"capability/commitsToContractRevision"))
                     || id.equals(binding) && !exposed.contains(offering)) throw new Ineligible("UNSUPPORTED_BINDING");
         }
+        if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
         return facts.snapshot();
     }
 
