@@ -121,6 +121,15 @@ public final class RegistrationService implements AutoCloseable {
         return sha256(context.getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Qualification identity scoped to its submitting provider and shared application policy. */
+    public static String publicationPolicyIdentity(ResourceServer verifier, Map<String,String> owners,
+            String providerClient) {
+        String context = String.join("\n", verifier.registryPublicationPolicyIdentity(owners, providerClient),
+                org.apache.jena.Jena.VERSION,
+                org.karabakom.engine.validation.ValidationOptions.defaults().toString());
+        return sha256(context.getBytes(StandardCharsets.UTF_8));
+    }
+
     /** Trusted assembly hook. The registration process retains sole ownership of the store. */
     public Management attach(ManagementFactory factory) {
         return factory.create(security, store, owners);
@@ -244,7 +253,8 @@ public final class RegistrationService implements AutoCloseable {
                             .contains(decision.state()))
                     .map(RegistryJournal.Decision::state)
                     .orElseGet(() -> journal.qualification(id).map(ignored -> "PRIVATE_QUALIFICATION")
-                            .orElseGet(() -> history.state(registryPolicy)));
+                            .orElseGet(() -> history.state(publicationPolicyIdentity(security, owners,
+                                    p.packet().client()))));
             return new Receipt(id,state,provider,original.composition(),original.digest(),original.received(),original.location());
         });
     }

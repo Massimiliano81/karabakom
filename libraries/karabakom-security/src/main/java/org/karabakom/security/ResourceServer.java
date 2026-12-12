@@ -95,7 +95,7 @@ public final class ResourceServer {
     public record AuditEvent(UUID event, Instant timestamp, UUID correlation, String code, String issuer,
                              String client, String provider, Operation operation, String resource) {}
 
-    /** Load mandatory startup policy. A failed configuration emits a redacted audit event. */
+    /** Load mandatory startup policy and audit successful activation or rejected configuration. */
     public static ResourceServer open(Path yaml) throws IOException {
         return open(yaml, event -> LoggerFactory.getLogger("org.karabakom.security.audit").atInfo()
                 .addKeyValue("event", event.event()).addKeyValue("timestamp", event.timestamp())
@@ -108,12 +108,18 @@ public final class ResourceServer {
     /** Supply a trusted thread-safe synchronous audit sink. Delivery errors propagate to the caller. */
     public static ResourceServer open(Path yaml, Consumer<AuditEvent> sink) throws IOException {
         Objects.requireNonNull(sink);
+        ResourceServer server;
         try {
-            return new ResourceServer(ProviderPolicy.require(yaml), Clock.systemUTC(), sink);
+            var policy = ProviderPolicy.require(yaml);
+            server = new ResourceServer(policy, Clock.systemUTC(), sink);
         } catch (IOException | RuntimeException invalid) {
             sink.accept(new AuditEvent(UUID.randomUUID(), Instant.now(), null, "INVALID_CONFIGURATION", null, null, null, null, null));
             throw invalid;
         }
+        sink.accept(new AuditEvent(UUID.randomUUID(), Instant.now(), null, "POLICY_ACTIVATED",
+                server.policy.issuer(), null, null, null,
+                "policy:sha256:" + server.registryPolicyIdentity(Map.of())));
+        return server;
     }
 
     ResourceServer(ProviderPolicy policy, Clock clock, Consumer<AuditEvent> sink) {
@@ -406,14 +412,26 @@ public final class ResourceServer {
 
     /** Stable representation of active local grants for conservative approval invalidation. */
     public String registryPolicyIdentity(Map<String,String> owners) {
+        return registryPolicyIdentity(owners, null);
+    }
+
+    /** Identity for one publication's provider and shared application authorities. */
+    public String registryPublicationPolicyIdentity(Map<String,String> owners, String providerClient) {
+        return registryPolicyIdentity(owners, java.util.Objects.requireNonNull(providerClient));
+    }
+
+    private String registryPolicyIdentity(Map<String,String> owners, String providerClient) {
         var facts = new ArrayList<List<String>>();
         facts.add(List.of("issuer", policy.issuer(), policy.audience()));
         new TreeMap<>(policy.providers()).forEach((client, grant) -> {
+            if (providerClient != null && !providerClient.equals(client)) return;
             facts.add(List.of("provider", client, grant.provider(), Boolean.toString(grant.enabled())));
             facts.add(List.copyOf(new TreeSet<>(grant.permissions())));
             facts.add(List.copyOf(new TreeSet<>(grant.namespaces())));
         });
         new TreeMap<>(policy.operators()).forEach((client, grant) -> {
+            if (providerClient != null && !Set.of("application-assessor", "application-publisher",
+                    "application-uniqueness").contains(client)) return;
             facts.add(List.of("operator", client));
             facts.add(List.copyOf(new TreeSet<>(grant.permissions())));
             facts.add(List.copyOf(new TreeSet<>(grant.resources())));
@@ -422,7 +440,12 @@ public final class ResourceServer {
             facts.add(List.of("automatic-application-v1", Boolean.toString(rule.enabled()), rule.provider(), rule.composition()));
             facts.add(List.copyOf(new TreeSet<>(rule.resources())));
         });
-        new TreeMap<>(owners).forEach((resource, provider) -> facts.add(List.of("owner", resource, provider)));
+        String scopedProvider = providerClient == null ? null : java.util.Optional.ofNullable(
+                policy.providers().get(providerClient)).map(ProviderPolicy.Grant::provider).orElse("");
+        new TreeMap<>(owners).forEach((resource, provider) -> {
+            if (scopedProvider == null || scopedProvider.equals(provider))
+                facts.add(List.of("owner", resource, provider));
+        });
         var canonical = new StringBuilder("manual-additions-v1:");
         for (var fact : facts) {
             canonical.append(fact.size()).append(':');

@@ -1944,7 +1944,8 @@ class RegistryTest {
             assertFalse(com.google.gson.JsonParser.parseString(persisted.evidence()).getAsJsonObject()
                     .get("target").getAsString().isBlank());
             assertEquals(org.karabakom.registration.RegistrationService.publicationPolicyIdentity(
-                    ResourceServer.open(directory.resolve("karabakom.yaml")), installation.registrationAssignments()),
+                    ResourceServer.open(directory.resolve("karabakom.yaml")), installation.registrationAssignments(),
+                    ((RegistrationInbox)reopened).envelope(qualifiedId).orElseThrow().client()),
                     persisted.policy());
         }
         int port;

@@ -8,6 +8,7 @@ import org.karabakom.persistence.PublishedMembership.PublishedFacts;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.security.ResourceServer.Operation;
 import org.karabakom.security.ResourceServer.Principal;
+import org.karabakom.registry.EffectiveMappingReviews;
 import org.karabakom.setup.RuntimePolicy;
 
 /** Provider service and trusted availability boundary, scoped to the lifetime of the
@@ -22,14 +23,22 @@ public final class RuntimeRegistry implements AutoCloseable {
     private final Map<String,String> owners;
     private final MemoryRuntimeStore store;
     private final RuntimePolicy policy;
+    private final EffectiveMappingReviews publicationEligibility;
 
     /** Attach to the running store owner, freezing administrator assignments for this process. */
     public RuntimeRegistry(PublishedMembership journal, ResourceServer security, Map<String,String> owners, RuntimePolicy policy) {
+        this(journal, security, owners, policy, null);
+    }
+
+    /** Attach current Registry eligibility to runtime pins in a shared installation. */
+    public RuntimeRegistry(PublishedMembership journal, ResourceServer security, Map<String,String> owners,
+            RuntimePolicy policy, EffectiveMappingReviews publicationEligibility) {
         if (!policy.enabled()) throw new IllegalStateException("RUNTIME_DISABLED");
         this.journal = journal;
         this.security = security;
         this.owners = Map.copyOf(owners);
         this.policy = policy;
+        this.publicationEligibility = publicationEligibility;
         store = new MemoryRuntimeStore(policy,java.time.Clock.systemUTC(),System::nanoTime,security::runtimeEvent);
     }
 
@@ -149,6 +158,8 @@ public final class RuntimeRegistry implements AutoCloseable {
                 .noneMatch(t -> types.contains(ROOT+"asset/"+t))) throw new Ineligible("UNPUBLISHED_ASSET");
         var roles = values(facts,assetRevision,ROOT+"asset/hasProviderRole");
         for (String id : offerings) {
+            if (publicationEligibility != null && !publicationEligibility.nativePublicationEligible(id, facts.snapshot()))
+                throw new Ineligible("UNPUBLISHED_OFFERING");
             var declaredRoles = values(facts,id,ROOT+"capability/providerDeclaration");
             var contracts = values(facts,id,ROOT+"capability/commitsToContractRevision");
             if (!values(facts,stable(facts,id,provider),TYPE).contains(ROOT+"capability/CapabilityOffering")

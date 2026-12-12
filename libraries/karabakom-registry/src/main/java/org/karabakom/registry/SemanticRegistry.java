@@ -86,6 +86,15 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     /** Access the governed provider-independent catalog on this registry owner. */
     public EnterpriseSemanticCatalog catalog() { return catalog; }
 
+    private String qualificationPolicy(RegistrationInbox.Envelope admitted) {
+        return RegistrationService.publicationPolicyIdentity(security, owners, admitted.client());
+    }
+
+    private boolean currentPolicy(RegistrationInbox.Envelope admitted, String retained) {
+        // Historical global digests remain valid only while that complete policy is unchanged.
+        return retained.equals(qualificationPolicy(admitted)) || retained.equals(policy);
+    }
+
     /** Resolve a candidate generated owner through an exact source assignment. The
      * URI pattern alone is not publication provenance; authorization also requires
      * a subject in trusted compiler evidence or the published source index. */
@@ -734,6 +743,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             java.util.function.Function<String,NormalizedTechnicalContract> technical,
             Runnable validate, Runnable sourceAuthorize, RegistrationInbox.Packet nativePacket, UUID correlation) {
             var admitted = inbox.envelope(receipt).orElseThrow();
+            String qualificationPolicy = qualificationPolicy(admitted);
             if (!admitted.provider().equals(owner) || !admitted.digest().equals(originalDigest)
                     || !admitted.composition().equals(composition)
                     || !admitted.issuer().equals(provider.issuer())
@@ -776,7 +786,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 }
             } else if (nativePacket != null && previous.isPresent() && previous.get().state().equals("EXCEPTION_TRIAGE")
                     && previous.get().packetDigest().equals(originalDigest)
-                    && previous.get().base().equals(base) && previous.get().policy().equals(policy)) {
+                    && previous.get().base().equals(base) && previous.get().policy().equals(qualificationPolicy)) {
                 return "EXCEPTION_TRIAGE";
             }
             String state = "PENDING_CONFIRMATION";
@@ -861,7 +871,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             String retained;
             if (state.equals("PENDING_CONFIRMATION")) {
                 var identity = new AssociationIdentity(2, owner, originalDigest, composition,
-                        policy, org.karabakom.engine.matching.DeterministicMatching.POLICY, base,
+                        qualificationPolicy, org.karabakom.engine.matching.DeterministicMatching.POLICY, base,
                         List.copyOf(new TreeSet<>(semanticGrants)), pins, association);
                 var qualified = new QualificationEvidence(identity,
                         digest(new com.google.gson.Gson().toJson(identity).getBytes(StandardCharsets.UTF_8)), evidence, null);
@@ -893,7 +903,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         "bindings", bindings));
             }
             authorize.run();
-            journal.recordQualification(receipt, originalDigest, base, policy,
+            journal.recordQualification(receipt, originalDigest, base, qualificationPolicy,
                     state, retained, authorize);
             if (state.equals("PENDING_CONFIRMATION")) {
                 var qualified = new com.google.gson.Gson().fromJson(retained, QualificationEvidence.class);
@@ -1007,7 +1017,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         if (!qualification.state().equals("PENDING_CONFIRMATION")
                 || !qualification.packetDigest().equals(admitted.digest())
                 || !admitted.composition().equals(store.current().metadata().composition())
-                || !qualification.policy().equals(policy))
+                || !currentPolicy(admitted, qualification.policy()))
             throw new IllegalStateException("QUALIFICATION_STALE");
         var historical = JsonParser.parseString(qualification.evidence());
         if (legacyPosition(historical)) throw new IllegalStateException("QUALIFICATION_STALE");
@@ -1022,7 +1032,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 || !retained.identity().provider().equals(admitted.provider())
                 || !retained.identity().packetDigest().equals(admitted.digest())
                 || !retained.identity().composition().equals(admitted.composition())
-                || !retained.identity().policy().equals(policy)
+                || !retained.identity().policy().equals(qualification.policy())
                 || !retained.identity().evaluatedHead().equals(qualification.base())
                 || !retained.identity().matchingPolicy().equals(
                         org.karabakom.engine.matching.DeterministicMatching.POLICY)
@@ -1180,7 +1190,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                     admitted, generated.keySet(), generated, correlation, reviewer);
                         };
                         var confirmed = journal.confirmNative(registration, q.id(), qualified.digest(), admitted.digest(),
-                                admitted.composition(), policy, evaluationHead, reviewer.issuer(), reviewer.client(),
+                                admitted.composition(), q.policy(), evaluationHead, reviewer.issuer(), reviewer.client(),
                                 reviewer.subject(), publication.assertions(), publication.definitions(), authorize);
                         return publishNative(admitted, q, qualified, confirmed, affected, correlation);
                     }
@@ -1260,7 +1270,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     };
                     authorize.run();
                     return journal.publishConfirmedNative(confirmed.registration(), confirmed.id(), evaluationHead,
-                            retry, actor(publisher), policy, publication.assertions(), publication.definitions(), authorize);
+                            retry, actor(publisher), q.policy(), publication.assertions(), publication.definitions(), authorize);
                 } catch (RuntimeException raced) {
                     if (attempt == 2 || !"STALE_SNAPSHOT".equals(raced.getMessage())) throw raced;
                 }
@@ -1319,7 +1329,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         EnterpriseSemanticCatalog.activeVocabulary(publishedSnapshot))) {
                     if (!q.state().equals("PENDING_CONFIRMATION")
                             || !q.packetDigest().equals(admitted.digest())
-                            || !q.policy().equals(policy)
+                            || !currentPolicy(admitted, q.policy())
                             || !admitted.composition().equals(current.metadata().composition())) return false;
                     if (legacyPosition(JsonParser.parseString(q.evidence()))) return false;
                     qualified = new com.google.gson.Gson().fromJson(q.evidence(), QualificationEvidence.class);
@@ -1333,7 +1343,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                             || !qualified.identity().provider().equals(admitted.provider())
                             || !qualified.identity().packetDigest().equals(admitted.digest())
                             || !qualified.identity().composition().equals(admitted.composition())
-                            || !qualified.identity().policy().equals(policy)
+                            || !qualified.identity().policy().equals(q.policy())
                             || !qualified.identity().matchingPolicy().equals(
                                     org.karabakom.engine.matching.DeterministicMatching.POLICY)
                             || !qualified.identity().evaluatedHead().equals(q.base())

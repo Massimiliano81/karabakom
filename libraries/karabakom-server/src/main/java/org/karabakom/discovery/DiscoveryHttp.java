@@ -46,9 +46,9 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
         return (security,store,owners) -> {
             var descriptions = (PublishedDescription) store;
             var membership = (PublishedMembership)store;
-            var registry = new RuntimeRegistry(membership,security,owners,policy);
+            var reviews = SemanticRegistry.fromStorage(security,store,owners);
+            var registry = new RuntimeRegistry(membership,security,owners,policy,reviews);
             try {
-                var reviews = SemanticRegistry.fromStorage(security,store,owners);
                 var discovery = new DiscoveryService(descriptions, security, registry, owners, limits, reviews);
                 return new DiscoveryHttp(registry, policy, discovery, descriptions, limits);
             } catch (RuntimeException | Error failure) {

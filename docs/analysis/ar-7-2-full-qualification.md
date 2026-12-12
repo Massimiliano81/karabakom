@@ -1075,3 +1075,47 @@ provider's authority change and unrelated publication behavior before the
 sequential campaign can accept B, C or D. Checkpoint 6, AR.8 and AR.9 were not
 begun. Checkpoint 10 remains reserved for dead-code elimination and repository
 cleanup; Checkpoint 11 remains Final Full Qualification.
+
+## Checkpoint 5 Batch A — scoped policy invalidation continuation (2026-12-12)
+
+The entry working tree was clean. This continuation changed Security policy
+identity construction, Registry qualification and eligibility revalidation,
+runtime pin eligibility in the shared server, the CP5A packaged fixture and the
+current Registry contract. It explicitly selected Temurin 27.0.1.0.2. No
+staging, commit, push, physical Git index verification, complete reactor or
+Checkpoint 4 rerun occurred. Batches B, C and D were not begun.
+The first focused build failed one Registry assertion that still expected the
+old global digest; the assertion was corrected and the final run passed. The
+interrupted audit-change rehearsal was superseded by the final build. Failed
+fixture runs exposed malformed OpenAPI path structure and a changed operation
+name that lost the established semantic match; both were corrected before the
+final packaged run. Their attempt logs remain in the workspace.
+
+New qualifications bind the submitting provider's grant and assignments and
+shared application authorities, issuer, audience, automatic rule, validator and
+limits. Live provider and reviewer checks remain required at confirmation,
+publication and eligibility. Shared server runtime pins now consult the same
+Registry publication eligibility as Discovery. Historical qualification and
+confirmation records are never rewritten. A stored qualification with the old
+global identity remains valid only while the whole old identity still equals
+the active global identity. After any policy change it fails closed: the old
+digest contains no component facts that could prove an edit was unrelated.
+
+| Check | State | Evidence |
+| --- | --- | --- |
+| Four-origin scoped policy, exact Discovery offering set, Describe and runtime eligibility, pending provider and reviewer denial, restoration, global application policy invalidation and reopen | PASS for newly scoped publications | `AR72_BATCH=CP5A; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero. Native, OpenAPI, MCP and A2A were independently published. Revoking the actual pending OpenAPI provider left exactly Native, MCP and A2A eligible. After restoration, the pending qualification matched the current identity and independent confirmation published a distinct offering; the byte-identical policy safely reused its original qualification ID. Revoking the relevant reviewer first blocked pending confirmation, then removed both reviewer-dependent OpenAPI offerings while the other three remained eligible. A shared application-assessor change removed all offerings; restoration recovered the five. Reopen preserved exact qualification evidence, confirmation and publication records and current eligibility. The fixture asserted `POLICY_ACTIVATED` audit digest changes and exact restoration; the Security audit log captured those events, `DISABLED_PROVIDER`, `RESOURCE_DENIED` for reviewer approval and restored `AUTHORIZED` decisions. These activation events witness successful Security policy loading; the packaged behavioral checks establish the resulting decisions. [Final packaged log](../../ar72-cp5a-packaged-final.log), SHA-256 `d8f0396a2e3ce4bee6bcf0e4407dd782632c4b0830ad97e076d7d33a32d7c49c`. Earlier failed fixture iterations remain in the attempt logs. |
+| Focused Security, Persistence and Registry regression | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=ResourceServerTest,StoreTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package` on Temurin 27: 33 Security, 59 Persistence and 21 Registry tests, zero failures, errors or skips; package succeeded. [Final regression and package log](../../ar72-cp5a-focused-regression-final.log), SHA-256 `8e22b051f046e51228a899acc15617d30c46745b1762b2b589c15964f2bd5b3c`. |
+| Ontology, OWL and SHACL resource validation | NOT_APPLICABLE | No semantic resource or validation composition changed. The packaged run exercised the affected semantic admission and Discovery decisions. |
+| Complete reactor and later batches | NOT_RUN | Explicitly excluded from this task. Checkpoint 5 remains NOT PASS pending B, C and D. |
+
+Independent critical-change review identified a duplicate-offering fixture defect,
+then checked the corrected separate operation and both runtime server assembly
+paths. It identified a missing successful policy activation audit event; the
+Security owner now emits a redacted digest event and the final packaged run
+asserts changed and restored identities. It also identified the legacy
+global-digest limitation above. The
+post-review fixture checks now compare complete retained history after reopen.
+That limitation remains a decision for preexisting global-digest publications:
+their unrelated grant changes cannot be proven irrelevant from immutable stored
+evidence alone, so they require fresh qualification and confirmation. No
+historical record was migrated or relabeled.

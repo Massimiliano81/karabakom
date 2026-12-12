@@ -104,7 +104,7 @@ public final class ServerApplication {
                 management = registry;
                 var runtimePolicy = installation.runtimePolicy().filter(RuntimePolicy::enabled)
                         .orElseThrow(() -> new IllegalArgumentException("RUNTIME_DISABLED"));
-                var runtimeRegistry = new RuntimeRegistry(store, security, owners, runtimePolicy);
+                var runtimeRegistry = new RuntimeRegistry(store, security, owners, runtimePolicy, registry);
                 try {
                 if (profile == Profile.RUNTIME) routes = new RuntimeHttp(runtimeRegistry, runtimePolicy);
                 else {

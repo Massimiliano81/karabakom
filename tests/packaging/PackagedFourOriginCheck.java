@@ -37,12 +37,16 @@ public final class PackagedFourOriginCheck {
             "MCP","mcp","A2A","a2a");
 
     private static String human(RSAKey key) throws Exception {
+        return human(key, "reviewer");
+    }
+
+    private static String human(RSAKey key, String client) throws Exception {
         var now = Instant.now();
         var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
                 .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),
                 new JWTClaimsSet.Builder().issuer("https://identity.example.org/machines")
                         .audience("karabakom").subject("independent-reviewer")
-                        .claim("client_id","reviewer").claim("azp","reviewer")
+                        .claim("client_id",client).claim("azp",client)
                         .claim("gty","authorization_code")
                         .claim("scope","registry:read registry:approve")
                         .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
@@ -143,6 +147,9 @@ public final class PackagedFourOriginCheck {
         for (String client : List.of("application-assessor","application-publisher","reviewer","search"))
             yaml = addResources(yaml,client,SOURCES.values());
         String reviewerLine = yaml.lines().filter(line -> line.startsWith("        reviewer: {")).findFirst().orElseThrow();
+        if ("CP5A".equals(System.getenv("AR72_BATCH")))
+            yaml = yaml.replace(reviewerLine + "\n", reviewerLine + "\n"
+                    + reviewerLine.replace("reviewer:", "reviewer-other:") + "\n");
         String withdrawer = reviewerLine.replace("reviewer:","withdrawer:")
                 .replaceFirst("permissions: \\[.*?\\]", "permissions: ['registry:withdraw']");
         yaml = yaml.replace(reviewerLine+"\n",reviewerLine+"\n"+withdrawer+"\n");
@@ -243,7 +250,7 @@ public final class PackagedFourOriginCheck {
             var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
                     "discovery:read describe:read"),UUID.randomUUID());
             try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
-                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60),registry)) {
                 var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
                         installation.discoveryPolicy().orElseThrow(),registry);
                 var request = new DiscoveryService.Request(store.current().metadata().composition(),
@@ -260,7 +267,8 @@ public final class PackagedFourOriginCheck {
                             +" publishedBefore="+expected);
                     return;
                 }
-                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                var reviewer = security.authenticate(human(key, "CP5A".equals(System.getenv("AR72_BATCH"))
+                        && !origin.equals("OPENAPI") ? "reviewer-other" : "reviewer"),UUID.randomUUID());
                 try {
                     registry.confirmNative(reviewer,id,UUID.randomUUID(),
                             evidence.get("digest").getAsString(),UUID.randomUUID());
@@ -2387,11 +2395,25 @@ public final class PackagedFourOriginCheck {
     /** Exercise restart activated policy changes against a pending acquired registration. */
     private static void checkpoint5Policy(Path dir) throws Exception {
         var installation = new Installation(dir);
+        var baseline = visibleCandidates(dir,CAPABILITY);
+        if (baseline.size()!=4 || !baseline.stream().map(DiscoveryService.Candidate::provider)
+                .collect(java.util.stream.Collectors.toSet()).equals(Set.copyOf(PROVIDERS.values())))
+            throw new AssertionError("Four independent publications required before policy change");
+        var unaffected = baseline.stream().filter(row -> !row.provider().equals("api"))
+                .map(DiscoveryService.Candidate::offering).collect(java.util.stream.Collectors.toSet());
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         var source = new Gson().fromJson(Files.readString(dir.resolve("openapi-source.json")),ContractSource.class);
-        var document = Files.readString(dir.resolve("openapi.json"))
-                .replace("Coordinate a governed internal work sequence.",
-                        "Coordinate a governed internal work sequence with revised technical behavior.");
+        var card = JsonParser.parseString(Files.readString(dir.resolve("openapi.json"))).getAsJsonObject();
+        var sibling = card.getAsJsonObject("paths").getAsJsonObject("/work").getAsJsonObject("post").deepCopy();
+        sibling.addProperty("operationId", "OrchestrateInternalWork");
+        var checkpointPath = new JsonObject();
+        checkpointPath.add("post",sibling);
+        card.getAsJsonObject("paths").add("/checkpoint",checkpointPath);
+        card.getAsJsonObject("paths").remove("/work");
+        var document = card.toString();
+        var normalized = new org.karabakom.integration.OpenApiAdapter().normalize(source.format(),document);
+        if (normalized.candidate()==null)
+            throw new AssertionError("Checkpoint OpenAPI document rejected: "+normalized.diagnostics());
         UUID pending;
         try (var service = RegistrationService.open(dir)) {
             var provider = service.authenticate(RegistrationCheck.token(key,"api-client","api",
@@ -2399,8 +2421,9 @@ public final class PackagedFourOriginCheck {
             pending = service.submitTechnical(provider,source,UUID.randomUUID(),"1","cp5-policy",
                     document.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()).receipt().registrationId();
             var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
-            if (!"PENDING_CONFIRMATION".equals(registry.qualifyTechnical(provider,pending,UUID.randomUUID())))
-                throw new AssertionError("Policy fixture did not reach pending confirmation");
+            String state = registry.qualifyTechnical(provider,pending,UUID.randomUUID());
+            if (!"PENDING_CONFIRMATION".equals(state))
+                throw new AssertionError("Policy fixture did not reach pending confirmation: "+state);
         }
         UUID obsolete;
         String digest;
@@ -2411,10 +2434,14 @@ public final class PackagedFourOriginCheck {
         }
         var policy = dir.resolve("karabakom.yaml");
         String original = Files.readString(policy);
-        String nativeGrant = original.lines().filter(line -> line.startsWith("        native: {")).findFirst().orElseThrow();
-        String changed = original.replace(nativeGrant,nativeGrant.replace("enabled: true","enabled: false"));
+        String originalActivation = activationAuditIdentity(policy);
+        String apiGrant = original.lines().filter(line -> line.startsWith("        api: {")).findFirst().orElseThrow();
+        String changed = original.replace(apiGrant,apiGrant.replace("enabled: true","enabled: false"));
         if (changed.equals(original)) throw new AssertionError("Provider policy fixture unchanged");
         Files.writeString(policy,changed);
+        String revokedProviderActivation = activationAuditIdentity(policy);
+        if (revokedProviderActivation.equals(originalActivation))
+            throw new AssertionError("Provider revocation did not activate a distinct policy");
         try {
             try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
                 var security = ResourceServer.open(policy);
@@ -2425,13 +2452,20 @@ public final class PackagedFourOriginCheck {
                 } catch (IllegalStateException expected) {
                     if (!"QUALIFICATION_STALE".equals(expected.getMessage())) throw expected;
                 }
-                var nativeProvider = security.authenticate(RegistrationCheck.token(key,"native-client","native",
+                var apiProvider = security.authenticate(RegistrationCheck.token(key,"api-client","api",
                         "registration:submit"),UUID.randomUUID());
-                try { security.requireSubmitter(nativeProvider.issuer(),nativeProvider.client(),"native",
-                            Set.of("urn:fixture:native:offer1"));
-                    throw new AssertionError("Revoked Native provider retained submit authority");
+                try { security.requireSubmitter(apiProvider.issuer(),apiProvider.client(),"api",
+                            Set.of(SOURCES.get("OPENAPI")));
+                    throw new AssertionError("Revoked pending provider retained submit authority");
                 } catch (SecurityException expected) { /* Current provider authority is revoked. */ }
+                if (security.provider(apiProvider,Operation.CREATE,UUID.randomUUID()).isPresent())
+                    throw new AssertionError("Revoked provider passed audited dispatch");
             }
+            checkPolicyVisibility(dir,baseline,unaffected);
+            System.out.println("CP5 POLICY ACTIVATED provider=api denied=true unaffected="+unaffected);
+            Files.writeString(policy,original);
+            if (!activationAuditIdentity(policy).equals(originalActivation))
+                throw new AssertionError("Provider restoration did not activate original policy");
             try (var service = RegistrationService.open(dir)) {
                 var api = service.authenticate(RegistrationCheck.token(key,"api-client","api",
                         "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
@@ -2445,26 +2479,136 @@ public final class PackagedFourOriginCheck {
                 var q = ((RegistryJournal)store).qualification(pending).orElseThrow();
                 fresh = q.id();
                 freshDigest = JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
-                if (fresh.equals(obsolete)) throw new AssertionError("Policy change reused qualification");
+                if (!q.policy().equals(org.karabakom.registration.RegistrationService.publicationPolicyIdentity(
+                        ResourceServer.open(policy),installation.registrationAssignments(),"api-client")))
+                    throw new AssertionError("Restored qualification is not current");
             }
-            String reviewerGrant = changed.lines().filter(line -> line.startsWith("        reviewer: {")).findFirst().orElseThrow();
-            String revoked = changed.replace(reviewerGrant,reviewerGrant.replace(",'registry:approve'", ""));
-            if (revoked.equals(changed)) throw new AssertionError("Reviewer revocation fixture unchanged");
+            String reviewerGrant = original.lines().filter(line -> line.startsWith("        reviewer: {"))
+                    .findFirst().orElseThrow();
+            String revoked = original.replace(reviewerGrant,reviewerGrant.replace(",'registry:approve'", ""));
+            if (revoked.equals(original)) throw new AssertionError("Reviewer revocation fixture unchanged");
+            Files.writeString(policy,revoked);
+            if (activationAuditIdentity(policy).equals(originalActivation))
+                throw new AssertionError("Reviewer revocation did not activate a distinct policy");
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var security = ResourceServer.open(policy);
+                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                try { SemanticRegistry.fromStorage(security,store,installation.registrationAssignments())
+                        .confirmNative(reviewer,pending,fresh,freshDigest,UUID.randomUUID());
+                    throw new AssertionError("Revoked reviewer confirmed pending registration");
+                } catch (SecurityException expected) { /* Pending confirmation remains private. */ }
+                try { security.govern(reviewer,Operation.APPROVE,Set.of(SOURCES.get("OPENAPI")),UUID.randomUUID());
+                    throw new AssertionError("Revoked reviewer passed audited dispatch");
+                } catch (SecurityException expected) { /* Denial is emitted to the audit sink. */ }
+                if (((RegistryJournal)store).confirmation(pending).isPresent())
+                    throw new AssertionError("Denied pending confirmation changed history");
+            }
+            Files.writeString(policy,original);
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var security = ResourceServer.open(policy);
+                var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                var published = (RegistryJournal.Decision)registry.confirmNative(reviewer,pending,fresh,freshDigest,UUID.randomUUID());
+                if (!published.state().equals("PUBLISHED")) throw new AssertionError("Restored provider did not publish");
+            }
+            String retainedQualification;
+            RegistryJournal.Confirmation retainedConfirmation;
+            RegistryJournal.Decision retainedPublication;
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                retainedQualification = journal.qualification(pending).orElseThrow().evidence();
+                retainedConfirmation = journal.confirmation(pending).orElseThrow();
+                retainedPublication = journal.latest(pending).orElseThrow();
+            }
+            var allPublished = visibleCandidates(dir,CAPABILITY);
+            var restored = visibleOfferings(dir);
+            if (restored.size()!=5 || !restored.containsAll(unaffected))
+                throw new AssertionError("Restoration did not preserve unrelated publications");
+            checkPolicyVisibility(dir,allPublished,restored);
+            System.out.println("CP5 POLICY RESTORED provider=api publication="+pending+" visible="+restored);
             Files.writeString(policy,revoked);
             try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
                 var security = ResourceServer.open(policy);
                 var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
                 var reviewer = security.authenticate(human(key),UUID.randomUUID());
                 try { registry.confirmNative(reviewer,pending,fresh,freshDigest,UUID.randomUUID());
-                    throw new AssertionError("Revoked reviewer authorized publication");
+                    throw new AssertionError("Revoked reviewer authorized confirmation");
                 } catch (SecurityException expected) { /* Current reviewer authority is revoked. */ }
-                if (((RegistryJournal)store).confirmation(pending).isPresent()
-                        || ((RegistryJournal)store).latest(pending).isPresent())
-                    throw new AssertionError("Denied confirmation or publication changed history");
+                if (((RegistryJournal)store).confirmation(pending).isEmpty()
+                        || ((RegistryJournal)store).latest(pending).isEmpty())
+                    throw new AssertionError("Reviewer revocation rewrote immutable history");
             }
+            checkPolicyVisibility(dir,allPublished,unaffected);
+            System.out.println("CP5 POLICY ACTIVATED reviewer=reviewer denied=true unaffected="+unaffected);
+            Files.writeString(policy,original);
+            String assessorGrant = original.lines().filter(line -> line.startsWith("        application-assessor: {"))
+                    .findFirst().orElseThrow();
+            String global = original.replace(assessorGrant,assessorGrant.replace(",'registry:validate'", ""));
+            if (global.equals(original)) throw new AssertionError("Global policy activation fixture unchanged");
+            Files.writeString(policy,global);
+            if (activationAuditIdentity(policy).equals(originalActivation))
+                throw new AssertionError("Shared policy edit did not activate a distinct policy");
+            checkPolicyVisibility(dir,allPublished,Set.of());
+            System.out.println("CP5 POLICY ACTIVATED global-assessor visible=0");
+            Files.writeString(policy,original);
+            if (!activationAuditIdentity(policy).equals(originalActivation))
+                throw new AssertionError("Global restoration did not activate original policy");
+            checkPolicyVisibility(dir,allPublished,restored);
+            try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)reopened;
+                var q = journal.qualification(pending).orElseThrow();
+                if (!q.id().equals(fresh) || !q.evidence().equals(retainedQualification)
+                        || !journal.confirmation(pending).orElseThrow().equals(retainedConfirmation)
+                        || !journal.latest(pending).orElseThrow().equals(retainedPublication))
+                    throw new AssertionError("Reopen changed immutable qualification or confirmation");
+            }
+            checkPolicyVisibility(dir,allPublished,restored);
             System.out.println("CP5 POLICY obsoleteQualification="+obsolete+" freshQualification="+fresh
-                    +" providerRevoked=true reviewerRevoked=true publicationDenied=true");
+                    +" providerRevoked=true reviewerRevoked=true globalPolicyActivated=true unaffected="+unaffected);
         } finally { Files.writeString(policy,original); }
+    }
+
+    private static String activationAuditIdentity(Path policy) throws Exception {
+        var events = new ArrayList<ResourceServer.AuditEvent>();
+        ResourceServer.open(policy,events::add);
+        if (events.size()!=1 || !events.getFirst().code().equals("POLICY_ACTIVATED")
+                || events.getFirst().resource()==null
+                || !events.getFirst().resource().startsWith("policy:sha256:"))
+            throw new AssertionError("Successful policy load lacked activation audit evidence");
+        return events.getFirst().resource();
+    }
+
+    private static void checkPolicyVisibility(Path dir, List<DiscoveryService.Candidate> baseline,
+            Set<String> expected) throws Exception {
+        if (!visibleOfferings(dir).equals(expected))
+            throw new AssertionError("Policy visibility differs from exact unaffected set: "+visibleOfferings(dir));
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60),registry)) {
+                var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
+                        installation.discoveryPolicy().orElseThrow(),registry);
+                for (var row : baseline) {
+                    boolean eligible = expected.contains(row.offering());
+                    try {
+                        var detail = discovery.describe(consumer,DiscoveryService.Kind.OFFERING,
+                                row.offering(),UUID.randomUUID());
+                        if (!eligible || !detail.iri().equals(row.offering()))
+                            throw new AssertionError("Ineligible offering describable: "+row.offering());
+                    } catch (IllegalArgumentException absent) {
+                        if (eligible) throw absent;
+                    }
+                    if (runtime.currentlyPublished(store.current().id(),store.current().metadata().composition(),
+                            row.provider(),row.asset(),row.offering(),row.binding())!=eligible)
+                        throw new AssertionError("Runtime eligibility differs: "+row.offering());
+                }
+            }
+        }
     }
 
     /** Change a canonical dependency between private qualification and human confirmation. */
