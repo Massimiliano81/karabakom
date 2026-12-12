@@ -1574,3 +1574,56 @@ compatibility remains assigned to Checkpoint 9, dead-code elimination to
 Checkpoint 10, and the complete reactor and Final Full Qualification to
 Checkpoint 11. AR.8 and AR.9 were not begun. No staging, commit, push or
 physical Git index verification occurred.
+
+## Checkpoint 8 — performance qualification, focused first pass
+
+The maintainer definitively accepted Checkpoint 7 as PASS. Its evidence and all
+earlier dispositions remain unchanged. This first Checkpoint 8 pass starts from
+clean `main` at `b712e09f218e6c98aedffe07835b049ad07e587a` and uses the
+retained fixtures. No production code, ontology, dependency or acceptance
+threshold changed. Commands ran sequentially, offline, with explicit
+`JAVA_HOME=C:\Users\fazzini\.jdks\temurin-27.0.1.0.2` and that JDK's `bin`
+first on `PATH`. The host reports an Intel Core Ultra 9 275HX, 24 logical
+processors and 68,137,205,760 bytes of physical RAM. Temurin reports Java
+27.0.1.0.2+1, G1 and an ergonomic 17,037,262,848-byte maximum heap. This was
+an ordinary workstation run without CPU isolation or explicit JVM heap flags.
+
+| Batch | State | Executed evidence and limit |
+| --- | --- | --- |
+| A — Discovery | **NOT_RUN for full batch** | Focused `RegistryTest#externalProductionPublicationAndDiscovery+populatedFourOriginAdministrativeListing` passed 3 invocations. Its MCP/A2A Search, Describe and four-origin administrative listing measurements are below. Native/OpenAPI Search, source-scoped and runtime-aware Discovery, publication eligibility revalidation, and a mixed four-origin search were not separately timed. [Log](../../ar72-cp8-batch-a.log), SHA-256 `852238c2a4b9985d24926649b39b5c44b2fd0c44aaf731f6f3f4898486abe910`. |
+| B — Semantic Engine | **NOT_RUN for full batch** | Focused `ComparativeDiscriminationTest,MatchingProfileTest` passed 27 invocations with zero failures, errors or skips. This preserves selected English-3 semantic assertions, but does not measure catalog growth, uniqueness, association, evidence generation or deterministic performance across replays. [Log](../../ar72-cp8-batch-b.log), SHA-256 `ea2896993228b4908bbd1c80d4647d940b64d6047b118b2e33e6bccfc6d1c5b7`. |
+| C — Registration and qualification | **NOT_RUN for full batch** | Focused Native admission, retained SDK declaration and interactive confirmation/publication tests exited zero. The test runner did not emit phase durations. No isolated live OpenAPI/MCP/A2A network-acquisition, normalization, qualification, confirmation, publication or unchanged-reuse timing was captured. [Log](../../ar72-cp8-batch-c.log), SHA-256 `9e7c6aac2a97cf89ab81274c547ef6e58ca29fe099ff9403bae74facc48d0544`. |
+| D — scalability and concurrency | **NOT_RUN for full batch** | Focused incompatible concurrent publication and fourth-provider/withdrawal tests passed 2 invocations. They exercise integrity but do not establish growth curves, mixed read/write throughput, source-index scaling, persistence contention or resource bounds. [Log](../../ar72-cp8-batch-d.log), SHA-256 `b75af38b65df4980e4623d75d5f2e5084f9306dab68a4698bd2e4f24dc852936`. |
+| E — comparison | **NOT_RUN** | The accepted historical records retain their original conditions. The current small MCP/A2A requests and four-origin listing have no established equivalent response-size, dataset and execution-environment pairing. No improvement or regression is inferred. |
+
+The Batch A fixture warms each operation three times and then records 12
+sequential calls. The following milliseconds are its reported median and
+nearest-rank p95. With 12 samples, p99 equals the maximum and is too coarse
+to characterize a production tail. Every measured operation recorded zero
+timeouts and zero unexpected test errors. The MCP and A2A fixtures each have
+one published offering; the administrative list uses 36 visible and 12 hidden
+registrations and times a three-request page sweep as one sample.
+
+| Workload | Median ms | p95 / p99 ms | Process CPU ms, 12 calls | Heap delta bytes |
+| --- | ---: | ---: | ---: | ---: |
+| MCP Search | 12.172 | 20.184 | 625.000 | -85,610,448 |
+| MCP Describe | 12.706 | 16.071 | 515.625 | -82,271,424 |
+| A2A Search | 10.019 | 11.574 | 171.875 | -86,492,096 |
+| A2A Describe | 7.772 | 12.159 | 171.875 | 83,886,080 |
+| Four-origin listing sweep | 13.361 | 27.328 | 1,125.000 | -34,796,408 |
+
+These observations satisfy the 2,000 ms Discovery deadline only for the
+measured requests. The harness also emits process CPU time and heap deltas for
+each 12-call group in the log; those include other process activity and GC and
+are neither per-request CPU nor peak heap. It did not capture elapsed group
+duration, throughput, process resident memory, per-request response size or
+network acquisition time. The historical listing comparison in the AR.7
+report has different response sizes and cannot establish a speed change here.
+No demonstrated regression warranted a production optimization. An independent
+review of this documentation diff and its focused evidence found no inaccurate
+PASS claim; it requested the CPU and heap observations now included above.
+Independent review of a complete performance campaign remains **NOT_RUN**.
+The remaining workload matrix is pending, and this first pass does not
+recommend definitive Checkpoint 8 PASS. Checkpoint 9 and
+later phases were not begun; Checkpoint 10 retains cleanup and Checkpoint 11
+retains Final Full Qualification. The complete reactor was not run.
