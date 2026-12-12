@@ -1997,3 +1997,64 @@ roadmap; no new threshold was invented or approval inferred for cold requests.
 Checkpoint 8 remains IN PROGRESS, and Checkpoints 9, 10 and 11 retain their
 prior scope. No staging, commit, push or physical Git index verification was
 performed.
+
+## Checkpoint 8 continuation — focused regression and B–E assessment (2026-12-12)
+
+The maintainer's **ACCEPTED WITH DOCUMENTED EXCEPTION** Batch A decision above
+is retained. Discovery scalability and cold-start benchmarking were not
+repeated; further optimization remains deferred to the post-first-release
+roadmap. This continuation started from clean `main` at
+`02472bad5d5c888f72db91790597e38134dfdb69`. Commands used offline Maven
+and explicitly selected Temurin 27.0.1.0.2. No complete reactor ran.
+
+### Final eligibility regression
+
+The first focused Server-reactor package selected `StoreTest`,
+`PersistenceExecutionTest`, `RegistryTest`, `DiscoveryRequestTest`,
+`DiscoveryReleaseTest` and `MemoryRuntimeStoreTest`. It was **FAIL**: 70
+Persistence, five Discovery and ten Runtime invocations passed, but one of 21
+Registry tests failed. `RegistryTest#nativeHttpAdmissionReachesDurablePendingConfirmation`
+showed that `includeUnavailable=true` Search disclosed a Native offering after
+the reviewer's live approval grant was removed. [Failed log](../../ar72-cp8-focused-regression.log),
+SHA-256 `405e44158cc0855ac8966245df783d5c2e3239e1892e943dc62a59fd42535712`.
+
+`DiscoveryService` now batches Registry publication eligibility for either
+Search mode and rejects an ineligible offering before the runtime publication
+result can make it visible. The exact registration ID from the trusted candidate
+group remains bound to that check. The failing test and Discovery request and
+release tests passed after correction; the affected package built.
+[Correction log](../../ar72-cp8-regression-correction.log), SHA-256
+`5480af720bdc70962b025c6035cadcfbeebabeaca382546c86dcdafde8e994b9`.
+The final focused Server-reactor package selected the six suites above plus
+`RegistrationTest#concurrentHttpIntakeAndIndependentRestart`. It **PASS**ed:
+70 Persistence and 37 Server invocations, zero failures, errors or skips;
+Maven 2:53. [Final regression log](../../ar72-cp8-final-focused-regression.log),
+SHA-256 `d4034072945dfd799b206323e93ddcbfcbb2e91dc77a6807592e4d301c15bcf2`.
+This is focused qualification, not a complete-reactor result.
+
+### Sequential batch dispositions
+
+| Batch | Disposition | Executable evidence and limit |
+| --- | --- | --- |
+| B — persistent catalog, uniqueness and association | **PASS for bounded functional regression; NOT_RUN for persistent-catalog operation latency at scale.** | The accepted [English-3 100/500/1,000-concept probe](#checkpoint-8--remaining-qualification-english-3-scale-probe) is **REUSED**: its detached matcher, fixture, policy and ontology inputs are unchanged. Fresh Temurin 27 `CatalogRegistryTest,CapabilityUniquenessTest,CanonicalResolutionTest,EnglishCatalogAssessmentTest` passed eight tests, zero failures/errors/skips; suite times were 7.023, 4.618, 4.501 and 5.324 seconds. [Batch B log](../../ar72-cp8-batch-b-focused.log), SHA-256 `ec2540eb7a7487ba5cf248b78021f4008b357862f1a5f8997260adbe2e6bf0a3`. These are whole-fixture durations, not catalog lookup, uniqueness decision or association percentiles. The accepted 250-offering Batch A installation proves governed publication capacity, but did not separately time those B operations. |
+| C — registration and qualification lifecycle | **PASS for representative four-origin packaged lifecycle.** | The existing packaged `CP6E` fixture completed acquisition, evidence checks, private qualification, independent confirmation and publication for Native, OpenAPI, MCP and A2A; it also checked incomplete MCP acquisition, restart, source failure isolation and pin change. An opt-in driver marker measured each child-JVM wall phase. The Native SDK startup-and-qualification child took 8,471 ms. Acquired `acquire` child runs, which include automatic qualification, took 5,355–6,359 ms; `pending` state-verification child runs took 1,615–1,861 ms; `confirm` child runs took 2,799–3,121 ms. These include startup, storage open and fixture checks, not isolated service latency or concurrent throughput. [Batch C log](../../ar72-cp8-batch-c-lifecycle.log), SHA-256 `b170d461c2b6fe9a12b9059f545baec78c84092c01e89e32f541503b259b3139`. |
+| D — bounded concurrency and resources | **PASS for exercised boundaries; NOT_RUN for mixed 8/16-client load and process RSS.** | `RegistrationTest#concurrentHttpIntakeAndIndependentRestart` passed two simultaneous exact-key requests and six simultaneous bounded requests with expected idempotence and admission responses. The four-worker `MemoryRuntimeStoreTest` passed 16/128/1,024 lease create, renew, lookup, concurrent renew and expiration workloads; at 1,024 leases its concurrent-renew phase took 6.066 ms in this run. Eleven tests passed, zero failures/errors/skips. [Batch D log](../../ar72-cp8-batch-d-concurrency.log), SHA-256 `0ffe2e781716f9e5da2a1d1bf7adedcbcfc8ab8e5ebbf9dc4b64d7f43deed4cd`. These are separate representative registration and in-memory Runtime workloads, not a combined Discovery/registration benchmark or whole-process memory peak. |
+| E — final performance assessment | **PASS for evidence accounting; Checkpoint 8 remains IN PROGRESS.** | Batch A remains accepted within its recorded warmed workload and cold-start exception. The corrected four-origin packaged lifecycle and focused regression demonstrate correct operation, including live grant revocation. No fresh 10/50/100/250 Discovery latency is claimed for the corrected code. Historical latency is **NOT_COMPARABLE** because fixtures, response sizes and eligibility work differ. Persistent-catalog per-operation latency and mixed-client process consumption remain **NOT_RUN**, so an unconditional performance PASS is unsupported. |
+
+Independent critical-change review traced Discovery candidate and registration
+binding, Registry eligibility, TDB2 publication indexes and Runtime pins. It
+found no remaining material correctness, security or semantic defect after the
+regression correction. It identified a performance caveat: when RuntimeRegistry
+also has a Registry dependency, runtime-aware Search can perform eligibility
+reads in both Discovery and Runtime. The accepted Batch A latency figures
+therefore remain evidence for their recorded build and cannot be promoted to
+timings for this corrected path. No speculative optimization follows from that
+observation. Review was static and does not replace executable checks.
+
+The recommended Checkpoint 8 disposition is **IN PROGRESS with the accepted
+Batch A exception and the explicit B/D measurement gaps above**. The first-
+release workload has no demonstrated new correctness defect; any broader
+performance claim needs its own admissible measurements or maintainer scope
+decision. Checkpoint 9 and AR.8/AR.9 were not begun. Checkpoints 10 and 11
+retain their reserved scope. No staging, commit, push or physical Git index
+verification was performed.

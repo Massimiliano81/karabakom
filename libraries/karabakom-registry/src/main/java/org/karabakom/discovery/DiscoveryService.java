@@ -275,7 +275,7 @@ public final class DiscoveryService {
                         throw new IllegalStateException("DISCOVERY_LIMIT");
                     selectedRows.add(row);
                 }
-                if (reviews != null && !request.includeUnavailable() && !selectedRows.isEmpty()) {
+                if (reviews != null && !selectedRows.isEmpty()) {
                     var offerings = new HashSet<String>();
                     for (var row : selectedRows)
                         if (authorizedCandidateRow(row,grants)) offerings.add(row.getResource("offering").getURI());
@@ -537,7 +537,7 @@ public final class DiscoveryService {
         String provider = ownerOf(asset);
         if (!authorizedCandidateRow(row,grants)) return null;
         if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
-        if (reviews != null && publication == null && !eligibility.computeIfAbsent(offering,
+        if (reviews != null && !eligibility.computeIfAbsent(offering,
                 key -> reviews.nativePublicationEligible(key,description.snapshot(),deadline))) return null;
         if (publication != null && !publication.getOrDefault(
                 new RuntimeRegistry.PublicationPin(provider,asset,offering,binding),false)) return null;

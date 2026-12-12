@@ -81,6 +81,7 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
     installation = directory / "shared"
 
     def run(main, *args):
+        phase_start = time.perf_counter() if os.getenv("AR72_CP8_TIMINGS") else None
         probe = ["-Dkarabakom.discovery.probe=true"] if os.getenv("AR72_CP8_PROBE") and args and args[0] == "cp8-measure" else []
         if os.getenv("AR72_CP8_PROBE_SUMMARY") and args and args[0] == "cp8-measure":
             probe.append("-Dkarabakom.discovery.probe.summary=true")
@@ -103,6 +104,10 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
             print(f"CP8_A size={args[2]} processRssPeakBytes={peak} psutil={psutil.__version__}", flush=True)
         else:
             subprocess.run(command, cwd=ROOT, check=True)
+        if phase_start is not None:
+            print(f"CP8_PHASE main={main} action={args[0] if args else ''} "
+                  f"origin={args[2] if len(args) > 2 else ''} "
+                  f"wallMs={(time.perf_counter() - phase_start) * 1000:.3f}", flush=True)
 
     if not benchmark_dir or not (installation / "karabakom.yaml").exists():
         run("PackagedFourOriginCheck", "prepare", installation)
