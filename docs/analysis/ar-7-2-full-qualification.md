@@ -14,12 +14,12 @@ AR.7.1 is definitively **ACCEPTED WITH DOCUMENTED LIMITATIONS**. Its 639.47-to-2
 
 | Requirement | State | Command, result and evidence |
 | --- | --- | --- |
-| Active reactor, libraries and dependency boundaries | PASS | `mvn -o -B clean verify` with Temurin 27; all 23 active projects succeeded, including nine Java libraries and Maven dependency convergence. [Reactor log](../../ar72-reactor.log). Maven total 6:33. |
-| Ordinary regression | PASS | The same fresh reactor ran 972 invocations in 73 active report classes, with zero failures, errors or skips. Inventory is derived from the active reactor's class result lines; stale reports from removed modules are excluded. [Reactor log](../../ar72-reactor.log). |
-| Production-duration publication timeout | PASS | `mvn -o -B -Pextended-timeout -pl libraries/karabakom-server -am '-Dtest=RegistryTest#timedOutRegistryPublicationKeepsModelsUntilProtectedUseCompletes' '-Dsurefire.failIfNoSpecifiedTests=false' test`: one test passed in 123.1 s, focused reactor 2:07. [Extended log](../../ar72-extended.log). This covers protected model lifetime, deadline, unknown outcome and recovery; the ordinary persistence deadline and interruption cases cover fast complementary decisions. |
+| Active reactor, libraries and dependency boundaries | PASS | `mvn -o -B clean verify` with Temurin 27; all 23 active projects succeeded, including nine Java libraries and Maven dependency convergence. [Reactor log](evidence/ar-7-2/ar72-reactor.log). Maven total 6:33. |
+| Ordinary regression | PASS | The same fresh reactor ran 972 invocations in 73 active report classes, with zero failures, errors or skips. Inventory is derived from the active reactor's class result lines; stale reports from removed modules are excluded. [Reactor log](evidence/ar-7-2/ar72-reactor.log). |
+| Production-duration publication timeout | PASS | `mvn -o -B -Pextended-timeout -pl libraries/karabakom-server -am '-Dtest=RegistryTest#timedOutRegistryPublicationKeepsModelsUntilProtectedUseCompletes' '-Dsurefire.failIfNoSpecifiedTests=false' test`: one test passed in 123.1 s, focused reactor 2:07. [Extended log](evidence/ar-7-2/ar72-extended.log). This covers protected model lifetime, deadline, unknown outcome and recovery; the ordinary persistence deadline and interruption cases cover fast complementary decisions. |
 | Four-origin lifecycle and semantic qualification | PASS for reactor coverage; NOT_RUN for complete packaged boundary | `RegistryTest`, `RegistrationTest`, `NormalizedTechnicalContractTest`, `SemanticMatcherTest`, `CapabilityUniquenessTest`, `CanonicalResolutionTest`, `AuthorizedSupplementTest` and Discovery tests ran in the reactor. See traceability below. The packaged driver stopped during its first Native registration rehearsal, so later packaged four-origin scenarios have no result. |
-| Packaged artifacts, independent consumers, protocols, security, recovery and cold restore | FAIL for complete campaign | `python -X utf8 tests/packaging/verify.py` was attempted six times. The last attempt reached the first authenticated Native SDK submission and failed with `RESOURCE_DENIED` when the internal application assessor requested `DECLARATION`. That diagnostic attempt used a temporary fixture-policy edit that was then removed. The fresh installation setup, earlier profile composition and security checks completed, but subsequent packaged consumer, protocol, restart and cold-restore sections were NOT_RUN. See [first log](../../ar72-packaged.log), [second log](../../ar72-packaged-rerun.log), [third log](../../ar72-packaged-final.log), [fourth log](../../ar72-packaged-fourth.log), [fifth log](../../ar72-packaged-fifth.log) and [sixth log](../../ar72-packaged-sixth.log). |
-| Historical compatibility | FAIL for application replay | `python -X utf8 tests/packaging/verify-upgrade.py qualify . <retained-originals> <retained-archives>` on the five retained AR.4 profiles. All 326 files matched `fixture-manifest.json`; the first archive passed direct logical comparison and reopen, then current HTTP replay of its Native receipt returned `RESOURCE_DENIED` against the older policy without an application assessor grant. Cold restore and remaining profiles were NOT_RUN. See [first log](../../ar72-historical.log) and [replay log](../../ar72-historical-rerun.log). The original Step 18.3 originals remain unavailable, so their separate check remains NOT_RUN under the accepted historical exception. |
+| Packaged artifacts, independent consumers, protocols, security, recovery and cold restore | FAIL for complete campaign | `python -X utf8 tests/packaging/verify.py` was attempted six times. The last attempt reached the first authenticated Native SDK submission and failed with `RESOURCE_DENIED` when the internal application assessor requested `DECLARATION`. That diagnostic attempt used a temporary fixture-policy edit that was then removed. The fresh installation setup, earlier profile composition and security checks completed, but subsequent packaged consumer, protocol, restart and cold-restore sections were NOT_RUN. See [first log](evidence/ar-7-2/ar72-packaged.log), [second log](evidence/ar-7-2/ar72-packaged-rerun.log), [third log](evidence/ar-7-2/ar72-packaged-final.log), [fourth log](evidence/ar-7-2/ar72-packaged-fourth.log), [fifth log](evidence/ar-7-2/ar72-packaged-fifth.log) and [sixth log](evidence/ar-7-2/ar72-packaged-sixth.log). |
+| Historical compatibility | FAIL for application replay | `python -X utf8 tests/packaging/verify-upgrade.py qualify . <retained-originals> <retained-archives>` on the five retained AR.4 profiles. All 326 files matched `fixture-manifest.json`; the first archive passed direct logical comparison and reopen, then current HTTP replay of its Native receipt returned `RESOURCE_DENIED` against the older policy without an application assessor grant. Cold restore and remaining profiles were NOT_RUN. See [first log](evidence/ar-7-2/ar72-historical.log) and [replay log](evidence/ar-7-2/ar72-historical-rerun.log). The original Step 18.3 originals remain unavailable, so their separate check remains NOT_RUN under the accepted historical exception. |
 | Discovery deadline and listing | REUSED for comparative samples | AR-F30 focused Temurin 27 measurements in [AR.7 record](ar-7-unified-registration-lifecycle-qualification.md): MCP and A2A search/describe p95 values 16.779, 15.967, 20.985 and 17.271 ms, respectively, with zero timeouts under 2,000 ms; Native/OpenAPI fixtures also exercised the 2,000 ms configuration. The 48-receipt listing sweep had median 29.317 ms, p95 38.275 ms and zero timeouts. Its baseline and current response sizes differed, so the listing speed comparison retains that limitation. From `fd2496376d092b6db18e591b359a431506769ec8` to this input commit, `git diff --name-only` shows only test sources, documentation, the Server test profile and testing guidance; production sources, ontology and runtime dependencies are unchanged; the AR.7.1 test edits alter fixture setup and parameterization but not the timed request loops or the prior benchmark environment. The fresh reactor reran the performance fixtures but is not a new comparative benchmark. |
 | Independent critical-change review | PASS, scoped static review | A separate agent reviewed source at the input commit across semantic uniqueness, authorization and governance, confirmation, publication and recovery, persistence concurrency, protocol and discovery paths. It found no demonstrated defect. This is separate from implementation author self-review, but it is sampled static review, not exhaustive runtime proof. |
 
@@ -70,26 +70,26 @@ The provider SDK had assumed that every successful submit returned `ADMITTED`. F
 
 ### Focused corrections and qualification boundary
 
-Focused Server tests for private Native validation, governed packet triage, exact historical replay, unauthorized retry, same-key material revision, terminal rejection and withdrawal projection passed. The focused SDK receipt-state test passed. See [Native focused log](../../ar72-remediation-focused-final3.log), [terminal replay log](../../ar72-remediation-focused-terminal-replay.log) and [SDK focused log](../../ar72-remediation-sdk-focused.log). The two original Server and Integration harness classpath corrections remain present.
+Focused Server tests for private Native validation, governed packet triage, exact historical replay, unauthorized retry, same-key material revision, terminal rejection and withdrawal projection passed. The focused SDK receipt-state test passed. See [Native focused log](evidence/ar-7-2/ar72-remediation-focused-final3.log), [terminal replay log](evidence/ar-7-2/ar72-remediation-focused-terminal-replay.log) and [SDK focused log](evidence/ar-7-2/ar72-remediation-sdk-focused.log). The two original Server and Integration harness classpath corrections remain present.
 
-The disposable packaged provider packets had older governance assertions; those subjects and their policy revisions are removed from the generated submissions, while the original source fixtures remain intact. The disposable policy gives the application assessor READ and VALIDATE over exact generated resources and standard-read, the uniqueness principal standard-read, and the separate publisher PUBLISH over exact generated resources. The packaged SDK boundary now accepts the fresh private receipt. A targeted probe then found that the older packet correspondences lacked technical schemas; adding fixture-only JSON schemas and exact selectors advanced the result from `QUALIFICATION_FAILED` to `UNRESOLVED_SEMANTIC_TARGET`. All four first-profile packets remain `EXCEPTION_TRIAGE`. See [packaged SDK attempt](../../ar72-remediation-packaged-probe.log), [first qualification probe](../../ar72-remediation-native-qualification-probe.log) and [second qualification probe](../../ar72-remediation-native-qualification-probe2.log).
+The disposable packaged provider packets had older governance assertions; those subjects and their policy revisions are removed from the generated submissions, while the original source fixtures remain intact. The disposable policy gives the application assessor READ and VALIDATE over exact generated resources and standard-read, the uniqueness principal standard-read, and the separate publisher PUBLISH over exact generated resources. The packaged SDK boundary now accepts the fresh private receipt. A targeted probe then found that the older packet correspondences lacked technical schemas; adding fixture-only JSON schemas and exact selectors advanced the result from `QUALIFICATION_FAILED` to `UNRESOLVED_SEMANTIC_TARGET`. All four first-profile packets remain `EXCEPTION_TRIAGE`. See [packaged SDK attempt](evidence/ar-7-2/ar72-remediation-packaged-probe.log), [first qualification probe](evidence/ar-7-2/ar72-remediation-native-qualification-probe.log) and [second qualification probe](evidence/ar-7-2/ar72-remediation-native-qualification-probe2.log).
 
 The remaining packaged semantic gap is substantive. Its historical machine-key input has no demonstrated accurate property in the selected Native ontology. Native input matching requires an ontology object or datatype property or datatype; the managed catalog cannot author such a property. Substituting `identifierScheme` would misstate the input's meaning. The old packaged `VALIDATE`/`APPROVE`/`PUBLISH` rehearsal cannot publish these technical packets under AR.7, and private triage cannot be treated as confirmation. The harness now exposes the private state before that obsolete path and fails explicitly if publication is attempted without a confirmable qualification. A purpose-built package-level Native confirmation fixture using an existing accurate property, or an approved selected ontology fixture extension, remains necessary. The cold-restored registry publication and its dependent SDK, runtime and sector checks therefore have no final result.
 
 ### Retained-original compatibility
 
-The complete five-profile compatibility command passed on isolated copies: `python -X utf8 tests/packaging/verify-upgrade.py qualify . <retained-originals> <retained-archives>`. `karabakom.example`, banking, manufacturing, insurance and cross-domain each passed direct logical comparison, reopen and cold restore, authenticated exact application receipt replay, same-key material revision rejection, and unauthorized replay rejection. [Historical remediation log](../../ar72-remediation-historical-final.log). The retained manifest still matches all 326 recorded hashes after the run. The separate original Step 18.3 fixtures remain unavailable under the already accepted exception.
+The complete five-profile compatibility command passed on isolated copies: `python -X utf8 tests/packaging/verify-upgrade.py qualify . <retained-originals> <retained-archives>`. `karabakom.example`, banking, manufacturing, insurance and cross-domain each passed direct logical comparison, reopen and cold restore, authenticated exact application receipt replay, same-key material revision rejection, and unauthorized replay rejection. [Historical remediation log](evidence/ar-7-2/ar72-remediation-historical-final.log). The retained manifest still matches all 326 recorded hashes after the run. The separate original Step 18.3 fixtures remain unavailable under the already accepted exception.
 
 ### Delta-first final accounting
 
 | Requirement | State | Final evidence and limit |
 | --- | --- | --- |
-| Complete ordinary reactor on final corrected production sources | PASS | `mvn -o -B clean verify` on Temurin 27: all 23 active projects succeeded; 972 invocations in 73 test classes, zero failures, errors or skips; Maven 5:44. [Final corrected reactor](../../ar72-remediation-reactor-final-corrected.log). Earlier completed and interrupted reactor runs are retained as development evidence, not substituted for this run. |
-| Focused Native authority, rejection, replay, SDK state and withdrawal | PASS | [Native tests](../../ar72-remediation-focused-final3.log), [terminal replay tests](../../ar72-remediation-focused-terminal-replay.log), [SDK test](../../ar72-remediation-sdk-focused.log). The real Server tests cover the production registration and registry boundaries; the SDK test covers accepted response states. |
-| Extended publication timeout | REUSED PASS | [Extended timeout run](../../ar72-remediation-extended-definitive.log): one test passed in 123.2 s, Maven 2:07. The sole later production edit guarded URI access on blank-node subjects in the separate Native governance scan; it does not alter this legacy publication timeout path. |
-| Independent packaged SDK Native consumer | PASS | `verify.py --sdk-native-only` passed against the final corrected artifacts, including provider-only SDK classpath, registration replay, staged approval/publication, restart, rejection and disabled-client checks. [Final SDK log](../../ar72-remediation-native-final-corrected.log). This standalone legacy SDK rehearsal is not a four-origin AR.7 confirmation campaign. |
-| Complete packaged publication, independent consumer, protocol, security, domain isolation, restart and cold restore | FAIL / NOT_RUN downstream | The first full attempt after SDK correction admitted four Native packets but exposed `EXCEPTION_TRIAGE` qualification; it then hit an obsolete policy assembly error. The focused corrected probe passed setup and admission and established `UNRESOLVED_SEMANTIC_TARGET` on each packet. The old manual publication workflow cannot advance them. The separately launched governed Discovery driver failed at its first provider submission with `RESOURCE_DENIED` because its old fixture lacks the application assessor. [Packaged attempt](../../ar72-remediation-packaged-probe.log), [focused probe](../../ar72-remediation-native-qualification-probe2.log), [Discovery driver](../../ar72-remediation-discovery-definitive.log). Complete packaged publication, sector protocol checks, runtime pins, restart and cold restore were not reached. Reactor security, protocol and domain tests remain PASS within their narrower boundary. |
-| Five retained-original historical profiles and application replay | PASS, delta REUSED | [Historical log](../../ar72-remediation-historical-final.log) covers all five isolated profiles, direct comparison, reopen and their exact, unauthorized and changed-byte replay checks. The final later changes concern terminal REJECTED projection and a Native governance RDF blank-node guard; the retained replay path invokes neither qualification nor a rejected receipt in this campaign. The 326 recorded original hashes still match. |
+| Complete ordinary reactor on final corrected production sources | PASS | `mvn -o -B clean verify` on Temurin 27: all 23 active projects succeeded; 972 invocations in 73 test classes, zero failures, errors or skips; Maven 5:44. [Final corrected reactor](evidence/ar-7-2/ar72-remediation-reactor-final-corrected.log). Earlier completed and interrupted reactor runs are retained as development evidence, not substituted for this run. |
+| Focused Native authority, rejection, replay, SDK state and withdrawal | PASS | [Native tests](evidence/ar-7-2/ar72-remediation-focused-final3.log), [terminal replay tests](evidence/ar-7-2/ar72-remediation-focused-terminal-replay.log), [SDK test](evidence/ar-7-2/ar72-remediation-sdk-focused.log). The real Server tests cover the production registration and registry boundaries; the SDK test covers accepted response states. |
+| Extended publication timeout | REUSED PASS | [Extended timeout run](evidence/ar-7-2/ar72-remediation-extended-definitive.log): one test passed in 123.2 s, Maven 2:07. The sole later production edit guarded URI access on blank-node subjects in the separate Native governance scan; it does not alter this legacy publication timeout path. |
+| Independent packaged SDK Native consumer | PASS | `verify.py --sdk-native-only` passed against the final corrected artifacts, including provider-only SDK classpath, registration replay, staged approval/publication, restart, rejection and disabled-client checks. [Final SDK log](evidence/ar-7-2/ar72-remediation-native-final-corrected.log). This standalone legacy SDK rehearsal is not a four-origin AR.7 confirmation campaign. |
+| Complete packaged publication, independent consumer, protocol, security, domain isolation, restart and cold restore | FAIL / NOT_RUN downstream | The first full attempt after SDK correction admitted four Native packets but exposed `EXCEPTION_TRIAGE` qualification; it then hit an obsolete policy assembly error. The focused corrected probe passed setup and admission and established `UNRESOLVED_SEMANTIC_TARGET` on each packet. The old manual publication workflow cannot advance them. The separately launched governed Discovery driver failed at its first provider submission with `RESOURCE_DENIED` because its old fixture lacks the application assessor. [Packaged attempt](evidence/ar-7-2/ar72-remediation-packaged-probe.log), [focused probe](evidence/ar-7-2/ar72-remediation-native-qualification-probe2.log), [Discovery driver](evidence/ar-7-2/ar72-remediation-discovery-definitive.log). Complete packaged publication, sector protocol checks, runtime pins, restart and cold restore were not reached. Reactor security, protocol and domain tests remain PASS within their narrower boundary. |
+| Five retained-original historical profiles and application replay | PASS, delta REUSED | [Historical log](evidence/ar-7-2/ar72-remediation-historical-final.log) covers all five isolated profiles, direct comparison, reopen and their exact, unauthorized and changed-byte replay checks. The final later changes concern terminal REJECTED projection and a Native governance RDF blank-node guard; the retained replay path invokes neither qualification nor a rejected receipt in this campaign. The 326 recorded original hashes still match. |
 | Independent remediation review | PASS for static review | A separate reviewer inspected the new authority, replay, SDK and governance eligibility paths. Its findings on retained governance, literal false positives and terminal rejection were corrected and reviewed again. It found no remaining material issue in the final production delta. This review is distinct from the original pre-remediation review and is not a substitute for missing packaged runtime qualification. |
 | Diff and source maintenance | PASS | The complete task diff and added report were reviewed; `git diff --check` passed. No ontology distribution or external dependency changed. Qualification logs remain untracked and unstaged. |
 
@@ -112,7 +112,7 @@ registration driver has a focused mode for this packet.
 
 The command `python -X utf8 tests/packaging/verify-native-confirmation.py` passed
 after a focused offline `mvn -o -B -pl libraries/karabakom-registry -am -DskipTests package`
-build. [Build log](../../ar72-native-build.log) and [lifecycle log](../../ar72-native-confirmation.log)
+build. [Build log](evidence/ar-7-2/ar72-native-build.log) and [lifecycle log](evidence/ar-7-2/ar72-native-confirmation.log)
 record the final artifact run. The SDK submitted registration
 `1c1135af-0795-41a4-b4b8-fa24ef2f468c` through the packaged Server. A separate
 store reopen verified durable `PENDING_CONFIRMATION` at qualification revision
@@ -154,7 +154,7 @@ for Temurin 27 and excludes obsolete Registration, Runtime and Discovery
 compatibility JARs. No production source or ontology distribution changed.
 
 `python -X utf8 tests/packaging/verify-openapi-confirmation.py` **PASS** on
-explicitly selected Temurin 27.0.1.0.2. The [final lifecycle log](../../ar72-openapi-confirmation.log)
+explicitly selected Temurin 27.0.1.0.2. The [final lifecycle log](evidence/ar-7-2/ar72-openapi-confirmation.log)
 has SHA-256 `53a0a20e9b67a698d67fdd81865b3cb987b07f7a79075df881ef7f7ebf8ee17c`
 and records provider registration `8d7bba42-4794-406a-b19b-b518a458e564`.
 Store reopen verified durable `PENDING_CONFIRMATION`, exact capability,
@@ -204,7 +204,7 @@ packaged Server's HTTPS MCP registration route. The runner explicitly checks
 Temurin 27 and excludes obsolete compatibility JARs.
 
 `python -X utf8 tests/packaging/verify-mcp-confirmation.py` **PASS** on explicitly
-selected Temurin 27.0.1.0.2. The [final MCP lifecycle log](../../ar72-mcp-confirmation.log)
+selected Temurin 27.0.1.0.2. The [final MCP lifecycle log](evidence/ar-7-2/ar72-mcp-confirmation.log)
 has SHA-256 `ea33aeb9291496fd82e37b0b203b18054ea5bb8e508e6379e3a2d64b86c13ca8`.
 The provider registration is `832e7a77-c57c-490a-81b3-2c63c428aae5`.
 Store reopen verified durable `PENDING_CONFIRMATION` at qualification revision
@@ -265,7 +265,7 @@ changed.
 
 `python -X utf8 tests/packaging/verify-a2a-confirmation.py` **PASS** with
 `JAVA_HOME` and `PATH` explicitly set to Temurin 27.0.1.0.2. The
-[lifecycle log](../../ar72-a2a-confirmation.log) has SHA-256
+[lifecycle log](evidence/ar-7-2/ar72-a2a-confirmation.log) has SHA-256
 `402df0d1ce2fe47e55b00a8203aa31abdeb8aa2904c08339885b9b5cb9db7d31`.
 Provider registration `0e3c1d0b-340d-4729-b68d-f56f1a442188` reached durable
 `PENDING_CONFIRMATION` after store reopen at qualification revision
@@ -372,16 +372,16 @@ succeeded. No legacy manual transition or direct persistence injection ran.
 
 | Check | State | Evidence |
 | --- | --- | --- |
-| Scoped operator positive and negative authorization, independence, policy identity change | PASS | `mvn -o -B -pl libraries/karabakom-security -am '-Dtest=ResourceServerTest#generatedJurisdictionRequiresExactSourceAndIndependentOperator' '-Dsurefire.failIfNoSpecifiedTests=false' test`: 1 test, 0 failures/errors/skips. [Security log](../../ar72-cp1-security-final.log), SHA-256 `a175e0d3828509e1ec6463e431a03ea9f398e27ae81eaabbc32a85535b27e647`. |
-| Registry qualification, confirmation, replay, policy-change eligibility and recovery regression | PASS | Focused `RegistryTest#nativeHttpAdmissionReachesDurablePendingConfirmation`, 1 test, 0 failures/errors/skips; affected-module `package` succeeded. [Registry log](../../ar72-cp1-registry-final2.log), SHA-256 `7be309b7e21cc53d07ef1059ce5a28630d83e504944d04d1712f8e8a3fe56c37`. A later bounded source-filter correction in Persistence was compiled and covered by the final packaged run; it did not change this Registry test's policy or confirmation paths. |
-| Final affected packaged artifacts | PASS | `mvn -o -B -pl libraries/karabakom-server -am -DskipTests package`, all selected modules succeeded. [Package log](../../ar72-cp1-package-final.log), SHA-256 `83aaf9b768bba54972a990303f5b823a2fc68f5d92f914c2eabfa8fdf77f09ef`. |
-| Packaged OpenAPI without authorization edit after registration | PASS | `python -X utf8 tests/packaging/verify-openapi-confirmation.py` with `JAVA_HOME` and `PATH` set to Temurin 27.0.1.0.2. Registration `a2320d63-3976-4408-baac-aa60c061953f`, qualification `e755de63-53a5-4b81-9ef0-deb2b3fad5b1`, association digest `d26fb6c8c0c56dcf501c724ecde316a7b0578ac875c52b63eb48621c8b1c54fd`, publication receipt `855c960c-9280-485e-b37d-54031566d721`. The same qualification identity appears at pending and confirmation. Positive Discovery/Describe and the negative consumer and unissued-resource assertions passed. [Definitive log](../../ar72-cp1-openapi-definitive.log), SHA-256 `0a027c028c8ea8b485cc2447ee1c99f82a2e9ce79aacbf38aa3b1d89dfc61d6b`. |
+| Scoped operator positive and negative authorization, independence, policy identity change | PASS | `mvn -o -B -pl libraries/karabakom-security -am '-Dtest=ResourceServerTest#generatedJurisdictionRequiresExactSourceAndIndependentOperator' '-Dsurefire.failIfNoSpecifiedTests=false' test`: 1 test, 0 failures/errors/skips. [Security log](evidence/ar-7-2/ar72-cp1-security-final.log), SHA-256 `a175e0d3828509e1ec6463e431a03ea9f398e27ae81eaabbc32a85535b27e647`. |
+| Registry qualification, confirmation, replay, policy-change eligibility and recovery regression | PASS | Focused `RegistryTest#nativeHttpAdmissionReachesDurablePendingConfirmation`, 1 test, 0 failures/errors/skips; affected-module `package` succeeded. [Registry log](evidence/ar-7-2/ar72-cp1-registry-final2.log), SHA-256 `7be309b7e21cc53d07ef1059ce5a28630d83e504944d04d1712f8e8a3fe56c37`. A later bounded source-filter correction in Persistence was compiled and covered by the final packaged run; it did not change this Registry test's policy or confirmation paths. |
+| Final affected packaged artifacts | PASS | `mvn -o -B -pl libraries/karabakom-server -am -DskipTests package`, all selected modules succeeded. [Package log](evidence/ar-7-2/ar72-cp1-package-final.log), SHA-256 `83aaf9b768bba54972a990303f5b823a2fc68f5d92f914c2eabfa8fdf77f09ef`. |
+| Packaged OpenAPI without authorization edit after registration | PASS | `python -X utf8 tests/packaging/verify-openapi-confirmation.py` with `JAVA_HOME` and `PATH` set to Temurin 27.0.1.0.2. Registration `a2320d63-3976-4408-baac-aa60c061953f`, qualification `e755de63-53a5-4b81-9ef0-deb2b3fad5b1`, association digest `d26fb6c8c0c56dcf501c724ecde316a7b0578ac875c52b63eb48621c8b1c54fd`, publication receipt `855c960c-9280-485e-b37d-54031566d721`. The same qualification identity appears at pending and confirmation. Positive Discovery/Describe and the negative consumer and unissued-resource assertions passed. [Definitive log](evidence/ar-7-2/ar72-cp1-openapi-definitive.log), SHA-256 `0a027c028c8ea8b485cc2447ee1c99f82a2e9ce79aacbf38aa3b1d89dfc61d6b`. |
 | Complete reactor and four-origin shared-installation campaign | NOT_RUN | Reserved for later sequential checkpoints and the final full gate; previously accepted isolated Native, OpenAPI, MCP and A2A evidence remains intact. |
 
 The first development packaged run failed at confirmation because the
 registration envelope's source field is a UUID rather than the assigned
 source resource IRI. Registry now resolves that IRI from the trusted
-technical registration. [Failed development run](../../ar72-cp1-openapi.log)
+technical registration. [Failed development run](evidence/ar-7-2/ar72-cp1-openapi.log)
 is retained; subsequent packaged runs passed. Independent critical-change
 review found two material issues: the confirmation callback initially omitted
 the generated reviewer recheck, and Discovery initially scanned all technical
@@ -443,7 +443,7 @@ publications were inspected after reopen. The final executable run passed with
 15 Java driver phases (prepare; four registrations, pending inspections and
 confirmations; reopened verification; negative semantic cases), zero failed
 assertions and no skipped phase:
-[shared qualification log](../../ar72-cp23-shared-qualification.log),
+[shared qualification log](evidence/ar-7-2/ar72-cp23-shared-qualification.log),
 SHA-256 `3d0530b7fac51772dead4c75405db1b0419656ef4a2220d8891dee819d13d0de`.
 The executable driver is
 [`verify-four-origin-canonical.py`](../../tests/packaging/verify-four-origin-canonical.py)
@@ -516,7 +516,7 @@ This run preserved their implementation and evidence. It selected Temurin
 27.0.1.0.2 explicitly through `JAVA_HOME` and `PATH`, extended the same
 four-origin packaged driver and used one temporary installation. The final
 `python -X utf8 tests/packaging/verify-four-origin-canonical.py` run **PASS**
-for the added assertions; the [execution log](../../ar72-cp45-shared-qualification.log)
+for the added assertions; the [execution log](evidence/ar-7-2/ar72-cp45-shared-qualification.log)
 has SHA-256 `d1a94c5cf754ca43d828d0dbd22df938e35df9942db5c98e6a1a1a75e444c33d`.
 No production source or ontology distribution changed. The temporary fixture
 provisioned test-only runtime and source-scoped consumer grants before registration;
@@ -528,12 +528,12 @@ its authorization configuration hash was stable thereafter.
 | Multiple Native runtime instances and availability | PASS | Two instance IDs received different lease generations for one offering and binding. Exact instance replay retained its generation. Discovery returned one available semantic offering, then none after two-second lease expiration, while include-unavailable Discovery still returned four published offerings and the catalog count stayed two. Renewal succeeded before expiration. Other origins and withdrawal transitions are untested. |
 | Exact confirmation binding and independent reviewer, all four origins | PASS | A foreign qualification UUID, false association digest and provider principal were rejected before each valid human confirmation. The valid confirmation then published automatically. |
 | Acquired-source consumer isolation | PASS | Dedicated OpenAPI, MCP and A2A consumers each saw and described only their own published offering. Foreign Describe requests were rejected. The existing Native-restricted consumer still saw only Native. |
-| Existing generated-resource authorization test | PASS | `mvn -o -B -pl libraries/karabakom-security -am '-Dtest=ResourceServerTest#generatedJurisdictionRequiresExactSourceAndIndependentOperator' '-Dsurefire.failIfNoSpecifiedTests=false' test`: 1 test, 0 failures/errors/skips, [log](../../ar72-cp45-security.log), SHA-256 `0e3733d15869da6ef1e9ffc0c0971f4e725be7828d5f5461d4ad279a5d33c69e`. |
+| Existing generated-resource authorization test | PASS | `mvn -o -B -pl libraries/karabakom-security -am '-Dtest=ResourceServerTest#generatedJurisdictionRequiresExactSourceAndIndependentOperator' '-Dsurefire.failIfNoSpecifiedTests=false' test`: 1 test, 0 failures/errors/skips, [log](evidence/ar-7-2/ar72-cp45-security.log), SHA-256 `0e3733d15869da6ef1e9ffc0c0971f4e725be7828d5f5461d4ad279a5d33c69e`. |
 | Source publication index | REUSED | The accepted Checkpoint 1 source-index implementation and focused evidence were not modified. This run exercised source-grant Discovery after four publications, but did not separately test index backfill, withdrawal, supersession, recovery or historical compatibility. |
 
 The first development runtime rehearsal used a one-second lease and failed
 the supported `RuntimePolicy` minimum of two seconds. Its
-[failure log](../../ar72-cp45-runtime-policy-development.log), SHA-256
+[failure log](evidence/ar-7-2/ar72-cp45-runtime-policy-development.log), SHA-256
 `05181e08389c5f7889a716280ebc3d529ff9011a76013e1e561b393f815d7657`,
 is retained. The corrected two-second rehearsal passed in the final run.
 Author self-review inspected the complete task diff and final assertions;
@@ -568,12 +568,12 @@ and explicitly selected Temurin 27.0.1.0.2 with `JAVA_HOME` and `PATH`.
 `AR72_BATCH=D` ran Batch D in a fresh shared four-origin installation. The
 separate temporary installations are not a recovery or cross-installation
 compatibility claim. The earlier baseline phases were necessary fixture setup,
-not a reassessment of accepted Checkpoints 1–3. The final [A–C log](../../ar72-cp4-batch-c.log)
+not a reassessment of accepted Checkpoints 1–3. The final [A–C log](evidence/ar-7-2/ar72-cp4-batch-c.log)
 has SHA-256 `efe112fab5713d750f4c6b8b62b07183745d3ec69489081371a7e744510fc195`;
-the final [D log](../../ar72-cp4-batch-d.log) has SHA-256
+the final [D log](evidence/ar-7-2/ar72-cp4-batch-d.log) has SHA-256
 `445ab0901f61401fd11e786e1a9b571b030c090e1ec5cd23c6896fad790dc50a`.
 Both driver invocations exited zero for their asserted results. The affected
-[packaged build](../../ar72-cp4-final-package.log) passed. No final production
+[packaged build](evidence/ar-7-2/ar72-cp4-final-package.log) passed. No final production
 source change or ontology change was retained.
 
 | Origin | A: registration boundary | B: material revisions | C: withdrawal and return | D: runtime |
@@ -621,8 +621,8 @@ to the registration. It was reverted before the final build and runs. The
 review also identified missing reuse-ID assertions and a misleading
 supersession label; the harness now checks the inherited confirmation and
 unchanged publication receipt and calls the added revision a technical
-successor. The first [Native acquisition development run](../../ar72-cp4-batch-a-native-conflict-development.log)
-and [active-predecessor development run](../../ar72-cp4-batch-b-active-predecessor-development.log)
+successor. The first [Native acquisition development run](evidence/ar-7-2/ar72-cp4-batch-a-native-conflict-development.log)
+and [active-predecessor development run](evidence/ar-7-2/ar72-cp4-batch-b-active-predecessor-development.log)
 are retained as diagnostic history. A final independent read-only review found
 no remaining material defect in the scoped harness and report, confirmed that
 the experimental production change was fully reverted, and agreed with the
@@ -639,11 +639,11 @@ were not reopened or begun.
 An implementation rehearsal under explicitly selected Temurin 27 tested
 independent Native acquisition against its trusted original intake packet and
 the active compiler publication. The focused Server and Registry tests passed
-(30 tests, zero failures; [log](../../ar72-batch-a-focused.log)), and the
-affected packaged build passed ([log](../../ar72-batch-a-package.log)). These runs
+(30 tests, zero failures; [log](evidence/ar-7-2/ar72-batch-a-focused.log)), and the
+affected packaged build passed ([log](evidence/ar-7-2/ar72-batch-a-package.log)). These runs
 preceded later experimental corrections and are **not admissible final
 verification** of a retained implementation. The final shared packaged
-[development log](../../ar72-batch-a-development-7.log), SHA-256
+[development log](evidence/ar-7-2/ar72-batch-a-development-7.log), SHA-256
 `beeec6d8794ce2a2c5da3924acdd9773030ef45303c52698a35611c51d50de72`,
 failed in Batch A after the accepted four-origin fixture setup: independent
 Native submission reached private `PENDING_CONFIRMATION` but did not reuse the
@@ -675,7 +675,7 @@ writer links the existing independent human confirmation to the new
 registration without advancing enterprise membership. The original packet
 remains immutable; canonical concepts and definitions are not rewritten.
 
-The focused shared packaged [execution log](../../ar72-native-reuse-final.log),
+The focused shared packaged [execution log](evidence/ar-7-2/ar72-native-reuse-final.log),
 SHA-256 `152d74933e3d00f7cc11bc037cf070fa1cfe35a4cbac3cc459ce0f6884598b71`,
 is **PASS** under explicitly selected Temurin 27.0.1.0.2. An independently
 keyed Native submission received a new registration and qualification,
@@ -691,7 +691,7 @@ reuse call rejected it with `CONFIRMATION_STALE`; this is an inactive-membership
 check, not a withdrawal qualification. The same run passed the established
 OpenAPI, MCP and A2A equivalent acquisition checks.
 
-The focused [Java execution log](../../ar72-native-reuse-focused.log), SHA-256
+The focused [Java execution log](evidence/ar-7-2/ar72-native-reuse-focused.log), SHA-256
 `07b63c1fcce0b76ef2f81bbc8cda31c40e561ed510ad9d49b61eebfc186d84b8`,
 is **PASS**: `RegistrationTest` 9 and `RegistryTest` 21, zero failures, errors
 or skips; the affected packaged build succeeded. The shared packaged fixture
@@ -729,9 +729,9 @@ offerings rejects this single-offering withdrawal operation, preserving its
 siblings; exact per-offering closure for that case remains outside this focused
 implementation. No ontology or storage format changed.
 
-The first [focused development run](../../ar72-native-withdraw-focused.log)
+The first [focused development run](evidence/ar-7-2/ar72-native-withdraw-focused.log)
 found a legacy manual-publication regression, corrected by retaining its exact
-packet path. The first [packaged development run](../../ar72-native-withdraw-packaged.log)
+packet path. The first [packaged development run](evidence/ar-7-2/ar72-native-withdraw-packaged.log)
 reached the qualified publication and found that removing only the offering
 graph left its binding dependent on the offering. The journal was corrected to
 retire the exact qualified publication set together. A subsequent fixture run
@@ -742,8 +742,8 @@ These failed runs are diagnostic evidence, not acceptance results.
 
 | Check | State | Evidence and limit |
 | --- | --- | --- |
-| Affected packaged Java build and Registry regression | PASS | Explicit Temurin 27.0.1.0.2; `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`. All 21 Registry tests passed, including legacy dependency rejection and unauthorized withdrawal. [Log](../../ar72-native-withdraw-focused-final.log), SHA-256 `2b9ee70327e65e8f1e77ae44b2eacc2c7f8594291b966db66217fb48a9cddcac`. |
-| Focused shared packaged Native lifecycle | PASS | Explicit Temurin 27.0.1.0.2; PowerShell `$env:AR72_BATCH='C'; python -X utf8 tests/packaging/verify-four-origin-canonical.py`. Original and independent equivalent Native registrations reused confirmation; governed withdrawal succeeded. Discovery and Describe excluded the withdrawn offering while unrelated offerings and canonical graph identities and statements remained unchanged; runtime pin lookup became ineligible before and after reopen. Unauthorized withdrawal and equivalent-receipt withdrawal were rejected. Historical publication, confirmation and withdrawal decisions survived reopen, including authorized Registry READ. Exact submission replay and equivalent requalification did not reactivate membership. [Log](../../ar72-native-withdraw-packaged-final.log), SHA-256 `ec32894d6d2bf72c2077002b4951cf95ef48e30d098c5af90c853bb01fde2194`. Original registration `8318c5df-6019-4482-bd1b-b4bc1a35818b`, equivalent `228b9ac5-8565-488f-b381-ad6abd66626b`, publication `6772c26b-5b41-45b0-90dd-77775c9404bc`, withdrawal `f697bc80-f36a-4ae8-87a2-481fb1aa203d`. |
+| Affected packaged Java build and Registry regression | PASS | Explicit Temurin 27.0.1.0.2; `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`. All 21 Registry tests passed, including legacy dependency rejection and unauthorized withdrawal. [Log](evidence/ar-7-2/ar72-native-withdraw-focused-final.log), SHA-256 `2b9ee70327e65e8f1e77ae44b2eacc2c7f8594291b966db66217fb48a9cddcac`. |
+| Focused shared packaged Native lifecycle | PASS | Explicit Temurin 27.0.1.0.2; PowerShell `$env:AR72_BATCH='C'; python -X utf8 tests/packaging/verify-four-origin-canonical.py`. Original and independent equivalent Native registrations reused confirmation; governed withdrawal succeeded. Discovery and Describe excluded the withdrawn offering while unrelated offerings and canonical graph identities and statements remained unchanged; runtime pin lookup became ineligible before and after reopen. Unauthorized withdrawal and equivalent-receipt withdrawal were rejected. Historical publication, confirmation and withdrawal decisions survived reopen, including authorized Registry READ. Exact submission replay and equivalent requalification did not reactivate membership. [Log](evidence/ar-7-2/ar72-native-withdraw-packaged-final.log), SHA-256 `ec32894d6d2bf72c2077002b4951cf95ef48e30d098c5af90c853bb01fde2194`. Original registration `8318c5df-6019-4482-bd1b-b4bc1a35818b`, equivalent `228b9ac5-8565-488f-b381-ad6abd66626b`, publication `6772c26b-5b41-45b0-90dd-77775c9404bc`, withdrawal `f697bc80-f36a-4ae8-87a2-481fb1aa203d`. |
 | Semantic admission, current dependencies and history | PASS | Packaged withdrawal exercised current ontology, SHACL candidate validation, exact graph membership, external dependency scanning, Discovery and Describe; the focused Registry test retained invalid dependency removal coverage. Separate RDF, OWL and shape resource qualification is NOT_APPLICABLE because semantic resources did not change. |
 | Independent critical-change review | PASS | Independent read-only review found two material defects: removing a multi-offering publication could retire siblings, and the withdrawal qualification was not bound to the exact original confirmation and publication decision. The code now rejects the multi-offering case and verifies both evidence IDs. Review also requested authorized Registry READ and canonical graph identity/content assertions. Final independent follow-up found no remaining material defect. `git diff --check` passed. |
 | Complete reactor and full AR.7.2 qualification | NOT_RUN | Outside this focused execution. Acquired-origin withdrawal, Native successors and subsequent registration remain unqualified. |
@@ -778,13 +778,13 @@ retained as diagnostic evidence, not acceptance results.
 | Check | State | Evidence and limit |
 | --- | --- | --- |
 | Native withdrawal | PASS | The maintainer accepted the earlier focused Native result above within its single-offering boundary. No new Native withdrawal run is claimed for this increment. Native material successors and exact Native multi-offering withdrawal remain outstanding. |
-| OpenAPI acquired withdrawal | PASS | Sequential Batch E packaged run registered and confirmed the original, reused its confirmation for an independent equivalent receipt, retired 22 trusted members, rejected unauthorized and equivalent-receipt withdrawal, excluded Discovery and Describe after reopen and replay, made the runtime pin ineligible, preserved authorized history and left unrelated offerings and canonical definitions unchanged. [Log](../../ar72-acquired-withdraw-packaged-final6.log), SHA-256 `f7ea8646405a394416971c75aebf199e3d14c8921645aa0dd23c5490835faee9`. |
-| MCP acquired withdrawal | PASS | The same final Batch E run exercised the same checks sequentially after OpenAPI and retired its 22 trusted members. [Log](../../ar72-acquired-withdraw-packaged-final6.log), same SHA-256. |
-| A2A acquired withdrawal | PASS | The same final Batch E run exercised the same checks sequentially after MCP and retired its 22 trusted members. [Log](../../ar72-acquired-withdraw-packaged-final6.log), same SHA-256. |
-| Multi-offering acquired publication | PASS | A separate packaged OpenAPI fixture published two offerings in one original confirmation. A partial member request was rejected; the authorized aggregate request retired all 44 compiled members. Reopened Discovery excluded both offerings and retained the unrelated Native offering. [Log](../../ar72-acquired-withdraw-multioffering-final.log), SHA-256 `4c4fc36ea21274af2200337e6110c54ec16fdea19b79d83bef36dcba364d2676`. This does not qualify exact per-offering withdrawal of a multi-offering publication. |
-| Independent-revision active history | PASS | Packaged Batch B on the final production artifacts admitted technical successors for OpenAPI, MCP and A2A while predecessors remained active, then published distinct semantic meanings without removing the unrelated offerings or canonical concepts. [Log](../../ar72-acquired-withdraw-active-history.log), SHA-256 `bf9ee66fcbd309ef9872057a856700db54ad4d2339017a7eff5a8e8f7d11b403`. This is not a partial shared-definition retirement fixture. |
-| Focused Java build and Registry regression | PASS | Explicit Temurin 27.0.1.0.2; `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`. All 21 Registry tests passed. [Log](../../ar72-acquired-withdraw-focused-final6.log), SHA-256 `fb2909299d230d123dacb2cacad0d8ce6b34d31f21afdd71ce089113ec700f82`. |
-| Focused Persistence regression | PASS | Explicit Temurin 27.0.1.0.2; `mvn -o -B -pl libraries/karabakom-persistence -am '-Dtest=StoreTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`. All 59 Store tests passed. [Log](../../ar72-acquired-withdraw-persistence-final.log), SHA-256 `02975e03ed04d1fb079107450f6c60320d52dd2c9cf4d29d2de459d3f381a6fe`. |
+| OpenAPI acquired withdrawal | PASS | Sequential Batch E packaged run registered and confirmed the original, reused its confirmation for an independent equivalent receipt, retired 22 trusted members, rejected unauthorized and equivalent-receipt withdrawal, excluded Discovery and Describe after reopen and replay, made the runtime pin ineligible, preserved authorized history and left unrelated offerings and canonical definitions unchanged. [Log](evidence/ar-7-2/ar72-acquired-withdraw-packaged-final6.log), SHA-256 `f7ea8646405a394416971c75aebf199e3d14c8921645aa0dd23c5490835faee9`. |
+| MCP acquired withdrawal | PASS | The same final Batch E run exercised the same checks sequentially after OpenAPI and retired its 22 trusted members. [Log](evidence/ar-7-2/ar72-acquired-withdraw-packaged-final6.log), same SHA-256. |
+| A2A acquired withdrawal | PASS | The same final Batch E run exercised the same checks sequentially after MCP and retired its 22 trusted members. [Log](evidence/ar-7-2/ar72-acquired-withdraw-packaged-final6.log), same SHA-256. |
+| Multi-offering acquired publication | PASS | A separate packaged OpenAPI fixture published two offerings in one original confirmation. A partial member request was rejected; the authorized aggregate request retired all 44 compiled members. Reopened Discovery excluded both offerings and retained the unrelated Native offering. [Log](evidence/ar-7-2/ar72-acquired-withdraw-multioffering-final.log), SHA-256 `4c4fc36ea21274af2200337e6110c54ec16fdea19b79d83bef36dcba364d2676`. This does not qualify exact per-offering withdrawal of a multi-offering publication. |
+| Independent-revision active history | PASS | Packaged Batch B on the final production artifacts admitted technical successors for OpenAPI, MCP and A2A while predecessors remained active, then published distinct semantic meanings without removing the unrelated offerings or canonical concepts. [Log](evidence/ar-7-2/ar72-acquired-withdraw-active-history.log), SHA-256 `bf9ee66fcbd309ef9872057a856700db54ad4d2339017a7eff5a8e8f7d11b403`. This is not a partial shared-definition retirement fixture. |
+| Focused Java build and Registry regression | PASS | Explicit Temurin 27.0.1.0.2; `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`. All 21 Registry tests passed. [Log](evidence/ar-7-2/ar72-acquired-withdraw-focused-final6.log), SHA-256 `fb2909299d230d123dacb2cacad0d8ce6b34d31f21afdd71ce089113ec700f82`. |
+| Focused Persistence regression | PASS | Explicit Temurin 27.0.1.0.2; `mvn -o -B -pl libraries/karabakom-persistence -am '-Dtest=StoreTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`. All 59 Store tests passed. [Log](evidence/ar-7-2/ar72-acquired-withdraw-persistence-final.log), SHA-256 `02975e03ed04d1fb079107450f6c60320d52dd2c9cf4d29d2de459d3f381a6fe`. |
 | Semantic admission, current dependencies and history | PASS | Packaged retirement exercised the installed ontology and semantic candidate validation, current membership, Discovery, Describe and persisted history. Separate RDF, OWL and SHACL resource qualification is NOT_APPLICABLE because no semantic artifact changed. A dedicated partial independent-revision and shared-definition rejection fixture was not run; the code fails closed and independent review found no material defect in those guards. |
 | Independent critical-change review | PASS | Independent read-only review found the initial partial-history and shared-publication risks, then the out-of-transaction receipt read. The corrections were reviewed on the final diff with no remaining material finding; `git diff --check` passed. |
 | Complete reactor and full AR.7.2 qualification | NOT_RUN | The maintainer excluded the complete reactor from this focused increment. Native material successor, exact Native multi-offering withdrawal and subsequent registration qualification remain outstanding. |
@@ -802,7 +802,7 @@ installation with the existing Native SDK, Registry, semantic compiler, canonica
 catalog, Persistence and governed publication. The shared packaged command was
 `$env:JAVA_HOME='C:\Users\fazzini\.jdks\temurin-27.0.1.0.2'; $env:AR72_BATCH='N'; python -X utf8 tests/packaging/verify-four-origin-canonical.py`.
 It exited zero using explicitly selected Temurin 27.0.1.0.2. [Final execution
-log](../../ar72-native-successors-final.log), SHA-256
+log](evidence/ar-7-2/ar72-native-successors-final.log), SHA-256
 `4cf8d8e003b53ff8c529e5f44d57e1eefc0aa1bc967c64e529f680a50acf76ca`.
 The first development submission used the resource revision as the submission
 protocol version and was rejected as `UNSUPPORTED_VERSION`; the fixture was
@@ -853,10 +853,10 @@ OpenAPI publication was active before withdrawal. The final run exited zero.
 
 | Check | State | Final evidence and limits |
 | --- | --- | --- |
-| Native aggregate packaged qualification | PASS | [Final packaged log](../../ar72-native-aggregate-packaged.log), SHA-256 `e88aeb88ce7425923270e41b7f7b92bb8d2bff8c34b180adf3026fd8e9183d23`. The original Native registration `5fda267d-684f-4465-a8c6-e746609b30b8` published two offerings and 44 trusted members. The authorized aggregate event `18e7f87f-7ce8-4908-a853-2f7ae3e89122` retired both. Discovery and Describe excluded both after reopen; the unrelated OpenAPI offering and its shared canonical meanings remained available. Unauthorized, incomplete and overbroad requests were rejected. Exact immutable Native definitions, canonical statements, publication `ce31b5db-37fd-4f81-9df0-ca3d4640dda4`, confirmation and withdrawal history were checked after reopen. A later historical packet submission did not restore membership. |
-| Focused Registry regression and artifacts | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`: 21 tests, zero failures, errors or skips; all selected modules built. [Build log](../../ar72-native-aggregate-build.log), SHA-256 `a3af98e27e7095c5034d24b7abe88a279f2031c8c2d15e0258547836a70128a2`. |
-| Persistence regression | PASS | `mvn -o -B -pl libraries/karabakom-persistence -am '-Dtest=StoreTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`: 59 tests, zero failures, errors or skips. [Log](../../ar72-native-aggregate-store.log), SHA-256 `1c28a71cb0fe9fcb5cbea38d35629622775acd53f4ef904c5051a68064f70c09`. |
-| Acquired aggregate regression | PASS | The shared persistence path changed, so the accepted OpenAPI aggregate fixture was rerun on final artifacts with `AR72_BATCH=F`. It published and withdrew two offerings and 44 members. [Log](../../ar72-native-aggregate-acquired-regression.log), SHA-256 `d7e7c96f9d4a40adc347228fd64e15387eeffdffd9299f151c7761dd3140beaf4`. Earlier accepted acquired evidence remains preserved. |
+| Native aggregate packaged qualification | PASS | [Final packaged log](evidence/ar-7-2/ar72-native-aggregate-packaged.log), SHA-256 `e88aeb88ce7425923270e41b7f7b92bb8d2bff8c34b180adf3026fd8e9183d23`. The original Native registration `5fda267d-684f-4465-a8c6-e746609b30b8` published two offerings and 44 trusted members. The authorized aggregate event `18e7f87f-7ce8-4908-a853-2f7ae3e89122` retired both. Discovery and Describe excluded both after reopen; the unrelated OpenAPI offering and its shared canonical meanings remained available. Unauthorized, incomplete and overbroad requests were rejected. Exact immutable Native definitions, canonical statements, publication `ce31b5db-37fd-4f81-9df0-ca3d4640dda4`, confirmation and withdrawal history were checked after reopen. A later historical packet submission did not restore membership. |
+| Focused Registry regression and artifacts | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`: 21 tests, zero failures, errors or skips; all selected modules built. [Build log](evidence/ar-7-2/ar72-native-aggregate-build.log), SHA-256 `a3af98e27e7095c5034d24b7abe88a279f2031c8c2d15e0258547836a70128a2`. |
+| Persistence regression | PASS | `mvn -o -B -pl libraries/karabakom-persistence -am '-Dtest=StoreTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`: 59 tests, zero failures, errors or skips. [Log](evidence/ar-7-2/ar72-native-aggregate-store.log), SHA-256 `1c28a71cb0fe9fcb5cbea38d35629622775acd53f4ef904c5051a68064f70c09`. |
+| Acquired aggregate regression | PASS | The shared persistence path changed, so the accepted OpenAPI aggregate fixture was rerun on final artifacts with `AR72_BATCH=F`. It published and withdrew two offerings and 44 members. [Log](evidence/ar-7-2/ar72-native-aggregate-acquired-regression.log), SHA-256 `d7e7c96f9d4a40adc347228fd64e15387eeffdffd9299f151c7761dd3140beaf4`. Earlier accepted acquired evidence remains preserved. |
 | Semantic meaning and history | PASS for this boundary | The packaged run used the installed ontology and qualified canonical association, compared canonical statements, retained immutable definitions, and checked Discovery and Describe after reopen. No ontology or shape resource changed, so separate RDF, OWL and SHACL artifact checks are NOT_APPLICABLE. The unrelated active OpenAPI publication and its canonical concepts remained intact. The same `finishWithdrawal` external-reference guard is exercised by the final `RegistryTest` active-successor dependency case. A separate qualified publication directly referencing a removable Native definition was not constructed in this increment. |
 | Independent critical-change review | PASS, scoped static review | A separate read-only reviewer found two material authorization issues: membership was read before caller jurisdiction, and the initial generated-resource map could alias a provider-supplied subject. Both were corrected. Follow-up review found no remaining material defect and requested persisted-history assertions after reopen; those were added and passed in the final packaged run. Static review is not exhaustive runtime proof. `git diff --check` passed. |
 | Complete reactor and subsequent checkpoints | NOT_RUN | Explicitly excluded from this focused increment. Selective withdrawal, further registration qualification and Checkpoint 6 were not begun. |
@@ -884,7 +884,7 @@ provider restart does not create this successor.
 
 | Check | State | Evidence and limit |
 | --- | --- | --- |
-| Native subsequent registration | PASS | Batch H uses a complete new SDK Native technical identity set after single-offering withdrawal. Separate Batch I starts from the accepted two-offering Native aggregate fixture, withdraws all 44 members and registers a new two-offering Native packet with fresh technical identities. Both offerings are automatically qualified, freshly confirmed, discoverable, describable and runtime eligible after reopen; both original offerings remain inactive. [Aggregate follow-up log](../../ar72-reactivation-native-aggregate.log), SHA-256 `cb19dd6ab3b189fca7a1d91b8e99b1c5133e38582b94d2a5b9c9a981ec7981fb`. |
+| Native subsequent registration | PASS | Batch H uses a complete new SDK Native technical identity set after single-offering withdrawal. Separate Batch I starts from the accepted two-offering Native aggregate fixture, withdraws all 44 members and registers a new two-offering Native packet with fresh technical identities. Both offerings are automatically qualified, freshly confirmed, discoverable, describable and runtime eligible after reopen; both original offerings remain inactive. [Aggregate follow-up log](evidence/ar-7-2/ar72-reactivation-native-aggregate.log), SHA-256 `cb19dd6ab3b189fca7a1d91b8e99b1c5133e38582b94d2a5b9c9a981ec7981fb`. |
 | OpenAPI subsequent registration | PASS | Batch H changes the declared document version and endpoint, obtains a new acquired receipt and publication, and retains the original OpenAPI withdrawal evidence. |
 | MCP subsequent registration | PASS | Batch H changes the tool description, obtains a new acquired receipt and publication, and retains the original MCP withdrawal evidence. |
 | A2A subsequent registration | PASS | Batch H changes the card version and description, retains a separate authorized supplement, obtains a new acquired receipt and publication, and retains the original A2A withdrawal evidence. |
@@ -896,12 +896,12 @@ provider restart does not create this successor.
 The final Batch H and Batch I commands explicitly select Temurin 27.0.1.0.2 and run
 `$env:AR72_BATCH='H'; python -X utf8 tests/packaging/verify-four-origin-canonical.py`
 and the same command with `AR72_BATCH='I'` against the affected packaged artifacts.
-Both exited zero. Batch H: [packaged log](../../ar72-reactivation-packaged-final.log),
+Both exited zero. Batch H: [packaged log](evidence/ar-7-2/ar72-reactivation-packaged-final.log),
 SHA-256 `d34fb44d4e07b719159ef21268305200b6c6cad08fde1dca27fa872926da77e0`.
 The focused Temurin 27 `mvn -o -B -q -pl libraries/karabakom-server -am
 '-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package` run
 exited zero with 21 Registry tests and no failures, errors or skips:
-[build log](../../ar72-reactivation-build.log), SHA-256
+[build log](evidence/ar-7-2/ar72-reactivation-build.log), SHA-256
 `196e67dde00c8133c31f568e2a817bafc0bd9b018eb25192939567a22606cea4`.
 Failed fixture iterations exposed a Batch A
 inactive-membership setup conflict, an immutable revision collision from
@@ -923,10 +923,10 @@ Checkpoint 6, AR.8 and AR.9 were not run or implemented.
 
 | Check | State | Executable evidence and limit |
 | --- | --- | --- |
-| Independent review of subsequent registration fixtures | PASS for review; findings corrected | A separate read-only reviewer examined Batch H/I and found three gaps: old digest rejection was conflated with old qualification ID, old offering identities were not asserted absent, and positive source-scoped successor Discovery, Describe and membership were missing. The fixture now checks each separately. `AR72_BATCH=H; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero for all four origins. [Batch H log](../../ar72-checkpoint4-h-final.log), SHA-256 `014cc5479b042a1b1ba2e3b6b26f84ebeea82f5a2f7aed1db3a57e2b3ff96043`. The reviewer also identified missing runtime and unrelated Describe checks in the new aggregate fixture; these were corrected before its final runs. |
-| MCP two-offering aggregate withdrawal | PASS | `AR72_BATCH=J` published two MCP offerings with 44 compiled members. Incomplete withdrawal was rejected with unchanged snapshot, active membership and runtime eligibility. Complete withdrawal retired both. After reopen, source-scoped Discovery and Describe excluded them, runtime pins were ineligible, the source index was empty, publication and withdrawal history persisted, and unrelated Native Describe remained available. [Final packaged log](../../ar72-checkpoint4-mcp-aggregate-final.log), SHA-256 `7dbe6090380062477cecdfe1276306cb40bd3cbcc5f32f793d898796a599dda5`. |
-| A2A two-offering aggregate withdrawal | PASS | `AR72_BATCH=K` ran the same final assertions after two authorized skill supplements. The first supplement's intermediate `EXCEPTION_TRIAGE` preceded the second supplement's confirmable qualification. Complete publication contained 44 members. [Final packaged log](../../ar72-checkpoint4-a2a-aggregate-final2.log), SHA-256 `c597b792db2d15bae6593c83d208127cf8ce3dad84e3838edb5f7894943926f7`. An initial fixture attempt failed because the provider treated intermediate triage as final; it was corrected and rerun. |
-| Existing successor dependency regression | PASS for existing scope | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest#fourthProviderAndOfferingWithdrawalPreserveExactHistory' '-Dsurefire.failIfNoSpecifiedTests=false' test` passed one test after adding exact `REQUIRED_CURRENT_DEPENDENCY`, unchanged snapshot, active graph and publication-decision assertions at the rejected withdrawal. It rejects withdrawal of a predecessor offering cited by its active successor, then permits withdrawal after retiring that successor. [Final focused log](../../ar72-checkpoint4-dependency-final2.log), SHA-256 `b8c8f7ffe2140aca1b5411da76e71728f6729b6b3d19c51f3717bf3b175d9251`. The first strengthened fixture attempt incorrectly used the acquired-publication member API for legacy Native publications; it failed, was corrected to compare the active snapshot and decisions, and was rerun. Independent review confirmed this case does not construct a sibling publication sharing a removable definition. |
+| Independent review of subsequent registration fixtures | PASS for review; findings corrected | A separate read-only reviewer examined Batch H/I and found three gaps: old digest rejection was conflated with old qualification ID, old offering identities were not asserted absent, and positive source-scoped successor Discovery, Describe and membership were missing. The fixture now checks each separately. `AR72_BATCH=H; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero for all four origins. [Batch H log](evidence/ar-7-2/ar72-checkpoint4-h-final.log), SHA-256 `014cc5479b042a1b1ba2e3b6b26f84ebeea82f5a2f7aed1db3a57e2b3ff96043`. The reviewer also identified missing runtime and unrelated Describe checks in the new aggregate fixture; these were corrected before its final runs. |
+| MCP two-offering aggregate withdrawal | PASS | `AR72_BATCH=J` published two MCP offerings with 44 compiled members. Incomplete withdrawal was rejected with unchanged snapshot, active membership and runtime eligibility. Complete withdrawal retired both. After reopen, source-scoped Discovery and Describe excluded them, runtime pins were ineligible, the source index was empty, publication and withdrawal history persisted, and unrelated Native Describe remained available. [Final packaged log](evidence/ar-7-2/ar72-checkpoint4-mcp-aggregate-final.log), SHA-256 `7dbe6090380062477cecdfe1276306cb40bd3cbcc5f32f793d898796a599dda5`. |
+| A2A two-offering aggregate withdrawal | PASS | `AR72_BATCH=K` ran the same final assertions after two authorized skill supplements. The first supplement's intermediate `EXCEPTION_TRIAGE` preceded the second supplement's confirmable qualification. Complete publication contained 44 members. [Final packaged log](evidence/ar-7-2/ar72-checkpoint4-a2a-aggregate-final2.log), SHA-256 `c597b792db2d15bae6593c83d208127cf8ce3dad84e3838edb5f7894943926f7`. An initial fixture attempt failed because the provider treated intermediate triage as final; it was corrected and rerun. |
+| Existing successor dependency regression | PASS for existing scope | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest#fourthProviderAndOfferingWithdrawalPreserveExactHistory' '-Dsurefire.failIfNoSpecifiedTests=false' test` passed one test after adding exact `REQUIRED_CURRENT_DEPENDENCY`, unchanged snapshot, active graph and publication-decision assertions at the rejected withdrawal. It rejects withdrawal of a predecessor offering cited by its active successor, then permits withdrawal after retiring that successor. [Final focused log](evidence/ar-7-2/ar72-checkpoint4-dependency-final2.log), SHA-256 `b8c8f7ffe2140aca1b5411da76e71728f6729b6b3d19c51f3717bf3b175d9251`. The first strengthened fixture attempt incorrectly used the acquired-publication member API for legacy Native publications; it failed, was corrected to compare the active snapshot and decisions, and was rerun. Independent review confirmed this case does not construct a sibling publication sharing a removable definition. |
 | Dedicated shared-definition dependency protection across independent active publications and successor revisions | NOT_RUN | No dedicated fixture yet creates both an independent active publication and a successor revision with a current reference to a definition proposed for withdrawal. The existing successor test and incomplete-set rejection do not prove this combined guard or its transactional effect on unrelated active offerings. This remains mandatory for Checkpoint 4. |
 | RDF, OWL and SHACL artifact validation | NOT_APPLICABLE | No semantic artifact changed. Packaged checks exercised the installed semantic composition and current admission and discovery decisions. |
 | Complete reactor and later checkpoints | NOT_RUN | Excluded by the maintainer. The previous reactor result above is preserved as historical evidence, not claimed as a fresh run for this fixture delta. |
@@ -977,9 +977,9 @@ found no material security or persistence defect in this correction.
 
 | Check | State | Final evidence and scope |
 | --- | --- | --- |
-| Shared-definition dependency rejection and transactional preservation | PASS | `AR72_BATCH=L; python -X utf8 tests/packaging/verify-four-origin-canonical.py` on explicitly selected Temurin 27.0.1.0.2 exited zero. Authorized aggregate withdrawal of the original returned exact `REQUIRED_CURRENT_DEPENDENCY` while both dependent publications were active. The semantic head, active graphs, exact publication and confirmation IDs, complete recent decision-ID sets, owned membership, exact Discovery offering set, Describe and runtime eligibility were unchanged. [Final packaged log](../../ar72-shared-definition-final.log), SHA-256 `7b26a2724059e5c4a04588d0310cc079e7443b7f369594d738d4f8675138c288`. |
+| Shared-definition dependency rejection and transactional preservation | PASS | `AR72_BATCH=L; python -X utf8 tests/packaging/verify-four-origin-canonical.py` on explicitly selected Temurin 27.0.1.0.2 exited zero. Authorized aggregate withdrawal of the original returned exact `REQUIRED_CURRENT_DEPENDENCY` while both dependent publications were active. The semantic head, active graphs, exact publication and confirmation IDs, complete recent decision-ID sets, owned membership, exact Discovery offering set, Describe and runtime eligibility were unchanged. [Final packaged log](evidence/ar-7-2/ar72-shared-definition-final.log), SHA-256 `7b26a2724059e5c4a04588d0310cc079e7443b7f369594d738d4f8675138c288`. |
 | Governed dependency retirement and persisted history | PASS | The same Batch L run withdrew the successor, then the independent second publication, then the original through production `withdrawImported`; all three returned `WITHDRAWN`. Reopened TDB2 had no active members for those receipts and retained their exact publication, qualification, confirmation, packet and withdrawal evidence. Captured immutable definition statements matched after reopen. Discovery excluded the retired offerings. Same packaged log and digest. |
-| Focused production regression and packaged artifacts | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=StoreTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package` with explicitly selected Temurin 27.0.1.0.2 succeeded: 59 Store tests and 21 Registry tests, zero failures, errors or skips; Maven 1:39. Batch L then ran against these rebuilt artifacts. [Focused build log](../../ar72-shared-definition-focused-final-build.log), SHA-256 `a58895017e9ceb705f70a1b9713f7fe960bb4f5d10191103bd5c156821233836`. The final source comment explaining ownership was added after compilation and does not change executable input. |
+| Focused production regression and packaged artifacts | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=StoreTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package` with explicitly selected Temurin 27.0.1.0.2 succeeded: 59 Store tests and 21 Registry tests, zero failures, errors or skips; Maven 1:39. Batch L then ran against these rebuilt artifacts. [Focused build log](evidence/ar-7-2/ar72-shared-definition-focused-final-build.log), SHA-256 `a58895017e9ceb705f70a1b9713f7fe960bb4f5d10191103bd5c156821233836`. The final source comment explaining ownership was added after compilation and does not change executable input. |
 | Semantic scope | PASS for this boundary | The packaged run exercised the installed ontology and automatic Native qualification, exact version-reference meaning, named-graph membership, current dependency protection and Discovery/Describe after a writer transaction and reopen. Separate RDF, OWL and SHACL artifact checks are NOT_APPLICABLE because no ontology or shape resource changed. |
 | Independent critical-change review | PASS | A separate read-only reviewer examined the fixture, supported Core version relation, production writer correction, security and persistence consequences, final diff and successful final log. Earlier review findings about ambiguous owned subjects, exact dependency proof, complete event history and immutable reopen evidence were corrected. The reviewer found no remaining material Checkpoint 4 gap. |
 | Complete reactor and later checkpoints | NOT_RUN | The maintainer excluded the complete reactor and did not authorize Checkpoint 5 or later work. No fresh full-reactor claim is made for this increment. |
@@ -1003,8 +1003,8 @@ publication-effect and current-dependency guards.
 
 | Check | State | Evidence and scope |
 | --- | --- | --- |
-| Focused Java 27 build and regression | PASS | Explicit Temurin 27.0.1.0.2; `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=StoreTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`. StoreTest: 59; RegistryTest: 21; zero failures, errors or skips. [Log](../../ar72-cp4-native-single-build.log), SHA-256 `ed1c8ea626d04d322528c4b0a034d64c8eb917898da9f8c88eced8b4af62f5f2`. |
-| Native single-offering shared-definition withdrawal | PASS | `AR72_BATCH=L; python -X utf8 tests/packaging/verify-four-origin-canonical.py` on those artifacts and Temurin 27. The original withdrawal was rejected with active dependents. Production `withdraw` then retired the successor without retiring the original's `contract1` or the independent second publication's owned members. Discovery then returned exactly the original and second offerings. The second and original were subsequently withdrawn in order. Existing Batch L history, Discovery and reopen checks passed. [Final log](../../ar72-cp4-native-single-batch-l-final.log), SHA-256 `86e6da2efb4e0124c398d9f3b34484d1e37b31b1fd7ac2e5823d4decb179f521`. The earlier successful run without the immediate Discovery assertion remains retained in [its log](../../ar72-cp4-native-single-batch-l.log). |
+| Focused Java 27 build and regression | PASS | Explicit Temurin 27.0.1.0.2; `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=StoreTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`. StoreTest: 59; RegistryTest: 21; zero failures, errors or skips. [Log](evidence/ar-7-2/ar72-cp4-native-single-build.log), SHA-256 `ed1c8ea626d04d322528c4b0a034d64c8eb917898da9f8c88eced8b4af62f5f2`. |
+| Native single-offering shared-definition withdrawal | PASS | `AR72_BATCH=L; python -X utf8 tests/packaging/verify-four-origin-canonical.py` on those artifacts and Temurin 27. The original withdrawal was rejected with active dependents. Production `withdraw` then retired the successor without retiring the original's `contract1` or the independent second publication's owned members. Discovery then returned exactly the original and second offerings. The second and original were subsequently withdrawn in order. Existing Batch L history, Discovery and reopen checks passed. [Final log](evidence/ar-7-2/ar72-cp4-native-single-batch-l-final.log), SHA-256 `86e6da2efb4e0124c398d9f3b34484d1e37b31b1fd7ac2e5823d4decb179f521`. The earlier successful run without the immediate Discovery assertion remains retained in [its log](evidence/ar-7-2/ar72-cp4-native-single-batch-l.log). |
 | Independent critical-change review | PASS | Separate read-only reviewer traced the public Native withdrawal to the writer, ownership and dependency guards, and reviewed the final Batch L Discovery assertion. No material defect found. This is static review; the packaged execution supplies runtime evidence. The Discovery assertion observes source-index behavior through the public result, not index internals. |
 | Prior Checkpoint 4 campaign | REUSED | The accepted Batch L and preceding Checkpoint 4 evidence above remains applicable to unchanged paths. The focused run replaced only the affected Native single-offering withdrawal evidence; the complete campaign was not repeated. |
 
@@ -1020,7 +1020,7 @@ governed application publication, policy and provider recheck, and withdrawal
 history cases. A separate `mvn -o -B -pl libraries/karabakom-security -am
 '-Dtest=ResourceServerTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`
 passed all 33 Security tests with zero failures, errors or skips. [Security
-log](../../ar72-cp5-security-focused.log), SHA-256
+log](evidence/ar-7-2/ar72-cp5-security-focused.log), SHA-256
 `4f3ff4488bea914b8e17464eb1b4fa955c1f5481e3592d582deb0ef32e018d60`.
 
 | Requirement | State | Evidence and remaining boundary |
@@ -1056,8 +1056,8 @@ was corrected before the successful packaged runs.
 
 | Batch | State | Executable evidence and remaining requirement |
 | --- | --- | --- |
-| A — policy and authority | FAIL | `AR72_BATCH=CP5A; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero on the focused fixture. Four origins obtained positive governed publications before the policy change. A changed Native grant denied Native submit authority; an OpenAPI pending receipt's old qualification was rejected as `QUALIFICATION_STALE`, and OpenAPI obtained a distinct fresh qualification. Reviewer grant revocation then denied confirmation and left confirmation/publication absent. [Log](../../ar72-cp5-batch-a-attempt-3.log), SHA-256 `3f67ffd1dfed7c925a2b0b1dcea3cfca6bfb1bef7db206ab1d8e56f41b5bac1b`. The revoked provider was not the pending receipt's provider. Unaffected published offerings were not shown to remain visible: the existing global registry policy identity makes their old qualifications ineligible after a provider grant change. A full policy activation/revocation audit witness and post-restoration positive confirmation are also missing from this batch. The independent review rejected a Batch A PASS claim. |
-| B — stale dependencies | NOT_RUN | Exploratory `AR72_BATCH=CP5B` first repeated the focused A probe, then revised the canonical capability definition after a fresh OpenAPI qualification. The old qualification could not confirm; reassessment produced a distinct qualification and fresh human confirmation published the receipt. [Log](../../ar72-cp5-batch-b-attempt-3.log), SHA-256 `8180406648badc9c042c57455891cc3c02f814a90d52e38885bcdd5d9150760f`. This is a PASS for the canonical revision slice only. A technical contract dependency mutation after qualification, its publication rejection/reassessment, and preservation of unaffected publications are NOT_RUN. The Batch B probe is not a sequential-batch acceptance because A remains open. |
+| A — policy and authority | FAIL | `AR72_BATCH=CP5A; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero on the focused fixture. Four origins obtained positive governed publications before the policy change. A changed Native grant denied Native submit authority; an OpenAPI pending receipt's old qualification was rejected as `QUALIFICATION_STALE`, and OpenAPI obtained a distinct fresh qualification. Reviewer grant revocation then denied confirmation and left confirmation/publication absent. [Log](evidence/ar-7-2/ar72-cp5-batch-a-attempt-3.log), SHA-256 `3f67ffd1dfed7c925a2b0b1dcea3cfca6bfb1bef7db206ab1d8e56f41b5bac1b`. The revoked provider was not the pending receipt's provider. Unaffected published offerings were not shown to remain visible: the existing global registry policy identity makes their old qualifications ineligible after a provider grant change. A full policy activation/revocation audit witness and post-restoration positive confirmation are also missing from this batch. The independent review rejected a Batch A PASS claim. |
+| B — stale dependencies | NOT_RUN | Exploratory `AR72_BATCH=CP5B` first repeated the focused A probe, then revised the canonical capability definition after a fresh OpenAPI qualification. The old qualification could not confirm; reassessment produced a distinct qualification and fresh human confirmation published the receipt. [Log](evidence/ar-7-2/ar72-cp5-batch-b-attempt-3.log), SHA-256 `8180406648badc9c042c57455891cc3c02f814a90d52e38885bcdd5d9150760f`. This is a PASS for the canonical revision slice only. A technical contract dependency mutation after qualification, its publication rejection/reassessment, and preservation of unaffected publications are NOT_RUN. The Batch B probe is not a sequential-batch acceptance because A remains open. |
 | C — provider and source isolation | NOT_RUN | Sequential gate did not pass A or B. Existing Checkpoint 4 source-scoped evidence retains its accepted scope. |
 | D — source index and audit | NOT_RUN | Sequential gate did not pass A or B. Existing Checkpoint 4 successor/withdrawal and focused Security redaction evidence retain their accepted scopes. Complete historical governance and security audit evidence is not established by this probe. |
 
@@ -1103,8 +1103,8 @@ digest contains no component facts that could prove an edit was unrelated.
 
 | Check | State | Evidence |
 | --- | --- | --- |
-| Four-origin scoped policy, exact Discovery offering set, Describe and runtime eligibility, pending provider and reviewer denial, restoration, global application policy invalidation and reopen | PASS for newly scoped publications | `AR72_BATCH=CP5A; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero. Native, OpenAPI, MCP and A2A were independently published. Revoking the actual pending OpenAPI provider left exactly Native, MCP and A2A eligible. After restoration, the pending qualification matched the current identity and independent confirmation published a distinct offering; the byte-identical policy safely reused its original qualification ID. Revoking the relevant reviewer first blocked pending confirmation, then removed both reviewer-dependent OpenAPI offerings while the other three remained eligible. A shared application-assessor change removed all offerings; restoration recovered the five. Reopen preserved exact qualification evidence, confirmation and publication records and current eligibility. The fixture asserted `POLICY_ACTIVATED` audit digest changes and exact restoration; the Security audit log captured those events, `DISABLED_PROVIDER`, `RESOURCE_DENIED` for reviewer approval and restored `AUTHORIZED` decisions. These activation events witness successful Security policy loading; the packaged behavioral checks establish the resulting decisions. [Final packaged log](../../ar72-cp5a-packaged-final.log), SHA-256 `d8f0396a2e3ce4bee6bcf0e4407dd782632c4b0830ad97e076d7d33a32d7c49c`. Earlier failed fixture iterations remain in the attempt logs. |
-| Focused Security, Persistence and Registry regression | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=ResourceServerTest,StoreTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package` on Temurin 27: 33 Security, 59 Persistence and 21 Registry tests, zero failures, errors or skips; package succeeded. [Final regression and package log](../../ar72-cp5a-focused-regression-final.log), SHA-256 `8e22b051f046e51228a899acc15617d30c46745b1762b2b589c15964f2bd5b3c`. |
+| Four-origin scoped policy, exact Discovery offering set, Describe and runtime eligibility, pending provider and reviewer denial, restoration, global application policy invalidation and reopen | PASS for newly scoped publications | `AR72_BATCH=CP5A; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero. Native, OpenAPI, MCP and A2A were independently published. Revoking the actual pending OpenAPI provider left exactly Native, MCP and A2A eligible. After restoration, the pending qualification matched the current identity and independent confirmation published a distinct offering; the byte-identical policy safely reused its original qualification ID. Revoking the relevant reviewer first blocked pending confirmation, then removed both reviewer-dependent OpenAPI offerings while the other three remained eligible. A shared application-assessor change removed all offerings; restoration recovered the five. Reopen preserved exact qualification evidence, confirmation and publication records and current eligibility. The fixture asserted `POLICY_ACTIVATED` audit digest changes and exact restoration; the Security audit log captured those events, `DISABLED_PROVIDER`, `RESOURCE_DENIED` for reviewer approval and restored `AUTHORIZED` decisions. These activation events witness successful Security policy loading; the packaged behavioral checks establish the resulting decisions. [Final packaged log](evidence/ar-7-2/ar72-cp5a-packaged-final.log), SHA-256 `d8f0396a2e3ce4bee6bcf0e4407dd782632c4b0830ad97e076d7d33a32d7c49c`. Earlier failed fixture iterations remain in the attempt logs. |
+| Focused Security, Persistence and Registry regression | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=ResourceServerTest,StoreTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package` on Temurin 27: 33 Security, 59 Persistence and 21 Registry tests, zero failures, errors or skips; package succeeded. [Final regression and package log](evidence/ar-7-2/ar72-cp5a-focused-regression-final.log), SHA-256 `8e22b051f046e51228a899acc15617d30c46745b1762b2b589c15964f2bd5b3c`. |
 | Ontology, OWL and SHACL resource validation | NOT_APPLICABLE | No semantic resource or validation composition changed. The packaged run exercised the affected semantic admission and Discovery decisions. |
 | Complete reactor and later batches | NOT_RUN | Explicitly excluded from this task. Checkpoint 5 remains NOT PASS pending B, C and D. |
 
@@ -1170,9 +1170,9 @@ it reported no remaining material finding before the final packaged run.
 
 | Check | State | Executable evidence |
 | --- | --- | --- |
-| Four-origin technical dependency transition, stale confirmation and publication evidence, automatic reassessment, fresh independent confirmation, exact unaffected Discovery/Describe/runtime set and reopen history | PASS | `AR72_BATCH=CP5B; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero on explicitly selected Temurin 27. [Final packaged log](../../ar72-cp5b-technical-final.log), SHA-256 `6b57ec43dccfdf8da86aac5934daafc51a4419960d4eacba2f213d55a6973276`. |
-| Focused affected Registry regression and package | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package` on Temurin 27: 21 Registry tests, zero failures, errors or skips; build succeeded. [Focused build log](../../ar72-cp5b-focused-build-attempt.log), SHA-256 `66457ab621c3b1fb1cd2219d00e1059d74439fbf85f3cd4d11de324bcb4d0697`. |
-| Previously accepted canonical catalog revision slice | REUSED | The earlier [canonical probe](../../ar72-cp5-batch-b-attempt-3.log), SHA-256 `8180406648badc9c042c57455891cc3c02f814a90d52e38885bcdd5d9150760f`, retains its accepted scope. The fresh technical fixture also compared canonical definitions before the change, after successor publication and after reopen. |
+| Four-origin technical dependency transition, stale confirmation and publication evidence, automatic reassessment, fresh independent confirmation, exact unaffected Discovery/Describe/runtime set and reopen history | PASS | `AR72_BATCH=CP5B; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero on explicitly selected Temurin 27. [Final packaged log](evidence/ar-7-2/ar72-cp5b-technical-final.log), SHA-256 `6b57ec43dccfdf8da86aac5934daafc51a4419960d4eacba2f213d55a6973276`. |
+| Focused affected Registry regression and package | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package` on Temurin 27: 21 Registry tests, zero failures, errors or skips; build succeeded. [Focused build log](evidence/ar-7-2/ar72-cp5b-focused-build-attempt.log), SHA-256 `66457ab621c3b1fb1cd2219d00e1059d74439fbf85f3cd4d11de324bcb4d0697`. |
+| Previously accepted canonical catalog revision slice | REUSED | The earlier [canonical probe](evidence/ar-7-2/ar72-cp5-batch-b-attempt-3.log), SHA-256 `8180406648badc9c042c57455891cc3c02f814a90d52e38885bcdd5d9150760f`, retains its accepted scope. The fresh technical fixture also compared canonical definitions before the change, after successor publication and after reopen. |
 | Separate ontology, OWL and SHACL resource validation | NOT_APPLICABLE | No ontology, shape, mapping or canonical resource was changed. The packaged run exercised the affected semantic admission and consumer decisions. |
 | Complete reactor and later batches | NOT_RUN | Explicitly excluded from this continuation. |
 
@@ -1210,12 +1210,12 @@ inside an active store scope. Moving the cross-source service calls after that
 scope resolved the fixture error; no production defect was found. Final diff
 review then expanded ownership and publisher-grant checks from representative
 resources to the complete active publication member sets. Both [superseded
-attempt](../../ar72-cp5c-attempt.log) and [pre-expansion run](../../ar72-cp5c-pre-expanded.log)
+attempt](evidence/ar-7-2/ar72-cp5c-attempt.log) and [pre-expansion run](evidence/ar-7-2/ar72-cp5c-pre-expanded.log)
 remain available.
 
 | Batch C check | State | Executable evidence |
 | --- | --- | --- |
-| Exact ownership and source assignments; provider, reviewer, publisher, assessor and consumer separation; authorized and denied operations; full generated-resource grants; unrelated offerings and reopen | PASS | `AR72_BATCH=CP5C; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero on Temurin 27 after the expanded member assertions. [Final packaged log](../../ar72-cp5c-final.log), SHA-256 `b4be74ce4e2f00e68cf404788e9cc28892be95781c960a54ac5d58e648ce7a67`. |
+| Exact ownership and source assignments; provider, reviewer, publisher, assessor and consumer separation; authorized and denied operations; full generated-resource grants; unrelated offerings and reopen | PASS | `AR72_BATCH=CP5C; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero on Temurin 27 after the expanded member assertions. [Final packaged log](evidence/ar-7-2/ar72-cp5c-final.log), SHA-256 `b4be74ce4e2f00e68cf404788e9cc28892be95781c960a54ac5d58e648ce7a67`. |
 | Earlier packaged four-origin source-scoped consumer and publication cases | REUSED and freshly exercised | The CP5C selector reran `verify` on the same baseline before and after the isolation delta. Earlier accepted Checkpoint 4 evidence retains its original scope. |
 
 **Definitive Batch C disposition: PASS.** This result opened the sequential
@@ -1252,8 +1252,8 @@ immutable business transitions. No separate audit subsystem was needed.
 
 | Batch D check | State | Executable evidence |
 | --- | --- | --- |
-| Exact effective source-index membership through successor publication, withdrawal, stale source configuration and reopen; governed history and structured Security sink | PASS | `AR72_BATCH=CP5D; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero on Temurin 27. [Final packaged log](../../ar72-cp5d-packaged-final.log), SHA-256 `a658bed93ad539c503f7cd5470f2dff3badb76d9cf238aaf41e2b429278aa0e5`. |
-| Default Security audit sink registration and qualification events, correlation and redaction | PASS | `python -X utf8 tests/packaging/check-cp5-audit-log.py ar72-cp5d-packaged-final.log` exited zero, checking 924 sink events. [Audit check output](../../ar72-cp5d-audit-check.log), SHA-256 `0d9dea25a8831a5225fc932e9a3ab6dd121e3321165251741d2de9ca36f13482`. |
+| Exact effective source-index membership through successor publication, withdrawal, stale source configuration and reopen; governed history and structured Security sink | PASS | `AR72_BATCH=CP5D; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero on Temurin 27. [Final packaged log](evidence/ar-7-2/ar72-cp5d-packaged-final.log), SHA-256 `a658bed93ad539c503f7cd5470f2dff3badb76d9cf238aaf41e2b429278aa0e5`. |
+| Default Security audit sink registration and qualification events, correlation and redaction | PASS | `python -X utf8 tests/packaging/check-cp5-audit-log.py ar72-cp5d-packaged-final.log` exited zero, checking 924 sink events. [Audit check output](evidence/ar-7-2/ar72-cp5d-audit-check.log), SHA-256 `0d9dea25a8831a5225fc932e9a3ab6dd121e3321165251741d2de9ca36f13482`. |
 | Historical source-index and withdrawal scenarios | REUSED | Earlier accepted Checkpoint 4 Native successor, aggregate withdrawal and source-scoped evidence retains its stated scope. The fresh D fixture independently covered the current effective technical index and Native baseline membership. |
 | Separate RDF, OWL and SHACL resource validation | NOT_APPLICABLE | No semantic resource or validation composition changed. The packaged qualification exercised semantic publication membership and consumer eligibility. |
 | Complete reactor and later checkpoints | NOT_RUN | Explicitly excluded from this continuation. |
@@ -1305,8 +1305,8 @@ authorization boundary; a maintainer decision on that extension is pending.
 
 | Batch or check | State | Evidence and remaining work |
 | --- | --- | --- |
-| A — Native SDK | REUSED for the previously accepted packaged HTTPS startup registration, private qualification, confirmation, publication and discovery only | The clean Checkpoint 5 commit retains the accepted Native fixture and [Checkpoint 5 packaged log](../../ar72-cp5d-packaged-final.log), SHA-256 `a658bed93ad539c503f7cd5470f2dff3badb76d9cf238aaf41e2b429278aa0e5`. Native acquires its provider-authored immutable contract through the SDK submission; no separate remote metadata acquisition applies to this origin. The Checkpoint 6 integrated reuse and failure-isolation assertions remain outstanding. |
-| Focused HTTPS and MCP transport regression | PASS | `mvn -o -B -pl libraries/karabakom-integration -am '-Dtest=AcquisitionTest,McpTransportTest' '-Dsurefire.failIfNoSpecifiedTests=false' test` with explicit Temurin 27: 38 acquisition and 13 MCP transport tests passed, zero failures, errors or skips. [Log](../../ar72-cp6-transport-focused.log), SHA-256 `41e0905ba12935d342c6d82fe23b99b4c48979de6fe5a7929a3a8953fdd7f154`. This is focused library evidence, not packaged protocol evidence. |
+| A — Native SDK | REUSED for the previously accepted packaged HTTPS startup registration, private qualification, confirmation, publication and discovery only | The clean Checkpoint 5 commit retains the accepted Native fixture and [Checkpoint 5 packaged log](evidence/ar-7-2/ar72-cp5d-packaged-final.log), SHA-256 `a658bed93ad539c503f7cd5470f2dff3badb76d9cf238aaf41e2b429278aa0e5`. Native acquires its provider-authored immutable contract through the SDK submission; no separate remote metadata acquisition applies to this origin. The Checkpoint 6 integrated reuse and failure-isolation assertions remain outstanding. |
+| Focused HTTPS and MCP transport regression | PASS | `mvn -o -B -pl libraries/karabakom-integration -am '-Dtest=AcquisitionTest,McpTransportTest' '-Dsurefire.failIfNoSpecifiedTests=false' test` with explicit Temurin 27: 38 acquisition and 13 MCP transport tests passed, zero failures, errors or skips. [Log](evidence/ar-7-2/ar72-cp6-transport-focused.log), SHA-256 `41e0905ba12935d342c6d82fe23b99b4c48979de6fe5a7929a3a8953fdd7f154`. This is focused library evidence, not packaged protocol evidence. |
 | B — live OpenAPI acquisition | NOT_RUN | The packaged admission boundary has no operation to fetch and register one retained acquisition attempt. |
 | C — live MCP negotiation and catalog | NOT_RUN | The packaged admission boundary has no operation to acquire and register the protocol exchange and catalog. |
 | D — live A2A Agent Card acquisition | NOT_RUN | The packaged admission boundary has no operation to fetch and register one retained card attempt. |
@@ -1354,13 +1354,13 @@ final packaged artifacts. Earlier failed attempts remain in workspace logs.
 
 | Batch or check | State | Final evidence and limits |
 | --- | --- | --- |
-| A — Native SDK | REUSED and freshly exercised | Checkpoint 5's accepted packaged Native registration remains authoritative for its original scope. Each B–E installation also performed Native SDK startup registration, private qualification, independent confirmation and publication before the acquired origins. [Final E log](../../ar72-cp6e-post-review-final.log). |
-| B — OpenAPI | PASS | Independent authenticated `GET`, original `METADATA_GET` receipt and exact byte digest `75aff5123ee7396711e3d7878b606cac7d39676205236e9b48f61327b01e9556`; exact retry made no second GET; Pending Confirmation and independent publication followed. [Sequential B log](../../ar72-cp6b-final.log), SHA-256 `c1098ae9872221aa9e93c2b1f87e07bfe7022e30dbe843ea4de66035259a999b`; current artifacts were exercised again in E. |
-| C — MCP | PASS | Independent `server/discover` and `tools/list` responses, exact retained page receipts and catalog digest `7fdaec27766a5642341f13b8ebd4a163098ec5fed95332c140c087cae847f9bf`; exact retry made no new protocol request. A second live listing lacked an output schema, returned private qualification, then an authenticated owner supplement reached Pending Confirmation without human publication. [Sequential C log](../../ar72-cp6c-final.log), SHA-256 `f1a23468aebf37cc45aeda3726bc7470464f77f4417fd965948453fa33d245f1`; current artifacts were exercised again in E. |
-| D — A2A | PASS | Independent Agent Card GET from the well-known path, original `METADATA_GET` receipt and exact byte digest `ada4e125c337fd70fdf12cf375cb14c1b54b543c8d09e8e915325463e7e79375`; authenticated skill supplement, exact retry, Pending Confirmation and independent publication followed. Existing card checks covered the supported interface binding, skill selectors and security metadata. [Sequential D log](../../ar72-cp6d-final.log), SHA-256 `42db2fdc82c8f76eef7e811e9cca14163955570183da07e46378a7c50aec3072`; current artifacts were exercised again in E. |
-| E — integrated acquisition and isolation | PASS | Four published origins coexisted after reopen with exact source-scoped Discovery and Describe. A separately acquired incomplete MCP registration remained unpublished after supplementation until human confirmation. After the metadata process stopped, a fresh OpenAPI acquisition returned 503; reopening retained the same four published offerings. [Final E log](../../ar72-cp6e-post-review-final.log), SHA-256 `45c0b7f96490cde530c62cac990de6b0067c15f50be6730f18f18d0404177cda`. |
-| Focused affected regression and package | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistrationTest,AcquisitionTest,McpTransportTest,AuthorizedSupplementTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`: 82 selected tests, zero failures, errors or skips; package succeeded. [Log](../../ar72-cp6-focused-final.log), SHA-256 `5b51a108cfdf1e77c1af2e326d56347fc02c18178d80353e959510a3d5a6ad2f`. |
-| Submitted-document compatibility | PASS | The previously accepted CP5D four-origin fixture ran on the new packaged artifacts and exited zero, preserving direct submission and its governed lifecycle. [Log](../../ar72-cp6-direct-compatibility.log), SHA-256 `7c965548c85d0974a10837680267675d34eef8b9b11faf5b52e15a056934af04`. |
+| A — Native SDK | REUSED and freshly exercised | Checkpoint 5's accepted packaged Native registration remains authoritative for its original scope. Each B–E installation also performed Native SDK startup registration, private qualification, independent confirmation and publication before the acquired origins. [Final E log](evidence/ar-7-2/ar72-cp6e-post-review-final.log). |
+| B — OpenAPI | PASS | Independent authenticated `GET`, original `METADATA_GET` receipt and exact byte digest `75aff5123ee7396711e3d7878b606cac7d39676205236e9b48f61327b01e9556`; exact retry made no second GET; Pending Confirmation and independent publication followed. [Sequential B log](evidence/ar-7-2/ar72-cp6b-final.log), SHA-256 `c1098ae9872221aa9e93c2b1f87e07bfe7022e30dbe843ea4de66035259a999b`; current artifacts were exercised again in E. |
+| C — MCP | PASS | Independent `server/discover` and `tools/list` responses, exact retained page receipts and catalog digest `7fdaec27766a5642341f13b8ebd4a163098ec5fed95332c140c087cae847f9bf`; exact retry made no new protocol request. A second live listing lacked an output schema, returned private qualification, then an authenticated owner supplement reached Pending Confirmation without human publication. [Sequential C log](evidence/ar-7-2/ar72-cp6c-final.log), SHA-256 `f1a23468aebf37cc45aeda3726bc7470464f77f4417fd965948453fa33d245f1`; current artifacts were exercised again in E. |
+| D — A2A | PASS | Independent Agent Card GET from the well-known path, original `METADATA_GET` receipt and exact byte digest `ada4e125c337fd70fdf12cf375cb14c1b54b543c8d09e8e915325463e7e79375`; authenticated skill supplement, exact retry, Pending Confirmation and independent publication followed. Existing card checks covered the supported interface binding, skill selectors and security metadata. [Sequential D log](evidence/ar-7-2/ar72-cp6d-final.log), SHA-256 `42db2fdc82c8f76eef7e811e9cca14163955570183da07e46378a7c50aec3072`; current artifacts were exercised again in E. |
+| E — integrated acquisition and isolation | PASS | Four published origins coexisted after reopen with exact source-scoped Discovery and Describe. A separately acquired incomplete MCP registration remained unpublished after supplementation until human confirmation. After the metadata process stopped, a fresh OpenAPI acquisition returned 503; reopening retained the same four published offerings. [Final E log](evidence/ar-7-2/ar72-cp6e-post-review-final.log), SHA-256 `45c0b7f96490cde530c62cac990de6b0067c15f50be6730f18f18d0404177cda`. |
+| Focused affected regression and package | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistrationTest,AcquisitionTest,McpTransportTest,AuthorizedSupplementTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`: 82 selected tests, zero failures, errors or skips; package succeeded. [Log](evidence/ar-7-2/ar72-cp6-focused-final.log), SHA-256 `5b51a108cfdf1e77c1af2e326d56347fc02c18178d80353e959510a3d5a6ad2f`. |
+| Submitted-document compatibility | PASS | The previously accepted CP5D four-origin fixture ran on the new packaged artifacts and exited zero, preserving direct submission and its governed lifecycle. [Log](evidence/ar-7-2/ar72-cp6-direct-compatibility.log), SHA-256 `7c965548c85d0974a10837680267675d34eef8b9b11faf5b52e15a056934af04`. |
 | Separate RDF, OWL and SHACL resource validation | NOT_APPLICABLE | No ontology, mapping, shape or semantic edition changed. The packaged runs exercised the affected automatic semantic qualification, private admission and consumer decisions. |
 | Independent critical-change review | NOT_RUN | The author inspected the task diff, trust and ownership boundaries, receipt linkage, lifecycle and failure paths, and corrected the A2A destination validation and fixture selection. An independent reviewer has not assessed this critical change. Author inspection is self-review. |
 | Complete reactor and later checkpoints | NOT_RUN | Explicitly excluded from this checkpoint. Checkpoints 7, 10 and 11 retain their existing scope; AR.8 and AR.9 were not begun. |
@@ -1400,12 +1400,12 @@ prior representation and were requalified by the compatibility fixture.
 | Final check | State | Evidence on corrected inputs |
 | --- | --- | --- |
 | Batch A Native SDK | REUSED and freshly exercised | Checkpoint 5 acceptance remains authoritative for its original scope. Every final packaged batch also performed Native SDK startup registration and governed publication before live acquired registration. |
-| Batch B OpenAPI | PASS | Independent authenticated GET, exact `METADATA_GET` original and digest, automatic private qualification, exact no-fetch retry and human confirmation. [Reviewed B log](../../ar72-cp6b-reviewed-attempt.log), SHA-256 `284df884d685bf938800ad4a455dfbdcb82767780b279eb35ac184a38f3acefc`. |
-| Batch C MCP | PASS | `server/discover` negotiation preceded two bounded `tools/list` pages. Page attempt IDs and exact page bytes were verified from immutable storage; catalog digest `e5b42521bed297857356a4c86b2faac9c26810f958610360961a27da139cd41c`. Complete registration reached Pending Confirmation and governed publication; a separately acquired incomplete listing remained private and reached Pending Confirmation only after authenticated structured supplementation. [Reviewed C log](../../ar72-cp6c-reviewed-attempt.log), SHA-256 `1aea6e5134112419c434c074347c9c1208e8edfd478af2fc6b1a62a506c026cd`. |
-| Batch D A2A | PASS | Independent well-known Agent Card GET, exact original and immutable receipt, normalized JSONRPC interface, skill and security metadata, authenticated revision-bound supplementation, private qualification and human confirmation. [Reviewed D log](../../ar72-cp6d-reviewed-attempt.log), SHA-256 `a11cc2ae311bc2ebe28a21cea0a6703605bd76bdc5f3bc45c38454b3cb94a8d9`. |
-| Batch E integrated acquisition and failure isolation | PASS | Four published origins coexisted after reopen with exact source-scoped Discovery and Describe; exact acquired retries preserved IDs without new transport. The incomplete supplemented MCP registration had no human publication and left the four active offerings unchanged. After the independent metadata process stopped, a fresh acquisition returned 503 and another reopen retained all four offerings. A changed trusted acquisition destination with the old source policy pin was rejected before startup; restoring the grant left the same four offerings eligible. Acquisition audit logged sanitized `AUTHORIZED`, `ACQUIRED` and `TIMEOUT` outcomes. [Final E log](../../ar72-cp6e-pin-final.log), SHA-256 `98ad8531c89a8a49f74e09de49d98594ddb4bd117b245eea82464b12821493be`. |
-| Focused affected regression and package | PASS | Explicit Temurin 27; `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistrationTest,AcquisitionTest,McpTransportTest,AuthorizedSupplementTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`: 82 selected tests, zero failures, errors or skips; package succeeded. [Reviewed build log](../../ar72-cp6-reviewed-focused-final.log), SHA-256 `0a105f94527097914cbb7c3960e0636cfd21a07968e65c3018367b22fb59c58c`. |
-| Direct submission compatibility | PASS | `AR72_BATCH=CP5D; python -X utf8 tests/packaging/verify-four-origin-canonical.py` on the corrected artifacts passed all four supplied-document origins and their governed lifecycle. [Reviewed compatibility log](../../ar72-cp6-reviewed-direct-final.log), SHA-256 `f11dd5ac0667beb34dc00d032dc0f0d445a685577d171b00726e73670552f294`. |
+| Batch B OpenAPI | PASS | Independent authenticated GET, exact `METADATA_GET` original and digest, automatic private qualification, exact no-fetch retry and human confirmation. [Reviewed B log](evidence/ar-7-2/ar72-cp6b-reviewed-attempt.log), SHA-256 `284df884d685bf938800ad4a455dfbdcb82767780b279eb35ac184a38f3acefc`. |
+| Batch C MCP | PASS | `server/discover` negotiation preceded two bounded `tools/list` pages. Page attempt IDs and exact page bytes were verified from immutable storage; catalog digest `e5b42521bed297857356a4c86b2faac9c26810f958610360961a27da139cd41c`. Complete registration reached Pending Confirmation and governed publication; a separately acquired incomplete listing remained private and reached Pending Confirmation only after authenticated structured supplementation. [Reviewed C log](evidence/ar-7-2/ar72-cp6c-reviewed-attempt.log), SHA-256 `1aea6e5134112419c434c074347c9c1208e8edfd478af2fc6b1a62a506c026cd`. |
+| Batch D A2A | PASS | Independent well-known Agent Card GET, exact original and immutable receipt, normalized JSONRPC interface, skill and security metadata, authenticated revision-bound supplementation, private qualification and human confirmation. [Reviewed D log](evidence/ar-7-2/ar72-cp6d-reviewed-attempt.log), SHA-256 `a11cc2ae311bc2ebe28a21cea0a6703605bd76bdc5f3bc45c38454b3cb94a8d9`. |
+| Batch E integrated acquisition and failure isolation | PASS | Four published origins coexisted after reopen with exact source-scoped Discovery and Describe; exact acquired retries preserved IDs without new transport. The incomplete supplemented MCP registration had no human publication and left the four active offerings unchanged. After the independent metadata process stopped, a fresh acquisition returned 503 and another reopen retained all four offerings. A changed trusted acquisition destination with the old source policy pin was rejected before startup; restoring the grant left the same four offerings eligible. Acquisition audit logged sanitized `AUTHORIZED`, `ACQUIRED` and `TIMEOUT` outcomes. [Final E log](evidence/ar-7-2/ar72-cp6e-pin-final.log), SHA-256 `98ad8531c89a8a49f74e09de49d98594ddb4bd117b245eea82464b12821493be`. |
+| Focused affected regression and package | PASS | Explicit Temurin 27; `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistrationTest,AcquisitionTest,McpTransportTest,AuthorizedSupplementTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`: 82 selected tests, zero failures, errors or skips; package succeeded. [Reviewed build log](evidence/ar-7-2/ar72-cp6-reviewed-focused-final.log), SHA-256 `0a105f94527097914cbb7c3960e0636cfd21a07968e65c3018367b22fb59c58c`. |
+| Direct submission compatibility | PASS | `AR72_BATCH=CP5D; python -X utf8 tests/packaging/verify-four-origin-canonical.py` on the corrected artifacts passed all four supplied-document origins and their governed lifecycle. [Reviewed compatibility log](evidence/ar-7-2/ar72-cp6-reviewed-direct-final.log), SHA-256 `f11dd5ac0667beb34dc00d032dc0f0d445a685577d171b00726e73670552f294`. |
 | Registration contract and diff hygiene | PASS | `docs/registration-v1.yaml` parsed with the new acquisition and MCP supplement paths; the prose API contract records grant and source rotation rules. `git diff --check` reported no whitespace error. |
 | Independent critical-change review | PASS | Separate read-only reviewer inspected the complete task diff, source authorization, receipt and page integrity, replay, reuse, audit, failure isolation and logs. Initial findings above were corrected; re-review found no remaining material production defect. |
 | Complete reactor and later checkpoints | NOT_RUN | Explicitly excluded from Checkpoint 6. The complete reactor remains part of Checkpoint 11 Full Qualification. Checkpoint 7, AR.8 and AR.9 were not begun. |
@@ -1444,19 +1444,19 @@ a separate disposable directory, rebased its acquisition trust-certificate
 references to the copied certificate, restored into an absent `db` directory,
 and verified archive equality against the destination. Fresh JVMs repeated
 the four-origin, index and provenance checks there. The final run exited zero:
-[packaged recovery log](../../ar72-cp7ac-index-final.log), SHA-256
+[packaged recovery log](evidence/ar-7-2/ar72-cp7ac-index-final.log), SHA-256
 `cf7eb69f70342436eac16fce14ae824856d61a69a82af07be8bbf5126d96fb88`.
 An initial run failed because the prior witness only permitted the private
 second MCP registration under its Checkpoint 6 batch name; the corrected run
-passed. The [first attempt](../../ar72-cp7ac-attempt.log) and
-[intermediate successful run](../../ar72-cp7ac-final.log) remain as diagnostic
+passed. The [first attempt](evidence/ar-7-2/ar72-cp7ac-attempt.log) and
+[intermediate successful run](evidence/ar-7-2/ar72-cp7ac-final.log) remain as diagnostic
 history. No production code, persisted format or semantic resource changed.
 
 Focused `mvn -o -B -q -pl libraries/karabakom-server -am
 '-Dtest=RegistryTest,PersistenceExecutionTest,StoreTest,MemoryRuntimeStoreTest'
 '-Dsurefire.failIfNoSpecifiedTests=false' test` passed with Temurin 27: 21
 Registry, 11 persistence-executor, 59 store and 10 runtime-store invocations,
-zero failures, errors or skips. [Focused log](../../ar72-cp7-focused.log),
+zero failures, errors or skips. [Focused log](evidence/ar-7-2/ar72-cp7-focused.log),
 SHA-256 `dfd15116a5e064c3d9ccc1f6951aece366fd19add8e8434df5db4e38d53036e`.
 The selected Registry tests include interrupted validation, governed
 publication recovery, independent confirmation and restart policy recheck.
@@ -1499,7 +1499,7 @@ ontology, persistent format, policy contract or dependency changed.
 
 The final `AR72_BATCH=CP7AC; python -X utf8
 tests/packaging/verify-four-origin-canonical.py` exited zero. [Final packaged
-log](../../ar72-cp7-recovery-final.log), SHA-256
+log](evidence/ar-7-2/ar72-cp7-recovery-final.log), SHA-256
 `a19ae03fb21bdc9d38d550eba907f8576ef3dba6926b28226e6fe9e8803b8b3a`.
 The fixture uses the existing package artifacts, independently authenticated
 provider processes and a separate JVM at every store reopen. It adds one
@@ -1526,7 +1526,7 @@ qualification, independent confirmation and transactional publication path
 after origin-specific normalization. The accepted focused Temurin 27 run of
 `RegistryTest,PersistenceExecutionTest,StoreTest,MemoryRuntimeStoreTest`
 remains **REUSED**: 101 invocations, zero failures/errors/skips,
-[focused log](../../ar72-cp7-focused.log), SHA-256
+[focused log](evidence/ar-7-2/ar72-cp7-focused.log), SHA-256
 `dfd15116a5e064c3d9ccc1f6951aece366fd19add8e8434df5db4e38d53036e`.
 From that run's input to this checkout, only qualification harnesses,
 documentation and log artifacts changed; production sources, Maven runtime
@@ -1590,10 +1590,10 @@ an ordinary workstation run without CPU isolation or explicit JVM heap flags.
 
 | Batch | State | Executed evidence and limit |
 | --- | --- | --- |
-| A — Discovery | **NOT_RUN for full batch** | Focused `RegistryTest#externalProductionPublicationAndDiscovery+populatedFourOriginAdministrativeListing` passed 3 invocations. Its MCP/A2A Search, Describe and four-origin administrative listing measurements are below. Native/OpenAPI Search, source-scoped and runtime-aware Discovery, publication eligibility revalidation, and a mixed four-origin search were not separately timed. [Log](../../ar72-cp8-batch-a.log), SHA-256 `852238c2a4b9985d24926649b39b5c44b2fd0c44aaf731f6f3f4898486abe910`. |
-| B — Semantic Engine | **NOT_RUN for full batch** | Focused `ComparativeDiscriminationTest,MatchingProfileTest` passed 27 invocations with zero failures, errors or skips. This preserves selected English-3 semantic assertions, but does not measure catalog growth, uniqueness, association, evidence generation or deterministic performance across replays. [Log](../../ar72-cp8-batch-b.log), SHA-256 `ea2896993228b4908bbd1c80d4647d940b64d6047b118b2e33e6bccfc6d1c5b7`. |
-| C — Registration and qualification | **NOT_RUN for full batch** | Focused Native admission, retained SDK declaration and interactive confirmation/publication tests exited zero. The test runner did not emit phase durations. No isolated live OpenAPI/MCP/A2A network-acquisition, normalization, qualification, confirmation, publication or unchanged-reuse timing was captured. [Log](../../ar72-cp8-batch-c.log), SHA-256 `9e7c6aac2a97cf89ab81274c547ef6e58ca29fe099ff9403bae74facc48d0544`. |
-| D — scalability and concurrency | **NOT_RUN for full batch** | Focused incompatible concurrent publication and fourth-provider/withdrawal tests passed 2 invocations. They exercise integrity but do not establish growth curves, mixed read/write throughput, source-index scaling, persistence contention or resource bounds. [Log](../../ar72-cp8-batch-d.log), SHA-256 `b75af38b65df4980e4623d75d5f2e5084f9306dab68a4698bd2e4f24dc852936`. |
+| A — Discovery | **NOT_RUN for full batch** | Focused `RegistryTest#externalProductionPublicationAndDiscovery+populatedFourOriginAdministrativeListing` passed 3 invocations. Its MCP/A2A Search, Describe and four-origin administrative listing measurements are below. Native/OpenAPI Search, source-scoped and runtime-aware Discovery, publication eligibility revalidation, and a mixed four-origin search were not separately timed. [Log](evidence/ar-7-2/ar72-cp8-batch-a.log), SHA-256 `852238c2a4b9985d24926649b39b5c44b2fd0c44aaf731f6f3f4898486abe910`. |
+| B — Semantic Engine | **NOT_RUN for full batch** | Focused `ComparativeDiscriminationTest,MatchingProfileTest` passed 27 invocations with zero failures, errors or skips. This preserves selected English-3 semantic assertions, but does not measure catalog growth, uniqueness, association, evidence generation or deterministic performance across replays. [Log](evidence/ar-7-2/ar72-cp8-batch-b.log), SHA-256 `ea2896993228b4908bbd1c80d4647d940b64d6047b118b2e33e6bccfc6d1c5b7`. |
+| C — Registration and qualification | **NOT_RUN for full batch** | Focused Native admission, retained SDK declaration and interactive confirmation/publication tests exited zero. The test runner did not emit phase durations. No isolated live OpenAPI/MCP/A2A network-acquisition, normalization, qualification, confirmation, publication or unchanged-reuse timing was captured. [Log](evidence/ar-7-2/ar72-cp8-batch-c.log), SHA-256 `9e7c6aac2a97cf89ab81274c547ef6e58ca29fe099ff9403bae74facc48d0544`. |
+| D — scalability and concurrency | **NOT_RUN for full batch** | Focused incompatible concurrent publication and fourth-provider/withdrawal tests passed 2 invocations. They exercise integrity but do not establish growth curves, mixed read/write throughput, source-index scaling, persistence contention or resource bounds. [Log](evidence/ar-7-2/ar72-cp8-batch-d.log), SHA-256 `b75af38b65df4980e4623d75d5f2e5084f9306dab68a4698bd2e4f24dc852936`. |
 | E — comparison | **NOT_RUN** | The accepted historical records retain their original conditions. The current small MCP/A2A requests and four-origin listing have no established equivalent response-size, dataset and execution-environment pairing. No improvement or regression is inferred. |
 
 The Batch A fixture warms each operation three times and then records 12
@@ -1639,7 +1639,7 @@ uses Temurin 27.0.1.0.2+1, the workstation and ergonomic JVM settings recorded
 above, and `mvn -o -B -q -pl libraries/karabakom-engine -am
 '-Dtest=EnglishThreeScalingBenchmark' '-Dsurefire.failIfNoSpecifiedTests=false'
 test`. The final command exited zero: one selected invocation, zero failures,
-errors and skips. [Full output](../../ar72-cp8-english3-scale.log), SHA-256
+errors and skips. [Full output](evidence/ar-7-2/ar72-cp8-english3-scale.log), SHA-256
 `e68289c24eabc881fc007bb3cc75509043b388f1c5778b8079799306a1398723`.
 Earlier fixture attempts that supplied unnormalized technical names were
 discarded; their unmatched decisions did not exercise the intended candidate
@@ -1728,7 +1728,7 @@ The command is `AR72_BATCH=CP8A10; python -X utf8
 tests/packaging/verify-four-origin-canonical.py`, with
 `JAVA_HOME=C:\Users\fazzini\.jdks\temurin-27.0.1.0.2` and its `bin` first on
 `PATH`. It ran the packaged module jars with `-Xmx3g` on the previously
-recorded 24-logical-processor workstation. The final [10-offering log](../../ar72-cp8-discovery-10-final.log)
+recorded 24-logical-processor workstation. The final [10-offering log](evidence/ar-7-2/ar72-cp8-discovery-10-final.log)
 has SHA-256 `d853d8d4253500cd90dd790d39e53767bb8838761ce3b7b14179e09f50e60d82`.
 The installation contained one Native and three offerings from each acquired
 origin. The consumer had 24 exact resources; publication expansion added 54
@@ -1755,14 +1755,14 @@ was used.
 Each group had zero unexpected errors and zero timeouts. Every measured
 maximum was below the existing 2,000 ms Discovery deadline. This establishes
 the deadline only for the 10-offering workload. The earlier preliminary
-[scale run](../../ar72-cp8-discovery-scale.log) preserved the first 10-offering
+[scale run](evidence/ar-7-2/ar72-cp8-discovery-scale.log) preserved the first 10-offering
 observations and a 50-offering `DISCOVERY_LIMIT`; its SHA-256 is
 `b879c53f7355277fd9133d3ed75bded023fdf853dd9075f61d37da690d126cca`.
 The final 10-offering run supersedes those preliminary latency values. A first
 50-offering diagnostic read only one 16-item Registry listing page and failed
 its fixture assertion; pagination was corrected before the final diagnostic.
 
-The separate `AR72_BATCH=CP8A50` [diagnostic run](../../ar72-cp8-discovery-50-diagnostic.log),
+The separate `AR72_BATCH=CP8A50` [diagnostic run](evidence/ar-7-2/ar72-cp8-discovery-50-diagnostic.log),
 SHA-256 `b3af9386bcdb05f705f0665643ace027499f71c9330ec6724cb057b03a427d6f`,
 created 50 governed active registrations: one Native, 17 OpenAPI, 16 MCP and
 16 A2A. It did not repeat the 10-offering measurements. Its complete paged
@@ -1970,7 +1970,7 @@ contains the qualified Describe group and the invalid lease-expired runtime
 attempt. The [cold diagnostic](../../libraries/karabakom-server/target/cp8a-acquired-250-cold-summary.log)
 (SHA-256 `3d64d64820f5eaa1b683d15b4327c8ca73ba74ade4116a75c9f8b11021011601`)
 records the selection and projection timings. The compact
-[evidence manifest](../../ar72-cp8a-remediation-final-evidence.log) indexes
+[evidence manifest](evidence/ar-7-2/ar72-cp8a-remediation-final-evidence.log) indexes
 the accepted and failed observations separately.
 
 Accepted earlier snapshot-race evidence showed a concurrent head change
@@ -2015,7 +2015,7 @@ The first focused Server-reactor package selected `StoreTest`,
 Persistence, five Discovery and ten Runtime invocations passed, but one of 21
 Registry tests failed. `RegistryTest#nativeHttpAdmissionReachesDurablePendingConfirmation`
 showed that `includeUnavailable=true` Search disclosed a Native offering after
-the reviewer's live approval grant was removed. [Failed log](../../ar72-cp8-focused-regression.log),
+the reviewer's live approval grant was removed. [Failed log](evidence/ar-7-2/ar72-cp8-focused-regression.log),
 SHA-256 `405e44158cc0855ac8966245df783d5c2e3239e1892e943dc62a59fd42535712`.
 
 `DiscoveryService` now batches Registry publication eligibility for either
@@ -2023,12 +2023,12 @@ Search mode and rejects an ineligible offering before the runtime publication
 result can make it visible. The exact registration ID from the trusted candidate
 group remains bound to that check. The failing test and Discovery request and
 release tests passed after correction; the affected package built.
-[Correction log](../../ar72-cp8-regression-correction.log), SHA-256
+[Correction log](evidence/ar-7-2/ar72-cp8-regression-correction.log), SHA-256
 `5480af720bdc70962b025c6035cadcfbeebabeaca382546c86dcdafde8e994b9`.
 The final focused Server-reactor package selected the six suites above plus
 `RegistrationTest#concurrentHttpIntakeAndIndependentRestart`. It **PASS**ed:
 70 Persistence and 37 Server invocations, zero failures, errors or skips;
-Maven 2:53. [Final regression log](../../ar72-cp8-final-focused-regression.log),
+Maven 2:53. [Final regression log](evidence/ar-7-2/ar72-cp8-final-focused-regression.log),
 SHA-256 `d4034072945dfd799b206323e93ddcbfcbb2e91dc77a6807592e4d301c15bcf2`.
 This is focused qualification, not a complete-reactor result.
 
@@ -2037,9 +2037,9 @@ This is focused qualification, not a complete-reactor result.
 | Batch | Disposition | Executable evidence and limit |
 | --- | --- | --- |
 | A — Discovery scalability | **ACCEPTED WITH DOCUMENTED MAINTAINER EXCEPTION; REUSED within its recorded inputs.** | The accepted [Batch A evidence and decision](#checkpoint-8-batch-a--indexed-discovery-scalability-remediation) establish governed capacity and the completed warmed workloads. Cold-start timeouts and incomplete 250-offering runtime-aware Search and acquired revalidation remain explicit exceptions. The later eligibility correction changes Search work, so Batch A latency figures are not attributed to the corrected implementation. No Discovery scalability benchmark was repeated. |
-| B — persistent catalog, uniqueness and association | **Recommend acceptance with a documented measurement exception. PASS for bounded functional regression; NOT_RUN for persistent-catalog operation latency at scale.** | The accepted [English-3 100/500/1,000-concept probe](#checkpoint-8--remaining-qualification-english-3-scale-probe) is **REUSED**: its detached matcher, fixture, policy and ontology inputs are unchanged. Fresh Temurin 27 `CatalogRegistryTest,CapabilityUniquenessTest,CanonicalResolutionTest,EnglishCatalogAssessmentTest` passed eight tests, zero failures/errors/skips; suite times were 7.023, 4.618, 4.501 and 5.324 seconds. [Batch B log](../../ar72-cp8-batch-b-focused.log), SHA-256 `ec2540eb7a7487ba5cf248b78021f4008b357862f1a5f8997260adbe2e6bf0a3`. These are whole-fixture durations, not catalog lookup, uniqueness decision or association percentiles. The accepted 250-offering Batch A installation proves governed publication capacity, but did not separately time those B operations. |
-| C — registration and qualification lifecycle | **PASS for representative four-origin packaged lifecycle.** | The existing packaged `CP6E` fixture completed acquisition, evidence checks, private qualification, independent confirmation and publication for Native, OpenAPI, MCP and A2A; it also checked incomplete MCP acquisition, restart, source failure isolation and pin change. An opt-in driver marker measured each child-JVM wall phase. The Native SDK startup-and-qualification child took 8,471 ms. Acquired `acquire` child runs, which include automatic qualification, took 5,355–6,359 ms; `pending` state-verification child runs took 1,615–1,861 ms; `confirm` child runs took 2,799–3,121 ms. These include startup, storage open and fixture checks, not isolated service latency or concurrent throughput. [Batch C log](../../ar72-cp8-batch-c-lifecycle.log), SHA-256 `b170d461c2b6fe9a12b9059f545baec78c84092c01e89e32f541503b259b3139`. |
-| D — bounded concurrency and resources | **Recommend acceptance with a documented measurement exception. PASS for exercised boundaries; NOT_RUN for mixed-client load and process RSS.** | `RegistrationTest#concurrentHttpIntakeAndIndependentRestart` passed two simultaneous exact-key requests and six simultaneous bounded requests with expected idempotence and admission responses. The four-worker `MemoryRuntimeStoreTest` passed 16/128/1,024 lease create, renew, lookup, concurrent renew and expiration workloads; at 1,024 leases its concurrent-renew phase took 6.066 ms in this run. Eleven tests passed, zero failures/errors/skips. [Batch D log](../../ar72-cp8-batch-d-concurrency.log), SHA-256 `0ffe2e781716f9e5da2a1d1bf7adedcbcfc8ab8e5ebbf9dc4b64d7f43deed4cd`. These are separate representative registration and in-memory Runtime workloads, not a combined Discovery/registration benchmark or whole-process memory peak. |
+| B — persistent catalog, uniqueness and association | **Recommend acceptance with a documented measurement exception. PASS for bounded functional regression; NOT_RUN for persistent-catalog operation latency at scale.** | The accepted [English-3 100/500/1,000-concept probe](#checkpoint-8--remaining-qualification-english-3-scale-probe) is **REUSED**: its detached matcher, fixture, policy and ontology inputs are unchanged. Fresh Temurin 27 `CatalogRegistryTest,CapabilityUniquenessTest,CanonicalResolutionTest,EnglishCatalogAssessmentTest` passed eight tests, zero failures/errors/skips; suite times were 7.023, 4.618, 4.501 and 5.324 seconds. [Batch B log](evidence/ar-7-2/ar72-cp8-batch-b-focused.log), SHA-256 `ec2540eb7a7487ba5cf248b78021f4008b357862f1a5f8997260adbe2e6bf0a3`. These are whole-fixture durations, not catalog lookup, uniqueness decision or association percentiles. The accepted 250-offering Batch A installation proves governed publication capacity, but did not separately time those B operations. |
+| C — registration and qualification lifecycle | **PASS for representative four-origin packaged lifecycle.** | The existing packaged `CP6E` fixture completed acquisition, evidence checks, private qualification, independent confirmation and publication for Native, OpenAPI, MCP and A2A; it also checked incomplete MCP acquisition, restart, source failure isolation and pin change. An opt-in driver marker measured each child-JVM wall phase. The Native SDK startup-and-qualification child took 8,471 ms. Acquired `acquire` child runs, which include automatic qualification, took 5,355–6,359 ms; `pending` state-verification child runs took 1,615–1,861 ms; `confirm` child runs took 2,799–3,121 ms. These include startup, storage open and fixture checks, not isolated service latency or concurrent throughput. [Batch C log](evidence/ar-7-2/ar72-cp8-batch-c-lifecycle.log), SHA-256 `b170d461c2b6fe9a12b9059f545baec78c84092c01e89e32f541503b259b3139`. |
+| D — bounded concurrency and resources | **Recommend acceptance with a documented measurement exception. PASS for exercised boundaries; NOT_RUN for mixed-client load and process RSS.** | `RegistrationTest#concurrentHttpIntakeAndIndependentRestart` passed two simultaneous exact-key requests and six simultaneous bounded requests with expected idempotence and admission responses. The four-worker `MemoryRuntimeStoreTest` passed 16/128/1,024 lease create, renew, lookup, concurrent renew and expiration workloads; at 1,024 leases its concurrent-renew phase took 6.066 ms in this run. Eleven tests passed, zero failures/errors/skips. [Batch D log](evidence/ar-7-2/ar72-cp8-batch-d-concurrency.log), SHA-256 `0ffe2e781716f9e5da2a1d1bf7adedcbcfc8ab8e5ebbf9dc4b64d7f43deed4cd`. These are separate representative registration and in-memory Runtime workloads, not a combined Discovery/registration benchmark or whole-process memory peak. |
 | E — final performance assessment | **PASS for evidence consolidation; recommend Checkpoint 8 acceptance with documented maintainer exceptions.** | Batch A remains accepted within its recorded warmed workload and cold-start exception. The corrected four-origin packaged lifecycle and focused regression demonstrate correct operation, including live grant revocation. No fresh 10/50/100/250 Discovery latency is claimed for the corrected code. Historical latency is **NOT_COMPARABLE** because fixtures, response sizes and eligibility work differ. Persistent-catalog per-operation latency and mixed-client process consumption remain **NOT_RUN**; no unconditional performance PASS is claimed for those workloads. |
 
 Independent critical-change review traced Discovery candidate and registration
@@ -2102,11 +2102,11 @@ manufacturing, insurance and cross-domain. Each format-1 profile passed
 direct logical comparison, application reopen, exact Native receipt replay,
 unauthorized and changed-byte replay rejection, archive verification, cold
 restore, a new isolated write and another reopen. Original snapshots,
-composition and archive digests were preserved. [Five-profile log](../../ar72-cp9-retained-five.log),
+composition and archive digests were preserved. [Five-profile log](evidence/ar-7-2/ar72-cp9-retained-five.log),
 SHA-256 `84405af0feb750276efd76b1f63b7e89f9cbce2f4f5298c0b556df13e9220b72`.
 The focused `--acquisition-evidence --profiles karabakom.example` form also
 exited zero and verified the retained immutable AR.4 acquisition receipt and
-original bytes. [Retained acquisition log](../../ar72-cp9-retained-acquisition.log),
+original bytes. [Retained acquisition log](evidence/ar-7-2/ar72-cp9-retained-acquisition.log),
 SHA-256 `25357fe30491a3075b5d1a3079603e8c8c593eab803b55e06d2e1d7705faa9b3`.
 The harness opened only disposable copies; neither retained originals nor
 archives were rewritten.
@@ -2131,7 +2131,7 @@ Discovery, Describe and consumer authorization before and after restore.
 Fresh independent confirmation on one restored copy published the pending
 offering without changing the prior four. A separate interrupted copy
 preserved its confirmation and four visible offerings until reconciliation
-published exactly once. [Final packaged log](../../ar72-cp9-four-origin-preindex-final.log),
+published exactly once. [Final packaged log](evidence/ar-7-2/ar72-cp9-four-origin-preindex-final.log),
 SHA-256 `175fe49a1b2bc0150b302cb853b188539701afe652f65ecfc91f1b0aad8d6c85`.
 
 The same run exercised the supported **pre-index technical-source read
@@ -2150,7 +2150,7 @@ The existing governed legacy Native publication fixture exposed one
 correctness defect after the Checkpoint 8 batched-eligibility change. Its
 single-offering eligibility was true after reopen, but batched eligibility
 was false solely because manual publication predates the Native registration
-index. [Reproduction log](../../ar72-cp9-legacy-fallback-repro.log), SHA-256
+index. [Reproduction log](evidence/ar-7-2/ar72-cp9-legacy-fallback-repro.log), SHA-256
 `ea8c4cad2e1e9db4bab3773684f9c12e09348162f9632a2417d80e986de3d5c1`.
 The batch now calls the same deadline-bound eligibility reader as the
 single-offering path, passing a trusted indexed registration when present and
@@ -2158,7 +2158,7 @@ retaining the established no-index fallback for legacy manual publication.
 The focused legacy-history test and live reviewer-grant-revocation test both
 passed after correction, as did Discovery request/release tests: seven
 selected invocations, zero failures/errors/skips; affected package succeeded.
-[Correction log](../../ar72-cp9-legacy-fallback-corrected.log), SHA-256
+[Correction log](evidence/ar-7-2/ar72-cp9-legacy-fallback-corrected.log), SHA-256
 `20cf60fd3ec2b34b5985c1bc320ab6ed73b82fa43b75befe81299a52fc3cedc1`.
 The fallback relies on trusted active store membership and the exact consumer
 grant. It does not create a registration, infer a confirmation or bypass the
@@ -2167,7 +2167,7 @@ The final focused fixture also issued an authorized, explicitly unbound
 Discovery request after reopening the manual publication and observed its
 original offering. The same run repeated the live reviewer-revocation negative
 case: seven selected tests passed with no failures, errors or skips.
-[Final legacy Discovery log](../../ar72-cp9-legacy-discovery-final4.log), SHA-256
+[Final legacy Discovery log](evidence/ar-7-2/ar72-cp9-legacy-discovery-final4.log), SHA-256
 `66172e61bcc2ccb8dbc47b5c85496cf75f974a674adef303e7510fa1680042cf`.
 Earlier fixture attempts used the wrong storage interface at compile time or
 the default binding-required request against an unbound legacy offering;
@@ -2195,3 +2195,118 @@ not an unconditional compatibility claim for unavailable pre-AR.7 records.
 Checkpoint 9 remains pending maintainer acceptance; AR.7.2 and AR.7 remain
 IN PROGRESS. Checkpoints 10 and 11, AR.8 and AR.9 were not begun. No staging,
 commit, push or physical Git index verification was performed.
+
+## Checkpoint 9 — definitive maintainer acceptance
+
+The maintainer definitively **ACCEPTED WITH DOCUMENTED HISTORICAL-FIXTURE
+LIMITATIONS** Checkpoint 9. Preserve the legacy manual-publication eligibility
+correction, retained AR.4 originals and archives, executable five-profile,
+acquisition, four-origin and fallback evidence above, and the accepted
+Checkpoint 5 global-policy compatibility exception. Unavailable pre-AR.7
+originals and Step 18.3 installations remain explicit limits; generated
+equivalent fixtures are not retained historical originals. Checkpoint 10 is
+separately authorized. AR.7.2 and AR.7 remain IN PROGRESS; Checkpoint 11,
+AR.8 and AR.9 are not authorized.
+
+## Checkpoint 10 — cleanup inventory and first focused batch (2026-12-12)
+
+The entry tree was clean on `main` at
+`e391c8d4612286da1f49a9df1cb6ea8d9880535f`. Read-only Git inspection
+disabled optional locks; no staging, commit, push, branch change or physical
+index verification occurred. Temurin 27.0.1.0.2 was explicitly selected.
+
+| Measure | Before | After this batch |
+| --- | ---: | ---: |
+| Production Java files / physical lines | 178 / 28,441 | 178 / 28,441 |
+| Test Java files / physical lines | 84 / 21,708 | 84 / 21,708 |
+| Active Maven modules | 10 root entries, 12 ontology children | unchanged |
+| External runtime JARs in Server `target/lib` | 59 | 59 |
+| Removed classes / methods / resources | 0 / 0 / 0 | 0 / 0 / 0 |
+| Documentation files excluding logs | 204 | 205, including the log inventory |
+| Qualification logs (tracked baseline) | 215 at repository root | 210 in one evidence directory, including two new essential logs; eight superseded/diagnostic logs under ignored `target/` |
+| Repository files (tracked baseline versus current working tree) | 1,308 | 1,305, including 208 relocated historical logs, two new essential logs, helper and inventory manifest |
+| Java source lines / packaging Python source-line delta | 50,149 / baseline | 50,149 / +29 |
+
+The root and ontology POMs are the authoritative module inventories. The
+215 tracked root logs were audited against repository text references: all
+126 cited logs were relocated without byte changes to the single
+`docs/analysis/evidence/ar-7-2/` directory, and every report link was updated.
+Independent review found that 82 uncited logs included material failure and
+success evidence, so they were retained in the same versioned directory.
+Seven logs were removed from the versioned tree after individual assessment:
+`ar72-acquired-withdraw-multioffering-diagnostic3.log` and
+`ar72-cp5a-repackage.log` are byte-identical to retained cited logs;
+`ar72-acquired-withdraw-compile4.log`,
+`ar72-acquired-withdraw-compile6.log` and
+`ar72-acquired-withdraw-compile7.log` are
+earlier successful builds superseded by the cited final Registry package and
+regression run; `ar72-cp8-scalability-compile.log` and
+`ar72-remediation-package.log` contain only Maven launcher warnings, without
+test or build verdicts. The seven remain recoverable under ignored
+`libraries/karabakom-server/target/checkpoint-10/unreferenced-logs/`.
+[The checksum inventory](evidence/ar-7-2/log-inventory.json) records every
+former root log and disposition. Two new essential Checkpoint 10 logs are in
+that evidence directory; the redundant first SDK attempt is under ignored
+`target/`. The working tree has zero root logs. Relative to the entry
+inventory, the repository contains three fewer files and 212,598 bytes of
+superseded historical logs have left the versioned tree. The inventory hashes
+the checked-out log bytes, including Windows CRLF endings where present.
+`.gitattributes` now disables text conversion for consolidated logs to preserve
+those recorded bytes on later checkouts; earlier root Git blobs may have LF
+endings and therefore a different byte hash. Packaging Python
+source increased by 29 physical lines to centralize reactor-based selection.
+No Java source line changed.
+Physical deletion of the eight transient logs under ignored `target/` was
+blocked by command policy after absolute-path validation; these files remain
+local and are excluded from the repository-file reduction claim.
+
+The three retired library directories `karabakom-discovery`,
+`karabakom-registration` and `karabakom-runtime` contain only ignored `target`
+output and have no tracked files or active root-POM entry. Their removal was
+blocked by command policy, so the directories remain. The retired
+`karabakom-ontology-duration` directory is absent; its stale IDE encoding
+entries and the three retired-library entries were removed. The root POM's
+finance-only description was corrected to describe the consolidated platform.
+
+Five confirmation drivers now select library artifacts from root-POM entries
+and fail if an active JAR is absent. Other packaging drivers now derive
+optional ontology modules from the ontology POM. The Native SDK packaging path
+uses active libraries instead of naming retired artifacts. No production,
+semantic, policy, fixture or dependency content changed. The historical
+`verify-upgrade.py` support for an old registration module is retained because
+that harness inspects historical reactors.
+
+**PASS:** Syntax parsing covered all 19 packaging Python scripts. The new
+helper resolved nine active library JARs, ten active ontology artifacts
+including native, and nine optional sector modules. The four-origin packaged
+lifecycle passed on Temurin 27 with registration, qualification, confirmation,
+publication and Discovery checks. The default run did not execute the
+Checkpoint 9 pre-index fallback branch. See [the Checkpoint
+10 log](evidence/ar-7-2/ar72-cp10-four-origin.log), SHA-256
+`aee8db5ad5f46ef2e61c758bdab28ab469c43070cafc4f2be604eeaaaa92f3bf`.
+`git diff --check` passed.
+Independent static review found no concrete security or compatibility defect
+in the library inventory change and identified the ontology and IDE remnants
+corrected above. It also identified the missing Native SDK branch check and
+the overbroad fallback claim, which was narrowed. The review does not
+establish a complete cleanup audit. A final independent evidence audit found
+no remaining concrete retention or link defect: 215 former-log checksums
+matched, all 144 Markdown log links resolved, and the seven exclusions had
+documented duplicate or supersession grounds.
+
+**FAIL:** The focused `verify.py --sdk-native-only` run reached the `auto`
+approval replay, where the provider SDK returned `STALE` while the historical
+driver expected `APPROVED`. A diagnostic repeat confirmed the exact result;
+its temporary assertion detail was reverted after diagnosis. The redundant
+initial log is under ignored `target/`. [Material diagnostic
+log](evidence/ar-7-2/ar72-cp10-sdk-native-diagnostic.log), SHA-256
+`d3b6f064236ba6e38cbaf38c8fcedaff56c432c1f35e56542d567bbfc57d9e68`.
+The cause of the stale replay requires contract and fixture investigation.
+No Native SDK branch PASS is claimed.
+
+**NOT_RUN:** focused Maven module tests (no production Java changed), full
+reactor (reserved for Checkpoint 11), and a complete dependency and
+documentation-reference audit. No production code, dependency, compatibility
+adapter, fixture, historical log or document was deleted without reachability
+and evidence analysis. This first batch does not support Checkpoint 10
+acceptance. The recommended disposition is **continue Checkpoint 10**.

@@ -1,0 +1,104 @@
+Generating 3072-bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 2 days
+	for: CN=localhost
+Certificate stored in file <C:\Users\fazzini\AppData\Local\Temp\tmpkmjmz2ys\listener.cer>
+Certificate was added to keystore
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+REGISTRATION verified auto "dd075e0f-eac8-4b0a-ad24-eaa1c7781d9d"
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+REGISTRATION verified auto "dd075e0f-eac8-4b0a-ad24-eaa1c7781d9d"
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+REGISTRATION verified one "bdf81f79-056b-4ec1-a643-52173daec5c0"
+REGISTRATION verified two "dcf56aa3-5370-4e80-9825-76e59fd03f3d"
+REGISTRATION verified three "2dedad02-44d4-4a86-b0c5-9412ae56fb83"
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+RUNTIME_HTTPS provider=one registerNs=389812300 heartbeatNs=17152500 inspectNs=18746500
+RUNTIME verified one
+REGISTRATION verified one "bdf81f79-056b-4ec1-a643-52173daec5c0"
+RUNTIME_HTTPS provider=two registerNs=334720100 heartbeatNs=21022200 inspectNs=21660700
+RUNTIME verified two
+REGISTRATION verified two "dcf56aa3-5370-4e80-9825-76e59fd03f3d"
+RUNTIME_HTTPS provider=three registerNs=316996300 heartbeatNs=23192600 inspectNs=20492500
+RUNTIME verified three
+REGISTRATION verified three "2dedad02-44d4-4a86-b0c5-9412ae56fb83"
+RUNTIME simultaneous providers [one, two, three]
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+RUNTIME verified independent restart
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+REGISTRATION verified four "c4d5fd64-f660-48ab-a1d1-df23cedd3fb9"
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+RUNTIME_HTTPS provider=four registerNs=406587800 heartbeatNs=38101300 inspectNs=35333700
+RUNTIME verified four
+REGISTRATION verified four "c4d5fd64-f660-48ab-a1d1-df23cedd3fb9"
+RUNTIME simultaneous providers [four]
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SDK inspection 3 providers at 7287368e-d8eb-453a-b369-3834a7407bde
+SDK inspection 4 providers at 2a5475d1-7f42-4512-9084-0b267334e75d
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+REGISTRATION verified auto "dd075e0f-eac8-4b0a-ad24-eaa1c7781d9d"
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+REGISTRATION verified auto "dd075e0f-eac8-4b0a-ad24-eaa1c7781d9d"
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.

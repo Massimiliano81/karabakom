@@ -24,6 +24,8 @@ sys.dont_write_bytecode = True
 from consumer import exchange, trusted_destination
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from reactor_artifacts import sector_modules
 ROOT = HERE.parents[2]
 JAVA = Path(os.environ["JAVA_HOME"]) / "bin/java"
 KEYTOOL = JAVA.with_name("keytool")
@@ -47,7 +49,7 @@ def classpaths(native_only=False):
             jars.append(artifact(path.parent.parent))
         elif path.suffix == ".jar" and not path.name.startswith(("junit-", "apiguardian", "opentest4j")):
             jars.append(path)
-    optional_modules=(ROOT/"ontology").glob("karabakom-ontology-*")
+    optional_modules=sector_modules(ROOT)
     if native_only:
         optional_names={module.name for module in optional_modules}
         jars=[jar for jar in jars if not any(jar.name.startswith(name+"-") for name in optional_names)]

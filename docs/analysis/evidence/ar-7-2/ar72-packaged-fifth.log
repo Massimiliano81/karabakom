@@ -1,0 +1,600 @@
+Generating 3072-bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 2 days
+	for: CN=localhost
+Certificate stored in file <C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\listener.cer>
+Certificate was added to keystore
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_EDITION catalog, inventory, OWL Micro and SHACL verified. 100000 iterations: parseNs=61125900 parseEquivalentNs=56716300 comparisonNs=1418300
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+native: 8 documents, 8 graphs, 863 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+native: 8 documents, 8 graphs, 863 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+bian: 16 documents, 12 graphs, 10300 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+bian: 16 documents, 12 graphs, 10300 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+fibo: 194 documents, 12 graphs, 155518 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+fibo: 194 documents, 12 graphs, 155518 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+banking: 202 documents, 16 graphs, 164961 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+banking: 202 documents, 16 graphs, 164961 quads
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-karabakom.example 8 documents, 8 graphs, 863 quads, 7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-karabakom.example 8 documents, 8 graphs, 863 quads, 7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION karabakom.example 7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9 d61d3a361d81ed112bb30161da29b971689709c7cac9dbf402bc2fa20e45a799
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Match COMPLETE: offered to required ESTABLISHED, required to offered NOT_ESTABLISHED
+SHACL COMPLETE: NON_CONFORMANT, provider findings returned 1 of 1
+Limitation: The reasoning profile supplies positive observations without a complete derivation trace.
+Limitation: Unestablished reverse support leaves strict subsumption unresolved.
+Offered: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> (EXPECTED_KIND)
+Required: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> (EXPECTED_KIND)
+Strategy: REASONING_ON_DEMAND
+Observed relationships: [OFFERED_SUBSUMED_BY_REQUIRED]
+Consistency: NOT_CHECKED
+Selected scope: QueryScope[kind=SEMANTIC_UNION, graphIris=[]]
+Snapshot: 9a69410e-bb11-40b1-91e0-ed378b179445
+Reasoning: OWL_MICRO (http://jena.hpl.hp.com/2003/OWLMicroFBRuleReasoner 6.3.0)
+Reasoning input: QueryScope[kind=SEMANTIC_UNION, graphIris=[]] in snapshot 9a69410e-bb11-40b1-91e0-ed378b179445
+Ground check ENTAILED (INFERRED): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2002/07/owl#equivalentClass> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Limitation: Source-shape definitions require the original capture.
+Data: independent caller model
+Validator: Apache Jena SHACL 6.3.0
+Shape capture: 580d8d00-daf3-4153-8c06-8c67079d57f4 SHA-256 e9166d726c45723bcfb47c71b9e1f5a011f79ef3ab5a63058e9d42008ab6d090
+Caller-associated subject: <https://example.org/n>
+Caller-supplied type: <https://example.org/n> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan>
+Returned finding names this subject: true
+Validation decision applies to: the entire supplied graph
+Support [LOGICAL_ENTAILMENT]: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement>
+Observed origin: INFERRED
+Finding focus: <https://example.org/n>
+Result path: <https://example.org/localIdentifier>
+Source shape: _:Bdefdae8dX2D958bX2D4ebdX2D8ceaX2De8dff8b7dd36
+Constraint component: <http://www.w3.org/ns/shacl#MinCountConstraintComponent>
+Severity: <http://www.w3.org/ns/shacl#Violation>
+Provider message: "minCount[1]: Invalid cardinality: expected min 1: Got count = 0"
+Match COMPLETE: offered to required ESTABLISHED, required to offered NOT_ESTABLISHED
+SHACL COMPLETE: CONFORMANT, provider findings returned 0 of 0
+Limitation: The reasoning profile supplies positive observations without a complete derivation trace.
+Limitation: Unestablished reverse support leaves strict subsumption unresolved.
+Offered: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> (EXPECTED_KIND)
+Required: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> (EXPECTED_KIND)
+Strategy: REASONING_ON_DEMAND
+Observed relationships: [OFFERED_SUBSUMED_BY_REQUIRED]
+Consistency: NOT_CHECKED
+Selected scope: QueryScope[kind=SEMANTIC_UNION, graphIris=[]]
+Snapshot: 9a69410e-bb11-40b1-91e0-ed378b179445
+Reasoning: OWL_MICRO (http://jena.hpl.hp.com/2003/OWLMicroFBRuleReasoner 6.3.0)
+Reasoning input: QueryScope[kind=SEMANTIC_UNION, graphIris=[]] in snapshot 9a69410e-bb11-40b1-91e0-ed378b179445
+Ground check ENTAILED (INFERRED): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2002/07/owl#equivalentClass> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Data: independent caller model
+Validator: Apache Jena SHACL 6.3.0
+Shape capture: 580d8d00-daf3-4153-8c06-8c67079d57f4 SHA-256 e9166d726c45723bcfb47c71b9e1f5a011f79ef3ab5a63058e9d42008ab6d090
+Caller-associated subject: <https://example.org/n>
+Caller-supplied type: <https://example.org/n> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan>
+Returned finding names this subject: false
+Validation decision applies to: the entire supplied graph
+Association scope: the caller's scenario; the report supplies no confirming focus entry
+Support [LOGICAL_ENTAILMENT]: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement>
+Observed origin: INFERRED
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-financial 194 documents, 12 graphs, 155518 quads, 50b4ad46605de0ed90575d6abef95d0bfd54e341cc47c451255ed7102da6009f
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Match COMPLETE: offered to required ESTABLISHED, required to offered NOT_ESTABLISHED
+SHACL COMPLETE: NON_CONFORMANT, provider findings returned 1 of 1
+Limitation: The reasoning profile supplies positive observations without a complete derivation trace.
+Limitation: Unestablished reverse support leaves strict subsumption unresolved.
+Offered: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> (EXPECTED_KIND)
+Required: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> (EXPECTED_KIND)
+Strategy: REASONING_ON_DEMAND
+Observed relationships: [OFFERED_SUBSUMED_BY_REQUIRED]
+Consistency: NOT_CHECKED
+Selected scope: QueryScope[kind=SEMANTIC_UNION, graphIris=[]]
+Snapshot: 7ce51a07-d2c2-45e8-9b77-107438d6100c
+Reasoning: OWL_MICRO (http://jena.hpl.hp.com/2003/OWLMicroFBRuleReasoner 6.3.0)
+Reasoning input: QueryScope[kind=SEMANTIC_UNION, graphIris=[]] in snapshot 7ce51a07-d2c2-45e8-9b77-107438d6100c
+Ground check ENTAILED (INFERRED): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2002/07/owl#equivalentClass> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Limitation: Source-shape definitions require the original capture.
+Data: independent caller model
+Validator: Apache Jena SHACL 6.3.0
+Shape capture: 46b5fb0a-e7ed-4664-959e-8b597a838ef6 SHA-256 6a991f442b4ce80000dcfb869a7001250f5224b9d0f349b28a1764affd4da811
+Caller-associated subject: <https://example.org/n>
+Caller-supplied type: <https://example.org/n> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan>
+Returned finding names this subject: true
+Validation decision applies to: the entire supplied graph
+Support [LOGICAL_ENTAILMENT]: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement>
+Observed origin: INFERRED
+Finding focus: <https://example.org/n>
+Result path: <https://example.org/localIdentifier>
+Source shape: _:Bb8dce08dX2Da235X2D4a9cX2Db50eX2Df2dfc1937722
+Constraint component: <http://www.w3.org/ns/shacl#MinCountConstraintComponent>
+Severity: <http://www.w3.org/ns/shacl#Violation>
+Provider message: "minCount[1]: Invalid cardinality: expected min 1: Got count = 0"
+Match COMPLETE: offered to required ESTABLISHED, required to offered NOT_ESTABLISHED
+SHACL COMPLETE: CONFORMANT, provider findings returned 0 of 0
+Limitation: The reasoning profile supplies positive observations without a complete derivation trace.
+Limitation: Unestablished reverse support leaves strict subsumption unresolved.
+Offered: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> (EXPECTED_KIND)
+Required: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> (EXPECTED_KIND)
+Strategy: REASONING_ON_DEMAND
+Observed relationships: [OFFERED_SUBSUMED_BY_REQUIRED]
+Consistency: NOT_CHECKED
+Selected scope: QueryScope[kind=SEMANTIC_UNION, graphIris=[]]
+Snapshot: 7ce51a07-d2c2-45e8-9b77-107438d6100c
+Reasoning: OWL_MICRO (http://jena.hpl.hp.com/2003/OWLMicroFBRuleReasoner 6.3.0)
+Reasoning input: QueryScope[kind=SEMANTIC_UNION, graphIris=[]] in snapshot 7ce51a07-d2c2-45e8-9b77-107438d6100c
+Ground check ENTAILED (INFERRED): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2002/07/owl#equivalentClass> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Data: independent caller model
+Validator: Apache Jena SHACL 6.3.0
+Shape capture: 46b5fb0a-e7ed-4664-959e-8b597a838ef6 SHA-256 6a991f442b4ce80000dcfb869a7001250f5224b9d0f349b28a1764affd4da811
+Caller-associated subject: <https://example.org/n>
+Caller-supplied type: <https://example.org/n> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan>
+Returned finding names this subject: false
+Validation decision applies to: the entire supplied graph
+Association scope: the caller's scenario; the report supplies no confirming focus entry
+Support [LOGICAL_ENTAILMENT]: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement>
+Observed origin: INFERRED
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-financial 194 documents, 12 graphs, 155518 quads, 50b4ad46605de0ed90575d6abef95d0bfd54e341cc47c451255ed7102da6009f
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION financial 50b4ad46605de0ed90575d6abef95d0bfd54e341cc47c451255ed7102da6009f 2d3c074627f7697247cb818327b181d3e5d18f562c445e4f57e887ad2a01c557
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-bian 16 documents, 12 graphs, 10300 quads, 1f0a74af548cf0b46c997224e5723e3e237101efb37a8a20d920330cfbf039a8
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-bian 16 documents, 12 graphs, 10300 quads, 1f0a74af548cf0b46c997224e5723e3e237101efb37a8a20d920330cfbf039a8
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION bian 1f0a74af548cf0b46c997224e5723e3e237101efb37a8a20d920330cfbf039a8 37566d604a827869c8d751010539ee88c515875e43af04903b185fcb92cf7514
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-omg-classifiers 13 documents, 9 graphs, 1398 quads, 250957772682474ae66f3a986981e11957c7b62b339305df046578a37d51f679
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-omg-classifiers 13 documents, 9 graphs, 1398 quads, 250957772682474ae66f3a986981e11957c7b62b339305df046578a37d51f679
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION omg-classifiers 250957772682474ae66f3a986981e11957c7b62b339305df046578a37d51f679 11bdb8f6f035e02048d8dd99d3dc59c9e64853d044b5c00014046afa8df47229
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-manufacturing 17 documents, 14 graphs, 13777 quads, a5950dae63db939a7f60a8a7badb25eb6a287e33a623f22428ac8f096504e517
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-manufacturing 17 documents, 14 graphs, 13777 quads, a5950dae63db939a7f60a8a7badb25eb6a287e33a623f22428ac8f096504e517
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION manufacturing a5950dae63db939a7f60a8a7badb25eb6a287e33a623f22428ac8f096504e517 9050ff661398bc6a16d901306487e916823ecce1d9868126c3541551f75922f3
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-insurance 195 documents, 13 graphs, 155629 quads, 45e5c6d0b71fca9b506ea4ec7483b3f111510937e4f69b29c7d74271074b67b7
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-insurance 195 documents, 13 graphs, 155629 quads, 45e5c6d0b71fca9b506ea4ec7483b3f111510937e4f69b29c7d74271074b67b7
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION insurance 45e5c6d0b71fca9b506ea4ec7483b3f111510937e4f69b29c7d74271074b67b7 ae89d8928da052ced6b37ff73c310fac4897c54e51f780f3a971090d8ac61b99
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-bfo 9 documents, 9 graphs, 2243 quads, 771bafda950640569a33538dd1eb63f7f3a961ad1d84c5ea1d188aae97b4592f
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-bfo 9 documents, 9 graphs, 2243 quads, 771bafda950640569a33538dd1eb63f7f3a961ad1d84c5ea1d188aae97b4592f
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION bfo 771bafda950640569a33538dd1eb63f7f3a961ad1d84c5ea1d188aae97b4592f 028bc6ceba00691b761684f3e546f1c115aff4f28c7c96d6fea683d2866306bf
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-ssn 10 documents, 9 graphs, 1676 quads, 72e5cb76ca290b3c4aeca4c93448c6af30e6fb01a6ad8cebef34493f7b6027aa
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-ssn 10 documents, 9 graphs, 1676 quads, 72e5cb76ca290b3c4aeca4c93448c6af30e6fb01a6ad8cebef34493f7b6027aa
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION ssn 72e5cb76ca290b3c4aeca4c93448c6af30e6fb01a6ad8cebef34493f7b6027aa 186e00daca2ec071a7d031122e5ea824a7b407b9ebd9b4c652d1a09bc5e09c4b
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-saref 11 documents, 11 graphs, 4767 quads, 5fd839ded589a07acf7d0e661399e2bfcef39d11c21f501994561027bae77ef6
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-saref 11 documents, 11 graphs, 4767 quads, 5fd839ded589a07acf7d0e661399e2bfcef39d11c21f501994561027bae77ef6
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION saref 5fd839ded589a07acf7d0e661399e2bfcef39d11c21f501994561027bae77ef6 b45058c771249dd6e79402c686d7161fb7fb3a7acf19f2fbb0b49f549f0e439e
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-iof 12 documents, 10 graphs, 9060 quads, ead9e0534461d54caa514ad08bdd02ef4b455fd12d1415729ce7fe097fb983c0
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-iof 12 documents, 10 graphs, 9060 quads, ead9e0534461d54caa514ad08bdd02ef4b455fd12d1415729ce7fe097fb983c0
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION iof ead9e0534461d54caa514ad08bdd02ef4b455fd12d1415729ce7fe097fb983c0 8b2ba317de79c89a1609220039740f994a12d66d0872a71014e7d8e6f48fd6dc
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-iro 9 documents, 9 graphs, 974 quads, 4561bf129e623e93dede498a628035720e813e420041f4fe88f69abce1cd1efb
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-iro 9 documents, 9 graphs, 974 quads, 4561bf129e623e93dede498a628035720e813e420041f4fe88f69abce1cd1efb
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION iro 4561bf129e623e93dede498a628035720e813e420041f4fe88f69abce1cd1efb 900a18b334869e8b0deec7872bda07ff168098704d5c7d71d44b0b733dd8b4f0
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-cross-domain 204 documents, 19 graphs, 168543 quads, ae4a044b0f97f64753678fe737345468e99685ca6543f5c0fe9ae7bc2f2cd823
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-cross-domain 204 documents, 19 graphs, 168543 quads, ae4a044b0f97f64753678fe737345468e99685ca6543f5c0fe9ae7bc2f2cd823
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION cross-domain ae4a044b0f97f64753678fe737345468e99685ca6543f5c0fe9ae7bc2f2cd823 2d12ec860e117b95de781a263e8a273a1ac6a92752e273334f1b65a590de82f0
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Match COMPLETE: offered to required ESTABLISHED, required to offered NOT_ESTABLISHED
+SHACL COMPLETE: NON_CONFORMANT, provider findings returned 1 of 1
+Limitation: The reasoning profile supplies positive observations without a complete derivation trace.
+Limitation: Unestablished reverse support leaves strict subsumption unresolved.
+Offered: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> (EXPECTED_KIND)
+Required: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> (EXPECTED_KIND)
+Strategy: REASONING_ON_DEMAND
+Observed relationships: [OFFERED_SUBSUMED_BY_REQUIRED]
+Consistency: NOT_CHECKED
+Selected scope: QueryScope[kind=SEMANTIC_UNION, graphIris=[]]
+Snapshot: 2d714f0a-36d8-4f2c-a2e8-fad8aea6b6a7
+Reasoning: OWL_MICRO (http://jena.hpl.hp.com/2003/OWLMicroFBRuleReasoner 6.3.0)
+Reasoning input: QueryScope[kind=SEMANTIC_UNION, graphIris=[]] in snapshot 2d714f0a-36d8-4f2c-a2e8-fad8aea6b6a7
+Ground check ENTAILED (INFERRED): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2002/07/owl#equivalentClass> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Limitation: Source-shape definitions require the original capture.
+Data: independent caller model
+Validator: Apache Jena SHACL 6.3.0
+Shape capture: 55576cf6-3a1f-4f7a-98c2-d5578d81aa9d SHA-256 f40779d8e83d43bfe44993bebac1924716d104161747514ff770b9cc66d0f5d8
+Caller-associated subject: <https://example.org/n>
+Caller-supplied type: <https://example.org/n> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan>
+Returned finding names this subject: true
+Validation decision applies to: the entire supplied graph
+Support [LOGICAL_ENTAILMENT]: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement>
+Observed origin: INFERRED
+Finding focus: <https://example.org/n>
+Result path: <https://example.org/localIdentifier>
+Source shape: _:B99f03347X2Db2fdX2D40daX2Da623X2Dae4d34c0ed76
+Constraint component: <http://www.w3.org/ns/shacl#MinCountConstraintComponent>
+Severity: <http://www.w3.org/ns/shacl#Violation>
+Provider message: "minCount[1]: Invalid cardinality: expected min 1: Got count = 0"
+Match COMPLETE: offered to required ESTABLISHED, required to offered NOT_ESTABLISHED
+SHACL COMPLETE: CONFORMANT, provider findings returned 0 of 0
+Limitation: The reasoning profile supplies positive observations without a complete derivation trace.
+Limitation: Unestablished reverse support leaves strict subsumption unresolved.
+Offered: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> (EXPECTED_KIND)
+Required: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> (EXPECTED_KIND)
+Strategy: REASONING_ON_DEMAND
+Observed relationships: [OFFERED_SUBSUMED_BY_REQUIRED]
+Consistency: NOT_CHECKED
+Selected scope: QueryScope[kind=SEMANTIC_UNION, graphIris=[]]
+Snapshot: 2d714f0a-36d8-4f2c-a2e8-fad8aea6b6a7
+Reasoning: OWL_MICRO (http://jena.hpl.hp.com/2003/OWLMicroFBRuleReasoner 6.3.0)
+Reasoning input: QueryScope[kind=SEMANTIC_UNION, graphIris=[]] in snapshot 2d714f0a-36d8-4f2c-a2e8-fad8aea6b6a7
+Ground check ENTAILED (INFERRED): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2002/07/owl#equivalentClass> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Data: independent caller model
+Validator: Apache Jena SHACL 6.3.0
+Shape capture: 55576cf6-3a1f-4f7a-98c2-d5578d81aa9d SHA-256 f40779d8e83d43bfe44993bebac1924716d104161747514ff770b9cc66d0f5d8
+Caller-associated subject: <https://example.org/n>
+Caller-supplied type: <https://example.org/n> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan>
+Returned finding names this subject: false
+Validation decision applies to: the entire supplied graph
+Association scope: the caller's scenario; the report supplies no confirming focus entry
+Support [LOGICAL_ENTAILMENT]: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement>
+Observed origin: INFERRED
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-banking 202 documents, 17 graphs, 165019 quads, e64be661854a90a5818ba241c626ebacafdb0e24619bbdc7e1c08ff20e4cb6e8
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+Match COMPLETE: offered to required ESTABLISHED, required to offered NOT_ESTABLISHED
+SHACL COMPLETE: NON_CONFORMANT, provider findings returned 1 of 1
+Limitation: The reasoning profile supplies positive observations without a complete derivation trace.
+Limitation: Unestablished reverse support leaves strict subsumption unresolved.
+Offered: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> (EXPECTED_KIND)
+Required: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> (EXPECTED_KIND)
+Strategy: REASONING_ON_DEMAND
+Observed relationships: [OFFERED_SUBSUMED_BY_REQUIRED]
+Consistency: NOT_CHECKED
+Selected scope: QueryScope[kind=SEMANTIC_UNION, graphIris=[]]
+Snapshot: 0149df5f-aa05-4f7d-b8f5-b082ca27e256
+Reasoning: OWL_MICRO (http://jena.hpl.hp.com/2003/OWLMicroFBRuleReasoner 6.3.0)
+Reasoning input: QueryScope[kind=SEMANTIC_UNION, graphIris=[]] in snapshot 0149df5f-aa05-4f7d-b8f5-b082ca27e256
+Ground check ENTAILED (INFERRED): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2002/07/owl#equivalentClass> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Limitation: Source-shape definitions require the original capture.
+Data: independent caller model
+Validator: Apache Jena SHACL 6.3.0
+Shape capture: 2b8a61aa-5f08-4cb0-9b87-2ad09b31eee0 SHA-256 e1c3327d62a9a6f429afbcd2da8b29f3e946235a6ba4ff5960b321486612fde7
+Caller-associated subject: <https://example.org/n>
+Caller-supplied type: <https://example.org/n> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan>
+Returned finding names this subject: true
+Validation decision applies to: the entire supplied graph
+Support [LOGICAL_ENTAILMENT]: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement>
+Observed origin: INFERRED
+Finding focus: <https://example.org/n>
+Result path: <https://example.org/localIdentifier>
+Source shape: _:B202a6aabX2Dc076X2D44acX2D84abX2D9a4051f7a6f8
+Constraint component: <http://www.w3.org/ns/shacl#MinCountConstraintComponent>
+Severity: <http://www.w3.org/ns/shacl#Violation>
+Provider message: "minCount[1]: Invalid cardinality: expected min 1: Got count = 0"
+Match COMPLETE: offered to required ESTABLISHED, required to offered NOT_ESTABLISHED
+SHACL COMPLETE: CONFORMANT, provider findings returned 0 of 0
+Limitation: The reasoning profile supplies positive observations without a complete derivation trace.
+Limitation: Unestablished reverse support leaves strict subsumption unresolved.
+Offered: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> (EXPECTED_KIND)
+Required: <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> (EXPECTED_KIND)
+Strategy: REASONING_ON_DEMAND
+Observed relationships: [OFFERED_SUBSUMED_BY_REQUIRED]
+Consistency: NOT_CHECKED
+Selected scope: QueryScope[kind=SEMANTIC_UNION, graphIris=[]]
+Snapshot: 0149df5f-aa05-4f7d-b8f5-b082ca27e256
+Reasoning: OWL_MICRO (http://jena.hpl.hp.com/2003/OWLMicroFBRuleReasoner 6.3.0)
+Reasoning input: QueryScope[kind=SEMANTIC_UNION, graphIris=[]] in snapshot 0149df5f-aa05-4f7d-b8f5-b082ca27e256
+Ground check ENTAILED (INFERRED): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> 
+Ground check NOT_ESTABLISHED (NONE): <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2002/07/owl#equivalentClass> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement> 
+Data: independent caller model
+Validator: Apache Jena SHACL 6.3.0
+Shape capture: 2b8a61aa-5f08-4cb0-9b87-2ad09b31eee0 SHA-256 e1c3327d62a9a6f429afbcd2da8b29f3e946235a6ba4ff5960b321486612fde7
+Caller-associated subject: <https://example.org/n>
+Caller-supplied type: <https://example.org/n> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan>
+Returned finding names this subject: false
+Validation decision applies to: the entire supplied graph
+Association scope: the caller's scenario; the report supplies no confirming focus entry
+Support [LOGICAL_ENTAILMENT]: <https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/Loan> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/CreditAgreement>
+Observed origin: INFERRED
+C:\Users\fazzini\AppData\Local\Temp\tmpdhghhhcw\setup-banking 202 documents, 17 graphs, 165019 quads, e64be661854a90a5818ba241c626ebacafdb0e24619bbdc7e1c08ff20e4cb6e8
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+DURATION_COMPOSITION banking e64be661854a90a5818ba241c626ebacafdb0e24619bbdc7e1c08ff20e4cb6e8 1081e03bb070d2107021c0ac050ab9daefc1c82975608d5adafb910094b389e3
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+PERSIST karabakom.example commitMs=659,226 logicalBytes=201327431,201337458,201338284
+PERSIST karabakom.example create startupMs=714 snapshot=0 inspectMs=79 enterpriseTriples=293
+PERSIST karabakom.example create startupMs=714 snapshot=1 inspectMs=29 enterpriseTriples=251
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+SECURITY verified native
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.ontology.OntologyLoader - Loading ontology closure rooted at https://karabakom.org/karabakom/ontology/native/
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.ontology.OntologyLoader - Loaded ontology closure https://karabakom.org/karabakom/ontology/native/: 8 documents in 62 ms
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.graph.KnowledgeGraphBuilder - Built ontology snapshot a89e4c10-fae9-46de-a934-6bca26a867a2: 8 named graphs, 8 ontology documents, 863 quads, 863 union triples in 101 ms
+[main] INFO org.karabakom.engine.ontology.OntologyLoader - Loading ontology closure rooted at https://karabakom.org/karabakom/ontology/native/
+[main] INFO org.karabakom.engine.ontology.OntologyLoader - Loaded ontology closure https://karabakom.org/karabakom/ontology/native/: 8 documents in 170 ms
+[main] INFO org.karabakom.engine.graph.KnowledgeGraphBuilder - Built ontology snapshot a517020e-02e7-4973-ac19-cd6ef9587809: 8 named graphs, 8 ontology documents, 863 quads, 863 union triples in 493 ms
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.ontology.OntologyLoader - Loading ontology closure rooted at https://karabakom.org/karabakom/ontology/native/
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.ontology.OntologyLoader - Loaded ontology closure https://karabakom.org/karabakom/ontology/native/: 8 documents in 36 ms
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.graph.KnowledgeGraphBuilder - Built ontology snapshot 97d3b6df-64b5-49b2-b360-731b8c2a37ca: 8 named graphs, 8 ontology documents, 863 quads, 863 union triples in 41 ms
+[pool-2-thread-1] INFO org.karabakom.security.audit - event=1d77d77e-3906-4289-8a5a-2b66bf3c69e9 timestamp=2026-12-11T12:37:09.242064800Z correlation=bcf408b5-4949-491f-a1c1-fea501b6047c code=INVALID_TOKEN issuer=null client=null provider=null operation=null resource=null Provider security decision
+[pool-2-thread-1] INFO org.karabakom.security.audit - correlation=bcf408b5-4949-491f-a1c1-fea501b6047c code=INVALID_AUTHENTICATION registration=null Registration decision
+[pool-2-thread-2] INFO org.karabakom.security.audit - event=8627bd69-6975-4f4f-b09a-6fdd71ed90b5 timestamp=2026-12-11T12:37:11.154157500Z correlation=6da6e921-9a18-48bc-83b4-172ffb2461c3 code=AUTHENTICATED issuer=https://identity.example.org/machines client=native-client provider=null operation=null resource=null Provider security decision
+[pool-2-thread-2] INFO org.karabakom.security.audit - event=ea85ec5d-545b-4534-8bae-1c7449abc651 timestamp=2026-12-11T12:37:11.155157300Z correlation=6da6e921-9a18-48bc-83b4-172ffb2461c3 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=READ_CONTEXT resource=null Provider security decision
+[pool-2-thread-2] INFO org.karabakom.security.audit - correlation=6da6e921-9a18-48bc-83b4-172ffb2461c3 code=CONTEXT_READ registration=null Registration decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=25ceab01-7cd6-41fb-840e-43a741eb64e9 timestamp=2026-12-11T12:37:11.239507500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHENTICATED issuer=https://identity.example.org/machines client=native-client provider=null operation=null resource=null Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=45435be6-8678-43a9-84d1-6854bea7de98 timestamp=2026-12-11T12:37:11.240662900Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=null Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=96b1cd2e-b8d1-4cc5-b429-b7c436eb63e5 timestamp=2026-12-11T12:37:11.244014900Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=null Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=39935ca4-5de7-451a-89b0-5fa2f6a19494 timestamp=2026-12-11T12:37:11.439108Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:description Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=c841e0a6-df62-4a5d-9586-dd668fd1203a timestamp=2026-12-11T12:37:11.439108Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:description1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=305c2877-8604-44a6-8209-ac56ef0616af timestamp=2026-12-11T12:37:11.440117100Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:historian Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=af6205e8-a6e6-4d5b-8add-c3b6a2e9930c timestamp=2026-12-11T12:37:11.440117100Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:historian1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=81f32fd9-7080-4c8b-a7f0-e6e88d2eccde timestamp=2026-12-11T12:37:11.440117100Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:historianBinding Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=c2e9a16d-c0a2-489c-9036-59b674c2778f timestamp=2026-12-11T12:37:11.440117100Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:historianBinding1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=be551932-5907-4a10-9301-ef329051ec64 timestamp=2026-12-11T12:37:11.440117100Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:historianEndpoint Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=2bcdbb79-8b97-4a84-95c6-4490230422d0 timestamp=2026-12-11T12:37:11.441115600Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:historianInterface Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=cff0418e-c6a6-41e4-9ec6-17063ee634aa timestamp=2026-12-11T12:37:11.441115600Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:historianInterface1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=33011d17-a683-4c3f-9db7-e06c9cd4e564 timestamp=2026-12-11T12:37:11.441115600Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:historianKeyField Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=c68354ec-a155-4bab-b336-bc6e9c300280 timestamp=2026-12-11T12:37:11.441115600Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:historianOffer Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=0e3440f6-be33-49b5-ad22-92639a93c18a timestamp=2026-12-11T12:37:11.441115600Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:historianOffer1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=798b9d76-7cf9-4141-996d-8fcd37d30818 timestamp=2026-12-11T12:37:11.441115600Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:historianRead Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=0a0d95ae-e108-44b2-859a-2badd7ab028d timestamp=2026-12-11T12:37:11.441115600Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:historianRole Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=2a02d5b8-64ae-49ca-afcb-190feecaad21 timestamp=2026-12-11T12:37:11.442116700Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:historianValueField Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=91adc9e3-65ee-4df5-9be5-b25a2397b568 timestamp=2026-12-11T12:37:11.442116700Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:maintenanceAuthority Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=fc825065-d532-488b-856c-562bfba8779c timestamp=2026-12-11T12:37:11.442116700Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:meanContract Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=6bbfdc22-ac93-4bea-981e-ed57010d0cb6 timestamp=2026-12-11T12:37:11.442116700Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:meanContract1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=05a18a0f-e131-4329-a7bd-b6321dad664a timestamp=2026-12-11T12:37:11.442116700Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:meanField Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=9a75f657-7fa6-40b0-a596-9d4100632b67 timestamp=2026-12-11T12:37:11.443238200Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:meanFieldRef Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=8710909d-b1a3-4256-9a2f-dbdf5f8da3e3 timestamp=2026-12-11T12:37:11.443238200Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:meanKey Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=f3de5345-78ab-47dc-a5e1-4c52a0fb7219 timestamp=2026-12-11T12:37:11.443238200Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:meanSchema Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=49024a2a-47a5-43a8-84b0-5165c5b1381d timestamp=2026-12-11T12:37:11.443238200Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:meanSchema1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=9a5e43d1-666d-46a1-b25e-6a610e2bf59f timestamp=2026-12-11T12:37:11.443238200Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:meanTime Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=4077f57f-0619-46bb-b9bb-83f35638163a timestamp=2026-12-11T12:37:11.444334900Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:meanValue Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=2193cdce-0bd5-41ce-9be7-ffc82f0994d4 timestamp=2026-12-11T12:37:11.444334900Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:observer Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=ae7bfa2d-91c5-476f-89de-438d1775890b timestamp=2026-12-11T12:37:11.444334900Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:observer1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=43421a5f-bcc9-45ef-8999-7866d42d9118 timestamp=2026-12-11T12:37:11.444334900Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:observerBinding Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=754d22e2-4f4c-47d9-881a-f2276c460b72 timestamp=2026-12-11T12:37:11.444334900Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:observerBinding1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=6ebabbfa-54ae-4330-b2e4-ea0185bc218f timestamp=2026-12-11T12:37:11.444928600Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:observerEndpoint Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=ce9a6807-5134-4145-8e35-46a96a23fd2d timestamp=2026-12-11T12:37:11.444928600Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:observerInterface Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=88e6388d-1170-480c-9752-2058969e1cfd timestamp=2026-12-11T12:37:11.444928600Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:observerInterface1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=16485fd9-2a52-48c9-9c61-8c72d6f0b230 timestamp=2026-12-11T12:37:11.445454500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:observerKeyField Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=6740712c-65aa-4ecb-be91-9edd48fb55c7 timestamp=2026-12-11T12:37:11.445454500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:observerOffer Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=3ee37af8-b870-4d3d-b7b0-02e8678c5532 timestamp=2026-12-11T12:37:11.445454500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:observerOffer1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=7bf7f61c-7a25-4215-9df1-bdf26403f1c5 timestamp=2026-12-11T12:37:11.445454500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:observerRead Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=feeb697c-9e93-48b8-89cd-554770100587 timestamp=2026-12-11T12:37:11.445454500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:observerRole Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=d09fc45c-ef42-4018-a084-be5fb4b14d61 timestamp=2026-12-11T12:37:11.445454500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:observerValueField Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=77c83947-b2ab-436f-96ba-961e16ce7f62 timestamp=2026-12-11T12:37:11.445454500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:panel Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=ce8e09dd-ee89-49b8-aab1-c5f87f3c1388 timestamp=2026-12-11T12:37:11.445454500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:panel1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=1715fb19-106f-4465-8b84-dd9124e4ecb2 timestamp=2026-12-11T12:37:11.446463500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:panelBinding Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=8709793c-a650-4c79-b786-a3d2d8e05342 timestamp=2026-12-11T12:37:11.446463500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:panelBinding1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=39c5ce6a-d6b2-443b-9c0c-48ba35bde118 timestamp=2026-12-11T12:37:11.446463500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:panelEndpoint Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=f09bd610-2f6f-44ba-8e88-a2f730e2c53e timestamp=2026-12-11T12:37:11.446463500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:panelInterface Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=62152769-b138-47ff-ae35-876eb263c3fa timestamp=2026-12-11T12:37:11.446463500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:panelInterface1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=1d72e789-7a15-49c2-a8fa-a710b79672ff timestamp=2026-12-11T12:37:11.446463500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:panelKeyField Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=41c093a6-f820-4a76-8856-383552ac9aaf timestamp=2026-12-11T12:37:11.446463500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:panelOffer Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=6954afb3-b565-450c-ba31-865bfbe6f56d timestamp=2026-12-11T12:37:11.446463500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:panelOffer1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=405cba4d-ec7e-4401-83f6-bf99a016c934 timestamp=2026-12-11T12:37:11.446463500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:panelRead Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=f48ba2e5-3178-4489-86bb-60b70cd42ea4 timestamp=2026-12-11T12:37:11.446463500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:panelRole Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=7986f8e8-5d02-486a-aba1-3df35e4636b1 timestamp=2026-12-11T12:37:11.447474200Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:panelValueField Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=f2667026-6049-4ded-8ede-b3b4a5f70ba2 timestamp=2026-12-11T12:37:11.447474200Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:policy Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=164af55a-d732-4a8c-9c46-96ac6bf9b8a5 timestamp=2026-12-11T12:37:11.447983300Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:policy1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=f5c144bf-d3a0-45bb-9573-ada25887f0b3 timestamp=2026-12-11T12:37:11.447983300Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:qualityOffice Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=2f9404dc-7c0e-48d0-8f86-8c7c6f94d116 timestamp=2026-12-11T12:37:11.447983300Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:sampleContract Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=60912ddc-fff3-45fd-bd11-43a8370dc570 timestamp=2026-12-11T12:37:11.447983300Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:sampleContract1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=289abe10-2bf6-4c06-b001-4cdf1320fb39 timestamp=2026-12-11T12:37:11.447983300Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:sampleField Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=03115f0a-9737-49d9-9ed4-8c4bc1db4017 timestamp=2026-12-11T12:37:11.447983300Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:sampleFieldRef Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=52792345-daff-41bd-be79-782a55320ebf timestamp=2026-12-11T12:37:11.447983300Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:sampleKey Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=41ff3ed2-ab7e-42ba-a8ba-0a0c034b93ef timestamp=2026-12-11T12:37:11.447983300Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:sampleSchema Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=1864dddb-39b9-494e-8cb6-d0c48384bffe timestamp=2026-12-11T12:37:11.447983300Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:sampleSchema1 Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=28e38df9-7952-4e6c-86c6-65cc754ef832 timestamp=2026-12-11T12:37:11.449055900Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:sampleTime Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=d079e1e6-7a80-411d-b663-4b6368dcbceb timestamp=2026-12-11T12:37:11.449055900Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:sampleValue Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=17033b4a-132e-4187-b7e6-d115b61e48de timestamp=2026-12-11T12:37:11.449055900Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=urn:fixture:native:intake:factory:temperature Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=e304c7d6-3a8e-4406-b5ec-827f688d6d98 timestamp=2026-12-11T12:37:12.177013300Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=null Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=3255aace-58b1-45d8-8ad8-93016c95063a timestamp=2026-12-11T12:37:12.239381500Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=null Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=f5cf2392-7d34-49eb-921a-d798375524d2 timestamp=2026-12-11T12:37:12.259726700Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=native-client provider=native operation=CREATE resource=null Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=4e0b7791-f91b-4ed2-a8bb-cd6d4107f4b8 timestamp=2026-12-11T12:37:12.260726300Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=application-assessor provider=null operation=VALIDATE resource=null Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=426f8414-0522-46ef-8c84-5e3821f24709 timestamp=2026-12-11T12:37:12.260726300Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=application-assessor provider=null operation=READ resource=null Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=f46d85a6-7a3e-49c0-a420-9dbc0bf9a113 timestamp=2026-12-11T12:37:12.265724600Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=application-assessor provider=null operation=VALIDATE resource=null Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=85e01ddb-5632-4828-9b46-385d7eaf008b timestamp=2026-12-11T12:37:12.274194Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=AUTHORIZED issuer=https://identity.example.org/machines client=application-assessor provider=null operation=VALIDATE resource=null Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - event=7c6ae199-61a0-4778-82f1-9728727ad9d4 timestamp=2026-12-11T12:37:12.295070100Z correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=RESOURCE_DENIED issuer=https://identity.example.org/machines client=application-assessor provider=null operation=DECLARATION resource=null Provider security decision
+[pool-2-thread-3] INFO org.karabakom.security.audit - correlation=51cc5ca2-c0b8-4fdf-adf3-f794edd63839 code=RESOURCE_DENIED registration=null Registration decision
+Exception in thread "main" org.karabakom.provider.ProviderException: RESOURCE_DENIED
+	at org.karabakom.provider.ProviderClient.exchange(ProviderClient.java:227)
+	at org.karabakom.provider.ProviderClient.exchange(ProviderClient.java:186)
+	at org.karabakom.provider.ProviderClient.submit(ProviderClient.java:69)
+	at org.karabakom.provider.ProviderClient.bootstrap(ProviderClient.java:63)
+	at RegisterProvider.main(RegisterProvider.java:57)
+Exception in thread "main" java.lang.AssertionError: Unexpected SDK workflow result
+	at RegistrationCheck.observedReceipt(RegistrationCheck.java:578)
+	at RegistrationCheck.main(RegistrationCheck.java:294)
+Traceback (most recent call last):
+  File "C:\Users\fazzini\git\karabakom\tests\packaging\verify.py", line 407, in <module>
+    run(with_server([artifact(registration), artifact(ROOT / "libraries/karabakom-integration"),
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     artifact(security), nimbus, *jars]),
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        HERE / "RegistrationCheck.java", installation, *submitters)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\fazzini\git\karabakom\tests\packaging\verify.py", line 46, in run
+    subprocess.run([java, "-Xmx3g", "-cp", os.pathsep.join(map(str, paths)), main, *args], check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\fazzini\AppData\Local\Python\pythoncore-3.14-64\Lib\subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '[WindowsPath('C:/Users/fazzini/.jdks/temurin-27.0.1.0.2/bin/java'), '-Xmx3g', '-cp', 'C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-registry\\target\\karabakom-registry-0.1.0-SNAPSHOT.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-integration\\target\\karabakom-integration-0.1.0-SNAPSHOT.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-security\\target\\karabakom-security-0.1.0-SNAPSHOT.jar;C:\\Users\\fazzini\\.m2\\repository\\com\\nimbusds\\nimbus-jose-jwt\\10.9.1\\nimbus-jose-jwt-10.9.1.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-persistence\\target\\karabakom-persistence-0.1.0-SNAPSHOT.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-setup\\target\\karabakom-setup-0.1.0-SNAPSHOT.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-engine\\target\\karabakom-engine-0.1.0-SNAPSHOT.jar;C:\\Users\\fazzini\\git\\karabakom\\ontology\\karabakom-ontology\\target\\karabakom-ontology-0.1.0-SNAPSHOT.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-duration\\target\\karabakom-duration-0.1.0-SNAPSHOT.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-tdb2\\6.3.0\\jena-tdb2-6.3.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-dboe-storage\\6.3.0\\jena-dboe-storage-6.3.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-dboe-trans-data\\6.3.0\\jena-dboe-trans-data-6.3.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-dboe-transaction\\6.3.0\\jena-dboe-transaction-6.3.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-dboe-base\\6.3.0\\jena-dboe-base-6.3.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-dboe-index\\6.3.0\\jena-dboe-index-6.3.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\yaml\\snakeyaml\\2.7\\snakeyaml-2.7.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-arq\\6.3.0\\jena-arq-6.3.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-core\\6.3.0\\jena-core-6.3.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-base\\6.3.0\\jena-base-6.3.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\commons\\commons-csv\\1.14.1\\commons-csv-1.14.1.jar;C:\\Users\\fazzini\\.m2\\repository\\commons-io\\commons-io\\2.22.0\\commons-io-2.22.0.jar;C:\\Users\\fazzini\\.m2\\repository\\commons-codec\\commons-codec\\1.23.0\\commons-codec-1.23.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\commons\\commons-compress\\1.28.0\\commons-compress-1.28.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\commons\\commons-collections4\\4.6.0\\commons-collections4-4.6.0.jar;C:\\Users\\fazzini\\.m2\\repository\\com\\github\\ben-manes\\caffeine\\caffeine\\3.3.1\\caffeine-3.3.1.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\jspecify\\jspecify\\1.0.1\\jspecify-1.0.1.jar;C:\\Users\\fazzini\\.m2\\repository\\com\\github\\andrewoma\\dexx\\collection\\0.7\\collection-0.7.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-iri3986\\6.3.0\\jena-iri3986-6.3.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-langtag\\6.3.0\\jena-langtag-6.3.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\roaringbitmap\\RoaringBitmap\\1.6.29\\RoaringBitmap-1.6.29.jar;C:\\Users\\fazzini\\.m2\\repository\\com\\google\\code\\gson\\gson\\2.15.0\\gson-2.15.0.jar;C:\\Users\\fazzini\\.m2\\repository\\com\\google\\errorprone\\error_prone_annotations\\2.50.0\\error_prone_annotations-2.50.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\slf4j\\jcl-over-slf4j\\2.0.20\\jcl-over-slf4j-2.0.20.jar;C:\\Users\\fazzini\\.m2\\repository\\com\\apicatalog\\titanium-json-ld\\1.7.0\\titanium-json-ld-1.7.0.jar;C:\\Users\\fazzini\\.m2\\repository\\com\\apicatalog\\titanium-jcs\\1.1.1\\titanium-jcs-1.1.1.jar;C:\\Users\\fazzini\\.m2\\repository\\com\\apicatalog\\titanium-rdf-api\\1.0.0\\titanium-rdf-api-1.0.0.jar;C:\\Users\\fazzini\\.m2\\repository\\com\\apicatalog\\titanium-rdf-n-quads\\1.0.2\\titanium-rdf-n-quads-1.0.2.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\glassfish\\jakarta.json\\2.0.1\\jakarta.json-2.0.1.jar;C:\\Users\\fazzini\\.m2\\repository\\com\\google\\protobuf\\protobuf-java\\4.36.2\\protobuf-java-4.36.2.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\thrift\\libthrift\\0.25.0\\libthrift-0.25.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\commons\\commons-lang3\\3.22.0\\commons-lang3-3.22.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\apache\\jena\\jena-shacl\\6.3.0\\jena-shacl-6.3.0.jar;C:\\Users\\fazzini\\.m2\\repository\\org\\slf4j\\slf4j-api\\2.0.20\\slf4j-api-2.0.20.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\karabakom-server-0.1.0-SNAPSHOT.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\checker-qual-4.4.0.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\io-interfaces-2026.3.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\itu-1.14.0.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\jackson-annotations-2.22.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\jackson-core-3.2.4.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\jackson-databind-3.2.4.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\jackson-dataformat-yaml-3.2.4.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\jakarta.servlet-api-6.1.0.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\jetty-ee11-servlet-12.1.15.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\jetty-http-12.1.15.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\jetty-io-12.1.15.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\jetty-security-12.1.15.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\jetty-server-12.1.15.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\jetty-session-12.1.15.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\jetty-util-12.1.15.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\json-schema-validator-2026.3.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\json-schema-validator-3.0.8.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\mcp-core-2.2.0.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\mcp-json-jackson3-2.2.0.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\openapi-parser-2026.3.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\reactive-streams-1.0.4.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\reactor-core-3.9.0.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\slf4j-simple-2.0.20.jar;C:\\Users\\fazzini\\git\\karabakom\\libraries\\karabakom-server\\target\\lib\\snakeyaml-engine-3.0.1.jar', WindowsPath('C:/Users/fazzini/git/karabakom/tests/packaging/RegistrationCheck.java'), WindowsPath('C:/Users/fazzini/AppData/Local/Temp/tmpdhghhhcw/setup-karabakom.example'), 'native', 'second', 'third', 'fourth']' returned non-zero exit status 1.

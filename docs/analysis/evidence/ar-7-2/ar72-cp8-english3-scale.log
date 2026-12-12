@@ -1,0 +1,22 @@
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldBase has been called by com.google.inject.internal.aop.HiddenClassDefiner (file:/C:/Program%20Files/apache-maven-3.9.11/lib/guice-5.1.0-classes.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.inject.internal.aop.HiddenClassDefiner
+WARNING: sun.misc.Unsafe::staticFieldBase will be removed in a future release
+WARNING: Final field _cipher in class org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher has been mutated reflectively by class org.eclipse.sisu.bean.BeanPropertyField in unnamed module @2b6faea6 (file:/C:/Program%20Files/apache-maven-3.9.11/lib/org.eclipse.sisu.inject-0.9.0.M4.jar)
+WARNING: Use --enable-final-field-mutation=ALL-UNNAMED to avoid a warning
+WARNING: Mutating final fields will be blocked in a future release unless final field mutation is enabled
+SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+CP8_B concepts=100 shape=relevant outcome=AMBIGUOUS retrieved=10 proposals=1 buildMs=39.044 warmup=12 samples=120 medianMs=0.105 p95Ms=0.273 p99Ms=0.462 maxMs=3.597 retrievalMedianMs=0.041 retrievalP95Ms=0.119 throughputPerSec=5025.3 cpuMs=78.125
+CP8_B concepts=100 shape=ambiguous outcome=AMBIGUOUS retrieved=10 proposals=2 buildMs=39.044 warmup=12 samples=120 medianMs=0.068 p95Ms=0.115 p99Ms=0.136 maxMs=0.212 retrievalMedianMs=0.017 retrievalP95Ms=0.031 throughputPerSec=12172.1 cpuMs=0.000
+CP8_B concepts=100 shape=broad outcome=AMBIGUOUS retrieved=10 proposals=3 buildMs=39.044 warmup=12 samples=120 medianMs=0.054 p95Ms=0.251 p99Ms=0.379 maxMs=2.107 retrievalMedianMs=0.008 retrievalP95Ms=0.042 throughputPerSec=9932.5 cpuMs=140.625
+CP8_B concepts=100 shape=absent outcome=UNMATCHED retrieved=10 proposals=0 buildMs=39.044 warmup=12 samples=120 medianMs=0.016 p95Ms=0.026 p99Ms=0.088 maxMs=0.103 retrievalMedianMs=0.006 retrievalP95Ms=0.012 throughputPerSec=51522.0 cpuMs=0.000
+CP8_B concepts=500 shape=relevant outcome=AMBIGUOUS retrieved=50 proposals=1 buildMs=38.845 warmup=12 samples=120 medianMs=0.043 p95Ms=0.061 p99Ms=0.067 maxMs=0.075 retrievalMedianMs=0.014 retrievalP95Ms=0.025 throughputPerSec=21504.6 cpuMs=62.500
+CP8_B concepts=500 shape=ambiguous outcome=AMBIGUOUS retrieved=50 proposals=2 buildMs=38.845 warmup=12 samples=120 medianMs=0.065 p95Ms=0.090 p99Ms=0.104 maxMs=0.776 retrievalMedianMs=0.018 retrievalP95Ms=0.027 throughputPerSec=12997.4 cpuMs=109.375
+CP8_B concepts=500 shape=broad outcome=AMBIGUOUS retrieved=50 proposals=3 buildMs=38.845 warmup=12 samples=120 medianMs=0.091 p95Ms=0.156 p99Ms=0.479 maxMs=0.702 retrievalMedianMs=0.012 retrievalP95Ms=0.028 throughputPerSec=8981.7 cpuMs=109.375
+CP8_B concepts=500 shape=absent outcome=UNMATCHED retrieved=50 proposals=0 buildMs=38.845 warmup=12 samples=120 medianMs=0.064 p95Ms=0.089 p99Ms=0.098 maxMs=0.190 retrievalMedianMs=0.013 retrievalP95Ms=0.029 throughputPerSec=14525.7 cpuMs=0.000
+CP8_B concepts=1000 shape=relevant outcome=AMBIGUOUS retrieved=100 proposals=1 buildMs=23.694 warmup=12 samples=120 medianMs=0.045 p95Ms=0.148 p99Ms=0.397 maxMs=0.433 retrievalMedianMs=0.019 retrievalP95Ms=0.078 throughputPerSec=13338.7 cpuMs=109.375
+CP8_B concepts=1000 shape=ambiguous outcome=AMBIGUOUS retrieved=100 proposals=2 buildMs=23.694 warmup=12 samples=120 medianMs=0.047 p95Ms=0.216 p99Ms=0.287 maxMs=0.379 retrievalMedianMs=0.017 retrievalP95Ms=0.081 throughputPerSec=13086.6 cpuMs=0.000
+CP8_B concepts=1000 shape=broad outcome=AMBIGUOUS retrieved=100 proposals=3 buildMs=23.694 warmup=12 samples=120 medianMs=0.139 p95Ms=0.177 p99Ms=0.340 maxMs=0.465 retrievalMedianMs=0.052 retrievalP95Ms=0.076 throughputPerSec=8083.4 cpuMs=46.875
+CP8_B concepts=1000 shape=absent outcome=UNMATCHED retrieved=100 proposals=0 buildMs=23.694 warmup=12 samples=120 medianMs=0.034 p95Ms=0.045 p99Ms=0.070 maxMs=0.080 retrievalMedianMs=0.015 retrievalP95Ms=0.018 throughputPerSec=27764.9 cpuMs=0.000

@@ -26,6 +26,8 @@ import threading
 import time
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from reactor_artifacts import sector_modules
 PREFIX = "urn:fixture:manufacturing:intake:manufacturing:"
 # Digest of the sorted JSON candidate categories, in their original array order,
 # from the passing manufacturing-only, pre-correction run of the identical query.
@@ -235,7 +237,7 @@ def run(options, ledger):
     root = options.root
     target = root / "libraries/karabakom-server/target"
     jars = [next(target.glob("karabakom-server-*.jar")), *sorted((target / "lib").glob("*.jar"))]
-    sectors = [next(module.glob("target/*.jar")) for module in (root / "ontology").glob("karabakom-ontology-*")]
+    sectors = [next(module.glob("target/*.jar")) for module in sector_modules(root)]
     cp = os.pathsep.join(map(str, [*jars, *sectors]))
     ledger.write(jars={jar.name: digest(jar.read_bytes()) for jar in [*jars, *sectors]})
     transfer = [api.JAVA, "-cp", cp, root / "tools/storage/org/karabakom/tools/StoreTransfer.java"]

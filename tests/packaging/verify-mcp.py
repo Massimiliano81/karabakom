@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+from reactor_artifacts import sector_modules
 import queue
 import re
 import secrets
@@ -689,7 +690,7 @@ def exploration_cases(profile, api):
 
 def verify_parity(profile, directory, tls, issuer, clients, rest, mcp, resource, env,
                   verification=None):
-    sector_jars = [next(p.glob("target/*.jar")) for p in (ROOT / "ontology").glob("karabakom-ontology-*")]
+    sector_jars = [next(p.glob("target/*.jar")) for p in sector_modules(ROOT)]
     cp = os.pathsep.join([CP, *map(str, sector_jars)]) if profile != "native" else CP
     installation = directory / "catalog"
     composition = (ROOT / "config" / ("karabakom.example.yaml" if profile in ("native", "cross-domain") else profile + ".yaml")).read_text()
@@ -759,7 +760,7 @@ def check_search_audit(log):
 
 def verify_governed(source, directory, tls, issuer, clients, rest, mcp, resource, env):
     """Restore a revoked Step 22 banking fixture and issue new time-bounded reviews on its disposable copy."""
-    cp = os.pathsep.join([CP, *(str(next(p.glob("target/*.jar"))) for p in (ROOT / "ontology").glob("karabakom-ontology-*"))])
+    cp = os.pathsep.join([CP, *(str(next(p.glob("target/*.jar"))) for p in sector_modules(ROOT))])
     archive = source / "mapping-designationREVOKED.nq"
     fixture = source / "mapping-restore-designationREVOKED"
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()

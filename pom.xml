@@ -12,7 +12,7 @@
     <packaging>pom</packaging>
 
     <name>Karabakom</name>
-    <description>Open Semantic Finance Data Model</description>
+    <description>Domain-agnostic semantic discovery platform</description>
 
     <licenses>
         <license>

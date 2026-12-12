@@ -1,4 +1,5 @@
 # Preserve the exact downloaded bytes and their recorded SHA-256 checksums.
+docs/analysis/evidence/ar-7-2/*.log -text
 ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/** -text
 ontology/karabakom-ontology-omg/src/main/resources/external/omg/** -text
 ontology/karabakom-ontology-bian/src/main/resources/external/bian/** -text

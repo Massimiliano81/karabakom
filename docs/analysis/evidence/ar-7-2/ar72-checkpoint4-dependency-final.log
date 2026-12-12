@@ -1,0 +1,603 @@
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::staticFieldBase has been called by com.google.inject.internal.aop.HiddenClassDefiner (file:/C:/Program%20Files/apache-maven-3.9.11/lib/guice-5.1.0-classes.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.inject.internal.aop.HiddenClassDefiner
+WARNING: sun.misc.Unsafe::staticFieldBase will be removed in a future release
+WARNING: Final field _cipher in class org.sonatype.plexus.components.sec.dispatcher.DefaultSecDispatcher has been mutated reflectively by class org.eclipse.sisu.bean.BeanPropertyField in unnamed module @6d2a209c (file:/C:/Program%20Files/apache-maven-3.9.11/lib/org.eclipse.sisu.inject-0.9.0.M4.jar)
+WARNING: Use --enable-final-field-mutation=ALL-UNNAMED to avoid a warning
+WARNING: Mutating final fields will be blocked in a future release unless final field mutation is enabled
+[INFO] Scanning for projects...
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Build Order:
+[INFO] 
+[INFO] Karabakom                                                          [pom]
+[INFO] karabakom-ontology-parent                                          [pom]
+[INFO] karabakom-ontology                                                 [jar]
+[INFO] karabakom-ontology-omg                                             [jar]
+[INFO] karabakom-ontology-fibo                                            [jar]
+[INFO] karabakom-ontology-bian                                            [jar]
+[INFO] karabakom-ontology-banking-alignments                              [jar]
+[INFO] karabakom-ontology-bfo                                             [jar]
+[INFO] karabakom-ontology-iof                                             [jar]
+[INFO] karabakom-ontology-saref                                           [jar]
+[INFO] karabakom-ontology-ssn                                             [jar]
+[INFO] karabakom-ontology-insurance                                       [jar]
+[INFO] karabakom-duration                                                 [jar]
+[INFO] Karabakom Semantic Engine                                          [jar]
+[INFO] karabakom-setup                                                    [jar]
+[INFO] karabakom-persistence                                              [jar]
+[INFO] karabakom-security                                                 [jar]
+[INFO] karabakom-integration                                              [jar]
+[INFO] karabakom-provider-sdk                                             [jar]
+[INFO] karabakom-registry                                                 [jar]
+[INFO] karabakom-server                                                   [jar]
+[INFO] 
+[INFO] ----------------------< org.karabakom:karabakom >-----------------------
+[INFO] Building Karabakom 0.1.0-SNAPSHOT                                 [1/21]
+[INFO]   from pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] --------------< org.karabakom:karabakom-ontology-parent >---------------
+[INFO] Building karabakom-ontology-parent 0.1.0-SNAPSHOT                 [2/21]
+[INFO]   from ontology\pom.xml
+[INFO] --------------------------------[ pom ]---------------------------------
+[INFO] 
+[INFO] ------------------< org.karabakom:karabakom-ontology >------------------
+[INFO] Building karabakom-ontology 0.1.0-SNAPSHOT                        [3/21]
+[INFO]   from ontology\karabakom-ontology\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-ontology ---
+[INFO] Copying 26 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-ontology ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-ontology ---
+[INFO] Copying 0 resource from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-ontology ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-ontology ---
+[INFO] 
+[INFO] ----------------< org.karabakom:karabakom-ontology-omg >----------------
+[INFO] Building karabakom-ontology-omg 0.1.0-SNAPSHOT                    [4/21]
+[INFO]   from ontology\karabakom-ontology-omg\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-ontology-omg ---
+[INFO] Copying 39 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-ontology-omg ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-ontology-omg ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\ontology\karabakom-ontology-omg\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-ontology-omg ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-ontology-omg ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ---------------< org.karabakom:karabakom-ontology-fibo >----------------
+[INFO] Building karabakom-ontology-fibo 0.1.0-SNAPSHOT                   [5/21]
+[INFO]   from ontology\karabakom-ontology-fibo\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-ontology-fibo ---
+[INFO] Copying 171 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-ontology-fibo ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-ontology-fibo ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\ontology\karabakom-ontology-fibo\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-ontology-fibo ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-ontology-fibo ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ---------------< org.karabakom:karabakom-ontology-bian >----------------
+[INFO] Building karabakom-ontology-bian 0.1.0-SNAPSHOT                   [6/21]
+[INFO]   from ontology\karabakom-ontology-bian\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-ontology-bian ---
+[INFO] Copying 31 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-ontology-bian ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- exec:3.6.3:exec (verify-bian-distribution) @ karabakom-ontology-bian ---
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-ontology-bian ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\ontology\karabakom-ontology-bian\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-ontology-bian ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-ontology-bian ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] --------< org.karabakom:karabakom-ontology-banking-alignments >---------
+[INFO] Building karabakom-ontology-banking-alignments 0.1.0-SNAPSHOT     [7/21]
+[INFO]   from ontology\karabakom-ontology-banking-alignments\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-ontology-banking-alignments ---
+[INFO] Copying 9 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-ontology-banking-alignments ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-ontology-banking-alignments ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\ontology\karabakom-ontology-banking-alignments\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-ontology-banking-alignments ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-ontology-banking-alignments ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ----------------< org.karabakom:karabakom-ontology-bfo >----------------
+[INFO] Building karabakom-ontology-bfo 0.1.0-SNAPSHOT                    [8/21]
+[INFO]   from ontology\karabakom-ontology-bfo\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-ontology-bfo ---
+[INFO] Copying 8 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-ontology-bfo ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-ontology-bfo ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\ontology\karabakom-ontology-bfo\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-ontology-bfo ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-ontology-bfo ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ----------------< org.karabakom:karabakom-ontology-iof >----------------
+[INFO] Building karabakom-ontology-iof 0.1.0-SNAPSHOT                    [9/21]
+[INFO]   from ontology\karabakom-ontology-iof\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-ontology-iof ---
+[INFO] Copying 12 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-ontology-iof ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-ontology-iof ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\ontology\karabakom-ontology-iof\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-ontology-iof ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-ontology-iof ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ---------------< org.karabakom:karabakom-ontology-saref >---------------
+[INFO] Building karabakom-ontology-saref 0.1.0-SNAPSHOT                 [10/21]
+[INFO]   from ontology\karabakom-ontology-saref\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-ontology-saref ---
+[INFO] Copying 11 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-ontology-saref ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-ontology-saref ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\ontology\karabakom-ontology-saref\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-ontology-saref ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-ontology-saref ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ----------------< org.karabakom:karabakom-ontology-ssn >----------------
+[INFO] Building karabakom-ontology-ssn 0.1.0-SNAPSHOT                   [11/21]
+[INFO]   from ontology\karabakom-ontology-ssn\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-ontology-ssn ---
+[INFO] Copying 8 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-ontology-ssn ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-ontology-ssn ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\ontology\karabakom-ontology-ssn\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-ontology-ssn ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-ontology-ssn ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] -------------< org.karabakom:karabakom-ontology-insurance >-------------
+[INFO] Building karabakom-ontology-insurance 0.1.0-SNAPSHOT             [12/21]
+[INFO]   from ontology\karabakom-ontology-insurance\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-ontology-insurance ---
+[INFO] Copying 7 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-ontology-insurance ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-ontology-insurance ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\ontology\karabakom-ontology-insurance\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-ontology-insurance ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-ontology-insurance ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] ------------------< org.karabakom:karabakom-duration >------------------
+[INFO] Building karabakom-duration 0.1.0-SNAPSHOT                       [13/21]
+[INFO]   from libraries\karabakom-duration\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-duration ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\libraries\karabakom-duration\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-duration ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-duration ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\libraries\karabakom-duration\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-duration ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-duration ---
+[INFO] No tests to run.
+[INFO] 
+[INFO] -------------------< org.karabakom:karabakom-engine >-------------------
+[INFO] Building Karabakom Semantic Engine 0.1.0-SNAPSHOT                [14/21]
+[INFO]   from libraries\karabakom-engine\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-engine ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\libraries\karabakom-engine\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ karabakom-engine ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-engine ---
+[INFO] Copying 44 resources from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ karabakom-engine ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.4:test (default-test) @ karabakom-engine ---
+[INFO] 
+[INFO] -------------------< org.karabakom:karabakom-setup >--------------------
+[INFO] Building karabakom-setup 0.1.0-SNAPSHOT                          [15/21]
+[INFO]   from libraries\karabakom-setup\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-setup ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\libraries\karabakom-setup\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-setup ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-setup ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\libraries\karabakom-setup\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-setup ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-setup ---
+[INFO] 
+[INFO] ----------------< org.karabakom:karabakom-persistence >-----------------
+[INFO] Building karabakom-persistence 0.1.0-SNAPSHOT                    [16/21]
+[INFO]   from libraries\karabakom-persistence\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-persistence ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\libraries\karabakom-persistence\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-persistence ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-persistence ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\libraries\karabakom-persistence\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-persistence ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-persistence ---
+[INFO] 
+[INFO] ------------------< org.karabakom:karabakom-security >------------------
+[INFO] Building karabakom-security 0.1.0-SNAPSHOT                       [17/21]
+[INFO]   from libraries\karabakom-security\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-security ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\libraries\karabakom-security\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-security ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-security ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\libraries\karabakom-security\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-security ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-security ---
+[INFO] 
+[INFO] ----------------< org.karabakom:karabakom-integration >-----------------
+[INFO] Building karabakom-integration 0.1.0-SNAPSHOT                    [18/21]
+[INFO]   from libraries\karabakom-integration\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-integration ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-integration ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-integration ---
+[INFO] Copying 0 resource from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-integration ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-integration ---
+[INFO] 
+[INFO] ----------------< org.karabakom:karabakom-provider-sdk >----------------
+[INFO] Building karabakom-provider-sdk 0.1.0-SNAPSHOT                   [19/21]
+[INFO]   from libraries\karabakom-provider-sdk\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-provider-sdk ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-provider-sdk ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-provider-sdk ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\libraries\karabakom-provider-sdk\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-provider-sdk ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-provider-sdk ---
+[INFO] 
+[INFO] ------------------< org.karabakom:karabakom-registry >------------------
+[INFO] Building karabakom-registry 0.1.0-SNAPSHOT                       [20/21]
+[INFO]   from libraries\karabakom-registry\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-registry ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\libraries\karabakom-registry\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-registry ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-registry ---
+[INFO] Copying 2 resources from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-registry ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ karabakom-registry ---
+[INFO] 
+[INFO] -------------------< org.karabakom:karabakom-server >-------------------
+[INFO] Building karabakom-server 0.1.0-SNAPSHOT                         [21/21]
+[INFO]   from libraries\karabakom-server\pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ karabakom-server ---
+[INFO] Copying 2 resources from ..\..\docs to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ karabakom-server ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ karabakom-server ---
+[INFO] skip non existing resourceDirectory C:\Users\fazzini\git\karabakom\libraries\karabakom-server\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ karabakom-server ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 7 source files with javac [debug release 27] to target\test-classes
+[INFO] /C:/Users/fazzini/git/karabakom/libraries/karabakom-server/src/test/java/org/karabakom/registry/RegistryTest.java: C:\Users\fazzini\git\karabakom\libraries\karabakom-server\src\test\java\org\karabakom\registry\RegistryTest.java uses unchecked or unsafe operations.
+[INFO] /C:/Users/fazzini/git/karabakom/libraries/karabakom-server/src/test/java/org/karabakom/registry/RegistryTest.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- surefire:3.5.4:test (default-test) @ karabakom-server ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running org.karabakom.registry.RegistryTest
+[main] INFO org.karabakom.engine.ontology.OntologyLoader - Loading ontology closure rooted at https://karabakom.org/karabakom/ontology/native/
+[main] INFO org.karabakom.engine.ontology.OntologyLoader - Loaded ontology closure https://karabakom.org/karabakom/ontology/native/: 8 documents in 87 ms
+[main] INFO org.karabakom.engine.graph.KnowledgeGraphBuilder - Built ontology snapshot 2e0c03c9-91b4-4651-bce4-9217fb062d6c: 8 named graphs, 8 ontology documents, 863 quads, 863 union triples in 320 ms
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.ontology.OntologyLoader - Loading ontology closure rooted at https://karabakom.org/karabakom/ontology/native/
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.ontology.OntologyLoader - Loaded ontology closure https://karabakom.org/karabakom/ontology/native/: 8 documents in 22 ms
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.graph.KnowledgeGraphBuilder - Built ontology snapshot 27581de8-1f77-48d5-b2a5-bc4fe1632fd2: 8 named graphs, 8 ontology documents, 863 quads, 863 union triples in 25 ms
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.ontology.OntologyLoader - Loading ontology closure rooted at https://karabakom.org/karabakom/ontology/native/
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.ontology.OntologyLoader - Loaded ontology closure https://karabakom.org/karabakom/ontology/native/: 8 documents in 17 ms
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.graph.KnowledgeGraphBuilder - Built ontology snapshot e04a2daa-85b1-47b6-ad16-f160cc5e0ae9: 8 named graphs, 8 ontology documents, 863 quads, 863 union triples in 19 ms
+[main] INFO org.karabakom.security.audit - event=67c935b5-c607-4a6a-aef6-baf060809966 timestamp=2026-12-12T08:51:53.911903300Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHENTICATED issuer=https://issuer.example client=reviewer provider=null operation=null resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=3e600161-cd80-456c-a02a-098723fe175e timestamp=2026-12-12T08:51:53.915927500Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHENTICATED issuer=https://issuer.example client=one provider=null operation=null resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=1dd95787-0548-4807-a4d3-154c89657f30 timestamp=2026-12-12T08:51:53.932114200Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=one provider=one operation=CREATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=ff6b840b-da61-4d53-b2fa-30ae7d6a8e8e timestamp=2026-12-12T08:51:54.018689400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=one provider=one operation=CREATE resource=urn:fixture:one:app Provider security decision
+[main] INFO org.karabakom.security.audit - event=ae1242be-a1eb-4187-a39f-f63de1e54698 timestamp=2026-12-12T08:51:54.019691100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=one provider=one operation=CREATE resource=urn:fixture:one:app1 Provider security decision
+[main] INFO org.karabakom.security.audit - event=5c89deca-9e1e-4b62-8ac5-1a482d76fd3e timestamp=2026-12-12T08:51:54.019691100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=one provider=one operation=CREATE resource=urn:fixture:one:cap Provider security decision
+[main] INFO org.karabakom.security.audit - event=7461e32d-6dba-4f90-a029-eaf6f81d8a9a timestamp=2026-12-12T08:51:54.019691100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=one provider=one operation=CREATE resource=urn:fixture:one:contract Provider security decision
+[main] INFO org.karabakom.security.audit - event=813ffc8c-511d-431a-8335-e01b5bccbe10 timestamp=2026-12-12T08:51:54.019691100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=one provider=one operation=CREATE resource=urn:fixture:one:contract1 Provider security decision
+[main] INFO org.karabakom.security.audit - event=74488e0c-8d54-4f0c-b80a-ae76e90edaa9 timestamp=2026-12-12T08:51:54.019691100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=one provider=one operation=CREATE resource=urn:fixture:one:offer Provider security decision
+[main] INFO org.karabakom.security.audit - event=5909657b-a1ac-4baa-8c0b-02ea86373b64 timestamp=2026-12-12T08:51:54.019691100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=one provider=one operation=CREATE resource=urn:fixture:one:offer1 Provider security decision
+[main] INFO org.karabakom.security.audit - event=06e72c2f-4047-4330-96bd-5dfb1c1bffa9 timestamp=2026-12-12T08:51:54.019691100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=one provider=one operation=CREATE resource=urn:fixture:one:role Provider security decision
+[main] INFO org.karabakom.security.audit - event=a7f23cb1-4702-4742-a26a-69a1b9643a80 timestamp=2026-12-12T08:51:54.019691100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=one provider=one operation=CREATE resource=urn:fixture:one:slot Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=2cac1e5e-3fa0-4224-9c9d-4b39a6c79c60 timestamp=2026-12-12T08:51:54.354087400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=one provider=one operation=CREATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=217e7c97-bc24-4839-8d46-6211fe537743 timestamp=2026-12-12T08:51:54.381713300Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=7830a13c-8939-40c0-96b6-46f6905308af timestamp=2026-12-12T08:51:54.385221600Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=59ae693b-51b4-44da-824e-cfd71713266c timestamp=2026-12-12T08:51:54.527511700Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=428e0893-c997-4f1a-9da0-f651bfb991a9 timestamp=2026-12-12T08:51:54.556062200Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=856fc7e3-a5a8-4f0a-87ee-bc1c9f8efbb4 timestamp=2026-12-12T08:51:54.558061600Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=67f28bbe-21ec-42d9-b554-627e927f4f37 timestamp=2026-12-12T08:51:54.571574900Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=0510c3d2-f1e2-4091-9125-a4cfc5d6b23d timestamp=2026-12-12T08:51:54.596720500Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=f83ed02e-27ec-44db-b11e-e0e850db4180 timestamp=2026-12-12T08:51:54.597720700Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=abac59ac-19ec-436c-a72f-dbf6c088745c timestamp=2026-12-12T08:51:54.708308600Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=c2739dd2-2c25-41f7-bb76-4737fcf08fbf timestamp=2026-12-12T08:51:54.738842500Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHENTICATED issuer=https://issuer.example client=two provider=null operation=null resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=c776dec4-c211-47af-937b-297431c7b84b timestamp=2026-12-12T08:51:54.739843600Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=two provider=two operation=CREATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=429cee87-7827-465f-91b7-3f8008f0ff31 timestamp=2026-12-12T08:51:54.743843500Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=two provider=two operation=CREATE resource=urn:fixture:two:app Provider security decision
+[main] INFO org.karabakom.security.audit - event=ad47bd44-6d86-4bc3-85d3-ea9aea064726 timestamp=2026-12-12T08:51:54.743843500Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=two provider=two operation=CREATE resource=urn:fixture:two:app1 Provider security decision
+[main] INFO org.karabakom.security.audit - event=6eebe0cc-1894-4d0a-8f34-4fceae85119a timestamp=2026-12-12T08:51:54.744874100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=two provider=two operation=CREATE resource=urn:fixture:two:cap Provider security decision
+[main] INFO org.karabakom.security.audit - event=c064d2e8-8e23-4166-acd8-0e5ee2436bb3 timestamp=2026-12-12T08:51:54.744874100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=two provider=two operation=CREATE resource=urn:fixture:two:contract Provider security decision
+[main] INFO org.karabakom.security.audit - event=0b221f87-ab46-4ac6-a587-c1e78a854c83 timestamp=2026-12-12T08:51:54.744874100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=two provider=two operation=CREATE resource=urn:fixture:two:contract1 Provider security decision
+[main] INFO org.karabakom.security.audit - event=56b9e35d-7ce3-487e-a82d-c2ab6ff59206 timestamp=2026-12-12T08:51:54.744874100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=two provider=two operation=CREATE resource=urn:fixture:two:offer Provider security decision
+[main] INFO org.karabakom.security.audit - event=87e8b63a-54f3-4ba6-b79e-a0081b510d76 timestamp=2026-12-12T08:51:54.744874100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=two provider=two operation=CREATE resource=urn:fixture:two:offer1 Provider security decision
+[main] INFO org.karabakom.security.audit - event=61524757-16af-4d91-9157-d5793308a220 timestamp=2026-12-12T08:51:54.744874100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=two provider=two operation=CREATE resource=urn:fixture:two:role Provider security decision
+[main] INFO org.karabakom.security.audit - event=315b595a-b178-4024-bafd-cbcdd6eac72c timestamp=2026-12-12T08:51:54.744874100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=two provider=two operation=CREATE resource=urn:fixture:two:slot Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=5d3f7fc0-837f-4e7d-b91f-678c5868c32d timestamp=2026-12-12T08:51:54.894614800Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=two provider=two operation=CREATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=4ae6a761-0c83-4a50-9826-ba491041b728 timestamp=2026-12-12T08:51:54.940110400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=7bf2a8f7-46b8-46d1-80f3-568524c3bc57 timestamp=2026-12-12T08:51:54.943605900Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=d9e40901-0d6b-41e4-958a-b35d778711f4 timestamp=2026-12-12T08:51:55.108631900Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=81ce546d-1730-42cc-8da3-3ec7e71da8a5 timestamp=2026-12-12T08:51:55.152971Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=46d64060-9dec-4569-ba7b-e769e28519c0 timestamp=2026-12-12T08:51:55.155984200Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=db202109-2429-4eef-ba83-f9944b9e04c6 timestamp=2026-12-12T08:51:55.168502500Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=0617de05-2d5e-4096-902f-825906a64394 timestamp=2026-12-12T08:51:55.212369200Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=477f78cb-c33a-4670-8390-9dff7e59519c timestamp=2026-12-12T08:51:55.214890500Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=e07e56f6-9aee-4a50-b03f-584c349a5228 timestamp=2026-12-12T08:51:55.375687400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=391e83fb-18c6-4be2-a891-9e2a3c9cbf0c timestamp=2026-12-12T08:51:55.436821100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHENTICATED issuer=https://issuer.example client=three provider=null operation=null resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=9cb81355-8647-41ae-801b-8503dd6c733a timestamp=2026-12-12T08:51:55.438827700Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=three provider=three operation=CREATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=79844b57-a450-4b5f-8083-7bffb4852672 timestamp=2026-12-12T08:51:55.448816200Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=three provider=three operation=CREATE resource=urn:fixture:three:app Provider security decision
+[main] INFO org.karabakom.security.audit - event=a68b179a-78e1-4210-8bca-b5d67b83951d timestamp=2026-12-12T08:51:55.448816200Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=three provider=three operation=CREATE resource=urn:fixture:three:app1 Provider security decision
+[main] INFO org.karabakom.security.audit - event=26cd96ed-6d56-4a8b-9916-de5ad5d5efe3 timestamp=2026-12-12T08:51:55.449813400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=three provider=three operation=CREATE resource=urn:fixture:three:cap Provider security decision
+[main] INFO org.karabakom.security.audit - event=a1f6e889-0ed3-43bf-9099-c3978a1840e1 timestamp=2026-12-12T08:51:55.449813400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=three provider=three operation=CREATE resource=urn:fixture:three:contract Provider security decision
+[main] INFO org.karabakom.security.audit - event=6bc51c7d-427d-48ec-b13e-ccafe1a826a5 timestamp=2026-12-12T08:51:55.449813400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=three provider=three operation=CREATE resource=urn:fixture:three:contract1 Provider security decision
+[main] INFO org.karabakom.security.audit - event=7a00f1a9-2718-478b-a989-030fcdb9452e timestamp=2026-12-12T08:51:55.449813400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=three provider=three operation=CREATE resource=urn:fixture:three:offer Provider security decision
+[main] INFO org.karabakom.security.audit - event=8258e310-058a-46aa-8aae-98e1cbe74a80 timestamp=2026-12-12T08:51:55.449813400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=three provider=three operation=CREATE resource=urn:fixture:three:offer1 Provider security decision
+[main] INFO org.karabakom.security.audit - event=5eed6f28-8712-4e2f-b4a8-60242ed1d4c3 timestamp=2026-12-12T08:51:55.450819200Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=three provider=three operation=CREATE resource=urn:fixture:three:role Provider security decision
+[main] INFO org.karabakom.security.audit - event=f7acd172-0d0f-4140-8715-e63a07eb41e6 timestamp=2026-12-12T08:51:55.450819200Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=three provider=three operation=CREATE resource=urn:fixture:three:slot Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=546e0731-17ba-4972-af6a-b2562fef684a timestamp=2026-12-12T08:51:55.573732800Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=three provider=three operation=CREATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=348f6b8c-1caf-4507-a81f-b50766a42c4d timestamp=2026-12-12T08:51:55.617760400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=7d221a0a-9c10-4703-8c68-69bc14d8c53d timestamp=2026-12-12T08:51:55.619760600Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=063a0758-ad69-40a2-b8da-7b17462b8d15 timestamp=2026-12-12T08:51:55.755488700Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=bd5e75a8-24b7-4e7c-af08-e162f58a7629 timestamp=2026-12-12T08:51:55.797010400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=71b7e04c-6a79-4c52-8f2f-5847ed8ece63 timestamp=2026-12-12T08:51:55.800005100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=42d9b9d2-1db4-4517-9d47-215671820b4f timestamp=2026-12-12T08:51:55.813687900Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=444e83db-7520-41da-b302-a7cd8625d35b timestamp=2026-12-12T08:51:55.855603800Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=773ef584-9444-46da-827d-682ce9d9a70c timestamp=2026-12-12T08:51:55.858122200Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=26747aad-90a4-4a21-a2d6-68148aed1a19 timestamp=2026-12-12T08:51:55.997911Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=a3b14f81-16c5-42c0-ae85-5b0087096b96 timestamp=2026-12-12T08:51:56.049860500Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHENTICATED issuer=https://issuer.example client=four provider=null operation=null resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=338b0fe0-308b-4eeb-ad4d-c8c6d44f0f6d timestamp=2026-12-12T08:51:56.050864100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=fd78eec2-b9e7-4112-9cfd-6e807a8270d6 timestamp=2026-12-12T08:51:56.055890800Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=urn:fixture:four:app Provider security decision
+[main] INFO org.karabakom.security.audit - event=d8cec94b-314e-4b2e-b3eb-a1f1f01cde79 timestamp=2026-12-12T08:51:56.056901100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=urn:fixture:four:app1 Provider security decision
+[main] INFO org.karabakom.security.audit - event=6d5c4517-375d-46e6-a942-b0701685584e timestamp=2026-12-12T08:51:56.056901100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=urn:fixture:four:cap Provider security decision
+[main] INFO org.karabakom.security.audit - event=c94b6dba-a000-4526-8503-d431a21580c5 timestamp=2026-12-12T08:51:56.056901100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=urn:fixture:four:contract Provider security decision
+[main] INFO org.karabakom.security.audit - event=55d18737-a03c-406e-90d5-eb458afaebd6 timestamp=2026-12-12T08:51:56.056901100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=urn:fixture:four:contract1 Provider security decision
+[main] INFO org.karabakom.security.audit - event=c13ae899-acae-4517-b9e5-2c9a21d96be9 timestamp=2026-12-12T08:51:56.056901100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=urn:fixture:four:offer Provider security decision
+[main] INFO org.karabakom.security.audit - event=5a2bd3a3-da80-46b4-9479-d3873459c015 timestamp=2026-12-12T08:51:56.056901100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=urn:fixture:four:offer1 Provider security decision
+[main] INFO org.karabakom.security.audit - event=f35864ed-5bf6-40c7-b3ed-4659d3f3cad9 timestamp=2026-12-12T08:51:56.056901100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=urn:fixture:four:role Provider security decision
+[main] INFO org.karabakom.security.audit - event=1e67f0bf-6101-4eec-8a71-71e79df5024b timestamp=2026-12-12T08:51:56.056901100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=urn:fixture:four:slot Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=66cce4bf-1215-4dd0-b316-afaa8d2bc414 timestamp=2026-12-12T08:51:56.172092900Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=c9dfae61-e78f-4a7a-9948-8e5339181e79 timestamp=2026-12-12T08:51:56.219526400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=6b4b1f62-3798-4aee-91dc-fe4220ee89d4 timestamp=2026-12-12T08:51:56.221636300Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=9bdeda32-d601-40b6-b9c4-e37a36ca3cf5 timestamp=2026-12-12T08:51:56.352094500Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=0552ed0f-4225-4684-9285-f66cce1e6df9 timestamp=2026-12-12T08:51:56.396172900Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=b95ffd55-c4b8-41fa-b510-ba91bfe38b93 timestamp=2026-12-12T08:51:56.399169500Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=fc6c0a24-ea91-486c-b1a7-32cc260c35e5 timestamp=2026-12-12T08:51:56.409697200Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=cb96fe9c-fbf1-4938-8ea1-acbf3d541252 timestamp=2026-12-12T08:51:56.453828100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=ffc42fcb-1265-4b8a-b0a0-4309e94ce7f1 timestamp=2026-12-12T08:51:56.456346100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=64308e42-465b-45ef-90f2-bf4ed7415b75 timestamp=2026-12-12T08:51:56.601928600Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=2dcb0714-0d15-4bf4-ae4a-fd5931ab2c61 timestamp=2026-12-12T08:51:56.646524Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHENTICATED issuer=https://issuer.example client=four provider=null operation=null resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=7b5696a5-d4ee-4a73-8cd8-f226cfc917b8 timestamp=2026-12-12T08:51:56.648523100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=97e42fb9-d4ef-4d3a-9c27-1a130620941b timestamp=2026-12-12T08:51:56.654632500Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=REVISE resource=urn:fixture:four:cap Provider security decision
+[main] INFO org.karabakom.security.audit - event=ecb6fe64-4e65-4b4e-8373-76036223578d timestamp=2026-12-12T08:51:56.654632500Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=REVISE resource=urn:fixture:four:contract Provider security decision
+[main] INFO org.karabakom.security.audit - event=0ac7d1fb-2d3f-4776-b7a0-ed6c801a528c timestamp=2026-12-12T08:51:56.654632500Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=urn:fixture:four:contract2 Provider security decision
+[main] INFO org.karabakom.security.audit - event=c2ff4256-0169-439f-bb0f-9336e2d612a6 timestamp=2026-12-12T08:51:56.656144300Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=REVISE resource=urn:fixture:four:offer Provider security decision
+[main] INFO org.karabakom.security.audit - event=d0bae0df-bbf0-4308-b31b-5839885387f8 timestamp=2026-12-12T08:51:56.656144300Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=urn:fixture:four:offer2 Provider security decision
+[main] INFO org.karabakom.security.audit - event=1358b908-bbe8-4a1d-8819-ea4f7dc2a6a5 timestamp=2026-12-12T08:51:56.656144300Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=REVISE resource=urn:fixture:four:role Provider security decision
+[main] INFO org.karabakom.security.audit - event=076bf5ea-ea2e-468e-b546-ba60ed3d4314 timestamp=2026-12-12T08:51:56.656144300Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=urn:fixture:four:slot2 Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=b850bc98-c7ad-4242-9ee1-642eb141e0c8 timestamp=2026-12-12T08:51:56.788292200Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=four provider=four operation=CREATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=2f2a53b6-f1d7-45db-bddc-e6b9c6fabb0b timestamp=2026-12-12T08:51:56.832498800Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=6f252a41-a834-4bf2-837d-6538faa3fbed timestamp=2026-12-12T08:51:56.835142400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=fa03e8dd-d6e8-4c16-9afb-58c6539c09e7 timestamp=2026-12-12T08:51:56.973646600Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=VALIDATE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=8320ab92-72d2-4f66-a166-5a2e4cbcf53c timestamp=2026-12-12T08:51:57.014616400Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=209fc20d-19bc-4c78-8e9f-09fb84896d63 timestamp=2026-12-12T08:51:57.017616300Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=ba98becb-db1c-435d-ab9c-f0c3e1109c59 timestamp=2026-12-12T08:51:57.025748300Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=APPROVE resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=096f9911-eed2-442f-8175-9f3359f43af0 timestamp=2026-12-12T08:51:57.069952700Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=8f91d352-25c0-45c0-b308-cd5c72ce59cc timestamp=2026-12-12T08:51:57.071266100Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[karabakom-tdb2-2] INFO org.karabakom.security.audit - event=0660f643-821d-4f9b-a149-e40ed1fbc5c3 timestamp=2026-12-12T08:51:57.189154300Z correlation=129cb816-8260-4b99-a957-4020c9320db3 code=AUTHORIZED issuer=https://issuer.example client=reviewer provider=null operation=PUBLISH resource=null Provider security decision
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 4.974 s <<< FAILURE! -- in org.karabakom.registry.RegistryTest
+[ERROR] org.karabakom.registry.RegistryTest.fourthProviderAndOfferingWithdrawalPreserveExactHistory -- Time elapsed: 4.847 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: expected: <true> but was: <false>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:31)
+	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:183)
+	at org.karabakom.registry.RegistryTest.fourthProviderAndOfferingWithdrawalPreserveExactHistory(RegistryTest.java:2376)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:583)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1612)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1612)
+
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Failures: 
+[ERROR]   RegistryTest.fourthProviderAndOfferingWithdrawalPreserveExactHistory:2376 expected: <true> but was: <false>
+[INFO] 
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary for Karabakom 0.1.0-SNAPSHOT:
+[INFO] 
+[INFO] Karabakom .......................................... SUCCESS [  0.001 s]
+[INFO] karabakom-ontology-parent .......................... SUCCESS [  0.000 s]
+[INFO] karabakom-ontology ................................. SUCCESS [  0.504 s]
+[INFO] karabakom-ontology-omg ............................. SUCCESS [  0.050 s]
+[INFO] karabakom-ontology-fibo ............................ SUCCESS [  0.148 s]
+[INFO] karabakom-ontology-bian ............................ SUCCESS [  0.743 s]
+[INFO] karabakom-ontology-banking-alignments .............. SUCCESS [  0.033 s]
+[INFO] karabakom-ontology-bfo ............................. SUCCESS [  0.025 s]
+[INFO] karabakom-ontology-iof ............................. SUCCESS [  0.027 s]
+[INFO] karabakom-ontology-saref ........................... SUCCESS [  0.022 s]
+[INFO] karabakom-ontology-ssn ............................. SUCCESS [  0.018 s]
+[INFO] karabakom-ontology-insurance ....................... SUCCESS [  0.016 s]
+[INFO] karabakom-duration ................................. SUCCESS [  0.011 s]
+[INFO] Karabakom Semantic Engine .......................... SUCCESS [  0.575 s]
+[INFO] karabakom-setup .................................... SUCCESS [  0.223 s]
+[INFO] karabakom-persistence .............................. SUCCESS [  0.286 s]
+[INFO] karabakom-security ................................. SUCCESS [  0.097 s]
+[INFO] karabakom-integration .............................. SUCCESS [  0.325 s]
+[INFO] karabakom-provider-sdk ............................. SUCCESS [  0.060 s]
+[INFO] karabakom-registry ................................. SUCCESS [  0.392 s]
+[INFO] karabakom-server ................................... FAILURE [ 11.234 s]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  14.943 s
+[INFO] Finished at: 2026-12-12T09:51:57+01:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.4:test (default-test) on project karabakom-server: There are test failures.
+[ERROR] 
+[ERROR] See C:\Users\fazzini\git\karabakom\libraries\karabakom-server\target\surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+[ERROR] 
+[ERROR] After correcting the problems, you can resume the build with the command
+[ERROR]   mvn <args> -rf :karabakom-server

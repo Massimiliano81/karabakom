@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import time
 import xml.etree.ElementTree as ET
+from reactor_artifacts import library_artifacts, ontology_modules
 import zipfile
 
 HERE = Path(__file__).resolve().parent
@@ -139,13 +140,12 @@ with tempfile.TemporaryDirectory() as work:
     native = ROOT / "ontology/karabakom-ontology"
     base = [artifact(ENGINE), artifact(native), artifact(ROOT / "libraries/karabakom-duration")]
     if options.sdk_native_only:
-        native_sdk_scenario(directory, [*base, *(artifact(ROOT / "libraries" / ("karabakom-" + name))
-                            for name in ("setup", "security", "integration", "registration", "registry", "runtime", "persistence")), *registry_runtime])
+        native_sdk_scenario(directory, [*library_artifacts(ROOT), artifact(native), *registry_runtime])
         raise SystemExit(0)
     packaged = {}
     duration_edition = next((ROOT/"ontology/edition-0.2/target").glob("*.jar"))
     run([base[0], duration_edition, base[2], *runtime], HERE/"DurationEditionCheck.java")
-    for module in native.parent.glob("karabakom-ontology*"):
+    for module in ontology_modules(ROOT):
         source = module / "src/main/resources"
         with zipfile.ZipFile(artifact(module)) as jar:
             for path in source.rglob("*"):
@@ -276,7 +276,7 @@ class NativeScenario {
     for command in ["list", "plan", "validate", "apply", "show", "verify"]:
         cli([base[1]], command, first)
     original = (first / "karabakom.lock.json").read_bytes()
-    all_distributions = [artifact(module) for module in native.parent.glob("karabakom-ontology*")]
+    all_distributions = [artifact(module) for module in ontology_modules(ROOT)]
     cli(all_distributions, "verify", first)
     banking = directory / "setup-banking"
     cli(all_distributions, "verify", banking)
