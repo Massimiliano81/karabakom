@@ -1627,3 +1627,80 @@ The remaining workload matrix is pending, and this first pass does not
 recommend definitive Checkpoint 8 PASS. Checkpoint 9 and
 later phases were not begun; Checkpoint 10 retains cleanup and Checkpoint 11
 retains Final Full Qualification. The complete reactor was not run.
+
+## Checkpoint 8 — remaining qualification, English-3 scale probe
+
+The maintainer accepted the focused first-pass evidence above within its stated
+boundaries; Checkpoint 8 remains IN PROGRESS. This continuation starts from clean
+`main` at `ba5baa35db90db69451826d39cf028b8696cb3a5`. It does not repeat
+the small Discovery fixture. The new explicitly selected
+[`EnglishThreeScalingBenchmark`](../../libraries/karabakom-engine/src/test/java/org/karabakom/engine/matching/EnglishThreeScalingBenchmark.java)
+uses Temurin 27.0.1.0.2+1, the workstation and ergonomic JVM settings recorded
+above, and `mvn -o -B -q -pl libraries/karabakom-engine -am
+'-Dtest=EnglishThreeScalingBenchmark' '-Dsurefire.failIfNoSpecifiedTests=false'
+test`. The final command exited zero: one selected invocation, zero failures,
+errors and skips. [Full output](../../ar72-cp8-english3-scale.log), SHA-256
+`e68289c24eabc881fc007bb3cc75509043b388f1c5778b8079799306a1398723`.
+Earlier fixture attempts that supplied unnormalized technical names were
+discarded; their unmatched decisions did not exercise the intended candidate
+path. The final fixture normalizes the source observations.
+
+The probe builds 100, 500 and 1,000 synthetic enterprise concept editions
+from in-memory Jena models through a custom `VocabularyAccess`, with a common
+vocabulary snapshot. They are not admitted to a persisted governed catalog.
+Each size has one exact relevant
+meaning, two meanings with the same label, 7/47/97 related variations and the
+remaining unrelated concepts. The broad term retrieves 10/50/100 candidates.
+For each size and four source shapes it warms 12 calls, then measures 120
+sequential calls on the detached English-3 index. Each call checks that the
+complete decision and evidence equal the baseline; the fixture also checks
+the exact presented relevant and competing identities and unmatched outcome.
+Retrieval time is measured inside `DeterministicMatching`; total matching time
+includes retrieval, evidence and classification. The index is built once per
+size outside measured calls. Its single build observation is not a percentile.
+
+| Concepts | Shape | Retrieved | Outcome / presented | Median / p95 / p99 / max ms | Retrieval median / p95 ms | Calls/s |
+| ---: | --- | ---: | --- | --- | --- | ---: |
+| 100 | exact relevant | 10 | AMBIGUOUS / 1 | 0.105 / 0.273 / 0.462 / 3.597 | 0.041 / 0.119 | 5,025.3 |
+| 500 | exact relevant | 50 | AMBIGUOUS / 1 | 0.043 / 0.061 / 0.067 / 0.075 | 0.014 / 0.025 | 21,504.6 |
+| 1,000 | exact relevant | 100 | AMBIGUOUS / 1 | 0.045 / 0.148 / 0.397 / 0.433 | 0.019 / 0.078 | 13,338.7 |
+| 100 | competing label | 10 | AMBIGUOUS / 2 | 0.068 / 0.115 / 0.136 / 0.212 | 0.017 / 0.031 | 12,172.1 |
+| 500 | competing label | 50 | AMBIGUOUS / 2 | 0.065 / 0.090 / 0.104 / 0.776 | 0.018 / 0.027 | 12,997.4 |
+| 1,000 | competing label | 100 | AMBIGUOUS / 2 | 0.047 / 0.216 / 0.287 / 0.379 | 0.017 / 0.081 | 13,086.6 |
+| 100 | broad related | 10 | AMBIGUOUS / 3 | 0.054 / 0.251 / 0.379 / 2.107 | 0.008 / 0.042 | 9,932.5 |
+| 500 | broad related | 50 | AMBIGUOUS / 3 | 0.091 / 0.156 / 0.479 / 0.702 | 0.012 / 0.028 | 8,981.7 |
+| 1,000 | broad related | 100 | AMBIGUOUS / 3 | 0.139 / 0.177 / 0.340 / 0.465 | 0.052 / 0.076 | 8,083.4 |
+
+The absent shape returned UNMATCHED with zero proposals at all three sizes;
+its 120-call samples and percentiles are retained in the log. The exact
+relevant shape remains AMBIGUOUS with one proposal because the technical input
+lacks independent corroboration; it is not misreported as a strong decision.
+The measured throughput is validated-loop operations per measured wall-clock
+second; the timed loop includes a decision and evidence equality assertion
+and its allocations. It is not pure matcher throughput or multi-client
+capacity. Process CPU is in the log but its Windows sampling
+resolution yields zero for several short groups. The probe did not measure
+process RSS, peak heap, serialized response bytes, persistent catalog access,
+canonical uniqueness admission or semantic association generation. Index build
+times (39.044, 38.845 and 23.694 ms) are one observation each after earlier
+JVM work and cannot establish a scaling trend. Historical application-level
+English-3 benchmarks are **NOT_COMPARABLE** with this detached synthetic index.
+
+| Batch | Disposition for remaining qualification |
+| --- | --- |
+| A — Discovery scalability | **NOT_RUN.** The accepted four-offering fixture is retained; governed 10/50/100/250-offering datasets and measured scoped/runtime-aware searches have not been constructed. The configured 256 joined-tuple, 256-resource grant and 8,192-triple projection bounds must be accounted for before the 250-offering case can be interpreted. |
+| B — Semantic Engine scalability | **PASS for the detached English-3 matching probe; NOT_RUN for the full batch.** The 100/500/1,000-concept measured calls preserve deterministic identities, outcomes and evidence. Persistent catalog retrieval, uniqueness and association phase measurements remain absent. |
+| C — registration lifecycle | **NOT_RUN.** The accepted live acquisition fixtures remain available, but network, normalization, qualification, confirmation, publication and unchanged-reuse phase timings have not been separated. |
+| D — concurrent workloads | **NOT_RUN.** No measured 1/4/8/16-client mixed read/write campaign, contention or resource peak is established. The configured Discovery concurrency maximum is two and listener rate admission is ten searches per minute; higher client levels require reporting expected throttling separately. |
+| E — comparison | **NOT_COMPARABLE** for historical latency claims; the current detached matching observations establish only a synthetic baseline. The remaining environment, response-size, memory and concurrent throughput record is **NOT_RUN**. |
+
+This focused probe shows no semantic error or measured production regression,
+so no production optimization is justified. It does not support definitive
+Checkpoint 8 PASS. Checkpoint 9 and AR.8/AR.9 were not begun. Checkpoints 10
+and 11 retain their reserved scope, and the complete reactor was not run.
+Independent critical-change review of this benchmark and its evidence found
+two presentation issues: the class comment counted three rather than four
+shapes, and the original throughput wording omitted loop validation overhead.
+Both were corrected and independently confirmed. The review does not qualify
+the unexecuted batches. `git diff --check` found no whitespace error. No
+staging, commit, push or physical Git index verification was performed.
