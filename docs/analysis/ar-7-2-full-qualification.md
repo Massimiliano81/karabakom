@@ -1417,3 +1417,71 @@ the explicitly selected focused qualification level. Batch A's accepted
 global-digest limitation remains assigned to Checkpoint 9. Checkpoints 10 and
 11 retain their reserved scope; AR.7.2 remains in progress. No staging, commit,
 push or physical Git index verification occurred.
+
+## Checkpoint 7 — persistence and recovery, partial qualification
+
+Checkpoint 6 is definitively accepted as PASS; its implementation and evidence above
+remain unchanged. This Checkpoint 7 continuation used `906e79c7fa03e9496e45fc90ecea0bcae49552de`
+and explicitly selected Temurin 27.0.1.0.2. The entry working tree was clean.
+The complete reactor, Checkpoints 8–11, AR.8 and AR.9 were not run.
+
+The focused packaged extension `AR72_BATCH=CP7AC; python -X utf8
+tests/packaging/verify-four-origin-canonical.py` reused the existing four-origin
+installation fixture. Each registration and verification step ran in a separate
+JVM, reopening the same TDB2 store after its predecessor exited. Native,
+OpenAPI, MCP and A2A each reached governed publication. A second, incomplete
+MCP acquisition remained private. The witness checked four distinct active
+offerings, two canonical catalog identities, source-scoped Discovery and
+Describe, and retained OpenAPI, MCP and A2A originals and MCP pages. The new
+read-only witness compared effective technical source-index members with the
+Registry journal's active publication members, and checked the Native offering
+index. It returned the same semantic head before export and after restore.
+
+With all owners stopped, the existing `StoreTransfer` exported the whole TDB2
+dataset and verified its archive digest and RDF equality against the source.
+The fixture copied the installation configuration and selected resources into
+a separate disposable directory, rebased its acquisition trust-certificate
+references to the copied certificate, restored into an absent `db` directory,
+and verified archive equality against the destination. Fresh JVMs repeated
+the four-origin, index and provenance checks there. The final run exited zero:
+[packaged recovery log](../../ar72-cp7ac-index-final.log), SHA-256
+`cf7eb69f70342436eac16fce14ae824856d61a69a82af07be8bbf5126d96fb88`.
+An initial run failed because the prior witness only permitted the private
+second MCP registration under its Checkpoint 6 batch name; the corrected run
+passed. The [first attempt](../../ar72-cp7ac-attempt.log) and
+[intermediate successful run](../../ar72-cp7ac-final.log) remain as diagnostic
+history. No production code, persisted format or semantic resource changed.
+
+Focused `mvn -o -B -q -pl libraries/karabakom-server -am
+'-Dtest=RegistryTest,PersistenceExecutionTest,StoreTest,MemoryRuntimeStoreTest'
+'-Dsurefire.failIfNoSpecifiedTests=false' test` passed with Temurin 27: 21
+Registry, 11 persistence-executor, 59 store and 10 runtime-store invocations,
+zero failures, errors or skips. [Focused log](../../ar72-cp7-focused.log),
+SHA-256 `dfd15116a5e064c3d9ccc1f6951aece366fd19add8e8434df5db4e38d53036e`.
+The selected Registry tests include interrupted validation, governed
+publication recovery, independent confirmation and restart policy recheck.
+Persistence tests cover queue cancellation, interrupted callers, commit
+decision races and owner release. The runtime-store test confirms leases are
+empty on restart, consistent with the [runtime contract](../runtime-registry.md).
+
+| Batch | Disposition | Qualified result and remaining gap |
+| --- | --- | --- |
+| A — persistent state and restart | NOT_RUN for complete batch; listed checks PASS | Four published origins, canonical identities, bindings, private incomplete MCP registration, acquisition originals/pages, publication evidence and source indexes survived separate JVM reopening. Prior accepted reopen checks for pending confirmation and withdrawal history retain their original scope. A single packaged restart witness combining unconfirmed Pending Confirmation and withdrawal history with this installation is NOT_RUN. |
+| B — transactional recovery | NOT_RUN for complete batch; focused checks PASS | Focused Registry and Persistence tests passed for interruption, publication reconciliation, independent confirmation and commit/owner boundaries. A four-origin controlled interruption at each registration, qualification, confirmation and publication phase, with exact post-recovery identity/evidence assertions, is NOT_RUN. |
+| C — backup and restore | NOT_RUN for complete batch; listed checks PASS | Existing whole-store export/restore verified exact RDF equality and the restored installation passed four-origin Discovery, source authorization, provenance and index checks. The disposable fixture lacks an unconfirmed pending registration and withdrawal event; their restored application-level histories are NOT_RUN in this campaign. |
+| D — integrity and isolation | NOT_RUN for complete batch; listed checks PASS | Source index and journal active members agreed at the same semantic head before export and after restore. Focused runtime-store restart cleared leases. Index agreement after an interrupted publication and packaged lease restart are NOT_RUN. Physical corruption and power-loss recovery are outside the documented supported guarantee. |
+
+The supported result is clean process restart and cold whole-dataset reload
+under matching artifacts, composition, configuration and authorization, plus
+the focused transactional behavior above. It does not certify recovery from
+damaged physical TDB2 files or power loss. An independent reviewer identified
+the original batch-name fixture limitation, the copied absolute trust path and
+the missing pending, withdrawal and lease coverage. The fixture limitations
+were corrected where exercised; the coverage gaps remain open. The task diff
+passed `git diff --check` with only Git line-ending conversion warnings.
+
+**Checkpoint 7 recommendation: NOT PASS.** Batches A–D have the explicit
+unqualified cases above. AR.7 and AR.7.2 remain IN PROGRESS. Historical
+compatibility stays assigned to Checkpoint 9; dead-code cleanup to Checkpoint
+10; and the complete reactor and Final Full Qualification to Checkpoint 11.
+No staging, commit, push or physical Git index verification occurred.

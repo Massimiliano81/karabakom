@@ -219,7 +219,8 @@ public final class PackagedFourOriginCheck {
                 .orElseThrow().id();
         var ids = journal.list(Optional.empty(),envelope -> origin.equals(envelope.origin()));
         if (ids.size()==1) return ids.getFirst();
-        if ("CP6E".equals(System.getenv("AR72_BATCH")) && origin.equals("MCP"))
+        if (("CP6E".equals(System.getenv("AR72_BATCH"))
+                || "CP7AC".equals(System.getenv("AR72_BATCH"))) && origin.equals("MCP"))
             return inbox.technicalRetry("https://identity.example.org/machines", PROVIDERS.get(origin), "packaged")
                     .orElseThrow().id();
         throw new AssertionError(origin+" registrations "+ids);
@@ -2816,6 +2817,28 @@ public final class PackagedFourOriginCheck {
                     +expected+" actual="+actual);
     }
 
+    /** Compare recovered source indexes with current journal membership without changing the store. */
+    private static void checkpoint7Index(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var inbox = (RegistrationInbox)store;
+            var registrations = new LinkedHashMap<UUID,String>();
+            for (String origin : List.of("OPENAPI", "MCP", "A2A"))
+                registrations.put(registration(journal,inbox,origin),SOURCES.get(origin));
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            checkEffectiveTechnicalIndex(registry,journal,store,registrations,Set.copyOf(SOURCES.values()));
+            UUID nativeId = registration(journal,inbox,"NATIVE");
+            if (!journal.activePublicationMembers(nativeId,store.current().id())
+                    .contains("urn:fixture:native:offer1")
+                    || !journal.nativeOfferingRegistration("urn:fixture:native:offer1")
+                            .equals(Optional.of(nativeId)))
+                throw new AssertionError("Recovered Native source index differs from publication membership");
+            System.out.println("CP7 INDEX verified at head="+store.current().id());
+        }
+    }
+
     /** Compare indexed membership and the two existing governance evidence channels. */
     private static void checkpoint5IndexAudit(Path dir) throws Exception {
         var installation = new Installation(dir);
@@ -3185,6 +3208,7 @@ public final class PackagedFourOriginCheck {
         if (args[0].equals("cp5-technical")) { checkpoint5Technical(dir); return; }
         if (args[0].equals("cp5-isolation")) { checkpoint5Isolation(dir); return; }
         if (args[0].equals("cp5-index-audit")) { checkpoint5IndexAudit(dir); return; }
+        if (args[0].equals("cp7-index")) { checkpoint7Index(dir); return; }
         check(dir,args[0],args[2],Integer.parseInt(args[3]));
     }
 }

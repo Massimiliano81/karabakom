@@ -4,6 +4,7 @@ import sys
 import hashlib
 import json
 import copy
+import shutil
 import subprocess
 import tempfile
 import socket
@@ -77,7 +78,7 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         subprocess.run([JAVA, "-Xmx3g", "-cp", compiled, main, *map(str, args)], cwd=ROOT, check=True)
 
     run("PackagedFourOriginCheck", "prepare", installation)
-    if os.getenv("AR72_BATCH") in ("CP6B", "CP6C", "CP6D", "CP6E"):
+    if os.getenv("AR72_BATCH") in ("CP6B", "CP6C", "CP6D", "CP6E", "CP7AC"):
         mcp_document = installation / "mcp.json"
         mcp_catalog = json.loads(mcp_document.read_text(encoding="utf-8"))
         listing = json.loads(mcp_catalog["page0"])
@@ -149,14 +150,14 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
             run("PackagedFourOriginCheck", "pending", installation, "NATIVE", 0)
             run("PackagedFourOriginCheck", "confirm", installation, "NATIVE", 0)
             origins = ("OPENAPI", "MCP", "A2A")
-            limit = {"CP6B": 1, "CP6C": 2, "CP6D": 3, "CP6E": 3}[os.getenv("AR72_BATCH")]
+            limit = {"CP6B": 1, "CP6C": 2, "CP6D": 3, "CP6E": 3, "CP7AC": 3}[os.getenv("AR72_BATCH")]
             for count, origin in enumerate(origins[:limit], start=1):
                 run({"OPENAPI": "PackagedOpenApiCheck", "MCP": "PackagedMcpCheck",
                      "A2A": "PackagedA2aCheck"}[origin], "acquire", installation)
                 run("PackagedAcquisitionEvidenceCheck", installation, origin)
                 run("PackagedFourOriginCheck", "pending", installation, origin, count)
                 run("PackagedFourOriginCheck", "confirm", installation, origin, count)
-            if os.getenv("AR72_BATCH") in ("CP6C", "CP6E"):
+            if os.getenv("AR72_BATCH") in ("CP6C", "CP6E", "CP7AC"):
                 document = installation / "mcp.json"
                 catalog = json.loads(document.read_text(encoding="utf-8"))
                 page = json.loads(catalog["page1"])
@@ -170,6 +171,33 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
                 run("PackagedAcquisitionEvidenceCheck", installation, "MCP", "incomplete")
             if limit == 3:
                 run("PackagedFourOriginCheck", "verify", installation)
+            if os.getenv("AR72_BATCH") == "CP7AC":
+                # Each run above opens the same store in a fresh JVM after its predecessor exits.
+                run("PackagedFourOriginCheck", "cp7-index", installation)
+                for origin in ("OPENAPI", "MCP", "A2A"):
+                    run("PackagedAcquisitionEvidenceCheck", installation, origin)
+                run("PackagedAcquisitionEvidenceCheck", installation, "MCP", "incomplete")
+                transfer = [JAVA, "-Xmx3g", "-cp", compiled,
+                            ROOT / "tools/storage/org/karabakom/tools/StoreTransfer.java"]
+                archive = directory / "four-origin.nq"
+                source_db = installation / "db"
+                digest = subprocess.check_output([*transfer, "export", source_db, archive], text=True).strip()
+                subprocess.run([*transfer, "verify", source_db, archive, digest], check=True)
+                restored = directory / "restored"
+                shutil.copytree(installation, restored, ignore=shutil.ignore_patterns("db"))
+                restored_grants = restored / "acquisition-sources.json"
+                grant_config = json.loads(restored_grants.read_text(encoding="utf-8"))
+                for grant in grant_config["sources"]:
+                    grant["trustCertificate"] = str(restored / "source.cer")
+                restored_grants.write_text(json.dumps(grant_config), encoding="utf-8")
+                subprocess.run([*transfer, "restore", restored / "db", archive, digest], check=True)
+                subprocess.run([*transfer, "verify", restored / "db", archive, digest], check=True)
+                run("PackagedFourOriginCheck", "verify", restored)
+                run("PackagedFourOriginCheck", "cp7-index", restored)
+                for origin in ("OPENAPI", "MCP", "A2A"):
+                    run("PackagedAcquisitionEvidenceCheck", restored, origin)
+                run("PackagedAcquisitionEvidenceCheck", restored, "MCP", "incomplete")
+                print("CP7 AC cold restore verified in separate installation", flush=True)
             if os.getenv("AR72_BATCH") == "CP6E":
                 source_process.terminate()
                 source_process.wait(timeout=15)
