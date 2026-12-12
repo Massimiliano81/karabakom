@@ -1704,3 +1704,117 @@ shapes, and the original throughput wording omitted loop validation overhead.
 Both were corrected and independently confirmed. The review does not qualify
 the unexecuted batches. `git diff --check` found no whitespace error. No
 staging, commit, push or physical Git index verification was performed.
+
+## Checkpoint 8 Batch A — governed Discovery scalability and limit finding
+
+The maintainer accepted the detached English-3 probe above as PASS within its
+scope; it was not rerun. This Batch A execution starts from clean `main` at
+`82a9d89d32b6ac7acf84763af4e95d64a205aff3`. The retained four-origin
+packaged fixture was extended only for qualification. Each new OpenAPI, MCP or
+A2A technical revision uses its installed source assignment, provider
+authentication, immutable admission, semantic qualification, fresh independent
+human confirmation and governed publication. The baseline Native offering
+remains active. No active graph is injected. The fixture checks each private
+qualification before confirmation and each durable publication after it.
+The final 10-offering measurement additionally traverses every Registry
+listing page, derives expected offering IRIs from Native and retained
+publication evidence, compares them with the exact mixed Search result, and
+checks the exact OpenAPI source-scoped result. A Native runtime lease supplies
+the live availability probe, whose result must contain exactly that offering.
+Each new qualification also checks the intended canonical capability,
+parameter and output identities before confirmation.
+
+The command is `AR72_BATCH=CP8A10; python -X utf8
+tests/packaging/verify-four-origin-canonical.py`, with
+`JAVA_HOME=C:\Users\fazzini\.jdks\temurin-27.0.1.0.2` and its `bin` first on
+`PATH`. It ran the packaged module jars with `-Xmx3g` on the previously
+recorded 24-logical-processor workstation. The final [10-offering log](../../ar72-cp8-discovery-10-final.log)
+has SHA-256 `d853d8d4253500cd90dd790d39e53767bb8838761ce3b7b14179e09f50e60d82`.
+The installation contained one Native and three offerings from each acquired
+origin. The consumer had 24 exact resources; publication expansion added 54
+generated resources per acquired origin, for 186 distinct scoped resources.
+Ten warm-up calls preceded 120 measured serial calls per operation. The
+measured interval covers the application Discovery operation, excluding JVM
+startup, fixture publication, result identity checks and JSON serialization.
+Throughput includes those checks and serialization. Response sizes are Gson
+representations of the Java result, not HTTPS wire bytes. Peak heap is the sum
+of pool peaks reset before each operation group, an upper proxy whose peaks
+need not be simultaneous. Process RSS is a 5 ms `psutil` sample peak over the
+whole measurement JVM, including setup; it reached 446,722,048 bytes. Process
+CPU covers the entire process during each group. No CPU isolation or forced GC
+was used.
+
+| Operation, 10 offerings | Median ms | p95 ms | p99 ms | Max ms | Validated calls/s | Mean response bytes | Process CPU ms | Peak heap bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mixed four-origin Search | 125.472 | 148.687 | 171.702 | 185.016 | 7.81 | 30,418.6 | 21,687.500 | 152,518,144 |
+| OpenAPI source-scoped Search | 37.116 | 61.349 | 62.762 | 63.374 | 23.19 | 9,875.7 | 5,921.875 | 142,243,992 |
+| Describe | 38.859 | 59.017 | 66.598 | 68.022 | 23.82 | 469.0 | 5,921.875 | 140,245,848 |
+| Runtime-aware Search, one live Native lease | 79.891 | 231.142 | 258.903 | 262.527 | 7.56 | 1,777.7 | 16,203.125 | 142,735,536 |
+| Publication eligibility revalidation | 11.062 | 15.903 | 17.983 | 23.522 | 83.48 | 4.0 | 1,390.625 | 138,231,064 |
+
+Each group had zero unexpected errors and zero timeouts. Every measured
+maximum was below the existing 2,000 ms Discovery deadline. This establishes
+the deadline only for the 10-offering workload. The earlier preliminary
+[scale run](../../ar72-cp8-discovery-scale.log) preserved the first 10-offering
+observations and a 50-offering `DISCOVERY_LIMIT`; its SHA-256 is
+`b879c53f7355277fd9133d3ed75bded023fdf853dd9075f61d37da690d126cca`.
+The final 10-offering run supersedes those preliminary latency values. A first
+50-offering diagnostic read only one 16-item Registry listing page and failed
+its fixture assertion; pagination was corrected before the final diagnostic.
+
+The separate `AR72_BATCH=CP8A50` [diagnostic run](../../ar72-cp8-discovery-50-diagnostic.log),
+SHA-256 `b3af9386bcdb05f705f0665643ace027499f71c9330ec6724cb057b03a427d6f`,
+created 50 governed active registrations: one Native, 17 OpenAPI, 16 MCP and
+16 A2A. It did not repeat the 10-offering measurements. Its complete paged
+Registry read counted 24 exact consumer resources plus 278 active generated
+OpenAPI resources, 262 MCP and 262 A2A resources: **826 distinct resources**.
+Mixed Search returned `DISCOVERY_LIMIT` in
+`SemanticRegistry.publishedGeneratedResources` before the candidate query or
+8,192-triple projection. OpenAPI source-scoped Search also returned
+`DISCOVERY_LIMIT`; that origin alone expands beyond 256. The expected limit
+rejections are the final diagnostic result, not request timeouts or unexpected
+publication errors. The diagnostic JVM's sampled peak RSS was 443,895,808
+bytes, including setup. No successful 50-offering latency distribution exists.
+
+| Limit | Nature and Batch A observation |
+| --- | --- |
+| 256 joined tuples | `max-candidates` is configurable only within a hard maximum of 256. The 10-offering query passed. The 50-offering query never reached the join, so this bound is not qualified at 50. |
+| 256 scoped resources | Fixed code bound after exact grants expand to active generated resources. It is the demonstrated blocker: 186 at 10 and 826 at 50; even one 50-offering origin exceeds it. It cannot be raised through installation configuration. |
+| 8,192 projected triples | Fixed `DiscoveryService.describe` budget. The 10-offering searches passed. The 50-offering search stopped earlier, so this bound is not qualified at scale. |
+| Discovery concurrency | Installation setting permits one or two active listener requests. This serial application-service probe does not exercise listener contention. |
+| Search rate admission | Shared REST/MCP listener admits ten searches per minute. This direct packaged service probe excludes HTTP/MCP admission and cannot establish sustained listener throughput. |
+
+The additional generated resources persist as independent active publication
+members. Under the same consumer scope and immutable 256 bound, adding more
+offerings cannot make 100 or 250 mixed four-origin offerings visible. Those
+suggested sizes were therefore **NOT_RUN** after the measured 50-offering
+failure; constructing more governed publications would not provide a valid
+Search sample. This is a supported-contract scalability limit, not a measured
+latency regression. The earlier small fixture and historical Search sizes are
+**NOT_COMPARABLE** with the present governed 10-offering response. No
+production optimization was made.
+
+**Definitive Batch A disposition: NOT PASS for the requested 10/50/100/250
+enterprise scalability envelope.** The 10-offering subcase is PASS within its
+measured boundary; 50 is a reproducible limit rejection, and 100/250 are
+unqualified. The focused maintainer decision is whether the supported
+Discovery envelope should remain bounded at this resource scope, in which
+case the Batch A enterprise workload must be revised explicitly, or whether
+to authorize a targeted change to the existing publication source index and
+resource projection so request-specific candidates can be evaluated without
+materializing every generated resource in the consumer grant. Any such change
+must preserve exact authorization, canonical meaning, publication eligibility,
+evidence integrity and the 2,000 ms deadline, then receive fresh packaged
+qualification. Raising the numeric cap alone has not been qualified against
+the downstream tuple, triple and response budgets. No new architectural
+component is proposed. The remaining Checkpoint 8 batches and Checkpoints
+9–11 were not begun; the complete reactor was not run.
+Independent critical-change review checked the packaged fixture, final log
+counts and latency calculations, and the limit interpretation. It found two
+assertion gaps: exact single-lease runtime visibility and canonical target
+identity on every added technical publication. Both were corrected. The
+affected 10-offering measurement and 50-offering diagnostic were rerun with
+those assertions and are the final evidence cited above. Earlier failed
+fixture and diagnostic runs remain preserved in the workspace. The complete
+task diff passed `git diff --check`. No staging, commit, push or physical Git
+index verification was performed.

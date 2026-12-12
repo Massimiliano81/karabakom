@@ -75,7 +75,23 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
     installation = directory / "shared"
 
     def run(main, *args):
-        subprocess.run([JAVA, "-Xmx3g", "-cp", compiled, main, *map(str, args)], cwd=ROOT, check=True)
+        command = [JAVA, "-Xmx3g", "-cp", compiled, main, *map(str, args)]
+        if os.getenv("AR72_BATCH") in ("CP8A", "CP8A10", "CP8A50") and args and args[0] == "cp8-measure":
+            import psutil
+            child = subprocess.Popen(command, cwd=ROOT)
+            process = psutil.Process(child.pid)
+            peak = 0
+            while child.poll() is None:
+                try:
+                    peak = max(peak, process.memory_info().rss)
+                except psutil.NoSuchProcess:
+                    break
+                time.sleep(0.005)
+            if child.wait() != 0:
+                raise subprocess.CalledProcessError(child.returncode, command)
+            print(f"CP8_A size={args[2]} processRssPeakBytes={peak} psutil={psutil.__version__}", flush=True)
+        else:
+            subprocess.run(command, cwd=ROOT, check=True)
 
     run("PackagedFourOriginCheck", "prepare", installation)
     if os.getenv("AR72_BATCH") in ("CP6B", "CP6C", "CP6D", "CP6E", "CP7AC"):
@@ -334,6 +350,16 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         run("PackagedFourOriginCheck", "confirm", installation, origin, count)
     if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
         raise AssertionError("Governed lifecycle changed authorization configuration")
+    if os.getenv("AR72_BATCH") in ("CP8A", "CP8A10", "CP8A50"):
+        previous = 4
+        # Stop at the first demonstrated monotone grant bound; larger requests
+        # cannot restore mixed visibility under the same fixed 256-resource cap.
+        for size in ((10,) if os.getenv("AR72_BATCH") == "CP8A10" else (10, 50)):
+            run("PackagedFourOriginCheck", "cp8-populate", installation, previous, size)
+            if size == 50 or os.getenv("AR72_BATCH") in ("CP8A", "CP8A10"):
+                run("PackagedFourOriginCheck", "cp8-measure", installation, size)
+            previous = size
+        sys.exit(0)
     if os.getenv("AR72_BATCH") == "CP5A":
         run("PackagedFourOriginCheck", "cp5-policy", installation)
         sys.exit(0)
