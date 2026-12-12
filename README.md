@@ -14,9 +14,29 @@ Each of these operations carries its own business meaning, independently of the 
 
 The same applies to the information exchanged between applications and AI agents. Sharing a common communication protocol does not necessarily mean sharing a common understanding of the information being exchanged.
 
+Even when this understanding is explicitly encoded by developers within individual applications or agents, it remains fragmented, implementation-specific and potentially inconsistent across the organization. Such knowledge cannot constitute a unified, authoritative and reusable semantic foundation for the enterprise.
+
+True semantic interoperability requires meaning to be defined, shared and governed independently of the systems and agents that rely on it.
+
 Yet, in most enterprises, this knowledge remains fragmented across application documentation, API contracts, integration layers and individual development teams.
 
+<u>The risk is to re-propose, through profoundly innovative technology, the same silo architectural paradigm that has characterized corporate information systems for decades.</u>
+
 As organizations move towards agentic AI, this fragmentation becomes a new form of architectural debt: **enterprise semantic debt**.
+
+
+## The New Semantic Debt
+
+In 2018, [David Grover, in *Categories of Debt*](https://www.semanticdebt.com/2018/08/categories-of-debt.html), was already using the term *semantic debt* to describe the cost incurred by an organization when its data models fail to keep pace with the evolution of its business.
+
+Building on this idea and extending it to business processes, application capabilities and the relationships that AI agents must interpret while operating, we can define a new form of semantic debt as **the cumulative cost arising from the failure to formalize, share and govern the meaning of the data, processes, functional capabilities and relationships that characterize an organization.**
+
+This debt grows whenever the knowledge required to interpret the enterprise information system is embedded within a single technological solution, rather than being made explicit, shared and reusable.
+
+While traditional technical debt stems from implementation and architectural decisions that make information systems increasingly difficult to evolve, semantic debt limits the ability to understand, interpret and use those systems correctly.
+
+With the advent of agentic AI, the full implications of this debt are becoming increasingly apparent, potentially creating a structural barrier to the ability of AI agents to understand the enterprise context and operate within it reliably, consistently and at scale.
+
 
 ## From Semantic Knowledge to Semantic Discovery
 

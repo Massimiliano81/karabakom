@@ -143,7 +143,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 org.apache.jena.riot.RDFDataMgr.read(model, new java.io.ByteArrayInputStream(
                         retained.publication().triples().getBytes(StandardCharsets.UTF_8)),
                         org.apache.jena.riot.Lang.NTRIPLES);
-                resources.addAll(generatedSources(admitted, model).keySet());
+                var active = journal.activePublicationMembers(id, snapshot);
+                for (String resource : generatedSources(admitted, model).keySet())
+                    if (active.contains(resource)) resources.add(resource);
                 if (resources.size() > 256) throw new IllegalStateException("DISCOVERY_LIMIT");
             } finally { model.close(); }
         }
@@ -1669,12 +1671,27 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         var scope = Set.copyOf(confirmed);
         if (scope.size() < 2 || scope.size() > 512 || reason == null || reason.isBlank()
                 || !reason.matches("[A-Za-z0-9 ._-]{1,160}")) throw new IllegalArgumentException("MALFORMED_REQUEST");
-        Runnable authorize = () -> security.govern(caller,Operation.WITHDRAW,scope,correlation);
+        if (inbox.technical(id).isEmpty()) {
+            Runnable authorizeLegacy = () -> security.govern(caller,Operation.WITHDRAW,scope,correlation);
+            authorizeLegacy.run();
+            var packet = inbox.pending(id).orElseThrow().packet();
+            if (packet.intent() == null) throw new NoSuchElementException();
+            var intent = inbox.importIntent(packet.issuer(),packet.provider(),packet.intent());
+            if (!scope.containsAll(Set.of(intent.bindingRevision(),intent.offeringRevision())))
+                throw new NoSuchElementException();
+            return journal.withdrawImported(id,base,scope,actor(caller),policy,reason,authorizeLegacy);
+        }
+        var source = inbox.requireTechnical(id).registration().resource();
+        security.govern(caller,Operation.WITHDRAW,Set.of(source),correlation);
+        var active = journal.activePublicationMembers(id, base);
+        if (!scope.equals(active)) throw new IllegalStateException("PLAN_MISMATCH");
+        var generated = new HashMap<String,String>();
+        for (String resource : active) {
+            if (!resource.startsWith(source + ":published:")) throw new SecurityException("RESOURCE_DENIED");
+            generated.put(resource, source);
+        }
+        Runnable authorize = () -> security.govern(caller,Operation.WITHDRAW,scope,generated,correlation);
         authorize.run();
-        var packet = inbox.pending(id).orElseThrow().packet();
-        if (packet.intent() == null) throw new NoSuchElementException();
-        var intent = inbox.importIntent(packet.issuer(),packet.provider(),packet.intent());
-        if (!scope.containsAll(Set.of(intent.bindingRevision(),intent.offeringRevision()))) throw new NoSuchElementException();
         return journal.withdrawImported(id,base,scope,actor(caller),policy,reason,authorize);
     }
 

@@ -2,6 +2,8 @@
 import os
 import sys
 import hashlib
+import json
+import copy
 import subprocess
 import tempfile
 from pathlib import Path
@@ -71,6 +73,19 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         subprocess.run([JAVA, "-Xmx3g", "-cp", compiled, main, *map(str, args)], cwd=ROOT, check=True)
 
     run("PackagedFourOriginCheck", "prepare", installation)
+    if os.getenv("AR72_BATCH") == "F":
+        run("RegistrationCheck", "--native-packaged", installation, "native")
+        run("PackagedFourOriginCheck", "pending", installation, "NATIVE", 0)
+        run("PackagedFourOriginCheck", "confirm", installation, "NATIVE", 0)
+        document = installation / "openapi.json"
+        card = json.loads(document.read_text(encoding="utf-8"))
+        sibling = copy.deepcopy(card["paths"]["/work"]["post"])
+        sibling["operationId"] = "orchestrateInternalWork"
+        card["paths"]["/archive"] = {"post": sibling}
+        document.write_text(json.dumps(card), encoding="utf-8")
+        run("PackagedOpenApiCheck", "submit", installation)
+        run("PackagedFourOriginCheck", "batch-f", installation)
+        sys.exit(0)
     policy_digest = hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest()
     run("RegistrationCheck", "--native-packaged", installation, "native")
     if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
@@ -87,12 +102,14 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         run("PackagedFourOriginCheck", "confirm", installation, origin, count)
     if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
         raise AssertionError("Governed lifecycle changed authorization configuration")
-    if os.getenv("AR72_BATCH") in ("A", "B", "C"):
+    if os.getenv("AR72_BATCH") in ("A", "B", "C", "E"):
         run("PackagedFourOriginCheck", "batch-a", installation)
         if os.getenv("AR72_BATCH") == "B":
             run("PackagedFourOriginCheck", "batch-b", installation)
         if os.getenv("AR72_BATCH") == "C":
             run("PackagedFourOriginCheck", "batch-c", installation)
+        if os.getenv("AR72_BATCH") == "E":
+            run("PackagedFourOriginCheck", "batch-e", installation)
         sys.exit(0)
     if os.getenv("AR72_BATCH") == "D":
         run("PackagedFourOriginCheck", "batch-d", installation)

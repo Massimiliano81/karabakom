@@ -1108,6 +1108,212 @@ public final class PackagedFourOriginCheck {
         if (!visibleOfferings(dir).equals(expected)) throw new AssertionError("Reopen reactivated withdrawn offering");
     }
 
+    private static void batchE(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        for (String origin : List.of("OPENAPI", "MCP", "A2A")) {
+            String providerName = PROVIDERS.get(origin);
+            var candidate = visibleCandidates(dir,CAPABILITY).stream()
+                    .filter(row -> row.provider().equals(providerName)).findFirst().orElseThrow();
+            var before = visibleOfferings(dir);
+            var canonical = canonicalDefinitions(installation);
+            UUID original;
+            UUID equivalent;
+            UUID publication;
+            UUID confirmation;
+            UUID withdrawal;
+            Set<String> members;
+            ContractSource source;
+            UUID attempt;
+            String revision;
+            String intakeKey;
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                var inbox = (RegistrationInbox)store;
+                var ids = journal.list(Optional.empty(),row -> origin.equals(row.origin()));
+                original = ids.stream().filter(id -> journal.latest(id)
+                        .filter(decision -> !decision.actor().equals("REUSED_CONFIRMATION")).isPresent())
+                        .findFirst().orElseThrow();
+                equivalent = ids.stream().filter(id -> !id.equals(original)).findFirst().orElseThrow();
+                publication = journal.latest(original).orElseThrow().id();
+                confirmation = journal.confirmation(original).orElseThrow().id();
+                var technical = inbox.requireTechnical(original).registration();
+                source = new Gson().fromJson(technical.configuration(),ContractSource.class);
+                attempt = technical.attempt();
+                revision = technical.revision();
+                intakeKey = technical.key();
+                if (!journal.confirmation(equivalent).orElseThrow().id().equals(confirmation))
+                    throw new AssertionError(origin+" equivalent did not reuse original confirmation");
+                var evidence = JsonParser.parseString(journal.qualification(original).orElseThrow().evidence())
+                        .getAsJsonObject().getAsJsonObject("publication");
+                byte[] triples = evidence.get("triples").getAsString().getBytes(StandardCharsets.UTF_8);
+                var compiled = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+                try {
+                    org.apache.jena.riot.RDFDataMgr.read(compiled,new java.io.ByteArrayInputStream(triples),
+                            org.apache.jena.riot.Lang.NTRIPLES);
+                    var selected = new TreeSet<String>();
+                    compiled.listSubjects().forEachRemaining(subject -> {
+                        if (subject.getURI() != null) selected.add(subject.getURI());
+                    });
+                    members = Set.copyOf(selected);
+                } finally { compiled.close(); }
+                if (members.size() < 2 || !members.containsAll(Set.of(candidate.offering(),candidate.binding())))
+                    throw new AssertionError(origin+" invalid publication member evidence");
+                var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+                var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+                var withdrawer = security.authenticate(RegistrationCheck.token(key,"withdrawer","withdrawer",
+                        "registry:withdraw"),UUID.randomUUID());
+                var denied = security.authenticate(RegistrationCheck.token(key,providerName+"-client",providerName,
+                        "registration:submit"),UUID.randomUUID());
+                var provider = security.authenticate(RegistrationCheck.token(key,providerName+"-client",providerName,
+                        "runtime:register"),UUID.randomUUID());
+                try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
+                        new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                    runtime.register(provider,new RuntimeInstance(origin.toLowerCase(Locale.ROOT)+"-withdrawal-pin",
+                            store.current().metadata().composition(),candidate.asset(),
+                            Set.of(candidate.offering()),Set.of(candidate.binding())),UUID.randomUUID());
+                    if (runtime.lookup(providerName,candidate.asset(),candidate.offering(),candidate.binding()).isEmpty())
+                        throw new AssertionError(origin+" runtime pin unavailable before withdrawal");
+                    try { registry.withdrawImported(denied,original,store.current().id(),members,
+                            "provider retirement",UUID.randomUUID());
+                        throw new AssertionError(origin+" unauthorized withdrawal succeeded");
+                    } catch (SecurityException expected) { /* authorization boundary */ }
+                    try { registry.withdrawImported(withdrawer,equivalent,store.current().id(),members,
+                            "provider retirement",UUID.randomUUID());
+                        throw new AssertionError(origin+" equivalent receipt withdrew original");
+                    } catch (IllegalStateException expected) { /* reuse receipt cannot retire membership */ }
+                    var outcome = (RegistryJournal.Decision)registry.withdrawImported(withdrawer,original,
+                            store.current().id(),members,"provider retirement",UUID.randomUUID());
+                    if (!outcome.state().equals("WITHDRAWN")) throw new AssertionError(origin+" withdrawal failed");
+                    withdrawal = outcome.id();
+                    if (!runtime.lookup(providerName,candidate.asset(),candidate.offering(),candidate.binding()).isEmpty())
+                        throw new AssertionError(origin+" withdrawn runtime pin eligible");
+                }
+            }
+            var expected = new HashSet<>(before);
+            expected.remove(candidate.offering());
+            if (!visibleOfferings(dir).equals(expected) || !canonicalDefinitions(installation).equals(canonical))
+                throw new AssertionError(origin+" changed unrelated offerings or canonical concepts");
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                if (!journal.latest(original).orElseThrow().id().equals(publication)
+                        || !journal.confirmation(original).orElseThrow().id().equals(confirmation)
+                        || journal.inspect(original).recent().stream().noneMatch(row -> row.id().equals(withdrawal))
+                        || !journal.publishedTechnicalRegistrations(Set.of(SOURCES.get(origin)),256,
+                                System.nanoTime()+2_000_000_000L).isEmpty())
+                    throw new AssertionError(origin+" historical evidence or active source membership incorrect");
+                var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+                var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                if (!registry.execute(reviewer,Operation.READ,original,null,UUID.randomUUID())
+                        .toString().contains(withdrawal.toString()))
+                    throw new AssertionError(origin+" operator history unavailable");
+                var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
+                        "discovery:read describe:read"),UUID.randomUUID());
+                try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
+                        new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                    var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
+                            installation.discoveryPolicy().orElseThrow(),registry);
+                    var sourceConsumer = security.authenticate(RegistrationCheck.token(key,
+                            origin.toLowerCase(Locale.ROOT)+"-restricted",origin.toLowerCase(Locale.ROOT)+"-restricted",
+                            "discovery:read describe:read"),UUID.randomUUID());
+                    var request = new DiscoveryService.Request(store.current().metadata().composition(),CAPABILITY,
+                            16,List.of(),List.of(),Set.of(),true,null);
+                    if (discovery.search(sourceConsumer,request,UUID.randomUUID()).conditional().stream()
+                            .anyMatch(row -> row.offering().equals(candidate.offering())))
+                        throw new AssertionError(origin+" source-scoped Discovery restored withdrawn offering");
+                    try { discovery.describe(consumer,DiscoveryService.Kind.OFFERING,
+                            candidate.offering(),UUID.randomUUID());
+                        throw new AssertionError(origin+" withdrawn offering describable after reopen");
+                    } catch (IllegalArgumentException expectedFailure) { /* retired membership */ }
+                    try { discovery.describe(sourceConsumer,DiscoveryService.Kind.OFFERING,
+                            candidate.offering(),UUID.randomUUID());
+                        throw new AssertionError(origin+" source-scoped Describe restored withdrawn offering");
+                    } catch (IllegalArgumentException | SecurityException expectedFailure) { /* retired membership */ }
+                    if (!runtime.lookup(providerName,candidate.asset(),candidate.offering(),candidate.binding()).isEmpty())
+                        throw new AssertionError(origin+" withdrawn runtime pin eligible");
+                }
+            }
+            try (var service = RegistrationService.open(dir)) {
+                var provider = service.authenticate(RegistrationCheck.token(key,providerName+"-client",providerName,
+                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                var replay = service.submitTechnical(provider,source,attempt,revision,intakeKey,
+                        Files.readAllBytes(dir.resolve(origin.toLowerCase(Locale.ROOT)+".json")),UUID.randomUUID());
+                if (replay.created() || !replay.receipt().registrationId().equals(original))
+                    throw new AssertionError(origin+" historical submission replay changed receipt");
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                try {
+                    if ("PUBLISHED".equals(registry.qualifyTechnical(provider,equivalent,UUID.randomUUID())))
+                        throw new AssertionError(origin+" historical reuse restored withdrawal");
+                } catch (IllegalStateException stale) {
+                    if (!Set.of("QUALIFICATION_STALE","CONFIRMATION_STALE").contains(stale.getMessage())) throw stale;
+                }
+            }
+            if (!visibleOfferings(dir).equals(expected))
+                throw new AssertionError(origin+" replay restored withdrawn offering");
+            System.out.println("FOUR-ORIGIN ACQUIRED-WITHDRAW origin="+origin+" original="+original+
+                    " equivalent="+equivalent+" publication="+publication+" withdrawal="+withdrawal+
+                    " members="+members.size());
+        }
+    }
+
+    private static void batchF(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        UUID original;
+        Set<String> members;
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            original = journal.list(Optional.empty(),row -> row.origin().equals("OPENAPI")).getFirst();
+            var qualification = journal.qualification(original).orElseThrow();
+            var evidence = JsonParser.parseString(qualification.evidence()).getAsJsonObject();
+            if (!qualification.state().equals("PENDING_CONFIRMATION") || !evidence.has("digest"))
+                throw new AssertionError("Multi-offering qualification " + qualification.state() + " " + evidence);
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            var published = (RegistryJournal.Decision)registry.confirmNative(reviewer,original,qualification.id(),
+                    evidence.get("digest").getAsString(),UUID.randomUUID());
+            if (!published.state().equals("PUBLISHED")) throw new AssertionError("Multi-offering publication failed");
+            var compiled = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+            try {
+                org.apache.jena.riot.RDFDataMgr.read(compiled,new java.io.ByteArrayInputStream(evidence
+                        .getAsJsonObject("publication").get("triples").getAsString()
+                        .getBytes(StandardCharsets.UTF_8)),org.apache.jena.riot.Lang.NTRIPLES);
+                var selected = new TreeSet<String>();
+                compiled.listSubjects().forEachRemaining(subject -> {
+                    if (subject.getURI() != null) selected.add(subject.getURI());
+                });
+                members = Set.copyOf(selected);
+                if (compiled.listSubjectsWithProperty(compiled.getProperty(
+                        "https://karabakom.org/karabakom/ontology/capability/providerDeclaration"))
+                        .toList().size() != 2)
+                    throw new AssertionError("Fixture did not publish two offerings");
+            } finally { compiled.close(); }
+        }
+        var publishedOfferings = visibleOfferings(dir);
+        if (publishedOfferings.size() != 3) throw new AssertionError("Multi-offering discovery missing sibling");
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var withdrawer = security.authenticate(RegistrationCheck.token(key,"withdrawer","withdrawer",
+                    "registry:withdraw"),UUID.randomUUID());
+            var partial = new HashSet<>(members);
+            partial.remove(publishedOfferings.stream().filter(members::contains).findFirst().orElseThrow());
+            try { registry.withdrawImported(withdrawer,original,store.current().id(),partial,
+                    "retire one offering",UUID.randomUUID());
+                throw new AssertionError("Partial withdrawal silently retired a sibling");
+            } catch (IllegalStateException expected) { /* complete publication required */ }
+            var outcome = (RegistryJournal.Decision)registry.withdrawImported(withdrawer,original,store.current().id(),
+                    members,"retire complete publication",UUID.randomUUID());
+            if (!outcome.state().equals("WITHDRAWN")) throw new AssertionError("Aggregate withdrawal failed");
+        }
+        if (!visibleOfferings(dir).equals(Set.of("urn:fixture:native:offer1")))
+            throw new AssertionError("Multi-offering withdrawal changed unrelated Native publication");
+        System.out.println("FOUR-ORIGIN MULTI-OFFERING origin=OPENAPI registration="+original+
+                " members="+members.size()+" withdrawn=2");
+    }
+
     private static void batchD(Path dir) throws Exception {
         var installation = new Installation(dir);
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
@@ -1184,6 +1390,8 @@ public final class PackagedFourOriginCheck {
         if (args[0].equals("batch-a")) { batchA(dir); return; }
         if (args[0].equals("batch-b")) { batchB(dir); return; }
         if (args[0].equals("batch-c")) { batchC(dir); return; }
+        if (args[0].equals("batch-e")) { batchE(dir); return; }
+        if (args[0].equals("batch-f")) { batchF(dir); return; }
         if (args[0].equals("batch-d")) { batchD(dir); return; }
         check(dir,args[0],args[2],Integer.parseInt(args[3]));
     }

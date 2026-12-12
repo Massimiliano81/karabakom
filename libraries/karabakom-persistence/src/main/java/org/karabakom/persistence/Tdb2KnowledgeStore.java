@@ -1442,7 +1442,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                             if (!iri.startsWith(prefix)) continue;
                             UUID id = UUID.fromString(iri.substring(prefix.length()));
                             if (readTechnical(id).filter(pending -> source.equals(pending.registration().resource())).isPresent()
-                                    && decision(id).filter(value -> value.state().equals("PUBLISHED")).isPresent()) {
+                                    && activeTechnicalPublication(id)) {
                                 result.add(id);
                                 if (result.size() > maximum) throw new IllegalStateException("DISCOVERY_LIMIT");
                             }
@@ -1457,7 +1457,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                         if (++inspected > 1024 || System.nanoTime() >= deadline)
                             throw new IllegalStateException("DISCOVERY_LIMIT");
                         UUID id = UUID.fromString(links.next().getString());
-                        if (decision(id).filter(value -> value.state().equals("PUBLISHED")).isPresent()) {
+                        if (activeTechnicalPublication(id)) {
                             result.add(id);
                             if (result.size() > maximum) throw new IllegalStateException("DISCOVERY_LIMIT");
                         }
@@ -1465,6 +1465,50 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 } finally { links.close(); }
             }
             return List.copyOf(result);
+        });
+    }
+
+    private boolean activeTechnicalPublication(UUID id) {
+        var published = decision(id).filter(value -> value.state().equals("PUBLISHED")
+                && !value.actor().equals("REUSED_CONFIRMATION")
+                && publicationNotWithdrawn(id, value));
+        return published.isPresent() && qualificationInTransaction(id)
+                .filter(qualification -> readTechnical(id)
+                        .filter(technical -> qualification.packetDigest().equals(technical.registration().digest()))
+                        .isPresent() && confirmationInTransaction(id)
+                        .filter(confirmation -> published.get().evidence().equals(confirmation.id().toString())
+                                && confirmation.qualification().equals(qualification.id())).isPresent())
+                .isPresent();
+    }
+
+    @Override public Set<String> activePublicationMembers(UUID id, UUID snapshot) {
+        return transaction(false, () -> {
+            var published = decision(id).orElseThrow();
+            if (!activeTechnicalPublication(id)) return Set.of();
+            var qualification = qualificationInTransaction(id).orElseThrow();
+            var evidence = com.google.gson.JsonParser.parseString(qualification.evidence()).getAsJsonObject();
+            var publication = evidence.getAsJsonObject("publication");
+            if (publication == null || !publication.has("triples") || !publication.has("digest")) return Set.of();
+            byte[] bytes = publication.get("triples").getAsString()
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            if (!publication.get("digest").getAsString().equals(technicalDigest(bytes))) return Set.of();
+            var compiled = ModelFactory.createDefaultModel();
+            try {
+                org.apache.jena.riot.RDFDataMgr.read(compiled, new java.io.ByteArrayInputStream(bytes),
+                        org.apache.jena.riot.Lang.NTRIPLES);
+                var active = load(snapshot).active();
+                var provenance = load(published.snapshot()).active();
+                var result = new TreeSet<String>();
+                for (String iri : definitionScope(compiled)) {
+                    var graphs = activeGraphsFor(iri, active);
+                    if (graphs.size() != 1 || !provenance.contains(graphs.getFirst())) continue;
+                    var expected = compiled.listStatements(compiled.getResource(iri), null, (RDFNode)null).toSet();
+                    var definition = dataset.getNamedModel(graphs.getFirst());
+                    if (definition.listStatements(definition.getResource(iri), null, (RDFNode)null)
+                            .toSet().equals(expected)) result.add(iri);
+                }
+                return Set.copyOf(result);
+            } finally { compiled.close(); }
         });
     }
 
@@ -2076,6 +2120,97 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     @Override public Decision withdrawImported(UUID id, UUID base, Set<String> confirmed, String actor,
             String policy, String reason, Runnable authorize) {
+        if (technical(id).isEmpty())
+            return withdrawImportedLegacy(id,base,confirmed,actor,policy,reason,authorize);
+        var removal = Set.copyOf(confirmed);
+        return transaction(true, () -> {
+            authorize.run();
+            requireBase(base);
+            var outcome = decision(id).orElseThrow();
+            if (!"PUBLISHED".equals(outcome.state()) || outcome.actor().equals("REUSED_CONFIRMATION")
+                    || !publicationNotWithdrawn(id, outcome))
+                throw new IllegalStateException("IMPORT_PUBLICATION_REQUIRED");
+            var technical = readTechnical(id).orElseThrow().registration();
+            var qualification = qualificationInTransaction(id).orElseThrow();
+            var confirmation = confirmationInTransaction(id).orElseThrow();
+            var snapshot = load(base);
+            if (!outcome.evidence().equals(confirmation.id().toString())
+                    || !confirmation.qualification().equals(qualification.id())
+                    || !qualification.packetDigest().equals(technical.digest())
+                    || !publicationEffectActive(qualification, outcome, snapshot))
+                throw new IllegalStateException("PLAN_MISMATCH");
+            var effect = com.google.gson.JsonParser.parseString(qualification.evidence())
+                    .getAsJsonObject().getAsJsonObject("publication");
+            var compiled = ModelFactory.createDefaultModel();
+            Set<String> owned;
+            try {
+                byte[] bytes = effect.get("triples").getAsString()
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                org.apache.jena.riot.RDFDataMgr.read(compiled, new java.io.ByteArrayInputStream(bytes),
+                        org.apache.jena.riot.Lang.NTRIPLES);
+                owned = definitionScope(compiled);
+            } finally { compiled.close(); }
+            if (!owned.equals(removal))
+                throw new IllegalArgumentException("WITHDRAWAL_SET_MISMATCH");
+            var receipts = inbox().listResourcesWithProperty(field("received"));
+            int inspected = 0;
+            try {
+                while (receipts.hasNext()) {
+                    if (++inspected > 10000) throw new IllegalStateException("SOURCE_INDEX_LIMIT");
+                    var iri = receipts.next().getURI();
+                    String prefix = INBOX + ":technical:";
+                    if (!iri.startsWith(prefix)) continue;
+                    UUID other = UUID.fromString(iri.substring(prefix.length()));
+                    if (other.equals(id) || !activeTechnicalPublication(other)) continue;
+                    if (!java.util.Collections.disjoint(activePublicationMembers(other, base), removal))
+                        throw new IllegalArgumentException("REQUIRED_CURRENT_DEPENDENCY");
+                }
+            } finally { receipts.close(); }
+            var active = new TreeSet<>(snapshot.active());
+            var graphs = new HashMap<String,String>();
+            long visited = 0;
+            for (String graph : active) {
+                var definition = dataset.getNamedModel(graph);
+                visited += definition.size();
+                if (visited > ValidationOptions.defaults().maxDataTriples()) throw new IllegalArgumentException("EXCESSIVE_COMPLEXITY");
+                var subjects = definition.listSubjects().toSet();
+                for (Resource subject : subjects) {
+                    if (removal.contains(subject.getURI()) && (subjects.size() != 1 || graphs.put(subject.getURI(), graph) != null))
+                        throw new IllegalArgumentException("AMBIGUOUS_DEFINITION");
+                }
+            }
+            if (!graphs.keySet().equals(removal))
+                throw new IllegalArgumentException("WITHDRAWAL_SET_MISMATCH");
+            String iface = "https://karabakom.org/karabakom/ontology/interface/";
+            String capability = "https://karabakom.org/karabakom/ontology/capability/";
+            var offerings = new TreeSet<String>();
+            var bindings = new TreeSet<String>();
+            for (String iri : removal) {
+                var definition = dataset.getNamedModel(graphs.get(iri));
+                var subject = definition.getResource(iri);
+                if (subject.hasProperty(definition.getProperty(capability+"providerDeclaration"))) offerings.add(iri);
+                if (subject.hasProperty(definition.getProperty(iface+"exposesOfferingRevision")))
+                    bindings.add(iri);
+            }
+            if (offerings.isEmpty() || bindings.isEmpty()) throw new IllegalStateException("PLAN_MISMATCH");
+            var exposed = new TreeSet<String>();
+            for (String bindingIri : bindings) {
+                var definition = dataset.getNamedModel(graphs.get(bindingIri));
+                var offering = definition.getResource(bindingIri).getProperty(
+                        definition.getProperty(iface+"exposesOfferingRevision"));
+                if (offering == null || !offering.getObject().isURIResource()
+                        || !offerings.contains(offering.getResource().getURI()))
+                    throw new IllegalStateException("PLAN_MISMATCH");
+                exposed.add(offering.getResource().getURI());
+            }
+            if (!exposed.equals(offerings)) throw new IllegalStateException("PLAN_MISMATCH");
+            active.removeAll(graphs.values());
+            return finishWithdrawal(id, snapshot, active, removal, outcome, actor, policy, reason, authorize);
+        });
+    }
+
+    private Decision withdrawImportedLegacy(UUID id, UUID base, Set<String> confirmed, String actor,
+            String policy, String reason, Runnable authorize) {
         var removal = Set.copyOf(confirmed);
         return transaction(true, () -> {
             authorize.run();
@@ -2094,10 +2229,9 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 visited += definition.size();
                 if (visited > ValidationOptions.defaults().maxDataTriples()) throw new IllegalArgumentException("EXCESSIVE_COMPLEXITY");
                 var subjects = definition.listSubjects().toSet();
-                for (Resource subject : subjects) {
+                for (Resource subject : subjects)
                     if (removal.contains(subject.getURI()) && (subjects.size() != 1 || graphs.put(subject.getURI(), graph) != null))
                         throw new IllegalArgumentException("AMBIGUOUS_DEFINITION");
-                }
             }
             if (!graphs.keySet().equals(removal) || !removal.containsAll(Set.of(intent.bindingRevision(),intent.offeringRevision())))
                 throw new IllegalArgumentException("WITHDRAWAL_SET_MISMATCH");

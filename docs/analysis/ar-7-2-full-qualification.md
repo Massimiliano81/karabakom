@@ -752,3 +752,45 @@ This focused Native withdrawal result is **PASS** with the multi-offering
 limitation above. Checkpoint 4 as a whole remains **NOT PASS**. AR.7 and AR.7.2
 remain **IN PROGRESS**. No complete reactor, acquired-origin withdrawal,
 physical Git index verification, staging, commit or push was performed.
+
+## Focused unified acquired publication withdrawal — OpenAPI, MCP and A2A
+
+This subsequent AR.7.2 increment retains the accepted Native result above. The
+same Registry, Persistence, Security and Discovery components now use the
+original technical receipt, confirmation, publication decision and immutable
+compiled publication evidence to retire the complete selected acquired
+publication. The caller confirms the full member set; the journal checks it
+against the trusted compiled subjects and current definitions within a writer
+transaction. Reused confirmation receipts cannot withdraw the original.
+Source-scoped Discovery checks each generated subject's effective active
+membership and original publication provenance. The writer rejects a member
+still required by another active original publication, current graph
+dependencies and invalid semantic candidates. Historical receipts, source
+documents, confirmations and definition graphs remain immutable. The existing
+intent-based imported withdrawal and Native single-offering path remain intact.
+
+The first packaged attempts exposed the missing source-grant authorization and
+the technical-receipt-versus-intent boundary; later attempts exposed an
+out-of-transaction receipt read and two unsupported assumptions about generated
+binding types. Each was corrected before the final runs. Those failed logs are
+retained as diagnostic evidence, not acceptance results.
+
+| Check | State | Evidence and limit |
+| --- | --- | --- |
+| Native withdrawal | PASS | The maintainer accepted the earlier focused Native result above within its single-offering boundary. No new Native withdrawal run is claimed for this increment. Native material successors and exact Native multi-offering withdrawal remain outstanding. |
+| OpenAPI acquired withdrawal | PASS | Sequential Batch E packaged run registered and confirmed the original, reused its confirmation for an independent equivalent receipt, retired 22 trusted members, rejected unauthorized and equivalent-receipt withdrawal, excluded Discovery and Describe after reopen and replay, made the runtime pin ineligible, preserved authorized history and left unrelated offerings and canonical definitions unchanged. [Log](../../ar72-acquired-withdraw-packaged-final6.log), SHA-256 `f7ea8646405a394416971c75aebf199e3d14c8921645aa0dd23c5490835faee9`. |
+| MCP acquired withdrawal | PASS | The same final Batch E run exercised the same checks sequentially after OpenAPI and retired its 22 trusted members. [Log](../../ar72-acquired-withdraw-packaged-final6.log), same SHA-256. |
+| A2A acquired withdrawal | PASS | The same final Batch E run exercised the same checks sequentially after MCP and retired its 22 trusted members. [Log](../../ar72-acquired-withdraw-packaged-final6.log), same SHA-256. |
+| Multi-offering acquired publication | PASS | A separate packaged OpenAPI fixture published two offerings in one original confirmation. A partial member request was rejected; the authorized aggregate request retired all 44 compiled members. Reopened Discovery excluded both offerings and retained the unrelated Native offering. [Log](../../ar72-acquired-withdraw-multioffering-final.log), SHA-256 `4c4fc36ea21274af2200337e6110c54ec16fdea19b79d83bef36dcba364d2676`. This does not qualify exact per-offering withdrawal of a multi-offering publication. |
+| Independent-revision active history | PASS | Packaged Batch B on the final production artifacts admitted technical successors for OpenAPI, MCP and A2A while predecessors remained active, then published distinct semantic meanings without removing the unrelated offerings or canonical concepts. [Log](../../ar72-acquired-withdraw-active-history.log), SHA-256 `bf9ee66fcbd309ef9872057a856700db54ad4d2339017a7eff5a8e8f7d11b403`. This is not a partial shared-definition retirement fixture. |
+| Focused Java build and Registry regression | PASS | Explicit Temurin 27.0.1.0.2; `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`. All 21 Registry tests passed. [Log](../../ar72-acquired-withdraw-focused-final6.log), SHA-256 `fb2909299d230d123dacb2cacad0d8ce6b34d31f21afdd71ce089113ec700f82`. |
+| Focused Persistence regression | PASS | Explicit Temurin 27.0.1.0.2; `mvn -o -B -pl libraries/karabakom-persistence -am '-Dtest=StoreTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`. All 59 Store tests passed. [Log](../../ar72-acquired-withdraw-persistence-final.log), SHA-256 `02975e03ed04d1fb079107450f6c60320d52dd2c9cf4d29d2de459d3f381a6fe`. |
+| Semantic admission, current dependencies and history | PASS | Packaged retirement exercised the installed ontology and semantic candidate validation, current membership, Discovery, Describe and persisted history. Separate RDF, OWL and SHACL resource qualification is NOT_APPLICABLE because no semantic artifact changed. A dedicated partial independent-revision and shared-definition rejection fixture was not run; the code fails closed and independent review found no material defect in those guards. |
+| Independent critical-change review | PASS | Independent read-only review found the initial partial-history and shared-publication risks, then the out-of-transaction receipt read. The corrections were reviewed on the final diff with no remaining material finding; `git diff --check` passed. |
+| Complete reactor and full AR.7.2 qualification | NOT_RUN | The maintainer excluded the complete reactor from this focused increment. Native material successor, exact Native multi-offering withdrawal and subsequent registration qualification remain outstanding. |
+
+The focused acquired aggregate withdrawal disposition is **PASS** for OpenAPI,
+MCP and A2A within the packaged boundary above. This does not accept AR.7.2 as
+a whole. AR.7 and AR.7.2 remain **IN PROGRESS**. Checkpoint 6, AR.8 and AR.9
+were not begun. No physical Git index verification, staging, commit or push was
+performed.
