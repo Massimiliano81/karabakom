@@ -1271,3 +1271,49 @@ disposition: PASS.** Batch A's accepted pre-release global-digest limitation
 remains reserved for focused Checkpoint 9 verification. Checkpoint 10 remains
 reserved for dead-code elimination and repository cleanup, followed by
 Checkpoint 11 Final Full Qualification. AR.7.2 remains in progress.
+
+## Checkpoint 6 — protocol acquisition preflight (2026-12-12)
+
+The maintainer definitively accepted Checkpoint 5 as PASS. Its evidence and
+Batch A's Checkpoint 9 global-digest assignment remain unchanged. The entry
+tree was clean at `641047b8d58b3c09dcbe259194f6c123184467f0` (`Checkpoint 5
+pass`). Temurin `27.0.1.0.2` was explicitly selected. This investigation did
+not run the complete reactor or begin Checkpoint 7, AR.8 or AR.9. No staging,
+commit, push or physical Git index verification occurred.
+
+The current packaged HTTP routes for OpenAPI, MCP and A2A accept
+`documentBase64` from the provider. `RegistrationService.submitTechnical`
+unconditionally writes an acquisition receipt whose operation is
+`SUPPLIED_DOCUMENT`. The packaged Server does not compose `SecureAcquisition`
+or `AuthorizedAcquisition` for these routes. The separate, supported
+`SecureAcquisition.fetch` and `.mcp` methods can make pinned, authenticated
+HTTPS requests and retain immutable evidence, but no packaged registration
+entry point consumes that acquired receipt. A fixture that fetches a live
+document and then calls the present submission route would create a second
+supplied-document receipt; it cannot establish authentic source provenance for
+the registered contract. For MCP, the present route also cannot demonstrate
+the supported `server/discover` and `tools/list` exchanges as the origin of its
+registered catalog.
+
+The smallest proposed path is to compose the existing acquisition service in
+the installation, bind destinations, peers, trust and credentials to trusted
+source configuration, and let registration admit the exact retained acquisition
+attempt without replacing it with a supplied-document receipt. MCP needs the
+existing bounded discovery and tool-list operations assembled into its
+immutable catalog. This affects the public registration contract and the
+authorization boundary; a maintainer decision on that extension is pending.
+
+| Batch or check | State | Evidence and remaining work |
+| --- | --- | --- |
+| A — Native SDK | REUSED for the previously accepted packaged HTTPS startup registration, private qualification, confirmation, publication and discovery only | The clean Checkpoint 5 commit retains the accepted Native fixture and [Checkpoint 5 packaged log](../../ar72-cp5d-packaged-final.log), SHA-256 `a658bed93ad539c503f7cd5470f2dff3badb76d9cf238aaf41e2b429278aa0e5`. Native acquires its provider-authored immutable contract through the SDK submission; no separate remote metadata acquisition applies to this origin. The Checkpoint 6 integrated reuse and failure-isolation assertions remain outstanding. |
+| Focused HTTPS and MCP transport regression | PASS | `mvn -o -B -pl libraries/karabakom-integration -am '-Dtest=AcquisitionTest,McpTransportTest' '-Dsurefire.failIfNoSpecifiedTests=false' test` with explicit Temurin 27: 38 acquisition and 13 MCP transport tests passed, zero failures, errors or skips. [Log](../../ar72-cp6-transport-focused.log), SHA-256 `41e0905ba12935d342c6d82fe23b99b4c48979de6fe5a7929a3a8953fdd7f154`. This is focused library evidence, not packaged protocol evidence. |
+| B — live OpenAPI acquisition | NOT_RUN | The packaged admission boundary has no operation to fetch and register one retained acquisition attempt. |
+| C — live MCP negotiation and catalog | NOT_RUN | The packaged admission boundary has no operation to acquire and register the protocol exchange and catalog. |
+| D — live A2A Agent Card acquisition | NOT_RUN | The packaged admission boundary has no operation to fetch and register one retained card attempt. |
+| E — integrated four-origin acquisition | NOT_RUN | Depends on B–D; the accepted four-origin document-submission fixture cannot substitute. |
+| Independent critical-change review | NOT_RUN | No production change has been made; review is required after the acquisition boundary is implemented. |
+
+**Checkpoint 6 disposition: NOT PASS.** No Batch B–E result is claimed from
+direct document submission. The acquisition boundary decision must be resolved
+before their sequential packaged qualification can proceed. Checkpoints 10 and
+11 retain their reserved scope, and AR.7.2 remains in progress.
