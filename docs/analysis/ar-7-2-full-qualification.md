@@ -831,6 +831,7 @@ semantic artifact changed. AR.7 and AR.7.2 remain **IN PROGRESS**. Multi-offerin
 withdrawal remediation, subsequent registration qualification, Checkpoint 6,
 AR.8 and AR.9 were not begun.
 
+
 ## Focused qualified Native aggregate withdrawal
 
 This increment starts from `be86ea5` with an empty working tree and staged inventory. It
@@ -1036,3 +1037,41 @@ policy, dependency, isolation and complete audit scenarios above require focused
 qualification before this checkpoint can close. The planned final repository and
 dead-code cleanup checkpoint remains before Full Qualification. Checkpoint 6,
 AR.8 and AR.9 were not begun.
+
+## Checkpoint 5 continuation — packaged policy and catalog probes (2026-12-12)
+
+The entry tree at `9a0a39107ab4bfcfbc2034019fccf91f459b99bb` was clean on
+`main`. No production, semantic artifact or build configuration changed, so the
+definitively accepted Checkpoint 4 evidence above remains intact. These probes
+used the existing disposable four-origin packaged fixture and explicitly selected
+Temurin 27.0.1.0.2. The complete reactor was not run. Failed fixture iterations
+are retained in `ar72-cp5-batch-a-attempt.log`,
+`ar72-cp5-batch-a-attempt-2.log`, `ar72-cp5-batch-b-attempt.log` and
+`ar72-cp5-batch-b-attempt-2.log`. The earlier A logs include fixture assertions
+about publication visibility after shared reviewer revocation and after a global
+provider policy change. The earlier B logs show that an unrelated catalog
+addition validly permitted reassessment and that a competing label lacked the
+required affirmative semantic evidence. An initial Java fixture compile error
+was corrected before the successful packaged runs.
+
+| Batch | State | Executable evidence and remaining requirement |
+| --- | --- | --- |
+| A — policy and authority | FAIL | `AR72_BATCH=CP5A; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero on the focused fixture. Four origins obtained positive governed publications before the policy change. A changed Native grant denied Native submit authority; an OpenAPI pending receipt's old qualification was rejected as `QUALIFICATION_STALE`, and OpenAPI obtained a distinct fresh qualification. Reviewer grant revocation then denied confirmation and left confirmation/publication absent. [Log](../../ar72-cp5-batch-a-attempt-3.log), SHA-256 `3f67ffd1dfed7c925a2b0b1dcea3cfca6bfb1bef7db206ab1d8e56f41b5bac1b`. The revoked provider was not the pending receipt's provider. Unaffected published offerings were not shown to remain visible: the existing global registry policy identity makes their old qualifications ineligible after a provider grant change. A full policy activation/revocation audit witness and post-restoration positive confirmation are also missing from this batch. The independent review rejected a Batch A PASS claim. |
+| B — stale dependencies | NOT_RUN | Exploratory `AR72_BATCH=CP5B` first repeated the focused A probe, then revised the canonical capability definition after a fresh OpenAPI qualification. The old qualification could not confirm; reassessment produced a distinct qualification and fresh human confirmation published the receipt. [Log](../../ar72-cp5-batch-b-attempt-3.log), SHA-256 `8180406648badc9c042c57455891cc3c02f814a90d52e38885bcdd5d9150760f`. This is a PASS for the canonical revision slice only. A technical contract dependency mutation after qualification, its publication rejection/reassessment, and preservation of unaffected publications are NOT_RUN. The Batch B probe is not a sequential-batch acceptance because A remains open. |
+| C — provider and source isolation | NOT_RUN | Sequential gate did not pass A or B. Existing Checkpoint 4 source-scoped evidence retains its accepted scope. |
+| D — source index and audit | NOT_RUN | Sequential gate did not pass A or B. Existing Checkpoint 4 successor/withdrawal and focused Security redaction evidence retain their accepted scopes. Complete historical governance and security audit evidence is not established by this probe. |
+
+Independent read-only critical-change review traced current qualification,
+transactional publication rechecks and source-index filtering, and found no
+concrete production defect on static inspection. Its review of the new fixture
+identified the Batch A/B coverage gaps above. Security authorization events
+are delivered to the configured redacted SLF4J audit sink; journal history
+holds governance transitions. These evidence channels need separate captured
+checks for Batch D. `git diff --check` passed for the fixture change; no staging,
+commit, push or physical Git index verification occurred.
+
+**Checkpoint 5 disposition: NOT PASS.** Batch A must establish the pending
+provider's authority change and unrelated publication behavior before the
+sequential campaign can accept B, C or D. Checkpoint 6, AR.8 and AR.9 were not
+begun. Checkpoint 10 remains reserved for dead-code elimination and repository
+cleanup; Checkpoint 11 remains Final Full Qualification.

@@ -2384,6 +2384,156 @@ public final class PackagedFourOriginCheck {
         }
     }
 
+    /** Exercise restart activated policy changes against a pending acquired registration. */
+    private static void checkpoint5Policy(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var source = new Gson().fromJson(Files.readString(dir.resolve("openapi-source.json")),ContractSource.class);
+        var document = Files.readString(dir.resolve("openapi.json"))
+                .replace("Coordinate a governed internal work sequence.",
+                        "Coordinate a governed internal work sequence with revised technical behavior.");
+        UUID pending;
+        try (var service = RegistrationService.open(dir)) {
+            var provider = service.authenticate(RegistrationCheck.token(key,"api-client","api",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            pending = service.submitTechnical(provider,source,UUID.randomUUID(),"1","cp5-policy",
+                    document.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()).receipt().registrationId();
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            if (!"PENDING_CONFIRMATION".equals(registry.qualifyTechnical(provider,pending,UUID.randomUUID())))
+                throw new AssertionError("Policy fixture did not reach pending confirmation");
+        }
+        UUID obsolete;
+        String digest;
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var q = ((RegistryJournal)store).qualification(pending).orElseThrow();
+            obsolete = q.id();
+            digest = JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+        }
+        var policy = dir.resolve("karabakom.yaml");
+        String original = Files.readString(policy);
+        String nativeGrant = original.lines().filter(line -> line.startsWith("        native: {")).findFirst().orElseThrow();
+        String changed = original.replace(nativeGrant,nativeGrant.replace("enabled: true","enabled: false"));
+        if (changed.equals(original)) throw new AssertionError("Provider policy fixture unchanged");
+        Files.writeString(policy,changed);
+        try {
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var security = ResourceServer.open(policy);
+                var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                try { registry.confirmNative(reviewer,pending,obsolete,digest,UUID.randomUUID());
+                    throw new AssertionError("Obsolete qualification authorized publication after policy change");
+                } catch (IllegalStateException expected) {
+                    if (!"QUALIFICATION_STALE".equals(expected.getMessage())) throw expected;
+                }
+                var nativeProvider = security.authenticate(RegistrationCheck.token(key,"native-client","native",
+                        "registration:submit"),UUID.randomUUID());
+                try { security.requireSubmitter(nativeProvider.issuer(),nativeProvider.client(),"native",
+                            Set.of("urn:fixture:native:offer1"));
+                    throw new AssertionError("Revoked Native provider retained submit authority");
+                } catch (SecurityException expected) { /* Current provider authority is revoked. */ }
+            }
+            try (var service = RegistrationService.open(dir)) {
+                var api = service.authenticate(RegistrationCheck.token(key,"api-client","api",
+                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                if (!"PENDING_CONFIRMATION".equals(((SemanticRegistry)service.attach(SemanticRegistry::new))
+                        .qualifyTechnical(api,pending,UUID.randomUUID())))
+                    throw new AssertionError("Authorized OpenAPI provider could not reassess");
+            }
+            UUID fresh;
+            String freshDigest;
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var q = ((RegistryJournal)store).qualification(pending).orElseThrow();
+                fresh = q.id();
+                freshDigest = JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+                if (fresh.equals(obsolete)) throw new AssertionError("Policy change reused qualification");
+            }
+            String reviewerGrant = changed.lines().filter(line -> line.startsWith("        reviewer: {")).findFirst().orElseThrow();
+            String revoked = changed.replace(reviewerGrant,reviewerGrant.replace(",'registry:approve'", ""));
+            if (revoked.equals(changed)) throw new AssertionError("Reviewer revocation fixture unchanged");
+            Files.writeString(policy,revoked);
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var security = ResourceServer.open(policy);
+                var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                try { registry.confirmNative(reviewer,pending,fresh,freshDigest,UUID.randomUUID());
+                    throw new AssertionError("Revoked reviewer authorized publication");
+                } catch (SecurityException expected) { /* Current reviewer authority is revoked. */ }
+                if (((RegistryJournal)store).confirmation(pending).isPresent()
+                        || ((RegistryJournal)store).latest(pending).isPresent())
+                    throw new AssertionError("Denied confirmation or publication changed history");
+            }
+            System.out.println("CP5 POLICY obsoleteQualification="+obsolete+" freshQualification="+fresh
+                    +" providerRevoked=true reviewerRevoked=true publicationDenied=true");
+        } finally { Files.writeString(policy,original); }
+    }
+
+    /** Change a canonical dependency between private qualification and human confirmation. */
+    private static void checkpoint5Catalog(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        UUID pending;
+        UUID obsolete;
+        String oldDigest;
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var inbox = (RegistrationInbox)store;
+            pending = inbox.technicalRetry("https://identity.example.org/machines","api","cp5-policy")
+                    .orElseThrow().id();
+        }
+        try (var service = RegistrationService.open(dir)) {
+            var provider = service.authenticate(RegistrationCheck.token(key,"api-client","api",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            if (!"PENDING_CONFIRMATION".equals(((SemanticRegistry)service.attach(SemanticRegistry::new))
+                    .qualifyTechnical(provider,pending,UUID.randomUUID())))
+                throw new AssertionError("Restored policy did not admit fresh qualification");
+        }
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var q = ((RegistryJournal)store).qualification(pending).orElseThrow();
+            obsolete = q.id();
+            oldDigest = JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var steward = security.authenticate(RegistrationCheck.token(key,"steward","steward",
+                    "registry:read registry:declaration"),UUID.randomUUID());
+            var catalog = new EnterpriseSemanticCatalog(store,security);
+            var base = store.current().id();
+            var old = catalog.find(steward,base,CAPABILITY,UUID.randomUUID()).orElseThrow();
+            var revision = new EnterpriseSemanticCatalog.Definition("urn:fixture:work:","OrchestrateInternalWork",
+                    EnterpriseSemanticCatalog.Kind.CAPABILITY,"orchestrate internal work",
+                    "Coordinate a governed internal work sequence with updated business guidance.",null,null);
+            catalog.revise(steward,base,old.graph(),revision,UUID.randomUUID());
+        }
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            try { registry.confirmNative(reviewer,pending,obsolete,oldDigest,UUID.randomUUID());
+                throw new AssertionError("Stale catalog qualification authorized publication");
+            } catch (IllegalStateException expected) {
+                if (!"QUALIFICATION_STALE".equals(expected.getMessage())) throw expected;
+            }
+            if (((RegistryJournal)store).confirmation(pending).isPresent())
+                throw new AssertionError("Stale catalog qualification gained confirmation");
+        }
+        try (var service = RegistrationService.open(dir)) {
+            var provider = service.authenticate(RegistrationCheck.token(key,"api-client","api",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            if (!"PENDING_CONFIRMATION".equals(((SemanticRegistry)service.attach(SemanticRegistry::new))
+                    .qualifyTechnical(provider,pending,UUID.randomUUID())))
+                throw new AssertionError("Catalog change did not allow reassessment");
+        }
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var q = ((RegistryJournal)store).qualification(pending).orElseThrow();
+            if (q.id().equals(obsolete)) throw new AssertionError("Catalog change reused obsolete qualification");
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            var digest = JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+            var result = (RegistryJournal.Decision)registry.confirmNative(reviewer,pending,q.id(),digest,UUID.randomUUID());
+            if (!"PUBLISHED".equals(result.state())) throw new AssertionError("Fresh confirmation failed");
+            System.out.println("CP5 CATALOG obsoleteQualification="+obsolete+" freshQualification="+q.id()
+                    +" publication="+result.id());
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Path dir = Path.of(args[1]);
         if (args[0].equals("prepare")) { prepare(dir); return; }
@@ -2405,6 +2555,8 @@ public final class PackagedFourOriginCheck {
         if (args[0].equals("batch-g-confirm")) { batchGConfirm(dir); return; }
         if (args[0].equals("batch-g-confirm-openapi")) { batchGConfirmOpenApi(dir); return; }
         if (args[0].equals("batch-d")) { batchD(dir); return; }
+        if (args[0].equals("cp5-policy")) { checkpoint5Policy(dir); return; }
+        if (args[0].equals("cp5-catalog")) { checkpoint5Catalog(dir); return; }
         check(dir,args[0],args[2],Integer.parseInt(args[3]));
     }
 }

@@ -164,6 +164,13 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         run("PackagedFourOriginCheck", "confirm", installation, origin, count)
     if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
         raise AssertionError("Governed lifecycle changed authorization configuration")
+    if os.getenv("AR72_BATCH") == "CP5A":
+        run("PackagedFourOriginCheck", "cp5-policy", installation)
+        sys.exit(0)
+    if os.getenv("AR72_BATCH") == "CP5B":
+        run("PackagedFourOriginCheck", "cp5-policy", installation)
+        run("PackagedFourOriginCheck", "cp5-catalog", installation)
+        sys.exit(0)
     if os.getenv("AR72_BATCH") in ("A", "B", "C", "E"):
         run("PackagedFourOriginCheck", "batch-a", installation)
         if os.getenv("AR72_BATCH") == "B":
