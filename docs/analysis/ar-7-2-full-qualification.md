@@ -1180,3 +1180,94 @@ it reported no remaining material finding before the final packaged run.
 pre-release global-digest limitation and Checkpoint 9 compatibility check.
 Checkpoint 5 remains open for Batches C and D. Checkpoints 10 and 11 retain
 their reserved scope; AR.7.2 remains in progress.
+
+## Checkpoint 5 Batches C and D — final qualification (2026-12-12)
+
+The entry working tree was clean. The accepted A and B changes and evidence
+were preserved. These delta fixtures used the existing disposable packaged
+four-origin installation and explicitly selected Temurin 27.0.1.0.2. Batch C
+completed before Batch D began. No production code, policy subsystem, ontology,
+mapping, shape or persistent format changed. The complete reactor, Checkpoint 4,
+Checkpoint 6, AR.8 and AR.9 were not run. No staging, commit, push or physical
+Git index verification occurred.
+
+### Batch C — provider and source isolation
+
+The packaged baseline verified four published origins, distinct source-owned
+offerings, contracts and bindings, plus source-scoped Discovery and Describe.
+The new isolation delta compared every published subject with the exact
+provider assignment and each acquired source with its installed source UUID.
+Each provider retained its assigned operation, while all twelve cross-provider
+pairs were denied both foreign ownership and namespace claims. Foreign technical source submission was
+rejected for OpenAPI, MCP and A2A. Reviewer, application publisher, application
+assessor and consumer rights stayed separate. A generated subject required the
+correct source mapping and grant; a wrong mapping was denied. Denials left the
+four published offerings unchanged. Reopening the store and rerunning the
+baseline consumer checks retained the exact four and their restricted views.
+
+The first fixture run stopped because it attempted to open a second owned store
+inside an active store scope. Moving the cross-source service calls after that
+scope resolved the fixture error; no production defect was found. Final diff
+review then expanded ownership and publisher-grant checks from representative
+resources to the complete active publication member sets. Both [superseded
+attempt](../../ar72-cp5c-attempt.log) and [pre-expansion run](../../ar72-cp5c-pre-expanded.log)
+remain available.
+
+| Batch C check | State | Executable evidence |
+| --- | --- | --- |
+| Exact ownership and source assignments; provider, reviewer, publisher, assessor and consumer separation; authorized and denied operations; full generated-resource grants; unrelated offerings and reopen | PASS | `AR72_BATCH=CP5C; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero on Temurin 27 after the expanded member assertions. [Final packaged log](../../ar72-cp5c-final.log), SHA-256 `b4be74ce4e2f00e68cf404788e9cc28892be95781c960a54ac5d58e648ce7a67`. |
+| Earlier packaged four-origin source-scoped consumer and publication cases | REUSED and freshly exercised | The CP5C selector reran `verify` on the same baseline before and after the isolation delta. Earlier accepted Checkpoint 4 evidence retains its original scope. |
+
+**Definitive Batch C disposition: PASS.** This result opened the sequential
+Batch D gate.
+
+### Batch D — source index and governance audit
+
+The fresh delta compared Registry's effective technical source index with the
+journal's active publication members for all three technical sources. It
+repeated that exact comparison after a separately qualified and independently
+confirmed OpenAPI successor publication, after withdrawing that successor,
+under a stale installed OpenAPI source assignment, and after reopening the
+store. It separately checked Native indexed offering membership. Discovery,
+Describe and runtime retained exactly the unaffected Native, MCP and A2A
+offerings while the OpenAPI source was stale, then restored the original four
+after restoring the installed source. Immutable baseline and successor
+qualification, confirmation and publication records, plus the successor
+withdrawal event and empty current membership, survived reopen.
+
+The Registry journal supplied durable registration, qualification,
+confirmation, publication and withdrawal evidence. An existing structured
+Security audit sink supplied correlated APPROVE, PUBLISH and WITHDRAW
+authorizations, private-history READ denial and reviewer revocation denial.
+Successful policy activation events recorded redacted identities for the
+original, changed and restored grants. The fixture checked event IDs,
+timestamps, correlation, issuer and redacted resource fields, and verified that
+an authorized reviewer could inspect history while a consumer could not. The
+packaged default Security audit log separately records correlated provider
+CREATE authorization for all four origins and application-assessor VALIDATE
+authorization; a focused log check verifies those events and absence of raw
+tokens, document bodies and private keys. The channels have distinct scopes:
+Security captures authorization decisions, while the journal retains the
+immutable business transitions. No separate audit subsystem was needed.
+
+| Batch D check | State | Executable evidence |
+| --- | --- | --- |
+| Exact effective source-index membership through successor publication, withdrawal, stale source configuration and reopen; governed history and structured Security sink | PASS | `AR72_BATCH=CP5D; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero on Temurin 27. [Final packaged log](../../ar72-cp5d-packaged-final.log), SHA-256 `a658bed93ad539c503f7cd5470f2dff3badb76d9cf238aaf41e2b429278aa0e5`. |
+| Default Security audit sink registration and qualification events, correlation and redaction | PASS | `python -X utf8 tests/packaging/check-cp5-audit-log.py ar72-cp5d-packaged-final.log` exited zero, checking 924 sink events. [Audit check output](../../ar72-cp5d-audit-check.log), SHA-256 `0d9dea25a8831a5225fc932e9a3ab6dd121e3321165251741d2de9ca36f13482`. |
+| Historical source-index and withdrawal scenarios | REUSED | Earlier accepted Checkpoint 4 Native successor, aggregate withdrawal and source-scoped evidence retains its stated scope. The fresh D fixture independently covered the current effective technical index and Native baseline membership. |
+| Separate RDF, OWL and SHACL resource validation | NOT_APPLICABLE | No semantic resource or validation composition changed. The packaged qualification exercised semantic publication membership and consumer eligibility. |
+| Complete reactor and later checkpoints | NOT_RUN | Explicitly excluded from this continuation. |
+
+Independent read-only critical-change review inspected the C and D fixture
+diff, Security dispatch, journal paths and packaged result, then reviewed the
+expanded C member assertions. It found no
+material production defect. It identified the need to account for CREATE and
+VALIDATE events emitted before the structured sink began; the focused default
+sink log check above closes that evidence gap. The task diff and evidence were
+reviewed after this addition.
+
+**Definitive Batch D disposition: PASS. Recommended definitive Checkpoint 5
+disposition: PASS.** Batch A's accepted pre-release global-digest limitation
+remains reserved for focused Checkpoint 9 verification. Checkpoint 10 remains
+reserved for dead-code elimination and repository cleanup, followed by
+Checkpoint 11 Final Full Qualification. AR.7.2 remains in progress.

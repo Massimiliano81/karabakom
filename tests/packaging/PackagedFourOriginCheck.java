@@ -2678,6 +2678,322 @@ public final class PackagedFourOriginCheck {
         }
     }
 
+    /** Check exact provider, source, operator and consumer boundaries in the shared installation. */
+    private static void checkpoint5Isolation(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var baseline = visibleCandidates(dir,CAPABILITY);
+        var offerings = baseline.stream().map(DiscoveryService.Candidate::offering)
+                .collect(java.util.stream.Collectors.toSet());
+        if (baseline.size()!=4 || offerings.size()!=4)
+            throw new AssertionError("Isolation fixture needs four distinct publications");
+        var assignments = installation.registrationAssignments();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var inbox = (RegistrationInbox)store;
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,assignments);
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            var publisher = security.applicationPublisher();
+            var assessor = security.applicationAssessor();
+            var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            for (String origin : ORIGINS) {
+                String owner = PROVIDERS.get(origin);
+                var row = baseline.stream().filter(candidate -> owner.equals(candidate.provider()))
+                        .findFirst().orElseThrow();
+                UUID id = registration(journal,inbox,origin);
+                var members = journal.activePublicationMembers(id,store.current().id());
+                if (!owner.equals(inbox.envelope(id).orElseThrow().provider())
+                        || members.isEmpty() || !members.containsAll(Set.of(row.asset(),row.offering(),
+                                row.contract(),row.binding()))
+                        || members.stream().anyMatch(resource -> !owner.equals(
+                                SemanticRegistry.ownerOf(assignments,resource)))
+                        || !owner.equals(SemanticRegistry.ownerOf(assignments,row.offering()))
+                        || !owner.equals(SemanticRegistry.ownerOf(assignments,row.contract()))
+                        || !owner.equals(SemanticRegistry.ownerOf(assignments,row.binding())))
+                    throw new AssertionError(origin+" publication ownership differs from assignment");
+                if (!origin.equals("NATIVE")) {
+                    var source = inbox.requireTechnical(id).registration();
+                    var configured = new Gson().fromJson(Files.readString(dir.resolve(
+                            origin.toLowerCase(Locale.ROOT)+"-source.json")),ContractSource.class);
+                    if (!SOURCES.get(origin).equals(source.resource()) || !configured.id().equals(source.source())
+                            || !owner.equals(assignments.get(source.resource())))
+                        throw new AssertionError(origin+" exact technical source assignment changed");
+                }
+                var principal = security.authenticate(RegistrationCheck.token(key,owner+"-client",owner,
+                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                if (security.authorize(principal,Operation.MODIFY,row.offering(),
+                        new ResourceServer.Owned(owner),UUID.randomUUID()).isEmpty())
+                    throw new AssertionError(origin+" owner was denied its assigned resource");
+                for (String foreign : ORIGINS) if (!foreign.equals(origin)) {
+                    String other = PROVIDERS.get(foreign);
+                    var outsider = security.authenticate(RegistrationCheck.token(key,other+"-client",other,
+                            "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                    if (security.authorize(outsider,Operation.MODIFY,row.offering(),
+                            new ResourceServer.Owned(owner),UUID.randomUUID()).isPresent())
+                        throw new AssertionError(foreign+" modified "+origin+" resource");
+                    if (security.authorize(outsider,Operation.MODIFY,row.offering(),
+                            new ResourceServer.Owned(other),UUID.randomUUID()).isPresent())
+                        throw new AssertionError(foreign+" claimed foreign namespace as its own");
+                }
+                if (!origin.equals("NATIVE")) {
+                    var generated = new HashMap<String,String>();
+                    for (String resource : members) {
+                        if (!resource.startsWith(SOURCES.get(origin)+":published:"))
+                            throw new AssertionError(origin+" generated member escaped assigned source");
+                        generated.put(resource,SOURCES.get(origin));
+                    }
+                    security.govern(publisher,Operation.PUBLISH,members,generated,UUID.randomUUID());
+                    try { security.govern(publisher,Operation.PUBLISH,Set.of(row.offering()),
+                            Map.of(row.offering(),SOURCES.get(origin.equals("OPENAPI") ? "MCP" : "OPENAPI")),
+                            UUID.randomUUID());
+                        throw new AssertionError("Wrong generated source authorized "+origin);
+                    } catch (SecurityException denied) {
+                        if (!"RESOURCE_DENIED".equals(denied.getMessage())) throw denied;
+                    }
+                }
+                security.govern(reviewer,Operation.APPROVE,Set.of(origin.equals("NATIVE")
+                        ? row.offering() : SOURCES.get(origin)),UUID.randomUUID());
+                if (!journal.qualification(id).isPresent() || !journal.confirmation(id).isPresent()
+                        || !"PUBLISHED".equals(journal.latest(id).orElseThrow().state()))
+                    throw new AssertionError(origin+" governed publication history missing");
+            }
+            security.govern(assessor,Operation.VALIDATE,Set.of(SOURCES.get("OPENAPI")),UUID.randomUUID());
+            security.govern(publisher,Operation.PUBLISH,Set.of(SOURCES.get("OPENAPI")),UUID.randomUUID());
+            for (var role : List.of(reviewer,publisher,assessor,consumer)) {
+                Operation forbidden = role==reviewer ? Operation.PUBLISH : Operation.APPROVE;
+                try { security.govern(role,forbidden,Set.of(SOURCES.get("OPENAPI")),UUID.randomUUID());
+                    throw new AssertionError("Role crossed approval/publication boundary");
+                } catch (SecurityException denied) {
+                    if (!"RESOURCE_DENIED".equals(denied.getMessage())) throw denied;
+                }
+            }
+            try { security.discoveryResources(reviewer,UUID.randomUUID());
+                throw new AssertionError("Reviewer acquired consumer access");
+            } catch (SecurityException denied) {
+                if (!"RESOURCE_DENIED".equals(denied.getMessage())) throw denied;
+            }
+            if (!registry.execute(reviewer,Operation.READ,registration(journal,inbox,"NATIVE"),
+                    null,UUID.randomUUID()).toString().contains("PUBLISHED"))
+                throw new AssertionError("Reviewer lost authorized history access");
+        }
+        for (String origin : List.of("OPENAPI","MCP","A2A")) {
+            var source = new Gson().fromJson(Files.readString(dir.resolve(
+                    origin.toLowerCase(Locale.ROOT)+"-source.json")),ContractSource.class);
+            try (var service = RegistrationService.open(dir)) {
+                String foreign = PROVIDERS.get(origin.equals("OPENAPI") ? "MCP" : "OPENAPI");
+                var outsider = service.authenticate(RegistrationCheck.token(key,foreign+"-client",foreign,
+                        "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+                try { service.submitTechnical(outsider,source,UUID.randomUUID(),"1","cp5c-foreign",
+                        Files.readAllBytes(dir.resolve(origin.toLowerCase(Locale.ROOT)+".json")),UUID.randomUUID());
+                    throw new AssertionError(foreign+" submitted "+origin+" source");
+                } catch (SecurityException denied) {
+                    if (!"RESOURCE_DENIED".equals(denied.getMessage())) throw denied;
+                }
+            }
+        }
+        if (!visibleOfferings(dir).equals(offerings))
+            throw new AssertionError("Isolation denials changed unrelated publications");
+        verify(dir);
+        System.out.println("CP5 ISOLATION providers=4 sources=3 crossProviderDenied=12 rolesSeparated=true"
+                +" generatedSources=3 reopenedOfferings="+offerings.size());
+    }
+
+    private static void checkEffectiveTechnicalIndex(SemanticRegistry registry, RegistryJournal journal,
+            Tdb2KnowledgeStore store, Map<UUID,String> registrations, Set<String> validSources) {
+        var expected = new HashSet<String>();
+        for (var entry : registrations.entrySet()) if (validSources.contains(entry.getValue()))
+            for (String resource : journal.activePublicationMembers(entry.getKey(),store.current().id()))
+                if (resource.startsWith(entry.getValue()+":published:")) expected.add(resource);
+        var actual = registry.publishedGeneratedResources(Set.copyOf(SOURCES.values()),store.current().id(),
+                System.nanoTime()+30_000_000_000L);
+        if (!actual.equals(expected))
+            throw new AssertionError("Effective technical source index differs from publication membership: expected="
+                    +expected+" actual="+actual);
+    }
+
+    /** Compare indexed membership and the two existing governance evidence channels. */
+    private static void checkpoint5IndexAudit(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var policy = dir.resolve("karabakom.yaml");
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var baseline = visibleCandidates(dir,CAPABILITY);
+        if (baseline.size()!=4) throw new AssertionError("Audit fixture needs four published origins");
+        var originalPolicy = Files.readString(policy);
+        var events = new ArrayList<ResourceServer.AuditEvent>();
+        var registrations = new LinkedHashMap<UUID,String>();
+        var qualifications = new HashMap<UUID,RegistryJournal.Qualification>();
+        var confirmations = new HashMap<UUID,RegistryJournal.Confirmation>();
+        var publications = new HashMap<UUID,RegistryJournal.Decision>();
+        UUID originalApi;
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var inbox = (RegistrationInbox)store;
+            originalApi = registration(journal,inbox,"OPENAPI");
+            for (String origin : ORIGINS) {
+                UUID id = registration(journal,inbox,origin);
+                qualifications.put(id,journal.qualification(id).orElseThrow());
+                confirmations.put(id,journal.confirmation(id).orElseThrow());
+                publications.put(id,journal.latest(id).orElseThrow());
+                if (!origin.equals("NATIVE")) registrations.put(id,SOURCES.get(origin));
+            }
+            var security = ResourceServer.open(policy,events::add);
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            checkEffectiveTechnicalIndex(registry,journal,store,registrations,Set.copyOf(SOURCES.values()));
+            if (!journal.activePublicationMembers(registration(journal,inbox,"NATIVE"),store.current().id())
+                    .contains("urn:fixture:native:offer1")
+                    || !journal.nativeOfferingRegistration("urn:fixture:native:offer1")
+                            .equals(Optional.of(registration(journal,inbox,"NATIVE"))))
+                throw new AssertionError("Native source membership differs from published offering");
+        }
+        var oldSource = new Gson().fromJson(Files.readString(dir.resolve("openapi-source.json")),ContractSource.class);
+        var card = JsonParser.parseString(Files.readString(dir.resolve("openapi.json"))).getAsJsonObject();
+        var path = new JsonObject();
+        path.add("post",card.getAsJsonObject("paths").getAsJsonObject("/work")
+                .getAsJsonObject("post").deepCopy());
+        card.getAsJsonObject("paths").remove("/work");
+        card.getAsJsonObject("paths").add("/cp5d-successor",path);
+        card.getAsJsonObject("info").addProperty("version","2");
+        UUID successor = submitReturnHttp(dir,"OPENAPI",installation.verify(),oldSource,"2",
+                card.toString().getBytes(StandardCharsets.UTF_8),key);
+        UUID confirmationCorrelation = UUID.randomUUID();
+        UUID withdrawalCorrelation = UUID.randomUUID();
+        UUID denialCorrelation = UUID.randomUUID();
+        RegistryJournal.Decision withdrawal;
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var q = journal.qualification(successor).orElseThrow();
+            if (!"PENDING_CONFIRMATION".equals(q.state()) || journal.confirmation(successor).isPresent())
+                throw new AssertionError("Successor lacked private automatic qualification");
+            qualifications.put(successor,q);
+            var security = ResourceServer.open(policy,events::add);
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            var digest = JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+            var published = (RegistryJournal.Decision)registry.confirmNative(reviewer,successor,q.id(),digest,
+                    confirmationCorrelation);
+            if (!"PUBLISHED".equals(published.state())) throw new AssertionError("Successor not published");
+            confirmations.put(successor,journal.confirmation(successor).orElseThrow());
+            publications.put(successor,published);
+            registrations.put(successor,SOURCES.get("OPENAPI"));
+            checkEffectiveTechnicalIndex(registry,journal,store,registrations,Set.copyOf(SOURCES.values()));
+            var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            try { registry.execute(consumer,Operation.READ,originalApi,null,denialCorrelation);
+                throw new AssertionError("Consumer inspected private governance history");
+            } catch (SecurityException denied) {
+                if (!"RESOURCE_DENIED".equals(denied.getMessage())) throw denied;
+            }
+            if (!registry.execute(reviewer,Operation.READ,originalApi,null,UUID.randomUUID())
+                    .toString().contains(publications.get(originalApi).id().toString()))
+                throw new AssertionError("Authorized reviewer lost historical publication access");
+            var withdrawer = security.authenticate(RegistrationCheck.token(key,"withdrawer","withdrawer",
+                    "registry:withdraw"),UUID.randomUUID());
+            var members = journal.activePublicationMembers(successor,store.current().id());
+            withdrawal = (RegistryJournal.Decision)registry.withdrawImported(withdrawer,successor,
+                    store.current().id(),members,"retire successor",withdrawalCorrelation);
+            if (!"WITHDRAWN".equals(withdrawal.state())
+                    || !journal.activePublicationMembers(successor,store.current().id()).isEmpty())
+                throw new AssertionError("Withdrawal retained successor membership");
+            checkEffectiveTechnicalIndex(registry,journal,store,registrations,Set.copyOf(SOURCES.values()));
+        }
+        checkPolicyVisibility(dir,baseline,baseline.stream().map(DiscoveryService.Candidate::offering)
+                .collect(java.util.stream.Collectors.toSet()));
+        String oldSourceJson = new Gson().toJson(oldSource);
+        var newSource = new ContractSource(UUID.nameUUIDFromBytes("openapi-cp5d-source".getBytes(StandardCharsets.UTF_8)),
+                oldSource.configuration(),oldSource.format(),oldSource.adapter());
+        String newSourceJson = new Gson().toJson(newSource);
+        String oldPin = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(oldSourceJson.getBytes(StandardCharsets.UTF_8)));
+        String newPin = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(newSourceJson.getBytes(StandardCharsets.UTF_8)));
+        String sourceEntry = "'"+SOURCES.get("OPENAPI")+"': '"+oldSource.id()+"'";
+        String pinEntry = "'"+oldSource.id()+"': '"+oldPin+"'";
+        if (!originalPolicy.contains(sourceEntry) || !originalPolicy.contains(pinEntry))
+            throw new AssertionError("Original source configuration differs from fixture");
+        String stalePolicy = originalPolicy.replace(sourceEntry,
+                "'"+SOURCES.get("OPENAPI")+"': '"+newSource.id()+"'")
+                .replace(pinEntry,"'"+newSource.id()+"': '"+newPin+"'");
+        Files.writeString(policy,stalePolicy);
+        try {
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                var security = ResourceServer.open(policy,events::add);
+                var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+                var valid = Set.of(SOURCES.get("MCP"),SOURCES.get("A2A"));
+                checkEffectiveTechnicalIndex(registry,journal,store,registrations,valid);
+            }
+            var unaffected = baseline.stream().filter(row -> !"api".equals(row.provider()))
+                    .map(DiscoveryService.Candidate::offering)
+                    .collect(java.util.stream.Collectors.toSet());
+            checkPolicyVisibility(dir,baseline,unaffected);
+            String reviewerGrant = originalPolicy.lines().filter(line -> line.startsWith("        reviewer: {"))
+                    .findFirst().orElseThrow();
+            String revoked = originalPolicy.replace(reviewerGrant,
+                    reviewerGrant.replace(",'registry:approve'",""));
+            if (revoked.equals(originalPolicy)) throw new AssertionError("Reviewer revocation changed nothing");
+            Files.writeString(policy,revoked);
+            UUID revokedCorrelation = UUID.randomUUID();
+            var revokedSecurity = ResourceServer.open(policy,events::add);
+            var revokedReviewer = revokedSecurity.authenticate(human(key),UUID.randomUUID());
+            try { revokedSecurity.govern(revokedReviewer,Operation.APPROVE,
+                    Set.of(SOURCES.get("OPENAPI")),revokedCorrelation);
+                throw new AssertionError("Revoked reviewer retained approval authority");
+            } catch (SecurityException denied) {
+                if (!"RESOURCE_DENIED".equals(denied.getMessage())) throw denied;
+            }
+            Files.writeString(policy,originalPolicy);
+            ResourceServer.open(policy,events::add);
+            if (events.stream().noneMatch(event -> confirmationCorrelation.equals(event.correlation())
+                    && event.code().equals("AUTHORIZED") && event.operation()==Operation.APPROVE)
+                    || events.stream().noneMatch(event -> confirmationCorrelation.equals(event.correlation())
+                    && event.code().equals("AUTHORIZED") && event.operation()==Operation.PUBLISH)
+                    || events.stream().noneMatch(event -> withdrawalCorrelation.equals(event.correlation())
+                    && event.code().equals("AUTHORIZED") && event.operation()==Operation.WITHDRAW)
+                    || events.stream().noneMatch(event -> denialCorrelation.equals(event.correlation())
+                    && event.code().equals("RESOURCE_DENIED") && event.operation()==Operation.READ)
+                    || events.stream().noneMatch(event -> revokedCorrelation.equals(event.correlation())
+                    && event.code().equals("RESOURCE_DENIED") && event.operation()==Operation.APPROVE))
+                throw new AssertionError("Security audit lacks correlated governance or denial event");
+            var activations = events.stream().filter(event -> event.code().equals("POLICY_ACTIVATED"))
+                    .map(ResourceServer.AuditEvent::resource).toList();
+            if (activations.size()<4 || !activations.getLast().equals(activations.getFirst())
+                    || activations.stream().noneMatch(identity -> !identity.equals(activations.getFirst())))
+                throw new AssertionError("Policy activation and revocation audit identities missing");
+            for (var event : events) if (event.event()==null || event.timestamp()==null
+                    || event.code()==null || event.issuer()!=null
+                    && !"https://identity.example.org/machines".equals(event.issuer())
+                    || event.resource()!=null && !event.resource().matches("policy:sha256:[0-9a-f]{64}"))
+                throw new AssertionError("Security audit contained unredacted or malformed event: "+event);
+            try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)reopened;
+                for (var entry : qualifications.entrySet()) {
+                    UUID id = entry.getKey();
+                    if (!journal.qualification(id).orElseThrow().equals(entry.getValue())
+                            || !journal.confirmation(id).orElseThrow().equals(confirmations.get(id))
+                            || !journal.latest(id).orElseThrow().equals(publications.get(id)))
+                        throw new AssertionError("Reopen changed immutable governance evidence: "+id);
+                }
+                if (journal.inspect(successor).recent().stream().noneMatch(row -> row.equals(withdrawal))
+                        || !journal.activePublicationMembers(successor,reopened.current().id()).isEmpty())
+                    throw new AssertionError("Reopen lost withdrawal history or membership");
+                var security = ResourceServer.open(policy,events::add);
+                var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
+                checkEffectiveTechnicalIndex(registry,journal,reopened,registrations,Set.copyOf(SOURCES.values()));
+                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                if (!registry.execute(reviewer,Operation.READ,successor,null,UUID.randomUUID())
+                        .toString().contains(withdrawal.id().toString()))
+                    throw new AssertionError("Authorized reviewer could not inspect withdrawal history");
+            }
+            checkPolicyVisibility(dir,baseline,baseline.stream().map(DiscoveryService.Candidate::offering)
+                    .collect(java.util.stream.Collectors.toSet()));
+            System.out.println("CP5 INDEX AUDIT successor="+successor+" withdrawal="+withdrawal.id()
+                    +" indexedTechnical="+registrations.size()+" securityEvents="+events.size()
+                    +" activations="+activations.size()+" correlated=true redacted=true reopened=true");
+        } finally { Files.writeString(policy,originalPolicy); }
+    }
+
     /** Rotate an installed technical source after qualification, retaining all original evidence. */
     private static void checkpoint5Technical(Path dir) throws Exception {
         var installation = new Installation(dir);
@@ -2864,6 +3180,8 @@ public final class PackagedFourOriginCheck {
         if (args[0].equals("cp5-policy")) { checkpoint5Policy(dir); return; }
         if (args[0].equals("cp5-catalog")) { checkpoint5Catalog(dir); return; }
         if (args[0].equals("cp5-technical")) { checkpoint5Technical(dir); return; }
+        if (args[0].equals("cp5-isolation")) { checkpoint5Isolation(dir); return; }
+        if (args[0].equals("cp5-index-audit")) { checkpoint5IndexAudit(dir); return; }
         check(dir,args[0],args[2],Integer.parseInt(args[3]));
     }
 }
