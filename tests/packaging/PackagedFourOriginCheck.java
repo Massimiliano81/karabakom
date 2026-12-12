@@ -100,6 +100,28 @@ public final class PackagedFourOriginCheck {
                 yaml = yaml.replace("    assignments:\n", "    assignments:\n      '"+resource+"': native\n");
             yaml = addResources(yaml,"search",List.of("urn:fixture:work:ArchiveInternalWork"));
         }
+        if ("G".equals(System.getenv("AR72_BATCH"))) {
+            var resources = List.of("asset","asset1","role","cap","offer","offer1","contract",
+                    "contract1","in","out","inputSelector","outputSelector","iface","iface1",
+                    "op","endpoint","spec","spec1","binding","binding1").stream()
+                    .map(name -> "urn:fixture:native:"+name+"2").toList();
+            for (String client : List.of("application-assessor","application-publisher","reviewer","search"))
+                yaml = addResources(yaml,client,resources);
+            for (String resource : resources)
+                yaml = yaml.replace("    assignments:\n", "    assignments:\n      '"+resource+"': native\n");
+            String original = Files.readString(dir.resolve("native.nq"));
+            StringBuilder additional = new StringBuilder();
+            for (String line : original.lines().toList()) {
+                if (!line.startsWith("<urn:fixture:native:")) continue;
+                String changed = line;
+                for (String name : List.of("inputSelector","outputSelector","contract1","binding1",
+                        "asset1","offer1","iface1","spec1","endpoint","contract","binding",
+                        "asset","offer","iface","spec","role","cap","in","out","op"))
+                    changed = changed.replaceAll("(<urn:fixture:native:"+name+")(>)", "$1"+"2$2");
+                additional.append(changed).append('\n');
+            }
+            Files.writeString(dir.resolve("native.nq"),original+additional);
+        }
         yaml = yaml.replace("'registration:context:read'], allowed-resource-namespaces:",
                 "'registration:context:read','runtime:register','runtime:heartbeat','runtime:deregister'], allowed-resource-namespaces:");
         yaml = yaml.replace("  registration:\n    version: 1\n    assignments:\n",
@@ -1201,9 +1223,9 @@ public final class PackagedFourOriginCheck {
         UUID equivalent;
         UUID publication;
         UUID confirmation;
+        String composition;
         UUID withdrawal;
         byte[] originalBytes;
-        String composition;
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
             var journal = (RegistryJournal)store;
             nativeId = ((RegistrationInbox)store).retry(
@@ -1505,6 +1527,154 @@ public final class PackagedFourOriginCheck {
                 " members="+members.size()+" withdrawn=2");
     }
 
+    private static void batchGConfirm(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            UUID original = registration(journal,(RegistrationInbox)store,"NATIVE");
+            var qualification = journal.qualification(original).orElseThrow();
+            var evidence = JsonParser.parseString(qualification.evidence()).getAsJsonObject();
+            if (!qualification.state().equals("PENDING_CONFIRMATION"))
+                throw new AssertionError("Two-offering Native qualification failed: "+qualification.state());
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            var decision = (RegistryJournal.Decision)registry.confirmNative(reviewer,original,qualification.id(),
+                    evidence.get("digest").getAsString(),UUID.randomUUID());
+            if (!decision.state().equals("PUBLISHED")) throw new AssertionError("Native publication failed");
+        }
+    }
+
+    private static void batchGConfirmOpenApi(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            UUID id = registration(journal,(RegistrationInbox)store,"OPENAPI");
+            var qualification = journal.qualification(id).orElseThrow();
+            if (!qualification.state().equals("PENDING_CONFIRMATION"))
+                throw new AssertionError("Unrelated OpenAPI qualification failed");
+            var evidence = JsonParser.parseString(qualification.evidence()).getAsJsonObject();
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            var decision = (RegistryJournal.Decision)registry.confirmNative(reviewer,id,qualification.id(),
+                    evidence.get("digest").getAsString(),UUID.randomUUID());
+            if (!decision.state().equals("PUBLISHED")) throw new AssertionError("Unrelated publication failed");
+        }
+    }
+
+    private static void batchG(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        UUID original;
+        UUID publication;
+        UUID confirmation;
+        String composition;
+        Set<String> members;
+        byte[] packet;
+        var canonical = canonicalDefinitions(installation);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var inbox = (RegistrationInbox)store;
+            composition = store.current().metadata().composition();
+            original = registration(journal,inbox,"NATIVE");
+            packet = Base64.getDecoder().decode(inbox.pending(original).orElseThrow().packet().payloadBase64());
+            publication = journal.latest(original).orElseThrow().id();
+            confirmation = journal.confirmation(original).orElseThrow().id();
+            members = journal.activePublicationMembers(original,store.current().id());
+            if (!members.containsAll(Set.of("urn:fixture:native:offer1","urn:fixture:native:offer12")))
+                throw new AssertionError("Native publication has no two-offering scope: "+members);
+        }
+        var definitions = nativeDefinitions(installation);
+        var unrelated = new HashSet<>(visibleOfferings(dir));
+        unrelated.removeAll(Set.of("urn:fixture:native:offer1","urn:fixture:native:offer12"));
+        if (unrelated.size()!=1 || visibleOfferings(dir).size()!=3)
+            throw new AssertionError("Two Native offerings and unrelated publication were not discoverable");
+        UUID withdrawal;
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var denied = security.authenticate(RegistrationCheck.token(key,"native-client","native",
+                    "registration:submit"),UUID.randomUUID());
+            var withdrawer = security.authenticate(RegistrationCheck.token(key,"withdrawer","withdrawer",
+                    "registry:withdraw"),UUID.randomUUID());
+            UUID base = store.current().id();
+            try { registry.withdrawImported(denied,original,base,members,"unauthorized",UUID.randomUUID());
+                throw new AssertionError("Unauthorized Native aggregate withdrawal succeeded"); }
+            catch (SecurityException expected) { /* authorization boundary */ }
+            var incomplete = new HashSet<>(members);
+            incomplete.remove("urn:fixture:native:offer12");
+            try { registry.withdrawImported(withdrawer,original,base,incomplete,"incomplete",UUID.randomUUID());
+                throw new AssertionError("Incomplete Native aggregate withdrawal succeeded"); }
+            catch (IllegalStateException expected) { /* exact complete membership required */ }
+            var other = registration((RegistryJournal)store,(RegistrationInbox)store,"OPENAPI");
+            var expanded = new HashSet<>(members);
+            expanded.addAll(((RegistryJournal)store).activePublicationMembers(other,base));
+            try { registry.withdrawImported(withdrawer,original,base,expanded,"overbroad",UUID.randomUUID());
+                throw new AssertionError("Native withdrawal retired an unrelated publication"); }
+            catch (IllegalStateException expected) { /* exact original membership required */ }
+            var decision = (RegistryJournal.Decision)registry.withdrawImported(withdrawer,original,base,members,
+                    "retire complete Native publication",UUID.randomUUID());
+            if (!decision.state().equals("WITHDRAWN")) throw new AssertionError("Native withdrawal failed");
+            withdrawal = decision.id();
+            var journal = (RegistryJournal)store;
+            if (!journal.latest(original).orElseThrow().id().equals(publication)
+                    || !journal.confirmation(original).orElseThrow().id().equals(confirmation)
+                    || journal.inspect(original).recent().stream().noneMatch(row -> row.id().equals(withdrawal)))
+                throw new AssertionError("Native publication history changed");
+        }
+        if (!visibleOfferings(dir).equals(unrelated))
+            throw new AssertionError("Withdrawal changed unrelated publication or retained Native offering");
+        if (!canonicalDefinitions(installation).equals(canonical))
+            throw new AssertionError("Withdrawal changed canonical concepts");
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            if (!journal.activePublicationMembers(original,store.current().id()).isEmpty())
+                throw new AssertionError("Withdrawn membership active after reopen");
+            if (!journal.latest(original).orElseThrow().id().equals(publication)
+                    || !journal.confirmation(original).orElseThrow().id().equals(confirmation)
+                    || journal.inspect(original).recent().stream().noneMatch(row -> row.id().equals(withdrawal)))
+                throw new AssertionError("Native aggregate history changed after reopen");
+            for (var entry : definitions.entrySet()) {
+                var model = store.definition(entry.getKey());
+                try { if (!model.listStatements().toList().stream().map(Object::toString)
+                        .collect(java.util.stream.Collectors.toSet()).equals(entry.getValue()))
+                    throw new AssertionError("Immutable Native definition changed: "+entry.getKey()); }
+                finally { model.close(); }
+            }
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
+                        installation.discoveryPolicy().orElseThrow(),registry);
+                for (String offering : Set.of("urn:fixture:native:offer1","urn:fixture:native:offer12")) {
+                    try { discovery.describe(consumer,DiscoveryService.Kind.OFFERING,offering,UUID.randomUUID());
+                        throw new AssertionError("Withdrawn Native offering describable: "+offering); }
+                    catch (IllegalArgumentException expected) { /* inactive publication */ }
+                }
+                discovery.describe(consumer,DiscoveryService.Kind.OFFERING,unrelated.iterator().next(),UUID.randomUUID());
+            }
+        }
+        try (var service = RegistrationService.open(dir)) {
+            var provider = service.authenticate(RegistrationCheck.token(key,"native-client","native",
+                    "registration:submit registration:read registration:context:read"),UUID.randomUUID());
+            try {
+                var replay = service.submit(provider,"1",composition,"historical-reuse",packet,UUID.randomUUID());
+                if (replay.receipt().status().equals("PUBLISHED"))
+                    throw new AssertionError("Withdrawn Native membership reused publication confirmation");
+            }
+            catch (RuntimeException rejected) { /* immutable history may reject the replay */ }
+        }
+        if (!visibleOfferings(dir).equals(unrelated)) throw new AssertionError("Historical replay restored membership");
+        System.out.println("FOUR-ORIGIN NATIVE-AGGREGATE registration="+original+" members="+members.size()+
+                " publication="+publication+" withdrawal="+withdrawal);
+    }
+
     private static void batchD(Path dir) throws Exception {
         var installation = new Installation(dir);
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
@@ -1584,6 +1754,9 @@ public final class PackagedFourOriginCheck {
         if (args[0].equals("batch-c")) { batchC(dir); return; }
         if (args[0].equals("batch-e")) { batchE(dir); return; }
         if (args[0].equals("batch-f")) { batchF(dir); return; }
+        if (args[0].equals("batch-g")) { batchG(dir); return; }
+        if (args[0].equals("batch-g-confirm")) { batchGConfirm(dir); return; }
+        if (args[0].equals("batch-g-confirm-openapi")) { batchGConfirmOpenApi(dir); return; }
         if (args[0].equals("batch-d")) { batchD(dir); return; }
         check(dir,args[0],args[2],Integer.parseInt(args[3]));
     }

@@ -830,3 +830,36 @@ Discovery, not a separate RDF/OWL/SHACL resource qualification because no
 semantic artifact changed. AR.7 and AR.7.2 remain **IN PROGRESS**. Multi-offering
 withdrawal remediation, subsequent registration qualification, Checkpoint 6,
 AR.8 and AR.9 were not begun.
+
+## Focused qualified Native aggregate withdrawal
+
+This increment starts from `be86ea5` with an empty working tree and staged inventory. It
+extends the existing confirmed-member withdrawal operation and TDB2 writer transaction to
+qualified Native publications. The original Native packet, qualification, independent
+confirmation, exact publication effect and active definitions must agree. The Registry
+checks the caller's original resource jurisdiction before revealing membership, accepts
+mapped grants only for compiler-added meaning subjects, and rechecks the full grant in
+the writer transaction. The writer rejects incomplete and overbroad member sets and
+current dependencies. Immutable graphs, canonical concepts, publication and confirmation
+receipts, and the separate withdrawal event remain retained. No selective withdrawal
+operation or new withdrawal subsystem was added.
+
+All commands below explicitly selected Temurin 27.0.1.0.2. The shared packaged command
+was `$env:JAVA_HOME='C:\Users\fazzini\.jdks\temurin-27.0.1.0.2'; $env:AR72_BATCH='G'; python -X utf8 tests/packaging/verify-four-origin-canonical.py`.
+Its disposable installation submitted one Native packet with two offerings, obtained
+private qualification and independent confirmation, and published both. An unrelated
+OpenAPI publication was active before withdrawal. The final run exited zero.
+
+| Check | State | Final evidence and limits |
+| --- | --- | --- |
+| Native aggregate packaged qualification | PASS | [Final packaged log](../../ar72-native-aggregate-packaged.log), SHA-256 `e88aeb88ce7425923270e41b7f7b92bb8d2bff8c34b180adf3026fd8e9183d23`. The original Native registration `5fda267d-684f-4465-a8c6-e746609b30b8` published two offerings and 44 trusted members. The authorized aggregate event `18e7f87f-7ce8-4908-a853-2f7ae3e89122` retired both. Discovery and Describe excluded both after reopen; the unrelated OpenAPI offering and its shared canonical meanings remained available. Unauthorized, incomplete and overbroad requests were rejected. Exact immutable Native definitions, canonical statements, publication `ce31b5db-37fd-4f81-9df0-ca3d4640dda4`, confirmation and withdrawal history were checked after reopen. A later historical packet submission did not restore membership. |
+| Focused Registry regression and artifacts | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`: 21 tests, zero failures, errors or skips; all selected modules built. [Build log](../../ar72-native-aggregate-build.log), SHA-256 `a3af98e27e7095c5034d24b7abe88a279f2031c8c2d15e0258547836a70128a2`. |
+| Persistence regression | PASS | `mvn -o -B -pl libraries/karabakom-persistence -am '-Dtest=StoreTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`: 59 tests, zero failures, errors or skips. [Log](../../ar72-native-aggregate-store.log), SHA-256 `1c28a71cb0fe9fcb5cbea38d35629622775acd53f4ef904c5051a68064f70c09`. |
+| Acquired aggregate regression | PASS | The shared persistence path changed, so the accepted OpenAPI aggregate fixture was rerun on final artifacts with `AR72_BATCH=F`. It published and withdrew two offerings and 44 members. [Log](../../ar72-native-aggregate-acquired-regression.log), SHA-256 `d7e7c96f9d4a40adc347228fd64e15387eeffdffd9299f151c7761dd3140beaf4`. Earlier accepted acquired evidence remains preserved. |
+| Semantic meaning and history | PASS for this boundary | The packaged run used the installed ontology and qualified canonical association, compared canonical statements, retained immutable definitions, and checked Discovery and Describe after reopen. No ontology or shape resource changed, so separate RDF, OWL and SHACL artifact checks are NOT_APPLICABLE. The unrelated active OpenAPI publication and its canonical concepts remained intact. The same `finishWithdrawal` external-reference guard is exercised by the final `RegistryTest` active-successor dependency case. A separate qualified publication directly referencing a removable Native definition was not constructed in this increment. |
+| Independent critical-change review | PASS, scoped static review | A separate read-only reviewer found two material authorization issues: membership was read before caller jurisdiction, and the initial generated-resource map could alias a provider-supplied subject. Both were corrected. Follow-up review found no remaining material defect and requested persisted-history assertions after reopen; those were added and passed in the final packaged run. Static review is not exhaustive runtime proof. `git diff --check` passed. |
+| Complete reactor and subsequent checkpoints | NOT_RUN | Explicitly excluded from this focused increment. Selective withdrawal, further registration qualification and Checkpoint 6 were not begun. |
+
+The focused Native aggregate withdrawal result is **PASS** within this boundary. AR.7
+and AR.7.2 remain **IN PROGRESS**. No physical Git index verification, staging, commit,
+push or branch switch was performed.

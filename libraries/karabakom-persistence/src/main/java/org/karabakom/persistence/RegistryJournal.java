@@ -140,12 +140,12 @@ public interface RegistryJournal {
     /** Bounded ordered intake candidates for one authorization-filtered result page. */
     List<RegistrationInbox.Envelope> candidates(Optional<UUID> after);
 
-    /** Return the original publication's generated subjects whose exact definitions remain active at the snapshot. */
+    /** Return the qualified Native or acquired publication subjects whose exact definitions remain active. */
     default Set<String> activePublicationMembers(UUID registration, UUID snapshot) {
         throw new UnsupportedOperationException();
     }
 
-    /** Confirm exact membership of one imported binding, its owned members and its offering. */
+    /** Confirm exact complete membership of a qualified Native or acquired publication, or a legacy import. */
     default Decision withdrawImported(UUID registration, UUID base, Set<String> confirmed, String actor,
             String policy, String reason, Runnable authorize) { throw new UnsupportedOperationException(); }
 

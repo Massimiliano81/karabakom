@@ -1481,10 +1481,28 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 .isPresent();
     }
 
+    private boolean activeQualifiedPublication(UUID id) {
+        var published = decision(id).filter(value -> value.state().equals("PUBLISHED")
+                && !value.actor().equals("REUSED_CONFIRMATION")
+                && publicationNotWithdrawn(id, value));
+        if (published.isEmpty()) return false;
+        var qualification = qualificationInTransaction(id);
+        var confirmation = confirmationInTransaction(id);
+        if (qualification.isEmpty() || confirmation.isEmpty()
+                || !published.get().evidence().equals(confirmation.get().id().toString())
+                || !confirmation.get().qualification().equals(qualification.get().id())) return false;
+        var technical = readTechnical(id);
+        if (technical.isPresent()) return qualification.get().packetDigest().equals(technical.get().registration().digest());
+        return readPending(id).filter(row -> row.packet().intent() == null
+                && qualification.get().packetDigest().equals(row.packet().digest())
+                && row.packet().digest().equals(technicalDigest(java.util.Base64.getDecoder()
+                        .decode(row.packet().payloadBase64())))).isPresent();
+    }
+
     @Override public Set<String> activePublicationMembers(UUID id, UUID snapshot) {
         return transaction(false, () -> {
             var published = decision(id).orElseThrow();
-            if (!activeTechnicalPublication(id)) return Set.of();
+            if (!activeQualifiedPublication(id)) return Set.of();
             var qualification = qualificationInTransaction(id).orElseThrow();
             var evidence = com.google.gson.JsonParser.parseString(qualification.evidence()).getAsJsonObject();
             var publication = evidence.getAsJsonObject("publication");
@@ -2120,7 +2138,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     @Override public Decision withdrawImported(UUID id, UUID base, Set<String> confirmed, String actor,
             String policy, String reason, Runnable authorize) {
-        if (technical(id).isEmpty())
+        if (technical(id).isEmpty() && qualification(id).isEmpty())
             return withdrawImportedLegacy(id,base,confirmed,actor,policy,reason,authorize);
         var removal = Set.copyOf(confirmed);
         return transaction(true, () -> {
@@ -2130,13 +2148,18 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (!"PUBLISHED".equals(outcome.state()) || outcome.actor().equals("REUSED_CONFIRMATION")
                     || !publicationNotWithdrawn(id, outcome))
                 throw new IllegalStateException("IMPORT_PUBLICATION_REQUIRED");
-            var technical = readTechnical(id).orElseThrow().registration();
+            var technical = readTechnical(id);
             var qualification = qualificationInTransaction(id).orElseThrow();
             var confirmation = confirmationInTransaction(id).orElseThrow();
             var snapshot = load(base);
             if (!outcome.evidence().equals(confirmation.id().toString())
                     || !confirmation.qualification().equals(qualification.id())
-                    || !qualification.packetDigest().equals(technical.digest())
+                    || !(technical.isPresent()
+                        ? qualification.packetDigest().equals(technical.get().registration().digest())
+                        : readPending(id).filter(row -> row.packet().intent() == null
+                            && qualification.packetDigest().equals(row.packet().digest())
+                            && row.packet().digest().equals(technicalDigest(java.util.Base64.getDecoder()
+                                    .decode(row.packet().payloadBase64())))).isPresent())
                     || !publicationEffectActive(qualification, outcome, snapshot))
                 throw new IllegalStateException("PLAN_MISMATCH");
             var effect = com.google.gson.JsonParser.parseString(qualification.evidence())
@@ -2159,9 +2182,14 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     if (++inspected > 10000) throw new IllegalStateException("SOURCE_INDEX_LIMIT");
                     var iri = receipts.next().getURI();
                     String prefix = INBOX + ":technical:";
-                    if (!iri.startsWith(prefix)) continue;
-                    UUID other = UUID.fromString(iri.substring(prefix.length()));
-                    if (other.equals(id) || !activeTechnicalPublication(other)) continue;
+                    if (!iri.startsWith(prefix)) {
+                        prefix = INBOX + ":";
+                        if (!iri.startsWith(prefix)) continue;
+                    }
+                    UUID other;
+                    try { other = UUID.fromString(iri.substring(prefix.length())); }
+                    catch (IllegalArgumentException notReceipt) { continue; }
+                    if (other.equals(id) || !activeQualifiedPublication(other)) continue;
                     if (!java.util.Collections.disjoint(activePublicationMembers(other, base), removal))
                         throw new IllegalArgumentException("REQUIRED_CURRENT_DEPENDENCY");
                 }

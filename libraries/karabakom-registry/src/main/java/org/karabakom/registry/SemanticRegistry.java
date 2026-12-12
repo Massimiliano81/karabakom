@@ -1665,12 +1665,33 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         return handle(caller, Operation.WITHDRAW, id, reason, offering, correlation);
     }
 
-    /** Withdraw a published import only on exact confirmation of the revision and owned members. */
+    /** Withdraw an entire qualified publication on exact confirmation of its active members. */
     @Override public synchronized Object withdrawImported(ResourceServer.Principal caller, UUID id, UUID base,
             Set<String> confirmed, String reason, UUID correlation) {
         var scope = Set.copyOf(confirmed);
         if (scope.size() < 2 || scope.size() > 512 || reason == null || reason.isBlank()
                 || !reason.matches("[A-Za-z0-9 ._-]{1,160}")) throw new IllegalArgumentException("MALFORMED_REQUEST");
+        if (inbox.technical(id).isEmpty() && journal.qualification(id).isPresent()) {
+            var packet = inbox.pending(id).orElseThrow().packet();
+            if (packet.intent() != null) throw new IllegalStateException("PLAN_MISMATCH");
+            var originalResources = registrationResources(inbox.envelope(id).orElseThrow());
+            security.govern(caller,Operation.WITHDRAW,originalResources,correlation);
+            var active = journal.activePublicationMembers(id,base);
+            if (!scope.equals(active)) throw new IllegalStateException("PLAN_MISMATCH");
+            var generated = new HashMap<String,String>();
+            for (String resource : active) {
+                if (originalResources.contains(resource)) continue;
+                int marker = resource.indexOf(":published:");
+                if (marker < 0 || !resource.endsWith(":published:meaning"))
+                    throw new SecurityException("RESOURCE_DENIED");
+                String original = resource.substring(0,marker);
+                if (!packet.provider().equals(owners.get(original))) throw new SecurityException("RESOURCE_DENIED");
+                generated.put(resource,original);
+            }
+            Runnable authorizeNative = () -> security.govern(caller,Operation.WITHDRAW,scope,generated,correlation);
+            authorizeNative.run();
+            return journal.withdrawImported(id,base,scope,actor(caller),policy,reason,authorizeNative);
+        }
         if (inbox.technical(id).isEmpty()) {
             Runnable authorizeLegacy = () -> security.govern(caller,Operation.WITHDRAW,scope,correlation);
             authorizeLegacy.run();
