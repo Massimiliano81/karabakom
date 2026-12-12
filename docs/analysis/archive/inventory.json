@@ -1,0 +1,1250 @@
+{
+  "baseline_commit": "469cfbc4cf519407ade1f8414e5b98703ff668b1",
+  "before": {
+    "markdown_count": 177,
+    "markdown_bytes": 3318057
+  },
+  "archive": "docs/analysis/archive/historical-analysis-2026-12-12.zip",
+  "archive_sha256": "128f9d5c8ff4c642604bcd0a66ff8b9ae56a18338490aa074fb976faa8e4e537",
+  "documents": [
+    {
+      "path": "docs/adr/0001-ontology-family-named-graphs.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 9201,
+      "sha256": "8c3e3f5c16507a4436b8a52e2d39d2493e4055a4d6af38a308741018ed847321"
+    },
+    {
+      "path": "docs/adr/0002-offline-sparql-query-engine.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 10543,
+      "sha256": "dae9e8c864099261d14187d2757e3697599e6ab2365ebaf139167b190afdcd0c"
+    },
+    {
+      "path": "docs/adr/0003-scoped-concept-exploration.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 9487,
+      "sha256": "139f331ffcdd6e6d4224a4b1d5bed7fad45b4cf633338a176613e916bfd0e1fb"
+    },
+    {
+      "path": "docs/adr/0004-supplementary-graph-roles.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1718,
+      "sha256": "2ad3f67f52cb15570f0b899fe0948c45dee90e298f8438a878fc623454b05d38"
+    },
+    {
+      "path": "docs/adr/0005-scoped-discovery-reasoning.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 4178,
+      "sha256": "ed24be582a3534b7353b57e5f619a5e34f56e399d5e28be37b6eb6045837da76"
+    },
+    {
+      "path": "docs/adr/0006-scoped-semantic-matching.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1746,
+      "sha256": "abb8bcb591e4564dbac30eeb1ad8bc9cb681162110e7bbf222a9748adc4a740b"
+    },
+    {
+      "path": "docs/adr/0007-explicit-shacl-validation.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1781,
+      "sha256": "e800b2b4917980e4b18ac617b5480321ac2431af8fff0a2f2cb8383a2a72693b"
+    },
+    {
+      "path": "docs/adr/0008-detached-semantic-explanations.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1586,
+      "sha256": "aea253589a2b2fdafdba4753ea24a4ae47b8bc3191fa9cd5be2192707149764f"
+    },
+    {
+      "path": "docs/adr/0009-owned-semantic-engine-facade.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1326,
+      "sha256": "cc46a813945a62f02b1e9b84d424e08ac7625ca8169618fae025e07a3dce9e6d"
+    },
+    {
+      "path": "docs/adr/0010-capability-centric-metamodel.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 4645,
+      "sha256": "da44c7caf6af3dc8e60d0c4f8a6f8b415b86ca004c6ae1500dcd6f37dce4f1b3"
+    },
+    {
+      "path": "docs/adr/0011-native-namespace-authority.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1653,
+      "sha256": "44a68f97eca056b4f9c19eca32da7a36a84000eeeb1f71005b3599032b45c9c8"
+    },
+    {
+      "path": "docs/adr/0012-revision-scoped-contract-parameters.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1458,
+      "sha256": "a127939095f2cb0bb51d94b3719f25bf3111c01145b3ba9e0490e77fb0534527"
+    },
+    {
+      "path": "docs/adr/0013-observation-granularity.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1144,
+      "sha256": "0def91bc6ef7169234626f09666f7892208491540727563e06fa44ac07af9e17"
+    },
+    {
+      "path": "docs/adr/0014-binding-revisions-and-technical-selectors.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1780,
+      "sha256": "76f2d125b11c925e0eba7d5ade2e900c18af52156dae651bc53ae66ca73720ee"
+    },
+    {
+      "path": "docs/adr/0015-qualified-directional-mappings.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1790,
+      "sha256": "e57296e745dc566282c3a54e3373f406963d84b5ad671a8c50961c80b75b0cd4"
+    },
+    {
+      "path": "docs/adr/0016-descriptive-semantic-governance.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1545,
+      "sha256": "424a3e70d52bda412918238a3ef332eb2b1a8da30e964799ebf698c92bec90ee"
+    },
+    {
+      "path": "docs/adr/0017-release-managed-alignments.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1427,
+      "sha256": "c19b2bfffa7bc4d71650022ec7202e908886e583436ae08152de953100b16c75"
+    },
+    {
+      "path": "docs/adr/0018-explicit-validation-compositions.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1702,
+      "sha256": "8a74fbb32ee1e9b823d3c2e255e500d0ebce1c2d687a0f9f06575ffb93c04828"
+    },
+    {
+      "path": "docs/adr/0019-provider-security.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 2621,
+      "sha256": "6362551e932891e1bbf36ad6b3f5669a5c9cb2485cb2c62d0dc0a1bec7b9ea29"
+    },
+    {
+      "path": "docs/adr/0020-observation-aggregation-duration.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 4159,
+      "sha256": "e32c9438ee270ed5f84b10ee5ea23ee0864cae8e233fd1fc072a4fd6a054a40b"
+    },
+    {
+      "path": "docs/adr/0021-agentic-engineering-governance.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 3451,
+      "sha256": "a0fc144c5816781412a170543aee596b7c4c2f80d68be11fc0bd744e3c908437"
+    },
+    {
+      "path": "docs/adr/0022-embedded-mcp-https-listener.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 1469,
+      "sha256": "08e085a6cf5dc24e372395fe5ae84c9aec74bde00cf9e487ac6e69559038d942"
+    },
+    {
+      "path": "docs/adr/0023-mcp-resource-server.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 2096,
+      "sha256": "630b53f13cabcb682aff5597374de93faa55bfded90261bdf36798c9343b0dfe"
+    },
+    {
+      "path": "docs/adr/0024-semantic-exploration.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 2149,
+      "sha256": "3a33d7530f83abc611405714128d5b17ed326d329f160412ed30ea7838f455e3"
+    },
+    {
+      "path": "docs/adr/0025-mcp-machine-bootstrap.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 2148,
+      "sha256": "5ec6b782bb721aa45337eecaf4ca04fdfbc27228b95677e741f2d640c842c931"
+    },
+    {
+      "path": "docs/adr/0026-installed-discovery-reasoning-session.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 2797,
+      "sha256": "d5cfef8b91f7def94c757625da8c77da31074f2d8eb17caa937c6e1cedd39e7a"
+    },
+    {
+      "path": "docs/adr/0027-governed-ecosystem-integration.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 15468,
+      "sha256": "3ccd3d7973b04f16ab1dbca4cadea013af7d31476fd22dc79273f965b5ade22a"
+    },
+    {
+      "path": "docs/adr/0028-first-release-scope.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 8836,
+      "sha256": "adc90a6a4d6e2df26b0dea3ae41a646c1073fd178598c611ba7500a6ff075400"
+    },
+    {
+      "path": "docs/adr/0029-immutable-acquisition-evidence.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 8201,
+      "sha256": "2e9f5d4eb026b5337cbd5113aed0925fd8303db85e0cd16422469b27fb43ab9b"
+    },
+    {
+      "path": "docs/adr/0030-controlled-interface-ontology-upgrade.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 2387,
+      "sha256": "8656b8c6227c020b5f6cf53b208c2d3fa0e2caec4c17928d41a380c6ca2bd6b6"
+    },
+    {
+      "path": "docs/adr/0031-unified-enterprise-catalog-and-automatic-governance.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 7259,
+      "sha256": "6cf8d2276182d40b99a7441b461b09af8d59db6504f7b07e221d576b521f4c1a"
+    },
+    {
+      "path": "docs/adr/0032-consolidated-semantic-platform-architecture.md",
+      "category": "Architectural decision",
+      "disposition": "retained",
+      "bytes": 5532,
+      "sha256": "359f0ff8e368caaca0658ef291fd6d9f1a865d613aa96b057c204835086dbba4"
+    },
+    {
+      "path": "docs/analysis/a2a-acquisition-normalization-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 8048,
+      "sha256": "18ad247855fd077e7111c794980b54fdaea729f0dd05aef4ad2ae1bf70cf5c97"
+    },
+    {
+      "path": "docs/analysis/a2a-functional-completion-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 34139,
+      "sha256": "90dd961a28f21369a7f015b23f33627467cc9e0d08482ee90b1eb8b2011ee651"
+    },
+    {
+      "path": "docs/analysis/a2a-governed-publication-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 22254,
+      "sha256": "ae5f562e6fdc9c15773a4be2bacb2bf77fbc823c07efaa434e345c4543e8ce53"
+    },
+    {
+      "path": "docs/analysis/agentic-governance-validation.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 12110,
+      "sha256": "7b7ab37f5bf62ed4c0c3b272014bcb468d3b62b93a8767b31e8d259671b321f0"
+    },
+    {
+      "path": "docs/analysis/aggregation-duration-verification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 30539,
+      "sha256": "592e2d51049396bd7aa2f13cdbaf251234d9e4aefb81cdfc236111045844073d"
+    },
+    {
+      "path": "docs/analysis/ambiguity-resolution-reuse-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 20878,
+      "sha256": "b408b0ddff27fa6f8f154a3a8bcb81197468924fbf8ed300dbe332a01fcc568e"
+    },
+    {
+      "path": "docs/analysis/ar-0-architectural-cleanup-report.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 80464,
+      "sha256": "edf67d870417ee130a1d2a8c3657c30f18cdbbbada46e5f2970440eb4d5db283"
+    },
+    {
+      "path": "docs/analysis/ar-1-target-architecture-assessment.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 145345,
+      "sha256": "78b93ec3ccf51d4412394b65551e6c4bfd275bda8e0020d4e9867bdac7c8b2f4"
+    },
+    {
+      "path": "docs/analysis/ar-2-semantic-engine-decoupling-qualification.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 85313,
+      "sha256": "a7795fde6b34300b01b656deb7b5783168e15140e6e841c156aea5cc2b3d1652"
+    },
+    {
+      "path": "docs/analysis/ar-3-integration-boundary-qualification.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 34582,
+      "sha256": "8e88af6becd52898b9860c32611ff1b54e6f798b363966812d625545dc6f5283"
+    },
+    {
+      "path": "docs/analysis/ar-4-registry-consolidation-qualification.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 7067,
+      "sha256": "20f70e1d3230ff67ca3631458cf7ca1dba8ab2896741ddf36425c541476d4fd0"
+    },
+    {
+      "path": "docs/analysis/ar-5-persistence-refactoring-qualification.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 14137,
+      "sha256": "87b74bbcdd12f7ac7ac6972546b6e4b1e7912aa93cc7c3cb9b04da3524234ca4"
+    },
+    {
+      "path": "docs/analysis/ar-6-unified-server-qualification.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 14964,
+      "sha256": "0eecbbc4751ef2cacabd323d917b8d99c2c40c93a94f6b9880d08a6882566ec5"
+    },
+    {
+      "path": "docs/analysis/ar-7-1-test-suite-reengineering.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 19649,
+      "sha256": "4825796f6af960a37bdc6a9a06abf89b46f923dcf648f32cf052821673a50b7f"
+    },
+    {
+      "path": "docs/analysis/ar-7-2-full-qualification.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 226329,
+      "sha256": "abdafb8f7b500d1aa3a6e48a24b2d4c5ef0b514cad8d3a950250ba272e2e5597"
+    },
+    {
+      "path": "docs/analysis/ar-7-unified-registration-lifecycle-qualification.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 58876,
+      "sha256": "26a9f7e0ff7229a1d7d0816d3d2fe67a0d4ab99c8aad1507619abf8d8b6ab22d"
+    },
+    {
+      "path": "docs/analysis/authenticated-mapping-selector-verification.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 30171,
+      "sha256": "0720a518b4809662b087c7706020cc05f714a5837ece11119b84445ddf2435d0"
+    },
+    {
+      "path": "docs/analysis/bian-integration-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 13905,
+      "sha256": "2299643fcd7bc6d676820659ff7e0765f770507f732d922a14cf28aaf5fa6ce4"
+    },
+    {
+      "path": "docs/analysis/comparative-disambiguation-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 25282,
+      "sha256": "97981bff684269ddcb5f696eaf22d29f4f0fea6f89ad31b76daf7ec4b26b0ff7"
+    },
+    {
+      "path": "docs/analysis/declarative-semantic-mapping-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 10929,
+      "sha256": "b212891a9ab02c66529c988c8048188d8e2519edddc6b9e82169ad6f91e0782d"
+    },
+    {
+      "path": "docs/analysis/deterministic-lexical-hardening.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 5240,
+      "sha256": "e377d5c950d800bfe41fdea513782daa51c811f20d36290d193593a1889fb6aa"
+    },
+    {
+      "path": "docs/analysis/deterministic-matching-hardening-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 20799,
+      "sha256": "2c5105be82d83d1a3f285746a94fee0e381725353738ef5f02f2c608d762ea27"
+    },
+    {
+      "path": "docs/analysis/deterministic-semantic-matching-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 17754,
+      "sha256": "1c406093a2319a551dd46a9397ccffbc0910caf25199b2517676ee0e95e279a0"
+    },
+    {
+      "path": "docs/analysis/ecosystem-integration-assessment-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 5911,
+      "sha256": "d44400a734bc6650eaaaf7c84c27d025c551a2235e93035b70f2c756f742631f"
+    },
+    {
+      "path": "docs/analysis/ecosystem-integration-assessment-closure.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 11241,
+      "sha256": "dc63bb7f942273434ae92ef8a03d3e5ad3a6921be2830c2c336c46b94a63d0e0"
+    },
+    {
+      "path": "docs/analysis/enterprise-persistence-verification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 15599,
+      "sha256": "296a2154dda53b96217458946d55029c4eb25b9a027e882051f3a0696b374966"
+    },
+    {
+      "path": "docs/analysis/essential-integration-management-api-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 16500,
+      "sha256": "e93e90cf4f23d3652263e6dbd72403ae1aff6049fb97416d7e2e552a21b147dc"
+    },
+    {
+      "path": "docs/analysis/final-ecosystem-qualification-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 28081,
+      "sha256": "b2f409fec740dfa51d9efad50a3f594b0a213b25532c5396ef46d0b7862d14e6"
+    },
+    {
+      "path": "docs/analysis/governance-authority-qualification-verification.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 32886,
+      "sha256": "7ec2c7ecb6086cd3f4d07c50cf7f8860a62e629e532c0a544ef9521af59de565"
+    },
+    {
+      "path": "docs/analysis/governed-import-publication-acceptance-continuation.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 12551,
+      "sha256": "524d37e25f3825d3fcb07de7d500c511057755366fd131687f68df8dc83ddc51"
+    },
+    {
+      "path": "docs/analysis/governed-import-publication-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 7274,
+      "sha256": "5aae9498f3ea5106a7d61cb9697f2262231c9d7a2c9551229f8d72690d044fbb"
+    },
+    {
+      "path": "docs/analysis/governed-mapping-compatibility-verification.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 29928,
+      "sha256": "b8f374df70bd6efc64055172076c9cf89e7899b3387bacc5237d5348291d97ce"
+    },
+    {
+      "path": "docs/analysis/grouped-contract-compatibility-verification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 22842,
+      "sha256": "f382bf1387d8ac28a161fe8de4d76d221d3aa96284ddd6a97144c47afee9384e"
+    },
+    {
+      "path": "docs/analysis/immutable-acquisition-evidence-retention-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 6770,
+      "sha256": "ebe5581e00dc2ee0e51963efa5488395fb0c497f365b0272a84856519c779ce9"
+    },
+    {
+      "path": "docs/analysis/immutable-acquisition-evidence-reviewer-closure.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 66428,
+      "sha256": "d818306456426d04acd0326672209912e67a205b21d9f3657099e37f18702ae9"
+    },
+    {
+      "path": "docs/analysis/integration-framework-acceptance-closure.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 1326,
+      "sha256": "78193d7579fb5cbcecbc342f6500d05b64d4018e5f6191fe4ea75b438859f5ef"
+    },
+    {
+      "path": "docs/analysis/integration-framework-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 9126,
+      "sha256": "a61389f5c80ee061373c4a4ce5809f24152f03506dfa6c4e3b28bdc8dfa534d6"
+    },
+    {
+      "path": "docs/analysis/mcp-authentication-authorization-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 16077,
+      "sha256": "9828af089cade13a44ff4453fbbb56aa24a854e01e0a99050dd352e162574c0d"
+    },
+    {
+      "path": "docs/analysis/mcp-cross-domain-persistence-remediation-closure.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 10020,
+      "sha256": "76fabc9213e92cb7a8b41a1954a1da547505c95bc2b6190c4066c992a828aaa1"
+    },
+    {
+      "path": "docs/analysis/mcp-cross-domain-persistence-remediation.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 52014,
+      "sha256": "9df5cc1f4ecb4a2d62699f7b13cd94891745e90d2120b4a7ba068c31672e7fc3"
+    },
+    {
+      "path": "docs/analysis/mcp-discovery-server-final-acceptance-closure.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 46821,
+      "sha256": "c863632960ec0897b1d1115b69bc7f68a90adf7bc3a3b82504af3a3a297a55a7"
+    },
+    {
+      "path": "docs/analysis/mcp-discovery-server-final-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 59859,
+      "sha256": "07915142264d48661731d5c353ebe26b7ea904ce370f8d31209d4a4dc77314a0"
+    },
+    {
+      "path": "docs/analysis/mcp-http-content-negotiation-remediation.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 15594,
+      "sha256": "e32b36b574454786ac329af9c472f4fc9357a07b65acc648865365f64a342546"
+    },
+    {
+      "path": "docs/analysis/mcp-importer-acceptance-closure.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 32661,
+      "sha256": "20ad318d8b5a97164b3ab7984a64dc5abc83929e5ca28b574cbb9cd0734ea0d9"
+    },
+    {
+      "path": "docs/analysis/mcp-importer-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 10682,
+      "sha256": "76b962a7d333341b7ab661c740c3c8db1a65de98fb32088d78bb3edae0a955c6"
+    },
+    {
+      "path": "docs/analysis/mcp-importer-final-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 11130,
+      "sha256": "9268e53943e431c1c06d39a2460d6643d2fdc073753b5efd758bb1905a88c58a"
+    },
+    {
+      "path": "docs/analysis/mcp-oauth-concept-contract-remediation-closure.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 3935,
+      "sha256": "bfc4fc2dcf8522b6413aab69e10fa162416ce41b9883aee4579bb48ae62a617b"
+    },
+    {
+      "path": "docs/analysis/mcp-oauth-concept-contract-remediation.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 12980,
+      "sha256": "851fc78eeb676c0308bbb7d96a9ef5b7d0a469e2ac2ca25425e832d18571e5ea"
+    },
+    {
+      "path": "docs/analysis/mcp-protocol-conformance-remediation-closure.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 22804,
+      "sha256": "8762d3b2063b86b492acd0ca0cdef2d321e8197d77ae6e2e65e4fe851c735071"
+    },
+    {
+      "path": "docs/analysis/mcp-protocol-conformance-remediation.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 55362,
+      "sha256": "8eadc1578f464db47d07273bbbe7802a289ebeb42dc0c229d8a190f10a7268eb"
+    },
+    {
+      "path": "docs/analysis/mcp-scoped-conformance-qualification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 31353,
+      "sha256": "1af03d4d0e64fd31224d7cf4d6e7aa1abc3e7f1ec234588d2ce3ec4bbc250f84"
+    },
+    {
+      "path": "docs/analysis/mcp-semantic-discovery-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 23528,
+      "sha256": "d2d7d6f57faa658349fb99919f925354eede27c6d75333e31a959a5d09943e83"
+    },
+    {
+      "path": "docs/analysis/mcp-semantic-exploration-acceptance-closure.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 6003,
+      "sha256": "38d293b2f18afc73bfc0aa878e50c4d114e00e9c7acb0459d43b169cfe921aea"
+    },
+    {
+      "path": "docs/analysis/mcp-semantic-exploration-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 20140,
+      "sha256": "a62bd1bf2bc5e36860d834eef5942f0ee47dae32a5bd7a792c51789a1037b4eb"
+    },
+    {
+      "path": "docs/analysis/mcp-server-foundation-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 15194,
+      "sha256": "1637ffc29bf65b3be256f7a6b858db0a15b1c76ffb08019302b2c69a71e90458"
+    },
+    {
+      "path": "docs/analysis/minimum-runtime-availability-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 8339,
+      "sha256": "44c8b12a37f1d73a7dbed418a36e3da9b5e0a95e96b9444b7d9c71ea42e3f0b2"
+    },
+    {
+      "path": "docs/analysis/native-namespace-migration-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 8687,
+      "sha256": "511936dbc85e09981f3ffc9568928b6ad2622b92b4dcf63a3866139c8f92c203"
+    },
+    {
+      "path": "docs/analysis/ontology-expressivity-assessment.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 8584,
+      "sha256": "74cf1c7505b901a8a725674c7d1d677ca5f641432e9750f205ec9cb675e33172"
+    },
+    {
+      "path": "docs/analysis/openapi-integration-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 13912,
+      "sha256": "02d0005e70be5db17272275a35f652e171b679fc3967b2d623411db4eff12786"
+    },
+    {
+      "path": "docs/analysis/persistence-execution-boundary-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 151355,
+      "sha256": "321109ccb799b5e83d8672ac97ccda69dce753b7c64d6b3ea8d46e2afbbc7870"
+    },
+    {
+      "path": "docs/analysis/platform-hardening-verification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 18786,
+      "sha256": "240f8f3273340b7921fae0fc56972625d15d343cbdb7bec06a0fe14deac106b2"
+    },
+    {
+      "path": "docs/analysis/platform-runtime-inventory.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 4100,
+      "sha256": "e94afde3e54a74a6e458e5865458b467c8a916da076c0468031cb3f790fa8d1d"
+    },
+    {
+      "path": "docs/analysis/platform-store-inventory.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 8487,
+      "sha256": "9ec5ca280c117ba055b6c60c2832a07f31c60fc4091aeef4ae6273943b5dfb00"
+    },
+    {
+      "path": "docs/analysis/provider-sdk-verification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 19770,
+      "sha256": "767890f60c8dee99483bd3c33f81e6475dd90e1275289e70b5e07bc0f47af816"
+    },
+    {
+      "path": "docs/analysis/provider-security-verification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 16208,
+      "sha256": "69356e2c13e0dffffa32208c271ed8ef2a2cdab5f386f39f18de673a39914586"
+    },
+    {
+      "path": "docs/analysis/reasoner-assessment.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 11612,
+      "sha256": "5c6547ac84c8d9e9a25d66ffd329716adf6af45367a9ad38495287da15e4d3ef"
+    },
+    {
+      "path": "docs/analysis/reasoning-benchmark-report.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 8108,
+      "sha256": "68b27e4dc73487f65ddcdaef92ebd71bed9988c40cb4e55bb5de959c51e0013b"
+    },
+    {
+      "path": "docs/analysis/registration-dependencies.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 4942,
+      "sha256": "8d90ab9d9abd6419920179b7466665e091d864d67b13247362e006ba859175f6"
+    },
+    {
+      "path": "docs/analysis/registration-verification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 17818,
+      "sha256": "ce4448c2389d6847230e0f21c9e3864c14847632a7fbbbf3de0069ecee472643"
+    },
+    {
+      "path": "docs/analysis/runtime-registry-verification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 20547,
+      "sha256": "f5cc3f05b60d376c24080fcb9c6e75a35172bc06760e4a56140253a5909f1062"
+    },
+    {
+      "path": "docs/analysis/scoped-agentic-interoperability-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 13262,
+      "sha256": "9882db871aece69227b568e912ec0cbc9e983e1c241cac4c29139e03966e1742"
+    },
+    {
+      "path": "docs/analysis/secure-acquisition-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 10028,
+      "sha256": "c837e90ca75e100afa879ac69378c35e2f13687a0d559f49b2fe3ac718ccedcf"
+    },
+    {
+      "path": "docs/analysis/semantic-discovery-completion-verification.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 34335,
+      "sha256": "37761dd5aea951aa210f2c2fd238918801a474a5a1ecfc4e9c95228d95b86178"
+    },
+    {
+      "path": "docs/analysis/semantic-discovery-final-acceptance-closure-2.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 5952,
+      "sha256": "c35d76edcb45a487617cfc8abbcac7aca79e1fdc805a138c2754f5fcfd137cdc"
+    },
+    {
+      "path": "docs/analysis/semantic-discovery-final-acceptance-closure.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 7427,
+      "sha256": "ba000251a1f1b07a87b5f79ca48217a99e44ff3e0a35f9c4c6125d221b166996"
+    },
+    {
+      "path": "docs/analysis/semantic-discovery-final-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 61160,
+      "sha256": "b6bf7df0c1ce5e9d8925f6234f9bb021967c5be2c57cd7f2ca67d63185e9c9a6"
+    },
+    {
+      "path": "docs/analysis/semantic-discovery-governance-completion-verification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 43629,
+      "sha256": "275a7928262c77ac0b33436bd17b066bb46b495409a90ebf9d3bd7ebfa28cce3"
+    },
+    {
+      "path": "docs/analysis/semantic-discovery-verification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 23540,
+      "sha256": "b2088ec44b2670f11025f9e1574437a848808655d8f1556bb30ee92249c5b206"
+    },
+    {
+      "path": "docs/analysis/semantic-engine-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 13835,
+      "sha256": "86e42232aaaae0240db526a4cf590e193369eb21e1f81aee04409b7f2b4a1c33"
+    },
+    {
+      "path": "docs/analysis/semantic-metamodel-alignment-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 14793,
+      "sha256": "2f74302b1cf82aee21fdfa5ae50d5af8954462709a584ab813ea729a2da0694e"
+    },
+    {
+      "path": "docs/analysis/semantic-metamodel-asset-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 11864,
+      "sha256": "6bda3d2082c7d827da598abb709ace736edd4778dc0a199b0f8fb6a6b0d73374"
+    },
+    {
+      "path": "docs/analysis/semantic-metamodel-capability-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 14942,
+      "sha256": "af359fe83f6ce1fe8b824e9a9bdf1d2947df381d5babcd41eb6153f441fa3f90"
+    },
+    {
+      "path": "docs/analysis/semantic-metamodel-core-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 6036,
+      "sha256": "7ea157ff024813896015fc26b050b3663ff008f69474f9c0b3d3fd7d508135a5"
+    },
+    {
+      "path": "docs/analysis/semantic-metamodel-data-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 13899,
+      "sha256": "abab459342e9f2cb2c29955662ddddae9466564d524cba4c11a2abe1be06a3d5"
+    },
+    {
+      "path": "docs/analysis/semantic-metamodel-final-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 12473,
+      "sha256": "6aae878af9c3aee39ca06b998d896a8b7b3f398ecc9af7f686e3e1b7cb7b422c"
+    },
+    {
+      "path": "docs/analysis/semantic-metamodel-governance-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 18365,
+      "sha256": "a0f040fe2baff9e627dba8e672525deb06a58c225a6e0882b2fe893a68d844de"
+    },
+    {
+      "path": "docs/analysis/semantic-metamodel-interface-acceptance.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 17170,
+      "sha256": "38aabfe22cdbaed2c2bb7a4ccbc80a65f1e5962f4b5bad2a1bf3430cd9a40c2d"
+    },
+    {
+      "path": "docs/analysis/semantic-metamodel-mapping-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 16689,
+      "sha256": "c0f540ff215403e7f1d506b7fec09271c303c4ab31db283da65f9e8918dcbd48"
+    },
+    {
+      "path": "docs/analysis/semantic-metamodel-validation-acceptance.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 8919,
+      "sha256": "fd869cad32bd64b4b5318928e8229812182d0ae52dab619c2b10c11eaae6cf55"
+    },
+    {
+      "path": "docs/analysis/semantic-metamodel-validation-profile-audit.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 20156,
+      "sha256": "277b9836f85e76583a090542d699c7276d8767e525e3b25717379d0422a65a41"
+    },
+    {
+      "path": "docs/analysis/semantic-reasoning-lifecycle-assessment.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 53247,
+      "sha256": "c51c90d075137994632cc1a44a1dbceb09ad08df6f9d2d0632a3e7ca46a3c239"
+    },
+    {
+      "path": "docs/analysis/semantic-reasoning-lifecycle-implementation.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 28340,
+      "sha256": "ee7ae71cb1927f0298f3b15d60fabde41db7728154d9f9e936b4006ee440d8c0"
+    },
+    {
+      "path": "docs/analysis/semantic-registry-verification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 24082,
+      "sha256": "51072c3faf976979945fc1829764dc3a999b5bb3eda983278d0cfe46ca086c56"
+    },
+    {
+      "path": "docs/analysis/semantic-review-verification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 21039,
+      "sha256": "b08ba31fc2436091a64968d94c4b765a0f8326733e46fcc33a906a89a91a15c0"
+    },
+    {
+      "path": "docs/analysis/step-24-14-1-catalog-qualification.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 20467,
+      "sha256": "73259fecd467c40d9f975b004d0c4a66368f8b925668e255b1b76ceda6e6342d"
+    },
+    {
+      "path": "docs/analysis/step-24-14-2-matching-qualification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 8403,
+      "sha256": "2382630a20594370dbebebcd582333b6b3502fdb8041be92872d830894e9b372"
+    },
+    {
+      "path": "docs/analysis/step-24-14-3-uniqueness-qualification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 72823,
+      "sha256": "a18feec62a0cee61b02d8199878df5ec530bc28a30bbd2bac84335183bb4ef09"
+    },
+    {
+      "path": "docs/analysis/step-24-14-4-registration-qualification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 14434,
+      "sha256": "d09f5d3a19810c1c74749b99167476e6975c6279827be69ca97dcda7dbfadc09"
+    },
+    {
+      "path": "docs/analysis/step-24-14-5-qualification.md",
+      "category": "Superseded or redundant historical documentation",
+      "disposition": "archived",
+      "bytes": 10773,
+      "sha256": "afe5a12f9e5e7da5d93f36aaa78f7101ffbcac616cd7473db8d673ccade45ec1"
+    },
+    {
+      "path": "docs/analysis/step-24-14-early-feasibility.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 25207,
+      "sha256": "588312a19056453b4467697c549ab1b82875e5527190764545ac8d6e60f0b73e"
+    },
+    {
+      "path": "docs/banking-domain-pack.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 11309,
+      "sha256": "8843cfc489c213c03c9c4cb06f29e3c4fa96171777fb52c09e33fb7c8877687f"
+    },
+    {
+      "path": "docs/bian-catalog.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 2565,
+      "sha256": "3a86491aeb4944ac375787c3a34aaf098ba76f77d0eb82e6ca5a309f0b889364"
+    },
+    {
+      "path": "docs/bian-distribution.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 5340,
+      "sha256": "6b1a01ea2b7175cb9cc97c09072644293b63e5f6e5bbd3e6579bb1a2f004b260"
+    },
+    {
+      "path": "docs/bian-named-graph-integration.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 5693,
+      "sha256": "b5e8b0d985ff06ef4cf543a1ce1e3f9a8aee5f0c429e43021192551e586d9fab"
+    },
+    {
+      "path": "docs/bian-root-integration.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 3466,
+      "sha256": "3ec976c6693800d7e5f6f090f77d1aa21859c2a5641c14634d8e6d3807108700"
+    },
+    {
+      "path": "docs/bian-semantic-exploration.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 4913,
+      "sha256": "1246ef8bcb3bf37feed7e27ae0f1cdbf4b2fd1ec88ea0792359cd0b451b52fa0"
+    },
+    {
+      "path": "docs/concept-explorer.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 28586,
+      "sha256": "d8895dfe5bc8fc6ab3a6b3230b9c8249139af934e6baa92bf22dc47db31142e0"
+    },
+    {
+      "path": "docs/domain-setup.md",
+      "category": "Active development specification",
+      "disposition": "retained",
+      "bytes": 11778,
+      "sha256": "248f7938f7ab7383b686d257c564d24f00a17422b624b55d6f47149c46c6d735"
+    },
+    {
+      "path": "docs/engineering/coding-standards.md",
+      "category": "Engineering standard",
+      "disposition": "retained",
+      "bytes": 4660,
+      "sha256": "b37ac32df45b036a3459484fb0290d7fe51cecf37c8a02a470a0aa2e79f614bd"
+    },
+    {
+      "path": "docs/engineering/governance-validation.md",
+      "category": "Engineering standard",
+      "disposition": "retained",
+      "bytes": 6123,
+      "sha256": "b71ab528c6d23284a346d4adaf7977e0c0b629d1c40627be20fe8eeaa5b17bdf"
+    },
+    {
+      "path": "docs/engineering/README.md",
+      "category": "Engineering standard",
+      "disposition": "retained",
+      "bytes": 4959,
+      "sha256": "05e3f5b5586ab6183e6e83add39805b4036b3b0e7b2cdb388ba7abb901497552"
+    },
+    {
+      "path": "docs/engineering/semantic-governance.md",
+      "category": "Engineering standard",
+      "disposition": "retained",
+      "bytes": 5431,
+      "sha256": "d11e1a59947f6de5f96eb1d462bb6e6a7d11585572c9fdf34f1dcae0feeb601a"
+    },
+    {
+      "path": "docs/engineering/testing-strategy.md",
+      "category": "Engineering standard",
+      "disposition": "retained",
+      "bytes": 6189,
+      "sha256": "50e8d4c318aa327bc65741a7301eb75612f6b7f156d1a16941cc30e10cd30b0e"
+    },
+    {
+      "path": "docs/enterprise-persistence.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 15992,
+      "sha256": "3db2f0b4e483cd32c4d5f50b158ba21774fb21606e71c0fcfb5a2123d75333ad"
+    },
+    {
+      "path": "docs/enterprise-semantic-catalog.md",
+      "category": "Active development specification",
+      "disposition": "retained",
+      "bytes": 10621,
+      "sha256": "7850c5bda4dbcdc874eaa616f06f74a361a4ef0281c3c574beec2c56b06e195a"
+    },
+    {
+      "path": "docs/knowledge-graph-measurements.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 6184,
+      "sha256": "1d728ad1128f93a6408032505172838dfddc4c62423f7119a004b194dbe60a9e"
+    },
+    {
+      "path": "docs/multi-domain-packs.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 13339,
+      "sha256": "0f73bcbfbab2566d037547de41e212fb6a02614402d691bc6f2e5a818a5a8f5a"
+    },
+    {
+      "path": "docs/multi-domain-verification.md",
+      "category": "Essential qualification evidence",
+      "disposition": "retained",
+      "bytes": 10834,
+      "sha256": "81a7f220b9e5f5fc880c0a699fcf62a5ae06d1c6febfca2c27fe644edcbaa863"
+    },
+    {
+      "path": "docs/platform-deployment.md",
+      "category": "Active development specification",
+      "disposition": "retained",
+      "bytes": 11259,
+      "sha256": "e771772fed3c5634d874a30c690e49e274665100662a8b7ac1d4c7c4a8897aae"
+    },
+    {
+      "path": "docs/provider-sdk.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 12342,
+      "sha256": "240a9e46ed883a09d7c6495afd313f469a5d9abaa23cc4458733190496b2ef64"
+    },
+    {
+      "path": "docs/provider-security.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 17599,
+      "sha256": "9cfcf1f6609af89e556c2f178864568de84c12736f1392afd121a7bef55d6904"
+    },
+    {
+      "path": "docs/reasoning-engine.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 14172,
+      "sha256": "20357d3fb524b9a45670d848b76ef5372ffdcfbc0e7c4c489110fa9521e7c948"
+    },
+    {
+      "path": "docs/reasoning-exploration.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 13915,
+      "sha256": "7834d27dfe87f06d1017e2eb7040240c94a6ab70b4babbdf22de2da1a4c9dac0"
+    },
+    {
+      "path": "docs/reasoning-integration.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 19248,
+      "sha256": "995338c89a80a26a3313026769df2b39be4518797988a60c99ab69e97ed05571"
+    },
+    {
+      "path": "docs/registration-api.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 18585,
+      "sha256": "6abb6bdc72d47bff3bde5cc5c99fd139733718fabd593512b135d24c1b7b5a59"
+    },
+    {
+      "path": "docs/runtime-registry.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 10290,
+      "sha256": "c2f41eae45806d3b56f4fa25c5327e3851fe914ecd2a6ad3c79833408fbdd718"
+    },
+    {
+      "path": "docs/semantic-discovery.md",
+      "category": "Active development specification",
+      "disposition": "retained",
+      "bytes": 39970,
+      "sha256": "10ed229575b7e1d366bc2e635320637e7fa56a2fcf68247d6fc3d968dc1abf3f"
+    },
+    {
+      "path": "docs/semantic-engine.md",
+      "category": "Active development specification",
+      "disposition": "retained",
+      "bytes": 7729,
+      "sha256": "514af8a79347fde6ea3cc3543a64d92fc6f81a0f1adc5504eb1388b3acc96020"
+    },
+    {
+      "path": "docs/semantic-explanation-engine.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 10708,
+      "sha256": "e95bfd398bf56ae0daa5e9ee195dc8bee365c0a008e72b693367bb4b7dd0ad61"
+    },
+    {
+      "path": "docs/semantic-matcher.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 12859,
+      "sha256": "bbee876f93ae540519d4c60d588eccc85aa60d0eae14be71defab5017280230e"
+    },
+    {
+      "path": "docs/semantic-metamodel-alignments.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 8720,
+      "sha256": "769e4ab92565daeaf24354d231d3be7b7813d0a18811e0dfd4d8c32239e57af8"
+    },
+    {
+      "path": "docs/semantic-metamodel-asset.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 8216,
+      "sha256": "52a24230a030af38a1cdaf83a580756248da207f1d02d8029d864ed4d8264f8e"
+    },
+    {
+      "path": "docs/semantic-metamodel-capability.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 13229,
+      "sha256": "578c1c06240aafe13d1d570fa4ad6327af8658372df5b209ed53440b4d2f6d02"
+    },
+    {
+      "path": "docs/semantic-metamodel-competency-questions.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 22359,
+      "sha256": "0092d1a7749fe38a77670902025add55b8aa2060bcb29a5253f63f48a97e503a"
+    },
+    {
+      "path": "docs/semantic-metamodel-core.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 11703,
+      "sha256": "bec56084c7f348082cd2f474a992302ccec78ab03587a38269de0221f0081616"
+    },
+    {
+      "path": "docs/semantic-metamodel-data.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 10143,
+      "sha256": "f62d9145ee828cd5ab7db2b4362bd244ec8f1c72f85bf30e27817c409fe1f0f9"
+    },
+    {
+      "path": "docs/semantic-metamodel-governance.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 25515,
+      "sha256": "fd74a331ff50d3bfc6bb978ecaceeb7eaa77394eee5a8095ddd1282bcd2dc668"
+    },
+    {
+      "path": "docs/semantic-metamodel-interface.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 17841,
+      "sha256": "0e34b13183c49169b161cd9bfce056e4903a4abd2b8bbb9972c6f0f826a8deeb"
+    },
+    {
+      "path": "docs/semantic-metamodel-mapping.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 15923,
+      "sha256": "39709dfcdf2e35b5eaf18a2dc2dbe8f68808b09c40d1f11120a84942a73fdcd2"
+    },
+    {
+      "path": "docs/semantic-metamodel-ontology-reuse.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 8735,
+      "sha256": "5c9a823fb99311d67e7a161280556ad1a0498cca64581dc6f69eef5fe61e18fb"
+    },
+    {
+      "path": "docs/semantic-metamodel-validation.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 13061,
+      "sha256": "36f37c87bd080b2b715a9d80d1bab8e112634f7998c4575b57f2f8a0f9d647bb"
+    },
+    {
+      "path": "docs/semantic-metamodel.md",
+      "category": "Active development specification",
+      "disposition": "retained",
+      "bytes": 22049,
+      "sha256": "a897f5427f0e431585525d780de34cfda2d8b8f1003a30d254f667bc2d1aa5a6"
+    },
+    {
+      "path": "docs/semantic-registry.md",
+      "category": "Active development specification",
+      "disposition": "retained",
+      "bytes": 20003,
+      "sha256": "41212ad2acba09e85396c8911fed331c0ac70091694138f5bf9ce89efcd7df01"
+    },
+    {
+      "path": "docs/shacl-validation-engine.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 10821,
+      "sha256": "3a3a4e58f6b3a920e85a64c470f470c9a98d1194126dcbcbfbe0d657720ca298"
+    },
+    {
+      "path": "docs/sparql-query-engine.md",
+      "category": "Supported API or semantic contract",
+      "disposition": "retained",
+      "bytes": 15860,
+      "sha256": "d9bb07cdd9de528329501ee823e33741db5e70b4ec283e1d5020385994083d68"
+    }
+  ]
+}

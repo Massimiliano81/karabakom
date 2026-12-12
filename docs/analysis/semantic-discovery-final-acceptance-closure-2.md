@@ -7,7 +7,7 @@ The first functional Semantic Discovery milestone is accepted. The isolated chec
 | Attempt | Raw index observation | Historical report SHA-256 |
 |---|---|---|
 | [Step 22.8](semantic-discovery-final-acceptance.md) | The checkout entered at `92fd0d8ad13787435d8fc809fde5f58e6aa8bb6d0ab83dbf2b4dfb9480246d3e` and ended at `13be1d62bae327df4922adaf6b152b2ebc09d511904891dd5e1e797fd5f4c030`. All 768 logical entries matched HEAD. | `b6bf7df0c1ce5e9d8925f6234f9bb021967c5be2c57cd7f2ca67d63185e9c9a6` |
-| [Step 22.8.1](semantic-discovery-final-acceptance-closure.md) | The isolated index changed from `13be1d62bae327df4922adaf6b152b2ebc09d511904891dd5e1e797fd5f4c030` to `2a5dfc576c89559250b6881c0525d9c1cbe6112f389c9da82fb3bf5f181030a8` during the unstaged whitespace check. The original index retained its entry hash. | `ba000251a1f1b07a87b5f79ca48217a99e44ff3e0a35f9c4c6125d221b166996` |
+| [Step 22.8.1](archive/historical-analysis-2026-12-12.zip "member: semantic-discovery-final-acceptance-closure.md") | The isolated index changed from `13be1d62bae327df4922adaf6b152b2ebc09d511904891dd5e1e797fd5f4c030` to `2a5dfc576c89559250b6881c0525d9c1cbe6112f389c9da82fb3bf5f181030a8` during the unstaged whitespace check. The original index retained its entry hash. | `ba000251a1f1b07a87b5f79ca48217a99e44ff3e0a35f9c4c6125d221b166996` |
 
 Automatic index refresh is the probable cause of the second failure. Subsequent diagnostics with refresh disabled preserved both hashes. The available evidence does not independently identify the writer.
 

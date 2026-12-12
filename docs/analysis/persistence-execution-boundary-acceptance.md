@@ -82,7 +82,7 @@ Semantic scope is application discovery timing and result trust only; no ontolog
 
 **Decision: PASS for maintainer review within the revised D scope, with the explicit cross-store deferral.** Parent B.2 Full Qualification and final Gate H remain mandatory. No production, semantic artifact, persistence format, dependency or public API changed. The prior BLOCKED matrices below are preserved as historical dispositions.
 
-One consolidated independent read-only review of the final delta and matrix supports this scoped PASS. It identified material fixture/evidence issues in writer overlap, nested fact assertion and packaged success classification; each was corrected and the affected checks rerun. No remaining in-scope production or evidence defect was found. The reviewer did not execute tests independently. See the [reviewer closure](immutable-acquisition-evidence-reviewer-closure.md).
+One consolidated independent read-only review of the final delta and matrix supports this scoped PASS. It identified material fixture/evidence issues in writer overlap, nested fact assertion and packaged success classification; each was corrected and the affected checks rerun. No remaining in-scope production or evidence defect was found. The reviewer did not execute tests independently. See the [reviewer closure](archive/historical-analysis-2026-12-12.zip "member: immutable-acquisition-evidence-reviewer-closure.md").
 
 | Work package and requirement | Decision | Evidence and limitation |
 | --- | --- | --- |

@@ -6,7 +6,7 @@ On 2 December 2026 the checkout was on `main` at `c53c946c4355f53fd47ad26516dc47
 
 ## 2. Original governance gap matrix
 
-The starting requirements come from the [Step 22.2 governance assessment](semantic-discovery-governance-completion-verification.md) and its [predecessor](semantic-discovery-completion-verification.md). The accepted model covers the scoped mandate in E04. A future requirement to select a mandate solely through a usage-policy operator would need architectural approval.
+The starting requirements come from the [Step 22.2 governance assessment](archive/historical-analysis-2026-12-12.zip "member: semantic-discovery-governance-completion-verification.md") and its [predecessor](semantic-discovery-completion-verification.md). The accepted model covers the scoped mandate in E04. A future requirement to select a mandate solely through a usage-policy operator would need architectural approval.
 
 | Requirement from the preceding assessment | Classification at entry | Implementation or boundary |
 |---|---|---|

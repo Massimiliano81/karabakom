@@ -14,6 +14,22 @@ Agentic Engineering Governance (AEG) governs how contributors change and verify 
 In these standards, “must” and imperative instructions state requirements. “Should” indicates a recommendation. Examples and sections labeled as implementation guidance describe the current checkout. Applicable [ADRs](../adr/) govern specific architectural decisions; ADRs marked historical or superseded do not authorize new implementation. The [roadmap](../../ROADMAP.md) is suspended. Component specifications define supported contracts. Operational guides explain procedures. The checked-out build configuration and harnesses determine actual command behavior.
 
 Documents under [analysis](../analysis/) record historical assessments and qualification outcomes for their stated checkouts. They are evidence, not current specifications or authorization for the suspended roadmap.
+The [historical analysis inventory](../analysis/archive/inventory.json) classifies
+every Markdown document and gives the archive member and SHA-256 for reports
+removed from the active tree.
+
+## Current documentation route
+
+Use [ADR 0032](../adr/0032-consolidated-semantic-platform-architecture.md)
+for the approved module architecture. For the unified registration and discovery
+lifecycle, start with [Semantic Discovery](../semantic-discovery.md). Follow its
+specific contracts for the [Registration API](../registration-api.md),
+[Runtime Registry](../runtime-registry.md), and
+[Semantic Registry](../semantic-registry.md) only for the affected boundary.
+Use the [semantic metamodel](../semantic-metamodel.md) and its linked term and
+validation specifications for ontology meaning. The [AR.7.2 record](../analysis/ar-7-2-full-qualification.md)
+holds the current qualification state; older analysis reports are evidence for
+the checkout they name.
 
 ## Applying and maintaining the standards
 

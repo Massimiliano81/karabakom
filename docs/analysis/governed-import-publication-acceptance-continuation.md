@@ -1,6 +1,6 @@
 # Step 24.6 governed import publication continuation
 
-**PASS, 2026-12-04.** Step 24.6 passed Full Qualification for the governed OpenAPI handoff and explicit owned-member withdrawal under GP13.1. All mandatory gates passed. The [previous BLOCKED record](governed-import-publication-acceptance.md) retains the original two-revision SHACL failure. [ADR 0028](../adr/0028-first-release-scope.md) records GP01 through GP13.1 individually.
+**PASS, 2026-12-04.** Step 24.6 passed Full Qualification for the governed OpenAPI handoff and explicit owned-member withdrawal under GP13.1. All mandatory gates passed. The [previous BLOCKED record](archive/historical-analysis-2026-12-12.zip "member: governed-import-publication-acceptance.md") retains the original two-revision SHACL failure. [ADR 0028](../adr/0028-first-release-scope.md) records GP01 through GP13.1 individually.
 
 ## Implementation and boundary
 

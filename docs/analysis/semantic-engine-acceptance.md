@@ -23,7 +23,7 @@ The table distinguishes tests actually rerun in this reactor from historical ass
 | 11. Semantic Explanation | PASS | Explained ground, matching and validation results. Combined a positive loan match with separate graph-wide application validation. The first missing-identifier observation survived the data change and second validation. Standalone tests reran evidence direction, truncation and detached concurrency. |
 | 12. Semantic Engine Facade | PASS | Default and explicit local bootstrap, bad paths/catalog/root/classification, independent builds, caller-owned session and model lifetime, concurrent reads, idempotent close, historical explanations, statistics and qualified capabilities. External Java compiled and ran against the binary artifacts. |
 
-The prior [BIAN integration assessment](bian-integration-acceptance.md) records distribution admission and origin of the shipped edition. The prior [reasoning qualification](reasoning-benchmark-report.md) and [reasoning decision](../adr/0005-scoped-discovery-reasoning.md) establish the limited regime. This run exercised the production regressions. It did not repeat the historical provider-selection study or recertify ontology licenses.
+The prior [BIAN integration assessment](archive/historical-analysis-2026-12-12.zip "member: bian-integration-acceptance.md") records distribution admission and origin of the shipped edition. The prior [reasoning qualification](reasoning-benchmark-report.md) and [reasoning decision](../adr/0005-scoped-discovery-reasoning.md) establish the limited regime. This run exercised the production regressions. It did not repeat the historical provider-selection study or recertify ontology licenses.
 
 ## Cross-cutting gates
 

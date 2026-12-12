@@ -116,7 +116,7 @@ The independent banking HTTPS inspections took designation 28.50 ms, stableResou
 
 All 336 tracked ontology paths matched the retained Step 22.4 delivery byte for byte. The packaged native inventory counted ten ontology artifacts, seven universal modules, 51 OWL classes, 95 object properties, 50 datatype properties, 44 controlled individuals and 819 triples. The composition comparison used all thirteen document/graph/quad/digest tuples from the prior report.
 
-The December 2 offline Maven runtime tree matched all 35 external coordinates in the retained Step 22.4 tree. Jena remains 6.3.0, Thrift remains the upstream-selected 0.25.0 and Nimbus JOSE + JWT remains 10.9.1. The unchanged closure did not trigger a repeat vulnerability assessment. The December 1 assessment used OSV Maven batch results, Apache advisory and release records, and Maven-specific GitHub advisories. Its scope excludes host and JDK vulnerabilities, deployment additions and subsequent disclosures. [Historical assessment](platform-hardening-verification.md)
+The December 2 offline Maven runtime tree matched all 35 external coordinates in the retained Step 22.4 tree. Jena remains 6.3.0, Thrift remains the upstream-selected 0.25.0 and Nimbus JOSE + JWT remains 10.9.1. The unchanged closure did not trigger a repeat vulnerability assessment. The December 1 assessment used OSV Maven batch results, Apache advisory and release records, and Maven-specific GitHub advisories. Its scope excludes host and JDK vulnerabilities, deployment additions and subsequent disclosures. [Historical assessment](archive/historical-analysis-2026-12-12.zip "member: platform-hardening-verification.md")
 
 ## 31. Code and documentation hygiene
 

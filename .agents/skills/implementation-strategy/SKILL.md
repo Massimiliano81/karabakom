@@ -15,7 +15,9 @@ deliver the assessment and stop before editing or executing implementation tests
    into acceptance criteria, including any behavior that must be preserved.
 2. Identify the owning component, entry point and affected consumers. Locate
    the contract, ADR or configuration that answers each open question. Consult
-   the [engineering index](../../../docs/engineering/README.md) if ownership is unclear.
+   the [current documentation route](../../../docs/engineering/README.md#current-documentation-route)
+   if ownership is unclear. Treat analysis reports as checkout-specific evidence,
+   not current implementation guidance.
 3. Follow the relevant path from entry point to observable result. Inspect the
    nearby implementation, callers and tests needed to distinguish plausible
    explanations. Reuse earlier analysis while its assumptions and inputs hold.
