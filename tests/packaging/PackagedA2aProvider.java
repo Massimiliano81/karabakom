@@ -37,9 +37,27 @@ public class PackagedA2aProvider {
                 .header("Content-Type","application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(supplement.toString(),StandardCharsets.UTF_8)).build(),
                 HttpResponse.BodyHandlers.ofString());
-        if (supplemented.statusCode()!=202 || !"PENDING_CONFIRMATION".equals(
-                JsonParser.parseString(supplemented.body()).getAsJsonObject().get("state").getAsString()))
+        var second = Path.of(args[3]).resolveSibling("a2a-supplement-2.json");
+        String state = supplemented.statusCode()==202 ? JsonParser.parseString(supplemented.body())
+                .getAsJsonObject().get("state").getAsString() : "";
+        if (supplemented.statusCode()!=202 || !Set.of("PENDING_CONFIRMATION","PRIVATE_QUALIFICATION",
+                "EXCEPTION_TRIAGE").contains(state))
             throw new AssertionError("A2A supplement "+supplemented.statusCode()+" "+supplemented.body());
+        if (Files.exists(second)) {
+            supplement.addProperty("skillId","OrchestrateInternalWorkSecondary");
+            supplement.addProperty("attempt",UUID.randomUUID().toString());
+            supplement.addProperty("documentBase64",Base64.getEncoder().encodeToString(Files.readAllBytes(second)));
+            supplemented = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
+                    URI.create(args[0]+"/supplement"))
+                    .header("Authorization","Bearer "+System.getenv("A2A_PROVIDER_TOKEN"))
+                    .header("Content-Type","application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(supplement.toString(),StandardCharsets.UTF_8)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            state = supplemented.statusCode()==202 ? JsonParser.parseString(supplemented.body())
+                    .getAsJsonObject().get("state").getAsString() : "";
+        }
+        if (!"PENDING_CONFIRMATION".equals(state))
+            throw new AssertionError("A2A aggregate qualification "+state+" "+supplemented.body());
         System.out.println("A2A authenticated supplement accepted");
     }
 }

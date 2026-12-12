@@ -1564,6 +1564,20 @@ public final class PackagedFourOriginCheck {
         }
     }
 
+    private static Set<String> publishedOfferings(String qualificationEvidence) {
+        var triples = JsonParser.parseString(qualificationEvidence).getAsJsonObject()
+                .getAsJsonObject("publication").get("triples").getAsString();
+        var model = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+        try {
+            org.apache.jena.riot.RDFDataMgr.read(model,new java.io.ByteArrayInputStream(
+                    triples.getBytes(StandardCharsets.UTF_8)),org.apache.jena.riot.Lang.NTRIPLES);
+            return model.listSubjectsWithProperty(model.getProperty(
+                    "https://karabakom.org/karabakom/ontology/capability/providerDeclaration"))
+                    .toList().stream().map(org.apache.jena.rdf.model.Resource::getURI)
+                    .collect(java.util.stream.Collectors.toSet());
+        } finally { model.close(); }
+    }
+
     private static void batchH(Path dir,String origin) throws Exception {
         var installation = new Installation(dir);
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
@@ -1574,6 +1588,7 @@ public final class PackagedFourOriginCheck {
         UUID oldQualification;
         String oldDigest;
         String oldQualificationEvidence;
+        Set<String> oldOfferings;
         String composition;
         byte[] document;
         ContractSource source = null;
@@ -1593,6 +1608,7 @@ public final class PackagedFourOriginCheck {
             var oldEvidence = journal.qualification(original).orElseThrow();
             oldQualification = oldEvidence.id();
             oldQualificationEvidence = oldEvidence.evidence();
+            oldOfferings = publishedOfferings(oldQualificationEvidence);
             oldDigest = JsonParser.parseString(oldEvidence.evidence()).getAsJsonObject()
                     .get("digest").getAsString();
             composition = inbox.envelope(original).orElseThrow().composition();
@@ -1661,6 +1677,10 @@ public final class PackagedFourOriginCheck {
                 registry.confirmNative(reviewer,fresh,oldQualification,oldDigest,UUID.randomUUID());
                 throw new AssertionError(origin+" historical confirmation authorized reactivation");
             } catch (IllegalArgumentException | IllegalStateException expected) { /* exact new qualification required */ }
+            try {
+                registry.confirmNative(reviewer,fresh,q.id(),oldDigest,UUID.randomUUID());
+                throw new AssertionError(origin+" historical digest authorized reactivation");
+            } catch (IllegalArgumentException | IllegalStateException expected) { /* exact new digest required */ }
             var decision = (RegistryJournal.Decision)registry.confirmNative(reviewer,fresh,q.id(),
                     evidence.get("digest").getAsString(),UUID.randomUUID());
             if (!decision.state().equals("PUBLISHED")) throw new AssertionError(origin+" reactivation not published");
@@ -1679,6 +1699,8 @@ public final class PackagedFourOriginCheck {
             throw new AssertionError(origin+" canonical definitions changed");
         var newOffering = new HashSet<>(after);
         newOffering.removeAll(before);
+        if (oldOfferings.isEmpty() || !Collections.disjoint(after,oldOfferings))
+            throw new AssertionError(origin+" predecessor offering identity reactivated");
         var candidates = visibleCandidates(dir,CAPABILITY).stream()
                 .filter(row -> newOffering.contains(row.offering())).toList();
         if (candidates.size()!=additions || candidates.stream().anyMatch(row -> !row.provider().equals(providerName)))
@@ -1694,6 +1716,9 @@ public final class PackagedFourOriginCheck {
                     || !journal.latest(fresh).orElseThrow().id().equals(publication)
                     || !journal.confirmation(fresh).orElseThrow().id().equals(confirmation))
                 throw new AssertionError(origin+" reopened lifecycle evidence changed");
+            if (!origin.equals("NATIVE") && !journal.publishedTechnicalRegistrations(
+                    Set.of(SOURCES.get(origin)),256,System.nanoTime()+2_000_000_000L).equals(List.of(fresh)))
+                throw new AssertionError(origin+" reopened source membership incorrect");
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
@@ -1704,9 +1729,19 @@ public final class PackagedFourOriginCheck {
                     new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
                 var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
                         installation.discoveryPolicy().orElseThrow(),registry);
+                var scoped = origin.equals("NATIVE") ? consumer : security.authenticate(
+                        RegistrationCheck.token(key,origin.toLowerCase(Locale.ROOT)+"-restricted",
+                                origin.toLowerCase(Locale.ROOT)+"-restricted",
+                                "discovery:read describe:read"),UUID.randomUUID());
+                var request = new DiscoveryService.Request(store.current().metadata().composition(),CAPABILITY,
+                        16,List.of(),List.of(),Set.of(),true,null);
+                if (!discovery.search(scoped,request,UUID.randomUUID()).conditional().stream()
+                        .map(DiscoveryService.Candidate::offering).collect(java.util.stream.Collectors.toSet())
+                        .containsAll(newOffering))
+                    throw new AssertionError(origin+" successor source-scoped Discovery unavailable");
                 for (int index = 0; index < candidates.size(); index++) {
                     var candidate = candidates.get(index);
-                    if (!discovery.describe(consumer,DiscoveryService.Kind.OFFERING,
+                    if (!discovery.describe(scoped,DiscoveryService.Kind.OFFERING,
                             candidate.offering(),UUID.randomUUID()).iri().equals(candidate.offering()))
                         throw new AssertionError(origin+" successor Describe unavailable");
                     runtime.register(provider,new RuntimeInstance(origin.toLowerCase(Locale.ROOT)+"-return-pin-"+index,
@@ -1776,6 +1811,135 @@ public final class PackagedFourOriginCheck {
             throw new AssertionError("Multi-offering withdrawal changed unrelated Native publication");
         System.out.println("FOUR-ORIGIN MULTI-OFFERING origin=OPENAPI registration="+original+
                 " members="+members.size()+" withdrawn=2");
+    }
+
+    private static void batchAggregate(Path dir,String origin) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        UUID original;
+        UUID publication;
+        Set<String> members;
+        Set<String> offerings;
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            original = registration(journal,(RegistrationInbox)store,origin);
+            var q = journal.qualification(original).orElseThrow();
+            if (!q.state().equals("PENDING_CONFIRMATION"))
+                throw new AssertionError(origin+" aggregate qualification "+q.state()+" "+q.evidence());
+            offerings = publishedOfferings(q.evidence());
+            if (offerings.size()!=2) throw new AssertionError(origin+" aggregate offering count "+offerings);
+            var compiled = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+            try {
+                org.apache.jena.riot.RDFDataMgr.read(compiled,new java.io.ByteArrayInputStream(
+                        JsonParser.parseString(q.evidence()).getAsJsonObject().getAsJsonObject("publication")
+                                .get("triples").getAsString().getBytes(StandardCharsets.UTF_8)),
+                        org.apache.jena.riot.Lang.NTRIPLES);
+                var selected = new TreeSet<String>();
+                compiled.listSubjects().forEachRemaining(subject -> {
+                    if (subject.getURI()!=null) selected.add(subject.getURI());
+                });
+                members = Set.copyOf(selected);
+            } finally { compiled.close(); }
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var decision = (RegistryJournal.Decision)registry.confirmNative(reviewer,original,q.id(),
+                    JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString(),UUID.randomUUID());
+            if (!decision.state().equals("PUBLISHED")) throw new AssertionError(origin+" aggregate publication failed");
+            publication = decision.id();
+        }
+        var before = visibleOfferings(dir);
+        if (before.size()!=3 || !before.containsAll(offerings))
+            throw new AssertionError(origin+" aggregate Discovery missing sibling");
+        var candidates = visibleCandidates(dir,CAPABILITY).stream()
+                .filter(row -> offerings.contains(row.offering())).toList();
+        if (candidates.size()!=2 || candidates.stream().anyMatch(row ->
+                !row.provider().equals(PROVIDERS.get(origin))))
+            throw new AssertionError(origin+" aggregate provider candidates incorrect");
+        Set<String> unrelated = new HashSet<>(before);
+        unrelated.removeAll(offerings);
+        var canonical = canonicalDefinitions(installation);
+        UUID withdrawal;
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var withdrawer = security.authenticate(RegistrationCheck.token(key,"withdrawer","withdrawer",
+                    "registry:withdraw"),UUID.randomUUID());
+            var provider = security.authenticate(RegistrationCheck.token(key,
+                    PROVIDERS.get(origin)+"-client",PROVIDERS.get(origin),"runtime:register"),UUID.randomUUID());
+            try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                for (int index=0; index<candidates.size(); index++) {
+                    var row = candidates.get(index);
+                    runtime.register(provider,new RuntimeInstance(origin.toLowerCase(Locale.ROOT)+"-aggregate-pin-"+index,
+                            store.current().metadata().composition(),row.asset(),Set.of(row.offering()),
+                            Set.of(row.binding())),UUID.randomUUID());
+                    if (runtime.lookup(PROVIDERS.get(origin),row.asset(),row.offering(),row.binding()).isEmpty())
+                        throw new AssertionError(origin+" aggregate runtime pin unavailable before withdrawal");
+                }
+                var base = store.current().id();
+                var partial = new HashSet<>(members);
+                partial.remove(offerings.iterator().next());
+                try { registry.withdrawImported(withdrawer,original,base,partial,"partial",UUID.randomUUID());
+                    throw new AssertionError(origin+" partial aggregate withdrawal succeeded");
+                } catch (IllegalStateException | IllegalArgumentException expected) { /* exact complete membership */ }
+                if (!store.current().id().equals(base)
+                        || !journal.activePublicationMembers(original,base).equals(members))
+                    throw new AssertionError(origin+" rejected withdrawal changed active state");
+                for (var row : candidates)
+                    if (runtime.lookup(PROVIDERS.get(origin),row.asset(),row.offering(),row.binding()).isEmpty())
+                        throw new AssertionError(origin+" rejected withdrawal changed runtime eligibility");
+                var result = (RegistryJournal.Decision)registry.withdrawImported(withdrawer,original,base,members,
+                        "retire both offerings",UUID.randomUUID());
+                if (!result.state().equals("WITHDRAWN")) throw new AssertionError(origin+" aggregate withdrawal failed");
+                withdrawal = result.id();
+                for (var row : candidates)
+                    if (!runtime.lookup(PROVIDERS.get(origin),row.asset(),row.offering(),row.binding()).isEmpty())
+                        throw new AssertionError(origin+" aggregate runtime pin eligible after withdrawal");
+            }
+        }
+        if (!visibleOfferings(dir).equals(unrelated) || !canonicalDefinitions(installation).equals(canonical))
+            throw new AssertionError(origin+" aggregate withdrawal changed unrelated offerings or meanings");
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            if (!journal.activePublicationMembers(original,store.current().id()).isEmpty()
+                    || !journal.latest(original).orElseThrow().id().equals(publication)
+                    || journal.inspect(original).recent().stream().noneMatch(row -> row.id().equals(withdrawal))
+                    || !journal.publishedTechnicalRegistrations(Set.of(SOURCES.get(origin)),256,
+                            System.nanoTime()+2_000_000_000L).isEmpty())
+                throw new AssertionError(origin+" aggregate history or source membership changed after reopen");
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var scoped = security.authenticate(RegistrationCheck.token(key,origin.toLowerCase(Locale.ROOT)+"-restricted",
+                    origin.toLowerCase(Locale.ROOT)+"-restricted","discovery:read describe:read"),UUID.randomUUID());
+            var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
+                        installation.discoveryPolicy().orElseThrow(),registry);
+                var request = new DiscoveryService.Request(store.current().metadata().composition(),CAPABILITY,
+                        16,List.of(),List.of(),Set.of(),true,null);
+                if (discovery.search(scoped,request,UUID.randomUUID()).conditional().stream()
+                        .anyMatch(row -> offerings.contains(row.offering())))
+                    throw new AssertionError(origin+" retired aggregate source still discoverable");
+                for (String offering : unrelated)
+                    if (!discovery.describe(consumer,DiscoveryService.Kind.OFFERING,offering,
+                            UUID.randomUUID()).iri().equals(offering))
+                        throw new AssertionError(origin+" unrelated offering unavailable after reopen");
+                for (String offering : offerings) {
+                    try { discovery.describe(scoped,DiscoveryService.Kind.OFFERING,offering,UUID.randomUUID());
+                        throw new AssertionError(origin+" retired aggregate offering describable");
+                    } catch (IllegalArgumentException | SecurityException expected) { /* retired */ }
+                }
+                for (var row : candidates)
+                    if (!runtime.lookup(PROVIDERS.get(origin),row.asset(),row.offering(),row.binding()).isEmpty())
+                        throw new AssertionError(origin+" aggregate runtime pin eligible after reopen");
+            }
+        }
+        System.out.println("FOUR-ORIGIN AGGREGATE origin="+origin+" registration="+original+
+                " publication="+publication+" withdrawal="+withdrawal+" members="+members.size());
     }
 
     private static void batchGConfirm(Path dir) throws Exception {
@@ -2007,6 +2171,7 @@ public final class PackagedFourOriginCheck {
         if (args[0].equals("batch-e-one")) { batchE(dir,List.of(args[2])); return; }
         if (args[0].equals("batch-h")) { batchH(dir,args[2]); return; }
         if (args[0].equals("batch-f")) { batchF(dir); return; }
+        if (args[0].equals("batch-aggregate")) { batchAggregate(dir,args[2]); return; }
         if (args[0].equals("batch-g")) { batchG(dir); return; }
         if (args[0].equals("batch-g-confirm")) { batchGConfirm(dir); return; }
         if (args[0].equals("batch-g-confirm-openapi")) { batchGConfirmOpenApi(dir); return; }

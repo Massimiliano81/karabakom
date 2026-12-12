@@ -909,3 +909,28 @@ partial successor. The final declaration uses independent technical identities
 while retaining canonical semantic identity. These development failures do not
 replace the final run. No staging, commit, push or physical Git index
 verification was performed.
+
+## Remaining Checkpoint 4 focused qualification
+
+This increment used explicitly selected Temurin 27.0.1.0.2 and the existing packaged
+four-origin driver. The entry working tree was empty. No production source, ontology,
+persisted format or public contract changed. All earlier accepted implementation and
+evidence remain preserved. Checkpoint 4 is **NOT PASS**: the dedicated shared-definition
+dependency scenario across independently active publications remains outstanding.
+AR.7 and AR.7.2 remain **IN PROGRESS**. Selective withdrawal, the complete reactor,
+Checkpoint 6, AR.8 and AR.9 were not run or implemented.
+
+| Check | State | Executable evidence and limit |
+| --- | --- | --- |
+| Independent review of subsequent registration fixtures | PASS for review; findings corrected | A separate read-only reviewer examined Batch H/I and found three gaps: old digest rejection was conflated with old qualification ID, old offering identities were not asserted absent, and positive source-scoped successor Discovery, Describe and membership were missing. The fixture now checks each separately. `AR72_BATCH=H; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero for all four origins. [Batch H log](../../ar72-checkpoint4-h-final.log), SHA-256 `014cc5479b042a1b1ba2e3b6b26f84ebeea82f5a2f7aed1db3a57e2b3ff96043`. The reviewer also identified missing runtime and unrelated Describe checks in the new aggregate fixture; these were corrected before its final runs. |
+| MCP two-offering aggregate withdrawal | PASS | `AR72_BATCH=J` published two MCP offerings with 44 compiled members. Incomplete withdrawal was rejected with unchanged snapshot, active membership and runtime eligibility. Complete withdrawal retired both. After reopen, source-scoped Discovery and Describe excluded them, runtime pins were ineligible, the source index was empty, publication and withdrawal history persisted, and unrelated Native Describe remained available. [Final packaged log](../../ar72-checkpoint4-mcp-aggregate-final.log), SHA-256 `7dbe6090380062477cecdfe1276306cb40bd3cbcc5f32f793d898796a599dda5`. |
+| A2A two-offering aggregate withdrawal | PASS | `AR72_BATCH=K` ran the same final assertions after two authorized skill supplements. The first supplement's intermediate `EXCEPTION_TRIAGE` preceded the second supplement's confirmable qualification. Complete publication contained 44 members. [Final packaged log](../../ar72-checkpoint4-a2a-aggregate-final2.log), SHA-256 `c597b792db2d15bae6593c83d208127cf8ce3dad84e3838edb5f7894943926f7`. An initial fixture attempt failed because the provider treated intermediate triage as final; it was corrected and rerun. |
+| Existing successor dependency regression | PASS for existing scope | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest#fourthProviderAndOfferingWithdrawalPreserveExactHistory' '-Dsurefire.failIfNoSpecifiedTests=false' test` passed one test after adding exact `REQUIRED_CURRENT_DEPENDENCY`, unchanged snapshot, active graph and publication-decision assertions at the rejected withdrawal. It rejects withdrawal of a predecessor offering cited by its active successor, then permits withdrawal after retiring that successor. [Final focused log](../../ar72-checkpoint4-dependency-final2.log), SHA-256 `b8c8f7ffe2140aca1b5411da76e71728f6729b6b3d19c51f3717bf3b175d9251`. The first strengthened fixture attempt incorrectly used the acquired-publication member API for legacy Native publications; it failed, was corrected to compare the active snapshot and decisions, and was rerun. Independent review confirmed this case does not construct a sibling publication sharing a removable definition. |
+| Dedicated shared-definition dependency protection across independent active publications and successor revisions | NOT_RUN | No dedicated fixture yet creates both an independent active publication and a successor revision with a current reference to a definition proposed for withdrawal. The existing successor test and incomplete-set rejection do not prove this combined guard or its transactional effect on unrelated active offerings. This remains mandatory for Checkpoint 4. |
+| RDF, OWL and SHACL artifact validation | NOT_APPLICABLE | No semantic artifact changed. Packaged checks exercised the installed semantic composition and current admission and discovery decisions. |
+| Complete reactor and later checkpoints | NOT_RUN | Excluded by the maintainer. The previous reactor result above is preserved as historical evidence, not claimed as a fresh run for this fixture delta. |
+
+The new fixture uses disposable packet and policy data and the existing
+`withdrawImported` operation. The final MCP and A2A commands both exited zero;
+`git diff --check` passed. No physical Git index verification, staging, commit or
+push was performed.

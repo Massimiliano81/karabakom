@@ -73,6 +73,30 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         subprocess.run([JAVA, "-Xmx3g", "-cp", compiled, main, *map(str, args)], cwd=ROOT, check=True)
 
     run("PackagedFourOriginCheck", "prepare", installation)
+    if os.getenv("AR72_BATCH") in ("J", "K"):
+        origin = "MCP" if os.getenv("AR72_BATCH") == "J" else "A2A"
+        run("RegistrationCheck", "--native-packaged", installation, "native")
+        run("PackagedFourOriginCheck", "pending", installation, "NATIVE", 0)
+        run("PackagedFourOriginCheck", "confirm", installation, "NATIVE", 0)
+        document = installation / (origin.lower() + ".json")
+        card = json.loads(document.read_text(encoding="utf-8"))
+        if origin == "MCP":
+            page = json.loads(card["page0"])
+            sibling = copy.deepcopy(page["result"]["tools"][0])
+            sibling["name"] = "OrchestrateInternalWorkSecondary"
+            page["result"]["tools"].append(sibling)
+            card["page0"] = json.dumps(page)
+        else:
+            sibling = copy.deepcopy(card["skills"][0])
+            sibling["id"] = "OrchestrateInternalWorkSecondary"
+            card["skills"].append(sibling)
+            supplement = json.loads((installation / "a2a-supplement.json").read_text(encoding="utf-8"))
+            supplement["skillId"] = sibling["id"]
+            (installation / "a2a-supplement-2.json").write_text(json.dumps(supplement), encoding="utf-8")
+        document.write_text(json.dumps(card), encoding="utf-8")
+        run("PackagedMcpCheck" if origin == "MCP" else "PackagedA2aCheck", "submit", installation)
+        run("PackagedFourOriginCheck", "batch-aggregate", installation, origin)
+        sys.exit(0)
     if os.getenv("AR72_BATCH") == "I":
         run("RegistrationCheck", "--native-packaged", installation, "native")
         run("PackagedFourOriginCheck", "batch-g-confirm", installation)

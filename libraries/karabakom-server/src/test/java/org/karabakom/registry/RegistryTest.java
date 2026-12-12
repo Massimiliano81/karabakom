@@ -2328,9 +2328,14 @@ class RegistryTest {
         String composition;
         try (var store = Tdb2KnowledgeStore.create(installation)) { composition = store.current().metadata().composition(); }
         var snapshots = new ArrayList<UUID>();
+        var registrations = new ArrayList<UUID>();
+        var activeStore = new java.util.concurrent.atomic.AtomicReference<EnterpriseKnowledgeStore>();
         var correlation = UUID.randomUUID();
         try (var service = RegistrationService.open(directory)) {
-            var registry = service.attach(SemanticRegistry::new);
+            var registry = (SemanticRegistry)service.attach((security,store,owners) -> {
+                activeStore.set(store);
+                return new SemanticRegistry(security,store,owners);
+            });
             var operator = service.authenticate(issue(key,"reviewer",permissions),correlation);
             UUID fourth = null;
             for (String domain : List.of("one","two","three","four","four")) {
@@ -2355,6 +2360,7 @@ class RegistryTest {
                 var provider = service.authenticate(issue(key,domain,"registration:submit"),correlation);
                 var id = service.submit(provider,"1",composition,successor ? "next" : "first",description(domain,body),correlation)
                         .receipt().registrationId();
+                registrations.add(id);
                 var valid = (RegistryJournal.Decision)registry.execute(operator,Operation.VALIDATE,id,null,correlation);
                 registry.execute(operator,Operation.APPROVE,id,valid.plan(),correlation);
                 var outcome = (RegistryJournal.Decision)registry.execute(operator,Operation.PUBLISH,id,valid.plan(),correlation);
@@ -2362,8 +2368,19 @@ class RegistryTest {
                 if (snapshots.size() == 4) fourth = id;
                 if (successor) {
                     UUID original = fourth;
-                    assertThrows(IllegalArgumentException.class, () -> registry.withdraw(operator,original,
+                    var journal = (RegistryJournal)activeStore.get();
+                    UUID beforeRejection = activeStore.get().current().id();
+                    var activeDefinitions = Set.copyOf(activeStore.get().current().active());
+                    var publications = new java.util.HashMap<UUID,UUID>();
+                    for (UUID registration : registrations)
+                        publications.put(registration,journal.latest(registration).orElseThrow().id());
+                    var blocked = assertThrows(IllegalArgumentException.class, () -> registry.withdraw(operator,original,
                             "urn:fixture:four:offer1","dependency test",correlation));
+                    assertEquals("REQUIRED_CURRENT_DEPENDENCY",blocked.getMessage());
+                    assertEquals(beforeRejection,activeStore.get().current().id());
+                    assertEquals(activeDefinitions,activeStore.get().current().active());
+                    for (var entry : publications.entrySet())
+                        assertEquals(entry.getValue(),journal.latest(entry.getKey()).orElseThrow().id());
                     assertThrows(SecurityException.class, () -> registry.withdraw(provider,id,
                             "urn:fixture:four:offer2","unauthorized",correlation));
                     registry.withdraw(operator,id,"urn:fixture:four:offer2","retired",correlation);
