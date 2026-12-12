@@ -73,6 +73,12 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         subprocess.run([JAVA, "-Xmx3g", "-cp", compiled, main, *map(str, args)], cwd=ROOT, check=True)
 
     run("PackagedFourOriginCheck", "prepare", installation)
+    if os.getenv("AR72_BATCH") == "L":
+        run("RegistrationCheck", "--native-packaged", installation, "native")
+        run("PackagedFourOriginCheck", "pending", installation, "NATIVE", 0)
+        run("PackagedFourOriginCheck", "confirm", installation, "NATIVE", 0)
+        run("PackagedFourOriginCheck", "batch-l", installation)
+        sys.exit(0)
     if os.getenv("AR72_BATCH") in ("J", "K"):
         origin = "MCP" if os.getenv("AR72_BATCH") == "J" else "A2A"
         run("RegistrationCheck", "--native-packaged", installation, "native")

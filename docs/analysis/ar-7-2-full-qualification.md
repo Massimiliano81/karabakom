@@ -934,3 +934,57 @@ The new fixture uses disposable packet and policy data and the existing
 `withdrawImported` operation. The final MCP and A2A commands both exited zero;
 `git diff --check` passed. No physical Git index verification, staging, commit or
 push was performed.
+
+## Final Checkpoint 4 requirements decision
+
+The maintainer accepts the completed four-origin subsequent registration and
+multi-offering aggregate withdrawal qualification recorded above. Selective
+withdrawal is deferred to the post-first-release roadmap and is **not** a
+Checkpoint 4 acceptance requirement. The sole remaining Checkpoint 4
+qualification requirement is shared-definition dependency protection across
+independently active qualified publications and successor revisions, including
+transactional rejection, unaffected Discovery, Describe and runtime eligibility,
+governed dependent withdrawal, successful original withdrawal, and persisted
+history after reopen. This decision supersedes earlier statements in this record
+that listed selective withdrawal as a Checkpoint 4 blocker. It does not authorize
+Checkpoint 5 or any later checkpoint.
+
+## Final shared-definition protection qualification
+
+Batch L of the existing packaged driver used a disposable installation and the
+governed Native lifecycle. The original, independent second publication and
+successor each received a distinct qualified receipt, independent human
+confirmation and publication. The second and successor contract revisions each
+cite the original's exact `contract1` definition through the supported
+`core:supersedesVersion` relation; the successor offering also supersedes the
+second offering. Their owned subject sets are disjoint from the original's.
+The compiled qualification evidence, not just the submitted packet, was checked
+for both exact contract references. No canonical concept, equivalent receipt,
+synthetic graph injection or weakened admission or ownership rule substitutes
+for the shared technical definition.
+
+The first fixture attempt redirected the offering to an older contract and
+failed semantic admission. The corrected legal version relation qualified, but
+the production writer returned `PLAN_MISMATCH` when retiring a dependent
+publication: it treated referenced version targets as owned publication
+subjects. The focused correction uses asserted subjects for active membership,
+publication ownership and aggregate removal. It retains reference targets for
+admission and checks their active graph and original provenance when assessing
+a publication effect. The existing writer transaction still checks surviving
+graph references and validates the resulting candidate. Independent review
+found no material security or persistence defect in this correction.
+
+| Check | State | Final evidence and scope |
+| --- | --- | --- |
+| Shared-definition dependency rejection and transactional preservation | PASS | `AR72_BATCH=L; python -X utf8 tests/packaging/verify-four-origin-canonical.py` on explicitly selected Temurin 27.0.1.0.2 exited zero. Authorized aggregate withdrawal of the original returned exact `REQUIRED_CURRENT_DEPENDENCY` while both dependent publications were active. The semantic head, active graphs, exact publication and confirmation IDs, complete recent decision-ID sets, owned membership, exact Discovery offering set, Describe and runtime eligibility were unchanged. [Final packaged log](../../ar72-shared-definition-final.log), SHA-256 `7b26a2724059e5c4a04588d0310cc079e7443b7f369594d738d4f8675138c288`. |
+| Governed dependency retirement and persisted history | PASS | The same Batch L run withdrew the successor, then the independent second publication, then the original through production `withdrawImported`; all three returned `WITHDRAWN`. Reopened TDB2 had no active members for those receipts and retained their exact publication, qualification, confirmation, packet and withdrawal evidence. Captured immutable definition statements matched after reopen. Discovery excluded the retired offerings. Same packaged log and digest. |
+| Focused production regression and packaged artifacts | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=StoreTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package` with explicitly selected Temurin 27.0.1.0.2 succeeded: 59 Store tests and 21 Registry tests, zero failures, errors or skips; Maven 1:39. Batch L then ran against these rebuilt artifacts. [Focused build log](../../ar72-shared-definition-focused-final-build.log), SHA-256 `a58895017e9ceb705f70a1b9713f7fe960bb4f5d10191103bd5c156821233836`. The final source comment explaining ownership was added after compilation and does not change executable input. |
+| Semantic scope | PASS for this boundary | The packaged run exercised the installed ontology and automatic Native qualification, exact version-reference meaning, named-graph membership, current dependency protection and Discovery/Describe after a writer transaction and reopen. Separate RDF, OWL and SHACL artifact checks are NOT_APPLICABLE because no ontology or shape resource changed. |
+| Independent critical-change review | PASS | A separate read-only reviewer examined the fixture, supported Core version relation, production writer correction, security and persistence consequences, final diff and successful final log. Earlier review findings about ambiguous owned subjects, exact dependency proof, complete event history and immutable reopen evidence were corrected. The reviewer found no remaining material Checkpoint 4 gap. |
+| Complete reactor and later checkpoints | NOT_RUN | The maintainer excluded the complete reactor and did not authorize Checkpoint 5 or later work. No fresh full-reactor claim is made for this increment. |
+
+**Definitive Checkpoint 4 recommendation: PASS.** This supersedes earlier
+Checkpoint 4 NOT PASS dispositions in this historical record. It does not
+declare AR.7.2 or any later checkpoint accepted. Selective withdrawal remains
+deferred by maintainer decision. No physical Git index verification, staging,
+commit, push or branch switch was performed.

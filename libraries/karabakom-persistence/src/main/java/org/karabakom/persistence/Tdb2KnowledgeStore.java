@@ -1517,7 +1517,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 var active = load(snapshot).active();
                 var provenance = load(published.snapshot()).active();
                 var result = new TreeSet<String>();
-                for (String iri : definitionScope(compiled)) {
+                for (String iri : definedSubjects(compiled)) {
                     var graphs = activeGraphsFor(iri, active);
                     if (graphs.size() != 1 || !provenance.contains(graphs.getFirst())) continue;
                     var expected = compiled.listStatements(compiled.getResource(iri), null, (RDFNode)null).toSet();
@@ -1688,8 +1688,13 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         try {
             org.apache.jena.riot.RDFDataMgr.read(model, new java.io.ByteArrayInputStream(bytes),
                     org.apache.jena.riot.Lang.NTRIPLES);
-            var subjects = definitionScope(model);
+            var subjects = definedSubjects(model);
             if (subjects.isEmpty() || subjects.size() > 512) return false;
+            for (String reference : definitionScope(model)) {
+                if (subjects.contains(reference)) continue;
+                var graphs = activeGraphsFor(reference, snapshot.active());
+                if (graphs.size() != 1 || !provenance.contains(graphs.getFirst())) return false;
+            }
             for (String iri : subjects) {
                 var expected = model.listStatements(model.getResource(iri), null, (RDFNode)null).toSet();
                 var graphs = activeGraphsFor(iri, snapshot.active());
@@ -2171,7 +2176,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 org.apache.jena.riot.RDFDataMgr.read(compiled, new java.io.ByteArrayInputStream(bytes),
                         org.apache.jena.riot.Lang.NTRIPLES);
-                owned = definitionScope(compiled);
+                owned = definedSubjects(compiled);
             } finally { compiled.close(); }
             if (!owned.equals(removal))
                 throw new IllegalArgumentException("WITHDRAWAL_SET_MISMATCH");
@@ -2798,6 +2803,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             model.listObjectsOfProperty(model.getProperty("https://karabakom.org/karabakom/ontology/core/"+relation))
                     .forEachRemaining(node -> scope.add(node.asResource().getURI()));
         return scope;
+    }
+
+    /** A publication owns its asserted subjects; inherited version targets remain dependencies. */
+    private static Set<String> definedSubjects(Model model) {
+        return model.listSubjects().mapWith(Resource::getURI).toSet();
     }
 
     private void checkGeneratedPublication(TechnicalRegistration registration, Model assertions,

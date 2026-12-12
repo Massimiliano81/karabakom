@@ -90,7 +90,8 @@ public final class PackagedFourOriginCheck {
                     .append(name).append(":']}\n");
         }
         yaml = yaml.replace("        native: {principal:",providers + "        native: {principal:");
-        if ("N".equals(System.getenv("AR72_BATCH")) || "H".equals(System.getenv("AR72_BATCH"))
+        if ("N".equals(System.getenv("AR72_BATCH")) || "L".equals(System.getenv("AR72_BATCH"))
+                || "H".equals(System.getenv("AR72_BATCH"))
                 || "I".equals(System.getenv("AR72_BATCH"))) {
             var revisionResources = new TreeSet<String>();
             boolean returnBatch = "H".equals(System.getenv("AR72_BATCH"))
@@ -2090,6 +2091,218 @@ public final class PackagedFourOriginCheck {
                 " publication="+publication+" withdrawal="+withdrawal);
     }
 
+    private static byte[] dependentNativePacket(byte[] original, String suffix, String predecessor) {
+        String packet = new String(nativeSuccessor(original,suffix,false),StandardCharsets.UTF_8);
+        var inherited = Set.of("asset","offer","contract","iface","spec","binding");
+        packet = packet.lines().filter(line -> inherited.stream().noneMatch(name ->
+                line.startsWith("<urn:fixture:native:"+name+"> ")))
+                .collect(java.util.stream.Collectors.joining("\n","","\n"));
+        packet += "<urn:fixture:native:contract"+suffix+"> "
+                + "<https://karabakom.org/karabakom/ontology/core/supersedesVersion> "
+                + "<urn:fixture:native:contract1> <urn:registration:assertions> .\n";
+        if (predecessor != null) packet += "<urn:fixture:native:offer"+suffix+"> "
+                + "<https://karabakom.org/karabakom/ontology/core/supersedesVersion> "
+                + "<urn:fixture:native:offer"+predecessor+"> <urn:registration:assertions> .\n";
+        if (!packet.contains("/supersedesVersion> <urn:fixture:native:contract1>"))
+            throw new AssertionError("Dependent Native packet did not cite the exact contract revision");
+        return packet.getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static UUID publishDependentNative(Path dir, byte[] packet, String keySuffix, RSAKey key,
+            String composition) throws Exception {
+        UUID id;
+        try (var service = RegistrationService.open(dir)) {
+            var provider = service.authenticate(RegistrationCheck.token(key,"native-client","native",
+                    "registration:submit registration:read registration:context:read"),UUID.randomUUID());
+            var admitted = service.submit(provider,"1",composition,"shared-contract-"+keySuffix,
+                    packet,UUID.randomUUID());
+            if (!admitted.created()) throw new AssertionError("Dependent Native receipt was reused");
+            id = admitted.receipt().registrationId();
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            String state = registry.qualifyNative(provider,id,UUID.randomUUID());
+            if (!"PENDING_CONFIRMATION".equals(state))
+                throw new AssertionError("Dependent Native qualification "+keySuffix+": "+state);
+        }
+        var installation = new Installation(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var q = journal.qualification(id).orElseThrow();
+            var evidence = JsonParser.parseString(q.evidence()).getAsJsonObject();
+            if (!"PENDING_CONFIRMATION".equals(q.state()) || journal.confirmation(id).isPresent())
+                throw new AssertionError("Dependent Native publication inherited confirmation");
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var published = (RegistryJournal.Decision)registry.confirmNative(reviewer,id,q.id(),
+                    evidence.get("digest").getAsString(),UUID.randomUUID());
+            if (!"PUBLISHED".equals(published.state()))
+                throw new AssertionError("Dependent Native publication failed");
+        }
+        return id;
+    }
+
+    private static void batchL(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        UUID original;
+        UUID second;
+        UUID successor;
+        String composition;
+        byte[] packet;
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var inbox = (RegistrationInbox)store;
+            original = registration(journal,inbox,"NATIVE");
+            packet = Base64.getDecoder().decode(inbox.pending(original).orElseThrow().packet().payloadBase64());
+            composition = store.current().metadata().composition();
+            if (!journal.activePublicationMembers(original,store.current().id()).contains(
+                    "urn:fixture:native:contract1"))
+                throw new AssertionError("Original lacks removable shared contract definition");
+        }
+        second = publishDependentNative(dir,dependentNativePacket(packet,"2",null),"second",key,composition);
+        successor = publishDependentNative(dir,dependentNativePacket(packet,"3","2"),"successor",key,composition);
+        var candidates = visibleCandidates(dir,CAPABILITY).stream()
+                .filter(row -> row.provider().equals("native")).toList();
+        if (candidates.size()!=3 || !candidates.stream().map(DiscoveryService.Candidate::offering)
+                .collect(java.util.stream.Collectors.toSet()).equals(Set.of(
+                        "urn:fixture:native:offer1","urn:fixture:native:offer2","urn:fixture:native:offer3")))
+            throw new AssertionError("Three independently qualified Native offerings unavailable");
+        var canonical = canonicalDefinitions(installation);
+        var immutableDefinitions = nativeDefinitions(installation);
+        var history = new HashMap<UUID,UUID>();
+        var confirmations = new HashMap<UUID,UUID>();
+        var priorEvents = new HashMap<UUID,Set<UUID>>();
+        var qualifications = new HashMap<UUID,String>();
+        var packets = new HashMap<UUID,String>();
+        var members = new HashMap<UUID,Set<String>>();
+        var withdrawals = new HashMap<UUID,UUID>();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var withdrawer = security.authenticate(RegistrationCheck.token(key,"withdrawer","withdrawer",
+                    "registry:withdraw"),UUID.randomUUID());
+            var provider = security.authenticate(RegistrationCheck.token(key,"native-client","native",
+                    "runtime:register"),UUID.randomUUID());
+            var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            UUID base = store.current().id();
+            Set<String> active = Set.copyOf(store.current().active());
+            for (UUID id : List.of(original,second,successor)) {
+                history.put(id,journal.latest(id).orElseThrow().id());
+                confirmations.put(id,journal.confirmation(id).orElseThrow().id());
+                priorEvents.put(id,journal.inspect(id).recent().stream().map(RegistryJournal.Decision::id)
+                        .collect(java.util.stream.Collectors.toSet()));
+                qualifications.put(id,journal.qualification(id).orElseThrow().evidence());
+                packets.put(id,((RegistrationInbox)store).pending(id).orElseThrow().packet().payloadBase64());
+                members.put(id,journal.activePublicationMembers(id,base));
+                if (members.get(id).isEmpty()) throw new AssertionError("Inactive dependent publication: "+id);
+            }
+            if (!members.get(original).contains("urn:fixture:native:contract1")
+                    || members.get(second).contains("urn:fixture:native:contract1")
+                    || members.get(successor).contains("urn:fixture:native:contract1")
+                    || !Collections.disjoint(members.get(original),members.get(second))
+                    || !Collections.disjoint(members.get(original),members.get(successor)))
+                throw new AssertionError("Shared definition ownership is ambiguous");
+            for (UUID id : List.of(second,successor)) {
+                var triples = JsonParser.parseString(qualifications.get(id)).getAsJsonObject()
+                        .getAsJsonObject("publication").get("triples").getAsString();
+                var model = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+                try {
+                    org.apache.jena.riot.RDFDataMgr.read(model,new java.io.ByteArrayInputStream(
+                            triples.getBytes(StandardCharsets.UTF_8)),org.apache.jena.riot.Lang.NTRIPLES);
+                    String contract = id.equals(second) ? "contract2" : "contract3";
+                    if (!model.contains(model.getResource("urn:fixture:native:"+contract),
+                            model.getProperty("https://karabakom.org/karabakom/ontology/core/supersedesVersion"),
+                            model.getResource("urn:fixture:native:contract1")))
+                        throw new AssertionError("Confirmed publication lacks exact shared contract dependency");
+                } finally { model.close(); }
+            }
+            try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
+                        installation.discoveryPolicy().orElseThrow(),registry);
+                for (int index=0; index<candidates.size(); index++) {
+                    var row = candidates.get(index);
+                    runtime.register(provider,new RuntimeInstance("shared-contract-pin-"+index,composition,
+                            row.asset(),Set.of(row.offering()),Set.of(row.binding())),UUID.randomUUID());
+                    if (runtime.lookup("native",row.asset(),row.offering(),row.binding()).isEmpty()
+                            || !discovery.describe(consumer,DiscoveryService.Kind.OFFERING,
+                                    row.offering(),UUID.randomUUID()).iri().equals(row.offering()))
+                        throw new AssertionError("Dependent offering unavailable before withdrawal");
+                }
+                System.out.println("SHARED-DEFINITION ORIGINAL-WITHDRAW-ATTEMPT");
+                try { registry.withdrawImported(withdrawer,original,base,members.get(original),
+                        "retire original",UUID.randomUUID());
+                    throw new AssertionError("Shared definition withdrawal succeeded with active dependents");
+                } catch (IllegalArgumentException blocked) {
+                    if (!"REQUIRED_CURRENT_DEPENDENCY".equals(blocked.getMessage())) throw blocked;
+                }
+                if (!store.current().id().equals(base) || !store.current().active().equals(active))
+                    throw new AssertionError("Rejected dependency withdrawal changed semantic head");
+                for (UUID id : List.of(original,second,successor))
+                    if (!journal.latest(id).orElseThrow().id().equals(history.get(id))
+                            || !journal.confirmation(id).orElseThrow().id().equals(confirmations.get(id))
+                            || !journal.inspect(id).recent().stream().map(RegistryJournal.Decision::id)
+                                    .collect(java.util.stream.Collectors.toSet()).equals(priorEvents.get(id))
+                            || !journal.activePublicationMembers(id,base).equals(members.get(id)))
+                        throw new AssertionError("Rejected withdrawal changed publication history");
+                for (var row : candidates)
+                    if (runtime.lookup("native",row.asset(),row.offering(),row.binding()).isEmpty()
+                            || !discovery.describe(consumer,DiscoveryService.Kind.OFFERING,
+                                    row.offering(),UUID.randomUUID()).iri().equals(row.offering()))
+                        throw new AssertionError("Rejected withdrawal changed Describe or runtime eligibility");
+                var request = new DiscoveryService.Request(composition,CAPABILITY,16,
+                        List.of(),List.of(),Set.of(),true,null);
+                if (!discovery.search(consumer,request,UUID.randomUUID()).conditional().stream()
+                        .map(DiscoveryService.Candidate::offering)
+                        .collect(java.util.stream.Collectors.toSet()).equals(Set.of(
+                                "urn:fixture:native:offer1","urn:fixture:native:offer2",
+                                "urn:fixture:native:offer3")))
+                    throw new AssertionError("Rejected withdrawal changed Discovery");
+                System.out.println("SHARED-DEFINITION ORIGINAL-WITHDRAW-REJECTED");
+                for (UUID id : List.of(successor,second)) {
+                    System.out.println("SHARED-DEFINITION DEPENDENT-WITHDRAW-ATTEMPT id="+id);
+                    var result = (RegistryJournal.Decision)registry.withdrawImported(withdrawer,id,
+                            store.current().id(),members.get(id),"retire dependent",UUID.randomUUID());
+                    if (!"WITHDRAWN".equals(result.state())) throw new AssertionError("Dependent withdrawal failed");
+                    withdrawals.put(id,result.id());
+                }
+                System.out.println("SHARED-DEFINITION ORIGINAL-WITHDRAW-RETRY");
+                var result = (RegistryJournal.Decision)registry.withdrawImported(withdrawer,original,
+                        store.current().id(),members.get(original),"retire original",UUID.randomUUID());
+                if (!"WITHDRAWN".equals(result.state())) throw new AssertionError("Original withdrawal failed");
+                withdrawals.put(original,result.id());
+            }
+        }
+        if (!visibleOfferings(dir).isEmpty() || !canonicalDefinitions(installation).equals(canonical))
+            throw new AssertionError("Shared-definition offerings or meanings changed");
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            for (UUID id : List.of(original,second,successor))
+                if (!journal.activePublicationMembers(id,store.current().id()).isEmpty()
+                        || !journal.latest(id).orElseThrow().id().equals(history.get(id))
+                        || !journal.confirmation(id).orElseThrow().id().equals(confirmations.get(id))
+                        || !journal.qualification(id).orElseThrow().evidence().equals(qualifications.get(id))
+                        || !((RegistrationInbox)store).pending(id).orElseThrow().packet().payloadBase64()
+                                .equals(packets.get(id))
+                        || !journal.inspect(id).recent().stream().map(RegistryJournal.Decision::id)
+                                .collect(java.util.stream.Collectors.toSet()).containsAll(priorEvents.get(id))
+                        || journal.inspect(id).recent().stream().noneMatch(row ->
+                                row.id().equals(withdrawals.get(id)) && row.state().equals("WITHDRAWN")))
+                    throw new AssertionError("Reopened shared-definition history changed");
+            for (var entry : immutableDefinitions.entrySet()) {
+                var model = store.definition(entry.getKey());
+                try { if (!model.listStatements().toList().stream().map(Object::toString)
+                        .collect(java.util.stream.Collectors.toSet()).equals(entry.getValue()))
+                    throw new AssertionError("Immutable definition changed: "+entry.getKey()); }
+                finally { model.close(); }
+            }
+        }
+        System.out.println("FOUR-ORIGIN SHARED-DEFINITION original="+original+" second="+second+
+                " successor="+successor+" withdrawals="+withdrawals);
+    }
+
     private static void batchD(Path dir) throws Exception {
         var installation = new Installation(dir);
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
@@ -2173,6 +2386,7 @@ public final class PackagedFourOriginCheck {
         if (args[0].equals("batch-f")) { batchF(dir); return; }
         if (args[0].equals("batch-aggregate")) { batchAggregate(dir,args[2]); return; }
         if (args[0].equals("batch-g")) { batchG(dir); return; }
+        if (args[0].equals("batch-l")) { batchL(dir); return; }
         if (args[0].equals("batch-g-confirm")) { batchGConfirm(dir); return; }
         if (args[0].equals("batch-g-confirm-openapi")) { batchGConfirmOpenApi(dir); return; }
         if (args[0].equals("batch-d")) { batchD(dir); return; }
