@@ -6,6 +6,8 @@ import json
 import copy
 import subprocess
 import tempfile
+import socket
+import time
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -40,10 +42,12 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
                     *[HERE / name for name in ("RegistrationCheck.java", "RegistryCheck.java",
                         "PackagedNativeCheck.java", "PackagedOpenApiCheck.java",
                         "PackagedMcpCheck.java", "PackagedA2aCheck.java",
-                        "PackagedFourOriginCheck.java")]], cwd=ROOT, check=True)
+                        "PackagedFourOriginCheck.java", "PackagedAcquisitionEvidenceCheck.java",
+                        "PackagedAcquisitionFailureCheck.java", "PackagedGrantPinCheck.java")]], cwd=ROOT, check=True)
     subprocess.run([JAVA.with_name("javac"), "-cp", str(gson), "-d", providers,
                     *[HERE / name for name in ("PackagedOpenApiProvider.java",
-                        "PackagedMcpProvider.java", "PackagedA2aProvider.java")]], cwd=ROOT, check=True)
+                        "PackagedMcpProvider.java", "PackagedA2aProvider.java",
+                        "PackagedProtocolSource.java")]], cwd=ROOT, check=True)
     compiled = os.pathsep.join((str(classes), cp))
     provider_cp = os.pathsep.join((str(providers), str(gson)))
     os.environ.update(OPENAPI_PROVIDER_CP=provider_cp, MCP_PROVIDER_CP=provider_cp,
@@ -73,6 +77,122 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         subprocess.run([JAVA, "-Xmx3g", "-cp", compiled, main, *map(str, args)], cwd=ROOT, check=True)
 
     run("PackagedFourOriginCheck", "prepare", installation)
+    if os.getenv("AR72_BATCH") in ("CP6B", "CP6C", "CP6D", "CP6E"):
+        mcp_document = installation / "mcp.json"
+        mcp_catalog = json.loads(mcp_document.read_text(encoding="utf-8"))
+        listing = json.loads(mcp_catalog["page0"])
+        first_page = copy.deepcopy(listing)
+        first_page["result"]["tools"] = []
+        first_page["result"]["nextCursor"] = "next"
+        mcp_catalog["page0"] = json.dumps(first_page)
+        mcp_catalog["page1"] = json.dumps(listing)
+        mcp_document.write_text(json.dumps(mcp_catalog), encoding="utf-8")
+        addresses = socket.gethostbyname_ex(socket.gethostname())[2]
+        private = next((address for address in addresses if address.startswith("192.168.")),
+                       next((address for address in addresses if address.startswith("172.")), None))
+        if private is None:
+            raise RuntimeError("Private fixture address required for pinned acquisition")
+        with socket.socket() as reserve:
+            reserve.bind((private, 0))
+            source_port = reserve.getsockname()[1]
+        source_password = installation / "source-password"
+        source_password.write_text(os.urandom(24).hex())
+        source_store = installation / "source.p12"
+        source_cert = installation / "source.cer"
+        subprocess.run([keytool, "-genkeypair", "-alias", "source", "-keyalg", "RSA",
+                        "-dname", "CN=protocol.fixture", "-ext", "SAN=ip:" + private,
+                        "-validity", "2", "-keystore", source_store, "-storetype", "PKCS12",
+                        "-storepass:file", source_password], check=True)
+        subprocess.run([keytool, "-exportcert", "-alias", "source", "-file", source_cert,
+                        "-keystore", source_store, "-storepass:file", source_password], check=True)
+        os.environ["CP6_SOURCE_TOKEN"] = os.urandom(24).hex()
+        grants = []
+        for origin, path in (("openapi", "/openapi"), ("mcp", "/mcp"),
+                             ("a2a", "/.well-known/agent-card.json")):
+            source_file = installation / (origin + "-source.json")
+            original_source = source_file.read_bytes()
+            source = json.loads(original_source)
+            destination = f"https://{private}:{source_port}{path}"
+            credential = "CP6_SOURCE_TOKEN" if origin == "openapi" else ""
+            policy = "\n".join((destination, private, hashlib.sha256(source_cert.read_bytes()).hexdigest(),
+                                credential))
+            source["acquisitionPolicyDigest"] = hashlib.sha256(policy.encode("utf-8")).hexdigest()
+            revised_source = json.dumps(source, separators=(",", ":")).encode("utf-8")
+            source_file.write_bytes(revised_source)
+            yaml_path = installation / "karabakom.yaml"
+            yaml = yaml_path.read_text(encoding="utf-8")
+            old_pin = hashlib.sha256(original_source).hexdigest()
+            if yaml.count(old_pin) != 1:
+                raise AssertionError("Expected one installed source pin")
+            yaml_path.write_text(yaml.replace(old_pin, hashlib.sha256(revised_source).hexdigest()), encoding="utf-8")
+            entry = {"source": source,
+                     "destination": destination,
+                     "peers": [private], "trustCertificate": str(source_cert)}
+            if origin == "openapi":
+                entry["credentialEnvironment"] = "CP6_SOURCE_TOKEN"
+            grants.append(entry)
+        (installation / "acquisition-sources.json").write_text(json.dumps({"sources": grants}))
+        source_process = subprocess.Popen([JAVA, "-cp", provider_cp, "PackagedProtocolSource",
+                                           str(installation), private, str(source_port)], cwd=ROOT)
+        try:
+            for attempt in range(100):
+                try:
+                    with socket.create_connection((private, source_port), timeout=0.2):
+                        break
+                except OSError:
+                    if source_process.poll() is not None:
+                        raise RuntimeError("Protocol source exited before readiness")
+                    time.sleep(0.1)
+            else:
+                raise RuntimeError("Protocol source unavailable")
+            run("RegistrationCheck", "--native-packaged", installation, "native")
+            run("PackagedFourOriginCheck", "pending", installation, "NATIVE", 0)
+            run("PackagedFourOriginCheck", "confirm", installation, "NATIVE", 0)
+            origins = ("OPENAPI", "MCP", "A2A")
+            limit = {"CP6B": 1, "CP6C": 2, "CP6D": 3, "CP6E": 3}[os.getenv("AR72_BATCH")]
+            for count, origin in enumerate(origins[:limit], start=1):
+                run({"OPENAPI": "PackagedOpenApiCheck", "MCP": "PackagedMcpCheck",
+                     "A2A": "PackagedA2aCheck"}[origin], "acquire", installation)
+                run("PackagedAcquisitionEvidenceCheck", installation, origin)
+                run("PackagedFourOriginCheck", "pending", installation, origin, count)
+                run("PackagedFourOriginCheck", "confirm", installation, origin, count)
+            if os.getenv("AR72_BATCH") in ("CP6C", "CP6E"):
+                document = installation / "mcp.json"
+                catalog = json.loads(document.read_text(encoding="utf-8"))
+                page = json.loads(catalog["page1"])
+                tool = page["result"]["tools"][0]
+                supplement = {"skillId": tool["name"], "schemaDialect": "json-schema-2020-12",
+                              "inputSchema": tool["inputSchema"], "outputSchema": tool.pop("outputSchema")}
+                (installation / "mcp-supplement.json").write_text(json.dumps(supplement), encoding="utf-8")
+                catalog["page1"] = json.dumps(page)
+                document.write_text(json.dumps(catalog), encoding="utf-8")
+                run("PackagedMcpCheck", "acquire-incomplete", installation)
+                run("PackagedAcquisitionEvidenceCheck", installation, "MCP", "incomplete")
+            if limit == 3:
+                run("PackagedFourOriginCheck", "verify", installation)
+            if os.getenv("AR72_BATCH") == "CP6E":
+                source_process.terminate()
+                source_process.wait(timeout=15)
+                run("PackagedAcquisitionFailureCheck", installation)
+                run("PackagedFourOriginCheck", "verify", installation)
+                grant_file = installation / "acquisition-sources.json"
+                approved_grants = grant_file.read_bytes()
+                changed = json.loads(approved_grants)
+                changed["sources"][0]["destination"] = changed["sources"][0]["destination"] + "-changed"
+                grant_file.write_text(json.dumps(changed), encoding="utf-8")
+                try:
+                    run("PackagedGrantPinCheck", installation)
+                finally:
+                    grant_file.write_bytes(approved_grants)
+                run("PackagedFourOriginCheck", "verify", installation)
+        finally:
+            source_process.terminate()
+            try:
+                source_process.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                source_process.kill()
+                source_process.wait()
+        sys.exit(0)
     if os.getenv("AR72_BATCH") == "L":
         run("RegistrationCheck", "--native-packaged", installation, "native")
         run("PackagedFourOriginCheck", "pending", installation, "NATIVE", 0)

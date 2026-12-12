@@ -14,6 +14,9 @@ public final class AcquisitionGrant {
     final CredentialReference credential;
     final boolean requireVerifiedSignature;
 
+    /** Exact source pinned by the administrator for this outbound grant. */
+    public ContractSource source() { return source; }
+
     /** Restrict acquisition to a canonical HTTPS path, with no redirects, queries or user info. */
     public AcquisitionGrant(ContractSource source, URI uri, Set<InetAddress> peers,
                             CredentialReference credential, KeyStore anchors) {

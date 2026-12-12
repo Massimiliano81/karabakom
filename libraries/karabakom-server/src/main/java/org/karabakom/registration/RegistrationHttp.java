@@ -342,7 +342,7 @@ public final class RegistrationHttp {
                                 : management.execute(principal, operation, id, header(exchange,"Publication-Plan"), correlation);
                         reply(exchange, 200, result, correlation, operation.name(), id);
                     } finally { admission.release(); }
-                } else if (path.equals(COLLECTION + "/a2a/supplement")) {
+                } else if (Set.of(COLLECTION + "/a2a/supplement", COLLECTION + "/mcp/supplement").contains(path)) {
                     method(exchange, method, "POST");
                     service.provider(principal, Operation.IMPORT_WRITE, correlation);
                     if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type"))
@@ -365,10 +365,54 @@ public final class RegistrationHttp {
                             attempt = UUID.fromString(fields.get("attempt").getAsString());
                             bytes = Base64.getDecoder().decode(fields.get("documentBase64").getAsString());
                         } catch (RuntimeException invalid) { throw new IllegalArgumentException("MALFORMED_REQUEST"); }
-                        service.supplementA2a(principal, registration, skill, attempt, bytes, correlation);
-                        String state = management.qualifyTechnical(principal, registration, correlation);
+                        String state;
+                        if (path.equals(COLLECTION + "/mcp/supplement"))
+                            state = service.supplementMcp(principal, registration, skill, attempt, bytes, correlation);
+                        else {
+                            service.supplementA2a(principal, registration, skill, attempt, bytes, correlation);
+                            state = management.qualifyTechnical(principal, registration, correlation);
+                        }
                         reply(exchange, 202, Map.of("registrationId", registration.toString(), "state", state),
                                 correlation, "SUPPLEMENTED", registration);
+                    } finally { admission.release(); }
+                } else if (Set.of(COLLECTION + "/openapi/acquire", COLLECTION + "/mcp/acquire",
+                        COLLECTION + "/a2a/acquire").contains(path)) {
+                    method(exchange, method, "POST");
+                    service.provider(principal, Operation.CREATE, correlation);
+                    if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type"))
+                            || header(exchange,"Content-Encoding") != null)
+                        throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
+                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        var raw = exchange.getRequestBody().readNBytes(8193);
+                        if (raw.length > 8192) throw new IllegalArgumentException("BODY_TOO_LARGE");
+                        ContractSource source;
+                        UUID attempt;
+                        String revision, key;
+                        try {
+                            var fields = com.google.gson.JsonParser.parseString(new String(raw, StandardCharsets.UTF_8))
+                                    .getAsJsonObject();
+                            if (!fields.keySet().equals(Set.of("source", "attempt", "revision", "key")))
+                                throw new IllegalArgumentException();
+                            source = JSON.fromJson(fields.get("source"), ContractSource.class);
+                            attempt = UUID.fromString(fields.get("attempt").getAsString());
+                            revision = fields.get("revision").getAsString();
+                            key = fields.get("key").getAsString();
+                        } catch (RuntimeException invalid) { throw new IllegalArgumentException("MALFORMED_REQUEST"); }
+                        if (!path.equals(COLLECTION + "/" + source.format().sourceType() + "/acquire"))
+                            throw new IllegalArgumentException("SOURCE_ADAPTER_CONFLICT");
+                        var result = service.acquireTechnical(principal, source, attempt, revision, key, correlation);
+                        String state = management == null ? result.receipt().status()
+                                : management.qualifyTechnical(principal, result.receipt().registrationId(), correlation);
+                        if (state.equals("PENDING_CONFIRMATION") || state.equals("EXCEPTION_TRIAGE"))
+                            state = "PRIVATE_QUALIFICATION";
+                        var original = result.receipt();
+                        var receipt = new RegistrationService.Receipt(original.registrationId(), state,
+                                original.provider(), original.composition(), original.digest(),
+                                original.received(), original.location());
+                        exchange.getResponseHeaders().set("Location", receipt.location());
+                        reply(exchange, result.created() ? 202 : 200, receipt, correlation,
+                                result.created() ? "ADMITTED" : "REPLAYED", receipt.registrationId());
                     } finally { admission.release(); }
                 } else if (Set.of(COLLECTION + "/openapi", COLLECTION + "/mcp", COLLECTION + "/a2a").contains(path)) {
                     method(exchange, method, "POST");

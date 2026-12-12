@@ -1317,3 +1317,103 @@ authorization boundary; a maintainer decision on that extension is pending.
 direct document submission. The acquisition boundary decision must be resolved
 before their sequential packaged qualification can proceed. Checkpoints 10 and
 11 retain their reserved scope, and AR.7.2 remains in progress.
+
+## Checkpoint 6 — approved acquisition-boundary implementation and sequential batches
+
+The maintainer approved extending the existing packaged `RegistrationService`
+and HTTP contract, while retaining direct document submission. The preflight
+disposition above is historical. The implementation now reads optional
+administrator-owned `acquisition-sources.json` at startup. Its source, HTTPS
+destination, exact peers, trust certificate and optional bearer reference are
+snapshotted into `AcquisitionGrant`s. The provider sends only its installed
+source, immutable attempt, revision and idempotency key. Ownership, source pin
+and live grant checks precede transport. `SecureAcquisition` retains fetched
+bytes; registration verifies and admits those bytes without writing a
+`SUPPLIED_DOCUMENT` replacement. MCP records each `server/discover` and
+`tools/list` page separately, and the catalog receipt binds their attempt IDs
+and exact bytes. Existing submitted-document routes still record
+`SUPPLIED_DOCUMENT`. An exact acquired retry reads the retained original and
+preserves the registration ID without a new network request. The existing
+qualification, human confirmation and automatic publication path is reused.
+The existing MCP supplementation service is exposed through the same HTTP
+registration boundary. No scheduled reacquisition was added.
+
+The packaged fixture starts an independent TLS metadata process bound to a
+pinned private interface. OpenAPI requires a mounted-in-process environment
+bearer; MCP accepts only the supported metadata methods and protocol version;
+A2A serves the standard well-known Agent Card path. A separate provider process
+initiates each startup registration. After each intake, a read-only store witness
+matches the registered attempt to the immutable acquisition receipt, digest and
+original bytes. For MCP it also compares each catalog member with the separately
+retained response page. The fixture then checks private Pending Confirmation,
+independent human confirmation, governed publication and source-scoped Discovery
+and Describe. Each batch ran in its own disposable installation, in order B,
+C, D, then E, on explicitly selected Temurin 27.0.1.0.2. Corrections to the
+fixture and startup validation were followed by a fresh integrated E run on the
+final packaged artifacts. Earlier failed attempts remain in workspace logs.
+
+| Batch or check | State | Final evidence and limits |
+| --- | --- | --- |
+| A — Native SDK | REUSED and freshly exercised | Checkpoint 5's accepted packaged Native registration remains authoritative for its original scope. Each B–E installation also performed Native SDK startup registration, private qualification, independent confirmation and publication before the acquired origins. [Final E log](../../ar72-cp6e-post-review-final.log). |
+| B — OpenAPI | PASS | Independent authenticated `GET`, original `METADATA_GET` receipt and exact byte digest `75aff5123ee7396711e3d7878b606cac7d39676205236e9b48f61327b01e9556`; exact retry made no second GET; Pending Confirmation and independent publication followed. [Sequential B log](../../ar72-cp6b-final.log), SHA-256 `c1098ae9872221aa9e93c2b1f87e07bfe7022e30dbe843ea4de66035259a999b`; current artifacts were exercised again in E. |
+| C — MCP | PASS | Independent `server/discover` and `tools/list` responses, exact retained page receipts and catalog digest `7fdaec27766a5642341f13b8ebd4a163098ec5fed95332c140c087cae847f9bf`; exact retry made no new protocol request. A second live listing lacked an output schema, returned private qualification, then an authenticated owner supplement reached Pending Confirmation without human publication. [Sequential C log](../../ar72-cp6c-final.log), SHA-256 `f1a23468aebf37cc45aeda3726bc7470464f77f4417fd965948453fa33d245f1`; current artifacts were exercised again in E. |
+| D — A2A | PASS | Independent Agent Card GET from the well-known path, original `METADATA_GET` receipt and exact byte digest `ada4e125c337fd70fdf12cf375cb14c1b54b543c8d09e8e915325463e7e79375`; authenticated skill supplement, exact retry, Pending Confirmation and independent publication followed. Existing card checks covered the supported interface binding, skill selectors and security metadata. [Sequential D log](../../ar72-cp6d-final.log), SHA-256 `42db2fdc82c8f76eef7e811e9cca14163955570183da07e46378a7c50aec3072`; current artifacts were exercised again in E. |
+| E — integrated acquisition and isolation | PASS | Four published origins coexisted after reopen with exact source-scoped Discovery and Describe. A separately acquired incomplete MCP registration remained unpublished after supplementation until human confirmation. After the metadata process stopped, a fresh OpenAPI acquisition returned 503; reopening retained the same four published offerings. [Final E log](../../ar72-cp6e-post-review-final.log), SHA-256 `45c0b7f96490cde530c62cac990de6b0067c15f50be6730f18f18d0404177cda`. |
+| Focused affected regression and package | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistrationTest,AcquisitionTest,McpTransportTest,AuthorizedSupplementTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`: 82 selected tests, zero failures, errors or skips; package succeeded. [Log](../../ar72-cp6-focused-final.log), SHA-256 `5b51a108cfdf1e77c1af2e326d56347fc02c18178d80353e959510a3d5a6ad2f`. |
+| Submitted-document compatibility | PASS | The previously accepted CP5D four-origin fixture ran on the new packaged artifacts and exited zero, preserving direct submission and its governed lifecycle. [Log](../../ar72-cp6-direct-compatibility.log), SHA-256 `7c965548c85d0974a10837680267675d34eef8b9b11faf5b52e15a056934af04`. |
+| Separate RDF, OWL and SHACL resource validation | NOT_APPLICABLE | No ontology, mapping, shape or semantic edition changed. The packaged runs exercised the affected automatic semantic qualification, private admission and consumer decisions. |
+| Independent critical-change review | NOT_RUN | The author inspected the task diff, trust and ownership boundaries, receipt linkage, lifecycle and failure paths, and corrected the A2A destination validation and fixture selection. An independent reviewer has not assessed this critical change. Author inspection is self-review. |
+| Complete reactor and later checkpoints | NOT_RUN | Explicitly excluded from this checkpoint. Checkpoints 7, 10 and 11 retain their existing scope; AR.8 and AR.9 were not begun. |
+
+**Batch B, C, D and E dispositions: PASS for the stated executable checks.**
+**Checkpoint 6 remains NOT PASS pending independent critical-change review.**
+No definitive Checkpoint 6 PASS is recommended yet. Batch A's accepted
+global-digest limitation remains assigned to Checkpoint 9. AR.7.2 remains in
+progress; Checkpoints 10 and 11 remain reserved. No staging, commit, push or
+physical Git index verification occurred.
+
+### Independent review corrections and final evidence
+
+The first independent read-only review found seven material gaps: acquired
+replay could accept a supplied-document receipt; later qualification checked
+the bytes but not the receipt and MCP page linkage; outbound grant identity was
+outside the installed source pin; MCP listing could precede successful
+capability negotiation; acquisition outcomes had no host audit sink; the
+machine-readable registration contract omitted new routes; and the packaged
+fixture used only one tool-list page. All were corrected within the existing
+components. `ContractSource.acquisitionPolicyDigest` binds destination, sorted
+peers, trust-certificate bytes and credential reference to the existing
+installed source pin. An already used source needs a new UUID and assignment
+for a policy change because immutable source records reject changed
+configuration. Later technical qualification now validates the original
+receipt, operation, digest and retained bytes; MCP catalog qualification also
+validates every referenced immutable page. The source process now supplies two
+tool-list pages, and the host logs sanitized attempt/outcome audit events.
+The independent reviewer re-inspected the corrected diff and post-correction
+logs, found no remaining material production defect, and identified the
+source-UUID documentation clarification, which was applied. The author then
+reviewed the complete task diff and evidence. No ontology, shape, mapping,
+TDB2 schema or journal format was changed. The `ContractSource` JSON gains an optional
+policy digest only for live acquisition; existing supplied sources retain their
+prior representation and were requalified by the compatibility fixture.
+
+| Final check | State | Evidence on corrected inputs |
+| --- | --- | --- |
+| Batch A Native SDK | REUSED and freshly exercised | Checkpoint 5 acceptance remains authoritative for its original scope. Every final packaged batch also performed Native SDK startup registration and governed publication before live acquired registration. |
+| Batch B OpenAPI | PASS | Independent authenticated GET, exact `METADATA_GET` original and digest, automatic private qualification, exact no-fetch retry and human confirmation. [Reviewed B log](../../ar72-cp6b-reviewed-attempt.log), SHA-256 `284df884d685bf938800ad4a455dfbdcb82767780b279eb35ac184a38f3acefc`. |
+| Batch C MCP | PASS | `server/discover` negotiation preceded two bounded `tools/list` pages. Page attempt IDs and exact page bytes were verified from immutable storage; catalog digest `e5b42521bed297857356a4c86b2faac9c26810f958610360961a27da139cd41c`. Complete registration reached Pending Confirmation and governed publication; a separately acquired incomplete listing remained private and reached Pending Confirmation only after authenticated structured supplementation. [Reviewed C log](../../ar72-cp6c-reviewed-attempt.log), SHA-256 `1aea6e5134112419c434c074347c9c1208e8edfd478af2fc6b1a62a506c026cd`. |
+| Batch D A2A | PASS | Independent well-known Agent Card GET, exact original and immutable receipt, normalized JSONRPC interface, skill and security metadata, authenticated revision-bound supplementation, private qualification and human confirmation. [Reviewed D log](../../ar72-cp6d-reviewed-attempt.log), SHA-256 `a11cc2ae311bc2ebe28a21cea0a6703605bd76bdc5f3bc45c38454b3cb94a8d9`. |
+| Batch E integrated acquisition and failure isolation | PASS | Four published origins coexisted after reopen with exact source-scoped Discovery and Describe; exact acquired retries preserved IDs without new transport. The incomplete supplemented MCP registration had no human publication and left the four active offerings unchanged. After the independent metadata process stopped, a fresh acquisition returned 503 and another reopen retained all four offerings. A changed trusted acquisition destination with the old source policy pin was rejected before startup; restoring the grant left the same four offerings eligible. Acquisition audit logged sanitized `AUTHORIZED`, `ACQUIRED` and `TIMEOUT` outcomes. [Final E log](../../ar72-cp6e-pin-final.log), SHA-256 `98ad8531c89a8a49f74e09de49d98594ddb4bd117b245eea82464b12821493be`. |
+| Focused affected regression and package | PASS | Explicit Temurin 27; `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistrationTest,AcquisitionTest,McpTransportTest,AuthorizedSupplementTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`: 82 selected tests, zero failures, errors or skips; package succeeded. [Reviewed build log](../../ar72-cp6-reviewed-focused-final.log), SHA-256 `0a105f94527097914cbb7c3960e0636cfd21a07968e65c3018367b22fb59c58c`. |
+| Direct submission compatibility | PASS | `AR72_BATCH=CP5D; python -X utf8 tests/packaging/verify-four-origin-canonical.py` on the corrected artifacts passed all four supplied-document origins and their governed lifecycle. [Reviewed compatibility log](../../ar72-cp6-reviewed-direct-final.log), SHA-256 `f11dd5ac0667beb34dc00d032dc0f0d445a685577d171b00726e73670552f294`. |
+| Registration contract and diff hygiene | PASS | `docs/registration-v1.yaml` parsed with the new acquisition and MCP supplement paths; the prose API contract records grant and source rotation rules. `git diff --check` reported no whitespace error. |
+| Independent critical-change review | PASS | Separate read-only reviewer inspected the complete task diff, source authorization, receipt and page integrity, replay, reuse, audit, failure isolation and logs. Initial findings above were corrected; re-review found no remaining material production defect. |
+| Complete reactor and later checkpoints | NOT_RUN | Explicitly excluded from Checkpoint 6. The complete reactor remains part of Checkpoint 11 Full Qualification. Checkpoint 7, AR.8 and AR.9 were not begun. |
+
+**Final Batch A disposition: REUSED with fresh packaged Native startup witness.
+Final Batch B, C, D and E dispositions: PASS. Recommended definitive Checkpoint 6
+disposition: PASS.** This is scoped to the Checkpoint 6 acquisition criteria and
+the explicitly selected focused qualification level. Batch A's accepted
+global-digest limitation remains assigned to Checkpoint 9. Checkpoints 10 and
+11 retain their reserved scope; AR.7.2 remains in progress. No staging, commit,
+push or physical Git index verification occurred.

@@ -125,7 +125,7 @@ public class PackagedA2aCheck {
             System.out.println("A2A catalog, source and authorities prepared");
             return;
         }
-        if (stage.equals("submit")) {
+        if (stage.equals("submit") || stage.equals("acquire")) {
             int port;
             try (var socket = new java.net.ServerSocket(0,1,InetAddress.getLoopbackAddress())) {
                 port = socket.getLocalPort();
@@ -156,9 +156,9 @@ public class PackagedA2aCheck {
                         "-Djavax.net.ssl.trustStorePassword="+Files.readString(
                                 Path.of(System.getenv("KARABAKOM_TLS_PASSWORD_FILE"))),
                         "-cp",System.getenv("A2A_PROVIDER_CP"),"PackagedA2aProvider",
-                        base.resolve("/api/v1/registrations/a2a").toString(),
+                        base.resolve("/api/v1/registrations/a2a" + (stage.equals("acquire") ? "/acquire" : "")).toString(),
                         dir.resolve("a2a-source.json").toString(),dir.resolve("a2a.json").toString(),
-                        dir.resolve("a2a-supplement.json").toString())
+                        dir.resolve("a2a-supplement.json").toString(), stage)
                         .redirectError(ProcessBuilder.Redirect.INHERIT)
                         .redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 provider.environment().put("A2A_PROVIDER_TOKEN",RegistrationCheck.token(key,"a2a-client","a2a",

@@ -1,0 +1,63 @@
+Generating 3072-bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 2 days
+	for: CN=localhost
+Certificate stored in file <C:\Users\fazzini\AppData\Local\Temp\karabakom-four-origin-oq42diob\listener.cer>
+Certificate was added to keystore
+[main] INFO org.karabakom.engine.ontology.OntologyLoader - Loading ontology closure rooted at https://karabakom.org/karabakom/ontology/native/
+[main] INFO org.karabakom.engine.ontology.OntologyLoader - Loaded ontology closure https://karabakom.org/karabakom/ontology/native/: 8 documents in 125 ms
+[main] INFO org.karabakom.engine.graph.KnowledgeGraphBuilder - Built ontology snapshot 9752c4dc-f8fe-494c-bca9-34c52c69816a: 8 named graphs, 8 ontology documents, 863 quads, 863 union triples in 401 ms
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.ontology.OntologyLoader - Loading ontology closure rooted at https://karabakom.org/karabakom/ontology/native/
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.ontology.OntologyLoader - Loaded ontology closure https://karabakom.org/karabakom/ontology/native/: 8 documents in 20 ms
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.graph.KnowledgeGraphBuilder - Built ontology snapshot 621fac25-3e46-48e2-97ca-8a3dd3da55b7: 8 named graphs, 8 ontology documents, 863 quads, 863 union triples in 23 ms
+[main] INFO org.karabakom.security.audit - event=0e046748-06a1-4fad-9712-aafcc0db0c2e timestamp=2026-12-12T13:17:41.562368500Z correlation=null code=POLICY_ACTIVATED issuer=https://identity.example.org/machines client=null provider=null operation=null resource=policy:sha256:3389ddd0e6341902505b6cfd933e3ae9b841c5f18050ecf21b94c7cc97a0c6b6 Provider security decision
+[main] INFO org.karabakom.security.audit - event=59d876c8-47ed-4f59-a4b1-1aa3166260a1 timestamp=2026-12-12T13:17:41.585819700Z correlation=776f1e62-6806-46fa-9486-ee82c7b01d19 code=AUTHENTICATED issuer=https://identity.example.org/machines client=steward provider=null operation=null resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=ae4afcf2-2742-465e-9430-6a59ba11fa74 timestamp=2026-12-12T13:17:41.591457800Z correlation=41de00d1-2f28-46e9-9a0a-75ab58b08280 code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=DECLARATION resource=null Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=de944959-99eb-47b1-be39-78c67eb3d794 timestamp=2026-12-12T13:17:41.595333200Z correlation=41de00d1-2f28-46e9-9a0a-75ab58b08280 code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=DECLARATION resource=null Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=b89769b6-e5c1-45ea-b757-200fa5d9eab2 timestamp=2026-12-12T13:17:41.595333200Z correlation=41de00d1-2f28-46e9-9a0a-75ab58b08280 code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=DECLARATION resource=null Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=c54b5706-1e43-4a1e-9ed3-ccb1cf5479d2 timestamp=2026-12-12T13:17:41.726404700Z correlation=41de00d1-2f28-46e9-9a0a-75ab58b08280 code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=READ resource=null Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=f2d54e8c-9d6e-437b-b0fe-51784ee3ef79 timestamp=2026-12-12T13:17:41.806666500Z correlation=41de00d1-2f28-46e9-9a0a-75ab58b08280 code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=DECLARATION resource=null Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=839ad91f-ddc2-4fdc-aa8d-219cba8f07e1 timestamp=2026-12-12T13:17:42.136321100Z correlation=41de00d1-2f28-46e9-9a0a-75ab58b08280 code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=DECLARATION resource=null Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=dda247d8-2f24-4d29-9c5f-82888867b41b timestamp=2026-12-12T13:17:42.156885500Z correlation=41de00d1-2f28-46e9-9a0a-75ab58b08280 code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=DECLARATION resource=null Provider security decision
+[main] INFO org.karabakom.security.audit - event=b87422cd-ba6d-4d1e-9eb0-6ae1fdf8fc59 timestamp=2026-12-12T13:17:42.184287100Z correlation=de8ba7a8-00fa-482d-8c4e-8cc55ba44c0d code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=DECLARATION resource=null Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=eb99619c-d446-4b33-a0ec-73d9e263df1b timestamp=2026-12-12T13:17:42.186294900Z correlation=de8ba7a8-00fa-482d-8c4e-8cc55ba44c0d code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=DECLARATION resource=null Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=61a974bf-bbe5-43bb-bd4a-33ce35f3fa64 timestamp=2026-12-12T13:17:42.186294900Z correlation=de8ba7a8-00fa-482d-8c4e-8cc55ba44c0d code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=DECLARATION resource=null Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=2ff9957c-2eea-4f4d-ab65-a9d2e1e8f24c timestamp=2026-12-12T13:17:42.196805200Z correlation=de8ba7a8-00fa-482d-8c4e-8cc55ba44c0d code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=READ resource=null Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=bd34051e-22f1-45c7-ab63-5aa8dfb67e05 timestamp=2026-12-12T13:17:42.211504700Z correlation=de8ba7a8-00fa-482d-8c4e-8cc55ba44c0d code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=READ resource=null Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=aa4b09fd-d487-411f-8667-8bed0f20072a timestamp=2026-12-12T13:17:42.214502600Z correlation=de8ba7a8-00fa-482d-8c4e-8cc55ba44c0d code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=DECLARATION resource=null Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=25587b12-91de-47d2-86f8-81f596948a4b timestamp=2026-12-12T13:17:42.363879900Z correlation=de8ba7a8-00fa-482d-8c4e-8cc55ba44c0d code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=DECLARATION resource=null Provider security decision
+[karabakom-tdb2-1] INFO org.karabakom.security.audit - event=d2611568-ae0d-487b-833c-456a824c3bc2 timestamp=2026-12-12T13:17:42.377740400Z correlation=de8ba7a8-00fa-482d-8c4e-8cc55ba44c0d code=AUTHORIZED issuer=https://identity.example.org/machines client=steward provider=null operation=DECLARATION resource=null Provider security decision
+NATIVE packaged catalog and fixture prepared
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.ontology.OntologyLoader - Loading ontology closure rooted at https://karabakom.org/karabakom/ontology/native/
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.ontology.OntologyLoader - Loaded ontology closure https://karabakom.org/karabakom/ontology/native/: 8 documents in 12 ms
+[karabakom-tdb2-open-owner] INFO org.karabakom.engine.graph.KnowledgeGraphBuilder - Built ontology snapshot fba9c2b3-c10c-4751-812f-69cec11c9cf4: 8 named graphs, 8 ontology documents, 863 quads, 863 union triples in 14 ms
+FOUR-ORIGIN PREPARED catalog=2 sources=[urn:fixture:openapi:source, urn:fixture:a2a:source, urn:fixture:mcp:source]
+Generating 3072-bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 2 days
+	for: CN=protocol.fixture
+Certificate stored in file <C:\Users\fazzini\AppData\Local\Temp\karabakom-four-origin-oq42diob\source.cer>
+Exception in thread "main" java.nio.file.NoSuchFileException: C:\Users\fazzini\AppData\Local\Temp\karabakom-four-origin-oq42diob\shared\source-password
+	at java.base/sun.nio.fs.WindowsException.translateToIOException(WindowsException.java:85)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:104)
+	at java.base/sun.nio.fs.WindowsException.rethrowAsIOException(WindowsException.java:109)
+	at java.base/sun.nio.fs.WindowsFileSystemProvider.newByteChannel(WindowsFileSystemProvider.java:231)
+	at java.base/java.nio.file.Files.newByteChannel(Files.java:357)
+	at java.base/java.nio.file.Files.newByteChannel(Files.java:399)
+	at java.base/java.nio.file.Files.readAllBytes(Files.java:2977)
+	at java.base/java.nio.file.Files.readString(Files.java:3047)
+	at java.base/java.nio.file.Files.readString(Files.java:3010)
+	at PackagedProtocolSource.main(PackagedProtocolSource.java:22)
+Traceback (most recent call last):
+  File "C:\Users\fazzini\git\karabakom\tests\packaging\verify-four-origin-canonical.py", line 114, in <module>
+    with socket.create_connection((private, source_port), timeout=0.2):
+         ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\fazzini\AppData\Local\Python\pythoncore-3.14-64\Lib\socket.py", line 874, in create_connection
+    raise exceptions[0]
+  File "C:\Users\fazzini\AppData\Local\Python\pythoncore-3.14-64\Lib\socket.py", line 859, in create_connection
+    sock.connect(sa)
+    ~~~~~~~~~~~~^^^^
+TimeoutError: timed out
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\fazzini\git\karabakom\tests\packaging\verify-four-origin-canonical.py", line 118, in <module>
+    raise RuntimeError("Protocol source exited before readiness")
+RuntimeError: Protocol source exited before readiness

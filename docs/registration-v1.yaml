@@ -62,6 +62,53 @@ paths:
         '202': {$ref: '#/components/responses/IntakeReceipt'}
         '200': {$ref: '#/components/responses/IntakeReceipt'}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/registrations/openapi/acquire:
+    post:
+      operationId: acquireOpenApi
+      description: Acquires from the installation-pinned HTTPS source and retains its original receipt before private qualification. The request supplies no destination or document.
+      requestBody: {$ref: '#/components/requestBodies/AcquisitionRequest'}
+      responses:
+        '202': {$ref: '#/components/responses/IntakeReceipt'}
+        '200': {$ref: '#/components/responses/IntakeReceipt'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registrations/mcp/acquire:
+    post:
+      operationId: acquireMcpCatalog
+      description: Negotiates capabilities and acquires bounded tool-list pages from the installation-pinned MCP server before private qualification.
+      requestBody: {$ref: '#/components/requestBodies/AcquisitionRequest'}
+      responses:
+        '202': {$ref: '#/components/responses/IntakeReceipt'}
+        '200': {$ref: '#/components/responses/IntakeReceipt'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registrations/a2a/acquire:
+    post:
+      operationId: acquireA2aCard
+      description: Acquires the Agent Card from the installation-pinned well-known HTTPS path before private qualification.
+      requestBody: {$ref: '#/components/requestBodies/AcquisitionRequest'}
+      responses:
+        '202': {$ref: '#/components/responses/IntakeReceipt'}
+        '200': {$ref: '#/components/responses/IntakeReceipt'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registrations/mcp/supplement:
+    post:
+      operationId: supplementMcpTool
+      description: Retains a provider-authorized structured schema for a missing tool output and retries private qualification.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [registration, skillId, attempt, documentBase64]
+              properties:
+                registration: {type: string, format: uuid}
+                skillId: {type: string}
+                attempt: {type: string, format: uuid}
+                documentBase64: {type: string, contentEncoding: base64}
+      responses:
+        '202': {description: Private supplemented qualification state}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/registrations/{registrationId}:
     get:
       operationId: status
@@ -94,6 +141,20 @@ paths:
                   description: {type: string}
         default: {$ref: '#/components/responses/Error'}
 components:
+  requestBodies:
+    AcquisitionRequest:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [source, attempt, revision, key]
+            properties:
+              source: {type: object, description: Exact installed ContractSource including acquisitionPolicyDigest}
+              attempt: {type: string, format: uuid}
+              revision: {type: string}
+              key: {type: string, pattern: '^[A-Za-z0-9_-]{1,96}$'}
   securitySchemes:
     machineBearer: {type: http, scheme: bearer, bearerFormat: JWT}
   responses:

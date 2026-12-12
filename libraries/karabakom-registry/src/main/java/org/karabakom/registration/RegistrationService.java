@@ -6,6 +6,9 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.net.URI;
+import java.net.InetAddress;
 import java.security.*;
 import java.util.*;
 import org.apache.jena.rdf.model.ModelFactory;
@@ -34,6 +37,7 @@ public final class RegistrationService implements AutoCloseable {
     private final Map<UUID,String> technicalOwners;
     private final Map<UUID,String> technicalResources;
     private final Map<UUID,String> technicalPins;
+    private final Map<UUID,AcquisitionGrant> acquisitionGrants;
 
     /** Safe receipt projection. Raw bytes and principal metadata remain internal. */
     public record Receipt(UUID registrationId, String status, String provider, String composition,
@@ -71,7 +75,7 @@ public final class RegistrationService implements AutoCloseable {
             RegistrationInbox inbox, RegistryJournal journal, Map<String,String> owners, boolean ownsStore) throws IOException {
         this(security, store, inbox, journal, Map.copyOf(owners), new SubmissionPolicy(),
                 registrationContext(installation), ownsStore, installation.technicalSourceOwners(),
-                installation.technicalSourceResources(), installation.technicalSourcePins());
+                installation.technicalSourceResources(), installation.technicalSourcePins(), acquisitionGrants(installation));
         if (!store.current().metadata().composition().equals(context.get("composition").getAsString()))
             throw new IllegalStateException("COMPOSITION_MISMATCH");
     }
@@ -98,7 +102,8 @@ public final class RegistrationService implements AutoCloseable {
     private RegistrationService(ResourceServer security, EnterpriseKnowledgeStore store, RegistrationInbox inbox,
             RegistryJournal journal, Map<String,String> owners,
             SubmissionPolicy policy, JsonObject context, boolean ownsStore,
-            Map<UUID,String> technicalOwners, Map<UUID,String> technicalResources, Map<UUID,String> technicalPins) {
+            Map<UUID,String> technicalOwners, Map<UUID,String> technicalResources, Map<UUID,String> technicalPins,
+            Map<UUID,AcquisitionGrant> acquisitionGrants) {
         this.security = security;
         this.store = store;
         this.inbox = inbox;
@@ -111,6 +116,60 @@ public final class RegistrationService implements AutoCloseable {
         this.technicalOwners = Map.copyOf(technicalOwners);
         this.technicalResources = Map.copyOf(technicalResources);
         this.technicalPins = Map.copyOf(technicalPins);
+        this.acquisitionGrants = Map.copyOf(acquisitionGrants);
+    }
+
+    private static Map<UUID,AcquisitionGrant> acquisitionGrants(Installation installation) throws IOException {
+        Path config = installation.acquisitionSourcesFile();
+        if (!Files.exists(config)) return Map.of();
+        var root = JsonParser.parseString(Files.readString(config)).getAsJsonObject();
+        if (!root.keySet().equals(Set.of("sources"))) throw new IllegalArgumentException("INVALID_ACQUISITION_CONFIGURATION");
+        var grants = new HashMap<UUID,AcquisitionGrant>();
+        for (var item : root.getAsJsonArray("sources")) {
+            var entry = item.getAsJsonObject();
+            if (!Set.of("source", "destination", "peers", "trustCertificate", "credentialEnvironment")
+                    .containsAll(entry.keySet()) || !entry.has("source") || !entry.has("destination")
+                    || !entry.has("peers")) throw new IllegalArgumentException("INVALID_ACQUISITION_CONFIGURATION");
+            var source = new com.google.gson.Gson().fromJson(entry.get("source"), ContractSource.class);
+            if ("a2a".equals(source.format().sourceType())
+                    && !"/.well-known/agent-card.json".equals(
+                            URI.create(entry.get("destination").getAsString()).getRawPath()))
+                throw new IllegalArgumentException("INVALID_ACQUISITION_CONFIGURATION");
+            var peers = new HashSet<InetAddress>();
+            for (var peer : entry.getAsJsonArray("peers")) peers.add(InetAddress.ofLiteral(peer.getAsString()));
+            java.security.KeyStore trust = null;
+            String certificateDigest = "platform";
+            if (entry.has("trustCertificate")) {
+                Path directory = config.toAbsolutePath().normalize().getParent();
+                Path file = directory.resolve(entry.get("trustCertificate").getAsString()).normalize();
+                if (!file.startsWith(directory))
+                    throw new IllegalArgumentException("INVALID_ACQUISITION_CONFIGURATION");
+                certificateDigest = sha256(Files.readAllBytes(file));
+                try (var input = Files.newInputStream(file)) {
+                    var certificate = java.security.cert.CertificateFactory.getInstance("X.509").generateCertificate(input);
+                    trust = java.security.KeyStore.getInstance(java.security.KeyStore.getDefaultType());
+                    trust.load(null, null);
+                    trust.setCertificateEntry("source", certificate);
+                } catch (java.security.GeneralSecurityException invalid) {
+                    throw new IOException("Invalid acquisition trust certificate", invalid);
+                }
+            }
+            CredentialReference credential = entry.has("credentialEnvironment")
+                    ? new CredentialReference.Environment(entry.get("credentialEnvironment").getAsString()) : null;
+            String destination = entry.get("destination").getAsString();
+            String peerIdentity = peers.stream().map(InetAddress::getHostAddress).sorted()
+                    .collect(java.util.stream.Collectors.joining(","));
+            String policyIdentity = sha256(String.join("\n", destination, peerIdentity, certificateDigest,
+                    credential == null ? "" : ((CredentialReference.Environment) credential).name())
+                    .getBytes(StandardCharsets.UTF_8));
+            if (!policyIdentity.equals(source.acquisitionPolicyDigest()))
+                throw new IllegalArgumentException("ACQUISITION_POLICY_MISMATCH");
+            var grant = new AcquisitionGrant(source, URI.create(destination),
+                    peers, credential, trust);
+            if (grants.putIfAbsent(source.id(), grant) != null)
+                throw new IllegalArgumentException("DUPLICATE_ACQUISITION_SOURCE");
+        }
+        return Map.copyOf(grants);
     }
 
     /** Bind administrative grants to the pinned validator implementation and its processing limits.
@@ -262,6 +321,88 @@ public final class RegistrationService implements AutoCloseable {
     /** Admit original provider-supplied technical evidence under its installed source assignment. */
     public Submission submitTechnical(ResourceServer.Principal principal, ContractSource source,
             UUID attempt, String revision, String key, byte[] input, UUID correlation) {
+        return admitTechnical(principal, source, attempt, revision, key, input, correlation, false);
+    }
+
+    /** Acquire only from an installation-pinned source, then admit its original retained evidence. */
+    public Submission acquireTechnical(ResourceServer.Principal principal, ContractSource source,
+            UUID attempt, String revision, String key, UUID correlation) {
+        if (source == null || attempt == null || revision == null || revision.isBlank()
+                || key == null || !key.matches("[A-Za-z0-9_-]{1,96}"))
+            throw new IllegalArgumentException("MALFORMED_REQUEST");
+        var grant = acquisitionGrants.get(source.id());
+        if (grant == null || !grant.source().equals(source)) throw new SecurityException("RESOURCE_DENIED");
+        String owner = provider(principal, Operation.CREATE, correlation);
+        if (!owner.equals(technicalOwners.get(source.id()))) throw new SecurityException("RESOURCE_DENIED");
+        if (!sha256(new com.google.gson.Gson().toJson(source).getBytes(StandardCharsets.UTF_8))
+                .equals(technicalPins.get(source.id()))) throw new IllegalStateException("STALE_IMPORT_CONTEXT");
+        var imports = (ImportStorage) store;
+        var authority = new AuthorizedAcquisition(imports, security,
+                List.of(new AuthorizedAcquisition.Assignment(owner, source)));
+        var previous = inbox.technicalRetry(principal.issuer(), owner, key);
+        if (previous.isPresent() && previous.get().registration().attempt().equals(attempt)
+                && previous.get().registration().source().equals(source.id())
+                && previous.get().registration().revision().equals(revision)) {
+            String operation = authority.originalReceipt(principal, source.id(), attempt).acquisition().operation();
+            if (!operation.equals("mcp".equals(source.format().sourceType())
+                    ? "MCP_CATALOG" : "METADATA_GET"))
+                throw new IllegalStateException("ACQUISITION_PROVENANCE_MISMATCH");
+            byte[] original = authority.originalEvidence(principal, source.id(), attempt);
+            return admitTechnical(principal, source, attempt, revision, key, original, correlation, true);
+        }
+        imports.createSource(authority.owner(principal, Operation.IMPORT_WRITE, source.id()),
+                source.id(), new com.google.gson.Gson().toJson(source));
+        byte[] bytes;
+        try (var acquisition = new SecureAcquisition(authority, List.of(grant),
+                SecureAcquisition.Limits.defaults(), event -> org.slf4j.LoggerFactory
+                        .getLogger("org.karabakom.security.audit").atInfo()
+                        .addKeyValue("attempt", event.attempt()).addKeyValue("code", event.outcome())
+                        .log("Acquisition decision"))) {
+            if ("mcp".equals(source.format().sourceType())) {
+                var pages = new TreeMap<String,String>();
+                var attempts = new TreeMap<String,UUID>();
+                UUID discovery = UUID.randomUUID();
+                pages.put("discover", new String(acquisition.mcp(principal, source.id(), discovery,
+                        "server/discover", null).bytes(), StandardCharsets.UTF_8));
+                attempts.put("discover", discovery);
+                var negotiated = JsonParser.parseString(pages.get("discover")).getAsJsonObject()
+                        .getAsJsonObject("result");
+                if (negotiated == null || !negotiated.has("supportedVersions")
+                        || negotiated.getAsJsonArray("supportedVersions").asList().stream()
+                                .noneMatch(version -> source.format().version().equals(version.getAsString()))
+                        || !negotiated.has("capabilities")
+                        || !negotiated.getAsJsonObject("capabilities").has("tools")
+                        || !negotiated.getAsJsonObject("capabilities").get("tools").isJsonObject())
+                    throw new IllegalArgumentException("UNSUPPORTED_PROTOCOL");
+                String cursor = null;
+                var seen = new HashSet<String>();
+                for (int page = 0; page < 8; page++) {
+                    UUID pageAttempt = UUID.randomUUID();
+                    var document = acquisition.mcp(principal, source.id(), pageAttempt, "tools/list", cursor);
+                    var name = "page" + page;
+                    var body = new String(document.bytes(), StandardCharsets.UTF_8);
+                    pages.put(name, body);
+                    attempts.put(name, pageAttempt);
+                    var result = JsonParser.parseString(body).getAsJsonObject().getAsJsonObject("result");
+                    if (result == null) throw new IllegalArgumentException("INVALID_CATALOG");
+                    var next = result.get("nextCursor");
+                    if (next == null || next.isJsonNull()) { cursor = null; break; }
+                    cursor = next.getAsString();
+                    if (!seen.add(cursor)) throw new IllegalArgumentException("REPEATED_CURSOR");
+                }
+                if (cursor != null) throw new IllegalArgumentException("CATALOG_LIMIT");
+                bytes = new com.google.gson.Gson().toJson(pages).getBytes(StandardCharsets.UTF_8);
+                if (bytes.length > 65536) throw new IllegalArgumentException("DOCUMENT_LIMIT");
+                authority.recordCatalog(principal, source, attempt, bytes, attempts);
+            } else {
+                bytes = acquisition.fetch(principal, source.id(), attempt).bytes();
+            }
+        }
+        return admitTechnical(principal, source, attempt, revision, key, bytes, correlation, true);
+    }
+
+    private Submission admitTechnical(ResourceServer.Principal principal, ContractSource source,
+            UUID attempt, String revision, String key, byte[] input, UUID correlation, boolean acquired) {
         if (source == null || attempt == null || input == null)
             throw new IllegalArgumentException("MALFORMED_REQUEST");
         String owner = provider(principal, Operation.CREATE, correlation);
@@ -309,7 +450,13 @@ public final class RegistrationService implements AutoCloseable {
                 List.of(new AuthorizedAcquisition.Assignment(owner, source)));
         var grant = authority.owner(principal, Operation.IMPORT_WRITE, source.id());
         imports.createSource(grant, source.id(), configuration);
-        authority.recordAcquisition(principal, source, attempt,
+        if (acquired) {
+            String operation = authority.originalReceipt(principal, source.id(), attempt).acquisition().operation();
+            if (!operation.equals(origin.equals("mcp") ? "MCP_CATALOG" : "METADATA_GET"))
+                throw new IllegalStateException("ACQUISITION_PROVENANCE_MISMATCH");
+            if (!Arrays.equals(bytes, authority.originalEvidence(principal, source.id(), attempt)))
+                throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        } else authority.recordAcquisition(principal, source, attempt,
                 new SecureAcquisition.Acquisition("SUPPLIED_DOCUMENT", java.time.Instant.EPOCH.toString(),
                         new SecureAcquisition.Evidence("supplied", 0, source.format().mediaType(),
                                 bytes.length, bytes.length, digest)), bytes);

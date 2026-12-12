@@ -122,7 +122,7 @@ public class PackagedMcpCheck {
             System.out.println("MCP catalog, source and authorities prepared");
             return;
         }
-        if (stage.equals("submit")) {
+        if (stage.equals("submit") || stage.equals("acquire") || stage.equals("acquire-incomplete")) {
             int port;
             try (var socket = new java.net.ServerSocket(0,1,InetAddress.getLoopbackAddress())) {
                 port = socket.getLocalPort();
@@ -153,8 +153,8 @@ public class PackagedMcpCheck {
                         "-Djavax.net.ssl.trustStorePassword="+Files.readString(
                                 Path.of(System.getenv("KARABAKOM_TLS_PASSWORD_FILE"))),
                         "-cp",System.getenv("MCP_PROVIDER_CP"),"PackagedMcpProvider",
-                        base.resolve("/api/v1/registrations/mcp").toString(),
-                        dir.resolve("mcp-source.json").toString(),dir.resolve("mcp.json").toString())
+                        base.resolve("/api/v1/registrations/mcp" + (stage.startsWith("acquire") ? "/acquire" : "")).toString(),
+                        dir.resolve("mcp-source.json").toString(),dir.resolve("mcp.json").toString(), stage)
                         .redirectError(ProcessBuilder.Redirect.INHERIT)
                         .redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 provider.environment().put("MCP_PROVIDER_TOKEN",RegistrationCheck.token(key,"mcp-client","mcp",

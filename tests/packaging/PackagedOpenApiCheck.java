@@ -119,7 +119,7 @@ public class PackagedOpenApiCheck {
             System.out.println("OPENAPI catalog, source and authorities prepared");
             return;
         }
-        if (stage.equals("submit")) {
+        if (stage.equals("submit") || stage.equals("acquire")) {
             int port;
             try (var socket = new java.net.ServerSocket(0,1,InetAddress.getLoopbackAddress())) {
                 port = socket.getLocalPort();
@@ -150,8 +150,8 @@ public class PackagedOpenApiCheck {
                         "-Djavax.net.ssl.trustStorePassword="+Files.readString(
                                 Path.of(System.getenv("KARABAKOM_TLS_PASSWORD_FILE"))),
                         "-cp",System.getenv("OPENAPI_PROVIDER_CP"),"PackagedOpenApiProvider",
-                        base.resolve("/api/v1/registrations/openapi").toString(),
-                        dir.resolve("openapi-source.json").toString(),dir.resolve("openapi.json").toString())
+                        base.resolve("/api/v1/registrations/openapi" + (stage.equals("acquire") ? "/acquire" : "")).toString(),
+                        dir.resolve("openapi-source.json").toString(),dir.resolve("openapi.json").toString(), stage)
                         .redirectError(ProcessBuilder.Redirect.INHERIT)
                         .redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 provider.environment().put("OPENAPI_PROVIDER_TOKEN",RegistrationCheck.token(key,"api-client","api",

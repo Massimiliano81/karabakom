@@ -15,7 +15,8 @@ public class PackagedOpenApiProvider {
         fields.addProperty("attempt",UUID.randomUUID().toString());
         fields.addProperty("revision","1");
         fields.addProperty("key","packaged");
-        fields.addProperty("documentBase64",Base64.getEncoder().encodeToString(Files.readAllBytes(Path.of(args[2]))));
+        if (args.length < 4 || !"acquire".equals(args[3]))
+            fields.addProperty("documentBase64",Base64.getEncoder().encodeToString(Files.readAllBytes(Path.of(args[2]))));
         var request = HttpRequest.newBuilder(URI.create(args[0]))
                 .header("Authorization","Bearer "+System.getenv("OPENAPI_PROVIDER_TOKEN"))
                 .header("Content-Type","application/json")
@@ -25,6 +26,13 @@ public class PackagedOpenApiProvider {
         var receipt = JsonParser.parseString(response.body()).getAsJsonObject();
         if (!"PRIVATE_QUALIFICATION".equals(receipt.get("status").getAsString()))
             throw new AssertionError("OpenAPI intake state: "+receipt);
+        if (args.length > 3 && "acquire".equals(args[3])) {
+            var replay = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+            if (replay.statusCode() != 200 || !receipt.get("registrationId").equals(
+                    JsonParser.parseString(replay.body()).getAsJsonObject().get("registrationId")))
+                throw new AssertionError("OpenAPI acquired registration replay changed identity");
+            System.out.println("OPENAPI ACQUISITION REPLAYED");
+        }
         System.out.println("OPENAPI provider registration="+receipt.get("registrationId").getAsString());
     }
 }

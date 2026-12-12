@@ -15,7 +15,8 @@ public class PackagedA2aProvider {
         fields.addProperty("attempt",UUID.randomUUID().toString());
         fields.addProperty("revision","7");
         fields.addProperty("key","packaged");
-        fields.addProperty("documentBase64",Base64.getEncoder().encodeToString(Files.readAllBytes(Path.of(args[2]))));
+        if (args.length < 5 || !"acquire".equals(args[4]))
+            fields.addProperty("documentBase64",Base64.getEncoder().encodeToString(Files.readAllBytes(Path.of(args[2]))));
         var request = HttpRequest.newBuilder(URI.create(args[0]))
                 .header("Authorization","Bearer "+System.getenv("A2A_PROVIDER_TOKEN"))
                 .header("Content-Type","application/json")
@@ -25,6 +26,13 @@ public class PackagedA2aProvider {
         var receipt = JsonParser.parseString(response.body()).getAsJsonObject();
         if (!"PRIVATE_QUALIFICATION".equals(receipt.get("status").getAsString()))
             throw new AssertionError("A2A intake state: "+receipt);
+        if (args.length > 4 && "acquire".equals(args[4])) {
+            var replay = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+            if (replay.statusCode() != 200 || !receipt.get("registrationId").equals(
+                    JsonParser.parseString(replay.body()).getAsJsonObject().get("registrationId")))
+                throw new AssertionError("A2A acquired registration replay changed identity");
+            System.out.println("A2A ACQUISITION REPLAYED");
+        }
         System.out.println("A2A provider registration="+receipt.get("registrationId").getAsString());
         var supplement = new JsonObject();
         supplement.addProperty("registration",receipt.get("registrationId").getAsString());
@@ -32,7 +40,7 @@ public class PackagedA2aProvider {
         supplement.addProperty("attempt",UUID.randomUUID().toString());
         supplement.addProperty("documentBase64",Base64.getEncoder().encodeToString(Files.readAllBytes(Path.of(args[3]))));
         var supplemented = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
-                URI.create(args[0]+"/supplement"))
+                URI.create(args[0].replaceAll("/acquire$", "")+"/supplement"))
                 .header("Authorization","Bearer "+System.getenv("A2A_PROVIDER_TOKEN"))
                 .header("Content-Type","application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(supplement.toString(),StandardCharsets.UTF_8)).build(),
@@ -48,7 +56,7 @@ public class PackagedA2aProvider {
             supplement.addProperty("attempt",UUID.randomUUID().toString());
             supplement.addProperty("documentBase64",Base64.getEncoder().encodeToString(Files.readAllBytes(second)));
             supplemented = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
-                    URI.create(args[0]+"/supplement"))
+                    URI.create(args[0].replaceAll("/acquire$", "")+"/supplement"))
                     .header("Authorization","Bearer "+System.getenv("A2A_PROVIDER_TOKEN"))
                     .header("Content-Type","application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(supplement.toString(),StandardCharsets.UTF_8)).build(),

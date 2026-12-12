@@ -1145,7 +1145,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         };
         var imports = (ImportStorage) store;
         imports.requireConfiguration(grant, source.id(), registration.configuration());
-        byte[] bytes = imports.readEvidence(grant, source.id(), registration.attempt(), admitted.digest());
+        var acquisition = new org.karabakom.registry.acquisition.AuthorizedAcquisition(imports, security,
+                List.of(new org.karabakom.registry.acquisition.AuthorizedAcquisition.Assignment(
+                        admitted.provider(), source)));
+        byte[] bytes = acquisition.verifiedOriginal(grant, source, registration.attempt(), admitted.digest());
         if (!digest(bytes).equals(admitted.digest())) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
         org.karabakom.integration.IntegrationAdapter adapter = switch (admitted.origin()) {
             case "OPENAPI" -> new OpenApiAdapter("2".equals(source.adapter().version()));
@@ -1154,9 +1157,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             default -> throw new IllegalStateException("UNSUPPORTED_ORIGIN");
         };
         var contract = Set.of("A2A", "MCP").contains(admitted.origin())
-                ? new org.karabakom.registry.acquisition.AuthorizedAcquisition(imports, security,
-                        List.of(new org.karabakom.registry.acquisition.AuthorizedAcquisition.Assignment(
-                                admitted.provider(), source))).supplementedCard(grant, source,
+                ? acquisition.supplementedCard(grant, source,
                         registration.attempt(), admitted.revision(), admitted.digest())
                 : adapter.normalizeContract(source, admitted.revision(), bytes);
         if (!pin.binding().equals(source.id() + "/" + admitted.revision())

@@ -5,6 +5,7 @@ import com.google.gson.Gson;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.karabakom.integration.AcquisitionAuthority;
@@ -171,8 +172,42 @@ public final class AuthorizedAcquisition implements AcquisitionAuthority {
 
     @Override public void recordAcquisition(Principal actor, ContractSource source, UUID attempt,
             SecureAcquisition.Acquisition evidence, byte[] bytes) {
+        recordAcquisition(actor, source, attempt, evidence, bytes, null);
+    }
+
+    /** Retain a bounded MCP catalog with the exact immutable attempts that supplied its pages. */
+    public void recordCatalog(Principal actor, ContractSource source, UUID attempt, byte[] bytes,
+            Map<String,UUID> pages) {
+        if (!"mcp".equals(source.format().sourceType()) || pages == null || pages.size() < 2
+                || pages.size() > 9 || !pages.containsKey("discover") || !pages.containsKey("page0"))
+            throw new IllegalArgumentException("INCOMPLETE_CATALOG");
+        var catalog = com.google.gson.JsonParser.parseString(new String(bytes,
+                java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        if (!catalog.keySet().equals(pages.keySet()))
+            throw new IllegalArgumentException("INCOMPLETE_CATALOG");
+        for (var entry : pages.entrySet()) {
+            var proof = JSON.fromJson(storage.readReceipt(owner(actor, Operation.IMPORT_READ, source.id()),
+                    source.id(), entry.getValue()), AcquisitionReceipt.class);
+            if (!source.equals(proof.source()) || proof.acquisition() == null
+                    || !proof.acquisition().operation().equals(entry.getKey().equals("discover")
+                            ? "MCP_server/discover" : "MCP_tools/list"))
+                throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            if (!java.util.Arrays.equals(originalEvidence(actor, source.id(), entry.getValue()),
+                    catalog.get(entry.getKey()).getAsString()
+                            .getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        }
+        var evidence = new SecureAcquisition.Evidence("catalog", 0, "application/json",
+                bytes.length, bytes.length, sha256(bytes));
+        recordAcquisition(actor, source, attempt,
+                new SecureAcquisition.Acquisition("MCP_CATALOG", java.time.Instant.now().toString(), evidence),
+                bytes, pages);
+    }
+
+    private void recordAcquisition(Principal actor, ContractSource source, UUID attempt,
+            SecureAcquisition.Acquisition evidence, byte[] bytes, Map<String,UUID> pages) {
         var receipt = new AcquisitionReceipt(attempt, actor.client(), source, evidence.evidence().sha256(),
-                source.adapter(), null, List.of(), evidence, null, null, true);
+                source.adapter(), null, List.of(), evidence, null, pages, true);
         if (bytes.length != evidence.evidence().bytes()) throw new IllegalArgumentException("EVIDENCE_INTEGRITY_FAILURE");
         storage.recordAcquisition(owner(actor, Operation.IMPORT_WRITE, source.id()), source.id(), JSON.toJson(source),
                 attempt, JSON.toJson(receipt), evidence.evidence().sha256(), bytes);
@@ -181,15 +216,66 @@ public final class AuthorizedAcquisition implements AcquisitionAuthority {
     /** Read original evidence under the current owner grant, checking receipt integrity. */
     public byte[] originalEvidence(Principal actor, UUID source, UUID attempt) {
         var grant = owner(actor, Operation.IMPORT_READ, source);
-        AcquisitionReceipt proof = JSON.fromJson(storage.readReceipt(grant, source, attempt), AcquisitionReceipt.class);
-        if (proof.acquisition() == null || !source.equals(proof.source().id())
-                || !proof.contentFingerprint().equals(proof.acquisition().evidence().sha256()))
-            throw new SecurityException("RESOURCE_DENIED");
+        AcquisitionReceipt proof = originalReceipt(actor, source, attempt);
         try { return storage.readEvidence(grant, source, attempt, proof.contentFingerprint()); }
         catch (java.util.NoSuchElementException unavailable) {
             if (proof.originalRetained()) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
             throw unavailable;
         }
+    }
+
+    /** Read the immutable receipt with the same live owner check as original bytes. */
+    public AcquisitionReceipt originalReceipt(Principal actor, UUID source, UUID attempt) {
+        var grant = owner(actor, Operation.IMPORT_READ, source);
+        AcquisitionReceipt proof = JSON.fromJson(storage.readReceipt(grant, source, attempt), AcquisitionReceipt.class);
+        if (proof.acquisition() == null || !source.equals(proof.source().id())
+                || !proof.contentFingerprint().equals(proof.acquisition().evidence().sha256()))
+            throw new SecurityException("RESOURCE_DENIED");
+        return proof;
+    }
+
+    /** Recheck receipt provenance, exact bytes and MCP page membership during later qualification. */
+    public byte[] verifiedOriginal(Supplier<String> grant, ContractSource source, UUID attempt,
+            String expectedDigest) {
+        storage.requireConfiguration(grant, source.id(), JSON.toJson(source));
+        AcquisitionReceipt proof = JSON.fromJson(storage.readReceipt(grant, source.id(), attempt),
+                AcquisitionReceipt.class);
+        if (proof == null || !source.equals(proof.source()) || proof.acquisition() == null
+                || !expectedDigest.equals(proof.contentFingerprint())
+                || !expectedDigest.equals(proof.acquisition().evidence().sha256()))
+            throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        String operation = proof.acquisition().operation();
+        if (!Set.of("SUPPLIED_DOCUMENT", "METADATA_GET", "MCP_CATALOG").contains(operation)
+                || "MCP_CATALOG".equals(operation) != "mcp".equals(source.format().sourceType())
+                        && !"SUPPLIED_DOCUMENT".equals(operation))
+            throw new IllegalStateException("ACQUISITION_PROVENANCE_MISMATCH");
+        byte[] bytes = storage.readEvidence(grant, source.id(), attempt, expectedDigest);
+        if (!expectedDigest.equals(sha256(bytes))) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        if ("MCP_CATALOG".equals(operation)) {
+            if (proof.acquisitionAttempts() == null || proof.acquisitionAttempts().size() < 2
+                    || proof.acquisitionAttempts().size() > 9)
+                throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            var catalog = com.google.gson.JsonParser.parseString(new String(bytes,
+                    java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            if (!catalog.keySet().equals(proof.acquisitionAttempts().keySet()))
+                throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            for (var entry : proof.acquisitionAttempts().entrySet()) {
+                var member = JSON.fromJson(storage.readReceipt(grant, source.id(), entry.getValue()),
+                        AcquisitionReceipt.class);
+                if (!source.equals(member.source()) || member.acquisition() == null
+                        || !member.acquisition().operation().equals(entry.getKey().equals("discover")
+                                ? "MCP_server/discover" : "MCP_tools/list"))
+                    throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+                byte[] original = storage.readEvidence(grant, source.id(), entry.getValue(),
+                        member.contentFingerprint());
+                if (!member.contentFingerprint().equals(sha256(original))
+                        || !java.util.Arrays.equals(original,
+                                catalog.get(entry.getKey()).getAsString()
+                                        .getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                    throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            }
+        }
+        return bytes;
     }
 
     /** Verify that the exact approved configuration is still installed. */

@@ -100,6 +100,9 @@ public final class Installation {
         return Intent.configuration(yaml).importConfigurations();
     }
 
+    /** Optional administrator-owned outbound acquisition grants, read at application startup. */
+    public Path acquisitionSourcesFile() { return yaml.resolveSibling("acquisition-sources.json"); }
+
     /** Reads storage and ontology intent together, then verifies the accepted composition.
      * The caller owns the returned engine. This operation never touches the storage directory. */
     public ConfiguredStorage configuredStorage() throws IOException {
