@@ -2678,6 +2678,168 @@ public final class PackagedFourOriginCheck {
         }
     }
 
+    /** Rotate an installed technical source after qualification, retaining all original evidence. */
+    private static void checkpoint5Technical(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var baseline = visibleCandidates(dir,CAPABILITY);
+        if (baseline.size()!=4) throw new AssertionError("Expected four governed publications");
+        var canonical = canonicalDefinitions(installation);
+        var unaffected = baseline.stream().filter(row -> !row.provider().equals("api"))
+                .map(DiscoveryService.Candidate::offering).collect(java.util.stream.Collectors.toSet());
+        var oldApiOfferings = baseline.stream().filter(row -> row.provider().equals("api"))
+                .map(DiscoveryService.Candidate::offering).collect(java.util.stream.Collectors.toSet());
+        var oldSource = new Gson().fromJson(Files.readString(dir.resolve("openapi-source.json")),ContractSource.class);
+        var card = JsonParser.parseString(Files.readString(dir.resolve("openapi.json"))).getAsJsonObject();
+        var operation = card.getAsJsonObject("paths").getAsJsonObject("/work").getAsJsonObject("post").deepCopy();
+        var path = new JsonObject();
+        path.add("post",operation);
+        card.getAsJsonObject("paths").remove("/work");
+        card.getAsJsonObject("paths").add("/checkpoint",path);
+        byte[] pendingBytes = card.toString().getBytes(StandardCharsets.UTF_8);
+        UUID pending;
+        try (var service = RegistrationService.open(dir)) {
+            var provider = service.authenticate(RegistrationCheck.token(key,"api-client","api",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            pending = service.submitTechnical(provider,oldSource,UUID.randomUUID(),"1","cp5b-pending",
+                    pendingBytes,UUID.randomUUID()).receipt().registrationId();
+            if (!"PENDING_CONFIRMATION".equals(((SemanticRegistry)service.attach(SemanticRegistry::new))
+                    .qualifyTechnical(provider,pending,UUID.randomUUID())))
+                throw new AssertionError("Original technical source did not qualify");
+        }
+        RegistryJournal.Qualification oldQualification;
+        RegistryJournal.Qualification oldPublishedQualification;
+        RegistryJournal.Confirmation oldPublishedConfirmation;
+        RegistryJournal.Decision oldPublication;
+        UUID oldPublished;
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            oldQualification = journal.qualification(pending).orElseThrow();
+            String binding = oldSource.id()+"/1";
+            var identity = JsonParser.parseString(oldQualification.evidence()).getAsJsonObject()
+                    .getAsJsonObject("identity");
+            var contracts = identity.getAsJsonArray("contracts");
+            String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pendingBytes));
+            if (contracts.size()!=1 || !binding.equals(contracts.get(0).getAsJsonObject().get("binding").getAsString())
+                    || !"1".equals(contracts.get(0).getAsJsonObject().get("revision").getAsString())
+                    || !digest.equals(contracts.get(0).getAsJsonObject().get("documentDigest").getAsString()))
+                throw new AssertionError("Qualification lacks exact technical contract pin");
+            oldPublished = journal.list(Optional.empty(),row -> "OPENAPI".equals(row.origin())).stream()
+                    .filter(id -> journal.latest(id).filter(decision -> "PUBLISHED".equals(decision.state()))
+                            .isPresent()).findFirst().orElseThrow();
+            oldPublishedQualification = journal.qualification(oldPublished).orElseThrow();
+            oldPublishedConfirmation = journal.confirmation(oldPublished).orElseThrow();
+            oldPublication = journal.latest(oldPublished).orElseThrow();
+        }
+        var newSource = new ContractSource(UUID.nameUUIDFromBytes("openapi-cp5b-source".getBytes(StandardCharsets.UTF_8)),
+                oldSource.configuration(),oldSource.format(),oldSource.adapter());
+        var policy = dir.resolve("karabakom.yaml");
+        String oldPolicy = Files.readString(policy);
+        String oldSourceJson = new Gson().toJson(oldSource);
+        String newSourceJson = new Gson().toJson(newSource);
+        String oldPin = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(oldSourceJson.getBytes(StandardCharsets.UTF_8)));
+        String newPin = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(newSourceJson.getBytes(StandardCharsets.UTF_8)));
+        String sourceEntry = "'"+SOURCES.get("OPENAPI")+"': '"+oldSource.id()+"'";
+        String pinEntry = "'"+oldSource.id()+"': '"+oldPin+"'";
+        if (!oldPolicy.contains(sourceEntry) || !oldPolicy.contains(pinEntry))
+            throw new AssertionError("Installed original source pin differs from fixture");
+        Files.writeString(policy,oldPolicy.replace(sourceEntry,"'"+SOURCES.get("OPENAPI")+"': '"+newSource.id()+"'")
+                .replace(pinEntry,"'"+newSource.id()+"': '"+newPin+"'"));
+        try {
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                var security = ResourceServer.open(policy);
+                var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                String oldDigest = JsonParser.parseString(oldQualification.evidence()).getAsJsonObject()
+                        .get("digest").getAsString();
+                try { registry.confirmNative(reviewer,pending,oldQualification.id(),oldDigest,UUID.randomUUID());
+                    throw new AssertionError("Obsolete technical source confirmed pending qualification");
+                } catch (IllegalStateException | IllegalArgumentException rejected) {
+                    if (!Set.of("INVALID_TECHNICAL_REGISTRATION","STALE_IMPORT_CONTEXT",
+                            "QUALIFICATION_STALE").contains(rejected.getMessage())) throw rejected;
+                }
+                if (journal.confirmation(pending).isPresent() || journal.latest(pending).isPresent())
+                    throw new AssertionError("Stale technical dependency changed pending history");
+            }
+            checkPolicyVisibility(dir,baseline,unaffected);
+            card.getAsJsonObject("paths").remove("/checkpoint");
+            card.getAsJsonObject("paths").add("/checkpoint2",path);
+            byte[] successorBytes = card.toString().getBytes(StandardCharsets.UTF_8);
+            UUID successor = submitReturnHttp(dir,"OPENAPI",installation.verify(),newSource,"1",successorBytes,key);
+            RegistryJournal.Qualification fresh;
+            RegistryJournal.Confirmation confirmation;
+            RegistryJournal.Decision publication;
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                fresh = journal.qualification(successor).orElseThrow();
+                String binding = newSource.id()+"/1";
+                var contracts = JsonParser.parseString(fresh.evidence()).getAsJsonObject()
+                        .getAsJsonObject("identity").getAsJsonArray("contracts");
+                String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                        .digest(successorBytes));
+                if (!"PENDING_CONFIRMATION".equals(fresh.state()) || fresh.id().equals(oldQualification.id())
+                        || contracts.size()!=1 || !binding.equals(contracts.get(0).getAsJsonObject()
+                                .get("binding").getAsString())
+                        || !"1".equals(contracts.get(0).getAsJsonObject().get("revision").getAsString())
+                        || !digest.equals(contracts.get(0).getAsJsonObject().get("documentDigest").getAsString())
+                        || journal.confirmation(successor).isPresent())
+                    throw new AssertionError("Successor did not receive automatic independent qualification");
+                var security = ResourceServer.open(policy);
+                var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                try { registry.confirmNative(reviewer,successor,oldQualification.id(),
+                        JsonParser.parseString(oldQualification.evidence()).getAsJsonObject().get("digest").getAsString(),
+                        UUID.randomUUID());
+                    throw new AssertionError("Stale qualification authorized successor");
+                } catch (IllegalStateException rejected) {
+                    if (!"QUALIFICATION_STALE".equals(rejected.getMessage())) throw rejected;
+                }
+                if (journal.latest(successor).isPresent())
+                    throw new AssertionError("Successor published before independent confirmation");
+                publication = (RegistryJournal.Decision)registry.confirmNative(reviewer,successor,fresh.id(),
+                        JsonParser.parseString(fresh.evidence()).getAsJsonObject().get("digest").getAsString(),
+                        UUID.randomUUID());
+                if (!"PUBLISHED".equals(publication.state())) throw new AssertionError("Fresh publication failed");
+                confirmation = journal.confirmation(successor).orElseThrow();
+            }
+            var current = visibleCandidates(dir,CAPABILITY);
+            var expected = current.stream().map(DiscoveryService.Candidate::offering)
+                    .collect(java.util.stream.Collectors.toSet());
+            var freshOfferings = publishedOfferings(fresh.evidence());
+            if (expected.size()!=4 || !expected.containsAll(unaffected)
+                    || freshOfferings.size()!=1 || !expected.containsAll(freshOfferings)
+                    || !Collections.disjoint(expected,oldApiOfferings))
+                throw new AssertionError("Successor changed unrelated publication set");
+            var all = new ArrayList<>(baseline);
+            all.addAll(current.stream().filter(row -> row.provider().equals("api")).toList());
+            checkPolicyVisibility(dir,all,expected);
+            if (!canonicalDefinitions(installation).equals(canonical))
+                throw new AssertionError("Technical source rotation changed canonical catalog history");
+            try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)reopened;
+                if (!journal.qualification(pending).orElseThrow().equals(oldQualification)
+                        || journal.confirmation(pending).isPresent() || journal.latest(pending).isPresent()
+                        || !journal.qualification(oldPublished).orElseThrow().equals(oldPublishedQualification)
+                        || !journal.confirmation(oldPublished).orElseThrow().equals(oldPublishedConfirmation)
+                        || !journal.latest(oldPublished).orElseThrow().equals(oldPublication)
+                        || !journal.qualification(successor).orElseThrow().equals(fresh)
+                        || !journal.confirmation(successor).orElseThrow().equals(confirmation)
+                        || !journal.latest(successor).orElseThrow().equals(publication))
+                    throw new AssertionError("Technical dependency transition rewrote immutable history");
+            }
+            checkPolicyVisibility(dir,all,expected);
+            if (!canonicalDefinitions(installation).equals(canonical))
+                throw new AssertionError("Reopen changed canonical catalog history");
+            System.out.println("CP5 TECHNICAL pending="+pending+" obsoleteQualification="+oldQualification.id()
+                    +" source="+oldSource.id()+" successor="+successor+" freshQualification="+fresh.id()
+                    +" source="+newSource.id()+" confirmation="+confirmation.id()+" publication="+publication.id()
+                    +" unaffected="+unaffected);
+        } finally { Files.writeString(policy,oldPolicy); }
+    }
+
     public static void main(String[] args) throws Exception {
         Path dir = Path.of(args[1]);
         if (args[0].equals("prepare")) { prepare(dir); return; }
@@ -2701,6 +2863,7 @@ public final class PackagedFourOriginCheck {
         if (args[0].equals("batch-d")) { batchD(dir); return; }
         if (args[0].equals("cp5-policy")) { checkpoint5Policy(dir); return; }
         if (args[0].equals("cp5-catalog")) { checkpoint5Catalog(dir); return; }
+        if (args[0].equals("cp5-technical")) { checkpoint5Technical(dir); return; }
         check(dir,args[0],args[2],Integer.parseInt(args[3]));
     }
 }

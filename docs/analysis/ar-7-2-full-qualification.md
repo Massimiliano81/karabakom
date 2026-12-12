@@ -1119,3 +1119,64 @@ That limitation remains a decision for preexisting global-digest publications:
 their unrelated grant changes cannot be proven irrelevant from immutable stored
 evidence alone, so they require fresh qualification and confirmation. No
 historical record was migrated or relabeled.
+
+**Maintainer decision (Batch A): PASS.** Karabakom is pre-release. The
+historical global-digest limitation above is accepted for Batch A; no migration
+subsystem is authorized. New installations use scoped qualification identities.
+The conservative invalidation, immutable evidence and fresh qualification plus
+independent confirmation requirements remain in force. Checkpoint 9 must
+focus verification on historical global-digest compatibility and its
+fail-closed transition. This decision does not change the retained Checkpoint
+4 evidence or begin Batches C or D. Checkpoints 10 and 11 remain reserved.
+
+## Checkpoint 5 Batch B — stale technical dependency continuation (2026-12-12)
+
+The accepted canonical catalog revision probe above remains retained evidence;
+its immutable canonical definitions were neither edited nor replayed to create
+this technical dependency fixture. The CP5B selector now runs the outstanding
+technical scenario in the existing disposable four-origin packaged installation.
+It explicitly selected Temurin 27.0.1.0.2. The entry working tree was clean.
+No complete reactor, Checkpoint 4 rerun, Batch C or D, staging, commit, push or
+physical Git index verification occurred.
+
+The fixture first published Native, OpenAPI, MCP and A2A under independent
+authorities. A second OpenAPI registration reached Pending Confirmation with an
+exact pin to the original configured source UUID, revision `1` and acquired
+document SHA-256. It then replaced the installed OpenAPI source assignment and
+configuration pin with a supported successor source UUID; the old source
+contract and canonical catalog remained immutable. The old pending confirmation
+was rejected and created no confirmation or publication. The old published
+OpenAPI offering became ineligible, while exactly the Native, MCP and A2A
+offerings remained eligible across Discovery, Describe and runtime. Submission
+through the current HTTP lifecycle automatically qualified the successor source
+with its own exact UUID/revision/document pin. The old qualification could not
+confirm the successor; a fresh independent reviewer confirmation published it.
+The final eligible set contained exactly those three unaffected offerings and
+the successor OpenAPI offering, with the old one absent. Reopening the store
+retained equal old pending, old published and new qualification,
+confirmation and publication records; current eligibility and unchanged
+canonical definitions were checked again.
+
+The first fixture attempt failed because it selected a single OpenAPI receipt
+after adding a second. A corrected fixture then exposed a concrete Registry
+defect: the source index let `INVALID_TECHNICAL_REGISTRATION` from the obsolete
+published OpenAPI source abort the whole Discovery query. The Registry now
+excludes that stale entry for the two exact stale-source outcomes
+(`INVALID_TECHNICAL_REGISTRATION`, `STALE_IMPORT_CONTEXT`) and propagates other
+errors. The failed attempt logs are retained in the workspace; the final build
+and package below supersede them. Independent critical-change review found the
+fixture selection error and checked the corrected fixture and Registry change;
+it reported no remaining material finding before the final packaged run.
+
+| Check | State | Executable evidence |
+| --- | --- | --- |
+| Four-origin technical dependency transition, stale confirmation and publication evidence, automatic reassessment, fresh independent confirmation, exact unaffected Discovery/Describe/runtime set and reopen history | PASS | `AR72_BATCH=CP5B; python -X utf8 tests/packaging/verify-four-origin-canonical.py` exited zero on explicitly selected Temurin 27. [Final packaged log](../../ar72-cp5b-technical-final.log), SHA-256 `6b57ec43dccfdf8da86aac5934daafc51a4419960d4eacba2f213d55a6973276`. |
+| Focused affected Registry regression and package | PASS | `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package` on Temurin 27: 21 Registry tests, zero failures, errors or skips; build succeeded. [Focused build log](../../ar72-cp5b-focused-build-attempt.log), SHA-256 `66457ab621c3b1fb1cd2219d00e1059d74439fbf85f3cd4d11de324bcb4d0697`. |
+| Previously accepted canonical catalog revision slice | REUSED | The earlier [canonical probe](../../ar72-cp5-batch-b-attempt-3.log), SHA-256 `8180406648badc9c042c57455891cc3c02f814a90d52e38885bcdd5d9150760f`, retains its accepted scope. The fresh technical fixture also compared canonical definitions before the change, after successor publication and after reopen. |
+| Separate ontology, OWL and SHACL resource validation | NOT_APPLICABLE | No ontology, shape, mapping or canonical resource was changed. The packaged run exercised the affected semantic admission and consumer decisions. |
+| Complete reactor and later batches | NOT_RUN | Explicitly excluded from this continuation. |
+
+**Definitive Batch B disposition: PASS.** Batch A remains accepted with its
+pre-release global-digest limitation and Checkpoint 9 compatibility check.
+Checkpoint 5 remains open for Batches C and D. Checkpoints 10 and 11 retain
+their reserved scope; AR.7.2 remains in progress.

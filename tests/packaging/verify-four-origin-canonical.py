@@ -168,8 +168,7 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         run("PackagedFourOriginCheck", "cp5-policy", installation)
         sys.exit(0)
     if os.getenv("AR72_BATCH") == "CP5B":
-        run("PackagedFourOriginCheck", "cp5-policy", installation)
-        run("PackagedFourOriginCheck", "cp5-catalog", installation)
+        run("PackagedFourOriginCheck", "cp5-technical", installation)
         sys.exit(0)
     if os.getenv("AR72_BATCH") in ("A", "B", "C", "E"):
         run("PackagedFourOriginCheck", "batch-a", installation)

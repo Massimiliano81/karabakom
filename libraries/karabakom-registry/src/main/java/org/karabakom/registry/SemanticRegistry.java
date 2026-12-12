@@ -137,7 +137,13 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             if (System.nanoTime() >= deadline || !store.current().id().equals(snapshot))
                 throw new IllegalStateException("DISCOVERY_TIMEOUT");
             var admitted = inbox.envelope(id).orElseThrow();
-            var source = inbox.requireTechnical(id).registration().resource();
+            String source;
+            try { source = inbox.requireTechnical(id).registration().resource(); }
+            catch (IllegalArgumentException | IllegalStateException stale) {
+                if (Set.of("INVALID_TECHNICAL_REGISTRATION", "STALE_IMPORT_CONTEXT")
+                        .contains(stale.getMessage())) continue;
+                throw stale;
+            }
             if (!sources.contains(source) || !admitted.provider().equals(owners.get(source))) continue;
             var q = journal.qualification(id).filter(value -> value.state().equals("PENDING_CONFIRMATION")
                     && value.packetDigest().equals(admitted.digest()));
