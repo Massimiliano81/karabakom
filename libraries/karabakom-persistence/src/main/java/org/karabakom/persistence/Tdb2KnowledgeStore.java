@@ -2111,7 +2111,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                             "https://karabakom.org/karabakom/ontology/capability/providerDeclaration")).toList();
                     if (declaredOfferings.size() != 1 || !offering.equals(declaredOfferings.getFirst().getURI()))
                         throw new IllegalArgumentException("WITHDRAWAL_REQUIRES_INDEPENDENT_PACKET");
-                    var scope = definitionScope(compiled);
+                    var scope = definedSubjects(compiled);
                     if (!scope.contains(offering) || scope.size() > 512)
                         throw new IllegalStateException("PLAN_MISMATCH");
                     removal.addAll(scope);

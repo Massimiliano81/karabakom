@@ -2261,7 +2261,22 @@ public final class PackagedFourOriginCheck {
                                 "urn:fixture:native:offer3")))
                     throw new AssertionError("Rejected withdrawal changed Discovery");
                 System.out.println("SHARED-DEFINITION ORIGINAL-WITHDRAW-REJECTED");
-                for (UUID id : List.of(successor,second)) {
+                System.out.println("SHARED-DEFINITION NATIVE-SINGLE-WITHDRAW-ATTEMPT");
+                var single = (RegistryJournal.Decision)registry.withdraw(withdrawer,successor,
+                        "urn:fixture:native:offer3","retire dependent",UUID.randomUUID());
+                if (!"WITHDRAWN".equals(single.state())
+                        || !journal.activePublicationMembers(successor,store.current().id()).isEmpty()
+                        || !journal.activePublicationMembers(original,store.current().id()).equals(members.get(original))
+                        || !journal.activePublicationMembers(second,store.current().id()).equals(members.get(second)))
+                    throw new AssertionError("Native single withdrawal retired predecessor definitions");
+                if (!discovery.search(consumer,request,UUID.randomUUID()).conditional().stream()
+                        .map(DiscoveryService.Candidate::offering)
+                        .collect(java.util.stream.Collectors.toSet()).equals(Set.of(
+                                "urn:fixture:native:offer1","urn:fixture:native:offer2")))
+                    throw new AssertionError("Native source index retained retired successor");
+                withdrawals.put(successor,single.id());
+                System.out.println("SHARED-DEFINITION NATIVE-SINGLE-WITHDRAWN");
+                for (UUID id : List.of(second)) {
                     System.out.println("SHARED-DEFINITION DEPENDENT-WITHDRAW-ATTEMPT id="+id);
                     var result = (RegistryJournal.Decision)registry.withdrawImported(withdrawer,id,
                             store.current().id(),members.get(id),"retire dependent",UUID.randomUUID());

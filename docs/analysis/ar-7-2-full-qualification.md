@@ -988,3 +988,51 @@ Checkpoint 4 NOT PASS dispositions in this historical record. It does not
 declare AR.7.2 or any later checkpoint accepted. Selective withdrawal remains
 deferred by maintainer decision. No physical Git index verification, staging,
 commit, push or branch switch was performed.
+
+## Checkpoint 4 definitive closure — Native single-offering ownership
+
+The maintainer accepted Batch L's focused shared-definition qualification and
+deferred selective multi-offering withdrawal to the post-first-release roadmap.
+Final source inspection found that qualified Native single-offering withdrawal
+still used `definitionScope(compiled)` to collect removal members. That helper
+includes version-reference targets, which are dependencies owned by another
+publication. The writer now uses `definedSubjects(compiled)`, as qualified
+aggregate withdrawal already does. Reference targets remain checked by the
+publication-effect and current-dependency guards.
+
+| Check | State | Evidence and scope |
+| --- | --- | --- |
+| Focused Java 27 build and regression | PASS | Explicit Temurin 27.0.1.0.2; `mvn -o -B -pl libraries/karabakom-server -am '-Dtest=StoreTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`. StoreTest: 59; RegistryTest: 21; zero failures, errors or skips. [Log](../../ar72-cp4-native-single-build.log), SHA-256 `ed1c8ea626d04d322528c4b0a034d64c8eb917898da9f8c88eced8b4af62f5f2`. |
+| Native single-offering shared-definition withdrawal | PASS | `AR72_BATCH=L; python -X utf8 tests/packaging/verify-four-origin-canonical.py` on those artifacts and Temurin 27. The original withdrawal was rejected with active dependents. Production `withdraw` then retired the successor without retiring the original's `contract1` or the independent second publication's owned members. Discovery then returned exactly the original and second offerings. The second and original were subsequently withdrawn in order. Existing Batch L history, Discovery and reopen checks passed. [Final log](../../ar72-cp4-native-single-batch-l-final.log), SHA-256 `86e6da2efb4e0124c398d9f3b34484d1e37b31b1fd7ac2e5823d4decb179f521`. The earlier successful run without the immediate Discovery assertion remains retained in [its log](../../ar72-cp4-native-single-batch-l.log). |
+| Independent critical-change review | PASS | Separate read-only reviewer traced the public Native withdrawal to the writer, ownership and dependency guards, and reviewed the final Batch L Discovery assertion. No material defect found. This is static review; the packaged execution supplies runtime evidence. The Discovery assertion observes source-index behavior through the public result, not index internals. |
+| Prior Checkpoint 4 campaign | REUSED | The accepted Batch L and preceding Checkpoint 4 evidence above remains applicable to unchanged paths. The focused run replaced only the affected Native single-offering withdrawal evidence; the complete campaign was not repeated. |
+
+**Definitive Checkpoint 4 disposition: PASS.** AR.7.2 remains in progress for
+Checkpoint 5 and later authorized qualification. No complete reactor was run.
+
+## Checkpoint 5 continuation — security and governance delta
+
+This continuation selected Temurin 27.0.1.0.2 explicitly and did not repeat
+the complete Checkpoint 4 campaign. The final Checkpoint 4 build also ran all
+21 `RegistryTest` cases, including the Native independent human confirmation,
+governed application publication, policy and provider recheck, and withdrawal
+history cases. A separate `mvn -o -B -pl libraries/karabakom-security -am
+'-Dtest=ResourceServerTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`
+passed all 33 Security tests with zero failures, errors or skips. [Security
+log](../../ar72-cp5-security-focused.log), SHA-256
+`4f3ff4488bea914b8e17464eb1b4fa955c1f5481e3592d582deb0ef32e018d60`.
+
+| Requirement | State | Evidence and remaining boundary |
+| --- | --- | --- |
+| Provider and source ownership isolation | REUSED for prior focused cases | Checkpoint 1 source-grant OpenAPI publication and unissued-resource rejection, earlier four-origin source-scoped consumers, and the fresh Security suite retain their stated scopes. A complete adversarial cross-provider, cross-source shared-installation matrix is NOT_RUN. |
+| Unauthorized publication rejection; human reviewer and application publisher separation | PASS for focused regression | Fresh Registry and Security suites above exercise rejected machine or related reviewers, exact grants, and independent publisher authority. The earlier packaged four-origin confirmation checks remain REUSED for unchanged paths. |
+| Policy-change invalidation and reviewer authority revocation | PASS for focused Registry behavior | Fresh `RegistryTest#nativeHttpAdmissionReachesDurablePendingConfirmation` includes a live reviewer-grant change and eligibility rejection; `RegistryTest#restartRechecksProviderAndPolicyBeforePublication` also ran. A genuine policy change across the shared four-origin packaged installation remains NOT_RUN. |
+| Stale catalog and contract dependency revalidation | NOT_RUN for Checkpoint 5 packaged boundary | The fresh Registry suite covers its own fixture, and Batch L covers current version-reference dependency at withdrawal. No new shared-installation test changes a catalog or contract dependency after qualification and checks confirmation, publication and eligibility decisions. |
+| Source-index consistency after withdrawal and successor publication | PASS for Native withdrawal through Discovery; REUSED for earlier successor cases | Final Batch L observes exactly two surviving Native offerings immediately after single-offering successor withdrawal, then none after complete retirement and reopen. Earlier Batch H and MCP aggregate results retain their stated source-scoped boundaries. Direct index-internal comparison and a new combined successor-publication run are NOT_RUN. |
+| Audit completeness and immutable governance evidence | PASS for Batch L publication history; NOT_RUN for complete governance audit | Final Batch L checks exact publication, qualification, confirmation, packet and withdrawal evidence after reopen. Fresh Security suite includes audit redaction. A complete event and authorization-decision audit across policy change, denial, revocation and successor publication is NOT_RUN. |
+
+**Checkpoint 5 disposition: NOT PASS.** The outstanding shared-installation
+policy, dependency, isolation and complete audit scenarios above require focused
+qualification before this checkpoint can close. The planned final repository and
+dead-code cleanup checkpoint remains before Full Qualification. Checkpoint 6,
+AR.8 and AR.9 were not begun.
