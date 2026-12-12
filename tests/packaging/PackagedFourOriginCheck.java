@@ -219,8 +219,8 @@ public final class PackagedFourOriginCheck {
                 .orElseThrow().id();
         var ids = journal.list(Optional.empty(),envelope -> origin.equals(envelope.origin()));
         if (ids.size()==1) return ids.getFirst();
-        if (("CP6E".equals(System.getenv("AR72_BATCH"))
-                || "CP7AC".equals(System.getenv("AR72_BATCH"))) && origin.equals("MCP"))
+        if (("CP6E".equals(System.getenv("AR72_BATCH")) && origin.equals("MCP"))
+                || "CP7AC".equals(System.getenv("AR72_BATCH")))
             return inbox.technicalRetry("https://identity.example.org/machines", PROVIDERS.get(origin), "packaged")
                     .orElseThrow().id();
         throw new AssertionError(origin+" registrations "+ids);
@@ -2825,7 +2825,8 @@ public final class PackagedFourOriginCheck {
             var inbox = (RegistrationInbox)store;
             var registrations = new LinkedHashMap<UUID,String>();
             for (String origin : List.of("OPENAPI", "MCP", "A2A"))
-                registrations.put(registration(journal,inbox,origin),SOURCES.get(origin));
+                for (UUID id : journal.list(Optional.empty(),envelope -> origin.equals(envelope.origin())))
+                    if (journal.confirmation(id).isPresent()) registrations.put(id,SOURCES.get(origin));
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             checkEffectiveTechnicalIndex(registry,journal,store,registrations,Set.copyOf(SOURCES.values()));
@@ -2837,6 +2838,258 @@ public final class PackagedFourOriginCheck {
                 throw new AssertionError("Recovered Native source index differs from publication membership");
             System.out.println("CP7 INDEX verified at head="+store.current().id());
         }
+    }
+
+    /** Retain one independently confirmable registration alongside the four published origins. */
+    private static void checkpoint7Pending(Path dir) throws Exception {
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var source = new Gson().fromJson(Files.readString(dir.resolve("openapi-source.json")),ContractSource.class);
+        var card = JsonParser.parseString(Files.readString(dir.resolve("openapi.json"))).getAsJsonObject();
+        var operation = card.getAsJsonObject("paths").getAsJsonObject("/work").getAsJsonObject("post").deepCopy();
+        operation.addProperty("operationId","OrchestrateInternalWork");
+        var path = new JsonObject();
+        path.add("post",operation);
+        card.getAsJsonObject("paths").remove("/work");
+        card.getAsJsonObject("paths").add("/cp7-pending",path);
+        card.getAsJsonObject("info").addProperty("version","3");
+        UUID pending;
+        try (var service = RegistrationService.open(dir)) {
+            var provider = service.authenticate(RegistrationCheck.token(key,"api-client","api",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            pending = service.submitTechnical(provider,source,UUID.randomUUID(),"3","cp7-pending",
+                    card.toString().getBytes(StandardCharsets.UTF_8),UUID.randomUUID()).receipt().registrationId();
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            if (!"PENDING_CONFIRMATION".equals(registry.qualifyTechnical(provider,pending,UUID.randomUUID())))
+                throw new AssertionError("CP7 registration did not reach Pending Confirmation");
+        }
+        Files.writeString(dir.resolve("cp7-pending-id"),pending.toString());
+        System.out.println("CP7 PENDING registration="+pending);
+    }
+
+    /** Compare exact durable governance and private evidence with the pre-export state. */
+    private static void checkpoint7State(Path dir,boolean baseline) throws Exception {
+        var installation = new Installation(dir);
+        UUID pending = UUID.fromString(Files.readString(dir.resolve("cp7-pending-id")));
+        var rows = new LinkedHashMap<String,Object>();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var inbox = (RegistrationInbox)store;
+            rows.put("head",store.current().id().toString());
+            for (String origin : ORIGINS) {
+                UUID id = registration(journal,inbox,origin);
+                if (!"PUBLISHED".equals(journal.latest(id).orElseThrow().state()))
+                    throw new AssertionError(origin+" baseline publication changed");
+                rows.put(origin+"-id",id.toString());
+                rows.put(origin+"-qualification",journal.qualification(id).orElseThrow().toString());
+                rows.put(origin+"-confirmation",journal.confirmation(id).orElseThrow().toString());
+                rows.put(origin+"-publication",journal.latest(id).orElseThrow().toString());
+                rows.put(origin+"-members",new TreeSet<>(journal.activePublicationMembers(id,store.current().id())));
+            }
+            var withdrawn = journal.list(Optional.empty(),envelope -> "OPENAPI".equals(envelope.origin()))
+                    .stream().filter(id -> journal.inspect(id).recent().stream()
+                            .anyMatch(row -> "WITHDRAWN".equals(row.state()))).toList();
+            if (withdrawn.size()!=1) throw new AssertionError("Expected one withdrawn publication: "+withdrawn);
+            UUID withdrawnId = withdrawn.getFirst();
+            if (!journal.activePublicationMembers(withdrawnId,store.current().id()).isEmpty()
+                    || journal.inspect(withdrawnId).recent().stream().noneMatch(row -> "PUBLISHED".equals(row.state()))
+                    || journal.inspect(withdrawnId).recent().stream().noneMatch(row -> "WITHDRAWN".equals(row.state())))
+                throw new AssertionError("Withdrawal history or membership changed");
+            rows.put("withdrawn-id",withdrawnId.toString());
+            rows.put("withdrawn-qualification",journal.qualification(withdrawnId).orElseThrow().toString());
+            rows.put("withdrawn-confirmation",journal.confirmation(withdrawnId).orElseThrow().toString());
+            rows.put("withdrawn-history",journal.inspect(withdrawnId).recent().toString());
+            var q = journal.qualification(pending).orElseThrow();
+            if (!"PENDING_CONFIRMATION".equals(q.state()) || journal.confirmation(pending).isPresent()
+                    || journal.latest(pending).isPresent())
+                throw new AssertionError("Pending registration was confirmed or published");
+            rows.put("pending-id",pending.toString());
+            rows.put("pending-qualification",q.toString());
+            UUID incomplete = inbox.technicalRetry("https://identity.example.org/machines","mcp","triage")
+                    .orElseThrow().id();
+            var triage = journal.qualification(incomplete).orElseThrow();
+            if (!"EXCEPTION_TRIAGE".equals(triage.state()) || journal.confirmation(incomplete).isPresent()
+                    || journal.latest(incomplete).map(row -> "PUBLISHED".equals(row.state())).orElse(false))
+                throw new AssertionError("Incomplete MCP registration left private triage");
+            rows.put("triage-id",incomplete.toString());
+            rows.put("triage-qualification",triage.toString());
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+            var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            try { registry.execute(consumer,Operation.READ,pending,null,UUID.randomUUID());
+                throw new AssertionError("Consumer read private pending registration");
+            } catch (SecurityException expected) { /* Current resource grant denies private evidence. */ }
+            try { registry.execute(consumer,Operation.READ,incomplete,null,UUID.randomUUID());
+                throw new AssertionError("Consumer read private triage registration");
+            } catch (SecurityException expected) { /* Private triage is never public catalog evidence. */ }
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            if (!registry.execute(reviewer,Operation.READ,pending,null,UUID.randomUUID())
+                    .toString().contains(pending.toString()))
+                throw new AssertionError("Reviewer cannot inspect pending registration");
+        }
+        String state = new Gson().toJson(rows);
+        Path witness = dir.resolve("cp7-state.json");
+        if (baseline) Files.writeString(witness,state);
+        else if (!state.equals(Files.readString(witness)))
+            throw new AssertionError("Restart or restore changed immutable CP7 state");
+        if (visibleCandidates(dir,CAPABILITY).size()!=4)
+            throw new AssertionError("Pending, triage or withdrawal changed Discovery");
+        System.out.println("CP7 STATE "+(baseline?"CAPTURED":"VERIFIED")+" pending="+pending);
+    }
+
+    /** Complete the restored pending registration only through current independent reviewer authority. */
+    private static void checkpoint7Complete(Path dir) throws Exception {
+        UUID pending = UUID.fromString(Files.readString(dir.resolve("cp7-pending-id")));
+        var before = visibleOfferings(dir);
+        var installation = new Installation(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var q = journal.qualification(pending).orElseThrow();
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+            var provider = security.authenticate(RegistrationCheck.token(key,"api-client","api",
+                    "registry:approve"),UUID.randomUUID());
+            String digest = JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+            try { registry.confirmNative(provider,pending,q.id(),digest,UUID.randomUUID());
+                throw new AssertionError("Provider bypassed independent confirmation");
+            } catch (SecurityException | IllegalArgumentException expected) { /* Independent reviewer required. */ }
+            if (journal.confirmation(pending).isPresent())
+                throw new AssertionError("Denied confirmation wrote history");
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            var published = (RegistryJournal.Decision)registry.confirmNative(reviewer,pending,q.id(),digest,
+                    UUID.randomUUID());
+            if (!"PUBLISHED".equals(published.state()) || journal.confirmation(pending).isEmpty())
+                throw new AssertionError("Restored pending registration did not publish");
+        }
+        var after = visibleOfferings(dir);
+        if (after.size()!=5 || !after.containsAll(before))
+            throw new AssertionError("Restored confirmation disturbed the four original offerings");
+        System.out.println("CP7 RESTORED CONFIRMATION registration="+pending+" offerings="+after.size());
+    }
+
+    /** A fresh packaged JVM must acquire a new lease without changing semantic publication. */
+    private static void checkpoint7Lease(Path dir,boolean restarted) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        Path witness = dir.resolve("cp7-lease.txt");
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            var provider = security.authenticate(RegistrationCheck.token(key,"native-client","native",
+                    "runtime:register runtime:heartbeat runtime:deregister"),UUID.randomUUID());
+            var policy = new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60);
+            try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),policy,registry)) {
+                var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
+                        installation.discoveryPolicy().orElseThrow(),registry);
+                String composition = store.current().metadata().composition();
+                var all = new DiscoveryService.Request(composition,CAPABILITY,16,List.of(),List.of(),Set.of(),true,null);
+                var live = new DiscoveryService.Request(composition,CAPABILITY,16,List.of(),List.of(),Set.of(),false,null);
+                var published = discovery.search(consumer,all,UUID.randomUUID()).conditional();
+                if (published.size()!=4 || !discovery.search(consumer,live,UUID.randomUUID()).conditional().isEmpty())
+                    throw new AssertionError("Restart retained a process-local runtime lease");
+                var nativeRow = published.stream().filter(row -> "native".equals(row.provider()))
+                        .findFirst().orElseThrow();
+                var instance = new RuntimeInstance("cp7-restart",composition,nativeRow.asset(),
+                        Set.of(nativeRow.offering()),Set.of(nativeRow.binding()));
+                if (!runtime.lookup("native",nativeRow.asset(),nativeRow.offering(),nativeRow.binding()).isEmpty())
+                    throw new AssertionError("Runtime lookup retained prior process state");
+                var lease = runtime.register(provider,instance,UUID.randomUUID());
+                if (discovery.search(consumer,live,UUID.randomUUID()).conditional().stream()
+                        .filter(row -> nativeRow.offering().equals(row.offering())).count()!=1)
+                    throw new AssertionError("Explicit restarted lease did not restore availability");
+                if (restarted) {
+                    String[] original = Files.readString(witness).split("\\|",-1);
+                    if (!original[0].equals(store.current().id().toString())
+                            || original[1].equals(lease.generation().toString()))
+                        throw new AssertionError("Restart duplicated publication or reused old lease generation");
+                } else Files.writeString(witness,store.current().id()+"|"+lease.generation());
+                System.out.println("CP7 LEASE "+(restarted?"RESTARTED":"STARTED")+
+                        " generation="+lease.generation()+" published="+published.size());
+            }
+        }
+    }
+
+    /** Inject one post-confirmation publication interruption through the existing journal seam. */
+    private static void checkpoint7Interrupt(Path dir) throws Exception {
+        UUID pending = UUID.fromString(Files.readString(dir.resolve("cp7-pending-id")));
+        var installation = new Installation(dir);
+        var before = visibleOfferings(dir);
+        if (before.size()!=4) throw new AssertionError("Interruption fixture lost baseline publications");
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            var q = journal.qualification(pending).orElseThrow();
+            UUID head = store.current().id();
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            var fault = (RegistryJournal)java.lang.reflect.Proxy.newProxyInstance(
+                    RegistryJournal.class.getClassLoader(),new Class<?>[]{RegistryJournal.class},
+                    (proxy,method,args) -> {
+                        if (method.getName().equals("publishConfirmedNative"))
+                            throw new IllegalStateException("INJECTED_INTERRUPTION");
+                        try { return method.invoke(store,args); }
+                        catch (java.lang.reflect.InvocationTargetException wrapped) { throw wrapped.getCause(); }
+                    });
+            var registry = new SemanticRegistry(security,store,store,fault,store,store,
+                    installation.registrationAssignments());
+            String digest = JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+            try { registry.confirmNative(reviewer,pending,q.id(),digest,UUID.randomUUID());
+                throw new AssertionError("Injected publication interruption did not occur");
+            } catch (IllegalStateException expected) {
+                if (!"INJECTED_INTERRUPTION".equals(expected.getMessage())) throw expected;
+            }
+            if (!head.equals(store.current().id()) || journal.confirmation(pending).isEmpty()
+                    || !"CONFIRMED".equals(journal.latest(pending).orElseThrow().state()))
+                throw new AssertionError("Interrupted confirmation had non-atomic publication outcome");
+            Files.writeString(dir.resolve("cp7-interrupted-head"),head.toString());
+            Files.writeString(dir.resolve("cp7-interrupted-qualification"),q.toString());
+            Files.writeString(dir.resolve("cp7-interrupted-registrations"),
+                    new TreeSet<>(journal.list(Optional.empty(),envelope -> true)).toString());
+        }
+        if (!before.equals(visibleOfferings(dir)))
+            throw new AssertionError("Interrupted publication changed visible offerings");
+        System.out.println("CP7 INTERRUPTED confirmed="+pending+" visible="+before.size());
+    }
+
+    /** Reconcile the confirmed journal event in a fresh packaged JVM exactly once. */
+    private static void checkpoint7Reconcile(Path dir) throws Exception {
+        UUID pending = UUID.fromString(Files.readString(dir.resolve("cp7-pending-id")));
+        var installation = new Installation(dir);
+        var before = visibleOfferings(dir);
+        if (before.size()!=4) throw new AssertionError("Partial publication visible before reconciliation");
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            UUID head = UUID.fromString(Files.readString(dir.resolve("cp7-interrupted-head")));
+            if (!head.equals(store.current().id())
+                    || !journal.qualification(pending).orElseThrow().toString()
+                            .equals(Files.readString(dir.resolve("cp7-interrupted-qualification"))))
+                throw new AssertionError("Restart changed interrupted evidence");
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var confirmation = journal.confirmation(pending).orElseThrow();
+            if (registry.reconcileNative(16)!=1 || registry.reconcileNative(16)!=0)
+                throw new AssertionError("Reconciliation did not complete exactly once");
+            if (!"PUBLISHED".equals(journal.latest(pending).orElseThrow().state())
+                    || !confirmation.equals(journal.confirmation(pending).orElseThrow())
+                    || head.equals(store.current().id())
+                    || !journal.qualification(pending).orElseThrow().toString()
+                            .equals(Files.readString(dir.resolve("cp7-interrupted-qualification")))
+                    || !new TreeSet<>(journal.list(Optional.empty(),envelope -> true)).toString()
+                            .equals(Files.readString(dir.resolve("cp7-interrupted-registrations"))))
+                throw new AssertionError("Reconciliation changed confirmation or missed publication");
+            long catalog = store.current().active().stream()
+                    .filter(graph -> graph.startsWith("urn:karabakom:enterprise:vocabulary:v-")).count();
+            if (catalog!=2) throw new AssertionError("Reconciliation duplicated canonical catalog identity");
+        }
+        var after = visibleOfferings(dir);
+        if (after.size()!=5 || !after.containsAll(before))
+            throw new AssertionError("Reconciliation duplicated or lost an unrelated offering");
+        checkpoint7Index(dir);
+        System.out.println("CP7 RECONCILED registration="+pending+" offerings="+after.size());
     }
 
     /** Compare indexed membership and the two existing governance evidence channels. */
@@ -3209,6 +3462,14 @@ public final class PackagedFourOriginCheck {
         if (args[0].equals("cp5-isolation")) { checkpoint5Isolation(dir); return; }
         if (args[0].equals("cp5-index-audit")) { checkpoint5IndexAudit(dir); return; }
         if (args[0].equals("cp7-index")) { checkpoint7Index(dir); return; }
+        if (args[0].equals("cp7-pending")) { checkpoint7Pending(dir); return; }
+        if (args[0].equals("cp7-state-capture")) { checkpoint7State(dir,true); return; }
+        if (args[0].equals("cp7-state-verify")) { checkpoint7State(dir,false); return; }
+        if (args[0].equals("cp7-complete")) { checkpoint7Complete(dir); return; }
+        if (args[0].equals("cp7-lease-start")) { checkpoint7Lease(dir,false); return; }
+        if (args[0].equals("cp7-lease-restart")) { checkpoint7Lease(dir,true); return; }
+        if (args[0].equals("cp7-interrupt")) { checkpoint7Interrupt(dir); return; }
+        if (args[0].equals("cp7-reconcile")) { checkpoint7Reconcile(dir); return; }
         check(dir,args[0],args[2],Integer.parseInt(args[3]));
     }
 }

@@ -1485,3 +1485,92 @@ unqualified cases above. AR.7 and AR.7.2 remain IN PROGRESS. Historical
 compatibility stays assigned to Checkpoint 9; dead-code cleanup to Checkpoint
 10; and the complete reactor and Final Full Qualification to Checkpoint 11.
 No staging, commit, push or physical Git index verification occurred.
+
+## Checkpoint 7 — remaining recovery qualification and final disposition
+
+The maintainer accepted the focused persistence, cold backup/restore,
+provenance and source-index evidence in the preceding Checkpoint 7 section.
+This continuation supersedes that section's incomplete Batch A–D dispositions;
+its original results and failed fixture attempts remain preserved. The entry
+checkout was clean at `47e0c021d9d572e77278c3e05193101e57eda761`. The only
+task changes are packaged qualification harnesses and this report. All new
+execution explicitly selected Temurin 27.0.1.0.2. No production code,
+ontology, persistent format, policy contract or dependency changed.
+
+The final `AR72_BATCH=CP7AC; python -X utf8
+tests/packaging/verify-four-origin-canonical.py` exited zero. [Final packaged
+log](../../ar72-cp7-recovery-final.log), SHA-256
+`a19ae03fb21bdc9d38d550eba907f8576ef3dba6926b28226e6fe9e8803b8b3a`.
+The fixture uses the existing package artifacts, independently authenticated
+provider processes and a separate JVM at every store reopen. It adds one
+unconfirmed OpenAPI Pending Confirmation, one unsupplemented MCP Exception
+Triage and a governed withdrawn OpenAPI successor to the four published
+origins. The pre-export state witness records exact registration IDs,
+qualification evidence, confirmation and publication records, active members,
+withdrawal event history and semantic head. It compares the same values after
+source restart and in two independently restored disposable installations.
+The source and both destinations pass the existing whole-dataset archive
+digest and RDF equality checks. The restored configuration references its
+own copied trust certificate. Published Discovery remains exactly the four
+baseline offerings; pending and triage registrations remain private, and
+current consumer inspection of both is denied. Fresh independent human
+confirmation on one restored copy publishes the pending registration as a
+fifth offering while preserving the original four; provider self-confirmation
+is denied. Immutable provenance receipts and MCP pages are rechecked on the
+restored store. The accepted Checkpoint 6 acquisition evidence is unchanged.
+
+### Interruption matrix and shared-path reuse
+
+The four technical origins use the same TDB2 ownership, Registry journal,
+qualification, independent confirmation and transactional publication path
+after origin-specific normalization. The accepted focused Temurin 27 run of
+`RegistryTest,PersistenceExecutionTest,StoreTest,MemoryRuntimeStoreTest`
+remains **REUSED**: 101 invocations, zero failures/errors/skips,
+[focused log](../../ar72-cp7-focused.log), SHA-256
+`dfd15116a5e064c3d9ccc1f6951aece366fd19add8e8434df5db4e38d53036e`.
+From that run's input to this checkout, only qualification harnesses,
+documentation and log artifacts changed; production sources, Maven runtime
+dependencies, semantic editions and persisted formats did not. The fresh
+packaged run supplies the outstanding process and publication-boundary delta.
+
+| Boundary | Native | OpenAPI | MCP and A2A | Result and limit |
+| --- | --- | --- | --- | --- |
+| Registration admission and retry | `RegistryTest#nativeHttpAdmissionReachesDurablePendingConfirmation`; packaged Native restart | Same Registry test's OpenAPI registration; packaged acquired retry | `RegistryTest#externalProductionPublicationAndDiscovery(String)` and accepted Checkpoint 6 acquired retries | PASS: exact receipt identity survives reopen; shared executor tests reject pre-admission/queued interruptions without executing a write. No process-kill or damaged-file claim. |
+| Qualification before confirmation | Native triage, reassessment and reopen in the same Registry test | New packaged unconfirmed OpenAPI state and focused OpenAPI reopen | Parameterized Registry test plus new private unsupplemented MCP triage | PASS: durable evidence survives reopen; no pending offering is visible. `RegistryTest#interruptedRegistryValidationKeepsModelsUntilProtectedUseCompletes` and `PersistenceExecutionTest` cover protected model and commit-decision interruption semantics shared by all origins. |
+| Confirmation and publication | Native faulted publication and reconciliation in the Registry test | Same focused OpenAPI path plus fresh packaged faulted confirmation | Both parameterized external-origin Registry cases fault `publishConfirmedNative` and reconcile | PASS: a controlled post-confirmation interruption leaves a durable confirmation, unchanged head and exactly four visible baseline offerings. Fresh packaged reconciliation publishes once; a second call is a no-op. The previously confirmed record is required; provider self-confirmation is denied. |
+| Recovered identity and unrelated state | Focused replay and exact history | Fresh packaged interrupted OpenAPI | Four published origins remain in the packaged installation | PASS: the full registration UUID set and qualification evidence remain unchanged across reconciliation, the canonical catalog count remains two, the new offering brings visibility to five without losing any of the original four, and the effective technical source index agrees with journal active members. |
+
+The packaged interruption is deliberately injected through the existing
+`RegistryJournal` delegate seam before `publishConfirmedNative`; it is not a
+new production fault-injection subsystem. It establishes a controlled
+post-confirmation failure and supported reconciliation, not arbitrary crash
+timing or power-loss durability. The focused executor, store and Registry
+tests establish the shared earlier boundaries on unchanged production inputs.
+
+### Batch dispositions
+
+| Batch | State | Final evidence |
+| --- | --- | --- |
+| A — persistent state and restart | **PASS** | Exact four-origin active membership, two canonical identities, bindings, pending and triage private evidence, original acquisition pages, qualification/confirmation/publication records and withdrawn history match the pre-restart witness in a fresh JVM. Current private authorization and Discovery decisions are checked. |
+| B — transactional recovery | **PASS** | Shared-path focused interruption matrix above plus fresh packaged fault after durable human confirmation. The semantic head and four unrelated publications do not change before reconciliation; bounded reconciliation publishes once with no duplicate registration or catalog identity and retains immutable evidence. |
+| C — backup and restore | **PASS** | Existing supported cold `StoreTransfer` export/verify/restore/verify completes into two separate disposable installations. Exact pre-export state and immutable history match after reload; provenance, authorization and Discovery agree. One restored pending registration completes only after fresh authorized independent human confirmation. |
+| D — integrity and isolation | **PASS** | Effective source indexes equal Registry journal active membership before export, after restore and after interrupted-publication reconciliation. Packaged process restart clears the in-memory lease; explicit registration creates a new generation and restores operational availability without semantic resubmission or another publication. Cold restore also starts with no lease. |
+
+Independent critical-change review inspected the final fixture and focused
+claims. Its initial findings about triage privacy, source restart comparison,
+index enumeration and identity accounting were corrected. The reviewer found
+no remaining concrete defect after the corrections. The final packaged run
+exercised the corrected inputs. `git diff --check` found no whitespace error;
+Git reported only line-ending conversion warnings. Earlier failed fixture
+attempts are retained in the workspace logs and are not counted as PASS.
+
+**Definitive Checkpoint 7 recommendation: PASS.** This qualifies clean process
+restart, the documented process-local runtime lease contract, controlled
+interruption and reconciliation, and cold whole-dataset restore under matching
+artifacts, composition, configuration and authorization. Physical TDB2
+corruption and power-loss recovery are unsupported scenarios and are not
+certified. AR.7.2 remains IN PROGRESS. Checkpoint 8 was not begun; historical
+compatibility remains assigned to Checkpoint 9, dead-code elimination to
+Checkpoint 10, and the complete reactor and Final Full Qualification to
+Checkpoint 11. AR.8 and AR.9 were not begun. No staging, commit, push or
+physical Git index verification occurred.

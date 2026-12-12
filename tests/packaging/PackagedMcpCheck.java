@@ -122,7 +122,8 @@ public class PackagedMcpCheck {
             System.out.println("MCP catalog, source and authorities prepared");
             return;
         }
-        if (stage.equals("submit") || stage.equals("acquire") || stage.equals("acquire-incomplete")) {
+        if (stage.equals("submit") || stage.equals("acquire") || stage.equals("acquire-incomplete")
+                || stage.equals("acquire-triage")) {
             int port;
             try (var socket = new java.net.ServerSocket(0,1,InetAddress.getLoopbackAddress())) {
                 port = socket.getLocalPort();
