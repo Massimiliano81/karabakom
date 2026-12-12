@@ -863,3 +863,49 @@ OpenAPI publication was active before withdrawal. The final run exited zero.
 The focused Native aggregate withdrawal result is **PASS** within this boundary. AR.7
 and AR.7.2 remain **IN PROGRESS**. No physical Git index verification, staging, commit,
 push or branch switch was performed.
+
+## Focused registration after governed withdrawal
+
+This increment preserves the accepted withdrawal results above. Batch H of the
+shared packaged harness starts with four published origins, obtains an independent
+equivalent receipt for each, then processes Native, OpenAPI, MCP and A2A in that
+order. For each origin it withdraws the original publication, checks historical
+replay and authorization isolation, submits a deliberate changed technical
+declaration, automatically qualifies it, rejects the predecessor qualification
+and digest for confirmation, obtains a fresh independent human confirmation,
+and publishes through the existing application publisher. Successor intake uses
+the authenticated packaged HTTPS listener, which invokes current qualification;
+the A2A supplement uses its authenticated HTTP route and automatically
+requalifies. The new offering is
+distinct from the withdrawn technical offering and cites the same three
+canonical meanings. The original offering remains withdrawn; an unchanged
+provider restart does not create this successor.
+
+| Check | State | Evidence and limit |
+| --- | --- | --- |
+| Native subsequent registration | PASS | Batch H uses a complete new SDK Native technical identity set after single-offering withdrawal. Separate Batch I starts from the accepted two-offering Native aggregate fixture, withdraws all 44 members and registers a new two-offering Native packet with fresh technical identities. Both offerings are automatically qualified, freshly confirmed, discoverable, describable and runtime eligible after reopen; both original offerings remain inactive. [Aggregate follow-up log](../../ar72-reactivation-native-aggregate.log), SHA-256 `cb19dd6ab3b189fca7a1d91b8e99b1c5133e38582b94d2a5b9c9a981ec7981fb`. |
+| OpenAPI subsequent registration | PASS | Batch H changes the declared document version and endpoint, obtains a new acquired receipt and publication, and retains the original OpenAPI withdrawal evidence. |
+| MCP subsequent registration | PASS | Batch H changes the tool description, obtains a new acquired receipt and publication, and retains the original MCP withdrawal evidence. |
+| A2A subsequent registration | PASS | Batch H changes the card version and description, retains a separate authorized supplement, obtains a new acquired receipt and publication, and retains the original A2A withdrawal evidence. |
+| Common history, semantics, consumers and restart | PASS | Each origin rejects the predecessor qualification and digest, has no inherited confirmation before review, and receives distinct confirmation and publication IDs. The packaged client checks canonical definitions, unrelated active offerings, Discovery, Describe and runtime eligibility. Reopened TDB2 retains the old publication and withdrawal event with no active old members and the new publication and confirmation. Batch A's unchanged restart and equivalent-registration checks, Batch C's Native withdrawal checks, and Batch E's acquired withdrawal checks run in the same disposable installation. |
+| Production change | NOT_APPLICABLE | No production source, ontology, persisted format or public contract changed. The fixture diff received author review. |
+| Independent critical-change review | NOT_RUN | No independent reviewer was available for this focused qualification increment. The author review is not counted as independent evidence. |
+| Complete reactor and Checkpoint 6 | NOT_RUN | Explicitly excluded by the maintainer. Selective withdrawal remains outside this increment pending a separate decision. AR.7 and AR.7.2 remain IN PROGRESS. |
+
+The final Batch H and Batch I commands explicitly select Temurin 27.0.1.0.2 and run
+`$env:AR72_BATCH='H'; python -X utf8 tests/packaging/verify-four-origin-canonical.py`
+and the same command with `AR72_BATCH='I'` against the affected packaged artifacts.
+Both exited zero. Batch H: [packaged log](../../ar72-reactivation-packaged-final.log),
+SHA-256 `d34fb44d4e07b719159ef21268305200b6c6cad08fde1dca27fa872926da77e0`.
+The focused Temurin 27 `mvn -o -B -q -pl libraries/karabakom-server -am
+'-Dtest=RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' package` run
+exited zero with 21 Registry tests and no failures, errors or skips:
+[build log](../../ar72-reactivation-build.log), SHA-256
+`196e67dde00c8133c31f568e2a817bafc0bd9b018eb25192939567a22606cea4`.
+Failed fixture iterations exposed a Batch A
+inactive-membership setup conflict, an immutable revision collision from
+identical Native resubmission, and an inactive Native definition cited by a
+partial successor. The final declaration uses independent technical identities
+while retaining canonical semantic identity. These development failures do not
+replace the final run. No staging, commit, push or physical Git index
+verification was performed.
