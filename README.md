@@ -50,7 +50,7 @@ It should be able to discover it.
 
 Karabakom brings enterprise concepts, ontologies, functional capabilities and application contracts into a unified, governed semantic registry.
 
-By connecting what an enterprise knows with what it can do, Karabakom provides the semantic foundations for autonomous, interoperable and context-aware AI agents.
+<u>By connecting what an enterprise knows with what it can do, Karabakom provides the semantic foundations for autonomous, interoperable and context-aware AI agents.</u>
 
 Karabakom addresses three fundamental dimensions of enterprise semantics:
 
@@ -150,7 +150,7 @@ The semantic engine operates deterministically, without requiring a Large Langua
 
 ### 3. Human-Governed Semantic Qualification
 
-Automation does not mean uncontrolled semantic growth.
+<u>Automation does not mean uncontrolled semantic growth.</u>
 
 Every new semantic association undergoes automatic technical, semantic and security validation.
 

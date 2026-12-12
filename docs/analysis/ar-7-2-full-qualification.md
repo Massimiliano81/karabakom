@@ -794,3 +794,39 @@ MCP and A2A within the packaged boundary above. This does not accept AR.7.2 as
 a whole. AR.7 and AR.7.2 remain **IN PROGRESS**. Checkpoint 6, AR.8 and AR.9
 were not begun. No physical Git index verification, staging, commit or push was
 performed.
+
+## Focused Native successor revision qualification
+
+This increment exercised Batch A then Batch B in one disposable four-origin
+installation with the existing Native SDK, Registry, semantic compiler, canonical
+catalog, Persistence and governed publication. The shared packaged command was
+`$env:JAVA_HOME='C:\Users\fazzini\.jdks\temurin-27.0.1.0.2'; $env:AR72_BATCH='N'; python -X utf8 tests/packaging/verify-four-origin-canonical.py`.
+It exited zero using explicitly selected Temurin 27.0.1.0.2. [Final execution
+log](../../ar72-native-successors-final.log), SHA-256
+`4cf8d8e003b53ff8c529e5f44d57e1eefc0aa1bc967c64e529f680a50acf76ca`.
+The first development submission used the resource revision as the submission
+protocol version and was rejected as `UNSUPPORTED_VERSION`; the fixture was
+corrected to use protocol version `1`. A later packet reused a published
+canonicalized resource identity and was rejected as
+`IMMUTABLE_REVISION_CONFLICT`; the final packet gives changed resource
+definitions new identities while retaining their version lineage. A third
+development run published both revisions, but its final assertion queried the
+original meaning for the Archive offering. The final run checks each meaning
+through its own Discovery query. These development results do not replace the
+final passing evidence.
+
+| Batch | State | Executable observation |
+| --- | --- | --- |
+| A — Native technical successor | PASS | A new Native packet changed versioned offering, contract, interface, specification, binding, operation and endpoint evidence. Automatic qualification produced a new qualification ID and digest, with all three canonical targets equal to the original. Before confirmation Discovery was unchanged. The previous qualification and digest were rejected; a new independent reviewer confirmation produced a new confirmation and governed publication decision. Discovery then contained the original and technical successor Native offerings plus the unchanged OpenAPI, MCP and A2A offerings. The original publication decision and all original Native and canonical definition graph statements remained identical. |
+| B — Native semantic successor | PASS | A further Native packet described record archiving rather than work coordination. Automatic qualification associated its capability target with the separately stewarded `ArchiveInternalWork` canonical meaning, retained the existing input and output meanings and did not retain the Orchestrate capability target. Its qualification and digest were new, and the immediately preceding technical revision's confirmation evidence was rejected. Before fresh independent confirmation neither Discovery query changed. Governed publication added one Archive offering; Orchestrate Discovery still returned its original and technical successor Native revisions and all unrelated offerings. The catalog contained exactly three canonical definitions, with original and technical successor Native definition statements and original canonical statements unchanged. |
+| Production correction and independent critical-change review | NOT_APPLICABLE | No production source, ontology, build configuration or persisted format changed. The complete task fixture diff was self-reviewed; `git diff --check` passed. No independent review of a production modification was required. |
+| Complete reactor and full AR.7.2 qualification | NOT_RUN | The maintainer explicitly excluded the complete reactor from this increment. This focused result does not accept AR.7.2 as a whole. |
+
+The new fixture uses the existing shared packaged harness and provisions grants
+and registration assignments for only its Native successor resources. It does
+not alter the previously accepted acquired-origin withdrawal batches. The
+semantic check covers installed admission, canonical association, history and
+Discovery, not a separate RDF/OWL/SHACL resource qualification because no
+semantic artifact changed. AR.7 and AR.7.2 remain **IN PROGRESS**. Multi-offering
+withdrawal remediation, subsequent registration qualification, Checkpoint 6,
+AR.8 and AR.9 were not begun.

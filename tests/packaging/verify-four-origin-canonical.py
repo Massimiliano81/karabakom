@@ -111,6 +111,9 @@ with tempfile.TemporaryDirectory(prefix="karabakom-four-origin-") as temporary:
         if os.getenv("AR72_BATCH") == "E":
             run("PackagedFourOriginCheck", "batch-e", installation)
         sys.exit(0)
+    if os.getenv("AR72_BATCH") == "N":
+        run("PackagedFourOriginCheck", "native-successors", installation)
+        sys.exit(0)
     if os.getenv("AR72_BATCH") == "D":
         run("PackagedFourOriginCheck", "batch-d", installation)
         sys.exit(0)

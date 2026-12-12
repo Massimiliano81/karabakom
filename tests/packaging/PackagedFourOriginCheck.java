@@ -88,6 +88,18 @@ public final class PackagedFourOriginCheck {
                     .append(name).append(":']}\n");
         }
         yaml = yaml.replace("        native: {principal:",providers + "        native: {principal:");
+        if ("N".equals(System.getenv("AR72_BATCH"))) {
+            var revisionResources = new TreeSet<String>();
+            for (String suffix : List.of("2","3"))
+                for (String name : List.of("asset","offer","contract","iface","spec","binding","op",
+                        "endpoint","inputSelector","outputSelector","cap","in","out","role"))
+                    revisionResources.add("urn:fixture:native:"+name+suffix);
+            for (String client : List.of("application-assessor","application-publisher","reviewer","search"))
+                yaml = addResources(yaml,client,revisionResources);
+            for (String resource : revisionResources)
+                yaml = yaml.replace("    assignments:\n", "    assignments:\n      '"+resource+"': native\n");
+            yaml = addResources(yaml,"search",List.of("urn:fixture:work:ArchiveInternalWork"));
+        }
         yaml = yaml.replace("'registration:context:read'], allowed-resource-namespaces:",
                 "'registration:context:read','runtime:register','runtime:heartbeat','runtime:deregister'], allowed-resource-namespaces:");
         yaml = yaml.replace("  registration:\n    version: 1\n    assignments:\n",
@@ -137,6 +149,23 @@ public final class PackagedFourOriginCheck {
                 try { definitions.put(graph,model.listStatements().toList().stream()
                         .map(Object::toString).collect(java.util.stream.Collectors.toSet())); }
                 finally { model.close(); }
+            }
+        }
+        return Map.copyOf(definitions);
+    }
+
+    private static Map<String,Set<String>> nativeDefinitions(Installation installation) throws Exception {
+        var definitions = new TreeMap<String,Set<String>>();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            for (String graph : store.current().active()) {
+                var model = store.definition(graph);
+                try {
+                    var statements = model.listStatements().toList();
+                    if (statements.stream().anyMatch(row -> row.getSubject().getURI()!=null
+                            && row.getSubject().getURI().startsWith("urn:fixture:native:")))
+                        definitions.put(graph,statements.stream().map(Object::toString)
+                                .collect(java.util.stream.Collectors.toSet()));
+                } finally { model.close(); }
             }
         }
         return Map.copyOf(definitions);
@@ -835,6 +864,168 @@ public final class PackagedFourOriginCheck {
         }
     }
 
+    private static byte[] nativeSuccessor(byte[] original, String suffix, boolean distinct) {
+        String packet = new String(original,StandardCharsets.UTF_8);
+        for (String name : List.of("asset1","offer1","contract1","iface1","spec1","binding1",
+                "op","endpoint","inputSelector","outputSelector","cap","in","out","role")) {
+            String next = name.endsWith("1") ? name.substring(0,name.length()-1)+suffix : name+suffix;
+            packet = packet.replace("<urn:fixture:native:"+name+">","<urn:fixture:native:"+next+">");
+        }
+        packet = packet.lines().map(line -> line.contains("core/versionIdentifier")
+                ? line.replace("\"1\"","\""+suffix+"\"") : line)
+                .collect(java.util.stream.Collectors.joining("\n","","\n"));
+        packet = packet.replace("https://provider.example","https://provider.example/v"+suffix);
+        if (distinct) packet = packet.replace("OrchestrateInternalWork","ArchiveInternalWork")
+                .replace("Coordinate a governed internal work sequence.",
+                        "Preserve a completed internal work record for later retrieval.");
+        return packet.getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static void nativeSuccessors(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        UUID original;
+        byte[] packet;
+        UUID originalQualification;
+        String originalDigest;
+        UUID originalConfirmation;
+        UUID originalPublication;
+        String composition;
+        Set<String> originalMeanings;
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var journal = (RegistryJournal)store;
+            original = registration(journal,(RegistrationInbox)store,"NATIVE");
+            packet = Base64.getDecoder().decode(((RegistrationInbox)store).pending(original).orElseThrow()
+                    .packet().payloadBase64());
+            var qualification = journal.qualification(original).orElseThrow();
+            originalQualification = qualification.id();
+            originalDigest = JsonParser.parseString(qualification.evidence()).getAsJsonObject()
+                    .get("digest").getAsString();
+            originalConfirmation = journal.confirmation(original).orElseThrow().id();
+            originalPublication = journal.latest(original).orElseThrow().id();
+            composition = store.current().metadata().composition();
+            originalMeanings = JsonParser.parseString(qualification.evidence()).getAsJsonObject()
+                    .getAsJsonObject("identity").getAsJsonArray("targets").asList().stream()
+                    .map(JsonElement::getAsJsonObject).map(target -> target.get("canonical").getAsString())
+                    .collect(java.util.stream.Collectors.toSet());
+        }
+        var originalDefinitions = canonicalDefinitions(installation);
+        var originalNativeDefinitions = nativeDefinitions(installation);
+        var originalOfferings = visibleOfferings(dir);
+        UUID previousQualification = originalQualification;
+        String previousDigest = originalDigest;
+        UUID previousConfirmation = originalConfirmation;
+        for (String suffix : List.of("2","3")) {
+            boolean distinct = suffix.equals("3");
+            if (distinct) {
+                var definition = new EnterpriseSemanticCatalog.Definition("urn:fixture:work:",
+                        "ArchiveInternalWork",EnterpriseSemanticCatalog.Kind.CAPABILITY,
+                        "archive internal work","Preserve a completed internal work record for later retrieval.",
+                        null,null);
+                try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                    var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+                    var steward = security.authenticate(RegistrationCheck.token(key,"steward","steward",
+                            "registry:read registry:declaration"),UUID.randomUUID());
+                    var catalog = new EnterpriseSemanticCatalog(store,security);
+                    UUID base = store.current().id();
+                    catalog.resolve(steward,base,definition,new EnterpriseSemanticCatalog.Adjudication(
+                            EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,null,null,Set.of(),
+                            "Archiving a completed record has a different result from coordinating work.",
+                            new EnterpriseSemanticCatalog.NoveltyEvidence(base,definition,
+                                    "Preserve completed work records.","Return an archived record identifier.",
+                                    "Records retention context.","Does not coordinate a work sequence.",
+                                    Set.of(),Set.of(),Set.of())),null,UUID.randomUUID());
+                }
+            }
+            var before = visibleOfferings(dir);
+            var archiveBefore = visibleOfferings(dir,"urn:fixture:work:ArchiveInternalWork");
+            var beforeNativeDefinitions = nativeDefinitions(installation);
+            byte[] successorPacket = nativeSuccessor(packet,suffix,distinct);
+            UUID successor;
+            try (var service = RegistrationService.open(dir)) {
+                var provider = service.authenticate(RegistrationCheck.token(key,"native-client","native",
+                        "registration:submit registration:read registration:context:read"),UUID.randomUUID());
+                var admitted = service.submit(provider,"1",composition,
+                        "native-successor-"+suffix,successorPacket,UUID.randomUUID());
+                successor = admitted.receipt().registrationId();
+                if (!admitted.created() || successor.equals(original))
+                    throw new AssertionError("Native successor did not get a new registration");
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                if (!"PENDING_CONFIRMATION".equals(registry.qualifyNative(provider,successor,UUID.randomUUID())))
+                    throw new AssertionError("Native successor was not independently qualified");
+            }
+            if (!visibleOfferings(dir).equals(before)
+                    || !visibleOfferings(dir,"urn:fixture:work:ArchiveInternalWork").equals(archiveBefore))
+                throw new AssertionError("Unconfirmed Native successor appeared in Discovery");
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var journal = (RegistryJournal)store;
+                var qualification = journal.qualification(successor).orElseThrow();
+                String digest = JsonParser.parseString(qualification.evidence()).getAsJsonObject()
+                        .get("digest").getAsString();
+                var targets = JsonParser.parseString(qualification.evidence()).getAsJsonObject()
+                        .getAsJsonObject("identity").getAsJsonArray("targets");
+                String expectedMeaning = "urn:fixture:work:"+
+                        (distinct ? "ArchiveInternalWork" : "OrchestrateInternalWork");
+                if (targets.asList().stream().map(JsonElement::getAsJsonObject)
+                        .filter(target -> "CAPABILITY".equals(target.get("category").getAsString()))
+                        .noneMatch(target -> expectedMeaning.equals(target.get("canonical").getAsString())))
+                    throw new AssertionError("Native successor associated with wrong canonical meaning: "+targets);
+                var meanings = targets.asList().stream().map(JsonElement::getAsJsonObject)
+                        .map(target -> target.get("canonical").getAsString())
+                        .collect(java.util.stream.Collectors.toSet());
+                if (distinct ? !meanings.containsAll(Set.of(expectedMeaning,INPUT,OUTPUT))
+                        || meanings.contains(CAPABILITY) || meanings.size()!=3
+                        : !meanings.equals(originalMeanings))
+                    throw new AssertionError("Native successor canonical identity reuse or separation failed: "+meanings);
+                if (qualification.id().equals(originalQualification) || digest.equals(originalDigest)
+                        || qualification.id().equals(previousQualification) || digest.equals(previousDigest)
+                        || journal.confirmation(successor).isPresent())
+                    throw new AssertionError("Native successor reused previous evidence");
+                var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+                var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                try {
+                    registry.confirmNative(reviewer,successor,previousQualification,previousDigest,UUID.randomUUID());
+                    throw new AssertionError("Previous Native confirmation was accepted");
+                } catch (IllegalArgumentException | IllegalStateException rejected) {
+                    System.out.println("NATIVE SUCCESSOR OLD-CONFIRMATION-REJECTED revision="+suffix);
+                }
+                var published = (RegistryJournal.Decision)registry.confirmNative(reviewer,successor,
+                        qualification.id(),digest,UUID.randomUUID());
+                if (!"PUBLISHED".equals(published.state())
+                        || journal.confirmation(successor).orElseThrow().id().equals(previousConfirmation)
+                        || !journal.confirmation(original).orElseThrow().id().equals(originalConfirmation)
+                        || !journal.qualification(original).orElseThrow().id().equals(originalQualification)
+                        || !journal.latest(original).orElseThrow().id().equals(originalPublication))
+                    throw new AssertionError("Native successor governance or predecessor changed");
+                previousQualification = qualification.id();
+                previousDigest = digest;
+                previousConfirmation = journal.confirmation(successor).orElseThrow().id();
+                System.out.println("NATIVE SUCCESSOR-PUBLISHED revision="+suffix+" registration="+successor+
+                        " qualification="+qualification.id()+" confirmation="+
+                        journal.confirmation(successor).orElseThrow().id()+" publication="+published.id());
+            }
+            var after = visibleOfferings(dir);
+            var archiveAfter = visibleOfferings(dir,"urn:fixture:work:ArchiveInternalWork");
+            if (distinct ? !after.equals(before) || archiveAfter.size()!=archiveBefore.size()+1
+                    || !archiveAfter.containsAll(archiveBefore) || catalogCount(installation)!=3
+                    : after.size()!=before.size()+1 || !after.containsAll(before)
+                    || !archiveAfter.equals(archiveBefore) || catalogCount(installation)!=2)
+                throw new AssertionError("Native successor did not preserve independently active offerings");
+            if (!after.containsAll(originalOfferings))
+                throw new AssertionError("Native successor removed unrelated offerings");
+            if (!canonicalDefinitions(installation).entrySet().containsAll(originalDefinitions.entrySet()))
+                throw new AssertionError("Native successor changed canonical history");
+            if (!nativeDefinitions(installation).entrySet().containsAll(originalNativeDefinitions.entrySet()))
+                throw new AssertionError("Native successor changed predecessor definitions");
+            if (!nativeDefinitions(installation).entrySet().containsAll(beforeNativeDefinitions.entrySet()))
+                throw new AssertionError("Native successor changed an independently active revision");
+            System.out.println("NATIVE SUCCESSOR revision="+suffix+" meaning="+
+                    (distinct ? "ArchiveInternalWork" : "OrchestrateInternalWork")+
+                    " before="+before+" after="+after+" archive="+archiveAfter);
+        }
+    }
+
     private static void batchB(Path dir) throws Exception {
         var installation = new Installation(dir);
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
@@ -1389,6 +1580,7 @@ public final class PackagedFourOriginCheck {
         if (args[0].equals("availability")) { availability(dir); return; }
         if (args[0].equals("batch-a")) { batchA(dir); return; }
         if (args[0].equals("batch-b")) { batchB(dir); return; }
+        if (args[0].equals("native-successors")) { nativeSuccessors(dir); return; }
         if (args[0].equals("batch-c")) { batchC(dir); return; }
         if (args[0].equals("batch-e")) { batchE(dir); return; }
         if (args[0].equals("batch-f")) { batchF(dir); return; }
