@@ -2320,7 +2320,10 @@ class RegistryTest {
             }
         }
         String permissions = "registry:read registry:validate registry:approve registry:publish registry:withdraw";
-        String yaml = YAML.substring(0,YAML.indexOf("      operators:")) + "      providers:\n" + providers
+        String yaml = YAML.substring(0,YAML.indexOf("      operators:"))
+                .replace("  security:\n", "  discovery: {version: 1, enabled: true, deadline-millis: 2000}\n  security:\n")
+                + "      consumers:\n        search: {enabled: true, permissions: ['discovery:read','describe:read'], allow-unavailable: true, resources: ["
+                + String.join(",",resources) + "]}\n      providers:\n" + providers
                 + "      operators:\n        reviewer: {permissions: ['" + permissions.replace(" ","','")
                 + "'], resources: [" + String.join(",",resources) + "]}\n  registration:\n    version: 1\n    assignments:\n" + assignments;
         Files.writeString(directory.resolve("karabakom.yaml"),yaml);
@@ -2408,6 +2411,25 @@ class RegistryTest {
         var query = Files.readString(Path.of("../../libraries/karabakom-engine/src/test/resources/integration/provider-slots.rq"));
         try (var store = Tdb2KnowledgeStore.open(installation)) {
             assertEquals(1,store.current().references().size());
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            String legacyOffering = "urn:fixture:one:offer1";
+            assertTrue(((RegistryJournal)store).nativeOfferingRegistration(legacyOffering).isEmpty());
+            assertTrue(registry.nativePublicationEligible(legacyOffering,store.current().id()));
+            assertEquals(Map.of(legacyOffering,true),registry.publicationEligibilityBatch(
+                    Set.of(legacyOffering),store.current().id(),System.nanoTime()+2_000_000_000L));
+            var consumer = security.authenticate(issue(key,"search","discovery:read describe:read"),UUID.randomUUID());
+            try (var runtime = new org.karabakom.runtime.RuntimeRegistry((PublishedMembership)store,security,
+                    installation.registrationAssignments(),
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                var discovery = new org.karabakom.discovery.DiscoveryService((PublishedDescription)store,security,runtime,
+                        installation.registrationAssignments(),installation.discoveryPolicy().orElseThrow(),registry);
+                var response = discovery.search(consumer,new org.karabakom.discovery.DiscoveryService.Request(
+                        composition,"urn:fixture:one:cap",16,List.of(),List.of(),Set.of(),true,null,
+                        new org.karabakom.discovery.UsageEligibility.Requirement(null,null),null,true),UUID.randomUUID());
+                assertTrue(response.conditional().stream().anyMatch(candidate ->
+                        candidate.offering().equals(legacyOffering)));
+            }
             for (var entry : Map.of(snapshots.get(2),3,snapshots.get(3),4,snapshots.get(4),4,snapshots.get(5),3,store.current().id(),4).entrySet()) {
                 try (var view = store.view(entry.getKey(),false);
                      var result = view.sparql().execute(query,org.karabakom.engine.query.QueryScope.semanticUnion(),

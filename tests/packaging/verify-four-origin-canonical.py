@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import socket
 import time
+import uuid
 from contextlib import nullcontext
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -226,15 +227,15 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
                 source_db = installation / "db"
                 digest = subprocess.check_output([*transfer, "export", source_db, archive], text=True).strip()
                 subprocess.run([*transfer, "verify", source_db, archive, digest], check=True)
-                def restore_copy(target):
+                def restore_copy(target, selected_archive=archive, selected_digest=digest):
                     shutil.copytree(installation, target, ignore=shutil.ignore_patterns("db"))
                     grants_file = target / "acquisition-sources.json"
                     grant_config = json.loads(grants_file.read_text(encoding="utf-8"))
                     for grant in grant_config["sources"]:
                         grant["trustCertificate"] = str(target / "source.cer")
                     grants_file.write_text(json.dumps(grant_config), encoding="utf-8")
-                    subprocess.run([*transfer, "restore", target / "db", archive, digest], check=True)
-                    subprocess.run([*transfer, "verify", target / "db", archive, digest], check=True)
+                    subprocess.run([*transfer, "restore", target / "db", selected_archive, selected_digest], check=True)
+                    subprocess.run([*transfer, "verify", target / "db", selected_archive, selected_digest], check=True)
 
                 restored = directory / "restored"
                 restore_copy(restored)
@@ -247,6 +248,36 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
                 run("PackagedAcquisitionEvidenceCheck", restored, "MCP", "incomplete")
                 run("PackagedAcquisitionEvidenceCheck", restored, "MCP", "triage")
                 run("PackagedFourOriginCheck", "cp7-complete", restored)
+                if os.getenv("AR72_CP9_PREINDEX"):
+                    marker = b"<urn:karabakom:storage:registration-inbox:published-source:"
+                    lines = archive.read_bytes().splitlines(keepends=True)
+                    source_rows = {line.split(b">", 1)[0] for line in lines if line.startswith(marker)}
+                    expected_rows = {marker + str(uuid.UUID(bytes=hashlib.md5(
+                        source.encode("utf-8")).digest(), version=3)).encode("ascii")
+                        for source in ("urn:fixture:openapi:source", "urn:fixture:mcp:source",
+                                       "urn:fixture:a2a:source")}
+                    if source_rows != expected_rows:
+                        raise AssertionError("Expected the three exact technical source-index subjects")
+                    prior = [line for line in lines if not line.startswith(marker)]
+                    if len(lines) - len(prior) < 3:
+                        raise AssertionError("Expected published-source index rows in current archive")
+                    preindex_archive = directory / "four-origin-preindex.nq"
+                    preindex_archive.write_bytes(b"".join(prior))
+                    preindex_digest = hashlib.sha256(preindex_archive.read_bytes()).hexdigest()
+                    preindex = directory / "preindex"
+                    restore_copy(preindex, preindex_archive, preindex_digest)
+                    run("PackagedFourOriginCheck", "verify", preindex)
+                    run("PackagedFourOriginCheck", "cp7-index", preindex)
+                    run("PackagedFourOriginCheck", "cp7-complete", preindex)
+                    run("PackagedFourOriginCheck", "cp7-index", preindex)
+                    after = directory / "four-origin-backfilled.nq"
+                    subprocess.check_output([*transfer, "export", preindex / "db", after], text=True)
+                    backfilled = {line.split(b">", 1)[0] for line in after.read_bytes().splitlines()
+                                  if line.startswith(marker)}
+                    if backfilled != {marker + str(uuid.UUID(bytes=hashlib.md5(
+                            b"urn:fixture:openapi:source").digest(), version=3)).encode("ascii")}:
+                        raise AssertionError("OpenAPI publication did not backfill only its source index")
+                    print("CP9 PREINDEX fallback and publication backfill verified", flush=True)
                 interrupted = directory / "interrupted"
                 restore_copy(interrupted)
                 run("PackagedFourOriginCheck", "cp7-state-verify", interrupted)

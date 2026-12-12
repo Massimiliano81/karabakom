@@ -2066,3 +2066,132 @@ remain IN PROGRESS.** Checkpoint 9 is not authorized by this recommendation;
 AR.8/AR.9 were not begun. Checkpoints 10 and 11 retain their reserved scope.
 No additional benchmark or complete reactor ran. No staging, commit, push or
 physical Git index verification was performed.
+
+## Checkpoint 8 — definitive maintainer acceptance
+
+The maintainer definitively **ACCEPTED WITH DOCUMENTED MAINTAINER EXCEPTIONS**
+the consolidated Batch A–E evidence above. Preserve the final acquired
+eligibility correction, the successful focused regression and the accepted
+Batch A measurements within their recorded inputs. Outstanding persistent
+catalog scalability, mixed-client concurrency and resource consumption, and
+the previously accepted Discovery cold-start and 250-offering limitations are
+deferred to the post-first-release roadmap. No unmeasured workload is an
+unconditional PASS, and the earlier Discovery latency samples are not
+attributed to the corrected implementation. No further performance
+optimization or benchmark is authorized in this checkpoint. Checkpoint 9 is
+separately authorized for historical compatibility; Checkpoints 10 and 11
+remain reserved.
+
+## Checkpoint 9 — historical compatibility qualification (2026-12-12)
+
+Checkpoint 8 is definitively accepted as recorded above. This qualification
+started from clean `main` at `2185aadbdc39352125014a3edc8c5b36e44eaf11`,
+selected Temurin 27.0.1.0.2 explicitly and used existing retained and packaged
+fixtures. No complete reactor or performance benchmark ran. No persisted
+format, ontology, policy contract or migration mechanism changed.
+
+### Retained originals and provenance
+
+The retained AR.4 originals in
+`C:\Users\fazzini\karabakom-compatibility\ar5-from-ar4-3241a70\originals-matched`
+and `archives-final` matched all 326 `fixture-manifest.json` SHA-256 values
+before and after execution. On disposable copies, `python -X utf8 -B
+tests/packaging/verify-upgrade.py qualify . <originals-matched>
+<archives-final>` exited zero for `karabakom.example`, banking,
+manufacturing, insurance and cross-domain. Each format-1 profile passed
+direct logical comparison, application reopen, exact Native receipt replay,
+unauthorized and changed-byte replay rejection, archive verification, cold
+restore, a new isolated write and another reopen. Original snapshots,
+composition and archive digests were preserved. [Five-profile log](../../ar72-cp9-retained-five.log),
+SHA-256 `84405af0feb750276efd76b1f63b7e89f9cbce2f4f5298c0b556df13e9220b72`.
+The focused `--acquisition-evidence --profiles karabakom.example` form also
+exited zero and verified the retained immutable AR.4 acquisition receipt and
+original bytes. [Retained acquisition log](../../ar72-cp9-retained-acquisition.log),
+SHA-256 `25357fe30491a3075b5d1a3079603e8c8c593eab803b55e06d2e1d7705faa9b3`.
+The harness opened only disposable copies; neither retained originals nor
+archives were rewritten.
+
+These AR.4 installations predate the unified AR.7 qualification,
+confirmation and four-origin publication lifecycle. Their successful replay
+does **not** establish that they contain historical AR.7 qualification
+records, canonical catalog decisions or published source indexes. The original
+Step 18.3 installations remain unavailable under the previously accepted
+historical exception; their direct check is **NOT_RUN**.
+
+### Governed four-origin history and fallback
+
+The current packaged `CP7AC` fixture is a **newly generated equivalent
+installation**, not a retained historical original. Its final Temurin 27 run
+exited zero. Native, OpenAPI, MCP and A2A qualification, independent
+confirmation, publication, exact canonical identities and source membership
+survived process reopen and cold archive restore. The fixture retained an
+unconfirmed OpenAPI record, an incomplete MCP triage record and a withdrawn
+OpenAPI successor; it compared exact immutable records, history, source index,
+Discovery, Describe and consumer authorization before and after restore.
+Fresh independent confirmation on one restored copy published the pending
+offering without changing the prior four. A separate interrupted copy
+preserved its confirmation and four visible offerings until reconciliation
+published exactly once. [Final packaged log](../../ar72-cp9-four-origin-preindex-final.log),
+SHA-256 `175fe49a1b2bc0150b302cb853b188539701afe652f65ecfc91f1b0aad8d6c85`.
+
+The same run exercised the supported **pre-index technical-source read
+fallback** in a separate disposable copy. It exported the newly generated
+installation, verified the three exact OpenAPI/MCP/A2A source-index subjects,
+removed only those index-subject quads, computed a new archive digest, then
+restored and logically verified that synthetic archive. After reopen, the
+four-origin Discovery and effective-index checks passed by reading retained
+registration and publication evidence. Confirming the pending OpenAPI
+registration then restored only OpenAPI's physical source-index subject; a
+post-publication export asserted that MCP and A2A remained without index
+subjects. This proves fallback and publication-time backfill for the edited
+equivalent fixture, not for an unavailable pre-index historical original.
+
+The existing governed legacy Native publication fixture exposed one
+correctness defect after the Checkpoint 8 batched-eligibility change. Its
+single-offering eligibility was true after reopen, but batched eligibility
+was false solely because manual publication predates the Native registration
+index. [Reproduction log](../../ar72-cp9-legacy-fallback-repro.log), SHA-256
+`ea8c4cad2e1e9db4bab3773684f9c12e09348162f9632a2417d80e986de3d5c1`.
+The batch now calls the same deadline-bound eligibility reader as the
+single-offering path, passing a trusted indexed registration when present and
+retaining the established no-index fallback for legacy manual publication.
+The focused legacy-history test and live reviewer-grant-revocation test both
+passed after correction, as did Discovery request/release tests: seven
+selected invocations, zero failures/errors/skips; affected package succeeded.
+[Correction log](../../ar72-cp9-legacy-fallback-corrected.log), SHA-256
+`20cf60fd3ec2b34b5985c1bc320ab6ed73b82fa43b75befe81299a52fc3cedc1`.
+The fallback relies on trusted active store membership and the exact consumer
+grant. It does not create a registration, infer a confirmation or bypass the
+full qualification and live-authority checks for indexed AR.7 publications.
+The final focused fixture also issued an authorized, explicitly unbound
+Discovery request after reopening the manual publication and observed its
+original offering. The same run repeated the live reviewer-revocation negative
+case: seven selected tests passed with no failures, errors or skips.
+[Final legacy Discovery log](../../ar72-cp9-legacy-discovery-final4.log), SHA-256
+`66172e61bcc2ccb8dbc47b5c85496cf75f974a674adef303e7510fa1680042cf`.
+Earlier fixture attempts used the wrong storage interface at compile time or
+the default binding-required request against an unbound legacy offering;
+their failed logs are retained and are not counted as production failures.
+
+### Disposition by historical claim
+
+| Claim | State | Boundary |
+| --- | --- | --- |
+| Retained format-1 installations, Native registrations and immutable acquisition evidence | **PASS** | Five actual AR.4 originals, five original archives, manifest and focused acquired-receipt run above. Reopen, exact replay, rejection and cold restore were executable on disposable copies. |
+| AR.7 Native, OpenAPI, MCP and A2A qualification, publication, confirmation, withdrawal and successor history | **PASS for newly generated equivalent fixtures** | Final four-origin packaged restore, interruption, reconciliation and exact-history checks above. No retained pre-AR.7 original contains these later records. |
+| Historical semantic catalog revisions and canonical identity | **REUSED for generated-fixture scope** | Accepted `CatalogRegistryTest` and `CanonicalResolutionTest` exercise original and successor revisions; the fresh four-origin run retains two canonical identities across reopen and restore. This does not claim that the AR.4 originals contain AR.7 catalog decisions. |
+| Publication source indexes and pre-index fallback | **PASS for generated and edited equivalent fixtures** | Current source membership, synthetic pre-index read fallback, exact three-index removal and OpenAPI-only physical backfill are checked in the final packaged log. A retained original with pre-index AR.7 technical publications is unavailable. |
+| Historical global-policy fingerprints | **NOT_RUN on a retained global-digest AR.7 publication; accepted Checkpoint 5 policy exception retained** | The Checkpoint 5 contract requires a changed old global digest to fail closed and undergo fresh qualification and independent confirmation. No record was migrated or relabeled, and the AR.4 originals cannot prove this later policy transition. |
+| Discovery, authorization and publication eligibility after historical reopen | **PASS for generated four-origin and legacy manual Discovery; NOT_RUN for four-origin AR.4 originals** | The final packaged run checks current indexed publications and private isolation after reopen/restore; the final focused request checks unindexed manual Search after reopen and live reviewer revocation. Retained AR.4 replay checks authorization but predates four-origin Discovery. |
+
+Independent critical-change review inspected the retained-fixture provenance,
+global-policy exception, manual Native fallback and synthetic pre-index
+archive. It identified the missing legacy batch regression and required a
+physical backfill assertion; both were added and passed. Its final review
+found no demonstrated remaining security, semantic or governance defect in
+the scoped correction. The available evidence supports **recommending
+Checkpoint 9 acceptance with the stated historical-fixture limitations**,
+not an unconditional compatibility claim for unavailable pre-AR.7 records.
+Checkpoint 9 remains pending maintainer acceptance; AR.7.2 and AR.7 remain
+IN PROGRESS. Checkpoints 10 and 11, AR.8 and AR.9 were not begun. No staging,
+commit, push or physical Git index verification was performed.

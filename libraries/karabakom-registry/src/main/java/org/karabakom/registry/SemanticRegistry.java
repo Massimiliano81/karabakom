@@ -1428,9 +1428,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
             try {
                 result.put(offering,journal.readPublishedRegistration(deadline,
-                        () -> registrations.containsKey(offering) || journal.nativeOfferingRegistration(offering).isPresent()
-                                ? nativePublicationEligibleRead(offering,registrations.get(offering),snapshot,deadline)
-                                : false));
+                        () -> nativePublicationEligibleRead(offering,registrations.get(offering),snapshot,deadline)));
             } catch (SecurityException denied) {
                 if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT",denied);
                 if ("AUDIT_UNAVAILABLE".equals(denied.getMessage()))
