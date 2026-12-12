@@ -312,8 +312,8 @@ public final class RegistrationService implements AutoCloseable {
                             .contains(decision.state()))
                     .map(RegistryJournal.Decision::state)
                     .orElseGet(() -> journal.qualification(id).map(ignored -> "PRIVATE_QUALIFICATION")
-                            .orElseGet(() -> history.state(publicationPolicyIdentity(security, owners,
-                                    p.packet().client()))));
+                            // Manual Native decisions use the global registry policy, as on submit replay.
+                            .orElseGet(() -> history.state(registryPolicy)));
             return new Receipt(id,state,provider,original.composition(),original.digest(),original.received(),original.location());
         });
     }

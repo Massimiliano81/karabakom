@@ -2320,3 +2320,42 @@ The 43 retained analysis reports are linked from active documentation or belong 
 The three retired library directories have zero tracked files and contain only ignored `target` build output. Removal was attempted after resolving each absolute path within `libraries/` and checking for other entries. Command policy rejected the recursive removal, so these exact local paths remain for manual removal: `C:\Users\fazzini\git\karabakom\libraries\karabakom-discovery`, `C:\Users\fazzini\git\karabakom\libraries\karabakom-registration`, and `C:\Users\fazzini\git\karabakom\libraries\karabakom-runtime`. They are absent from the active reactor.
 
 **PASS:** all 57 archived members match their recorded SHA-256, the archive SHA-256 matches the inventory, and `git diff --check` passes. A link scan of retained `docs/` Markdown found 751 local links and ten unresolved historical source links in retained acceptance reports pointing into the already retired library source trees; those links predate this continuation and are not active implementation guidance. **NOT_APPLICABLE:** semantic artifact and production behavior checks, since neither changed. **NOT_RUN:** Maven and packaged qualification, reserved for the later full gate. Author self-review found no new missing Markdown target other than those ten pre-existing historical source links. This documentation continuation reduces active document count and size but does not close the earlier Native SDK `STALE` fixture failure or qualify Checkpoint 10 as a whole. Checkpoint 11 was not begun.
+
+## Checkpoint 10 — final cleanup investigation and focused correction (2026-12-12)
+
+The maintainer accepted the documentation consolidation above and reserved physical removal of the three retired local module directories. The entry tree was clean on `main` at `a501ea23a6b912637a4bf10b67e0cd5fdd4b5874`; the logical staged inventory was empty. No branch change, staging, commit, push or physical Git index verification occurred. All Java commands selected Temurin 27.0.1.0.2. Checkpoint 11 and the complete reactor were not run.
+
+### Native SDK result
+
+The earlier `STALE` result was a current receipt-projection defect, not permission to restore the older approval workflow. The packaged `auto` fixture deliberately exercises the historical, explicitly configured automatic Application rule. Its Registry validation and approval succeeded under the global registry policy, but `RegistrationService.status` compared that pending decision to a newer provider-scoped qualification policy. The same service's idempotent submit replay already used the global policy. The status path now uses that same global policy for the legacy decision fallback. Acquired and Native AR.7 qualification status still comes from its qualification record, and publication still rechecks its own exact policy, reviewer, source and semantic dependencies. The change neither grants approval nor overrides stale policy. A regression assertion now checks both provider status and exact submit replay at `APPROVED` for automatic and human-approved Native registrations.
+
+### Repository-wide audit and metrics
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Production Java files / physical lines | 178 / 28,441 | 178 / 28,434 |
+| Test Java files / physical lines | 84 / 21,708 | 84 / 21,711 |
+| Removed production classes / methods / fields / resources | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |
+| Root Maven module entries / active library POMs | 10 / 9 | 10 / 9 |
+| Direct non-test library dependency declarations / unique external artifacts | 47 / 18 | 47 / 18 |
+| Packaged external Server runtime JARs | 59 | 59 |
+| Tracked repository files | 1,250 | 1,250 |
+
+All 178 production Java files were inspected by class-name reachability and private method/field scans, followed by source inspection of candidates. The sole class without another Java source reference is the documented and packaged `org.karabakom.setup.Setup` command-line entry point. The apparent single-call private methods are method references. The only apparent single-use private fields are Java serialization identifiers. Sixteen production interfaces have uses outside their declarations; 35 private constructors were checked, including intentionally uninstantiable utility classes. The two library `src/main/resources` files are retained: the Native SDK loads its terms resource, and the mapping schema is a retained distribution/qualification resource. The root and library POMs, package inventory, Server runtime directory and retired-name references were checked. The remaining `verify-upgrade.py` reference to the old registration module is required for historical reactor detection. No other retired module artifact appears in an active POM.
+
+One Checkpoint 8 `CP8_ELIG` timing print and its three timer locals had no consumer or contract. They were removed from `SemanticRegistry`; the separate Discovery measurement probe used by the packaged performance driver was retained. No public type, method, field, constructor, interface, dependency, ontology artifact, serial form, or packaged resource was removed without reachability evidence. The 47 direct non-test dependency declarations and 59 packaged external runtime JARs remain unchanged because this audit did not establish a safe removal. The Maven dependency analyzer was attempted offline but could not read Java 27 class-file major version 71; this tool result is **NOT_RUN**, not evidence that every dependency is used. Analyzer log: `libraries/karabakom-server/target/checkpoint-10/dependency-audit.log` is temporary and ignored.
+
+### Verification and disposition
+
+| Check | State | Evidence and scope |
+| --- | --- | --- |
+| Selected module package build with tests skipped | **PASS** | Registry, Server, SDK and required modules built with Temurin 27; ignored `target/checkpoint-10/native-sdk-build.log`, SHA-256 `baf36da8f604a4809b97104cee30873127ccd0f9aa1da2895897cf5c024665d4`. |
+| Standalone packaged Native SDK | **PASS** | `python -X utf8 -B tests/packaging/verify.py --sdk-native-only`; historical automatic Application, staged manual approval/publication, provider-only SDK classpath, exact replay, rejection, restart and runtime checks exited zero. Ignored `target/checkpoint-10/native-sdk-focused.log`, SHA-256 `c61bd3b95c5291bd451576190f53cb468f8d9f0e1f52348d7437347fdadb57d2`. |
+| Focused policy and Native qualification regression | **PASS** | Four selected `RegistryTest` methods passed before the new assertion; ignored `target/checkpoint-10/native-policy-tests.log`, SHA-256 `2d288de45eeacfd8ea55507438ffc401d347cccfca90c1662a1264dcfc6029a0`. |
+| Final Native receipt regression | **PASS** | Three selected `RegistryTest` methods passed with the new automatic and human-approved status/replay assertions; ignored `target/checkpoint-10/native-status-regression.log`, SHA-256 `816b3f70ebb8b1d8fe1db98b9e6ff5f59c36f404ace97fa64f1e0948eddc55b3`. |
+| Source diff and logical Git state | **PASS** | Author self-review of all changed production and test lines, `git diff --check`, unchanged `main`/HEAD and empty staged inventory. |
+| Independent review of this final change | **NOT_RUN** | No independent reviewer was available in this execution; author self-review is not independent critical-change review. |
+| Complete reactor and Checkpoint 11 Full Qualification | **NOT_RUN** | Explicitly excluded by the maintainer from Checkpoint 10. |
+| Semantic artifacts and persisted format | **NOT_APPLICABLE** | Neither changed. |
+
+The focused SDK failure is corrected without weakening governance. The dead-code audit removed the one demonstrably obsolete instrumentation fragment; the dependency and public-resource inventories found no justified further removal. This is a focused Checkpoint 10 cleanup result with an independent-review gap, not Checkpoint 11 acceptance or AR.7.2 Full Qualification. AR.7 and AR.7.2 remain IN PROGRESS.

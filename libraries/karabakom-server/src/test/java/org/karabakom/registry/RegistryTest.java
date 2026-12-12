@@ -2723,6 +2723,9 @@ class RegistryTest {
                 registry.execute(caller,Operation.APPROVE,first,reviewed,corr);
                 registry.execute(caller,Operation.APPROVE,second,next.plan(),corr);
             }
+            assertEquals("APPROVED",service.status(provider,first,corr).orElseThrow().status());
+            assertEquals("APPROVED",service.submit(provider,"1",composition,"first",
+                    BODY.getBytes(StandardCharsets.UTF_8),corr).receipt().status());
             Object published;
             try (var executor = java.util.concurrent.Executors.newFixedThreadPool(2)) {
                 var one = executor.submit(() -> registry.execute(caller,Operation.PUBLISH,first,reviewed,corr));

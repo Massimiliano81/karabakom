@@ -1456,7 +1456,6 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     private boolean nativePublicationEligibleRead(String offering,UUID indexedRegistration,UUID snapshot,long deadline) {
-            long probeStart = System.nanoTime();
             if (System.nanoTime() >= deadline) return false;
             var registration = indexedRegistration == null ? journal.nativeOfferingRegistration(offering)
                     : Optional.of(indexedRegistration);
@@ -1473,7 +1472,6 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 QualificationEvidence qualified;
                 var current = discoverySnapshot(snapshot);
                 var publishedVocabulary = store.activeVocabularyGraphs(publication.snapshot());
-                long snapshotDone = System.nanoTime();
                 // English-3 visits active catalog packets only. Offering publications and
                 // historical references cannot change its candidates or their revisions.
                 if (EnterpriseSemanticCatalog.activeVocabulary(current).equals(publishedVocabulary)) {
@@ -1515,7 +1513,6 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                 retained.contract()).equals(retained.contract())) return false;
                     }
                 } else qualified = currentQualification(q, admitted, affected, snapshot, UUID.randomUUID(), deadline);
-                long qualificationDone = System.nanoTime();
                 if (indexedRegistration != null && !publicationContainsOffering(
                         admitted,qualified.publication().triples(),offering))
                     return false;
@@ -1523,10 +1520,6 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(), confirmed.reviewerSubject(),
                         admitted, affected, qualified.identity().scope(), UUID.randomUUID(), null);
                 security.govern(security.applicationPublisher(), Operation.PUBLISH, affected, UUID.randomUUID());
-                if (Boolean.getBoolean("karabakom.discovery.probe"))
-                    System.err.println("CP8_ELIG snapshotMs="+(snapshotDone-probeStart)/1e6
-                            +" qualificationMs="+(qualificationDone-snapshotDone)/1e6
-                            +" reviewerMs="+(System.nanoTime()-qualificationDone)/1e6);
                 return System.nanoTime() < deadline && store.currentHead().equals(snapshot);
     }
 
