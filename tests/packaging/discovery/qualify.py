@@ -433,6 +433,15 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         assignments["urn:demo:first:map2"]="first"
         assignments["urn:demo:first:reviewPolicy"]="first"
     config += "      operators:\n        reviewer: "+json.dumps({"permissions":REVIEW.split(),"resources":sorted(set(assignments) | (set.union(*definition_grants.values()) if capability_ids else set()))})+"\n"
+    # Current private qualification and publication use separate installation identities.
+    # Grant only this fixture's exact resources and the selected catalog read scope.
+    application_resources = sorted(set(assignments) | shared)
+    config += "        application-assessor: "+json.dumps({"permissions":["registry:read","registry:validate"],
+            "resources":[*application_resources,"urn:karabakom:catalog:standard-read"]})+"\n"
+    config += "        application-uniqueness: "+json.dumps({"permissions":["registry:read"],
+            "resources":[*sorted(shared),"urn:karabakom:catalog:standard-read"]})+"\n"
+    config += "        application-publisher: "+json.dumps({"permissions":["registry:publish"],
+            "resources":application_resources})+"\n"
     if authority:
         auth_scope=["urn:demo:A:"+n for n in ("authority","offering1","offering","office","policy1","policy","mandate","charter")]
         if sector in ("manufacturing","cross-domain"): auth_scope.remove("urn:demo:A:offering1")

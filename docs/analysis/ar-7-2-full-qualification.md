@@ -2409,3 +2409,68 @@ the unavailable original Step 18.3 installations, pre-AR.7 history limits,
 AR.6 residuals, Checkpoint 5 global-policy compatibility and accepted
 performance measurement limits. AR.7 remains IN PROGRESS. AR.8 and AR.9 were
 not begun.
+
+## Checkpoint 11 — targeted final qualification closure (2026-12-13)
+
+This continuation starts from clean `main` at
+`9ded4afde8b1b7840c69a9082ed5de72d23fdff5` and preserves the successful
+Checkpoint 11 evidence above. Only packaging Python fixture drivers and this
+record changed. Java sources, POMs, dependencies, semantic artifacts, runtime
+configuration and the explicitly selected Temurin 27.0.1.0.2 environment are
+unchanged. The clean 23-project, 973-test reactor and extended-timeout results
+above are **REUSED** without rerunning Maven. Deferred scalability campaigns
+were not repeated. New packaged commands ran sequentially, with temporary
+output under ignored `tests/packaging/target/checkpoint-11/` and essential
+logs retained here.
+
+### Legacy fixture diagnosis
+
+The full `verify.py` Native packet represents an older machine-key input with
+no demonstrated accurate property in the selected Native ontology. Its
+`UNRESOLVED_SEMANTIC_TARGET` and `EXCEPTION_TRIAGE` are correct private
+qualification outcomes. Substituting `identifierScheme` as a property or
+restoring `VALIDATE`/`APPROVE`/`PUBLISH` would misstate meaning or bypass the
+current lifecycle. No production semantic-matching defect was demonstrated.
+The default driver remains intact; its later registry and sector sections
+are still unqualified. The four current purpose-built packaged confirmation
+drivers passed: [Native](evidence/ar-7-2/ar72-cp11-closure-native-confirmation.log),
+[OpenAPI](evidence/ar-7-2/ar72-cp11-closure-openapi-confirmation.log),
+[MCP](evidence/ar-7-2/ar72-cp11-closure-mcp-confirmation.log), and
+[A2A](evidence/ar-7-2/ar72-cp11-closure-a2a-confirmation.log). Each runs
+private qualification, independent confirmation and publication. They do
+not establish the old sector contract assertions.
+
+The standalone Discovery fixture omitted the distinct application assessor,
+uniqueness and publisher identities now required by the supported lifecycle.
+Its generated configuration now grants each only its required operation and
+exact fixture resources, with standard catalog read; no `DECLARATION` grant
+or production authorization change was added. The focused `authority-banking`
+rerun advanced past provider submission, then correctly failed at the old
+`govern()` approval call with `ASSOCIATION_CONFIRMATION_REQUIRED`. [Focused
+log](evidence/ar-7-2/ar72-cp11-discovery-authority-focused.log), SHA-256
+`7fa0c906ddcaa25a3017fb6add5cdacd3c6a2f8eaadad8bff8d941f2581c7564`.
+The remaining scenarios were not run and are not retired by this result.
+
+### Remaining packaged results
+
+| Check | State | Evidence and scope |
+| --- | --- | --- |
+| Current acquired four-origin lifecycle and cold restore | **PASS** | Sequential `AR72_BATCH=CP7AC; python -X utf8 -B tests/packaging/verify-four-origin-canonical.py` exited zero. Acquired OpenAPI, MCP and A2A sources joined Native in a current governed installation; exact index reconciliation and cold restore passed in a separate installation. [Log](evidence/ar-7-2/ar72-cp11-closure-cp7ac.log), SHA-256 `c5ad4e58c372dc223367dedf0f5acfb894473ad97814501ef120e3655bc98df8`. |
+| Native, OpenAPI, MCP and A2A packaged independent confirmation | **PASS** | The four dedicated confirmation drivers above each exited zero, sequentially, against final artifacts. This supplements the already passed shared four-origin and SDK runs. |
+| Five-profile packaged setup, security intake and persistence reopen | **PASS** | The explicit `verify.py --setup-persistence-only` mode ran the existing setup and persistence sections for `karabakom.example`, manufacturing, insurance, cross-domain and banking without the obsolete Native registry rehearsal. All five reported create and reopen results and the process exited zero. [Log](evidence/ar-7-2/ar72-cp11-closure-setup-persistence.log), SHA-256 `b6393a0d9462d79f11f66d930cc5fbc014c1da855703448581f6d428c4b368af`. Default behavior and its failure evidence remain intact. |
+| Legacy full packaged registry, sector contracts and standalone Discovery scenario matrix | **NOT_RUN** for downstream checks | The default packaged driver remains stopped by accurate Native triage, and the standalone Discovery driver is stopped by its superseded approval sequence after the narrow grant correction. Current drivers cover four-origin lifecycle, authorization, semantic qualification, restart and cold restore. No fresh equivalent was established for every sector contract and standalone Discovery assertion. These checks remain open. |
+| Independent critical-change review | **PASS**, scoped static review | A separate reviewer agent inspected the final Checkpoint 10 receipt projection, Discovery eligibility fallback, retained historical replay correction, new fixture grants, setup/persistence mode and final packaged evidence. It found no demonstrated production defect or authorization relaxation. It specifically confirmed current four-origin cold-restore coverage and identified the remaining sector/Discovery coverage gap. This review does not substitute for unrun packaged scenarios. |
+| Python fixture syntax and changed-path hygiene | **PASS** | AST parsing of both edited Python drivers and `git diff --check` succeeded. The setup/persistence mode completed its selected execution; the focused Discovery run confirmed its new grants advance admission and that independent confirmation remains enforced. |
+
+Previously accepted maintainer exceptions remain as recorded above. No
+production code, ontology, dependency or authorization rule changed, and no
+correctness defect was demonstrated that would justify one. No staging,
+commit, push or physical Git index verification occurred.
+
+**Definitive recommendation: Checkpoint 11 NOT PASS; AR.7.2 NOT PASS; AR.7
+remains IN PROGRESS.** Independent critical-change review is now satisfied,
+and the fresh current packaged confirmation, acquisition, recovery, setup and
+persistence results close those specific gaps. Sector-specific packaged
+contracts and the standalone Discovery scenario matrix still need
+contract-aligned executable coverage before full acceptance. AR.8 and AR.9
+were not begun.

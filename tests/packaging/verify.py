@@ -50,18 +50,22 @@ def run(paths, main, *args):
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--retain-stores", type=Path, help="copy the five closed synthetic installations to a new directory")
 parser.add_argument("--sdk-native-only", action="store_true", help="run just the standalone native onboarding rehearsal")
+parser.add_argument("--setup-persistence-only", action="store_true",
+                    help="qualify all packaged setup and persistence profiles without the superseded Native publication fixture")
 parser.add_argument("--discovery-scenario", help="run one governed discovery scenario against the packaged artifacts")
 parser.add_argument("--native-qualification-probe", action="store_true",
                     help="inspect first disposable Native registration before the full registry rehearsal")
 options = parser.parse_args()
 if options.discovery_scenario:
-    if options.sdk_native_only or options.retain_stores is not None:
+    if options.sdk_native_only or options.setup_persistence_only or options.retain_stores is not None:
         parser.error("--discovery-scenario cannot be combined with other scenario options")
     subprocess.run([sys.executable, HERE / "discovery/qualify.py", "--scenario", options.discovery_scenario],
                    cwd=ROOT, check=True)
     raise SystemExit(0)
 if options.retain_stores is not None:
     options.retain_stores.mkdir()
+if options.setup_persistence_only and (options.sdk_native_only or options.native_qualification_probe or options.retain_stores is not None):
+    parser.error("--setup-persistence-only cannot be combined with other options")
 
 
 def runtime_grant(grant):
@@ -417,6 +421,8 @@ class NativeScenario {
               (installation / "db").rglob("*") if p.is_file()), flush=True)
         if options.retain_stores is not None:
             shutil.copytree(installation, options.retain_stores / mode)
+        if options.setup_persistence_only:
+            continue
         registry_copy = directory / ("registry-" + mode)
         shutil.copytree(installation, registry_copy)
         registry_cp = with_server([artifact(REGISTRY), artifact(ROOT / "libraries/karabakom-integration"),
@@ -484,4 +490,5 @@ class NativeScenario {
             run(registry_cp, HERE / "RuntimePinsCheck.java", pins)
         assert (registry_copy / "karabakom.lock.json").read_bytes() == accepted
 
-subprocess.run([sys.executable, HERE / "discovery/qualify.py"], cwd=ROOT, check=True)
+if not options.setup_persistence_only:
+    subprocess.run([sys.executable, HERE / "discovery/qualify.py"], cwd=ROOT, check=True)
