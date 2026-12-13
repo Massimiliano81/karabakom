@@ -2620,3 +2620,68 @@ includes it; resource jurisdiction checks continue to apply.
 | Full AR.7.2 qualification and independent critical review | **NOT_RUN** | This targeted continuation does not qualify remaining residual scenarios or replace the separate AR.7.2 acceptance gates. Independent review was unavailable; the task diff was self-reviewed. |
 
 AR.7.2 remains **IN PROGRESS**. AR.8 and AR.9 were not begun.
+
+### Checkpoint 11 critical review and residual reconciliation (2026-12-13)
+
+The earlier four-provider governed-discovery **PASS** is accepted as executable
+evidence for the work contract it actually exercised. It does not establish
+banking, insurance, manufacturing, duration, authority, ontology-edition or
+mapping-review outcomes. The three prior production corrections remain in
+place: retained Native reference projection, canonical contract meaning
+comparison, and explicitly granted declaration publication.
+
+An independent critical-change review traced Native candidate generation to
+retained publication evidence and the consumer projection. Generated
+references require an owned original Native subject, retained qualification
+and confirmation, current active published membership and exact consumer
+resource grants. Pending, withdrawn, stale and unauthorized publications
+cannot enter the projection. Declaration authority remains a separate,
+explicit `DECLARATION` permission over the submitted resources; it does not
+follow from ordinary technical publication authority. The review found no
+defect in these two corrections or in the pinned edition and reviewed mapping
+branches of contract comparison. It did find that direct identity comparison
+accepted an ungranted HTTPS SemanticReference subject, whereas canonical
+comparison already checked its grant. The correction applies the same
+reference-visibility requirement to direct identity and to complete contract
+projection, without changing term, edition or mapping comparisons. The
+independent reviewer rechecked the correction and found no further
+demonstrated defect. A focused `ContractCompatibilityTest` run on Temurin 27
+passed 12 tests, including positive granted HTTPS identity, negative ungranted
+identity and incomplete projection cases.
+
+Sequential packaged Banking Gold Set triage failed before provider admission:
+the legacy packet's Native operation target was `UNRESOLVED_SEMANTIC_TARGET`.
+An isolated fixture experiment then used the supported steward catalog and
+distinct banking labels. Its fresh semantic assessment reported `COMPETING`
+for the proposed `loanKey` concept, displaying installed FIBO `Requester` and
+`Loan` classes. The governed catalog rejected `ESTABLISHED_NEW_MEANING` with
+`AFFIRMATIVE_SEMANTIC_EVIDENCE_REQUIRED`. Rewording the label did not change
+that result. This is a semantic adjudication boundary: the fixture cannot
+claim a new canonical banking identifier by bypassing that decision or by
+substituting work meanings. The unqualified fixture experiment was removed
+from the final diff. Its negative logs are retained under ignored
+`tests/packaging/target/checkpoint-11/banking-gold-*.log`.
+
+The remaining standalone scenarios and sector contract checks therefore have
+no new PASS claim. Their positive Native paths still require independent
+sector-specific target oracles and a confirmable governed catalog or installed
+ontology association. The existing reconciliation's missing executable
+coverage remains open. This section records the blocker without converting
+technical association confirmation into governance-only or mapping-only
+publication.
+
+| Final-input check | State | Evidence |
+|---|---|---|
+| Clean Temurin 27 reactor | **PASS** | Sequential `mvn -o -B clean verify`, 6:30 min; updated `ContractCompatibilityTest` 12/12 passed, with Server and protocol regressions in the complete reactor. Ignored [reactor log](../../tests/packaging/target/checkpoint-11/final-reactor.log), SHA-256 `48e573e222ed0cf6ab9d7db6d0dddd02b4c670fdf6a63a39d8faf38ba5df6c7e`. |
+| Four-provider governed work Discovery | **PASS** | Sequential packaged `--scenario governed-discovery` on the clean reactor artifacts. Four active providers, exact confirmations, direct invocation and negative meaning/datatype checks passed. Ignored [scenario log](../../tests/packaging/target/checkpoint-11/governed-discovery-final-review.log), SHA-256 `94720fc7b20c68c125359d06587ced2b2243cfab92e5de9d5041c9b7eb35c105`. |
+| Production deadline profile | **PASS** | Focused `-Pextended-timeout` Registry test 1/1 passed in 123.2 seconds; profile 2:08 min. Ignored [profile log](../../tests/packaging/target/checkpoint-11/extended-timeout-final-review.log), SHA-256 `6d83516aa548c99a0cf7e793c49ce42cacda5fbc657895472affb5c92538887d`. |
+| Banking Gold Set and remaining residual matrix | **NOT PASS** | Banking Native baseline failed with `UNRESOLVED_SEMANTIC_TARGET`; steward catalog experiment was refused at a competing loan-key meaning. Other residual cases were not promoted to PASS. Prior accepted evidence for unaffected campaigns is retained for its original checkout, without claiming final-input coverage. |
+
+The outstanding decision is whether the sector's loan-selection identifier is
+a distinct canonical concept or a reviewed existing ontology term, and which
+approved admission path establishes that choice against the displayed FIBO
+`Requester` and `Loan` alternatives. The current catalog cannot activate the
+proposed distinct concept while their comparison is ambiguous. A new
+interpretation or catalog admission rule requires maintainer semantic or
+architectural direction. AR.7.2 remains **IN PROGRESS**;
+AR.8 and AR.9 were not begun.

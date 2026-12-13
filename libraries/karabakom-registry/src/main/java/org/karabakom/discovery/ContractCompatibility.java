@@ -192,7 +192,8 @@ public final class ContractCompatibility {
             var slot = object.asResource();
             for (String property : List.of(C+"identifierScheme",C+"subjectKind",C+"temporalBasis",C+"unit",C+"informationRole",K+"hasSemanticReference")) {
                 if (objects(slot,property).stream().anyMatch(value -> value.isURIResource()
-                        && value.asResource().getURI().startsWith("urn:") && !grants.contains(value.asResource().getURI())))
+                        && (property.equals(K+"hasSemanticReference") || value.asResource().getURI().startsWith("urn:"))
+                        && !grants.contains(value.asResource().getURI())))
                     return unknownProjection();
             }
             String id = slot.getURI();
@@ -329,10 +330,11 @@ public final class ContractCompatibility {
             if (input && field.offeredClass()!=null && values[i]==null && predicates[i].equals(K+"hasSemanticReference")) continue;
             String asserted=single(slot,predicates[i]);
             if (predicates[i].equals(K+"hasSemanticReference") && asserted!=null
+                    && !grants.contains(asserted))
+                return new Condition(slot.getURI(),index,Compatibility.INSUFFICIENT_EVIDENCE,
+                        prefix+"MEANING_UNKNOWN",null);
+            if (predicates[i].equals(K+"hasSemanticReference") && asserted!=null
                     && field.mapping()==null && !asserted.equals(values[i])) {
-                if (!grants.contains(asserted))
-                    return new Condition(slot.getURI(),index,Compatibility.INSUFFICIENT_EVIDENCE,
-                            prefix+"MEANING_UNKNOWN",null);
                 var reference=slot.getModel().getResource(asserted);
                 if (!reference.hasProperty(RDF.type,slot.getModel().getResource(K+"SemanticReference"))
                         || single(reference,K+"referencedTermKind")==null)

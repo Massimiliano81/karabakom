@@ -20,7 +20,7 @@ class ContractCompatibilityTest {
         try {
             String k = "https://karabakom.org/karabakom/ontology/core/";
             var slot = model.createResource(NS+"receiptSlot");
-            var reference = model.createResource(NS+"receiptReference");
+            var reference = model.createResource("https://provider.example/receiptReference");
             slot.addProperty(model.getProperty(k+"hasSemanticReference"),reference);
             reference.addProperty(org.apache.jena.vocabulary.RDF.type,model.getResource(k+"SemanticReference"))
                     .addProperty(model.getProperty(k+"referencedTermKind"),model.getResource(k+"CLASS"))
@@ -30,6 +30,16 @@ class ContractCompatibilityTest {
             assertEquals(Compatibility.ESTABLISHED,visible.outcome());
             assertEquals(Compatibility.INSUFFICIENT_EVIDENCE,ContractCompatibility.compare(slot,field,false,0,
                     model,null,Set.of(),null,null,null).outcome());
+            var direct = new ContractCompatibility.Field(reference.getURI(),null,null,null,null,null);
+            assertEquals(Compatibility.ESTABLISHED,ContractCompatibility.compare(slot,direct,false,0,
+                    model,null,Set.of(reference.getURI()),null,null,null).outcome());
+            assertEquals(Compatibility.INSUFFICIENT_EVIDENCE,ContractCompatibility.compare(slot,direct,false,0,
+                    model,null,Set.of(),null,null,null).outcome());
+            var contract = model.createResource(NS+"receiptContract");
+            contract.addProperty(model.getProperty("https://karabakom.org/karabakom/ontology/capability/hasParameter"),slot);
+            assertEquals("CONTRACT_PROJECTION_INCOMPLETE",ContractCompatibility.assess(model,model,null,
+                    contract.getURI(),Set.of(contract.getURI(),slot.getURI()),List.of(),List.of(field),null)
+                    .conditions().getFirst().code());
             var other = new ContractCompatibility.Field("urn:fixture:work:OtherReceipt",null,null,null,null,null);
             assertEquals(Compatibility.INCOMPATIBLE,ContractCompatibility.compare(slot,other,false,0,
                     model,null,Set.of(reference.getURI()),null,null,null).outcome());
