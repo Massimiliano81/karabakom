@@ -765,6 +765,131 @@
     "disposition": "retained-evidence"
   },
   {
+    "name": "ar72-final-CP5A.log",
+    "sha256": "e518c1e28e1e3e59acc4daf6821872396164aedb9e7da70b11c3e296eddcca71",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-CP5B.log",
+    "sha256": "741b54fcf17e5ab9295c21017a08e4a737c2dd17240ee057b18dec5ea0fc93e2",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-CP5C.log",
+    "sha256": "8c99e93dcb401f0c5233e42e7843dae91dcb32638cff530662596ef0e280d4e7",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-CP5D.log",
+    "sha256": "df7fa2e421d80ea127068351882891e36a3ef9467cfb3ba78340885d76aa50d8",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-CP7AC.log",
+    "sha256": "baf641a05ec4cf147651e627cb939d8ceeb1a311208f8f077e2407e08edccea5",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-authority-cross-domain.log",
+    "sha256": "12c3d7f62803dddd699deef05425ac7913e5925912f569a37b7fd1e34aaaf9ee",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-authority-insurance.log",
+    "sha256": "0d5b527ec7a63e5482f54133770df2edd907ae95b3e6d919f37ac07728f88447",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-authority-manufacturing.log",
+    "sha256": "b86d052039cd3695459faa6cefa12007c743c436b953742d3baef5beb50002d4",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-authority-native.log",
+    "sha256": "236aaafe1d7a2e41705c2270d77e1265b88cc1dcf18258c57a10604a0c39f38a",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-catalog.log",
+    "sha256": "29632e082ef88eb33b9f49ff7afa3b6706e95f673d4ef58c45cec0a3de1681d8",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-duration-banking.log",
+    "sha256": "d6758de855f6ca60f7124749a029adaff2d590486f217097be3ad0af663e6a8a",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-duration-cross-domain.log",
+    "sha256": "eb33cfda55ce3f053347cc80eb2c42352b7bc005b4cd259abc5652c8b40ca14c",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-duration-insurance.log",
+    "sha256": "ec9d0502c665b4d68e91127bd2195dbaf60ced16236122db9984da3455c39527",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-duration-manufacturing.log",
+    "sha256": "a74f365c2940dfcbd1c450dc9fcd747b0a918dddc06d2136ceb80fb77f172434",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-duration-native.log",
+    "sha256": "ed346a6b507af94eb93fef0f4efae1428e7e20f5968f10e0693591c9af489617",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-extended-timeout.log",
+    "sha256": "760e6e5a7ab7ace76a5d54e8818717be548e3132c139e4177140aa1c7b3c425f",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-historical.log",
+    "sha256": "1d1598d99d4b056fce6a86cd3fc45fbf2d0f6b6464f8e32b923f26d35b662761",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-mapping-banking.log",
+    "sha256": "06455e3877825a33ea85553a013660fa8ae8bbb93accc0ca97a86b7c6b4fb029",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-mapping-insurance.log",
+    "sha256": "41df611cb5537a5d6be8d94134492d084db5cd4e074327da4cefa7019dddaa6d",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-mapping-manufacturing.log",
+    "sha256": "47079fa8c4ba140c0c31f06c47fdc861f91fb684b58bb405554074a368da3b09",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-mapping-native.log",
+    "sha256": "466ab9ff221af4de0acd6a2bb80f09a33d5947b7d92848c5a6136b5edb870573",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-new-edition.log",
+    "sha256": "286af0c4482601b04bab9ac05fc6b2c904696d5f4c0dfea6bc6a04d77b1859c2",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-reactor-verified.log",
+    "sha256": "644dc51cba94a125c68d3e317933925d580e3aedf40c1c7f9a6354b7957cd115",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-runtime-pins.log",
+    "sha256": "53705e1668ac7f3d0c5306adc8bc693406f198235ce339c12982e1a6a0a0198f",
+    "disposition": "retained-evidence"
+  },
+  {
+    "name": "ar72-final-sector-contracts.log",
+    "sha256": "6a79e1e639f72793ec050567cac2c5e9a4b9e4335c16d496ea33c202225980a3",
+    "disposition": "retained-evidence"
+  },
+  {
     "name": "ar72-historical-rerun.log",
     "sha256": "5d81df02cb324a81d5631c70ca2da12cfa65c78c9f42d2040fe0c50e295b0e1b",
     "disposition": "retained-evidence"

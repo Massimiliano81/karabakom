@@ -18,18 +18,26 @@ class RuntimePinsCheck {
     public static void main(String[] args) throws Exception {
         var dir = Path.of(args[0]);
         var installation = new Installation(dir);
-        String prefix = "urn:fixture:native:intake:factory:";
-        String asset = prefix+"panel1", offering = prefix+"panelOffer1", binding = prefix+"panelBinding1";
-        String next = prefix+"panelBinding2";
+        boolean catalog = args.length > 1 && args[1].equals("catalog");
+        String prefix = catalog ? "urn:fixture:factory:panel:" : "urn:fixture:native:intake:factory:";
+        String provider = catalog ? "panel" : "native";
+        String client = catalog ? "panel" : "native-client";
+        String issuer = catalog ? "https://issuer.example" : "https://identity.example.org/machines";
+        String audience = catalog ? "search" : "karabakom";
+        String asset = prefix+(catalog ? "1" : "panel1");
+        String offering = prefix+(catalog ? "Offer1" : "panelOffer1");
+        String binding = prefix+(catalog ? "Binding1" : "panelBinding1");
+        String next = prefix+(catalog ? "Binding2" : "panelBinding2");
         var config = dir.resolve("karabakom.yaml");
         Files.writeString(config,Files.readString(config).replace("    assignments:",
-                "    assignments:\n      '"+next+"': native"));
+                "    assignments:\n      '"+next+"': "+provider));
         var key = new RSAKeyGenerator(2048).keyID("pins").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
-        Files.writeString(dir.resolve("public-keys.json"),new JWKSet(key.toPublicJWK()).toString());
+        Files.writeString(dir.resolve(catalog ? "keys.json" : "public-keys.json"),
+                new JWKSet(key.toPublicJWK()).toString());
         var verifier = ResourceServer.open(config);
         var correlation = UUID.randomUUID();
-        var caller = verifier.authenticate(RegistrationCheck.token(key,"native-client","native",
-                "runtime:register runtime:heartbeat"),correlation);
+        var caller = verifier.authenticate(RegistrationCheck.token(key,client,provider,
+                "runtime:register runtime:heartbeat",issuer,audience),correlation);
         try (var store = Tdb2KnowledgeStore.open(installation);
              var service = new RuntimeRegistry((PublishedMembership)store,verifier,installation.registrationAssignments(),
                      installation.runtimePolicy().orElseThrow())) {
@@ -50,40 +58,47 @@ class RuntimePinsCheck {
                 if (!"RUNTIME_LIMIT".equals(rejected.getMessage())) throw rejected;
             }
             var lease = service.register(caller,instance,correlation);
-            if (service.lookup("native",asset,offering,binding).size()!=1) throw new AssertionError("Missing binding");
-            var historical = ((RegistrationInbox)store).retry("https://identity.example.org/machines","native","packaged").orElseThrow();
+            if (service.lookup(provider,asset,offering,binding).size()!=1) throw new AssertionError("Missing binding");
             var model = ModelFactory.createDefaultModel();
             var successor = ModelFactory.createDefaultModel();
             try {
-                new SubmissionPolicy().parse(Base64.getDecoder().decode(historical.packet().payloadBase64()),model);
+                if (!catalog) {
+                    var historical = ((RegistrationInbox)store).retry(issuer,provider,"packaged").orElseThrow();
+                    new SubmissionPolicy().parse(Base64.getDecoder().decode(historical.packet().payloadBase64()),model);
+                }
                 var previousGraph = ((RegistryJournal)store).existingGraphs(before.id(),Set.of(binding),model).get(binding);
                 var version = model.getProperty("https://karabakom.org/karabakom/ontology/core/versionIdentifier");
+                Model source = catalog ? store.definition(previousGraph) : model;
                 var subject = successor.createResource(next);
-                model.getResource(binding).listProperties().forEachRemaining(row -> {
+                source.getResource(binding).listProperties().forEachRemaining(row -> {
                     if (!version.equals(row.getPredicate())) subject.addProperty(row.getPredicate(),row.getObject());
                 });
                 subject.addProperty(version,"2");
+                if (catalog) source.close();
                 var active = new HashSet<>(before.active());
-                if (!active.remove(previousGraph)) throw new AssertionError("Original binding graph missing");
+                if (!active.remove(previousGraph))
+                    throw new AssertionError("Original binding graph missing");
                 String graph = "urn:karabakom:enterprise:assertions:test-binding-successor";
                 active.add(graph);
                 var after = store.commit(before.id(),Map.of(graph,successor),active,before.references()).snapshot();
-                if (!service.lookup("native",asset,offering,binding).isEmpty()) throw new AssertionError("Obsolete binding returned");
+                if (!service.lookup(provider,asset,offering,binding).isEmpty()) throw new AssertionError("Obsolete binding returned");
                 try { service.renew(caller,"pins",lease.generation(),correlation); throw new AssertionError("Obsolete binding renewed"); }
                 catch (IllegalStateException rejected) {
                     if (!"UNPUBLISHED_REVISION".equals(rejected.getMessage())) throw rejected;
                 }
                 var current = new RuntimeInstance("next",composition,asset,Set.of(offering),Set.of(next));
                 service.register(caller,current,correlation);
-                if (!service.lookup("native",asset,offering,next).getFirst().snapshot().equals(after.id())
+                if (!service.lookup(provider,asset,offering,next).getFirst().snapshot().equals(after.id())
                         || !store.snapshot(before.id()).active().contains(previousGraph) || !store.current().equals(after))
                     throw new AssertionError("Binding history or verification context changed");
                 // Recreate the service with a fresh startup assignment after the administrative change.
                 String originalPolicy = Files.readString(config);
-                Files.writeString(config,originalPolicy.replace("\"runtime:register\", ",""));
+                Files.writeString(config,catalog
+                        ? originalPolicy.replace("'runtime:register', ","")
+                        : originalPolicy.replace("\"runtime:register\", ",""));
                 var restricted = ResourceServer.open(config);
-                var restrictedCaller = restricted.authenticate(RegistrationCheck.token(key,"native-client","native",
-                        "runtime:register"),correlation);
+                var restrictedCaller = restricted.authenticate(RegistrationCheck.token(key,client,provider,
+                        "runtime:register",issuer,audience),correlation);
                 try (var limited = new RuntimeRegistry((PublishedMembership)store,restricted,
                         installation.registrationAssignments(),installation.runtimePolicy().orElseThrow())) {
                     try { limited.register(restrictedCaller,current,correlation); throw new AssertionError("Local permission bypass"); }
@@ -91,13 +106,13 @@ class RuntimePinsCheck {
                         if (!"RESOURCE_DENIED".equals(rejected.getMessage())) throw rejected;
                     }
                 }
-                Files.writeString(config,originalPolicy.replace("'"+asset+"': native","'"+asset+"': second"));
+                Files.writeString(config,originalPolicy.replace("'"+asset+"': "+provider,"'"+asset+"': second"));
                 var restartedVerifier = ResourceServer.open(config);
-                var restartedCaller = restartedVerifier.authenticate(RegistrationCheck.token(key,"native-client","native",
-                        "runtime:register"),correlation);
+                var restartedCaller = restartedVerifier.authenticate(RegistrationCheck.token(key,client,provider,
+                        "runtime:register",issuer,audience),correlation);
                 try (var restarted = new RuntimeRegistry((PublishedMembership)store,restartedVerifier,
                         installation.registrationAssignments(),installation.runtimePolicy().orElseThrow())) {
-                    if (!restarted.lookup("native",asset,offering,next).isEmpty()) throw new AssertionError("Lease restored");
+                    if (!restarted.lookup(provider,asset,offering,next).isEmpty()) throw new AssertionError("Lease restored");
                     try { restarted.register(restartedCaller,current,correlation); throw new AssertionError("Ownership change ignored"); }
                     catch (SecurityException rejected) {
                         if (!"RESOURCE_DENIED".equals(rejected.getMessage())) throw rejected;

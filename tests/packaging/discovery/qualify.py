@@ -35,6 +35,187 @@ SEM = "urn:demo:sem:"
 SDK_SCOPE = "registration:submit runtime:register"
 REVIEW = "registry:read registry:approve"
 
+# These are fixture meanings, authored independently of qualification evidence.
+AUTHORITY_FIXTURES = {
+    None: ("inventory", "item", "itemKey", "itemCount", "item", "inventoryInquiry",
+           "ReadItemCount", "read item count", "Retrieve the current count for an inventory item.",
+           "item count", "An integer count of inventory items.", "integer"),
+    "insurance": ("insurance", "claim", "claimKey", "claimStatusCode", "code", "claimInquiry",
+                  "ReadClaimStatus", "read claim status", "Retrieve the current status code for a claim.",
+                  "claim status code", "Stores a textual insurance claim status code.", "string"),
+    "manufacturing": ("manufacturing", "equipment", "equipmentKey", "temperature", "degreeCelsius", "equipmentInquiry",
+                      "ReadEquipmentTemperature", "read equipment temperature", "Retrieve the current equipment temperature.",
+                      "equipment temperature", "A numeric equipment temperature measured in degrees Celsius.", "number"),
+    "cross-domain": ("cross-domain", "equipment", "equipmentKey", "temperature", "degreeCelsius", "equipmentInquiry",
+                     "ReadEquipmentTemperature", "read equipment temperature", "Retrieve the current equipment temperature.",
+                     "equipment temperature", "A numeric equipment temperature measured in degrees Celsius.", "number"),
+}
+
+# Pinned reviewer expectations: keep these separate from packet and ontology construction.
+AUTHORITY_ORACLES = {
+    None: ("urn:fixture:inventory:qualification:ReadItemCount",
+           "itemCount", "https://example.org/karabakom/fixtures/inventory/itemCount",
+           "identifierTextValue", "https://example.org/karabakom/fixtures/inventory/identifierTextValue"),
+    "insurance": ("urn:fixture:insurance:qualification:ReadClaimStatus",
+                  "claimStatusCode", "https://example.org/karabakom/fixtures/insurance/claimStatusCode",
+                  "identifierTextValue", "https://example.org/karabakom/fixtures/insurance/identifierTextValue"),
+    "manufacturing": ("urn:fixture:manufacturing:qualification:ReadEquipmentTemperature",
+                      "temperature", "https://example.org/karabakom/fixtures/manufacturing/temperature",
+                      "equipmentIdentifierTextValue", "https://example.org/karabakom/fixtures/manufacturing/equipmentIdentifierTextValue"),
+    "cross-domain": ("urn:fixture:cross-domain:qualification:ReadEquipmentTemperature",
+                     "temperature", "https://example.org/karabakom/fixtures/cross-domain/temperature",
+                     "equipmentIdentifierTextValue", "https://example.org/karabakom/fixtures/cross-domain/equipmentIdentifierTextValue"),
+}
+
+DURATION_FIXTURES = {
+    None: ("paymentStream", "paymentStreamKey", "totalPaymentVolume", "EUR", "settlementTime",
+           "ReadTotalPaymentVolume", "read total payment volume", "Retrieve the total volume of payments in a settlement window.",
+           "total payment volume", "A decimal payment volume for a settlement window."),
+    "banking": ("paymentStream", "paymentStreamKey", "totalPaymentVolume", "EUR", "settlementTime",
+                "ReadTotalPaymentVolume", "read total payment volume", "Retrieve the total volume of payments in a settlement window.",
+                "total payment volume", "A decimal payment volume for a settlement window."),
+    "insurance": ("claimsPortfolio", "claimsPortfolioKey", "totalSettledClaims", "EUR", "settlementTime",
+                  "ReadTotalSettledClaims", "read total settled claims", "Retrieve the total settled claims in a portfolio window.",
+                  "total settled claims", "A decimal settled claims total for a portfolio window."),
+    "manufacturing": ("machine", "machineKey", "meanTemperature", "degreeCelsius", "measurementTime",
+                      "ReadMeanTemperature", "read mean temperature", "Retrieve the mean machine temperature in a measurement window.",
+                      "mean temperature", "A decimal machine temperature averaged over a measurement window."),
+    "cross-domain": ("machine", "machineKey", "meanTemperature", "degreeCelsius", "measurementTime",
+                     "ReadMeanTemperature", "read mean temperature", "Retrieve the mean machine temperature in a measurement window.",
+                     "mean temperature", "A decimal machine temperature averaged over a measurement window."),
+}
+
+DURATION_ORACLES = {
+    None: ("urn:fixture:duration-native:qualification:ReadTotalPaymentVolume", "totalPaymentVolume",
+           "https://example.org/karabakom/fixtures/duration-native/totalPaymentVolume", "identifierTextValue",
+           "https://example.org/karabakom/fixtures/duration-native/identifierTextValue"),
+    "banking": ("urn:fixture:duration-banking:qualification:ReadTotalPaymentVolume", "totalPaymentVolume",
+                "https://example.org/karabakom/fixtures/duration-banking/totalPaymentVolume", "identifierTextValue",
+                "https://example.org/karabakom/fixtures/duration-banking/identifierTextValue"),
+    "insurance": ("urn:fixture:duration-insurance:qualification:ReadTotalSettledClaims", "totalSettledClaims",
+                  "https://example.org/karabakom/fixtures/duration-insurance/totalSettledClaims", "identifierTextValue",
+                  "https://example.org/karabakom/fixtures/duration-insurance/identifierTextValue"),
+    "manufacturing": ("urn:fixture:duration-manufacturing:qualification:ReadMeanTemperature", "meanTemperature",
+                      "https://example.org/karabakom/fixtures/duration-manufacturing/meanTemperature", "machineIdentifierTextValue",
+                      "https://example.org/karabakom/fixtures/duration-manufacturing/machineIdentifierTextValue"),
+    "cross-domain": ("urn:fixture:duration-cross-domain:qualification:ReadMeanTemperature", "meanTemperature",
+                     "https://example.org/karabakom/fixtures/duration-cross-domain/meanTemperature", "machineIdentifierTextValue",
+                     "https://example.org/karabakom/fixtures/duration-cross-domain/machineIdentifierTextValue"),
+}
+
+REVIEW_FIXTURES = {
+    None: ("inventory", "ReadItemMeasure", "read item measure", "Retrieve the measure for a selected inventory item.",
+           "itemMeasure", "item measure", "A decimal measure for the selected inventory item.", "identifierTextValue"),
+    "banking": ("banking", "ReadNominalPrincipal", "read nominal principal", "Retrieve the nominal principal for a selected loan.",
+                "nominalPrincipalAmount", "nominal principal amount", "A decimal nominal principal amount for a loan.", "identifierTextValue"),
+    "insurance": ("insurance", "ReadClaimSettlement", "read claim settlement", "Retrieve the settlement amount for a selected claim.",
+                  "settlementAmount", "insurance claim settlement amount", "A decimal settlement amount for an insurance claim.", "identifierTextValue"),
+    "manufacturing": ("manufacturing", "ReadMachineTemperature", "read machine temperature", "Retrieve the temperature for a selected machine.",
+                      "temperature", "equipment temperature", "A numeric machine temperature measured in degrees Celsius.", "equipmentIdentifierTextValue"),
+}
+
+# Pinned expectations are authored from each fixture's intended meaning. They
+# are never populated from the matching assessment under test.
+REVIEW_ORACLES = {
+    None: ("ReadItemMeasure", "identifierTextValue", "itemMeasure", "itemId", "unitCode"),
+    "banking": ("ReadNominalPrincipal", "identifierTextValue", "nominalPrincipalAmount", "loanId", "currency"),
+    "insurance": ("ReadClaimSettlement", "identifierTextValue", "settlementAmount", "claimId", "settlementCurrency"),
+    "manufacturing": ("ReadMachineTemperature", "equipmentIdentifierTextValue", "temperature", "machineId", "measurementUnit"),
+}
+
+
+def review_targets(sector, actor):
+    fixture="review-"+(sector or "inventory")
+    capability,input_name,output_name,id_name,unit_name=REVIEW_ORACLES[sector]
+    ontology=f"https://example.org/karabakom/fixtures/{fixture}/"
+    operation=f"urn:fixture:{fixture}:qualification:{capability}"
+    expected=[]
+    def add(category,path,canonical):
+        expected.append({"category":category,"selector":path,"canonical":canonical})
+    for binding,groups in ((f"urn:demo:{actor}:binding1",("rows",)),
+                           (f"urn:demo:{actor}:splitBinding1",("left","right"))):
+        base=["operations",binding]
+        add("CAPABILITY",base,operation)
+        add("PARAMETER",base+["inputSchema","properties",input_name if groups==("rows",) else "key"],ontology+input_name)
+        if groups==("rows",):
+            add("OUTPUT",base+["outputSchema","properties",output_name],ontology+output_name)
+        for group in groups:
+            stem=base+["outputSchema","properties",group]
+            add("OUTPUT",stem,ontology+"ObservationRows")
+            record=stem+["items","properties","record"]
+            add("OUTPUT",record,ontology+"ObservationRecord")
+            fields=[("nominalAmount","observedMeasure"),(id_name,id_name)]
+            if group=="rows": fields.append(("declaredToken",unit_name))
+            if group=="right": fields=[("declaredToken",unit_name)]
+            for field,meaning in fields:
+                add("OUTPUT",record+["properties",field],ontology+meaning)
+            if sector=="banking" and group=="rows":
+                add("OUTPUT",record+["properties","outstandingPrincipal"],ontology+"outstandingPrincipal")
+        if groups==("rows",):
+            other=base+["outputSchema","properties","other"]
+            add("OUTPUT",other,ontology+"OtherObservations")
+            add("OUTPUT",other+["items","properties","elsewhere"],ontology+"separateUnit")
+    return expected
+
+
+def review_published_refs(sector):
+    """Exact provider-owned reference IDs created from the pinned review packet."""
+    prefix="urn:demo:first:"
+    _,_,output_name,id_name,_=REVIEW_ORACLES[sector]
+    refs=set()
+    for target in review_targets(sector,"first"):
+        path=target["selector"]
+        binding=path[1].removeprefix(prefix)
+        if target["category"]=="CAPABILITY":
+            owner="splitOffering1" if binding=="splitBinding1" else "offering1"
+        elif path[2]=="inputSchema": owner="key"
+        elif len(path)==5:
+            owner={output_name:"value","rows":"rows","other":"otherRows",
+                   "left":"leftRows","right":"rightRows"}[path[4]]
+        elif path[4]=="other": owner="otherCurrency"
+        elif len(path)==8:
+            owner={"rows":"rows","left":"leftRows","right":"rightRows"}[path[4]]
+        else:
+            field=path[-1]
+            owner=({"nominalAmount":"amountField",id_name:"idField","declaredToken":"currencyField",
+                    "outstandingPrincipal":"outstandingField"}[field] if path[4]=="rows" else
+                   {"nominalAmount":"splitAmount",id_name:"splitId"}[field]
+                   if path[4]=="left" else "splitCurrency")
+        suffix=(":"+hashlib.sha256("\0".join(path).encode()).hexdigest()) if len(path)>5 else ""
+        refs.add(prefix+owner+":published:meaning"+suffix)
+    return refs
+
+
+def duration_targets(sector, actor):
+    binding=f"urn:demo:{actor}:binding1"
+    capability,output_name,output_iri,input_name,input_iri=DURATION_ORACLES[sector]
+    ontology=f"https://example.org/karabakom/fixtures/duration-{sector or 'native'}/"
+    return [
+        {"category":"CAPABILITY","selector":["operations",binding],"canonical":capability},
+        {"category":"OUTPUT","selector":["operations",binding,"outputSchema","properties",output_name],
+         "canonical":output_iri},
+        {"category":"OUTPUT","selector":["operations",binding,"outputSchema","properties","rows"],
+         "canonical":ontology+"ObservationRows"},
+        {"category":"OUTPUT","selector":["operations",binding,"outputSchema","properties","rows","items","properties","volume"],
+         "canonical":ontology+"windowVolume"},
+        {"category":"PARAMETER","selector":["operations",binding,"inputSchema","properties",input_name],
+         "canonical":input_iri}]
+
+
+def duration_published_refs(sector):
+    """Generated IDs expected from the pinned Duration packet owners."""
+    refs=set()
+    for actor in ("A","B","C","D"):
+        for target in duration_targets(sector,actor):
+            path=target["selector"]
+            owner=("offering1" if target["category"]=="CAPABILITY" else
+                   "key" if path[2]=="inputSchema" else
+                   "rows" if path[4]=="rows" and len(path)==5 else
+                   "amountField" if len(path)>5 else "value")
+            suffix=(":"+hashlib.sha256("\0".join(path).encode()).hexdigest()) if len(path)>5 else ""
+            refs.add(f"urn:demo:{actor}:{owner}:published:meaning{suffix}")
+    return refs
+
 
 def artifact(module):
     return next((module / "target").glob(module.name+"-*.jar"))
@@ -84,32 +265,87 @@ def fixture_edition_transition(work, source, target):
     return jar
 
 
-def banking_fixture_distribution(work):
-    """Package the isolated banking vocabulary through Setup's normal distribution index."""
-    ontology="https://example.org/karabakom/fixtures/banking/"
+def banking_fixture_distribution(work, sector="banking"):
+    """Package a scenario vocabulary through Setup's normal distribution index."""
+    ontology=f"https://example.org/karabakom/fixtures/{sector}/"
     edition=ontology+"1"
-    content=(HERE/"banking_ontology.ttl").read_bytes()
-    resource="banking-fixture/ontology.ttl"
-    descriptor={"format":1,"id":"banking-fixture","artifact":"banking-fixture-test-ontology",
+    if sector=="banking":
+        content=(HERE/"banking_ontology.ttl").read_bytes()
+    else:
+        duration_fixture=sector.startswith("duration-")
+        review_fixture=sector.startswith("review-")
+        if duration_fixture:
+            duration_sector=sector.removeprefix("duration-")
+            duration_data=DURATION_FIXTURES[None if duration_sector=="native" else duration_sector]
+            measure,label,description,kind=duration_data[2],duration_data[8],duration_data[9],"number"
+        elif review_fixture:
+            review_sector=sector.removeprefix("review-")
+            review_data=REVIEW_FIXTURES[None if review_sector=="inventory" else review_sector]
+            measure,label,description,kind=review_data[4],review_data[5],review_data[6],"number"
+            group_id,group_unit,id_label,unit_label={
+                "inventory":("itemId","unitCode","inventory item identifier","inventory measure symbol"),
+                "banking":("loanId","currency","loan identifier","banking monetary symbol"),
+                "insurance":("claimId","settlementCurrency","insurance claim identifier","insurance settlement symbol"),
+                "manufacturing":("machineId","measurementUnit","machine identifier","machine measure symbol")}[review_sector]
+        elif sector == "sector-insurance":
+            measure,label,description,kind=("claimStatusCode","claim status code",
+                "Stores a textual insurance claim status code.","string")
+        else:
+            _,_,_,measure,_,_,_,_,_,label,description,kind=AUTHORITY_FIXTURES[None if sector=="inventory" else sector]
+        equipment=sector in ("manufacturing","cross-domain") or duration_fixture and sector in ("duration-manufacturing","duration-cross-domain") or review_fixture and sector=="review-manufacturing"
+        input_name="machineIdentifierTextValue" if duration_fixture and equipment else "equipmentIdentifierTextValue" if equipment else "identifierTextValue"
+        input_label="machine identifier text value" if duration_fixture and equipment else "equipment identifier text value" if equipment else "identifier text value"
+        input_description=("An alphanumeric machine identifier represented as text."
+                           if duration_fixture and equipment else "An alphanumeric equipment identifier represented as text."
+                           if equipment else "Stores serialized alphanumeric characters in a string.")
+        content=(f'''# SPDX-License-Identifier: Apache-2.0
+@prefix : <{ontology}> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+<{ontology}> a owl:Ontology ; owl:versionIRI <{edition}> ;
+    owl:imports <https://www.omg.org/spec/Commons/TextDatatype/> .
+:{input_name} a owl:DatatypeProperty ;
+    {'' if equipment else 'rdfs:subPropertyOf <https://www.omg.org/spec/Commons/TextDatatype/hasTextValue> ;'}
+    rdfs:label "{input_label}"@en ;
+    rdfs:comment "{input_description}"@en ;
+    rdfs:range xsd:string .
+:{measure} a owl:DatatypeProperty ; rdfs:label "{label}"@en ;
+    rdfs:comment "{description}"@en ; rdfs:range xsd:{'string' if kind=='string' else 'integer' if kind=='integer' else 'decimal'} .
+{'' if sector!='sector-insurance' else ':coverageDescription a owl:DatatypeProperty ; rdfs:label "coverage description"@en ; rdfs:comment "Enterprise-local coverage description for an insured risk."@en ; rdfs:range xsd:string .'}
+{'' if not duration_fixture else ':ObservationRows a owl:Class ; rdfs:label "observation rows"@en ; rdfs:comment "An ordered set of measurements for a duration window."@en .'}
+{'' if not duration_fixture else ':windowVolume a owl:DatatypeProperty ; rdfs:label "window volume"@en ; rdfs:comment "A decimal measure within one duration window."@en ; rdfs:range xsd:decimal .'}
+{'' if not review_fixture else ':ObservationRows a owl:Class ; rdfs:label "observation rows"@en ; rdfs:comment "A collection of observations for the selected subject."@en .'}
+{'' if not review_fixture else ':OtherObservations a owl:Class ; rdfs:label "other observations"@en ; rdfs:comment "A separate collection of observations."@en .'}
+{'' if not review_fixture else ':ObservationRecord a owl:Class ; rdfs:label "observation record"@en ; rdfs:comment "One observation with measure, identifier and unit."@en .'}
+{'' if not review_fixture else ':observedMeasure a owl:DatatypeProperty ; rdfs:label "observed measure"@en ; rdfs:comment "A decimal observed measure."@en ; rdfs:range xsd:decimal .'}
+{'' if not review_fixture else ':'+group_id+' a owl:DatatypeProperty ; rdfs:label "'+id_label+'"@en ; rdfs:comment "An alphanumeric '+id_label+' represented as text."@en ; rdfs:range xsd:string .'}
+{'' if not review_fixture else ':'+group_unit+' a owl:DatatypeProperty ; rdfs:label "'+unit_label+'"@en ; rdfs:comment "Records a coded symbol attached to a measured item."@en ; rdfs:range xsd:string .'}
+{'' if not review_fixture else ':separateUnit a owl:DatatypeProperty ; rdfs:label "separate measure symbol"@en ; rdfs:comment "Records a coded symbol in another observation collection."@en ; rdfs:range xsd:string .'}
+{'' if not review_fixture or review_sector!='banking' else ':outstandingPrincipal a owl:DatatypeProperty ; rdfs:label "loan outstanding principal at observation"@en ; rdfs:comment "Current outstanding principal amount of the loan."@en ; rdfs:range xsd:decimal .'}
+''').encode()
+    fixture=f"{sector}-fixture"
+    resource=f"{fixture}/ontology.ttl"
+    descriptor={"format":1,"id":fixture,"artifact":f"{fixture}-test-ontology",
                 "artifactVersion":"1","license":"Apache-2.0",
-                "catalog":"banking-fixture/catalog.xml","sources":"banking-fixture/sources.json",
+                "catalog":f"{fixture}/catalog.xml","sources":f"{fixture}/sources.json",
                 "coordinates":{"release":"1"},
                 "entries":{"default":{"ontologyIri":ontology,"versionIri":edition}}}
-    sources={"sources":[{"id":"banking-fixture","version":"1",
-                         "graphIri":"urn:karabakom:graph:ontology:banking-fixture",
-                         "location":"banking-fixture/","catalogPath":"banking-fixture/catalog.xml",
+    sources={"sources":[{"id":fixture,"version":"1",
+                         "graphIri":f"urn:karabakom:graph:ontology:{fixture}",
+                         "location":f"{fixture}/","catalogPath":f"{fixture}/catalog.xml",
                          "artifacts":[{"ontologyIri":ontology,"versionIris":[edition],
                                        "location":resource,"sha256":hashlib.sha256(content).hexdigest()}]}]}
     catalog=('<?xml version="1.0" encoding="UTF-8"?>\n'
              '<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">\n'
              f'  <uri name="{ontology}" uri="ontology.ttl"/>\n'
              f'  <uri name="{edition}" uri="ontology.ttl"/>\n</catalog>\n')
-    jar=work/"banking-fixture-test-ontology.jar"
+    jar=work/f"{fixture}-test-ontology.jar"
     with zipfile.ZipFile(jar,"w") as archive:
-        for path,data in {"META-INF/karabakom/distributions":"META-INF/karabakom/banking-fixture.json\n",
-                          "META-INF/karabakom/banking-fixture.json":json.dumps(descriptor),
-                          "banking-fixture/catalog.xml":catalog,
-                          "banking-fixture/sources.json":json.dumps(sources),resource:content}.items():
+        for path,data in {"META-INF/karabakom/distributions":f"META-INF/karabakom/{fixture}.json\n",
+                          f"META-INF/karabakom/{fixture}.json":json.dumps(descriptor),
+                          f"{fixture}/catalog.xml":catalog,
+                          f"{fixture}/sources.json":json.dumps(sources),resource:content}.items():
             archive.writestr(path,data)
     return jar
 
@@ -143,7 +379,8 @@ def govern(port, context, token, receipt, expected_base=None, expected_targets=N
             raise AssertionError("Independent association oracle is required before confirmation")
         actual=[{key:target[key] for key in ("category","selector","canonical")}
                 for target in evidence["identity"]["targets"]]
-        if actual!=expected_targets:
+        order=lambda target: (target["category"], target["selector"], target["canonical"])
+        if sorted(actual,key=order)!=sorted(expected_targets,key=order):
             raise AssertionError(f"Qualified association differs from independent fixture oracle: {actual}")
         payload=json.dumps({"qualificationRevision":qualification["revision"],
                             "associationDigest":evidence["digest"]}).encode()
@@ -259,6 +496,10 @@ def role_environment():
 
 def run(work, gold_set=False, native_review=False, sector=None, duration=False, new_edition=False, authority=False, parity=None):
     work_fixture=not any((gold_set,native_review,duration,new_edition,authority,sector,parity))
+    sector_authority=authority and sector!="banking"
+    fixture_sector=sector or "inventory"
+    duration_fixture="duration-"+(sector or "native")
+    review_fixture="review-"+(sector or "inventory")
     providers = ["first", "original", "closing", "balance", "customer"] if gold_set else PROVIDERS
     if duration or authority:
         providers = ["A","B","C","D"]
@@ -273,10 +514,10 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         except ValueError:
             continue
         raise AssertionError("Unsafe credential destination accepted")
-    cp, sdk = classpaths(native_only=work_fixture or (native_review or duration or authority) and sector is None)
+    cp, sdk = classpaths(native_only=work_fixture)
     banking_catalog = gold_set and not duration and (not authority or sector=="banking")
-    if banking_catalog:
-        cp += os.pathsep+str(banking_fixture_distribution(work))
+    if banking_catalog or sector_authority or duration or native_review:
+        cp += os.pathsep+str(banking_fixture_distribution(work,"banking" if banking_catalog else duration_fixture if duration else review_fixture if native_review else fixture_sector))
     if duration or new_edition:
         cp=duration_classpath(cp)
     installation = work/"installation"
@@ -305,24 +546,9 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         if work_fixture:
             ids=subprocess.check_output([JAVA,"-cp",cp,HERE.parent/"PackagedNativeCheck.java","packet",provider,work/(provider+".nq")],text=True).splitlines()
         else:
-            ids = subprocess.check_output([JAVA,"-cp",cp,HERE/"ProofDescription.java",provider,work/(provider+".nq"),*(["gold"] if banking_catalog else ["authority"] if authority else ["duration"] if duration else ["gold"] if gold_set else ["localBank" if sector=="banking" else "local"] if native_review else [])],text=True).splitlines()
-        if authority and sector!="banking":
-            path=work/(provider+".nq")
-            packet=path.read_text()
-            packet="".join(line for line in packet.splitlines(keepends=True)
-                           if "core/hasSemanticReference>" not in line)
-            subject=authority_terms[0]
-            packet+=f"<urn:demo:{provider}:key> <https://karabakom.org/karabakom/ontology/capability/informationRole> <{SEM+subject}> <urn:registration:assertions> .\n"
-            ids.append(SEM+subject)
-            for before,after in zip(("loanKey","outstandingPrincipal","EUR","loanInquiry"),authority_terms[1:]):
-                packet=packet.replace(SEM+before+">",SEM+after+">")
-                ids=[SEM+after if i==SEM+before else i for i in ids]
-            if sector in ("manufacturing","cross-domain"):
-                packet="".join(line.replace("governance/aboutRevision>","governance/aboutResource>")
-                               .replace(f"<urn:demo:{provider}:offering1>",f"<urn:demo:{provider}:offering>")
-                               if line.startswith(f"<urn:demo:{provider}:authority> ") else line
-                               for line in packet.splitlines(keepends=True))
-            path.write_text(packet)
+            ids = subprocess.check_output([JAVA,"-cp",cp,HERE/"ProofDescription.java",provider,work/(provider+".nq"),
+                    *(["gold",fixture_sector] if sector_authority else ["gold"] if banking_catalog else ["authority"] if authority
+                      else ["duration",sector or "native"] if duration else ["gold"] if gold_set else ["localBank" if sector=="banking" else "local",sector or "inventory"] if native_review else [])],text=True).splitlines()
         if native_review and provider=="first" and sector!="banking":
             subject,grain,identifier,unit=group_terms
             terms={SEM+"loan":SEM+subject,SEM+"oneLoan":SEM+grain,SEM+"currency":SEM+unit,
@@ -332,6 +558,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             for old,new in terms.items():
                 for end in ('>', '"'):
                     packet=packet.replace(old+end,new+end)
+            packet=packet.replace('"/record/loanId"',f'"/record/{identifier}"')
+            packet=packet.replace('"/record/currency"',f'"/record/{unit}"')
             if sector in ("manufacturing","insurance"):
                 # Units and roles on the historical observation are independent of
                 # the legacy scalar contract exercised by the mapping regressions.
@@ -361,11 +589,11 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 packet="".join(line for line in packet.splitlines(keepends=True) if line not in successor_lines)
             path.write_text(packet)
         assignments.update(dict.fromkeys([id for id in ids if not id.startswith(SEM)],provider))
-        if authority and sector=="banking":
+        if authority:
             assignments.update(dict.fromkeys((f"urn:demo:{provider}:{name}" for name in
                 ("authority","office","mandate","charter","authorityPolicy","authorityPolicy1",
                  *(("rival","otherOffice") if provider=="D" else ()))),provider))
-        if work_fixture or banking_catalog:
+        if work_fixture or banking_catalog or sector_authority or duration or native_review:
             names=("policy","policy1","auth") if work_fixture else ("policy","policy1","auth","use")
             assignments.update(dict.fromkeys((f"urn:demo:{provider}:{name}" for name in names),provider))
         shared.update(id for id in ids if id.startswith(SEM))
@@ -373,12 +601,29 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         shared.update(("urn:fixture:work:OrchestrateInternalWork","urn:fixture:work:WorkReceipt",
                        SEM+"bearer",SEM+"read"))
     banking_grant = "urn:karabakom:catalog:namespace:"+hashlib.sha256(b"urn:fixture:banking:qualification:").hexdigest()
+    authority_namespace=f"urn:fixture:{fixture_sector}:qualification:"
+    authority_grant="urn:karabakom:catalog:namespace:"+hashlib.sha256(authority_namespace.encode()).hexdigest()
+    duration_namespace=f"urn:fixture:{duration_fixture}:qualification:"
+    duration_grant="urn:karabakom:catalog:namespace:"+hashlib.sha256(duration_namespace.encode()).hexdigest()
+    review_namespace=f"urn:fixture:{review_fixture}:qualification:"
+    review_grant="urn:karabakom:catalog:namespace:"+hashlib.sha256(review_namespace.encode()).hexdigest()
     if banking_catalog:
         shared.update("urn:fixture:banking:qualification:"+name for name in
                       ("ReadOutstandingPrincipal","ReadOriginalPrincipal","ReadClosingPrincipal",
                        "ReadAccountBalance","ReadPrincipalByCustomerKey"))
         shared.update(SEM+name for name in ("bearer","read","loanInquiry","source","portfolio","marketing"))
         assignments.update(dict.fromkeys(("urn:demo:first:organization","urn:demo:first:category"),"first"))
+    if sector_authority:
+        shared.add(authority_namespace+AUTHORITY_FIXTURES[sector][6])
+        shared.update(SEM+name for name in ("bearer","read","source","portfolio",authority_terms[4]))
+    if duration:
+        shared.add(duration_namespace+DURATION_FIXTURES[sector][5])
+        shared.update(SEM+name for name in ("bearer","read","inspection"))
+    if native_review:
+        shared.add(review_namespace+REVIEW_FIXTURES[sector][1])
+        shared.update(SEM+name for name in ("bearer","read","inspection"))
+        if sector=="banking":
+            assignments.update(dict.fromkeys(("urn:demo:first:organization","urn:demo:first:category"),"first"))
     proposal_ids, review_only = [], set()
     if not gold_set and not work_fixture:
         review_packet = work/"review.nq"
@@ -398,7 +643,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                         [("map","capMap"),("map1","capMap1"),("left","capLeft"),("right","capRight")]}
         assignments.update(dict.fromkeys(capability_ids.values(),"first"))
         cap_packet=proposal.read_bytes()
-        for before,after in {**capability_ids,SEM+"offeredMeasure":cap_prefix+"principal",
+        for before,after in {**capability_ids,SEM+"offeredMeasure":review_namespace+REVIEW_FIXTURES[sector][1],
                               SEM+"requestedMeasure":cap_prefix+"requestedCapability"}.items():
             cap_packet=cap_packet.replace(("<"+before+">").encode(),("<"+after+">").encode())
         owned_ids={original:renamed.replace("cap","owned") for original,renamed in capability_ids.items()}
@@ -460,6 +705,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         for kind,(_,meaning,_) in variants.items():
             deps={SEM+v for v in ("offeredMeasure","inspection","EUR","operational")}
             deps.add(meaning)
+            deps.update(root+v+":published:meaning" for v in ("value","key"))
             if kind=="elementCitation":
                 deps.update(root+v for v in ("schema","schema1","nominalAmount","observationDate","organization","loanId","currency","outstandingAmount"))
                 deps.update(SEM+v for v in ("loan","oneLoan","date","identifier","currency","outstandingPrincipal"))
@@ -470,9 +716,11 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             definition_grants[kind]=deps
     clients = {**dict.fromkeys(providers,SDK_SCOPE), "reviewer":REVIEW,
                "consumer":"discovery:read","limited":"discovery:read"}
-    if work_fixture or banking_catalog:
+    if work_fixture or banking_catalog or sector_authority or duration or native_review:
         clients["steward"]="registry:read registry:declaration"
         clients["reviewer"] += " registry:validate registry:declaration"
+    if native_review:
+        clients["reviewer"] += " registry:publish"
     if authority:
         if sector=="banking":
             clients["A"]+=" runtime:deregister"
@@ -485,22 +733,31 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         clients["readOnly"]="mapping:review:read"
         clients["localRead"]=" ".join(review_permissions)
         clients.update(independent=" ".join(review_permissions), outside=" ".join(review_permissions))
-        clients["first"] += " " + " ".join(review_permissions)
-    values = subprocess.check_output([JAVA,*([f"-Dqualification.mcpResource={parity.resource}"] if parity else []),
-                                      "-cp",cp,HERE/"ProofCredentials.java",installation/"keys.json",
-                                      *(v for pair in clients.items() for v in pair)],text=True).splitlines()
-    credentials = iter(values)
     tokens = {}
-    for actor, scope in clients.items():
-        tokens[actor] = next(credentials)
-        if parity and scope == "discovery:read":
-            parity.tokens[actor] = next(credentials)
-    assert next(credentials, None) is None
+    def issue_credentials(directory=None):
+        values = subprocess.check_output([JAVA,*([f"-Dqualification.mcpResource={parity.resource}"] if parity else []),
+                                          "-cp",cp,HERE/"ProofCredentials.java",installation/"keys.json",
+                                          *(v for pair in clients.items() for v in pair)],text=True).splitlines()
+        credentials = iter(values)
+        for actor, scope in clients.items():
+            tokens[actor] = next(credentials)
+            if parity and scope == "discovery:read":
+                parity.tokens[actor] = next(credentials)
+        assert next(credentials, None) is None
+        if directory is not None and directory != installation:
+            shutil.copy2(installation/"keys.json",directory/"keys.json")
+    issue_credentials()
     config = (ROOT/("config/"+(sector if sector and sector!="cross-domain" else "karabakom.example")+".yaml" if work_fixture or native_review or duration or authority else "config/banking.yaml")).read_text()+"\n  persistence: {version: 1, type: tdb2, directory: db}\n"
     if banking_catalog:
         config=config.replace('      bian: {release:',
             '      omg: {version-iri: "https://www.omg.org/spec/Commons/20221101/Identifiers/"}\n'
             '      banking-fixture: {release: "1", version-iri: "https://example.org/karabakom/fixtures/banking/1"}\n      bian: {release:')
+    if sector_authority or duration or native_review:
+        selected_fixture=duration_fixture if duration else review_fixture if native_review else fixture_sector
+        config=config.replace("      native:",
+            f'      omg: {{version-iri: "https://www.omg.org/spec/Commons/20221101/Identifiers/"}}\n'
+            f'      {selected_fixture}-fixture: {{release: "1", version-iri: "https://example.org/karabakom/fixtures/{selected_fixture}/1"}}\n'
+            '      native:',1)
     if duration:
         config=config.replace('native: {vocabulary-version: "0.1','native: {vocabulary-version: "0.2')
     if sector=="cross-domain":
@@ -514,7 +771,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
       providers:
 """
     for actor in providers:
-        config += "        "+actor+": "+json.dumps({"principal":actor,"enabled":True,"permissions":(clients[actor] if authority else SDK_SCOPE).split(),
+        config += "        "+actor+": "+json.dumps({"principal":actor,"enabled":True,"permissions":clients[actor].split(),
                                                     "allowed-resource-namespaces":["urn:demo:"+actor+":"]})+"\n"
     if not gold_set and not work_fixture:
         assignments["urn:demo:first:map2"]="first"
@@ -524,6 +781,12 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         reviewer_resources |= {"urn:karabakom:catalog:standard-read", "urn:karabakom:catalog:namespace:"+hashlib.sha256(b"urn:fixture:work:").hexdigest()}
     if banking_catalog:
         reviewer_resources |= {banking_grant,"urn:karabakom:catalog:standard-read"}
+    if sector_authority:
+        reviewer_resources |= {authority_grant,"urn:karabakom:catalog:standard-read"}
+    if duration:
+        reviewer_resources |= {duration_grant,"urn:karabakom:catalog:standard-read"}
+    if native_review:
+        reviewer_resources |= {review_grant,"urn:karabakom:catalog:standard-read"}
     config += "      operators:\n        reviewer: "+json.dumps({"permissions":clients["reviewer"].split(),"resources":sorted(reviewer_resources)})+"\n"
     if work_fixture:
         catalog_grant="urn:karabakom:catalog:namespace:"+hashlib.sha256(b"urn:fixture:work:").hexdigest()
@@ -532,6 +795,15 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     if banking_catalog:
         config += "        steward: "+json.dumps({"permissions":["registry:read","registry:declaration"],
             "resources":[banking_grant,"urn:karabakom:catalog:standard-read"]})+"\n"
+    if sector_authority:
+        config += "        steward: "+json.dumps({"permissions":["registry:read","registry:declaration"],
+            "resources":[authority_grant,"urn:karabakom:catalog:standard-read"]})+"\n"
+    if duration:
+        config += "        steward: "+json.dumps({"permissions":["registry:read","registry:declaration"],
+            "resources":[duration_grant,"urn:karabakom:catalog:standard-read"]})+"\n"
+    if native_review:
+        config += "        steward: "+json.dumps({"permissions":["registry:read","registry:declaration"],
+            "resources":[review_grant,"urn:karabakom:catalog:standard-read"]})+"\n"
     # Current private qualification and publication use separate installation identities.
     # Grant only this fixture's exact resources and the selected catalog read scope.
     application_resources = sorted(set(assignments) | shared)
@@ -539,16 +811,21 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         application_resources += [catalog_grant,"urn:karabakom:catalog:standard-read"]
     if banking_catalog:
         application_resources += [banking_grant,"urn:karabakom:catalog:standard-read"]
+    if sector_authority:
+        application_resources += [authority_grant,"urn:karabakom:catalog:standard-read"]
+    if duration:
+        application_resources += [duration_grant,"urn:karabakom:catalog:standard-read"]
+    if native_review:
+        application_resources += [review_grant,"urn:karabakom:catalog:standard-read"]
     config += "        application-assessor: "+json.dumps({"permissions":["registry:read","registry:validate"],
             "resources":sorted(set(application_resources) | {"urn:karabakom:catalog:standard-read"})})+"\n"
     config += "        application-uniqueness: "+json.dumps({"permissions":["registry:read"],
-            "resources":sorted(shared | ({catalog_grant} if work_fixture else {banking_grant} if banking_catalog else set()) | {"urn:karabakom:catalog:standard-read"})})+"\n"
-    config += "        application-publisher: "+json.dumps({"permissions":["registry:publish",*(["registry:declaration"] if work_fixture or banking_catalog else [])],
+            "resources":sorted(shared | ({catalog_grant} if work_fixture else {banking_grant} if banking_catalog else {authority_grant} if sector_authority else {duration_grant} if duration else {review_grant} if native_review else set()) | {"urn:karabakom:catalog:standard-read"})})+"\n"
+    config += "        application-publisher: "+json.dumps({"permissions":["registry:publish",*(["registry:declaration"] if work_fixture or banking_catalog or sector_authority or duration or native_review else [])],
             "resources":sorted(assignments) if work_fixture else application_resources})+"\n"
     if authority:
-        policy_names=("authorityPolicy1","authorityPolicy") if sector=="banking" else ("policy1","policy")
+        policy_names=("authorityPolicy1","authorityPolicy")
         auth_scope=["urn:demo:A:"+n for n in ("authority","offering1","offering","office",*policy_names,"mandate","charter")]
-        if sector in ("manufacturing","cross-domain"): auth_scope.remove("urn:demo:A:offering1")
         if sector=="banking":
             auth_scope += [i.replace("urn:demo:A:",f"urn:demo:{owner}:") for owner in ("C","D") for i in auth_scope]
         auth_scope += [SEM+n for n in ("source","portfolio","loanInquiry" if sector=="banking" else authority_terms[4])]
@@ -590,6 +867,10 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             resources.add("urn:karabakom:authority-issuer:"+public_hash)
         if actor=="consumer":
             resources.update(proposal_ids)
+            if duration:
+                resources.update(duration_published_refs(sector))
+        if native_review and actor=="mapped":
+            resources.update(review_published_refs(sector))
         if actor in {"mapped","concealed"}:
             public_id=uuid.UUID(bytes=hashlib.md5(b"https://issuer.example independent independent").digest(),version=3)
             resources.update([*proposal_ids,"urn:demo:first:map2","urn:demo:first:reviewPolicy","urn:demo:evidence:inspection",
@@ -597,13 +878,14 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         if actor=="concealed":
             resources.discard("urn:demo:evidence:inspection")
             if native_review: resources.discard("urn:demo:first:"+group_terms[3])
-        grant = {"enabled":True,"permissions":["discovery:read"],"resources":sorted(resources),"allow-unavailable":duration or actor in {"mapped","concealed"} or authority and sector=="banking" and actor=="consumer"}
+        grant = {"enabled":True,"permissions":["discovery:read"],"resources":sorted(resources),"allow-unavailable":duration or actor in {"mapped","concealed"} or authority and actor=="consumer"}
         if actor in {"mapped","concealed"}:
             grant["mapping-review-revisions"]=["urn:demo:first:map1","urn:demo:first:map2"]
             if capability_ids:
                 grant["mapping-review-revisions"] += [prefix+"capMap1",*(ids[prefix+"map1"] for ids,_,_ in variants.values())]
         if sector=="banking" and actor in {"mapped","concealed"}:
             grant["organization"]=prefix+"organization"
+            grant["consumer-category"]=prefix+"category"
         if gold_set and not duration and not authority:
             grant.update(organization="urn:demo:first:organization" if actor=="consumer" else "urn:demo:other",
                          **{"consumer-category":"urn:demo:first:category"})
@@ -613,8 +895,10 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         config += parity.configuration()
     (installation/"karabakom.yaml").write_text(config)
     composition = subprocess.check_output([JAVA,"-cp",cp,HERE/"QualificationStore.java",installation],text=True).strip()
-    if work_fixture or banking_catalog:
-        subprocess.run([JAVA,"-cp",cp,HERE/"QualificationStore.java",installation,"banking-catalog" if banking_catalog else "work-catalog"],
+    if work_fixture or banking_catalog or sector_authority or duration or native_review:
+        subprocess.run([JAVA,"-cp",cp,HERE/"QualificationStore.java",installation,
+                        "banking-catalog" if banking_catalog else "authority-catalog:"+fixture_sector if sector_authority
+                        else "duration-catalog:"+(sector or "native") if duration else "review-catalog:"+(sector or "inventory") if native_review else "work-catalog"],
                        input=tokens["steward"]+"\n",text=True,check=True)
     request = work/"request.json"
     request.write_text(json.dumps({"composition":composition,"purpose":SEM+"loanInquiry","protocols":["REST"],
@@ -626,18 +910,21 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         query["inputs"][0].update(meaning=SEM+"identifierText",
                                     subjectKind=SEM+"loan",datatype="http://www.w3.org/2001/XMLSchema#string")
         request.write_text(json.dumps(query))
+    if sector_authority:
+        _,subject,scheme,measure,unit,purpose,*rest=AUTHORITY_FIXTURES[sector]
+        query=json.loads(request.read_bytes())
+        query.update(purpose=SEM+purpose,
+                     inputs=[{"meaning":SEM+"identifierText","identifierScheme":SEM+scheme,
+                              "subjectKind":SEM+subject,"datatype":"http://www.w3.org/2001/XMLSchema#string"}])
+        query["outputs"][0].update(meaning=SEM+measure,unit=SEM+unit,
+            datatype="http://www.w3.org/2001/XMLSchema#"+("string" if sector=="insurance" else "integer" if sector is None else "decimal"))
+        request.write_text(json.dumps(query))
     if work_fixture:
         request.write_text(json.dumps({"composition":composition,
             "capability":"urn:fixture:work:OrchestrateInternalWork","includeUnavailable":False,
             "protocols":["REST"],"inputs":[{"meaning":"https://karabakom.org/karabakom/ontology/capability/minimumCardinality",
                                                "datatype":"http://www.w3.org/2001/XMLSchema#integer"}],
             "outputs":[{"meaning":"urn:fixture:work:WorkReceipt"}]}))
-    if authority and sector!="banking":
-        subject,scheme,measure,unit,purpose=authority_terms
-        query=json.loads(request.read_bytes())
-        query.update(purpose=SEM+purpose,inputs=[{"meaning":SEM+subject,"identifierScheme":SEM+scheme}])
-        query["outputs"][0].update(meaning=SEM+measure,unit=SEM+unit)
-        request.write_text(json.dumps(query))
     with socket.socket() as sock:
         sock.bind(("127.0.0.1",0))
         port = sock.getsockname()[1]
@@ -645,6 +932,10 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.load_verify_locations(cafile=str(discovery_ca))
     def start_server(directory, classpath=None):
+        if native_review and sector=="banking":
+            # The full selector campaign exceeds the verifier's 15-minute JWT
+            # maximum. Rotate the disposable issuer at each cold process start.
+            issue_credentials(directory)
         launcher = parity.launcher(duration) if parity else ["-cp", classpath or cp, HERE/"MappingRaceServer.java"]
         child=subprocess.Popen([JAVA,"-Xmx3g",*launcher,directory,str(port),"https"],
                 stdin=subprocess.PIPE,env={**role_environment(),"KARABAKOM_TLS_KEYSTORE":str(keystore),
@@ -661,7 +952,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     server=start_server(installation)
     processes = []
     mapped = json.loads(request.read_bytes())
-    mapped.update(capability="urn:demo:first:principal",includeUnavailable=True)
+    mapped.update(capability=review_namespace+REVIEW_FIXTURES[sector][1] if native_review else "urn:demo:first:principal",
+                  includeUnavailable=True)
     mapped["outputs"][0].update(meaning=SEM+("requestedMeasure" if native_review else "principalDue"),
             mappingRevision="urn:demo:first:map1",mappingContext="urn:demo:first:context")
     if native_review:
@@ -741,7 +1033,9 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             setup=[JAVA,"-cp",updated_cp,"org.karabakom.setup.Setup"]
             subprocess.run([*setup,"apply","--config-dir",upgraded],stdout=subprocess.DEVNULL,check=True)
             new_identity=subprocess.check_output([*setup,"verify","--config-dir",upgraded],text=True).strip()
-            subprocess.run([JAVA,"-cp",updated_cp,transfer[-1].with_name("DurationEditionTransfer.java"),upgraded,archive,digest],check=True)
+            transition=fixture_edition_transition(work,composition,new_identity)
+            subprocess.run([JAVA,"-cp",str(transition)+os.pathsep+updated_cp,
+                            transfer[-1].with_name("DurationEditionTransfer.java"),upgraded,archive,digest],check=True)
             after_archive=work/"upgraded.nq"
             subprocess.run([JAVA,"-cp",updated_cp,transfer[-1],"export",upgraded/"db",after_archive],check=True)
             subprocess.run([JAVA,"-cp",updated_cp,HERE.parent/"DurationEditionCheck.java",archive,after_archive],check=True)
@@ -833,6 +1127,71 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             {"category":"CAPABILITY","selector":["operations",binding],"canonical":"urn:fixture:banking:qualification:"+capability},
             {"category":"OUTPUT","selector":["operations",binding,"outputSchema","properties",output],"canonical":ontology+output},
             {"category":"PARAMETER","selector":["operations",binding,"inputSchema","properties","identifierTextValue"],"canonical":ontology+"identifierTextValue"}]
+    def sector_authority_targets(actor):
+        binding=f"urn:demo:{actor}:binding1"
+        capability,output_name,output_iri,input_name,input_iri=AUTHORITY_ORACLES[sector]
+        return [
+            {"category":"CAPABILITY","selector":["operations",binding],
+             "canonical":capability},
+            {"category":"OUTPUT","selector":["operations",binding,"outputSchema","properties",output_name],
+             "canonical":output_iri},
+            {"category":"PARAMETER","selector":["operations",binding,"inputSchema","properties",input_name],
+             "canonical":input_iri}]
+    def publish_governed_receipt(receipt, expected_base=None):
+        connection=http.client.HTTPSConnection("127.0.0.1",port,context=context,timeout=30)
+        try:
+            route="/api/v1/registry/registrations/"+receipt
+            plan=None
+            for action in ("validate","approve"):
+                headers={"Authorization":"Bearer "+tokens["reviewer"]}
+                if plan is not None: headers["Publication-Plan"]=plan
+                connection.request("POST",route+"/"+action,headers=headers)
+                response=connection.getresponse()
+                result=json.loads(response.read())
+                assert response.status==200,(action,result)
+                if action=="validate": plan=result["plan"]
+            assert result["state"]=="PUBLISHED",result
+            if expected_base is not None:
+                assert result["base"]==expected_base,result
+        finally:
+            connection.close()
+    def publish_work_access(actor):
+        prefix=f"urn:demo:{actor}:"
+        graph="<urn:registration:assertions> .\n"
+        core="https://karabakom.org/karabakom/ontology/core/"
+        governance="https://karabakom.org/karabakom/ontology/governance/"
+        rdf_type="http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+        triples=[(prefix+"policy",rdf_type,"<"+governance+"GovernancePolicy>"),
+                 (prefix+"policy1",rdf_type,"<"+core+"ResourceVersion>"),
+                 (prefix+"policy1",core+"isVersionOf","<"+prefix+"policy>"),
+                 (prefix+"policy1",core+"versionIdentifier",'"1"'),
+                 (prefix+"auth",rdf_type,"<"+governance+"AccessRequirement>"),
+                 (prefix+"auth",governance+"aboutRevision","<"+prefix+"binding1>"),
+                 (prefix+"auth",governance+"securityScheme","<"+SEM+"bearer>"),
+                 (prefix+"auth",governance+"requiredPermission","<"+SEM+"read>"),
+                 (prefix+"auth",governance+"policyRevision","<"+prefix+"policy1>")]
+        if banking_catalog or sector_authority or duration or native_review:
+            triples.extend(((prefix+"use",rdf_type,"<"+governance+"UsageConstraint>"),
+                            (prefix+"use",governance+"aboutRevision","<"+prefix+"offering1>"),
+                            (prefix+"use",governance+"purpose","<"+SEM+("marketing" if authority and actor=="C" else "inspection" if duration or native_review else authority_terms[4] if sector_authority else "loanInquiry")+">"),
+                            (prefix+"use",governance+"policyRevision","<"+prefix+"policy1>")))
+            if actor=="first" and (banking_catalog or native_review and sector=="banking"):
+                triples.extend(((prefix+"use",governance+"organization","<"+prefix+"organization>"),
+                                (prefix+"use",governance+"consumerCategory","<"+prefix+"category>")))
+        packet="".join(f"<{subject}> <{predicate}> {value} {graph}" for subject,predicate,value in triples).encode()
+        connection=http.client.HTTPSConnection("127.0.0.1",port,context=context,timeout=30)
+        try:
+            connection.request("POST","/api/v1/registrations",body=packet,headers={
+                "Authorization":"Bearer "+tokens[actor],"Content-Type":"application/n-quads",
+                "Registration-Version":"1","Ontology-Composition":composition,
+                "Idempotency-Key":"work-access-"+actor})
+            response=connection.getresponse()
+            receipt=json.loads(response.read())
+            assert response.status==202,receipt
+            publish_governed_receipt(receipt["registrationId"])
+            return receipt["registrationId"]
+        finally:
+            connection.close()
     try:
         if duration:
             def check_window(requested, expected, grouped=False):
@@ -843,7 +1202,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                                        aggregationDuration=requested)]}
                 if grouped:
                     prefix="urn:demo:B:"
-                    query["capability"]=prefix+"principal"
+                    query["capability"]=DURATION_ORACLES[sector][0]
                     query["outputs"][0].update(dataset=prefix+"service1",schema=prefix+"schema1",element=prefix+"volume",
                             collectionSlot=prefix+"collection",container=prefix+"rows",grain=SEM+"aggregatePerStream")
                 response,elapsed=mapped_search(json.dumps(query).encode(),"consumer")
@@ -891,7 +1250,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             for actor in providers:
                 child=subprocess.Popen([JAVA,"-Djavax.net.ssl.trustStore="+str(trust),"-cp",sdk,HERE/"SyntheticProvider.java",
                             origin,composition,actor,work/(actor+".nq"),
-                            *{"A":["PT5M"],"B":["PT30M"],"C":["PT1H"],"D":[]}[actor]],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
+                            {"A":"PT5M","B":"PT30M","C":"PT1H","D":""}[actor],"duration-"+(sector or "native")],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
                             env={**role_environment(),"INVOCATION_KEYSTORE":str(invoke_store),"TLS_PASS":str(password),
                                  "INVOCATION_TOKEN":invoke_token,"REGISTRATION_TOKEN":tokens[actor]})
                 processes.append(child)
@@ -899,9 +1258,11 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 if not receipt: raise AssertionError("Duration packet admission failed for "+actor)
                 if actor=="B":
                     pending,_=mapped_search(json.dumps({"composition":composition,"includeUnavailable":True,
-                            "capability":"urn:demo:B:principal","outputs":[{"meaning":SEM+measure,"aggregationDuration":"PT30M"}]}).encode(),"consumer")
-                    assert not pending["compatible"] and not pending["conditional"] and not pending["rejected"]
-                govern(port,context,tokens["reviewer"],receipt)
+                            "capability":DURATION_ORACLES[sector][0],"outputs":[{"meaning":SEM+measure,"aggregationDuration":"PT30M"}]}).encode(),"consumer")
+                    assert all(row["provider"]!="B" for group in ("compatible","conditional","rejected")
+                               for row in pending[group]),pending
+                govern(port,context,tokens["reviewer"],receipt,expected_targets=duration_targets(sector,actor))
+                publish_work_access(actor)
                 child.stdin.write("register\n")
                 child.stdin.flush()
                 assert child.stdout.readline().strip()=="ACTIVE", actor
@@ -910,7 +1271,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             submit_window("B",successor.replace(b'"PT1H"',b'"PT0S"'),"zero-window",422)
             submit_window("B",successor.replace(b'#dayTimeDuration>',b'#string>'),"untyped-window",422)
             receipt=submit_window("B",successor,"successor-window",202)["registrationId"]
-            govern(port,context,tokens["reviewer"],receipt)
+            publish_governed_receipt(receipt)
             if parity:
                 check_window("PT60M", "C")
                 check_window("PT30M", "B", grouped=True)
@@ -945,11 +1306,13 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         if native_review:
             actor="first"
             child = subprocess.Popen([JAVA,"-Djavax.net.ssl.trustStore="+str(trust),"-cp",sdk,HERE/"SyntheticProvider.java",
-                    origin,composition,actor,work/(actor+".nq"),*(["PT30M"] if new_edition else [])],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
+                    origin,composition,actor,work/(actor+".nq"),review_fixture,*(["PT30M"] if new_edition else [])],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
                     env={**role_environment(),"INVOCATION_KEYSTORE":str(invoke_store),"TLS_PASS":str(password),
                          "INVOCATION_TOKEN":invoke_token,"REGISTRATION_TOKEN":tokens[actor]})
             processes.append(child)
-            govern(port,context,tokens["reviewer"],child.stdout.readline().strip())
+            receipt=child.stdout.readline().strip()
+            govern(port,context,tokens["reviewer"],receipt,expected_targets=review_targets(sector,actor))
+            publish_work_access(actor)
             child.stdin.write("register\n"); child.stdin.flush()
             assert child.stdout.readline().strip()=="ACTIVE"
             observe("unpublished")
@@ -961,7 +1324,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 response = connection.getresponse()
                 assert response.status==202, response.read()
                 receipt = json.loads(response.read())["registrationId"]
-                govern(port,context,tokens["reviewer"],receipt)
+                publish_governed_receipt(receipt)
                 observe("unreviewed")
                 def grouped_request(source):
                     grouped=copy.deepcopy(source)
@@ -998,7 +1361,12 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                     row=mapped_search(payload)[0]["compatible"][0]
                     chosen=next(c["member"] for c in row["contractAssessment"]["conditions"] if c.get("member"))
                     assert chosen["container"]==prefix+"otherRows" and chosen["correspondence"]==prefix+"otherCurrency"
-                split={**unpinned,"capability":prefix+"splitCapability"}
+                split=copy.deepcopy(unpinned)
+                split["capability"]=review_namespace+REVIEW_FIXTURES[sector][1]
+                if sector=="banking":
+                    split["outputs"]=[field for field in split["outputs"] if field.get("element")!=prefix+"outstandingAmount"]
+                    assert len(split["outputs"])==3
+                for field in split["outputs"]: field["container"]=prefix+"leftRows"
                 split_response=mapped_search(json.dumps(split).encode())[0]
                 assert not split_response["compatible"] and any(row["offering"]==prefix+"splitOffering1"
                         for row in split_response["conditional"]+split_response["rejected"]), split_response
@@ -1030,7 +1398,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                     response=connection.getresponse()
                     assert response.status==202, response.read()
                     cap_receipt=json.loads(response.read())["registrationId"]
-                    govern(port,context,tokens["reviewer"],cap_receipt)
+                    publish_governed_receipt(cap_receipt)
                     assert not mapped_search(request_bytes)[0]["compatible"]
                     exact={"revision":prefix+"capMap1","registration":cap_receipt}
                     initial=review_call(port,context,tokens["independent"],"inspect",exact)
@@ -1042,7 +1410,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                             "reason":"Independent capability comparison","evidence":"urn:demo:evidence:inspection"})
                     review_call(port,context,tokens["reviewer"],"publish",{**common,"key":"capability","review":issued["review"]["id"]})
                     rows=mapped_search(request_bytes)[0]["compatible"]
-                    assert len(rows)==1 and rows[0]["evidence"]=="CAPABILITY_REVIEWED_DIRECTIONAL_EXACT"
+                    assert len(rows)==1 and rows[0]["evidence"]=="CAPABILITY_REVIEWED_DIRECTIONAL_EXACT",rows
                     assert [c["mapping"]["position"] for c in rows[0]["contractAssessment"]["conditions"] if c.get("mapping")]==["CAPABILITY"]
                     print("GOVERNED_CAPABILITY",initial["digest"],issued["review"]["id"],flush=True)
                     for kind,(ids,meaning,packet) in variants.items():
@@ -1064,7 +1432,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                         response=connection.getresponse()
                         assert response.status==202, response.read()
                         registration=json.loads(response.read())["registrationId"]
-                        govern(port,context,tokens["reviewer"],registration)
+                        publish_governed_receipt(registration)
                         exact={"revision":revision,"registration":registration}
                         review_call(port,context,tokens["readOnly"],"inspect",exact,403)
                         if kind=="designation":
@@ -1095,8 +1463,9 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                                 assert not mapped_search(payload)[0]["compatible"]
                             review_call(port,context,tokens["reviewer"],"publish",{**common,"key":kind+decision,"review":issued["id"]})
                             state=review_call(port,context,tokens["independent"],"inspect",exact)
-                            rows=mapped_search(payload)[0]["compatible"]
-                            assert state["outcome"]==decision and bool(rows)==(decision=="APPROVED" and kind!="broaderCitation"), (state["outcome"],rows)
+                            outcome=mapped_search(payload)[0]
+                            rows=outcome["compatible"]
+                            assert state["outcome"]==decision and bool(rows)==(decision=="APPROVED" and kind!="broaderCitation"), (state["outcome"],outcome)
                             if new_edition and kind=="designation":
                                 paired=copy.deepcopy(request)
                                 window=copy.deepcopy(direct["outputs"][0])
@@ -1148,53 +1517,6 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 connection.close()
             return
         receipts={}
-        def publish_work_access(actor):
-            prefix=f"urn:demo:{actor}:"
-            graph="<urn:registration:assertions> .\n"
-            core="https://karabakom.org/karabakom/ontology/core/"
-            governance="https://karabakom.org/karabakom/ontology/governance/"
-            rdf_type="http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
-            triples=[(prefix+"policy",rdf_type,"<"+governance+"GovernancePolicy>"),
-                     (prefix+"policy1",rdf_type,"<"+core+"ResourceVersion>"),
-                     (prefix+"policy1",core+"isVersionOf","<"+prefix+"policy>"),
-                     (prefix+"policy1",core+"versionIdentifier",'"1"'),
-                     (prefix+"auth",rdf_type,"<"+governance+"AccessRequirement>"),
-                     (prefix+"auth",governance+"aboutRevision","<"+prefix+"binding1>"),
-                     (prefix+"auth",governance+"securityScheme","<"+SEM+"bearer>"),
-                     (prefix+"auth",governance+"requiredPermission","<"+SEM+"read>"),
-                     (prefix+"auth",governance+"policyRevision","<"+prefix+"policy1>")]
-            if banking_catalog:
-                triples.extend(((prefix+"use",rdf_type,"<"+governance+"UsageConstraint>"),
-                                (prefix+"use",governance+"aboutRevision","<"+prefix+"offering1>"),
-                                (prefix+"use",governance+"purpose","<"+SEM+("marketing" if authority and actor=="C" else "loanInquiry")+">"),
-                                (prefix+"use",governance+"policyRevision","<"+prefix+"policy1>")))
-                if actor=="first":
-                    triples.extend(((prefix+"use",governance+"organization","<"+prefix+"organization>"),
-                                    (prefix+"use",governance+"consumerCategory","<"+prefix+"category>")))
-            packet="".join(f"<{subject}> <{predicate}> {value} {graph}" for subject,predicate,value in triples).encode()
-            connection=http.client.HTTPSConnection("127.0.0.1",port,context=context,timeout=30)
-            try:
-                connection.request("POST","/api/v1/registrations",body=packet,headers={
-                    "Authorization":"Bearer "+tokens[actor],"Content-Type":"application/n-quads",
-                    "Registration-Version":"1","Ontology-Composition":composition,
-                    "Idempotency-Key":"work-access-"+actor})
-                response=connection.getresponse()
-                receipt=json.loads(response.read())
-                assert response.status==202,receipt
-                route="/api/v1/registry/registrations/"+receipt["registrationId"]
-                plan=None
-                for action in ("validate","approve"):
-                    headers={"Authorization":"Bearer "+tokens["reviewer"]}
-                    if plan is not None: headers["Publication-Plan"]=plan
-                    connection.request("POST",route+"/"+action,headers=headers)
-                    response=connection.getresponse()
-                    result=json.loads(response.read())
-                    assert response.status==200,(action,result)
-                    if action=="validate": plan=result["plan"]
-                assert result["state"]=="PUBLISHED",result
-                return receipt["registrationId"]
-            finally:
-                connection.close()
         def publish_authority(actor):
             prefix=f"urn:demo:{actor}:"
             governance="https://karabakom.org/karabakom/ontology/governance/"
@@ -1210,7 +1532,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                     (prefix+claim,governance+"authorityRole","<"+SEM+"source>"),
                     (prefix+claim,governance+"scope","<"+SEM+"portfolio>"),
                     (prefix+claim,governance+"policyRevision","<"+prefix+"authorityPolicy1>"),
-                    (prefix+claim,governance+"purpose","<"+SEM+"loanInquiry>"),
+                    (prefix+claim,governance+"purpose","<"+SEM+(authority_terms[4] if sector_authority else "loanInquiry")+">"),
                     (prefix+claim,governance+"evidence","<"+prefix+"mandate>"),
                     (prefix+claim,governance+"validFrom",'"2026-01-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTimeStamp>'),
                     (prefix+claim,governance+"validUntil",'"2100-01-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTimeStamp>')))
@@ -1224,7 +1546,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 (prefix+"mandate",governance+"representation","<"+prefix+"charter>"),
                 (prefix+"mandate",governance+"observedAt",'"2026-01-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTimeStamp>')))
             packet="".join(f"<{subject}> <{predicate}> {value} {graph}" for subject,predicate,value in triples).encode()
-            connection=http.client.HTTPSConnection("127.0.0.1",port,context=context,timeout=30)
+            connection=http.client.HTTPSConnection("127.0.0.1",port,context=context,timeout=120)
             try:
                 connection.request("POST","/api/v1/registrations",body=packet,headers={
                     "Authorization":"Bearer "+tokens[actor],"Content-Type":"application/n-quads",
@@ -1251,7 +1573,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         for i,actor in enumerate(providers):
             child = subprocess.Popen([JAVA,"-Djavax.net.ssl.trustStore="+str(trust),
                                       "-cp",sdk,HERE/"SyntheticProvider.java",origin,composition,actor,work/(actor+".nq"),
-                                      *(["work"] if work_fixture else ["banking-gold"] if banking_catalog else [])],
+                                      *(["work"] if work_fixture else ["banking-gold"] if banking_catalog
+                                        else ["authority-"+fixture_sector] if sector_authority else [])],
                                      stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
                                      env={**role_environment(),"INVOCATION_KEYSTORE":str(invoke_store),"TLS_PASS":str(password),
                                           "INVOCATION_TOKEN":invoke_token,"REGISTRATION_TOKEN":tokens[actor]})
@@ -1260,7 +1583,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             if not receipt:
                 raise RuntimeError("Provider submission failed")
             receipts[actor]=receipt
-            if banking_catalog:
+            if banking_catalog or sector_authority:
                 pending,_=mapped_search(request.read_bytes(),"consumer")
                 assert actor not in {row["provider"] for kind in ("compatible","conditional","rejected")
                                      for row in pending[kind]}, "Pending Banking provider entered Discovery"
@@ -1269,9 +1592,10 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 if pending!=before:
                     raise AssertionError("An admitted unpublished receipt affected discovery")
             govern(port,context,tokens["reviewer"],receipt,
-                   expected_targets=work_targets(actor) if work_fixture else banking_targets(actor) if banking_catalog else None)
-            if work_fixture or banking_catalog: publish_work_access(actor)
-            if authority and sector=="banking":
+                   expected_targets=work_targets(actor) if work_fixture else banking_targets(actor) if banking_catalog
+                   else sector_authority_targets(actor) if sector_authority else None)
+            if work_fixture or banking_catalog or sector_authority or native_review: publish_work_access(actor)
+            if authority:
                 receipts[actor+"-declaration"]=publish_authority(actor)
             child.stdin.write("register\n")
             child.stdin.flush()
@@ -1353,7 +1677,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 assert witness["issuer"]==published["attestation"]["issuer"] and witness["declaration"]==packet["assertion"]
                 assert witness["supportingEvidence"]==["urn:demo:A:mandate"]
                 assert witness["validFrom"]=="2026-01-01T00:00:00Z" and witness["validUntil"]=="2100-01-01T00:00:00Z"
-                assert witness["subject"]==("urn:demo:A:offering" if sector in ("manufacturing","cross-domain") else "urn:demo:A:offering1")
+                assert witness["subject"]=="urn:demo:A:offering1"
                 if parity:
                     print("PARITY_AUTHORITY_ATTESTED", witness["declaration"], witness["publication"], flush=True)
                     return
@@ -1550,7 +1874,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             admitted = json.loads(response.read())
             if response.status!=202:
                 raise AssertionError(f"Unreviewed proposal intake: {response.status} {admitted}")
-            govern(port,context,tokens["reviewer"],admitted["registrationId"],expected_base=after["snapshot"])
+            publish_governed_receipt(admitted["registrationId"],expected_base=after["snapshot"])
             observe("unreviewed")
             successor = proposal.read_bytes().replace(b"<urn:demo:first:map1>",b"<urn:demo:first:map2>").replace(b'"1"',b'"2"')
             successor += b'\n<urn:demo:first:map2> <https://karabakom.org/karabakom/ontology/core/supersedesVersion> <urn:demo:first:map1> <urn:registration:assertions> .\n'
@@ -1559,7 +1883,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             response = connection.getresponse()
             successor_receipt=json.loads(response.read())
             assert response.status==202, successor_receipt
-            govern(port,context,tokens["reviewer"],successor_receipt["registrationId"])
+            publish_governed_receipt(successor_receipt["registrationId"])
             final_snapshot, history = qualify_reviews(port,context,tokens,admitted["registrationId"],composition,
                                                     successor_receipt=successor_receipt["registrationId"],observe=observe,race=revoke_during_read)
             successor_state = review_call(port,context,tokens["independent"],"inspect",{

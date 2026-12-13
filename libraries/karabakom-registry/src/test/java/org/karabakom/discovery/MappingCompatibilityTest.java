@@ -11,6 +11,95 @@ import static org.junit.jupiter.api.Assertions.*;
  * checks. An untrusted assertion of approval cannot promote even a matching claim. */
 class MappingCompatibilityTest {
     private static final String NS="urn:mapping:", M="https://karabakom.org/karabakom/ontology/mapping/";
+    @Test void ownedDataElementUsesUniqueVisibleCitationAfterNativePublication() {
+        var model=ModelFactory.createDefaultModel();
+        try {
+            String core="https://karabakom.org/karabakom/ontology/core/";
+            String capability="https://karabakom.org/karabakom/ontology/capability/";
+            var stable=model.createResource(NS+"stable");
+            var revision=model.createResource(NS+"revision");
+            var context=model.createResource(NS+"context");
+            var source=model.createResource(NS+"source");
+            var target=model.createResource(NS+"target");
+            var schema=model.createResource(NS+"schema");
+            var element=model.createResource(NS+"element");
+            var slot=model.createResource(NS+"slot");
+            var dataRef=model.createResource(NS+"dataRef");
+            var canonicalRef=model.createResource(NS+"canonicalRef");
+            var requestedRef=model.createResource(NS+"requestedRef");
+            var role=model.createResource(NS+"role");
+            stable.addProperty(org.apache.jena.vocabulary.RDF.type,model.createResource(M+"SemanticMapping"));
+            revision.addProperty(org.apache.jena.vocabulary.RDF.type,model.createResource(M+"MappingRevision"))
+                    .addProperty(model.getProperty(core+"isVersionOf"),stable)
+                    .addProperty(model.getProperty(M+"source"),source)
+                    .addProperty(model.getProperty(M+"target"),target)
+                    .addProperty(model.getProperty(M+"context"),context)
+                    .addProperty(model.getProperty(M+"relation"),model.createResource(M+"EXACT"));
+            context.addProperty(org.apache.jena.vocabulary.RDF.type,model.createResource(M+"MappingContext"))
+                    .addProperty(model.getProperty(M+"businessPurpose"),model.createResource(NS+"purpose"));
+            source.addProperty(org.apache.jena.vocabulary.RDF.type,model.createResource(M+"MappingEndpoint"))
+                    .addProperty(model.getProperty(M+"ownedElement"),element)
+                    .addProperty(model.getProperty(M+"ownerRevision"),schema);
+            schema.addProperty(model.getProperty(core+"isVersionOf"),model.createResource(NS+"schemaFamily"))
+                    .addLiteral(model.getProperty(core+"versionIdentifier"),"1")
+                    .addProperty(model.getProperty("https://karabakom.org/karabakom/ontology/data/hasElement"),element);
+            element.addProperty(org.apache.jena.vocabulary.RDF.type,
+                    model.createResource("https://karabakom.org/karabakom/ontology/data/DataElement"));
+            target.addProperty(org.apache.jena.vocabulary.RDF.type,model.createResource(M+"MappingEndpoint"))
+                    .addProperty(model.getProperty(core+"hasSemanticReference"),requestedRef)
+                    .addProperty(model.getProperty(M+"endpointRole"),role);
+            requestedRef.addProperty(org.apache.jena.vocabulary.RDF.type,model.createResource(core+"SemanticReference"))
+                    .addProperty(model.getProperty(core+"referencedTermKind"),model.createResource(core+"DATATYPE_PROPERTY"));
+            slot.addProperty(model.getProperty(capability+"informationRole"),role)
+                    .addProperty(model.getProperty(core+"hasSemanticReference"),dataRef)
+                    .addProperty(model.getProperty(core+"hasSemanticReference"),canonicalRef);
+            dataRef.addProperty(org.apache.jena.vocabulary.RDF.type,model.createResource(core+"SemanticReference"))
+                    .addProperty(model.getProperty(core+"referencedTermKind"),model.createResource(core+"NAMED_INDIVIDUAL"))
+                    .addLiteral(model.getProperty(core+"referencedTermIRI"),element.getURI());
+            canonicalRef.addProperty(org.apache.jena.vocabulary.RDF.type,model.createResource(core+"SemanticReference"))
+                    .addProperty(model.getProperty(core+"referencedTermKind"),model.createResource(core+"DATATYPE_PROPERTY"));
+            var grants=new HashSet<String>();
+            for (var row:model.listStatements().toList()) {
+                grants.add(row.getSubject().getURI());
+                if (row.getObject().isURIResource()) grants.add(row.getResource().getURI());
+            }
+            grants.add(NS+"offered");
+            var head=UUID.randomUUID();
+            var approval=new org.karabakom.registry.EffectiveMappingReviews.Approval(stable.getURI(),revision.getURI(),context.getURI(),
+                    M+"EXACT","digest","composition",head,NS+"approval",NS+"reviewer",NS+"policy",List.of(NS+"evidence"),
+                    "2026-01-01T00:00:00Z","2027-01-01T00:00:00Z",head);
+            var evaluator=new MappingCompatibility(model,model,grants,Set.of(revision.getURI()),NS+"purpose",null,
+                    "composition",head,key -> Optional.of(approval));
+            var pin=new ContractCompatibility.MappingPin(revision.getURI(),context.getURI(),"citation",null,role.getURI());
+            var field=new ContractCompatibility.Field(requestedRef.getURI(),null,null,null,null,null,
+                    new ContractCompatibility.DataPin(NS+"dataset",schema.getURI(),element.getURI(),null,null),pin);
+            assertEquals(dataRef.getURI(),ContractCompatibility.dataReference(slot,model,grants));
+            var observed=evaluator.match(pin,"OUTPUT",requestedRef.getURI(),NS+"offered",slot,NS+"contract",field);
+            assertNotNull(observed.witness(),observed.toString());
+            grants.remove(dataRef.getURI());
+            assertNull(evaluator.match(pin,"OUTPUT",requestedRef.getURI(),NS+"offered",slot,NS+"contract",field).witness());
+            grants.add(dataRef.getURI());
+            var competing=model.createResource(NS+"competingDataRef")
+                    .addProperty(org.apache.jena.vocabulary.RDF.type,model.createResource(core+"SemanticReference"))
+                    .addProperty(model.getProperty(core+"referencedTermKind"),model.createResource(core+"NAMED_INDIVIDUAL"))
+                    .addLiteral(model.getProperty(core+"referencedTermIRI"),element.getURI());
+            slot.addProperty(model.getProperty(core+"hasSemanticReference"),competing);
+            grants.add(competing.getURI());
+            assertNull(evaluator.match(pin,"OUTPUT",requestedRef.getURI(),NS+"offered",slot,NS+"contract",field).witness());
+            model.remove(slot,model.getProperty(core+"hasSemanticReference"),competing);
+            source.removeAll(model.getProperty(M+"ownedElement"))
+                    .removeAll(model.getProperty(M+"ownerRevision"))
+                    .addProperty(model.getProperty(core+"hasSemanticReference"),canonicalRef)
+                    .addProperty(model.getProperty(M+"endpointRole"),role);
+            assertNotNull(evaluator.match(pin,"OUTPUT",requestedRef.getURI(),NS+"offered",slot,NS+"contract",field).witness());
+            grants.remove(canonicalRef.getURI());
+            assertNull(evaluator.match(pin,"OUTPUT",requestedRef.getURI(),NS+"offered",slot,NS+"contract",field).witness());
+            grants.add(canonicalRef.getURI());
+            source.removeAll(model.getProperty(core+"hasSemanticReference"))
+                    .addProperty(model.getProperty(core+"hasSemanticReference"),requestedRef);
+            assertNull(evaluator.match(pin,"OUTPUT",requestedRef.getURI(),NS+"offered",slot,NS+"contract",field).witness());
+        } finally { model.close(); }
+    }
     @Test void declaredReviewCannotSubstituteForIndependentIssuance() {
         var model=ModelFactory.createDefaultModel();
         try {

@@ -16,7 +16,9 @@ class ProofCredentials {
         for (int i=1;i<args.length;i+=2) {
             var now=java.time.Instant.now();
             boolean reviewer=args[i].equals("reviewer");
-            var builder=new JWTClaimsSet.Builder().issuer("https://issuer.example").audience("discovery")
+            var builder=new JWTClaimsSet.Builder()
+                    .issuer(System.getProperty("qualification.issuer", "https://issuer.example"))
+                    .audience(System.getProperty("qualification.audience", "discovery"))
                     .subject(reviewer ? "independent-reviewer" : args[i]).claim("client_id",args[i])
                     .claim("gty",reviewer ? "authorization_code" : "client_credentials").claim("scope",args[i+1])
                     .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600)));

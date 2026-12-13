@@ -124,7 +124,8 @@ class DiscoveryCatalogCheck {
                 yaml += "        "+client+": {enabled: true, permissions: ['discovery:read'], allow-unavailable: true, resources: "
                         +new Gson().toJson(client.equals("catalog") ? grants : client.equals("limited") ? limited : client.equals("withoutBinding") ? withoutBinding : withoutSchema)+"}\n";
             // The HTTPS parity client reuses this published catalog on each requested composition.
-            boolean prepare = args.length == 2;
+            boolean prepare = args.length >= 2;
+            boolean runtimePins = args.length == 3 && args[2].equals("runtime-pins");
             if (prepare) {
                 yaml = Files.readString(Path.of(args[1])) + yaml.substring(yaml.indexOf("  persistence:"));
                 yaml += "  registration:\n    version: 1\n    assignments:\n";
@@ -144,7 +145,9 @@ class DiscoveryCatalogCheck {
                         new org.karabakom.registry.SemanticRegistry(security,store,owners));
                 String graph = "urn:karabakom:enterprise:assertions:catalog";
                 String schemaGraph=graph+"-schema";
+                String bindingGraph=graph+"-binding";
                 var oldSchema=ModelFactory.createDefaultModel();
+                var isolatedBinding=ModelFactory.createDefaultModel();
                 EnterpriseKnowledgeStore.Snapshot initial;
                 try {
                     for (String id : List.of("sampleSchema1","sampleField")) {
@@ -152,11 +155,19 @@ class DiscoveryCatalogCheck {
                         oldSchema.add(resource.listProperties());
                         resource.removeProperties();
                     }
-                    initial=store.commit(store.current().id(),Map.of(graph,first,schemaGraph,oldSchema),
-                            Set.of(graph,schemaGraph),Set.of()).snapshot();
-                } finally { oldSchema.close(); }
+                    if (runtimePins) {
+                        var binding=first.getResource(NS+"panel:Binding1");
+                        isolatedBinding.add(binding.listProperties());
+                        binding.removeProperties();
+                    }
+                    var packets=new HashMap<String,Model>(Map.of(graph,first,schemaGraph,oldSchema));
+                    if (runtimePins) packets.put(bindingGraph,isolatedBinding);
+                    initial=store.commit(store.current().id(),packets,packets.keySet(),Set.of()).snapshot();
+                } finally { oldSchema.close(); isolatedBinding.close(); }
                 if (prepare) {
-                    store.commit(initial.id(), Map.of(graph + "4", fourth), Set.of(graph, graph + "4"), Set.of(schemaGraph));
+                    var active=new HashSet<>(Set.of(graph,graph+"4"));
+                    if (runtimePins) active.add(bindingGraph);
+                    store.commit(initial.id(), Map.of(graph + "4", fourth), active, Set.of(schemaGraph));
                     return;
                 }
                 String composition = initial.metadata().composition();

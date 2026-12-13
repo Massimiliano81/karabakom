@@ -17,13 +17,82 @@ class QualificationStore {
             try (var store=Tdb2KnowledgeStore.create(installation)) {
                 System.out.println(store.current().metadata().composition());
             }
-        } else if (args.length==2 && (args[1].equals("work-catalog") || args[1].equals("banking-catalog"))) {
+        } else if (args.length==2 && (args[1].equals("work-catalog") || args[1].equals("banking-catalog")
+                || args[1].startsWith("authority-catalog:") || args[1].startsWith("duration-catalog:")
+                || args[1].startsWith("review-catalog:") || args[1].startsWith("sector-catalog:"))) {
             var security=ResourceServer.open(Path.of(args[0],"karabakom.yaml"));
             var credential=new java.io.BufferedReader(new java.io.InputStreamReader(System.in)).readLine();
             var steward=security.authenticate(credential,UUID.randomUUID());
             try (var store=Tdb2KnowledgeStore.open(installation)) {
                 var catalog=new EnterpriseSemanticCatalog(store,security);
-                var definitions = args[1].equals("banking-catalog") ? List.of(
+                String sector=args[1].startsWith("authority-catalog:") ? args[1].substring("authority-catalog:".length()) : null;
+                String durationSector=args[1].startsWith("duration-catalog:") ? args[1].substring("duration-catalog:".length()) : null;
+                String reviewSector=args[1].startsWith("review-catalog:") ? args[1].substring("review-catalog:".length()) : null;
+                String contractSector=args[1].startsWith("sector-catalog:") ? args[1].substring("sector-catalog:".length()) : null;
+                String namespace="urn:fixture:"+contractSector+":qualification:";
+                var definitions = contractSector!=null ? switch (contractSector) {
+                    case "manufacturing" -> List.of(
+                        new EnterpriseSemanticCatalog.Definition(namespace,"read-machine",
+                                EnterpriseSemanticCatalog.Kind.CAPABILITY,"read machine",
+                                "Retrieve production equipment by its plant identifier.",null,null),
+                        new EnterpriseSemanticCatalog.Definition(namespace,"read-batch",
+                                EnterpriseSemanticCatalog.Kind.CAPABILITY,"read batch",
+                                "Retrieve an item batch by its lot number.",null,null));
+                    case "insurance" -> List.of(
+                        new EnterpriseSemanticCatalog.Definition(namespace,"read-policy",
+                                EnterpriseSemanticCatalog.Kind.CAPABILITY,"read policy",
+                                "Retrieve an insurance policy by policy number.",null,null),
+                        new EnterpriseSemanticCatalog.Definition(namespace,"read-coverage",
+                                EnterpriseSemanticCatalog.Kind.CAPABILITY,"read coverage",
+                                "Retrieve insurance coverage by coverage code.",null,null),
+                        new EnterpriseSemanticCatalog.Definition(namespace,"read-claimStatus",
+                                EnterpriseSemanticCatalog.Kind.CAPABILITY,"read claim status",
+                                "Retrieve a claim status by claim number.",null,null),
+                        new EnterpriseSemanticCatalog.Definition(namespace,"read-undertaking",
+                                EnterpriseSemanticCatalog.Kind.CAPABILITY,"read undertaking",
+                                "Retrieve an insurance undertaking by register identifier.",null,null));
+                    default -> throw new IllegalArgumentException("Unknown sector catalog");
+                } : reviewSector!=null ? List.of(switch (reviewSector) {
+                    case "inventory" -> new EnterpriseSemanticCatalog.Definition("urn:fixture:review-inventory:qualification:",
+                            "ReadItemMeasure",EnterpriseSemanticCatalog.Kind.CAPABILITY,"read item measure",
+                            "Retrieve the measure for a selected inventory item.",null,null);
+                    case "banking" -> new EnterpriseSemanticCatalog.Definition("urn:fixture:review-banking:qualification:",
+                            "ReadNominalPrincipal",EnterpriseSemanticCatalog.Kind.CAPABILITY,"read nominal principal",
+                            "Retrieve the nominal principal for a selected loan.",null,null);
+                    case "insurance" -> new EnterpriseSemanticCatalog.Definition("urn:fixture:review-insurance:qualification:",
+                            "ReadClaimSettlement",EnterpriseSemanticCatalog.Kind.CAPABILITY,"read claim settlement",
+                            "Retrieve the settlement amount for a selected claim.",null,null);
+                    case "manufacturing" -> new EnterpriseSemanticCatalog.Definition("urn:fixture:review-manufacturing:qualification:",
+                            "ReadMachineTemperature",EnterpriseSemanticCatalog.Kind.CAPABILITY,"read machine temperature",
+                            "Retrieve the temperature for a selected machine.",null,null);
+                    default -> throw new IllegalArgumentException("Unknown review catalog sector");
+                }) : durationSector!=null ? List.of(switch (durationSector) {
+                    case "native", "banking" -> new EnterpriseSemanticCatalog.Definition(
+                            "urn:fixture:duration-"+durationSector+":qualification:","ReadTotalPaymentVolume",
+                            EnterpriseSemanticCatalog.Kind.CAPABILITY,"read total payment volume",
+                            "Retrieve the total volume of payments in a settlement window.",null,null);
+                    case "insurance" -> new EnterpriseSemanticCatalog.Definition(
+                            "urn:fixture:duration-insurance:qualification:","ReadTotalSettledClaims",
+                            EnterpriseSemanticCatalog.Kind.CAPABILITY,"read total settled claims",
+                            "Retrieve the total settled claims in a portfolio window.",null,null);
+                    case "manufacturing", "cross-domain" -> new EnterpriseSemanticCatalog.Definition(
+                            "urn:fixture:duration-"+durationSector+":qualification:","ReadMeanTemperature",
+                            EnterpriseSemanticCatalog.Kind.CAPABILITY,"read mean temperature",
+                            "Retrieve the mean machine temperature in a measurement window.",null,null);
+                    default -> throw new IllegalArgumentException("Unknown duration catalog sector");
+                }) : sector!=null ? List.of(switch (sector) {
+                    case "inventory" -> new EnterpriseSemanticCatalog.Definition("urn:fixture:inventory:qualification:",
+                            "ReadItemCount",EnterpriseSemanticCatalog.Kind.CAPABILITY,"read item count",
+                            "Retrieve the current count for an inventory item.",null,null);
+                    case "insurance" -> new EnterpriseSemanticCatalog.Definition("urn:fixture:insurance:qualification:",
+                            "ReadClaimStatus",EnterpriseSemanticCatalog.Kind.CAPABILITY,"read claim status",
+                            "Retrieve the current status code for a claim.",null,null);
+                    case "manufacturing", "cross-domain" -> new EnterpriseSemanticCatalog.Definition(
+                            "urn:fixture:"+sector+":qualification:","ReadEquipmentTemperature",
+                            EnterpriseSemanticCatalog.Kind.CAPABILITY,"read equipment temperature",
+                            "Retrieve the current equipment temperature.",null,null);
+                    default -> throw new IllegalArgumentException("Unknown authority catalog sector");
+                }) : args[1].equals("banking-catalog") ? List.of(
                         new EnterpriseSemanticCatalog.Definition("urn:fixture:banking:qualification:","ReadOutstandingPrincipal",
                                 EnterpriseSemanticCatalog.Kind.CAPABILITY,"read outstanding loan principal",
                                 "Retrieve the current outstanding principal amount for a specified loan.",null,null),
@@ -48,14 +117,39 @@ class QualificationStore {
                 for (var definition : definitions) {
                     var base=store.current().id();
                     boolean banking=args[1].equals("banking-catalog");
+                    String subject=durationSector!=null ? switch (durationSector) {
+                        case "native", "banking" -> "payment stream";
+                        case "insurance" -> "claims portfolio";
+                        case "manufacturing", "cross-domain" -> "machine";
+                        default -> throw new IllegalArgumentException("Unknown duration catalog sector");
+                    } : reviewSector!=null ? switch (reviewSector) {
+                        case "inventory" -> "inventory item";
+                        case "banking" -> "loan";
+                        case "insurance" -> "insurance claim";
+                        case "manufacturing" -> "machine";
+                        default -> throw new IllegalArgumentException("Unknown review catalog sector");
+                    } : contractSector!=null ? contractSector : sector==null ? "" : switch (sector) {
+                        case "inventory" -> "inventory item";
+                        case "insurance" -> "insurance claim";
+                        case "manufacturing", "cross-domain" -> "equipment";
+                        default -> throw new IllegalArgumentException("Unknown authority catalog sector");
+                    };
                     catalog.resolve(steward,base,definition,new EnterpriseSemanticCatalog.Adjudication(
                             EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,null,null,Set.of(),
-                            banking ? "Steward confirms a provider operation, distinct from a loan or requester." : "Steward confirms the distinct work fixture meaning.",
+                            banking ? "Steward confirms a provider operation, distinct from a loan or requester."
+                                    : sector!=null || durationSector!=null || reviewSector!=null || contractSector!=null ? "Steward confirms a provider operation concerning a "+subject+"."
+                                    : "Steward confirms the distinct work fixture meaning.",
                             new EnterpriseSemanticCatalog.NoveltyEvidence(base,definition,
-                                    banking ? "Represent the provider operation: "+definition.label()+"." : "Represent governed internal work.",
-                                    banking ? definition.description() : "Record the requested outcome.",
-                                    banking ? "Banking Gold Set provider capability." : "Internal work fixture.",
-                                    banking ? "An operation, distinct from Loan and Requester classes." : "Distinct work result meaning.",
+                                    banking ? "Represent the provider operation: "+definition.label()+"."
+                                            : sector!=null || durationSector!=null || reviewSector!=null || contractSector!=null ? "Represent the "+subject+" provider operation: "+definition.label()+"."
+                                            : "Represent governed internal work.",
+                                    banking || sector!=null || durationSector!=null || reviewSector!=null || contractSector!=null ? definition.description() : "Record the requested outcome.",
+                                    banking ? "Banking Gold Set provider capability."
+                                            : sector!=null || durationSector!=null || reviewSector!=null || contractSector!=null ? "Governed fixture capability for "+subject+"."
+                                            : "Internal work fixture.",
+                                    banking ? "An operation, distinct from Loan and Requester classes."
+                                            : sector!=null || durationSector!=null || reviewSector!=null || contractSector!=null ? "An operation, distinct from its "+subject+" subject."
+                                            : "Distinct work result meaning.",
                                     Set.of(),Set.of(),Set.of())),null,UUID.randomUUID());
                 }
             }

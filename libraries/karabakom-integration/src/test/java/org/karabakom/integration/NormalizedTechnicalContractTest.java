@@ -252,6 +252,54 @@ class NormalizedTechnicalContractTest {
         assertFalse(positions.get(1).required());
     }
 
+    @Test void nativeNestedScalarOutputRetainsPropertyMatchingEligibility() {
+        byte[] bytes = "retained Native packet".getBytes(StandardCharsets.UTF_8);
+        var source = new ContractSource(UUID.randomUUID(), "native", new IntegrationAdapter.Format("native",
+                "application/n-quads", "1"), new IntegrationAdapter.Identity("native", "1"));
+        var metadata = new TechnicalMetadata("", "", List.of(new TechnicalMetadata.Operation("read", "",
+                List.of(), List.of(), List.of("NATIVE"), List.of(), List.of())), """
+                {"operations":{"read":{"name":"read","emptyInput":true,"schemaDialect":"json-schema-2020-12",
+                "outputSchema":{"type":"object","additionalProperties":false,"properties":{
+                "rows":{"type":"array","items":{"type":"object","additionalProperties":false,
+                "properties":{"volume":{"type":"number","title":"window volume"}}}}}}}}}
+                """);
+        var contract = NormalizedTechnicalContract.from(new ContractRevision(source, "v1",
+                OpenApiAdapter.fingerprint(bytes), source.adapter(), "",
+                new IntegrationAdapter.Result(metadata, List.of())), bytes);
+        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
+        var nested = MatchingSelectorAdapter.inputs(contract).stream()
+                .filter(input -> input.path().equals(List.of("operations", "read", "outputSchema", "properties",
+                        "rows", "items", "properties", "volume"))).findFirst().orElseThrow();
+        assertTrue(nested.scalarOutputProperty());
+    }
+
+    @Test void admittedSourceAnnotationDigestSurvivesSchemaValidation() {
+        byte[] bytes="retained Native evidence".getBytes(StandardCharsets.UTF_8);
+        var source=new ContractSource(UUID.randomUUID(),"native",new IntegrationAdapter.Format("native",
+                "application/n-quads","1"),new IntegrationAdapter.Identity("native","1"));
+        String digest="a".repeat(64);
+        String document="""
+                {"operations":{"read":{"name":"read","emptyInput":true,"schemaDialect":"json-schema-2020-12",
+                "outputSchema":{"type":"object","additionalProperties":false,"properties":{
+                "batch":{"type":"object","additionalProperties":false,"title":"item batch",
+                "annotationDigests":["DIGEST"]}}}}}}
+                """.replace("DIGEST",digest);
+        var operation=new TechnicalMetadata.Operation("read","",List.of(),List.of(),List.of("NATIVE"),
+                List.of(),List.of());
+        var metadata=new TechnicalMetadata("","",List.of(operation),document);
+        var revision=new ContractRevision(source,"v1",OpenApiAdapter.fingerprint(bytes),source.adapter(),"",
+                new IntegrationAdapter.Result(metadata,List.of()));
+        var contract=NormalizedTechnicalContract.from(revision,bytes);
+        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE,contract.completeness());
+        assertEquals(List.of(digest),MatchingSelectorAdapter.inputs(contract).stream()
+                .filter(input -> input.path().getLast().equals("batch"))
+                .findFirst().orElseThrow().technical().references());
+        var malformed=new TechnicalMetadata("","",List.of(operation),document.replace(digest,"not-a-digest"));
+        assertEquals(NormalizedTechnicalContract.Completeness.UNSUPPORTED,
+                NormalizedTechnicalContract.from(new ContractRevision(source,"v1",OpenApiAdapter.fingerprint(bytes),
+                        source.adapter(),"",new IntegrationAdapter.Result(malformed,List.of())),bytes).completeness());
+    }
+
     @Test void unknownAndContradictorySchemasNeverBecomeEmptyOrComplete() {
         var format = McpCatalogAdapter.FORMAT;
         var source = new ContractSource(UUID.randomUUID(), "approved", format,

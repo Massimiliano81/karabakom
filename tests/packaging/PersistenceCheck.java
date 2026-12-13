@@ -93,12 +93,21 @@ class PersistenceCheck {
                 }
             }
             var history = store.snapshots();
-            if (history.size()!=3 || !Files.readString(identity).equals(List.of(history.get(1).id(),store.current().id(),
-                    store.current().metadata()).toString())) throw new AssertionError("Snapshot identity changed");
+            boolean catalog=args.length==5 && args[4].equals("catalog");
+            String recorded=Files.readString(identity);
+            int offset=0;
+            if (catalog) {
+                while (offset+2<history.size() && !recorded.equals(List.of(history.get(offset+1).id(),
+                        history.get(offset).id(),history.get(offset).metadata()).toString())) offset++;
+            }
+            if (history.size()!=3+offset || catalog && offset==0 ||
+                    !recorded.equals(List.of(history.get(offset+1).id(),history.get(offset).id(),
+                            history.get(offset).metadata()).toString()))
+                throw new AssertionError("Snapshot identity changed");
             String query = Files.readString(fixtures.resolve("integration/provider-slots.rq"));
             for (int i=0; i<2; i++) {
                 long inspection = System.nanoTime();
-                try (var engine = store.view(history.get(i).id(), false)) {
+                try (var engine = store.view(history.get(i+offset).id(), false)) {
                     var all = new TreeMap<>(packets);
                     if (i==0) all.put(PACKET+"fourth", fourth);
                     for (var packet : all.entrySet()) {

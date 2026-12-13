@@ -103,14 +103,15 @@ final class MappingCompatibility {
         if (provider.role()!=null && (slot==null || !provider.role().equals(iri(slot,C+"informationRole")))) return false;
         String value=provider.value();
         if (slot==null) return value.equals(offered) && Set.of("designation","stableResource").contains(provider.kind());
-        String citation=iri(slot,K+"hasSemanticReference");
+        String dataCitation=ContractCompatibility.dataReference(slot,definitions,grants);
         return switch (provider.kind()) {
             case "designation" -> value.equals(iri(slot,C+"informationRole"));
-            case "citation" -> value.equals(citation);
+            case "citation" -> grants.contains(value) && slot.hasProperty(slot.getModel().getProperty(K+"hasSemanticReference"),
+                    slot.getModel().getResource(value));
             case "ownedElement" -> value.equals(slot.getURI()) && provider.ownerRevision().equals(contract)
                     || field!=null && field.data()!=null && value.equals(field.data().element())
-                    && provider.ownerRevision().equals(field.data().schema()) && citesIndividual(citation,value);
-            case "stableResource","resourceRevision" -> citesIndividual(citation,value);
+                    && provider.ownerRevision().equals(field.data().schema()) && citesIndividual(dataCitation,value);
+            case "stableResource","resourceRevision" -> citesIndividual(dataCitation,value);
             default -> false;
         };
     }

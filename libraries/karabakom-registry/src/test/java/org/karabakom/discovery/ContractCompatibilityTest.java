@@ -15,6 +15,60 @@ class ContractCompatibilityTest {
     private static final String NS = "urn:fixture:factory:";
     private static final String DECIMAL = "http://www.w3.org/2001/XMLSchema#decimal";
 
+    @Test void equivalentAssertedAndQualifiedCitationsKeepOneVisibleMeaning() {
+        var model=ModelFactory.createDefaultModel();
+        try {
+            String k="https://karabakom.org/karabakom/ontology/core/";
+            var slot=model.createResource(NS+"result");
+            var citation=model.getProperty(k+"hasSemanticReference");
+            var term=model.getProperty(k+"referencedTermIRI");
+            var kind=model.getProperty(k+"referencedTermKind");
+            var ontology=model.getProperty(k+"referencedOntologyIRI");
+            var original=model.createResource(NS+"original");
+            var qualified=model.createResource(NS+"qualified");
+            for (var reference:List.of(original,qualified)) {
+                slot.addProperty(citation,reference);
+                reference.addProperty(org.apache.jena.vocabulary.RDF.type,model.getResource(k+"SemanticReference"))
+                        .addProperty(term,"https://saref.etsi.org/saref4inma/ProductionEquipment")
+                        .addProperty(kind,model.getResource(k+"CLASS"))
+                        .addProperty(ontology,"https://saref.etsi.org/saref4inma/");
+            }
+            var request=new ContractCompatibility.Field(
+                    "https://saref.etsi.org/saref4inma/ProductionEquipment",null,null,null,null,null);
+            var visible=Set.of(original.getURI(),qualified.getURI());
+            assertEquals(Compatibility.ESTABLISHED,ContractCompatibility.compare(slot,request,false,0,
+                    model,null,visible,null,null,null).outcome());
+            assertEquals(Compatibility.ESTABLISHED,ContractCompatibility.compare(slot,request,true,0,
+                    model,null,visible,null,null,null).outcome());
+            assertEquals(Compatibility.INSUFFICIENT_EVIDENCE,ContractCompatibility.compare(slot,request,false,0,
+                    model,null,Set.of(original.getURI()),null,null,null).outcome());
+            qualified.removeAll(term).addProperty(term,"https://saref.etsi.org/saref4inma/ItemBatch");
+            assertEquals(Compatibility.INSUFFICIENT_EVIDENCE,ContractCompatibility.compare(slot,request,false,0,
+                    model,null,visible,null,null,null).outcome());
+            slot.addProperty(model.getProperty("https://karabakom.org/karabakom/ontology/capability/identifierScheme"),
+                    model.getResource(NS+"resultScheme"));
+            var anyOutput=new ContractCompatibility.Field(null,NS+"resultScheme",null,null,null,null);
+            assertEquals(Compatibility.ESTABLISHED,ContractCompatibility.compare(slot,anyOutput,false,0,
+                    model,null,visible,null,null,null).outcome());
+            assertEquals("OUTPUT_MEANING_UNKNOWN",ContractCompatibility.compare(slot,anyOutput,false,0,
+                    model,null,Set.of(original.getURI()),null,null,null).code());
+            slot.removeAll(citation);
+            slot.addProperty(citation,original);
+            assertEquals("OUTPUT_MEANING_UNKNOWN",ContractCompatibility.compare(slot,anyOutput,false,0,
+                    model,null,Set.of(),null,null,null).code());
+            slot.addProperty(citation,qualified);
+            var selected=new ContractCompatibility.Field(original.getURI(),null,null,null,null,null);
+            assertEquals(Compatibility.ESTABLISHED,ContractCompatibility.compare(slot,selected,false,0,
+                    model,null,visible,null,null,null).outcome());
+            assertEquals(Compatibility.INSUFFICIENT_EVIDENCE,ContractCompatibility.compare(slot,selected,false,0,
+                    model,null,Set.of(original.getURI()),null,null,null).outcome());
+            qualified.removeAll(term).addProperty(term,request.meaning());
+            qualified.removeAll(ontology).addProperty(ontology,"https://other.example/ontology/");
+            assertEquals(Compatibility.INSUFFICIENT_EVIDENCE,ContractCompatibility.compare(slot,request,false,0,
+                    model,null,visible,null,null,null).outcome());
+        } finally { model.close(); }
+    }
+
     @Test void canonicalMeaningRequiresVisibleTypedReference() {
         var model = ModelFactory.createDefaultModel();
         try {
@@ -183,6 +237,41 @@ class ContractCompatibilityTest {
             for (String invalid : List.of("P","PT","PT0S","-PT5M","P1Y","P1M","P2DT","PT.5S",
                     "PT0.0000000001S","P100000000D","1".repeat(2048)))
                 assertThrows(IllegalArgumentException.class,() -> assess.apply(invalid));
+        } finally { model.close(); }
+    }
+
+    @Test void durationUsesTheSingleDataCitationAlongsidePublishedTechnicalMeaning() {
+        var model=load();
+        String core="https://karabakom.org/karabakom/ontology/core/";
+        String data="https://karabakom.org/karabakom/ontology/data/";
+        var slot=model.getResource(NS+"sampleValue");
+        var reference=model.createResource(NS+"sampleValue:published:meaning");
+        slot.addProperty(model.getProperty(core+"hasSemanticReference"),reference);
+        reference.addProperty(org.apache.jena.vocabulary.RDF.type,model.getResource(core+"SemanticReference"))
+                .addProperty(model.getProperty(core+"referencedTermKind"),model.getResource(core+"DATATYPE_PROPERTY"))
+                .addProperty(model.getProperty(core+"referencedTermIRI"),model.getResource(NS+"temperatureValue"));
+        var dataset=model.getResource(NS+"dataset1");
+        dataset.addProperty(org.apache.jena.vocabulary.RDF.type,model.getResource(core+"ResourceVersion"))
+                .addProperty(model.getProperty(core+"isVersionOf"),model.getResource(NS+"dataset"))
+                .addProperty(model.getProperty(data+"describedBySchemaRevision"),model.getResource(NS+"sampleSchema1"));
+        model.getResource(NS+"dataset").addProperty(org.apache.jena.vocabulary.RDF.type,model.getResource(data+"Dataset"));
+        model.getResource(NS+"sampleSchema1").addLiteral(model.getProperty(data+"aggregationDuration"),
+                model.createTypedLiteral("PT30M",org.karabakom.data.AggregationDuration.DATATYPE));
+        var grants=localGrants(model);
+        var input=new ContractCompatibility.Field(null,NS+"plantMachineKeys",null,null,null,NS+"machine");
+        var output=new ContractCompatibility.Field(NS+"temperatureValue",null,NS+"sampleTime",DECIMAL,
+                NS+"degreeCelsius",null,null,null,null,null,"PT30M");
+        try {
+            var result=ContractCompatibility.assess(model,model,dataset.getURI(),NS+"sampleContract1",grants,
+                    List.of(input),List.of(output),null);
+            assertTrue(result.conditions().stream().anyMatch(c -> c.code().equals("OUTPUT_AGGREGATION_DURATION_EQUAL")),result::toString);
+            var conflicting=model.createResource(NS+"otherDataReference");
+            slot.addProperty(model.getProperty(core+"hasSemanticReference"),conflicting);
+            conflicting.addProperty(model.getProperty(core+"referencedTermKind"),model.getResource(core+"NAMED_INDIVIDUAL"));
+            grants.add(conflicting.getURI());
+            assertTrue(ContractCompatibility.assess(model,model,dataset.getURI(),NS+"sampleContract1",grants,
+                    List.of(input),List.of(output),null).conditions().stream()
+                    .anyMatch(c -> c.code().equals("DATA_PIN_UNESTABLISHED")));
         } finally { model.close(); }
     }
 

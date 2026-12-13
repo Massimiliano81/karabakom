@@ -216,8 +216,8 @@ final class ObservationCompatibility {
             to.addProperty(to.getModel().getProperty(destination),value.getObject());
     }
 
-    private static boolean cites(Resource owner,String target,Model definitions,Set<String> grants) {
-        String id=ContractCompatibility.single(owner,K+"hasSemanticReference");
+    static boolean cites(Resource owner,String target,Model definitions,Set<String> grants) {
+        String id=ContractCompatibility.dataReference(owner,definitions,grants);
         if (id==null || !grants.contains(id)) return false;
         var ref=definitions.getResource(id);
         return ref.hasProperty(RDF.type,definitions.getResource(K+"SemanticReference"))

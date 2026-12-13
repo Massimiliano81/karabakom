@@ -65,8 +65,8 @@ final class TechnicalMatchingInput {
             if (hasReferences && node.get("annotationDigests").isJsonArray()) node.getAsJsonArray("annotationDigests")
                     .forEach(r -> { if (r.isJsonPrimitive() && r.getAsJsonPrimitive().isString()) refs.add(r.getAsString()); });
             List<String> references=List.copyOf(refs);
-            boolean scalarOutputProperty=selector.target()==Target.OUTPUT && path.size()==5
-                    && path.get(2).equals("outputSchema") && path.get(3).equals("properties");
+            boolean scalarOutputProperty=selector.target()==Target.OUTPUT && path.size()>=5
+                    && path.get(2).equals("outputSchema") && path.get(path.size()-2).equals("properties");
             return new MatchingInput(MatchingInput.Category.valueOf(selector.target().name()),path,
                     new TechnicalEvidence(name,title,description,summary,parentName,parentDescription,
                             parentContext,type,format,shapePath,properties,references,hasReferences,unsupported),

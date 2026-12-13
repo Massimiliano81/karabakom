@@ -314,6 +314,7 @@ public final class ContractCompatibility {
         String[] values = {field.identifierScheme(),field.temporalBasis(),field.subjectKind(),field.datatype(),field.unit(),field.meaning()};
         String[] codes = {"IDENTIFIER_SCHEME","TEMPORAL_BASIS","SUBJECT_KIND","DATATYPE","UNIT","MEANING"};
         Condition result = new Condition(slot.getURI(),index,Compatibility.ESTABLISHED,prefix+"ATTRIBUTES_MATCH",null);
+        boolean selectedInputMeaning=false;
         if (field.offeredClass()!=null) {
             String id = single(slot,K+"hasSemanticReference");
             if (!input || classMatch==null || id==null || !grants.contains(id))
@@ -328,12 +329,30 @@ public final class ContractCompatibility {
         }
         for (int i=0;i<predicates.length;i++) {
             if (input && field.offeredClass()!=null && values[i]==null && predicates[i].equals(K+"hasSemanticReference")) continue;
-            String asserted=single(slot,predicates[i]);
-            if (predicates[i].equals(K+"hasSemanticReference") && asserted!=null
+            if (!input && values[i]==null) {
+                if (predicates[i].equals(K+"hasSemanticReference")) {
+                    for (var node:objects(slot,predicates[i])) {
+                        if (!node.isURIResource() || !grants.contains(node.asResource().getURI())
+                                || !node.asResource().hasProperty(RDF.type,slot.getModel().getResource(K+"SemanticReference"))
+                                || single(node.asResource(),K+"referencedTermIRI")==null
+                                || single(node.asResource(),K+"referencedTermKind")==null)
+                            return new Condition(slot.getURI(),index,Compatibility.INSUFFICIENT_EVIDENCE,
+                                    prefix+"MEANING_UNKNOWN",null);
+                    }
+                }
+                continue;
+            }
+            boolean equivalent=predicates[i].equals(K+"hasSemanticReference") && field.mapping()==null
+                    && objects(slot,predicates[i]).size()>1;
+            String asserted=equivalent ? equivalentMeaning(slot,grants,field.meaning()) : single(slot,predicates[i]);
+            if (equivalent && asserted==null)
+                return new Condition(slot.getURI(),index,Compatibility.INSUFFICIENT_EVIDENCE,
+                        prefix+"MEANING_UNKNOWN",null);
+            if (!equivalent && predicates[i].equals(K+"hasSemanticReference") && asserted!=null
                     && !grants.contains(asserted))
                 return new Condition(slot.getURI(),index,Compatibility.INSUFFICIENT_EVIDENCE,
                         prefix+"MEANING_UNKNOWN",null);
-            if (predicates[i].equals(K+"hasSemanticReference") && asserted!=null
+            if (!equivalent && predicates[i].equals(K+"hasSemanticReference") && asserted!=null
                     && field.mapping()==null && !asserted.equals(values[i])) {
                 var reference=slot.getModel().getResource(asserted);
                 if (!reference.hasProperty(RDF.type,slot.getModel().getResource(K+"SemanticReference"))
@@ -342,7 +361,7 @@ public final class ContractCompatibility {
                             prefix+"MEANING_UNKNOWN",null);
                 asserted=single(reference,K+"referencedTermIRI");
             }
-            if (input && !slot.hasProperty(slot.getModel().getProperty(predicates[i])) || !input && values[i]==null) continue;
+            if (input && !slot.hasProperty(slot.getModel().getProperty(predicates[i]))) continue;
             if (asserted==null || values[i]==null) {
                 result=new Condition(slot.getURI(),index,Compatibility.INSUFFICIENT_EVIDENCE,prefix+codes[i]+"_UNKNOWN",null);
             } else if (!values[i].equals(asserted) || codes[i].equals("MEANING") && field.mapping()!=null
@@ -360,8 +379,9 @@ public final class ContractCompatibility {
                 }
                 return new Condition(slot.getURI(),index,Compatibility.INCOMPATIBLE,prefix+codes[i]+"_DIFFERS",null);
             }
+            if (input && i==5 && asserted!=null && values[i]!=null) selectedInputMeaning=true;
         }
-        if (input && single(slot,predicates[0])==null && single(slot,predicates[5])==null)
+        if (input && single(slot,predicates[0])==null && single(slot,predicates[5])==null && !selectedInputMeaning)
             return new Condition(slot.getURI(),index,Compatibility.INSUFFICIENT_EVIDENCE,"INPUT_MEANING_UNKNOWN",null);
         if (result.outcome()!=Compatibility.ESTABLISHED || field.data()==null && field.aggregationDuration()==null) return result;
         var pin = field.data();
@@ -370,7 +390,7 @@ public final class ContractCompatibility {
             // Derive the observation only through the offered dataset and this slot's exact citation.
             String schemaId=asset==null || !grants.contains(asset) ? null :
                     single(definitions.getResource(asset),data+"describedBySchemaRevision");
-            String reference=single(slot,K+"hasSemanticReference");
+            String reference=dataReference(slot,definitions,grants);
             String elementId=reference==null || !grants.contains(reference) ? null :
                     single(definitions.getResource(reference),K+"referencedTermIRI");
             if (schemaId==null || elementId==null)
@@ -381,7 +401,7 @@ public final class ContractCompatibility {
             if (id!=null && !grants.contains(id)) return new Condition(null,index,Compatibility.INSUFFICIENT_EVIDENCE,"DATA_PROJECTION_INCOMPLETE",null);
         var schema=definitions.getResource(pin.schema());
         var element=definitions.getResource(pin.element());
-        var ref=single(slot,K+"hasSemanticReference");
+        var ref=dataReference(slot,definitions,grants);
         if (ref==null || !grants.contains(ref) || !definitions.getResource(ref).hasProperty(RDF.type,definitions.getResource(K+"SemanticReference"))
                 || !(K+"NAMED_INDIVIDUAL").equals(single(definitions.getResource(ref),K+"referencedTermKind"))
                 || !pin.element().equals(single(definitions.getResource(ref),K+"referencedTermIRI"))
@@ -453,8 +473,45 @@ public final class ContractCompatibility {
                 && revision.getModel().getResource(stable).hasProperty(RDF.type,revision.getModel().getResource(type));
     }
 
+    static String dataReference(Resource slot,Model definitions,Set<String> grants) {
+        String found=null;
+        for (var node : objects(slot,K+"hasSemanticReference")) {
+            if (!node.isURIResource()) continue;
+            String id=node.asResource().getURI();
+            if (!grants.contains(id) || !(K+"NAMED_INDIVIDUAL").equals(single(definitions.getResource(id),K+"referencedTermKind"))) continue;
+            if (found!=null) return null;
+            found=id;
+        }
+        return found;
+    }
+
     private static List<RDFNode> objects(Resource resource,String property) {
         return resource.getModel().listObjectsOfProperty(resource,resource.getModel().getProperty(property)).toList();
+    }
+
+    /** Resolve an exact citation or agreeing canonical meaning. Every citation must
+     * be visible and typed; an unselected conflict remains unresolved. */
+    private static String equivalentMeaning(Resource slot,Set<String> grants,String requested) {
+        String term=null, kind=null, ontology=null;
+        var citations=objects(slot,K+"hasSemanticReference");
+        boolean exactCitation=requested!=null && citations.stream().anyMatch(node ->
+                node.isURIResource() && node.asResource().getURI().equals(requested));
+        for (var node:citations) {
+            if (!node.isURIResource() || !grants.contains(node.asResource().getURI())) return null;
+            var reference=node.asResource();
+            String foundTerm=single(reference,K+"referencedTermIRI");
+            String foundKind=single(reference,K+"referencedTermKind");
+            String foundOntology=single(reference,K+"referencedOntologyIRI");
+            if (!reference.hasProperty(RDF.type,slot.getModel().getResource(K+"SemanticReference"))
+                    || foundTerm==null || foundKind==null) return null;
+            if (!exactCitation && (term!=null && !term.equals(foundTerm)
+                    || kind!=null && !kind.equals(foundKind)
+                    || ontology!=null && foundOntology!=null && !ontology.equals(foundOntology))) return null;
+            term=foundTerm;
+            kind=foundKind;
+            if (foundOntology!=null) ontology=foundOntology;
+        }
+        return exactCitation ? requested : term;
     }
 
     static String single(Resource resource,String property) {

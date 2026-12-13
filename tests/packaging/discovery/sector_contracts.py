@@ -14,12 +14,15 @@ import time
 from qualify import HERE, JAVA, ROOT, classpaths, exchange, tls
 
 
-def qualify(installation, archive, sector, work):
+def qualify(installation, archive, sector, work, qualified=False, fixture_jar=None):
     cp, _ = classpaths()
+    if fixture_jar is not None:
+        cp += os.pathsep + str(fixture_jar)
     config = (installation / "karabakom.yaml").read_text()
-    # Only the disposable restore trusts the one-use qualification issuer.
-    config = config.replace("https://identity.example.org/machines", "https://issuer.example")
-    config = config.replace("audience: karabakom", "audience: discovery")
+    if not qualified:
+        # The original published sector fixture predates governed Native qualification.
+        config = config.replace("https://identity.example.org/machines", "https://issuer.example")
+        config = config.replace("audience: karabakom", "audience: discovery")
     (work / "karabakom.yaml").write_text(config)
     lock = (installation / "karabakom.lock.json").read_bytes()
     (work / "karabakom.lock.json").write_bytes(lock)
@@ -28,7 +31,9 @@ def qualify(installation, archive, sector, work):
     for action in ("restore", "verify"):
         subprocess.run([*transfer, action, work / "db", archive, digest], check=True)
 
-    consumer, provider = subprocess.check_output([JAVA, "-cp", cp, HERE / "ProofCredentials.java",
+    credentials = (["-Dqualification.issuer=https://identity.example.org/machines",
+                    "-Dqualification.audience=karabakom"] if qualified else [])
+    consumer, provider = subprocess.check_output([JAVA, *credentials, "-cp", cp, HERE / "ProofCredentials.java",
                                      work / "public-keys.json", sector + "-catalog",
                                      "discovery:read", sector + "-client", "runtime:register"], text=True).splitlines()
     password = work / "password"
@@ -66,15 +71,31 @@ def qualify(installation, archive, sector, work):
 
         def search(name, meaning, expected, term=None, supply_meaning=True):
             field = {"identifierScheme": prefix + contracts[name]}
-            if name == "batch" and supply_meaning:
+            if qualified and supply_meaning:
+                field["meaning"] = (prefix + "identifierReference" if sector == "manufacturing" and name == "batch"
+                                    else "https://spec.industrialontologies.org/ontology/construct/hasTextValue"
+                                    if sector == "manufacturing" else
+                                    "https://example.org/karabakom/fixtures/sector-insurance/identifierTextValue")
+            elif name == "batch" and supply_meaning:
                 field["meaning"] = prefix + "identifierReference"
-            query = {"composition": composition, "capability": prefix + name, "inputs": [field],
-                     "outputs": [{"meaning": prefix + meaning}]}
+            outputs = ({"machine": "https://saref.etsi.org/saref4inma/ProductionEquipment",
+                        "batch": "https://saref.etsi.org/saref4inma/ItemBatch",
+                        "cargo": "https://spec.industrialontologies.org/ontology/construct/Cargo"}
+                       if sector == "manufacturing" else
+                       {"policy": "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Guaranty/InsurancePolicy",
+                        "coverage": prefix + "coverageReference",
+                        "claimStatus": prefix + "claimStatusReference",
+                        "undertaking": "https://gov.tesseract.academy/def/insurance#InsuranceUndertaking"})
+            output_meaning = outputs["cargo" if meaning == "cargoReference" else name] if qualified else prefix + meaning
+            query = {"composition": composition,
+                     "capability": f"urn:fixture:{sector}:qualification:read-{name}" if qualified else prefix + name,
+                     "inputs": [field],
+                     "outputs": [{"meaning": output_meaning}]}
             if term:
                 query["requiredOutputClass"] = "https://saref.etsi.org/saref4inma/" + term
             if term == "ItemBatch":
                 original = json.loads(Path(__file__).with_name("cross-domain-item-batch.json").read_text())
-                if composition == original["composition"]:
+                if not qualified and composition == original["composition"]:
                     assert query == original
                     query = original
             status, body = exchange(origin, "/api/v1/discovery/search", str(ca), consumer,
@@ -104,6 +125,8 @@ if __name__ == "__main__":
     parser.add_argument("installation", type=Path, help="published registry configuration and lock")
     parser.add_argument("archive", type=Path, help="verified registry N-Quads export from the packaged fixture")
     parser.add_argument("sector", choices=["manufacturing", "insurance"])
+    parser.add_argument("--qualified", action="store_true", help="Use the governed Native sector publication")
+    parser.add_argument("--fixture-jar", type=Path, help="Installed sector fixture distribution")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
-        qualify(args.installation, args.archive, args.sector, Path(directory))
+        qualify(args.installation, args.archive, args.sector, Path(directory), args.qualified, args.fixture_jar)

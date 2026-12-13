@@ -362,6 +362,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
     private static Completeness schemaStructure(JsonObject root, JsonObject schema, boolean noPositions, int depth) {
         if (depth > 8) return Completeness.UNSUPPORTED;
         if (!Set.of("type", "properties", "required", "description", "title", "items", "additionalProperties",
+                "annotationDigests",
                 "enum", "const", "format", "minimum", "maximum", "minLength", "maxLength", "pattern",
                 "minItems", "maxItems", "minProperties", "maxProperties", "nullable", "$ref",
                 "allOf", "anyOf", "oneOf", "not", "if", "then", "else", "patternProperties",
@@ -370,6 +371,15 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
         for (String key : List.of("allOf", "anyOf", "oneOf", "not", "if", "then", "else",
                 "patternProperties", "unevaluatedProperties", "dependentSchemas", "prefixItems"))
             if (schema.has(key)) return Completeness.UNSUPPORTED;
+        if (schema.has("annotationDigests")) {
+            if (!schema.get("annotationDigests").isJsonArray()
+                    || schema.getAsJsonArray("annotationDigests").isEmpty()
+                    || schema.getAsJsonArray("annotationDigests").size()>8)
+                return Completeness.UNSUPPORTED;
+            for (var item:schema.getAsJsonArray("annotationDigests"))
+                if (!item.isJsonPrimitive() || !item.getAsJsonPrimitive().isString()
+                        || !item.getAsString().matches("[0-9a-f]{64}")) return Completeness.UNSUPPORTED;
+        }
         if (schema.has("$ref")) {
             JsonObject resolved = root == null ? schema : resolve(root, schema);
             return resolved == schema ? Completeness.UNKNOWN : schemaStructure(root, resolved, noPositions, depth + 1);

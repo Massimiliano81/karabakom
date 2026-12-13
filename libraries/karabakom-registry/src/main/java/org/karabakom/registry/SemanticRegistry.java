@@ -365,15 +365,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     if (target.selector().size() < 5 || !target.selector().getFirst().equals("operations"))
                         throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
                     var binding = assertions.getResource(target.selector().get(1));
-                    String selector = "/" + target.selector().getLast();
-                    var graph = assertions;
-                    var matches = binding.listProperties(assertions.getProperty(root + "interface/hasCorrespondence"))
-                            .toList().stream().map(Statement::getResource).filter(field ->
-                                    field.hasProperty(graph.getProperty(root + "interface/selector"), selector)).toList();
-                    if (matches.size() != 1) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
-                    var slot = nativeResource(matches.getFirst(), root + "interface/contractSlot");
-                    semanticReference(assertions, slot, assertions.createResource(
-                            slot.getURI() + ":published:meaning"), target,
+                    var owner = nativeAssociationOwner(assertions, binding, target.selector());
+                    semanticReference(assertions, owner, assertions.createResource(
+                            owner.getURI() + ":published:meaning" + (target.selector().size() > 5
+                                    ? ":" + digest(String.join("\u0000", target.selector()).getBytes(StandardCharsets.UTF_8)) : "")), target,
                             semanticKind(target));
                 }
                 for (var subject : assertions.listSubjects().toList()) {
@@ -622,6 +617,67 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }
     }
 
+    /** Resolve a qualified Native schema position to its declared RDF owner.
+     * Nested positions must stay within the exact observation container. */
+    static Resource nativeAssociationOwner(Model model, Resource binding, List<String> path) {
+        String base = "https://karabakom.org/karabakom/ontology/interface/";
+        String missing = "INCOMPLETE_TARGET_COVERAGE:" + String.join("/", path);
+        if (path.size() < 5 || !path.getFirst().equals("operations")
+                || !path.get(1).equals(binding.getURI())
+                || !Set.of("inputSchema", "outputSchema").contains(path.get(2))
+                || !path.get(3).equals("properties"))
+            throw new IllegalStateException(missing);
+        var selector = model.getProperty(base + "selector");
+        var within = model.getProperty(base + "withinContainer");
+        var correspondences = binding.listProperties(model.getProperty(base + "hasCorrespondence"))
+                .toList().stream().map(Statement::getResource).toList();
+        var containers = binding.listProperties(model.getProperty(base + "hasContainer"))
+                .toList().stream().map(Statement::getResource).toList();
+        Resource container = null;
+        if (path.size() > 5) {
+            if (path.size() < 8 || !path.get(5).equals("items") || !path.get(6).equals("properties"))
+                throw new IllegalStateException(missing);
+            var matches = containers.stream().filter(row -> row.hasProperty(selector, "/" + path.get(4))).toList();
+            if (matches.size() != 1) throw new IllegalStateException(missing);
+            container = matches.getFirst();
+        }
+        var parent = container;
+        String pointer;
+        if (parent == null) pointer = "/" + path.getLast();
+        else {
+            var relative = new StringBuilder();
+            for (int index = 7; index < path.size(); index += 2) {
+                if (index > 7 && !path.get(index - 1).equals("properties"))
+                    throw new IllegalStateException(missing);
+                relative.append('/').append(path.get(index));
+            }
+            pointer = relative.toString();
+        }
+        var matches = correspondences.stream().filter(row -> row.hasProperty(selector, pointer)
+                && (parent == null ? !row.hasProperty(within) : row.hasProperty(within, parent))).toList();
+        if (matches.size() == 1) return parent == null
+                ? nativeResource(matches.getFirst(), base + "contractSlot") : matches.getFirst();
+        if (!matches.isEmpty()) throw new IllegalStateException(missing);
+        if (parent != null) {
+            if (path.size() == 8) {
+                try {
+                    var schema = JsonParser.parseString(nativeLiteral(binding, base
+                            + (path.get(2).equals("inputSchema") ? "technicalInputSchema" : "technicalOutputSchema")))
+                            .getAsJsonObject();
+                    var member = schema.getAsJsonObject("properties").getAsJsonObject(path.get(4))
+                            .getAsJsonObject("items").getAsJsonObject("properties").getAsJsonObject(path.get(7));
+                    if (member.get("type").getAsString().equals("object")) return parent;
+                } catch (RuntimeException ignored) {
+                    // A missing or malformed schema cannot establish a structural owner.
+                }
+            }
+            throw new IllegalStateException(missing);
+        }
+        var groups = containers.stream().filter(row -> row.hasProperty(selector, "/" + path.getLast())).toList();
+        if (groups.size() != 1) throw new IllegalStateException(missing);
+        return groups.getFirst();
+    }
+
     private NativePublication publication(RegistrationInbox.Envelope admitted, QualificationEvidence qualified) {
         var retained = qualified.publication();
         if (retained == null || !retained.digest().equals(digest(retained.triples().getBytes(StandardCharsets.UTF_8))))
@@ -736,15 +792,31 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             var sources = new TreeSet<String>();
             ((ImportStorage) store).visitOntology((edition, graph) -> {
                 if (!edition.equals(meaning.edition())) return;
-                graph.forEach(org.apache.jena.graph.Node.ANY,
-                        org.apache.jena.vocabulary.RDF.type.asNode(),
-                        org.apache.jena.vocabulary.OWL.Ontology.asNode(), triple -> {
-                            if (triple.getSubject().isURI()) sources.add(triple.getSubject().getURI());
-                        });
+                sources.add(ontologySource(graph,meaning.canonical()));
             });
             if (sources.size() != 1) throw new IllegalStateException("UNRESOLVED_SEMANTIC_SOURCE");
             uri(model, reference, root + "referencedOntologyIRI", sources.first());
         }
+    }
+
+    /** A combined edition can declare several ontologies. Its asserted defining source
+     * must name exactly one ontology declaration in that same selected graph. */
+    static String ontologySource(org.karabakom.engine.graph.OntologyGraphView graph, String concept) {
+        var declarations=new TreeSet<String>();
+        graph.forEach(org.apache.jena.graph.Node.ANY,org.apache.jena.vocabulary.RDF.type.asNode(),
+                org.apache.jena.vocabulary.OWL.Ontology.asNode(), triple -> {
+                    if (triple.getSubject().isURI()) declarations.add(triple.getSubject().getURI());
+                });
+        var definedBy=new TreeSet<String>();
+        graph.forEach(org.apache.jena.graph.NodeFactory.createURI(concept),
+                org.apache.jena.vocabulary.RDFS.isDefinedBy.asNode(),org.apache.jena.graph.Node.ANY, triple -> {
+                    var value=triple.getObject();
+                    if (value.isURI()) definedBy.add(value.getURI());
+                    else if (value.isLiteral()) definedBy.add(value.getLiteralLexicalForm());
+                });
+        if (definedBy.size()==1 && declarations.contains(definedBy.first())) return definedBy.first();
+        if (definedBy.isEmpty() && declarations.size()==1) return declarations.first();
+        throw new IllegalStateException("UNRESOLVED_SEMANTIC_SOURCE");
     }
 
     private String semanticKind(AssociationTarget meaning) {

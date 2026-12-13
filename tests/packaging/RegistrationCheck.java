@@ -21,6 +21,7 @@ import org.apache.jena.rdf.model.*;
 import org.apache.jena.riot.*;
 import org.karabakom.setup.Installation;
 import org.karabakom.persistence.*;
+import org.karabakom.registry.EnterpriseSemanticCatalog;
 
 /** Controller for synthetic packaged registration and authenticated replay. It provisions
  * exact identities, starts the listener under a separate store owner, and launches SDK
@@ -28,8 +29,13 @@ import org.karabakom.persistence.*;
  * The legacy recovery path retains its original local-reference transport. */
 class RegistrationCheck {
     static String token(RSAKey key, String client, String subject, String scopes) throws Exception {
+        return token(key,client,subject,scopes,"https://identity.example.org/machines","karabakom");
+    }
+
+    static String token(RSAKey key, String client, String subject, String scopes,
+                        String issuer, String audience) throws Exception {
         var now = Instant.now();
-        var claims = new JWTClaimsSet.Builder().issuer("https://identity.example.org/machines").audience("karabakom")
+        var claims = new JWTClaimsSet.Builder().issuer(issuer).audience(audience)
                 .subject(subject).claim("client_id",client).claim("gty","client_credentials").claim("scope",scopes)
                 .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build();
         var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).type(new JOSEObjectType("at+jwt"))
@@ -109,14 +115,15 @@ class RegistrationCheck {
         return listener;
     }
 
-    private static String body(String domain, Set<String> assignments) throws IOException {
+    private static String body(String domain, Set<String> assignments, boolean sectorContracts) throws IOException {
         var model = ModelFactory.createDefaultModel();
         var integration = Path.of("libraries/karabakom-engine/src/test/resources/integration");
         var packets = Path.of("tests/packaging");
         var files = new ArrayList<Path>();
         if (Set.of("banking","closing","operational").contains(domain)) files.add(packets.resolve("banking-registration.ttl"));
         else {
-            if (!domain.equals("insurance")) files.add(integration.resolve("machine-temperature.ttl"));
+            if (!sectorContracts || !Set.of("insurance","manufacturing").contains(domain))
+                files.add(integration.resolve("machine-temperature.ttl"));
             if (Set.of("manufacturing","insurance").contains(domain)) {
                 files.add(integration.resolve(domain+"-providers.ttl"));
                 files.add(packets.resolve(domain+"-persistence.ttl"));
@@ -164,18 +171,29 @@ class RegistrationCheck {
                 model.getResource("urn:fixture:factory:panelRead").addLiteral(model.getProperty(iface+"httpMethod"),"GET")
                         .addLiteral(model.getProperty(iface+"routeTemplate"),"/temperature");
             }
-            if (Set.of("insurance","manufacturing").contains(domain)) {
+            if (sectorContracts && Set.of("insurance","manufacturing").contains(domain)) {
                 String prefix="urn:fixture:"+domain+":";
                 var names=domain.equals("insurance") ? List.of("policy","coverage","claimStatus","undertaking") : List.of("machine","batch");
                 for (String name : names) {
                     var operation=model.getResource(prefix+name+"Read");
                     if (!operation.hasProperty(model.getProperty(iface+"protocol"),model.getResource(iface+"REST"))) continue;
+                    String description=switch (name) {
+                        case "machine" -> "Retrieve production equipment by its plant identifier.";
+                        case "batch" -> "Retrieve a batch using its lot number.";
+                        case "policy" -> "Retrieve an insurance contract by contract number.";
+                        case "coverage" -> "Retrieve insurance coverage by coverage code.";
+                        case "claimStatus" -> "Retrieve a claim status by claim number.";
+                        case "undertaking" -> "Retrieve a registered insurance organization by register identifier.";
+                        default -> throw new IllegalStateException(name);
+                    };
                     operation.addLiteral(model.getProperty(iface+"httpMethod"),"GET")
-                            .addLiteral(model.getProperty(iface+"routeTemplate"),"/"+name);
+                            .addLiteral(model.getProperty(iface+"routeTemplate"),"/"+name)
+                            .addLiteral(org.apache.jena.vocabulary.RDFS.comment,description);
                     var field=model.createResource(prefix+name+"InputField",model.getResource(iface+"ParameterCorrespondence"));
                     field.addProperty(model.getProperty(iface+"contractSlot"),model.getResource(prefix+name+"Key"))
                             .addProperty(model.getProperty(iface+"location"),model.getResource(iface+"QUERY"))
-                            .addLiteral(model.getProperty(iface+"selectorNotation"),"field name").addLiteral(model.getProperty(iface+"selector"),"id");
+                            .addLiteral(model.getProperty(iface+"selectorNotation"),"field name")
+                            .addLiteral(model.getProperty(iface+"selector"),"textValue");
                     model.getResource(prefix+name+"Binding1").addProperty(model.getProperty(iface+"hasCorrespondence"),field);
                 }
             }
@@ -206,7 +224,73 @@ class RegistrationCheck {
                     var properties = Set.of("PATH", "QUERY", "ARGUMENT", "MESSAGE_INPUT").stream()
                             .anyMatch(kind -> place.equals(iface + kind)) ? inputProperties : outputProperties;
                     var definition = new JsonObject();
-                    definition.addProperty("type", "string");
+                    boolean sector=sectorContracts && Set.of("insurance","manufacturing").contains(domain);
+                    if (sector && properties==inputProperties) {
+                        definition.addProperty("type","string");
+                        definition.addProperty("title",domain.equals("manufacturing")
+                                ? "has text value" : "identifier text value");
+                        definition.addProperty("description",domain.equals("manufacturing")
+                                ? "A textual string assigned to an information entity."
+                                : "Stores serialized alphanumeric characters in a string.");
+                        if (domain.equals("insurance")) {
+                            var digests=new JsonArray();
+                            digests.add(org.karabakom.engine.matching.SemanticDigest.digest(
+                                    "https://example.org/karabakom/fixtures/sector-insurance/identifierTextValue"));
+                            definition.add("annotationDigests",digests);
+                        }
+                    } else if (sector && domain.equals("manufacturing")) {
+                        definition.addProperty("type","object");
+                        definition.addProperty("additionalProperties",false);
+                        String operation=binding.getRequiredProperty(model.getProperty(iface+"usesOperation"))
+                                .getResource().getRequiredProperty(model.getProperty(iface+"operationIdentifier")).getString();
+                        String title=field.equals("cargo") ? "cargo" : operation.equals("read-batch")
+                                ? "item batch" : "production equipment";
+                        definition.addProperty("title",title);
+                        definition.addProperty("description",field.equals("cargo")
+                                ? "Material entity carried by a carrier."
+                                : operation.equals("read-batch")
+                                ? "A uniform collection of tangible objects used in production; individual items can be traced by identifier."
+                                : "Individual production equipment device that produces items in a manufacturing process.");
+                        if (operation.equals("read-batch") && field.equals("result")) {
+                            String core="https://karabakom.org/karabakom/ontology/core/";
+                            var slot=correspondence.getRequiredProperty(model.getProperty(iface+"contractSlot"))
+                                    .getResource();
+                            var reference=slot.getRequiredProperty(model.getProperty(core+"hasSemanticReference"))
+                                    .getResource();
+                            var digests=new JsonArray();
+                            digests.add(org.karabakom.engine.matching.SemanticDigest.digest(
+                                    reference.getRequiredProperty(model.getProperty(core+"referencedTermIRI")).getString()));
+                            definition.add("annotationDigests",digests);
+                        }
+                    } else if (sector) {
+                        String operation=binding.getRequiredProperty(model.getProperty(iface+"usesOperation"))
+                                .getResource().getRequiredProperty(model.getProperty(iface+"operationIdentifier")).getString();
+                        String term=switch(operation) {
+                            case "read-policy" -> "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Guaranty/InsurancePolicy";
+                            case "read-coverage" -> "https://example.org/karabakom/fixtures/sector-insurance/coverageDescription";
+                            case "read-claimStatus" -> "https://example.org/karabakom/fixtures/sector-insurance/claimStatusCode";
+                            case "read-undertaking" -> "https://gov.tesseract.academy/def/insurance#InsuranceUndertaking";
+                            default -> throw new IllegalStateException(operation);
+                        };
+                        boolean entity=operation.equals("read-policy") || operation.equals("read-undertaking");
+                        definition.addProperty("type",entity ? "object" : "string");
+                        if (entity) definition.addProperty("additionalProperties",false);
+                        definition.addProperty("title",switch(operation) {
+                            case "read-policy" -> "insurance policy";
+                            case "read-coverage" -> "coverage description";
+                            case "read-claimStatus" -> "claim status code";
+                            default -> "insurance undertaking";
+                        });
+                        definition.addProperty("description",switch(operation) {
+                            case "read-policy" -> "A contract of insurance.";
+                            case "read-coverage" -> "Enterprise-local coverage description for an insured risk.";
+                            case "read-claimStatus" -> "Stores a textual insurance claim status code.";
+                            default -> "An organization that provides insurance.";
+                        });
+                        var digests=new JsonArray();
+                        digests.add(org.karabakom.engine.matching.SemanticDigest.digest(term));
+                        definition.add("annotationDigests",digests);
+                    } else definition.addProperty("type", "string");
                     properties.add(field, definition);
                     correspondence.removeAll(notation).addLiteral(notation, "JSON Pointer");
                     correspondence.removeAll(selector).addLiteral(selector, "/" + field.replace("~", "~0").replace("/", "~1"));
@@ -258,16 +342,18 @@ class RegistrationCheck {
             System.in.transferTo(OutputStream.nullOutputStream());
             System.exit(0);
         }
-        boolean observed = args[0].startsWith("--sdk-");
+        boolean sectorPublished = args[0].equals("--sector-published");
+        boolean observed = args[0].startsWith("--sdk-") || sectorPublished;
         boolean staged = args[0].equals("--stage") || args[0].equals("--native-packaged");
         boolean nativePackaged = args[0].equals("--native-packaged");
         boolean disabled = args[0].equals("--disabled-replay");
         boolean replay = disabled || observed || args[0].equals("--replay");
         boolean sdk = System.getenv("SDK_CHECK_CP") != null;
         boolean extend = args[0].equals("--extend");
-        String expectedState = observed ? args[0].substring(6).toUpperCase(Locale.ROOT)
+        boolean sectorContracts = args[0].equals("--sector-contracts");
+        String expectedState = sectorPublished ? "PUBLISHED" : observed ? args[0].substring(6).toUpperCase(Locale.ROOT)
                 : nativePackaged || sdk && !replay && !staged ? "PRIVATE_QUALIFICATION" : "ADMITTED";
-        if (replay || extend || staged) args = Arrays.copyOfRange(args,1,args.length);
+        if (replay || extend || staged || sectorContracts) args = Arrays.copyOfRange(args,1,args.length);
         Path directory = Path.of(args[0]);
         var installation = new Installation(directory);
         var config = directory.resolve("karabakom.yaml");
@@ -282,7 +368,7 @@ class RegistrationCheck {
                 continue;
             }
             var ids = new TreeSet<String>();
-            bodies.put(domain,body(domain,ids));
+            bodies.put(domain,body(domain,ids,sectorContracts));
             ids.forEach(id -> {
                 resources.add(id);
                 owners.append("      '").append(id).append("': ").append(domain).append("\n");
@@ -293,13 +379,22 @@ class RegistrationCheck {
             if (!extend) {
                 var assessorResources = new ArrayList<>(resources);
                 assessorResources.add("urn:karabakom:catalog:standard-read");
-                String scope = new com.google.gson.Gson().toJson(resources);
-                String operators = "      operators:\n"
-                        + "        application-assessor: {permissions: ['registry:read','registry:validate'], resources: "
+                if (sectorContracts) for (String domain : domains)
+                    assessorResources.add(EnterpriseSemanticCatalog.namespaceGrant(
+                            "urn:fixture:" + domain + ":qualification:"));
+                String scope = new com.google.gson.Gson().toJson(sectorContracts ? assessorResources : resources);
+                String operators = "        application-assessor: {permissions: ['registry:read','registry:validate'], resources: "
                         + new com.google.gson.Gson().toJson(assessorResources) + "}\n"
-                        + "        application-uniqueness: {permissions: ['registry:read'], resources: ['urn:karabakom:catalog:standard-read']}\n"
+                        + "        application-uniqueness: {permissions: ['registry:read'], resources: "
+                        + (sectorContracts ? scope : "['urn:karabakom:catalog:standard-read']") + "}\n"
                         + "        application-publisher: {permissions: ['registry:publish'], resources: " + scope + "}\n";
-                Files.writeString(config,Files.readString(config).replace("      providers:",operators + "      providers:"));
+                var configured=Files.readString(config);
+                int existing=configured.indexOf("      operators:");
+                if (existing>=0) {
+                    int end=configured.indexOf('\n',existing);
+                    configured=configured.substring(0,end+1)+operators+configured.substring(end+1);
+                } else configured=configured.replace("      providers:","      operators:\n"+operators+"      providers:");
+                Files.writeString(config,configured);
             } else {
                 String policy = Files.readString(config);
                 policy = extendOperatorResources(policy,"application-assessor",resources);
@@ -431,7 +526,7 @@ class RegistrationCheck {
                 }
             }
             if ("PUBLISHED".equals(expectedState) && installation.runtimePolicy().isPresent()) {
-                if (installation.discoveryEnabled()) checkDiscovery(http,origin,key,base.metadata().composition(),domains);
+                if (installation.discoveryEnabled()) checkDiscovery(http,origin,key,base.metadata().composition(),domains,sectorPublished);
                 var expires = new ArrayList<Instant>();
                 for (String domain : domains) {
                     var r=http.send(HttpRequest.newBuilder(origin.resolve("/api/v1/runtime/instances/coexist"))
@@ -447,7 +542,8 @@ class RegistrationCheck {
                 if (installation.discoveryEnabled()) {
                     for (String sector : domains) {
                         if (Set.of("native","manufacturing","insurance").contains(sector))
-                            verifyEstablished(http,origin.resolve("/api/v1/discovery/search"),key,base.metadata().composition(),sector);
+                            verifyEstablished(http,origin.resolve("/api/v1/discovery/search"),key,base.metadata().composition(),sector,
+                                    sectorPublished);
                     }
                 }
             }
@@ -496,7 +592,22 @@ class RegistrationCheck {
 
     /** An independent HTTPS consumer knows a local capability identity and its composition.
      * Assertions check the exact projection, including the absence of sibling providers. */
-    private static void checkDiscovery(HttpClient http, URI origin, RSAKey key, String composition, List<String> domains) throws Exception {
+    private static void sectorFields(JsonObject query,String domain,String root) {
+        var input=new JsonObject();
+        input.addProperty("identifierScheme",root+(domain.equals("insurance") ? "policyNumber" : "plantMachineKey"));
+        input.addProperty("meaning",domain.equals("insurance")
+                ? "https://example.org/karabakom/fixtures/sector-insurance/identifierTextValue"
+                : "https://spec.industrialontologies.org/ontology/construct/hasTextValue");
+        var inputs=new JsonArray(); inputs.add(input); query.add("inputs",inputs);
+        var output=new JsonObject();
+        output.addProperty("meaning",domain.equals("insurance")
+                ? "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Guaranty/InsurancePolicy"
+                : "https://saref.etsi.org/saref4inma/ProductionEquipment");
+        var outputs=new JsonArray(); outputs.add(output); query.add("outputs",outputs);
+    }
+
+    private static void checkDiscovery(HttpClient http, URI origin, RSAKey key, String composition,
+                                       List<String> domains,boolean sectorPublished) throws Exception {
         String domain = domains.contains("insurance") ? "insurance" : domains.getFirst();
         String root = "urn:fixture:"+domain+":intake:"+(domain.equals("native") ? "factory" : domain)+":";
         String capability = switch(domain) {
@@ -506,21 +617,31 @@ class RegistrationCheck {
             default -> "principal";
         };
         var uri = origin.resolve("/api/v1/discovery/search");
-        String jwt = token(key,"investigator","investigator","discovery:read");
+        boolean sector = sectorPublished && Set.of("insurance","manufacturing").contains(domain);
+        String jwt = token(key,sector ? domain+"-catalog" : "investigator",
+                sector ? domain+"-catalog" : "investigator","discovery:read");
         String firstResult = null;
         for (String client : List.of("anonymous","provider","investigator","hidden","repeat","bad-composition","catalog","query")) {
             String meaning = client.equals("hidden") ? (domains.contains("manufacturing") && domains.contains("insurance")
                     ? "urn:fixture:manufacturing:intake:manufacturing:machine" : "urn:fixture:closing:intake:banking:principal") : root+capability;
+            if (sector && !client.equals("hidden"))
+                meaning="urn:fixture:"+domain+":qualification:read-"+capability;
             var query = new JsonObject();
             query.addProperty("composition",composition);
             query.addProperty("capability",meaning);
+            if (sector && !Set.of("catalog","query").contains(client)) {
+                query.addProperty("includeUnavailable",true);
+                sectorFields(query,domain,root);
+            }
             if (client.equals("bad-composition")) query.addProperty("composition","0".repeat(64));
             if (client.equals("catalog")) query.addProperty("includeUnavailable",true);
             if (client.equals("query")) query.addProperty("sparql","ASK {}");
             var request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10)).header("Content-Type","application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(query.toString()));
             if (!client.equals("anonymous")) request.header("Authorization","Bearer "+(client.equals("provider")
-                    ? token(key,"banking-client","banking","discovery:read") : jwt));
+                    ? token(key,"banking-client","banking","discovery:read")
+                    : sector && client.equals("catalog")
+                    ? token(key,"investigator","investigator","discovery:read") : jwt));
             long start = System.nanoTime();
             var response = search(http,request.build());
             int expected = switch (client) {
@@ -532,7 +653,8 @@ class RegistrationCheck {
             };
             if (response.statusCode()!=expected) throw new AssertionError(response.statusCode()+" "+response.body());
             if (expected==200) {
-                var rows = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonArray("conditional");
+                var rows = JsonParser.parseString(response.body()).getAsJsonObject()
+                        .getAsJsonArray(sector ? "compatible" : "conditional");
                 if (rows.size()!=(client.equals("hidden") ? 0 : 1)) throw new AssertionError(response.body());
                 if (!rows.isEmpty() && !rows.get(0).getAsJsonObject().get("binding").getAsString().startsWith(root))
                     throw new AssertionError(response.body());
@@ -543,7 +665,12 @@ class RegistrationCheck {
         }
         var query = new JsonObject();
         query.addProperty("composition",composition);
-        query.addProperty("capability",root+capability);
+        query.addProperty("capability",sector ? "urn:fixture:"+domain+":qualification:read-"+capability
+                : root+capability);
+        if (sector) {
+            query.addProperty("includeUnavailable",true);
+            sectorFields(query,domain,root);
+        }
         var concurrent = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10))
                 .header("Content-Type","application/json").header("Authorization","Bearer "+jwt)
                 .POST(HttpRequest.BodyPublishers.ofString(query.toString())).build();
@@ -554,7 +681,7 @@ class RegistrationCheck {
         for (var reply : List.of(first.join(),second.join())) {
             if (reply.statusCode()==429) continue;
             if (reply.statusCode()!=200 || !JsonParser.parseString(reply.body()).getAsJsonObject()
-                    .getAsJsonArray("conditional").toString().equals(firstResult)) throw new AssertionError(reply.body());
+                    .getAsJsonArray(sector ? "compatible" : "conditional").toString().equals(firstResult)) throw new AssertionError(reply.body());
             admitted++;
         }
         if (admitted==0) throw new AssertionError("Neither concurrent request was admitted");
@@ -581,12 +708,14 @@ class RegistrationCheck {
 
     /** Check a complete authorized contract even when the SDK heartbeat rehearsal has
      * only registered a sibling asset. Catalog mode is explicitly granted to this client. */
-    private static void verifyEstablished(HttpClient http,URI uri,RSAKey key,String composition,String sector) throws Exception {
+    private static void verifyEstablished(HttpClient http,URI uri,RSAKey key,String composition,String sector,
+                                          boolean sectorPublished) throws Exception {
         String prefix="urn:fixture:"+sector+":intake:"+(sector.equals("native") ? "factory" : sector)+":";
         String name=switch(sector) { case "insurance" -> "policy"; case "manufacturing" -> "machine"; default -> "temperature"; };
         var body=new JsonObject();
         body.addProperty("composition",composition);
-        body.addProperty("capability",prefix+name);
+        body.addProperty("capability",sectorPublished && Set.of("manufacturing","insurance").contains(sector)
+                ? "urn:fixture:"+sector+":qualification:read-"+name : prefix+name);
         body.addProperty("includeUnavailable",true);
         var input=new JsonObject();
         var output=new JsonObject();
@@ -597,6 +726,14 @@ class RegistrationCheck {
             output.addProperty("temporalBasis",prefix+"sampleTime");
             output.addProperty("datatype","http://www.w3.org/2001/XMLSchema#decimal");
             output.addProperty("unit",prefix+"degreeCelsius");
+        } else if (sectorPublished) {
+            input.addProperty("identifierScheme",prefix+(sector.equals("insurance") ? "policyNumber" : "plantMachineKey"));
+            input.addProperty("meaning",sector.equals("insurance")
+                    ? "https://example.org/karabakom/fixtures/sector-insurance/identifierTextValue"
+                    : "https://spec.industrialontologies.org/ontology/construct/hasTextValue");
+            output.addProperty("meaning",sector.equals("insurance")
+                    ? "https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Guaranty/InsurancePolicy"
+                    : "https://saref.etsi.org/saref4inma/ProductionEquipment");
         } else {
             input.addProperty("identifierScheme",prefix+(sector.equals("insurance") ? "policyNumber" : "plantMachineKey"));
             output.addProperty("meaning",prefix+name+"Reference");

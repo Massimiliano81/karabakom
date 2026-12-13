@@ -17,8 +17,13 @@ public class GroupDurationTiming {
         String owner="urn:demo:B:", sem="urn:demo:sem:";
         var grants=new HashSet<String>();
         installation.registrationAssignments().forEach((id,provider) -> { if ("B".equals(provider)) grants.add(id); });
-        try (var store=Tdb2KnowledgeStore.open(installation);
-             var view=((PublishedDescription)store).describe(grants,8192,System.nanoTime()+5_000_000_000L)) {
+        try (var store=Tdb2KnowledgeStore.open(installation)) {
+            try (var published=((PublishedDescription)store).describe(grants,8192,System.nanoTime()+5_000_000_000L)) {
+                published.model().listObjects().filterKeep(node -> node.isURIResource()
+                        && node.asResource().getURI().startsWith(owner))
+                        .forEachRemaining(node -> grants.add(node.asResource().getURI()));
+            }
+            try (var view=((PublishedDescription)store).describe(grants,8192,System.nanoTime()+5_000_000_000L)) {
             var definitions=ModelFactory.createUnion(view.model(),view.references());
             definitions.listObjects().filterKeep(n -> n.isURIResource() && n.asResource().getURI().startsWith(sem))
                     .forEachRemaining(n -> grants.add(n.asResource().getURI()));
@@ -40,6 +45,7 @@ public class GroupDurationTiming {
             Arrays.sort(times);
             System.out.printf("GROUP_DURATION_EVALUATOR snapshot=%s n=%d medianNs=%d p95Ns=%d%n",
                     view.snapshot(),times.length,times[49],times[94]);
+            }
         }
     }
 }

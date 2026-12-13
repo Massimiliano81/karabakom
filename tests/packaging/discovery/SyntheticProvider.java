@@ -19,12 +19,38 @@ class SyntheticProvider {
         String suffix=UUID.randomUUID().toString().replace("-","");
         boolean work=args.length>4 && args[4].equals("work");
         boolean bankingGold=args.length>4 && args[4].equals("banking-gold");
-        String route="/read/"+suffix, input=work ? "minimumCardinality" : bankingGold ? "identifierTextValue" : "loan"+suffix,
+        String authoritySector=args.length>4 && args[4].startsWith("authority-") ? args[4].substring(10) : null;
+        String durationSector=args.length>5 && args[5].startsWith("duration-") ? args[5].substring(9) : null;
+        String reviewSector=args.length>4 && args[4].startsWith("review-") ? args[4].substring(7) : null;
+        String route="/read/"+suffix, input=work ? "minimumCardinality"
+                : "manufacturing".equals(reviewSector) ? "equipmentIdentifierTextValue"
+                : reviewSector!=null ? "identifierTextValue"
+                : "manufacturing".equals(authoritySector) || "cross-domain".equals(authoritySector)
+                ? "equipmentIdentifierTextValue"
+                : "manufacturing".equals(durationSector) || "cross-domain".equals(durationSector)
+                ? "machineIdentifierTextValue" : bankingGold || authoritySector!=null || durationSector!=null
+                ? "identifierTextValue" : "loan"+suffix,
                 output=work ? "workReceipt" : bankingGold ? switch (id) {
                     case "original" -> "originalPrincipalAmount";
                     case "closing" -> "historicCutoffPrincipalValue";
                     case "balance" -> "accountBalanceAmount";
                     default -> "outstandingPrincipalAmount";
+                } : authoritySector!=null ? switch (authoritySector) {
+                    case "inventory" -> "itemCount";
+                    case "insurance" -> "claimStatusCode";
+                    case "manufacturing", "cross-domain" -> "temperature";
+                    default -> throw new IllegalArgumentException("Unknown authority sector");
+                } : durationSector!=null ? switch (durationSector) {
+                    case "native", "banking" -> "totalPaymentVolume";
+                    case "insurance" -> "totalSettledClaims";
+                    case "manufacturing", "cross-domain" -> "meanTemperature";
+                    default -> throw new IllegalArgumentException("Unknown duration sector");
+                } : reviewSector!=null ? switch (reviewSector) {
+                    case "inventory" -> "itemMeasure";
+                    case "banking" -> "nominalPrincipalAmount";
+                    case "insurance" -> "settlementAmount";
+                    case "manufacturing" -> "temperature";
+                    default -> throw new IllegalArgumentException("Unknown review sector");
                 } : "amount"+suffix;
         var store=KeyStore.getInstance("PKCS12");
         char[] pass=Files.readString(Path.of(System.getenv("TLS_PASS"))).toCharArray();
@@ -48,7 +74,12 @@ class SyntheticProvider {
                         || !(input+"="+(work ? "1" : "SYNTHETIC-001")).equals(e.getRequestURI().getRawQuery())) {
                     e.sendResponseHeaders(400,-1); return;
                 }
-                byte[] result=("{\""+output+"\":"+(work ? "{\"completed\":true}" : "120.50")+"}").getBytes(StandardCharsets.UTF_8);
+                String value=work ? "{\"completed\":true}"
+                        : "insurance".equals(authoritySector) ? "\"OPEN\""
+                        : "inventory".equals(authoritySector) ? "120" : "120.50";
+                byte[] result=("{\""+output+"\":"+value
+                        +(durationSector==null ? "" : ",\"rows\":[{\"volume\":120.50}]")+"}")
+                        .getBytes(StandardCharsets.UTF_8);
                 e.getResponseHeaders().set("Content-Type","application/json");
                 e.sendResponseHeaders(200,result.length);
                 e.getResponseBody().write(result);
@@ -59,11 +90,13 @@ class SyntheticProvider {
                 (rejected,remaining) -> System.getenv("REGISTRATION_TOKEN"))) {
             String body=Files.readString(Path.of(args[3])).replace("PUBLISHED_ORIGIN","https://127.0.0.1:"+server.getAddress().getPort()+"/")
                     .replace("PUBLISHED_ROUTE",route).replace("INPUT_SELECTOR",input).replace("OUTPUT_SELECTOR",output);
-            if (args.length==5 && !work && !bankingGold) {
+            String aggregation=reviewSector!=null ? args.length>5 ? args[5] : ""
+                    : args.length>4 ? args[4] : "";
+            if (!aggregation.isEmpty() && !work && !bankingGold && authoritySector==null) {
                 var graph=SemanticDescriptionBuilder.Graph.ASSERTIONS;
                 var window=new SemanticDescriptionBuilder().type(graph,prefix+"schema1","core/ResourceVersion")
                         .link(graph,prefix+"schema1","core/isVersionOf",prefix+"schema")
-                        .aggregationDuration(prefix+"schema1",args[4]).prepare(args[1],"schema-window");
+                        .aggregationDuration(prefix+"schema1",aggregation).prepare(args[1],"schema-window");
                 var statements=new LinkedHashSet<>(body.lines().toList());
                 new String(window.payload(),StandardCharsets.UTF_8).lines().forEach(statements::add);
                 body=String.join("\n",statements)+"\n";

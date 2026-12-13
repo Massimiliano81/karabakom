@@ -1,5 +1,6 @@
 """Run after the offline reactor verify, using the same JDK and its resolved libraries."""
 import argparse
+import hashlib
 import re
 import sys
 import shutil
@@ -52,12 +53,14 @@ parser.add_argument("--retain-stores", type=Path, help="copy the five closed syn
 parser.add_argument("--sdk-native-only", action="store_true", help="run just the standalone native onboarding rehearsal")
 parser.add_argument("--setup-persistence-only", action="store_true",
                     help="qualify all packaged setup and persistence profiles without the superseded Native publication fixture")
+parser.add_argument("--sector-contracts-only", action="store_true",
+                    help="run the packaged registry and sector contract checks for insurance and manufacturing")
 parser.add_argument("--discovery-scenario", help="run one governed discovery scenario against the packaged artifacts")
 parser.add_argument("--native-qualification-probe", action="store_true",
                     help="inspect first disposable Native registration before the full registry rehearsal")
 options = parser.parse_args()
 if options.discovery_scenario:
-    if options.sdk_native_only or options.setup_persistence_only or options.retain_stores is not None:
+    if options.sdk_native_only or options.setup_persistence_only or options.sector_contracts_only or options.retain_stores is not None:
         parser.error("--discovery-scenario cannot be combined with other scenario options")
     subprocess.run([sys.executable, HERE / "discovery/qualify.py", "--scenario", options.discovery_scenario],
                    cwd=ROOT, check=True)
@@ -66,6 +69,8 @@ if options.retain_stores is not None:
     options.retain_stores.mkdir()
 if options.setup_persistence_only and (options.sdk_native_only or options.native_qualification_probe or options.retain_stores is not None):
     parser.error("--setup-persistence-only cannot be combined with other options")
+if options.sector_contracts_only and (options.sdk_native_only or options.native_qualification_probe or options.setup_persistence_only):
+    parser.error("--sector-contracts-only cannot be combined with other options")
 
 
 def runtime_grant(grant):
@@ -276,6 +281,18 @@ class NativeScenario {
             assert result.returncode != 0 and diagnostic in result.stderr, result.stderr
         return result.stdout
 
+    sector_insurance_jar = None
+    if options.sector_contracts_only:
+        sys.path.insert(0, str(HERE / "discovery"))
+        from qualify import banking_fixture_distribution
+        sector_insurance_jar = banking_fixture_distribution(directory, "sector-insurance")
+        insurance_config = directory / "setup-insurance/karabakom.yaml"
+        insurance_config.write_text(insurance_config.read_text().replace(
+            "    profiles: [core]", "      sector-insurance-fixture: {}\n    profiles: [core]", 1))
+        cli([base[1], *(artifact(native.with_name(native.name + "-" + family))
+                        for family in ("fibo", "omg", "insurance")), sector_insurance_jar],
+            "apply", directory / "setup-insurance")
+
     first = directory / "setup-karabakom.example"
     for command in ["list", "plan", "validate", "apply", "show", "verify"]:
         cli([base[1]], command, first)
@@ -368,13 +385,15 @@ class NativeScenario {
     resolved = ET.parse(report).find(".//property[@name='java.class.path']").get("value")
     backend = [Path(p) for p in resolved.split(os.pathsep)
                if Path(p).name.startswith(("jena-tdb2-", "jena-dboe-"))]
-    for mode in ["karabakom.example", "manufacturing", "insurance", "cross-domain", "banking"]:
+    for mode in (["manufacturing", "insurance"] if options.sector_contracts_only else
+                 ["karabakom.example", "manufacturing", "insurance", "cross-domain", "banking"]):
         installation = directory / ("setup-" + mode)
         config = installation / "karabakom.yaml"
         with config.open("a") as out:
             out.write("\n  persistence: {version: 1, type: tdb2, directory: db}\n")
         jars = [artifact(persistence), artifact(setup), *base, *backend, yaml, *runtime,
-                *(artifact(native.with_name(native.name + "-" + family)) for family in cases[mode][0])]
+                *(artifact(native.with_name(native.name + "-" + family)) for family in cases[mode][0]),
+                *([sector_insurance_jar] if options.sector_contracts_only and mode == "insurance" else [])]
         consumer = HERE / "PersistenceCheck.java"
         args = [mode, ENGINE / "src/test/resources"]
         run(jars, consumer, installation, "create", *args)
@@ -401,8 +420,24 @@ class NativeScenario {
         nimbus = next(Path(p) for p in tested.split(os.pathsep) if Path(p).name.startswith("nimbus-jose-jwt-"))
         slf4j = next(p for p in runtime if p.name.startswith("slf4j-api-"))
         run([artifact(security), artifact(setup), yaml, slf4j, nimbus], HERE / "SecurityCheck.java", config, *domains)
-        cli([base[1], *(artifact(native.with_name(native.name + "-" + family)) for family in cases[mode][0])], "verify", installation)
+        cli([base[1], *(artifact(native.with_name(native.name + "-" + family)) for family in cases[mode][0]),
+             *([sector_insurance_jar] if options.sector_contracts_only and mode == "insurance" else [])],
+            "verify", installation)
         assert lock.read_bytes() == accepted
+        if options.sector_contracts_only:
+            namespace = f"urn:fixture:{mode}:qualification:"
+            catalog_grant = "urn:karabakom:catalog:namespace:" + hashlib.sha256(namespace.encode()).hexdigest()
+            steward = "        steward: " + json.dumps({"permissions": ["registry:read", "registry:declaration"],
+                "resources": [catalog_grant, "urn:karabakom:catalog:standard-read"]}) + "\n"
+            config.write_text(config.read_text().replace("      providers:", "      operators:\n" + steward + "      providers:", 1))
+            catalog_cp = with_server([artifact(REGISTRY), artifact(security), nimbus, *jars])
+            credential = subprocess.check_output([java, "-Dqualification.issuer=https://identity.example.org/machines",
+                "-Dqualification.audience=karabakom", "-cp", os.pathsep.join(map(str, catalog_cp)),
+                HERE / "discovery/ProofCredentials.java", installation / "public-keys.json",
+                "steward", "registry:read registry:declaration"], text=True).strip()
+            subprocess.run([java, "-cp", os.pathsep.join(map(str, catalog_cp)),
+                HERE / "discovery/QualificationStore.java", installation, "sector-catalog:" + mode],
+                input=credential + "\n", text=True, check=True)
         registration = REGISTRY
         submitters = list(domains)
         if mode == "karabakom.example":
@@ -410,12 +445,16 @@ class NativeScenario {
                 for domain in ["second", "third", "fourth"]:
                     out.write("        " + domain + ":" + grant.replace("native", domain))
                     submitters.append(domain)
+        if options.sector_contracts_only:
+            config.write_text(runtime_grant(config.read_text()))
         run(with_server([artifact(registration), artifact(ROOT / "libraries/karabakom-integration"),
                          artifact(security), nimbus, *jars]),
-            HERE / "RegistrationCheck.java", installation, *submitters)
+            HERE / "RegistrationCheck.java", *(["--sector-contracts"] if options.sector_contracts_only else []),
+            installation, *submitters)
         assert lock.read_bytes() == accepted
         restart = time.perf_counter()
-        run(jars[::-1], consumer, installation, "reopen", *args)
+        run(jars[::-1], consumer, installation, "reopen", *args,
+            *(["catalog"] if options.sector_contracts_only else []))
         print("PERSIST", mode, "reopenProcessMs", round(1000 * (time.perf_counter() - restart)), flush=True)
         print("PERSIST", mode, "storeBytes", sum(p.stat().st_size for p in
               (installation / "db").rglob("*") if p.is_file()), flush=True)
@@ -466,11 +505,23 @@ class NativeScenario {
             scope = sorted(set(re.findall(r"^      '(urn:[^']+)': "+sector+r"$", yaml_file.read_text(), re.M)))
             scope = [identity for identity in scope if identity.startswith(prefix)]
             assert scope
+            if options.sector_contracts_only:
+                names = ["machine", "batch"] if sector == "manufacturing" else [
+                    "policy", "coverage", "claimStatus", "undertaking"]
+                scope.extend(prefix + name + suffix + ":published:meaning"
+                             for name in names for suffix in ("Offer1", "Key", "Result"))
+                scope.extend(f"urn:fixture:{sector}:qualification:read-{name}" for name in names)
+                if sector == "manufacturing":
+                    scope.append(prefix + "cargoResult:published:meaning")
+                    scope.extend("urn:fixture:manufacturing:intake:factory:" + name
+                                 for name in ("machine", "oneMachineAtInstant"))
+                scope = sorted(set(scope))
             consumer_acl += (f"        {sector}-catalog:\n          enabled: true\n          allow-unavailable: true\n"
                              "          permissions: ['discovery:read']\n          resources: "+json.dumps(scope)+"\n")
         yaml_file.write_text(yaml_file.read_text().replace("      providers:", consumer_acl + "      providers:")
                              .replace("  runtime:", "  discovery: {version: 1, enabled: true}\n  runtime:"))
-        run(registry_cp, HERE / "RegistryCheck.java", registry_copy, "publish", *submitters)
+        run(registry_cp, HERE / "RegistryCheck.java", registry_copy,
+            "sector-publish" if options.sector_contracts_only else "publish", *submitters)
         transfer = [java, "-Xmx3g", "-cp", os.pathsep.join(map(str, registry_cp)),
                     ROOT / "tools/storage/org/karabakom/tools/StoreTransfer.java"]
         db = registry_copy / "db"
@@ -479,16 +530,26 @@ class NativeScenario {
         db.rename(registry_copy / "cold-original")
         subprocess.run([*transfer, "restore", db, archive, digest], check=True)
         subprocess.run([*transfer, "verify", db, archive, digest], check=True)
-        run(registry_cp, HERE / "RegistryCheck.java", registry_copy, "reopen", *submitters)
-        run(registry_cp, HERE / "RegistrationCheck.java", "--sdk-published", registry_copy, *submitters)
+        run(registry_cp, HERE / "RegistryCheck.java", registry_copy,
+            "sector-reopen" if options.sector_contracts_only else "reopen", *submitters)
+        if options.retain_stores is not None and options.sector_contracts_only:
+            shutil.copytree(registry_copy, options.retain_stores / (mode + "-published"),
+                            ignore=shutil.ignore_patterns("cold-original"))
+        if not options.sector_contracts_only:
+            run(registry_cp, HERE / "RegistrationCheck.java", "--sdk-published", registry_copy, *submitters)
         for sector in sorted(set(domains) & {"insurance", "manufacturing"}):
-            subprocess.run([sys.executable, HERE / "discovery/sector_contracts.py", registry_copy, archive, sector],
+            subprocess.run([sys.executable, HERE / "discovery/sector_contracts.py", registry_copy, archive, sector,
+                            *(["--qualified"] if options.sector_contracts_only else []),
+                            *(["--fixture-jar", sector_insurance_jar]
+                              if options.sector_contracts_only and sector == "insurance" else [])],
                            cwd=ROOT, check=True)
+        if options.sector_contracts_only:
+            run(registry_cp, HERE / "RegistrationCheck.java", "--sector-published", registry_copy, *submitters)
         if mode == "karabakom.example":
             pins = directory / "runtime-pins"
             shutil.copytree(registry_copy, pins, ignore=shutil.ignore_patterns("cold-original"))
             run(registry_cp, HERE / "RuntimePinsCheck.java", pins)
         assert (registry_copy / "karabakom.lock.json").read_bytes() == accepted
 
-if not options.setup_persistence_only:
+if not options.setup_persistence_only and not options.sector_contracts_only:
     subprocess.run([sys.executable, HERE / "discovery/qualify.py"], cwd=ROOT, check=True)
