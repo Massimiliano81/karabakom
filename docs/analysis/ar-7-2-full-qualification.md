@@ -2759,3 +2759,44 @@ The final task diff and fixture ontology were self-reviewed, Python syntax
 parsing and `git diff --check` passed, and no independent critical review was
 available for this continuation.
 AR.7.2 remains **IN PROGRESS**; AR.8 and AR.9 were not begun.
+
+### Banking Authority acceptance and ordered residual execution (2026-12-13)
+
+The maintainer accepted the Banking Authority PASS for its demonstrated scope
+and directed continuation through the residual scenarios. On committed input
+`ee18e747537f19776aa4805bc54aef81e90cbf14`, a fresh Temurin 27.0.1.0.2
+packaged `authority-banking` run exited zero. It exercised the qualified
+Banking technical packet and independent CAPABILITY, OUTPUT and PARAMETER
+oracle; separate governed access, usage and authority receipts; attestation,
+conflict and visibility negatives; runtime withdrawal and return; and the
+pinned-edition, cold-restore and invalidation checks. This is a Banking
+Authority scenario PASS, not acceptance of the full residual matrix. The
+ignored [execution log](../../tests/packaging/target/authority-banking-current.log)
+has SHA-256 `212a691f24cce1f9fa41d41c67d96ef2abcf2386970532227aacf86f60772646`.
+
+The remaining four Authority scenarios were then invoked sequentially using
+`python -X utf8 -B tests/packaging/discovery/qualify.py --scenario NAME` on the
+same Java and checkout. Each exited 1 at the first Native packet: its private
+qualification state was `EXCEPTION_TRIAGE` with
+`UNRESOLVED_SEMANTIC_TARGET` on `operations/urn:demo:A:binding1`. None reached
+independent association comparison, confirmation or its Authority assertions.
+Their individual evidence is retained in ignored logs:
+[native](../../tests/packaging/target/authority-native-current.log)
+`cdc7bb9de3be06ed69c8b69e98f6883c018e2d470d1b06194621da50f29ab661`,
+[insurance](../../tests/packaging/target/authority-insurance-current.log)
+`f48723dea04fad6a16b497cd39e64522e295d0a1fc29acee105ef5ad8906aaab`,
+[manufacturing](../../tests/packaging/target/authority-manufacturing-current.log)
+`d178858c12f50aaabb273d99760e0f132f08a5d35ac8798c4af77eee5b56220e`,
+and [cross-domain](../../tests/packaging/target/authority-cross-domain-current.log)
+`0123795881b3e3c45c5d99a6202df623c90019a1724256668824156b4a298075`.
+These are **FAIL** observations of obsolete fixtures, not positive Authority
+qualification. The independently reviewed binder correction is preserved.
+Independent static re-review of the `ee18e74` diff found no demonstrated defect
+in its active immutable definition resolution or Banking fixture; its scope
+does not extend to the residual cases.
+
+The requested execution order now stops at Authority. Duration, new-edition,
+Mapping Review and sector contract scenarios remain **NOT_RUN** on this
+continuation. Mandatory final reactor and affected qualification checks are
+**NOT_RUN** because the residual scenarios have not passed. AR.7.2 and AR.7
+remain **IN PROGRESS**; AR.8 and AR.9 were not begun.
