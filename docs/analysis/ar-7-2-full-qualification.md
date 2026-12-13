@@ -2677,11 +2677,42 @@ publication.
 | Production deadline profile | **PASS** | Focused `-Pextended-timeout` Registry test 1/1 passed in 123.2 seconds; profile 2:08 min. Ignored [profile log](../../tests/packaging/target/checkpoint-11/extended-timeout-final-review.log), SHA-256 `6d83516aa548c99a0cf7e793c49ce42cacda5fbc657895472affb5c92538887d`. |
 | Banking Gold Set and remaining residual matrix | **NOT PASS** | Banking Native baseline failed with `UNRESOLVED_SEMANTIC_TARGET`; steward catalog experiment was refused at a competing loan-key meaning. Other residual cases were not promoted to PASS. Prior accepted evidence for unaffected campaigns is retained for its original checkout, without claiming final-input coverage. |
 
-The outstanding decision is whether the sector's loan-selection identifier is
-a distinct canonical concept or a reviewed existing ontology term, and which
-approved admission path establishes that choice against the displayed FIBO
-`Requester` and `Loan` alternatives. The current catalog cannot activate the
-proposed distinct concept while their comparison is ambiguous. A new
-interpretation or catalog admission rule requires maintainer semantic or
-architectural direction. AR.7.2 remains **IN PROGRESS**;
-AR.8 and AR.9 were not begun.
+At this checkpoint, the outstanding decision was whether the sector's
+loan-selection identifier was a distinct canonical concept or a reviewed
+existing ontology term, and which admission path established that choice
+against the displayed FIBO `Requester` and `Loan` alternatives. The catalog
+could not activate the proposed distinct concept while their comparison was
+ambiguous. The subsequent maintainer decision is recorded below. AR.7.2
+remained **IN PROGRESS**; AR.8 and AR.9 were not begun.
+
+### Maintainer loan-identifier semantic decision (2026-12-13)
+
+The maintainer directed reuse of an appropriate installed property for the
+loan-selection identifier and ruled out equivalence to the FIBO `Loan` and
+`Requester` classes. The installed OMG Commons 1.3 `Identifiers` ontology
+defines `Identifier` as a class and `identifies` as an object property;
+neither is the textual value property. `Designators` permits a designation to
+have a text value. `TextDatatype` defines `hasTextValue` as a datatype property
+that provides a string value, with or without a language tag. Its exact
+ontology version IRI is
+`https://www.omg.org/spec/Commons/20221101/TextDatatype/`, cataloged in the
+`omg-commons` graph. This makes
+`https://www.omg.org/spec/Commons/TextDatatype/hasTextValue` a semantically
+appropriate candidate for the textual value of an identifier when the
+fixture also binds the exact loan identifier scheme, loan subject kind,
+`xsd:string` datatype and loan-selection business context. The same property
+can represent a customer identifier's text; scheme and subject must keep the
+two meanings separate.
+
+This inspection is **not** a qualified association or Banking Gold Set pass.
+The current `banking-gold` driver still emits the legacy packet, whose Native
+target remains unresolved, and supplies no independent Banking association
+oracle to its confirmation call. The approved next admission attempt must
+select the installed edition in the fixture composition and grant its standard
+read scope, then compare the actual English-3 target decisions with an
+independently authored oracle before human confirmation and publication. It
+must preserve all five banking outcomes and negative searches. No enterprise
+definition of `hasTextValue`, ontology change, matcher change or authorization
+rule change is authorized by this decision. The isolated test-only ontology
+fallback applies only if an installed property cannot accurately support the
+fixture. AR.7.2 remains **IN PROGRESS**.
