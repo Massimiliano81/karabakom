@@ -2800,3 +2800,245 @@ Mapping Review and sector contract scenarios remain **NOT_RUN** on this
 continuation. Mandatory final reactor and affected qualification checks are
 **NOT_RUN** because the residual scenarios have not passed. AR.7.2 and AR.7
 remain **IN PROGRESS**; AR.8 and AR.9 were not begun.
+
+## AR.7.2 definitive residual qualification (2026-12-13)
+
+### Baseline, correction, and code boundary
+
+This qualification started from clean local and GitHub `main` at
+`1b412bb7482fec51ac6dbb1b58e9883fa3784b7e`. The final verified implementation is
+`4fdbf8b3a1d368cac1f6ea70f58759de809571e8`; the refreshed retained
+evidence, this report, and ROADMAP closure are in the subsequent commit. No
+Maven reactor source changed after the complete Java 27 reactor.
+The subsequent packaging-only fixture edit was verified by direct packaged
+execution. Banking
+Gold Set, Banking Authority, the binder correction, and AR.7.1 retain their
+accepted dispositions for their demonstrated scope.
+
+The four remaining Authority failures shared one obsolete Native fixture
+pattern. Their old packets lacked exact current technical schemas, installed
+sector meanings, steward capability declarations, and independent target
+oracles. The current matcher correctly returned
+`EXCEPTION_TRIAGE/UNRESOLVED_SEMANTIC_TARGET`; semantic validation was not
+relaxed. The reused fixture builder now installs the appropriate ontology
+through Setup, registers a domain-specific packet, establishes its capability
+through the steward catalog, pins expected targets independently of matcher
+output, and requires a distinct human confirmation and governed publication.
+Inventory item count, insurance claim status, manufacturing equipment
+temperature, and cross-domain equipment temperature remain separate meanings.
+Authority and edition isolation, negative Discovery, ownership, and recovery
+assertions remain active.
+
+The same lifecycle modernized Duration and Mapping Review fixtures. The Native
+Duration consumer needed exact generated semantic reference grants for its
+grouped output; only the intended actor received those grants. The sector
+contract rehearsal needed scoped current technical packets, an Insurance
+fixture ontology for local datatype properties, installed steward capabilities,
+and the same exact issuer, confirmation, restore, HTTPS, and SDK path.
+Manufacturing kept IOF and SAREF4INMA semantics; Insurance kept its FIBO,
+Insurance, and local business citations. The final sector oracle pins category,
+selector, canonical meaning, and edition, and is authored separately from the
+matcher result.
+
+Reproducible focused failures also exposed production defects in scalar output
+classification, multi-citation and Data citation compatibility, nested Native
+association ownership, ontology source selection for a multi-header graph,
+and bounded source annotation digests. The smallest corrections are in the
+Integration and Registry modules with focused regression tests. Output
+citations remain visible and typed even when a query omits its meaning;
+an exact visible citation can be selected, while conflicting unselected
+canonical meanings remain unresolved. No POM, ontology,
+approved ADR, publication control, authorization rule, or architectural
+boundary changed. The accepted independent reviewer found no remaining
+concrete defect in the final implementation and fixture diff.
+
+### Change impact and evidence reuse
+
+The production delta from `1b412bb` to `4fdbf8b` comprises the six Java
+files below. Early residual scenario logs predate some Registry and
+Integration corrections; the complete Java 27 reactor finished at 20:10
+after the final production edit. The sector command, cross-domain Duration,
+CP5A–D/CP7AC, historical, catalog/runtime, and extended checks then ran on
+that final production build. The comparison follows the actual selectors,
+packet shapes, query fields, and source branches.
+
+| Production change | Affected component and contract | Affected scenarios and required reruns | Basis for retaining other evidence |
+| --- | --- | --- | --- |
+| `NormalizedTechnicalContract`: bounded `annotationDigests` schema keyword | Integration, technical schema completeness | Sector contracts; already passed after the correction | Authority, Duration, and Review packets do not emit this keyword. |
+| `TechnicalMatchingInput`: nested scalar output classification | Integration, technical matching input | Duration and Mapping Review use this path; their later Registry changes require reruns | This correction itself predates the original residual PASS logs. Authority selectors are top-level. |
+| `ContractCompatibility`: multiple visible citations, omitted output meaning, Data citation selection | Registry, contract meaning and Data pins | Duration and Mapping Review; rerun. Sector contracts passed after the correction. | Authority positive outputs use `informationRole` with explicit queried meaning and no Data pin. Its negative grouped/Data and mapping probes remain excluded by mismatched pins or absent review witnesses. |
+| `MappingCompatibility`: Data citation and mapping endpoint selection | Registry, reviewed mapping witnesses | Mapping Review; rerun | Authority positive searches request no mapping; its negative mapping probe has no approved witness. Duration requests no mapping. |
+| `ObservationCompatibility`: Data element citation lookup | Registry, grouped observation assessment | Duration and Mapping Review; rerun | Authority positives are scalar, and their wrong-group negative has a mismatched pin. |
+| `SemanticRegistry`: exact nested Native association owner and defining source in multi-header ontology graphs | Registry, confirmed Native publication semantics | Duration, New-edition, and Mapping Review; rerun unless already executed on final build | Authority uses only top-level capability and 5-segment input/output targets, a sole correspondence per selector, and one ontology declaration in each selected fixture graph. Its published references are the same on both paths. |
+
+| Scenario classification | Scenarios | Evidence decision |
+| --- | --- | --- |
+| **UNCERTAIN / PASS after rerun** | Native and Insurance Authority | Their earlier fixture inputs also lack a recorded equivalence snapshot. Fresh final-code PASS reruns supersede those logs. |
+| **UNCERTAIN / PASS after rerun** | Manufacturing and cross-domain Authority | Production branches are unchanged, but their original logs predate shared fixture edits and no recorded input snapshot proves fixture equivalence. Both final-code reruns passed. |
+| **AFFECTED / PASS after rerun** | Native, Banking, Insurance, and Manufacturing Duration; New-edition Review; Native, Manufacturing, Insurance, and Banking Mapping Review | Original PASS logs predate changed nested owner or grouped Data/mapping paths. All nine final-code reruns passed. |
+| **UNAFFECTED / REUSED** | Cross-domain Duration; Manufacturing and Insurance sector contracts | Each command passed on the final production build; its original result remains valid. |
+
+The complete 23-module reactor ran after the final production and Maven-test
+source edit. No subsequent production or Maven-test source changed, so its
+983/0/0/0 result is retained. The final extended, CP5A–D/CP7AC, historical,
+catalog, and runtime checks likewise ran on final production artifacts and
+are retained. A later packaging-only catalog/runtime fixture edit was
+compiled and checked directly. An independent critical reviewer checked the
+change-to-path classification: nine scenarios reach affected production paths,
+and the four Authority fixture inputs cannot be proven equivalent to their
+earlier runs. Native and Insurance Authority had already passed fresh final-code
+runs when this review completed. The remaining eleven commands then passed;
+the other evidence is retained under the comparisons above.
+
+### Mandatory scenario matrix
+
+All final-code scenario commands exited zero on Temurin 27.0.1.0.2. The Authority,
+Duration, New-edition, and Mapping Review commands use
+`python -X utf8 -B tests/packaging/discovery/qualify.py --scenario NAME`.
+The two sector rows are one complete
+`python -X utf8 -B tests/packaging/verify.py --sector-contracts-only`
+execution; it includes Manufacturing's eight positive and negative searches,
+Insurance's four original positive searches, independent confirmation,
+publication, cold restore, live HTTPS, and SDK replay. Times below are
+shell stopwatch wall times for fresh reruns and previously recorded wall
+estimates for retained campaigns; the logs and digests are retained verbatim.
+
+| Mandatory scenario | State | Execution time | Retained evidence |
+| --- | --- | ---: | --- |
+| Native Authority | **PASS** | ≈78.5 s | [log](evidence/ar-7-2/ar72-final-authority-native.log) · SHA-256 `fdd0f3b67155c7f2ea22ec2d059eb7c043375df8860015af2390e3617378ddc9` |
+| Insurance Authority | **PASS** | ≈162.9 s | [log](evidence/ar-7-2/ar72-final-authority-insurance.log) · SHA-256 `1a66338bf6064ed75a68c994fc1d54e7357d32fb873be9b715817c20172c8cb6` |
+| Manufacturing Authority | **PASS** | ≈83.2 s | [log](evidence/ar-7-2/ar72-final-authority-manufacturing.log) · SHA-256 `f41032f4fa9e4f2227b5f66b4495093cab3d1f5cc4e52a49dd2e805c9b06b4b6` |
+| Cross-domain Authority | **PASS** | ≈165.5 s | [log](evidence/ar-7-2/ar72-final-authority-cross-domain.log) · SHA-256 `7349d6cc7bc948c2a09cf2cb8b2f1217a0b3da83c5b525c55806da1c00bc4da5` |
+| Native Duration | **PASS** | ≈173.5 s | [log](evidence/ar-7-2/ar72-final-duration-native.log) · SHA-256 `679d6981eaacaf0238cb51dc5be5450d0c8c3c1d43280ff6bc9d0642bad8a830` |
+| Banking Duration | **PASS** | ≈119.8 s | [log](evidence/ar-7-2/ar72-final-duration-banking.log) · SHA-256 `fd6dfc367fb3f1eecd9839daf684362fc19307681eefc9e6b61044e7c1d9010d` |
+| Insurance Duration | **PASS** | ≈115.7 s | [log](evidence/ar-7-2/ar72-final-duration-insurance.log) · SHA-256 `514051e952c5df1a562c05d2058a80b991b94ecbf3a41dc4f284d4bb732caa05` |
+| Manufacturing Duration | **PASS** | ≈62.0 s | [log](evidence/ar-7-2/ar72-final-duration-manufacturing.log) · SHA-256 `f910dfb995c7c746710f4fbb2c098d36f5b86a3111a291efff2c3b4d3820dbd0` |
+| Cross-domain Duration | **PASS** | ≈118.9 s | [log](evidence/ar-7-2/ar72-final-duration-cross-domain.log) · SHA-256 `eb33cfda55ce3f053347cc80eb2c42352b7bc005b4cd259abc5652c8b40ca14c` |
+| New-edition Review | **PASS** | ≈243.4 s | [log](evidence/ar-7-2/ar72-final-new-edition.log) · SHA-256 `f8da4b95bb43ef201868fc65ae4f2a3f5958ad7f00f83e463aad4541095f058d` |
+| Native Mapping Review | **PASS** | ≈252.1 s | [log](evidence/ar-7-2/ar72-final-mapping-native.log) · SHA-256 `0a7d771870ff8f8451a91cbb34c253de729db279d802787c27822a8c9437560b` |
+| Manufacturing Mapping Review | **PASS** | ≈159.5 s | [log](evidence/ar-7-2/ar72-final-mapping-manufacturing.log) · SHA-256 `4c3f95f8ce658cc548611ddb57147cc95bda65893b8dc620ef7e32d5d553599f` |
+| Insurance Mapping Review | **PASS** | ≈187.5 s | [log](evidence/ar-7-2/ar72-final-mapping-insurance.log) · SHA-256 `4499d39879fed2045e8bede070e144587f5b1411bf693e905ef16d0f3f42fa0a` |
+| Banking Mapping Review | **PASS** | ≈694.4 s | [log](evidence/ar-7-2/ar72-final-mapping-banking.log) · SHA-256 `d5d5de41f60479e5b7521116077e24d8738b74efcf81f63e06d0454933a1abf5` |
+| Manufacturing sector contracts | **PASS** | ≈526.7 s | [log](evidence/ar-7-2/ar72-final-sector-contracts.log) · SHA-256 `6a79e1e639f72793ec050567cac2c5e9a4b9e4335c16d496ea33c202225980a3` |
+| Insurance sector contracts | **PASS** | ≈526.7 s | [log](evidence/ar-7-2/ar72-final-sector-contracts.log) · SHA-256 `6a79e1e639f72793ec050567cac2c5e9a4b9e4335c16d496ea33c202225980a3` |
+
+### Final mandatory gates
+
+The reactor ran `mvn -o -B clean verify` across all 23 modules in **4:33**.
+Its Surefire log records 76 class runs with **983 distinct tests, 0 failures,
+0 errors, and 0 skips**. The previously accepted AR.7.1 baseline had 973
+tests; the increase reflects focused regressions, with no test count loss.
+The extended profile separately ran **1 test, 0 failures, 0 errors, and
+0 skips**, in 122.6 seconds of test time and 2:06 Maven time. It is not
+double-counted in the 983. Packaged scenario assertions are process checks,
+not extra JUnit cases.
+
+| Mandatory gate | State | Execution time | Retained evidence |
+| --- | --- | ---: | --- |
+| Complete Java 27 Maven reactor | **PASS** | ≈275.1 s | [log](evidence/ar-7-2/ar72-final-reactor-verified.log) · SHA-256 `644dc51cba94a125c68d3e317933925d580e3aedf40c1c7f9a6354b7957cd115` |
+| Extended publication timeout | **PASS** | ≈128.3 s | [log](evidence/ar-7-2/ar72-final-extended-timeout.log) · SHA-256 `760e6e5a7ab7ace76a5d54e8818717be548e3132c139e4177140aa1c7b3c425f` |
+| Policy and authority (CP5A) | **PASS** | ≈58.9 s | [log](evidence/ar-7-2/ar72-final-CP5A.log) · SHA-256 `e518c1e28e1e3e59acc4daf6821872396164aedb9e7da70b11c3e296eddcca71` |
+| Technical dependency transition (CP5B) | **PASS** | ≈61.5 s | [log](evidence/ar-7-2/ar72-final-CP5B.log) · SHA-256 `741b54fcf17e5ab9295c21017a08e4a737c2dd17240ee057b18dec5ea0fc93e2` |
+| Principal and ownership separation (CP5C) | **PASS** | ≈57.9 s | [log](evidence/ar-7-2/ar72-final-CP5C.log) · SHA-256 `8c99e93dcb401f0c5233e42e7843dae91dcb32638cff530662596ef0e280d4e7` |
+| Technical source index and reopen (CP5D) | **PASS** | ≈61.7 s | [log](evidence/ar-7-2/ar72-final-CP5D.log) · SHA-256 `df7fa2e421d80ea127068351882891e36a3ef9467cfb3ba78340885d76aa50d8` |
+| Four-origin acquisition and cold restore (CP7AC) | **PASS** | ≈147.7 s | [log](evidence/ar-7-2/ar72-final-CP7AC.log) · SHA-256 `baf641a05ec4cf147651e627cb939d8ceeb1a311208f8f077e2407e08edccea5` |
+| Five-profile historical compatibility | **PASS** | ≈297.2 s | [log](evidence/ar-7-2/ar72-final-historical.log) · SHA-256 `1d1598d99d4b056fce6a86cd3fc45fbf2d0f6b6464f8e32b923f26d35b662761` |
+| Catalog projection and Data pin | **PASS** | ≈4.4 s | [log](evidence/ar-7-2/ar72-final-catalog.log) · SHA-256 `29632e082ef88eb33b9f49ff7afa3b6706e95f673d4ef58c45cec0a3de1681d8` |
+| Runtime binding replacement and restart | **PASS** | ≈3.0 s | [log](evidence/ar-7-2/ar72-final-runtime-pins.log) · SHA-256 `53705e1668ac7f3d0c5306adc8bc693406f198235ce339c12982e1a6a0a0198f` |
+
+The final Native grouped Duration performance probe ran 100 evaluator samples:
+median **213,700 ns**, p95 **1,398,100 ns**, in the Native Duration evidence
+above. This is a scoped warm evaluator result, not a cross-checkout throughput
+claim. Previously accepted Checkpoint 8 performance findings retain their
+documented workload and comparison limits; excluded scalability campaigns
+were not added to this AR.7.2 scope. The historical campaign verified direct
+logical comparison, authenticated receipt replay, five profile reopens and
+cold restores on disposable copies of the retained AR.4 originals. The
+original Step 18.3 installations remain unavailable under the previously
+accepted exception.
+
+The focused positive and negative regressions for the last output-meaning
+correction passed in the final reactor. Change-impact review retained only
+the campaigns whose final-code inputs or unaffected execution paths were
+demonstrated. The affected and uncertain scenario reruns above close the
+remaining evidence gap. Packaging-only catalog and runtime fixture edits
+after the reactor were compiled and executed directly; no Maven reactor
+source changed.
+
+The current four-origin and sector drivers together cover the applicable
+packaged assertions behind the obsolete default `verify.py` Native rehearsal.
+The default legacy command itself still encounters its superseded Native
+packet and is not reported as passing. Fresh final-code
+`DiscoveryCatalogCheck` covered three protocols, four-provider projection,
+visibility, ontology direction and Data pins. Fresh `RuntimePinsCheck` used
+the existing catalog fixture with its binding isolated in a separate trusted
+assertion graph; all original wrong-composition, size-limit, obsolete lease,
+successor, permission, and post-restart ownership assertions executed. CP7AC
+separately covered governed four-origin publication and cold restore. These
+checks close the legacy driver's applicable acceptance assertions without a
+second registration or qualification workflow.
+
+### Change inventory and independent review
+
+The implementation commit changed the following non-evidence paths; the
+25 retained logs and their exact SHA-256 values are in
+[`log-inventory.json`](evidence/ar-7-2/log-inventory.json). The two
+documentation paths below close this report and the roadmap.
+
+- `.gitattributes`
+- `libraries/karabakom-integration/src/main/java/org/karabakom/integration/NormalizedTechnicalContract.java`
+- `libraries/karabakom-integration/src/main/java/org/karabakom/integration/TechnicalMatchingInput.java`
+- `libraries/karabakom-integration/src/test/java/org/karabakom/integration/NormalizedTechnicalContractTest.java`
+- `libraries/karabakom-registry/src/main/java/org/karabakom/discovery/ContractCompatibility.java`
+- `libraries/karabakom-registry/src/main/java/org/karabakom/discovery/MappingCompatibility.java`
+- `libraries/karabakom-registry/src/main/java/org/karabakom/discovery/ObservationCompatibility.java`
+- `libraries/karabakom-registry/src/main/java/org/karabakom/registry/SemanticRegistry.java`
+- `libraries/karabakom-registry/src/test/java/org/karabakom/discovery/ContractCompatibilityTest.java`
+- `libraries/karabakom-registry/src/test/java/org/karabakom/discovery/MappingCompatibilityTest.java`
+- `libraries/karabakom-registry/src/test/java/org/karabakom/discovery/ObservationCompatibilityTest.java`
+- `libraries/karabakom-registry/src/test/java/org/karabakom/registry/NativeAssociationOwnerTest.java`
+- `libraries/karabakom-registry/src/test/java/org/karabakom/registry/SemanticOntologySourceTest.java`
+- `tests/packaging/DiscoveryCatalogCheck.java`
+- `tests/packaging/PersistenceCheck.java`
+- `tests/packaging/RegistrationCheck.java`
+- `tests/packaging/RegistryCheck.java`
+- `tests/packaging/RuntimePinsCheck.java`
+- `tests/packaging/discovery/GroupDurationTiming.java`
+- `tests/packaging/discovery/ProofCredentials.java`
+- `tests/packaging/discovery/ProofDescription.java`
+- `tests/packaging/discovery/QualificationStore.java`
+- `tests/packaging/discovery/SyntheticProvider.java`
+- `tests/packaging/discovery/qualify.py`
+- `tests/packaging/discovery/sector_contracts.py`
+- `tests/packaging/verify.py`
+- `docs/analysis/ar-7-2-full-qualification.md`
+- `ROADMAP.md`
+
+An independent read-only critical reviewer inspected the semantic and
+authorization boundaries, the full fixture diff, the reactor log, sector
+results, CP5A–D/CP7AC, historical recovery, and the isolated catalog and
+runtime pin closure. Earlier findings about default mode scoping, multiple
+citations, omitted output meaning, edition oracles, and hidden citations
+were corrected and rechecked. The reviewer counted 983 distinct reactor
+tests independently, verified the sector positive and negative markers, and
+found no remaining concrete defect. The reviewer did not execute builds.
+`git diff --check` passes with the exact CRLF evidence logs retained under
+the narrow `-diff` rule in `.gitattributes`; inventory hashes match all
+25 final logs. Python AST parsing passed for the three affected fixture
+drivers. Architectural boundary review found no new module, dependency,
+ontology distribution, ADR change, second matcher, or publication bypass.
+
+Remaining limitations carried from accepted records are the unavailable
+original Step 18.3 installations, pre-AR.7 historical coverage limits,
+the AR.6 residual, Checkpoint 5 global-policy compatibility, and the
+documented performance comparison bounds. The legacy default packaged
+entrypoint retains its obsolete Native packet; its applicable assertions
+have the fresh equivalent evidence above. None is represented as a new
+mandatory gate failure or a new functional authorization.
+
+**Definitive disposition: AR.7.2 PASS, ready for maintainer acceptance.**
+All mandatory residual scenarios and gates above passed on the verified
+implementation or have technically admissible retained evidence. Earlier
+accepted limitations remain scoped to their original evidence; no new
+mandatory exception is requested. AR.7 awaits maintainer acceptance of this
+completed gate. AR.8, AR.9, and Step 24 were not begun.
