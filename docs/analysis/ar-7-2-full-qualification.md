@@ -2359,3 +2359,53 @@ One Checkpoint 8 `CP8_ELIG` timing print and its three timer locals had no consu
 | Semantic artifacts and persisted format | **NOT_APPLICABLE** | Neither changed. |
 
 The focused SDK failure is corrected without weakening governance. The dead-code audit removed the one demonstrably obsolete instrumentation fragment; the dependency and public-resource inventories found no justified further removal. This is a focused Checkpoint 10 cleanup result with an independent-review gap, not Checkpoint 11 acceptance or AR.7.2 Full Qualification. AR.7 and AR.7.2 remain IN PROGRESS.
+
+## Checkpoint 11 — final full qualification (2026-12-13)
+
+The maintainer **ACCEPTED WITH DOCUMENTED LIMITATIONS** Checkpoint 10 and
+authorized this final qualification. Its cleanup, documentation consolidation,
+production dead-code audit and Native SDK receipt correction are accepted. The
+Java 27 class-file incompatibility of the offline Maven dependency analyzer is
+a tooling limitation, not dependency-use evidence; no further speculative code
+or dependency reductions were attempted. The independent review missing from
+Checkpoint 10 was transferred here and remains an open gate.
+
+The entry tree was clean on `main` at
+`ddbe778f5c3a0accee69282f496b2c8ab733af67`. Java commands selected
+`C:\Users\fazzini\.jdks\temurin-27.0.1.0.2` explicitly through `JAVA_HOME`
+and `PATH`; Maven was 3.9.11. The level is Full Qualification. Temporary
+command logs were written under ignored `tests/packaging/target/checkpoint-11/`;
+essential results and failed boundary evidence were retained in
+[`evidence/ar-7-2/`](evidence/ar-7-2/). No staging, commit, push, branch
+switch or physical Git index verification occurred.
+
+| Check | State | Final evidence and interpretation |
+| --- | --- | --- |
+| Complete clean Maven reactor and ordinary regression | **PASS** | `mvn -o -B clean verify`: all 23 reactor projects succeeded in 4:45; 973 tests in 73 classes, zero failures, errors or skips. This includes semantic, security, persistence, Registry and Server regression on the Checkpoint 10 correction. [Reactor log](evidence/ar-7-2/ar72-cp11-reactor.log), SHA-256 `786b538f7b456b0f02e2e2dd3a733d9089de388e46f2c1650aa05332e18d1199`. |
+| Mandatory production-duration publication timeout | **PASS** | The `extended-timeout` focused profile ran the tagged Registry test in 122.3 seconds; Maven succeeded in 2:06. [Log](evidence/ar-7-2/ar72-cp11-extended.log), SHA-256 `9a5a0ee094a0f5326461364f547c719c8640eb6de03f6370c52536645309506d`. The ordinary reactor and this duration are separate. |
+| Current packaged Native, OpenAPI, MCP and A2A lifecycle | **PASS** | An isolated fresh `verify-four-origin-canonical.py` run published all four independently authenticated origins, exercised pending and rejected decisions, Discovery and unchanged-state checks, and exited zero. [Final log](evidence/ar-7-2/ar72-cp11-four-origin-isolated.log), SHA-256 `69db4d2c7df516cbcd9663aa23143b649569a7d82d925e5c295caf5e757d2080`. An earlier concurrent attempt failed with `DISCOVERY_TIMEOUT` during A2A pending Discovery while two other packaged campaigns ran; its [failed log](evidence/ar-7-2/ar72-cp11-four-origin.log) is retained. The isolated success resolves this acceptance run but does not establish a concurrency performance bound. |
+| Packaged independent Native SDK consumer | **PASS** | `verify.py --sdk-native-only` exited zero with provider-only SDK classpath, automatic and human-approved Native receipt replay, independent restart, rejection and runtime checks. It exercises the final Checkpoint 10 receipt correction in a packaged consumer. [Log](evidence/ar-7-2/ar72-cp11-sdk-native.log), SHA-256 `01deae3f32e713b824fab10ff297acb1336984b4aa3bf93628081469c2042d2b`. |
+| Packaged authorization, governance, semantic dependency and source index | **PASS** | Fresh `AR72_BATCH=CP5A`, `CP5B`, `CP5C` and `CP5D` runs each exited zero, covering policy activation and revocation, stale technical dependencies and reassessment, principal separation and isolation, effective source-index membership and reopen. [A](evidence/ar-7-2/ar72-cp11-CP5A.log), [B](evidence/ar-7-2/ar72-cp11-CP5B.log), [C](evidence/ar-7-2/ar72-cp11-CP5C.log), [D](evidence/ar-7-2/ar72-cp11-CP5D.log). Reactor semantic tests and the four-origin result additionally cover current qualification, confirmation and Discovery meaning. |
+| Retained historical compatibility and recovery | **PASS** | Fresh five-profile `verify-upgrade.py qualify` on the retained AR.4 originals and archives exited zero. Direct logical comparison, authenticated receipt replay, reopen and cold restore ran on disposable copies for `karabakom.example`, banking, manufacturing, insurance and cross-domain. [Log](evidence/ar-7-2/ar72-cp11-historical.log), SHA-256 `741343f94945472b594b020cf5c0ebe782921ea8b74cf762dd1a45a735287d1c`. Original Step 18.3 installations remain unavailable under the accepted exception. |
+| Legacy full packaged driver and separate Discovery driver | **FAIL** for these drivers; downstream sections **NOT_RUN** | The unmodified full `verify.py` stopped at its older Native fixture: `EXCEPTION_TRIAGE` where that rehearsal requires a confirmable qualification. [Log](evidence/ar-7-2/ar72-cp11-packaged.log). Standalone `discovery/qualify.py` stopped before Discovery when its legacy synthetic provider submission returned `RESOURCE_DENIED`. [Log](evidence/ar-7-2/ar72-cp11-discovery.log). The passing current four-origin and focused packaged drivers cover their stated boundaries, but neither failure is silently counted as a complete run of the older driver. No production correctness defect was demonstrated by these fixture failures. |
+| Independent critical-change review, including the Checkpoint 10 correction | **NOT_RUN** | No independent reviewer was available in this execution. Author self-review inspected the Checkpoint 10 `RegistrationService.status` policy-identity change, its Registry assertions, and the removed unconsumed `SemanticRegistry` timing fragment against the current contract and full result set; it found no demonstrated defect. Self-review does not satisfy this gate. |
+| Deferred performance scalability campaigns | **NOT_APPLICABLE** to this authorized run | The maintainer explicitly excluded repeating these campaigns. Prior accepted measurements retain their original limitations; they are not represented as fresh Checkpoint 11 performance results. |
+
+Evidence reuse was limited to already accepted exception descriptions and
+historical scope statements. Fresh reactor, timeout, current four-origin,
+packaged governance, SDK and retained-original compatibility results were
+obtained because the Checkpoint 10 Registry change altered the final production
+artifact. No new functionality, speculative refactoring, dependency reduction
+or production correction was made in this checkpoint. The final task diff is
+this qualification record and its retained logs; `git diff --check` passes.
+
+**Recommended disposition: NOT PASS for Checkpoint 11 and AR.7.2 at this
+checkout.** The independent critical-change review remains missing, and the
+legacy full packaged and standalone Discovery drivers did not complete their
+later sections. The current AR.7 packaged lifecycle, independent SDK consumer,
+governance regressions, restart and historical recovery have the positive
+results stated above. Preserve all earlier maintainer exceptions, including
+the unavailable original Step 18.3 installations, pre-AR.7 history limits,
+AR.6 residuals, Checkpoint 5 global-policy compatibility and accepted
+performance measurement limits. AR.7 remains IN PROGRESS. AR.8 and AR.9 were
+not begun.
