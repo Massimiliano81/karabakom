@@ -2716,3 +2716,46 @@ definition of `hasTextValue`, ontology change, matcher change or authorization
 rule change is authorized by this decision. The isolated test-only ontology
 fallback applies only if an installed property cannot accurately support the
 fixture. AR.7.2 remains **IN PROGRESS**.
+
+### Banking Gold Set execution and residual triage (2026-12-13)
+
+The authorized fixture now installs an isolated test ontology through Setup's
+distribution index and OASIS catalog. Its exact edition
+`https://example.org/karabakom/fixtures/banking/1` imports the selected OMG
+Commons TextDatatype ontology. The fixture's `identifierTextValue` is a
+datatype subproperty of OMG Commons `hasTextValue`; the loan key retains its
+`loanKey` scheme, `loan` subject kind, `xsd:string` datatype, identifier-text
+role and loan-inquiry purpose. The customer-key alternative has its separate
+scheme and `customer` subject kind. Direct `hasTextValue` was accurate as a
+text-value property but its installed English-3 index did not supply the
+independent corroboration required for a strong Native field association.
+The authorized test-only subproperty supplies that fixture evidence without
+changing production ontologies or semantic matching.
+
+The steward seeded five distinct provider capabilities through the governed
+catalog. Each Native packet received automatic qualification, and the driver
+compared all three qualified targets against an independently authored
+provider oracle before confirmation. Policy, access and usage assertions were
+published through separate governed validate and approve steps. The test
+asserted that admitted but unpublished providers stayed out of Discovery.
+
+| Check | State | Evidence |
+| --- | --- | --- |
+| Banking Gold Set | **PASS** | `python -X utf8 -B tests/packaging/discovery/qualify.py --scenario banking-gold` exited zero on Temurin 27. Five providers were active and published. The current outstanding principal query matched only `first`; original principal, historical closing, account balance and customer-key queries each matched their distinct provider. Exact policy edition, limited consumer, unbound catalog denial, pending invisibility and wrong purpose, scheme, datatype, output meaning and time basis passed. Ignored [execution log](../../tests/packaging/target/banking-gold-final.log), SHA-256 `91396ba195a6ffce302d1bcd0d573259c98acb1d380f9bc674f054ccc665ba76`. |
+| Banking authority continuation | **FAIL**, before confirmation | The final-input [triage log](../../tests/packaging/target/authority-banking-triage.log), SHA-256 `606d6be09f55c1b889d5f25a9f007b0ab502d97e9d25c09467dfd7fa15aa5fe9`, records `UNRESOLVED_SEMANTIC_TARGET` on the obsolete authority Native packet. A disposable adaptation proved that retaining provider-authored governance in a now confirmable Native packet reaches `UNTRUSTED_GOVERNANCE_ASSERTION`. It was removed. The authority assertion must be introduced by a supported governed publication receipt with its complete target, evidence and policy definitions before endorsement; the old combined Native receipt cannot provide this. |
+| New-edition review, duration-banking and mapping-banking | **FAIL**, before confirmation | Focused ignored logs [new edition](../../tests/packaging/target/new-edition-review-triage.log), [duration](../../tests/packaging/target/duration-banking-triage.log), [mapping](../../tests/packaging/target/mapping-banking-triage.log) record `QUALIFICATION_FAILED` on their legacy Native fixtures. Their positive assertions and recovery paths were not reached. Other cases sharing these fixtures were not repeated as positive evidence. |
+
+The prior governed-discovery and clean-reactor results retain their stated
+scope and were not repeated. The Gold Set does not qualify the remaining
+authority, duration, edition, mapping-review or sector contract matrix.
+An isolated Banking authority continuation confirmed all four technical
+providers with the approved Gold ontology and oracle. Its separate governed
+authority packet still failed intake (`PERSISTENCE_FAILURE`) when it repeated
+the active version-scoped target definitions. That unfinished path was removed
+from the final fixture; it is not authority qualification evidence. The ignored
+[trial log](../../tests/packaging/target/authority-banking-governed.log) has
+SHA-256 `0d510d21160412b2ed0ca89c10f00797cbd5506c099af2f1c7dd468364657997`.
+The final task diff and fixture ontology were self-reviewed, Python syntax
+parsing and `git diff --check` passed, and no independent critical review was
+available for this continuation.
+AR.7.2 remains **IN PROGRESS**; AR.8 and AR.9 were not begun.

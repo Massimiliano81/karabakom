@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+@prefix : <https://example.org/karabakom/fixtures/banking/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/karabakom/fixtures/banking/> a owl:Ontology ;
+    owl:versionIRI <https://example.org/karabakom/fixtures/banking/1> ;
+    owl:imports <https://www.omg.org/spec/Commons/TextDatatype/> .
+
+:identifierTextValue a owl:DatatypeProperty ;
+    rdfs:subPropertyOf <https://www.omg.org/spec/Commons/TextDatatype/hasTextValue> ;
+    rdfs:label "identifier text value"@en ;
+    rdfs:comment "Stores serialized alphanumeric characters in a string."@en ;
+    rdfs:range xsd:string .
+
+:outstandingPrincipalAmount a owl:DatatypeProperty ;
+    rdfs:label "outstanding principal amount"@en ;
+    rdfs:comment "Stores a decimal scalar for an operational residual."@en ;
+    rdfs:range xsd:decimal .
+
+:originalPrincipalAmount a owl:DatatypeProperty ;
+    rdfs:label "original principal amount"@en ;
+    rdfs:comment "Stores a decimal scalar for an inception commitment."@en ;
+    rdfs:range xsd:decimal .
+
+:historicCutoffPrincipalValue a owl:DatatypeProperty ;
+    rdfs:label "historic cutoff principal value"@en ;
+    rdfs:comment "Stores a decimal scalar at a calendrical cutoff."@en ;
+    rdfs:range xsd:decimal .
+
+:accountBalanceAmount a owl:DatatypeProperty ;
+    rdfs:label "account balance amount"@en ;
+    rdfs:comment "Stores a decimal scalar for a ledger position."@en ;
+    rdfs:range xsd:decimal .

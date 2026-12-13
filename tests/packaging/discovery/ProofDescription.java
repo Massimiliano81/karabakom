@@ -10,7 +10,10 @@ import org.apache.jena.riot.*;
 class ProofDescription {
     public static void main(String[] args) throws Exception {
         String root="urn:demo:"+args[0]+":";
-        String ttl=Files.readString(Path.of("tests/packaging/banking-registration.ttl"))
+        String base=Files.readString(Path.of("tests/packaging/banking-registration.ttl"));
+        if (args.length==3 && args[2].equals("gold"))
+            base=base.substring(0,base.indexOf("ex:policy a g:GovernancePolicy ."));
+        String ttl=base
                 .replace("urn:fixture:banking:",root).replace("ex:loanKeys","<urn:demo:sem:loanKey>")
                 .replace("https://provider.example/","PUBLISHED_ORIGIN").replace("i:selector \"principal\"","i:selector \"OUTPUT_SELECTOR\"")
                 + """
@@ -188,13 +191,47 @@ class ProofDescription {
                     """.replace("PROVIDER",root);
         }
         if (args.length==3 && args[2].equals("gold")) {
+            ttl=ttl.substring(0,ttl.indexOf("ex:use a g:UsageConstraint"));
+            String operation = switch (args[0]) {
+                case "original" -> "ReadOriginalPrincipal";
+                case "closing" -> "ReadClosingPrincipal";
+                case "balance" -> "ReadAccountBalance";
+                case "customer" -> "ReadPrincipalByCustomerKey";
+                default -> "ReadOutstandingPrincipal";
+            };
+            String[] meaning = switch (args[0]) {
+                case "original" -> new String[]{"read original loan principal", "Retrieve the original principal amount recorded for a specified loan."};
+                case "closing" -> new String[]{"read closing loan principal", "Retrieve the outstanding principal amount at historical closing for a specified loan."};
+                case "balance" -> new String[]{"read account balance", "Retrieve the monetary balance of a specified account."};
+                case "customer" -> new String[]{"read loan principal by customer key", "Retrieve outstanding loan principal using a customer identifier as the input key."};
+                default -> new String[]{"read outstanding loan principal", "Retrieve the current outstanding principal amount for a specified loan."};
+            };
+            ttl = ttl.replace("i:operationIdentifier \"read-principal\"", "i:operationIdentifier \""+operation+"\"");
+            ttl += "ex:read rdfs:label \""+meaning[0]+"\" ; rdfs:comment \""+meaning[1]+"\" .";
+            ttl = ttl.replace("ed:schemeReference", "ex:textValueReference")
+                    .replace("ed:principalReference", "ex:principalCitation") + """
+                    ex:textValueReference a k:SemanticReference ; k:referencedTermKind k:DATATYPE_PROPERTY ;
+                        k:referencedTermIRI "https://example.org/karabakom/fixtures/banking/identifierTextValue"^^xsd:anyURI ;
+                        k:referencedOntologyIRI "https://example.org/karabakom/fixtures/banking/"^^xsd:anyURI ;
+                        k:referencedOntologyVersionIRI "https://example.org/karabakom/fixtures/banking/1"^^xsd:anyURI ;
+                        k:referencedOntologyRelease "1" .
+                    ex:key c:subjectKind sem:loan ; c:informationRole sem:identifierText ;
+                        c:valueDatatype "http://www.w3.org/2001/XMLSchema#string"^^xsd:anyURI .
+                    ex:principalCitation a k:SemanticReference ; k:referencedTermKind k:OBJECT_PROPERTY ;
+                        k:referencedTermIRI "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/hasLoanBalance"^^xsd:anyURI ;
+                        k:referencedOntologyIRI "https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/"^^xsd:anyURI ;
+                        k:referencedOntologyVersionIRI "https://spec.edmcouncil.org/fibo/ontology/master/2026Q3/LOAN/LoansGeneral/Loans/"^^xsd:anyURI ;
+                        k:referencedOntologyRelease "2026Q3" ;
+                        k:sourceDocumentDigest "85ee2b72607567fbb4de13c5860cdea8251f88172a5d3bef6897f48b78a768e6" .
+                    """;
             ttl = switch (args[0]) {
-                case "first" -> ttl + "ex:use g:organization ex:organization ; g:consumerCategory ex:category .";
+                case "first" -> ttl;
                 case "original" -> ttl.replace("sem:outstandingPrincipal","sem:originalPrincipal");
                 case "closing" -> ttl.replace("sem:operational","sem:historicalClose");
                 case "balance" -> ttl.replace("sem:outstandingPrincipal","sem:accountBalance")
-                        .replace(" ; k:hasSemanticReference ed:principalReference","");
+                        .replace(" ; k:hasSemanticReference ex:principalCitation","");
                 case "customer" -> ttl.replace("urn:demo:sem:loanKey","urn:demo:sem:customerKey")
+                        .replace("ex:key c:subjectKind sem:loan", "ex:key c:subjectKind sem:customer")
                         .replace("loan identifier","customer identifier");
                 default -> throw new IllegalArgumentException("Unknown gold-set fixture");
             };
@@ -226,16 +263,31 @@ class ProofDescription {
         try {
             var model=packet.getNamedModel("urn:registration:assertions");
             RDFParser.fromString(ttl, Lang.TURTLE).parse(model);
+            if (args.length==3 && args[2].equals("gold") && args[0].equals("balance"))
+                model.removeAll(model.getResource(root+"principalCitation"),null,null);
             // Native qualification needs schema-backed selectors for both contract slots.
             var iface="https://karabakom.org/karabakom/ontology/interface/";
             var binding=model.getResource(root+"binding1");
             if (model.containsResource(binding)) {
                 boolean bankingBaseline=args.length==2;
+                boolean bankingGold=args.length==3 && args[2].equals("gold");
                 binding.addLiteral(model.getProperty(iface+"technicalInputSchema"),
-                        bankingBaseline ? "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"INPUT_SELECTOR\":{\"type\":\"string\",\"title\":\"loan identifier\",\"description\":\"Identifier supplied by the requester to select one loan record.\"}}}"
+                        bankingGold ? "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"INPUT_SELECTOR\":{\"type\":\"string\",\"title\":\"identifier text value\",\"description\":\"Stores serialized alphanumeric characters in a string.\"}}}"
+                                : bankingBaseline ? "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"INPUT_SELECTOR\":{\"type\":\"string\",\"title\":\"loan identifier\",\"description\":\"Identifier supplied by the requester to select one loan record.\"}}}"
                                 : "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"INPUT_SELECTOR\":{\"type\":\"string\"}}}");
                 binding.addLiteral(model.getProperty(iface+"technicalOutputSchema"),
-                        bankingBaseline ? "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"OUTPUT_SELECTOR\":{\"type\":\"number\",\"title\":\"outstanding principal\",\"description\":\"Current outstanding principal amount of the loan.\"}}}"
+                        bankingGold ? "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"OUTPUT_SELECTOR\":{\"type\":\"number\",\"title\":\"" + switch (args[0]) {
+                            case "original" -> "original principal amount";
+                            case "closing" -> "historic cutoff principal value";
+                            case "balance" -> "account balance amount";
+                            default -> "outstanding principal amount";
+                        } + "\",\"description\":\"" + switch (args[0]) {
+                            case "original" -> "Stores a decimal scalar for an inception commitment.";
+                            case "closing" -> "Stores a decimal scalar at a calendrical cutoff.";
+                            case "balance" -> "Stores a decimal scalar for a ledger position.";
+                            default -> "Stores a decimal scalar for an operational residual.";
+                        } + "\"}}}"
+                                : bankingBaseline ? "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"OUTPUT_SELECTOR\":{\"type\":\"number\",\"title\":\"outstanding principal\",\"description\":\"Current outstanding principal amount of the loan.\"}}}"
                                 : "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"OUTPUT_SELECTOR\":{\"type\":\"number\"}}}");
                 binding.addLiteral(model.getProperty(iface+"technicalSchemaDialect"),"json-schema-2020-12");
                 if (bankingBaseline) {

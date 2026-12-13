@@ -18,8 +18,14 @@ class SyntheticProvider {
         String id=args[2], prefix="urn:demo:"+id+":";
         String suffix=UUID.randomUUID().toString().replace("-","");
         boolean work=args.length>4 && args[4].equals("work");
-        String route="/read/"+suffix, input=work ? "minimumCardinality" : "loan"+suffix,
-                output=work ? "workReceipt" : "amount"+suffix;
+        boolean bankingGold=args.length>4 && args[4].equals("banking-gold");
+        String route="/read/"+suffix, input=work ? "minimumCardinality" : bankingGold ? "identifierTextValue" : "loan"+suffix,
+                output=work ? "workReceipt" : bankingGold ? switch (id) {
+                    case "original" -> "originalPrincipalAmount";
+                    case "closing" -> "historicCutoffPrincipalValue";
+                    case "balance" -> "accountBalanceAmount";
+                    default -> "outstandingPrincipalAmount";
+                } : "amount"+suffix;
         var store=KeyStore.getInstance("PKCS12");
         char[] pass=Files.readString(Path.of(System.getenv("TLS_PASS"))).toCharArray();
         try (var stream=Files.newInputStream(Path.of(System.getenv("INVOCATION_KEYSTORE")))) { store.load(stream,pass); }
@@ -53,7 +59,7 @@ class SyntheticProvider {
                 (rejected,remaining) -> System.getenv("REGISTRATION_TOKEN"))) {
             String body=Files.readString(Path.of(args[3])).replace("PUBLISHED_ORIGIN","https://127.0.0.1:"+server.getAddress().getPort()+"/")
                     .replace("PUBLISHED_ROUTE",route).replace("INPUT_SELECTOR",input).replace("OUTPUT_SELECTOR",output);
-            if (args.length==5 && !work) {
+            if (args.length==5 && !work && !bankingGold) {
                 var graph=SemanticDescriptionBuilder.Graph.ASSERTIONS;
                 var window=new SemanticDescriptionBuilder().type(graph,prefix+"schema1","core/ResourceVersion")
                         .link(graph,prefix+"schema1","core/isVersionOf",prefix+"schema")

@@ -17,26 +17,45 @@ class QualificationStore {
             try (var store=Tdb2KnowledgeStore.create(installation)) {
                 System.out.println(store.current().metadata().composition());
             }
-        } else if (args.length==2 && args[1].equals("work-catalog")) {
+        } else if (args.length==2 && (args[1].equals("work-catalog") || args[1].equals("banking-catalog"))) {
             var security=ResourceServer.open(Path.of(args[0],"karabakom.yaml"));
             var credential=new java.io.BufferedReader(new java.io.InputStreamReader(System.in)).readLine();
             var steward=security.authenticate(credential,UUID.randomUUID());
             try (var store=Tdb2KnowledgeStore.open(installation)) {
                 var catalog=new EnterpriseSemanticCatalog(store,security);
-                for (var definition : List.of(
+                var definitions = args[1].equals("banking-catalog") ? List.of(
+                        new EnterpriseSemanticCatalog.Definition("urn:fixture:banking:qualification:","ReadOutstandingPrincipal",
+                                EnterpriseSemanticCatalog.Kind.CAPABILITY,"read outstanding loan principal",
+                                "Retrieve the current outstanding principal amount for a specified loan.",null,null),
+                        new EnterpriseSemanticCatalog.Definition("urn:fixture:banking:qualification:","ReadOriginalPrincipal",
+                                EnterpriseSemanticCatalog.Kind.CAPABILITY,"read original loan principal",
+                                "Retrieve the original principal amount recorded for a specified loan.",null,null),
+                        new EnterpriseSemanticCatalog.Definition("urn:fixture:banking:qualification:","ReadClosingPrincipal",
+                                EnterpriseSemanticCatalog.Kind.CAPABILITY,"read closing loan principal",
+                                "Retrieve the outstanding principal amount at historical closing for a specified loan.",null,null),
+                        new EnterpriseSemanticCatalog.Definition("urn:fixture:banking:qualification:","ReadAccountBalance",
+                                EnterpriseSemanticCatalog.Kind.CAPABILITY,"read account balance",
+                                "Retrieve the monetary balance of a specified account.",null,null),
+                        new EnterpriseSemanticCatalog.Definition("urn:fixture:banking:qualification:","ReadPrincipalByCustomerKey",
+                                EnterpriseSemanticCatalog.Kind.CAPABILITY,"read loan principal by customer key",
+                                "Retrieve outstanding loan principal using a customer identifier as the input key.",null,null)) : List.of(
                         new EnterpriseSemanticCatalog.Definition("urn:fixture:work:","OrchestrateInternalWork",
                                 EnterpriseSemanticCatalog.Kind.CAPABILITY,"Orchestrate internal work",
                                 "Coordinate a governed internal work sequence.",null,null),
                         new EnterpriseSemanticCatalog.Definition("urn:fixture:work:","WorkReceipt",
                                 EnterpriseSemanticCatalog.Kind.OWL_CLASS,"work receipt",
-                                "Recorded completion of governed internal work.",null,null))) {
+                                "Recorded completion of governed internal work.",null,null));
+                for (var definition : definitions) {
                     var base=store.current().id();
+                    boolean banking=args[1].equals("banking-catalog");
                     catalog.resolve(steward,base,definition,new EnterpriseSemanticCatalog.Adjudication(
                             EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,null,null,Set.of(),
-                            "Steward confirms the distinct work fixture meaning.",
+                            banking ? "Steward confirms a provider operation, distinct from a loan or requester." : "Steward confirms the distinct work fixture meaning.",
                             new EnterpriseSemanticCatalog.NoveltyEvidence(base,definition,
-                                    "Represent governed internal work.","Record the requested outcome.",
-                                    "Internal work fixture.","Distinct work result meaning.",
+                                    banking ? "Represent the provider operation: "+definition.label()+"." : "Represent governed internal work.",
+                                    banking ? definition.description() : "Record the requested outcome.",
+                                    banking ? "Banking Gold Set provider capability." : "Internal work fixture.",
+                                    banking ? "An operation, distinct from Loan and Requester classes." : "Distinct work result meaning.",
                                     Set.of(),Set.of(),Set.of())),null,UUID.randomUUID());
                 }
             }
