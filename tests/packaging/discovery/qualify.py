@@ -32,7 +32,7 @@ KEYTOOL = JAVA.with_name("keytool")
 PROVIDERS = ["first", "second", "third", "fourth"]
 SEM = "urn:demo:sem:"
 SDK_SCOPE = "registration:submit runtime:register"
-REVIEW = "registry:validate registry:approve registry:publish registry:declaration"
+REVIEW = "registry:read registry:approve"
 
 
 def artifact(module):
@@ -84,24 +84,37 @@ def tls(directory, realm, password):
     return store, pem, trust
 
 
-def govern(port, context, token, receipt, expected_base=None):
-    plan = None
-    for action, expected in [("validate","VALIDATED"),("approve","APPROVED"),("publish","PUBLISHED")]:
-        connection = http.client.HTTPSConnection("127.0.0.1",port,context=context,timeout=30)
-        try:
-            headers = {"Authorization":"Bearer "+token}
-            if plan:
-                headers["Publication-Plan"] = plan
-            connection.request("POST","/api/v1/registry/registrations/"+receipt+"/"+action,headers=headers)
-            response = connection.getresponse()
-            result = json.loads(response.read())
-            if response.status != 200 or result.get("state") != expected:
-                raise RuntimeError(f"{action} failed: {response.status} {result}")
-            if expected_base is not None and result.get("base")!=expected_base:
-                raise AssertionError("Unexpected change to the publication base after rejected intake")
-            plan = result["plan"]
-        finally:
-            connection.close()
+def govern(port, context, token, receipt, expected_base=None, expected_targets=None):
+    connection = http.client.HTTPSConnection("127.0.0.1",port,context=context,timeout=30)
+    try:
+        path="/api/v1/registry/registrations/"+receipt
+        connection.request("GET",path,headers={"Authorization":"Bearer "+token})
+        response=connection.getresponse()
+        detail=json.loads(response.read())
+        if response.status!=200:
+            raise RuntimeError(f"qualification detail failed: {response.status} {detail}")
+        qualification=detail.get("qualification",{})
+        if qualification.get("state")!="PENDING_CONFIRMATION":
+            raise RuntimeError(f"Private qualification is not confirmable: {qualification}")
+        evidence=qualification["evidence"]
+        if expected_targets is None:
+            raise AssertionError("Independent association oracle is required before confirmation")
+        actual=[{key:target[key] for key in ("category","selector","canonical")}
+                for target in evidence["identity"]["targets"]]
+        if actual!=expected_targets:
+            raise AssertionError(f"Qualified association differs from independent fixture oracle: {actual}")
+        payload=json.dumps({"qualificationRevision":qualification["revision"],
+                            "associationDigest":evidence["digest"]}).encode()
+        connection.request("POST",path+"/confirm",body=payload,headers={
+            "Authorization":"Bearer "+token,"Content-Type":"application/json"})
+        response=connection.getresponse()
+        result=json.loads(response.read())
+        if response.status!=200 or result.get("state")!="PUBLISHED":
+            raise RuntimeError(f"confirmation failed: {response.status} {result}")
+        if expected_base is not None and result.get("base")!=expected_base:
+            raise AssertionError("Unexpected change to the publication base after rejected intake")
+    finally:
+        connection.close()
 
 
 def review_call(port, context, token, action, request, status=200, collection="mapping-reviews"):
@@ -389,7 +402,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 if sector=="banking": deps.update((root+"elementRef",root+"nominalAmount",SEM+"loan"))
             if kind=="resourceRevision": deps.add(new_measure)
             definition_grants[kind]=deps
-    clients = {**dict.fromkeys(providers,SDK_SCOPE), "reviewer":REVIEW, "consumer":"discovery:read","limited":"discovery:read"}
+    clients = {**dict.fromkeys(providers,SDK_SCOPE), "reviewer":REVIEW,
+               "consumer":"discovery:read","limited":"discovery:read"}
     if authority:
         if sector=="banking":
             clients["A"]+=" runtime:deregister"

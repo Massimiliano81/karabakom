@@ -226,6 +226,33 @@ class ProofDescription {
         try {
             var model=packet.getNamedModel("urn:registration:assertions");
             RDFParser.fromString(ttl, Lang.TURTLE).parse(model);
+            // Native qualification needs schema-backed selectors for both contract slots.
+            var iface="https://karabakom.org/karabakom/ontology/interface/";
+            var binding=model.getResource(root+"binding1");
+            if (model.containsResource(binding)) {
+                boolean bankingBaseline=args.length==2;
+                binding.addLiteral(model.getProperty(iface+"technicalInputSchema"),
+                        bankingBaseline ? "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"INPUT_SELECTOR\":{\"type\":\"string\",\"title\":\"loan identifier\",\"description\":\"Identifier supplied by the requester to select one loan record.\"}}}"
+                                : "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"INPUT_SELECTOR\":{\"type\":\"string\"}}}");
+                binding.addLiteral(model.getProperty(iface+"technicalOutputSchema"),
+                        bankingBaseline ? "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"OUTPUT_SELECTOR\":{\"type\":\"number\",\"title\":\"outstanding principal\",\"description\":\"Current outstanding principal amount of the loan.\"}}}"
+                                : "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"OUTPUT_SELECTOR\":{\"type\":\"number\"}}}");
+                binding.addLiteral(model.getProperty(iface+"technicalSchemaDialect"),"json-schema-2020-12");
+                if (bankingBaseline) {
+                    model.getResource(root+"read").addProperty(model.getProperty("http://www.w3.org/2000/01/rdf-schema#label"),
+                            "Read outstanding loan principal");
+                    model.getResource(root+"read").addProperty(model.getProperty("http://www.w3.org/2000/01/rdf-schema#comment"),
+                            "Retrieve the current outstanding principal amount for a specified loan.");
+                }
+                for (var field : List.of("inputField","field")) {
+                    var resource=model.getResource(root+field);
+                    resource.removeAll(model.getProperty(iface+"selectorNotation"))
+                            .addLiteral(model.getProperty(iface+"selectorNotation"),"JSON Pointer");
+                    resource.removeAll(model.getProperty(iface+"selector"))
+                            .addLiteral(model.getProperty(iface+"selector"),
+                                    field.equals("inputField") ? "/INPUT_SELECTOR" : "/OUTPUT_SELECTOR");
+                }
+            }
             try (var out=Files.newOutputStream(Path.of(args[1]))) { RDFDataMgr.write(out,packet,Lang.NQUADS); }
             var scope=new TreeSet<String>();
             for (var row:model.listStatements().toList()) {

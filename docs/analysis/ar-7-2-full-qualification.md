@@ -831,7 +831,6 @@ semantic artifact changed. AR.7 and AR.7.2 remain **IN PROGRESS**. Multi-offerin
 withdrawal remediation, subsequent registration qualification, Checkpoint 6,
 AR.8 and AR.9 were not begun.
 
-
 ## Focused qualified Native aggregate withdrawal
 
 This increment starts from `be86ea5` with an empty working tree and staged inventory. It
@@ -2520,3 +2519,41 @@ for each supported assertion.
 and AR.7 IN PROGRESS.** The independent critical-change review remains PASS.
 Sector packaged contracts and the residual Discovery matrix remain open.
 AR.8 and AR.9 were not begun.
+
+### Residual fixture implementation attempt (2026-12-13)
+
+The shared standalone driver now uses scoped Registry detail and the Native
+`/confirm` route with a human reviewer credential. Confirmation requires an
+independent expected association oracle; the driver fails closed when none is
+provided. The Native description generator now supplies schema-backed input
+and output selectors, avoiding the earlier generic technical qualification
+failure. Mapping-only packets are excluded from that schema addition.
+
+Sequential focused `governed-discovery` attempts advanced from
+`QUALIFICATION_FAILED` to `UNRESOLVED_SEMANTIC_TARGET` on the operation, then
+the input property after an accurately described capability was installed
+with the existing steward catalog mechanism in a disposable diagnostic
+installation. The catalog mechanism cannot author a parameter property:
+its available definition kinds are capability, class and concept, while the
+matcher requires a property or datatype for this input position. The
+diagnostic catalog seed was removed from the task diff rather than assigning
+an unrelated installed property or confirming a different association. The
+first representative scenario has **FAIL** evidence in ignored
+`tests/packaging/target/checkpoint-11/residual-governed-discovery-*.log`;
+no standalone scenario or sector contract gained a PASS result. Earlier
+accepted Checkpoint 11 evidence and the independent review remain intact.
+
+The independent fixture review identified two issues: missing independent
+association comparison before confirmation and schema additions on mapping-only
+packets. Both were corrected in the task diff. Its review did not certify the
+still unqualified positive fixture. Checkpoint 11 and AR.7.2 remain **NOT
+PASS**; AR.7 remains **IN PROGRESS**. No production code, ontology distribution,
+dependency or authorization policy changed. AR.8 and AR.9 were not begun.
+
+The maintainer selected replacement with an existing qualified fixture. That
+replacement is not yet integrated into the standalone driver. The final focused
+run on the current diff, recorded in ignored
+`tests/packaging/target/checkpoint-11/residual-governed-discovery-final-attempt.log`,
+still ended in private `UNRESOLVED_SEMANTIC_TARGET` on the operation. This is a
+negative triage observation, not a positive scenario PASS. No sector contract
+or other residual scenario was executed after this result.

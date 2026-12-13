@@ -15,9 +15,13 @@ class ProofCredentials {
         Files.writeString(Path.of(args[0]),new JWKSet(key.toPublicJWK()).toString());
         for (int i=1;i<args.length;i+=2) {
             var now=java.time.Instant.now();
-            var claims=new JWTClaimsSet.Builder().issuer("https://issuer.example").audience("discovery")
-                    .subject(args[i]).claim("client_id",args[i]).claim("gty","client_credentials").claim("scope",args[i+1])
-                    .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build();
+            boolean reviewer=args[i].equals("reviewer");
+            var builder=new JWTClaimsSet.Builder().issuer("https://issuer.example").audience("discovery")
+                    .subject(reviewer ? "independent-reviewer" : args[i]).claim("client_id",args[i])
+                    .claim("gty",reviewer ? "authorization_code" : "client_credentials").claim("scope",args[i+1])
+                    .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600)));
+            if (reviewer) builder.claim("azp",args[i]);
+            var claims=builder.build();
             var jwt=new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).type(new JOSEObjectType("at+jwt"))
                     .keyID(key.getKeyID()).build(),claims);
             jwt.sign(new RSASSASigner(key));
