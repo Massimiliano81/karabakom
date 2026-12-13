@@ -216,6 +216,7 @@ def role_environment():
 
 
 def run(work, gold_set=False, native_review=False, sector=None, duration=False, new_edition=False, authority=False, parity=None):
+    work_fixture=not any((gold_set,native_review,duration,new_edition,authority,sector,parity))
     providers = ["first", "original", "closing", "balance", "customer"] if gold_set else PROVIDERS
     if duration or authority:
         providers = ["A","B","C","D"]
@@ -230,7 +231,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         except ValueError:
             continue
         raise AssertionError("Unsafe credential destination accepted")
-    cp, sdk = classpaths(native_only=(native_review or duration or authority) and sector is None)
+    cp, sdk = classpaths(native_only=work_fixture or (native_review or duration or authority) and sector is None)
     if duration or new_edition:
         cp=duration_classpath(cp)
     installation = work/"installation"
@@ -256,7 +257,10 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         "cross-domain":("equipmentIdentifier","equipmentKey","temperature","degreeCelsius","equipmentInquiry")
     }.get(sector,("itemIdentifier","itemKey","itemCount","item","inventoryInquiry"))
     for provider in providers:
-        ids = subprocess.check_output([JAVA,"-cp",cp,HERE/"ProofDescription.java",provider,work/(provider+".nq"),*(["authorityConflict" if sector=="banking" and provider=="D" else "authority"] if authority else ["duration"] if duration else ["gold"] if gold_set else ["localBank" if sector=="banking" else "local"] if native_review else [])],text=True).splitlines()
+        if work_fixture:
+            ids=subprocess.check_output([JAVA,"-cp",cp,HERE.parent/"PackagedNativeCheck.java","packet",provider,work/(provider+".nq")],text=True).splitlines()
+        else:
+            ids = subprocess.check_output([JAVA,"-cp",cp,HERE/"ProofDescription.java",provider,work/(provider+".nq"),*(["authorityConflict" if sector=="banking" and provider=="D" else "authority"] if authority else ["duration"] if duration else ["gold"] if gold_set else ["localBank" if sector=="banking" else "local"] if native_review else [])],text=True).splitlines()
         if authority and sector!="banking":
             path=work/(provider+".nq")
             packet=path.read_text()
@@ -313,8 +317,10 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             path.write_text(packet)
         assignments.update(dict.fromkeys([id for id in ids if not id.startswith(SEM)],provider))
         shared.update(id for id in ids if id.startswith(SEM))
+    if work_fixture:
+        shared.update(("urn:fixture:work:OrchestrateInternalWork","urn:fixture:work:WorkReceipt"))
     proposal_ids, review_only = [], set()
-    if not gold_set:
+    if not gold_set and not work_fixture:
         review_packet = work/"review.nq"
         review_ids = subprocess.check_output([JAVA,"-cp",cp,HERE/"ProofDescription.java","first",review_packet,"review"],text=True).splitlines()
         proposal = work/"proposal.nq"
@@ -404,6 +410,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             definition_grants[kind]=deps
     clients = {**dict.fromkeys(providers,SDK_SCOPE), "reviewer":REVIEW,
                "consumer":"discovery:read","limited":"discovery:read"}
+    if work_fixture:
+        clients["steward"]="registry:read registry:declaration"
     if authority:
         if sector=="banking":
             clients["A"]+=" runtime:deregister"
@@ -411,7 +419,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         clients.update(attestor="registry:authority:issue registry:authority:read",
                        publisher="registry:authority:publish registry:authority:invalidate")
     review_permissions = ["mapping:review:"+op for op in ("read","approve","reject","revoke")]
-    if not gold_set:
+    if not gold_set and not work_fixture:
         clients["mapped"]=clients["concealed"]="discovery:read"
         clients["readOnly"]="mapping:review:read"
         clients["localRead"]=" ".join(review_permissions)
@@ -427,7 +435,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         if parity and scope == "discovery:read":
             parity.tokens[actor] = next(credentials)
     assert next(credentials, None) is None
-    config = (ROOT/("config/"+(sector if sector and sector!="cross-domain" else "karabakom.example")+".yaml" if native_review or duration or authority else "config/banking.yaml")).read_text()+"\n  persistence: {version: 1, type: tdb2, directory: db}\n"
+    config = (ROOT/("config/"+(sector if sector and sector!="cross-domain" else "karabakom.example")+".yaml" if work_fixture or native_review or duration or authority else "config/banking.yaml")).read_text()+"\n  persistence: {version: 1, type: tdb2, directory: db}\n"
     if duration:
         config=config.replace('native: {vocabulary-version: "0.1','native: {vocabulary-version: "0.2')
     if sector=="cross-domain":
@@ -443,19 +451,28 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     for actor in providers:
         config += "        "+actor+": "+json.dumps({"principal":actor,"enabled":True,"permissions":(clients[actor] if authority else SDK_SCOPE).split(),
                                                     "allowed-resource-namespaces":["urn:demo:"+actor+":"]})+"\n"
-    if not gold_set:
+    if not gold_set and not work_fixture:
         assignments["urn:demo:first:map2"]="first"
         assignments["urn:demo:first:reviewPolicy"]="first"
-    config += "      operators:\n        reviewer: "+json.dumps({"permissions":REVIEW.split(),"resources":sorted(set(assignments) | (set.union(*definition_grants.values()) if capability_ids else set()))})+"\n"
+    reviewer_resources=set(assignments) | (set.union(*definition_grants.values()) if capability_ids else set())
+    if work_fixture:
+        reviewer_resources |= {"urn:karabakom:catalog:standard-read", "urn:karabakom:catalog:namespace:"+hashlib.sha256(b"urn:fixture:work:").hexdigest()}
+    config += "      operators:\n        reviewer: "+json.dumps({"permissions":REVIEW.split(),"resources":sorted(reviewer_resources)})+"\n"
+    if work_fixture:
+        catalog_grant="urn:karabakom:catalog:namespace:"+hashlib.sha256(b"urn:fixture:work:").hexdigest()
+        config += "        steward: "+json.dumps({"permissions":["registry:read","registry:declaration"],
+            "resources":[catalog_grant,"urn:karabakom:catalog:standard-read"]})+"\n"
     # Current private qualification and publication use separate installation identities.
     # Grant only this fixture's exact resources and the selected catalog read scope.
     application_resources = sorted(set(assignments) | shared)
+    if work_fixture:
+        application_resources += [catalog_grant,"urn:karabakom:catalog:standard-read"]
     config += "        application-assessor: "+json.dumps({"permissions":["registry:read","registry:validate"],
-            "resources":[*application_resources,"urn:karabakom:catalog:standard-read"]})+"\n"
+            "resources":sorted(set(application_resources) | {"urn:karabakom:catalog:standard-read"})})+"\n"
     config += "        application-uniqueness: "+json.dumps({"permissions":["registry:read"],
-            "resources":[*sorted(shared),"urn:karabakom:catalog:standard-read"]})+"\n"
+            "resources":sorted(shared | ({catalog_grant} if work_fixture else set()) | {"urn:karabakom:catalog:standard-read"})})+"\n"
     config += "        application-publisher: "+json.dumps({"permissions":["registry:publish"],
-            "resources":application_resources})+"\n"
+            "resources":sorted(assignments) if work_fixture else application_resources})+"\n"
     if authority:
         auth_scope=["urn:demo:A:"+n for n in ("authority","offering1","offering","office","policy1","policy","mandate","charter")]
         if sector in ("manufacturing","cross-domain"): auth_scope.remove("urn:demo:A:offering1")
@@ -464,7 +481,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         auth_scope += [SEM+n for n in ("source","portfolio","loanInquiry" if sector=="banking" else authority_terms[4])]
         for client in ("attestor","publisher"):
             config += "        "+client+": "+json.dumps({"permissions":clients[client].split(),"resources":auth_scope})+"\n"
-    if not gold_set:
+    if not gold_set and not work_fixture:
         prefix = "urn:demo:first:"
         scope = {"mapping":prefix+"map","owner":"first","source":prefix+"left","target":prefix+"right",
                  "source-role":"absent","target-role":"absent","context":prefix+"context","policy":prefix+"reviewPolicy"}
@@ -485,7 +502,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             config += "        "+client+": "+json.dumps({"enabled":True,"permissions":["mapping:review:read"] if client=="localRead" else review_permissions,
                        "revisions":revisions})+"\n"
     config += "      consumers:\n"
-    readers=["consumer","limited"] if gold_set else ["consumer","limited","mapped","concealed"]
+    readers=["consumer","limited"] if gold_set or work_fixture else ["consumer","limited","mapped","concealed"]
     if "conflictReader" in clients: readers.append("conflictReader")
     for actor in readers:
         resources = (shared | {k for k,v in assignments.items() if v!="fourth" or actor=="consumer"}) - review_only
@@ -523,11 +540,19 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         config += parity.configuration()
     (installation/"karabakom.yaml").write_text(config)
     composition = subprocess.check_output([JAVA,"-cp",cp,HERE/"QualificationStore.java",installation],text=True).strip()
+    if work_fixture:
+        subprocess.run([JAVA,"-cp",cp,HERE/"QualificationStore.java",installation,"work-catalog"],
+                       input=tokens["steward"]+"\n",text=True,check=True)
     request = work/"request.json"
     request.write_text(json.dumps({"composition":composition,"purpose":SEM+"loanInquiry","protocols":["REST"],
                                    "inputs":[{"identifierScheme":SEM+"loanKey","meaning":"https://karabakom.org/karabakom/mappings/banking/0.1.0-SNAPSHOT/schemeReference"}],
                                    "outputs":[{"meaning":SEM+"outstandingPrincipal","unit":SEM+"EUR",
                                    "temporalBasis":SEM+"operational","datatype":"http://www.w3.org/2001/XMLSchema#decimal"}]}))
+    if work_fixture:
+        request.write_text(json.dumps({"composition":composition,
+            "capability":"urn:fixture:work:OrchestrateInternalWork","includeUnavailable":False,
+            "protocols":["REST"],"inputs":[{"meaning":"https://karabakom.org/karabakom/ontology/capability/minimumCardinality"}],
+            "outputs":[{"meaning":"urn:fixture:work:WorkReceipt"}]}))
     if authority and sector!="banking":
         subject,scheme,measure,unit,purpose=authority_terms
         query=json.loads(request.read_bytes())
@@ -710,6 +735,14 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     def consume(actor):
         return json.loads(subprocess.check_output([sys.executable,HERE/"consumer.py",origin,request],
                           env={**consumer_env,"DISCOVERY_TOKEN":tokens[actor]},text=True))
+    def work_targets(actor):
+        binding="urn:demo:"+actor+":binding1"
+        return [
+            {"category":"CAPABILITY","selector":["operations",binding],"canonical":"urn:fixture:work:OrchestrateInternalWork"},
+            {"category":"OUTPUT","selector":["operations",binding,"outputSchema","properties","workReceipt"],
+             "canonical":"urn:fixture:work:WorkReceipt"},
+            {"category":"PARAMETER","selector":["operations",binding,"inputSchema","properties","minimumCardinality"],
+             "canonical":"https://karabakom.org/karabakom/ontology/capability/minimumCardinality"}]
     try:
         if duration:
             def check_window(requested, expected, grouped=False):
@@ -1027,7 +1060,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         receipts={}
         for i,actor in enumerate(providers):
             child = subprocess.Popen([JAVA,"-Djavax.net.ssl.trustStore="+str(trust),
-                                      "-cp",sdk,HERE/"SyntheticProvider.java",origin,composition,actor,work/(actor+".nq")],
+                                      "-cp",sdk,HERE/"SyntheticProvider.java",origin,composition,actor,work/(actor+".nq"),
+                                      *(["work"] if work_fixture else [])],
                                      stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
                                      env={**role_environment(),"INVOCATION_KEYSTORE":str(invoke_store),"TLS_PASS":str(password),
                                           "INVOCATION_TOKEN":invoke_token,"REGISTRATION_TOKEN":tokens[actor]})
@@ -1040,7 +1074,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 pending=consume("consumer")
                 if pending!=before:
                     raise AssertionError("An admitted unpublished receipt affected discovery")
-            govern(port,context,tokens["reviewer"],receipt)
+            govern(port,context,tokens["reviewer"],receipt,
+                   expected_targets=work_targets(actor) if work_fixture else None)
             child.stdin.write("register\n")
             child.stdin.flush()
             if child.stdout.readline().strip()!="ACTIVE":
@@ -1237,6 +1272,17 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             if status!=403:
                 raise AssertionError("Binding-less catalog access requires a local catalog grant")
             print("BANKING_GOLD_SET five published active providers, one compatible current loan principal result")
+            return
+        if work_fixture:
+            after=consume("consumer")
+            limited=consume("limited")
+            assert len(before["rows"])==3 and len(after["rows"])==4
+            assert before["rows"]==limited["rows"]
+            assert before["requestDigest"]==after["requestDigest"]
+            assert before["snapshot"]!=after["snapshot"]
+            assert {row["provider"] for row in after["rows"]}==set(providers)
+            assert all(row["availability"]=="ACTIVE" for row in after["rows"])
+            print("GOVERNED_WORK_DISCOVERY",after["snapshot"],"four active providers and exact confirmations",flush=True)
             return
         after = consume("consumer")
         limited = consume("limited")

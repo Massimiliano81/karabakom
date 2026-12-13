@@ -2557,3 +2557,31 @@ run on the current diff, recorded in ignored
 still ended in private `UNRESOLVED_SEMANTIC_TARGET` on the operation. This is a
 negative triage observation, not a positive scenario PASS. No sector contract
 or other residual scenario was executed after this result.
+
+### Qualified work fixture execution attempt (2026-12-13)
+
+The representative `governed-discovery` path now generates provider-owned
+packets from the qualified Native work description and provisions
+`OrchestrateInternalWork` and `WorkReceipt` through the same steward catalog
+mechanism. Exact per-provider resources and an independently written
+CAPABILITY, OUTPUT, PARAMETER target oracle are supplied before Native
+confirmation. The installation selects the native composition required by
+that qualified association. The old loan-key packet remains negative triage
+evidence above; no loan identifier or principal meaning was assigned to work.
+
+Sequential Temurin 27 focused runs reached three independently confirmed,
+published work providers with active runtime instances. The first three
+appeared in authenticated Discovery as `conditional`, with
+`CONTRACT_PROJECTION_INCOMPLETE` and `GOVERNANCE_EVIDENCE_UNESTABLISHED`, rather
+than as compatible results. The scenario therefore **FAILS** its positive
+Discovery and direct-invocation acceptance criteria before submitting the
+fourth provider. Evidence: ignored
+`tests/packaging/target/checkpoint-11/residual-governed-discovery-work-attempt.log`,
+SHA-256 `093c5913ea8e9789b24fab2c03b16d8caacba4313d6f6ea74d781272d1b110e2`.
+No work fixture PASS, remaining-scenario PASS or sector-specific semantic
+equivalence is claimed. The exact unresolved fixture contract is the
+consumer-visible projection of the two published contract parameters and a
+governed usage/access declaration for a compatible work request. The accepted
+Native fixture established qualification and capability Discovery, but did
+not itself establish compatible contract matching or direct invocation in
+this standalone scenario. AR.7.2 remains **NOT PASS**.

@@ -17,7 +17,9 @@ class SyntheticProvider {
     public static void main(String[] args) throws Exception {
         String id=args[2], prefix="urn:demo:"+id+":";
         String suffix=UUID.randomUUID().toString().replace("-","");
-        String route="/read/"+suffix, input="loan"+suffix, output="amount"+suffix;
+        boolean work=args.length>4 && args[4].equals("work");
+        String route="/read/"+suffix, input=work ? "minimumCardinality" : "loan"+suffix,
+                output=work ? "workReceipt" : "amount"+suffix;
         var store=KeyStore.getInstance("PKCS12");
         char[] pass=Files.readString(Path.of(System.getenv("TLS_PASS"))).toCharArray();
         try (var stream=Files.newInputStream(Path.of(System.getenv("INVOCATION_KEYSTORE")))) { store.load(stream,pass); }
@@ -37,10 +39,10 @@ class SyntheticProvider {
                     e.sendResponseHeaders(401,-1); return;
                 }
                 if (!"GET".equals(e.getRequestMethod()) || !route.equals(e.getRequestURI().getRawPath())
-                        || !(input+"=SYNTHETIC-001").equals(e.getRequestURI().getRawQuery())) {
+                        || !(input+"="+(work ? "1" : "SYNTHETIC-001")).equals(e.getRequestURI().getRawQuery())) {
                     e.sendResponseHeaders(400,-1); return;
                 }
-                byte[] result=("{\""+output+"\":120.50}").getBytes(StandardCharsets.UTF_8);
+                byte[] result=("{\""+output+"\":"+(work ? "{\"completed\":true}" : "120.50")+"}").getBytes(StandardCharsets.UTF_8);
                 e.getResponseHeaders().set("Content-Type","application/json");
                 e.sendResponseHeaders(200,result.length);
                 e.getResponseBody().write(result);
@@ -51,7 +53,7 @@ class SyntheticProvider {
                 (rejected,remaining) -> System.getenv("REGISTRATION_TOKEN"))) {
             String body=Files.readString(Path.of(args[3])).replace("PUBLISHED_ORIGIN","https://127.0.0.1:"+server.getAddress().getPort()+"/")
                     .replace("PUBLISHED_ROUTE",route).replace("INPUT_SELECTOR",input).replace("OUTPUT_SELECTOR",output);
-            if (args.length==5) {
+            if (args.length==5 && !work) {
                 var graph=SemanticDescriptionBuilder.Graph.ASSERTIONS;
                 var window=new SemanticDescriptionBuilder().type(graph,prefix+"schema1","core/ResourceVersion")
                         .link(graph,prefix+"schema1","core/isVersionOf",prefix+"schema")
@@ -64,7 +66,8 @@ class SyntheticProvider {
             System.out.println(receipt.registrationId());
             var commands=new BufferedReader(new InputStreamReader(System.in));
             if (!"register".equals(commands.readLine())) return;
-            var instance=new ProviderClient.Instance("replica",args[1],prefix+"service1",Set.of(prefix+"offering1"),Set.of(prefix+"binding1"));
+            var instance=new ProviderClient.Instance("replica",args[1],prefix+(work ? "asset1" : "service1"),
+                    Set.of(prefix+(work ? "offer1" : "offering1")),Set.of(prefix+"binding1"));
             var lease=client.registerInstance(instance);
             System.out.println("ACTIVE");
             String command;

@@ -52,6 +52,14 @@ def invoke(row):
             or binding["protocol"] != INTERFACE + "REST" or binding["outputMediaType"] != "application/json"
             or not re.fullmatch(r"/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*", binding["routeTemplate"])):
         raise ValueError("Unsupported REST operation")
+    if row["capability"] == "urn:fixture:work:OrchestrateInternalWork":
+        path=binding["routeTemplate"]+"?minimumCardinality=1"
+        if exchange(binding["endpoint"],path,os.environ["INVOCATION_CA"])[0]!=401:
+            raise AssertionError("Provider failed to enforce invocation authorization")
+        status,data=exchange(binding["endpoint"],path,os.environ["INVOCATION_CA"],os.environ["INVOCATION_TOKEN"])
+        if status!=200 or json.loads(data).get("workReceipt")!={"completed":True}:
+            raise AssertionError("Provider did not return the work receipt")
+        return
     access = row["governance"]["providerAccess"]
     if len(access) != 1 or access[0]["scheme"] != SEM+"bearer" or access[0]["permission"] != SEM+"read":
         raise ValueError("Unsupported invocation authorization")

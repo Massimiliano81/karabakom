@@ -132,6 +132,23 @@ public class PackagedNativeCheck {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args[0].equals("packet")) {
+            String provider = args[1];
+            String prefix = "urn:demo:"+provider+":";
+            String packet = new String(fixture().prepare("0".repeat(64), "work").payload(),
+                    java.nio.charset.StandardCharsets.UTF_8).replace(PREFIX,prefix)
+                    .replace("https://provider.example", "PUBLISHED_ORIGIN");
+            String graph="<urn:registration:assertions> .\n";
+            String iface="https://karabakom.org/karabakom/ontology/interface/";
+            packet += "<"+prefix+"op> <"+iface+"httpMethod> \"GET\" "+graph;
+            packet += "<"+prefix+"op> <"+iface+"routeTemplate> \"PUBLISHED_ROUTE\" "+graph;
+            packet += "<"+prefix+"op> <"+iface+"outputMediaType> \"application/json\" "+graph;
+            Files.writeString(Path.of(args[2]),packet);
+            packet.lines().filter(line -> line.startsWith("<"+prefix))
+                    .map(line -> line.substring(1,line.indexOf('>'))).distinct()
+                    .forEach(System.out::println);
+            return;
+        }
         var dir = Path.of(args[1]);
         var installation = new Installation(dir);
         var definition = new EnterpriseSemanticCatalog.Definition(NAMESPACE,"OrchestrateInternalWork",

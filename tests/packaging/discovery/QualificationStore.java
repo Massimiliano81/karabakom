@@ -17,6 +17,29 @@ class QualificationStore {
             try (var store=Tdb2KnowledgeStore.create(installation)) {
                 System.out.println(store.current().metadata().composition());
             }
+        } else if (args.length==2 && args[1].equals("work-catalog")) {
+            var security=ResourceServer.open(Path.of(args[0],"karabakom.yaml"));
+            var credential=new java.io.BufferedReader(new java.io.InputStreamReader(System.in)).readLine();
+            var steward=security.authenticate(credential,UUID.randomUUID());
+            try (var store=Tdb2KnowledgeStore.open(installation)) {
+                var catalog=new EnterpriseSemanticCatalog(store,security);
+                for (var definition : List.of(
+                        new EnterpriseSemanticCatalog.Definition("urn:fixture:work:","OrchestrateInternalWork",
+                                EnterpriseSemanticCatalog.Kind.CAPABILITY,"Orchestrate internal work",
+                                "Coordinate a governed internal work sequence.",null,null),
+                        new EnterpriseSemanticCatalog.Definition("urn:fixture:work:","WorkReceipt",
+                                EnterpriseSemanticCatalog.Kind.OWL_CLASS,"work receipt",
+                                "Recorded completion of governed internal work.",null,null))) {
+                    var base=store.current().id();
+                    catalog.resolve(steward,base,definition,new EnterpriseSemanticCatalog.Adjudication(
+                            EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,null,null,Set.of(),
+                            "Steward confirms the distinct work fixture meaning.",
+                            new EnterpriseSemanticCatalog.NoveltyEvidence(base,definition,
+                                    "Represent governed internal work.","Record the requested outcome.",
+                                    "Internal work fixture.","Distinct work result meaning.",
+                                    Set.of(),Set.of(),Set.of())),null,UUID.randomUUID());
+                }
+            }
         } else if (args.length==4 && args[1].equals("archive-schema") || args.length==2 && args[1].equals("archive-duration-schema")) {
             // Move already published, immutable schema definitions into reference membership.
             // Registry publication is additive. This administrative membership transition
