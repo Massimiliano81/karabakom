@@ -233,6 +233,7 @@ class ProofDescription {
                 case "customer" -> ttl.replace("urn:demo:sem:loanKey","urn:demo:sem:customerKey")
                         .replace("ex:key c:subjectKind sem:loan", "ex:key c:subjectKind sem:customer")
                         .replace("loan identifier","customer identifier");
+                case "A", "B", "C", "D" -> ttl;
                 default -> throw new IllegalArgumentException("Unknown gold-set fixture");
             };
         }

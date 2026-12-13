@@ -73,6 +73,17 @@ def duration_classpath(classpath):
     return os.pathsep.join(str(replacements.get(Path(jar),jar)) for jar in classpath.split(os.pathsep))
 
 
+def fixture_edition_transition(work, source, target):
+    """Authorize this disposable fixture's verified native edition pair for cold transfer."""
+    assert source != target and source and target
+    key=source.replace("\\","\\\\").replace(":","\\:").replace("=","\\=")
+    jar=work/"banking-fixture-edition-transition.jar"
+    with zipfile.ZipFile(jar,"w") as archive:
+        archive.writestr("META-INF/karabakom/aggregation-duration-upgrades.properties",
+                         f"{key}={target}\n")
+    return jar
+
+
 def banking_fixture_distribution(work):
     """Package the isolated banking vocabulary through Setup's normal distribution index."""
     ontology="https://example.org/karabakom/fixtures/banking/"
@@ -263,7 +274,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             continue
         raise AssertionError("Unsafe credential destination accepted")
     cp, sdk = classpaths(native_only=work_fixture or (native_review or duration or authority) and sector is None)
-    banking_catalog = gold_set and not duration and not authority
+    banking_catalog = gold_set and not duration and (not authority or sector=="banking")
     if banking_catalog:
         cp += os.pathsep+str(banking_fixture_distribution(work))
     if duration or new_edition:
@@ -294,7 +305,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         if work_fixture:
             ids=subprocess.check_output([JAVA,"-cp",cp,HERE.parent/"PackagedNativeCheck.java","packet",provider,work/(provider+".nq")],text=True).splitlines()
         else:
-            ids = subprocess.check_output([JAVA,"-cp",cp,HERE/"ProofDescription.java",provider,work/(provider+".nq"),*(["authorityConflict" if sector=="banking" and provider=="D" else "authority"] if authority else ["duration"] if duration else ["gold"] if gold_set else ["localBank" if sector=="banking" else "local"] if native_review else [])],text=True).splitlines()
+            ids = subprocess.check_output([JAVA,"-cp",cp,HERE/"ProofDescription.java",provider,work/(provider+".nq"),*(["gold"] if banking_catalog else ["authority"] if authority else ["duration"] if duration else ["gold"] if gold_set else ["localBank" if sector=="banking" else "local"] if native_review else [])],text=True).splitlines()
         if authority and sector!="banking":
             path=work/(provider+".nq")
             packet=path.read_text()
@@ -350,7 +361,11 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 packet="".join(line for line in packet.splitlines(keepends=True) if line not in successor_lines)
             path.write_text(packet)
         assignments.update(dict.fromkeys([id for id in ids if not id.startswith(SEM)],provider))
-        if work_fixture or gold_set and not duration and not authority:
+        if authority and sector=="banking":
+            assignments.update(dict.fromkeys((f"urn:demo:{provider}:{name}" for name in
+                ("authority","office","mandate","charter","authorityPolicy","authorityPolicy1",
+                 *(("rival","otherOffice") if provider=="D" else ()))),provider))
+        if work_fixture or banking_catalog:
             names=("policy","policy1","auth") if work_fixture else ("policy","policy1","auth","use")
             assignments.update(dict.fromkeys((f"urn:demo:{provider}:{name}" for name in names),provider))
         shared.update(id for id in ids if id.startswith(SEM))
@@ -362,7 +377,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         shared.update("urn:fixture:banking:qualification:"+name for name in
                       ("ReadOutstandingPrincipal","ReadOriginalPrincipal","ReadClosingPrincipal",
                        "ReadAccountBalance","ReadPrincipalByCustomerKey"))
-        shared.update(SEM+name for name in ("bearer","read","loanInquiry"))
+        shared.update(SEM+name for name in ("bearer","read","loanInquiry","source","portfolio","marketing"))
         assignments.update(dict.fromkeys(("urn:demo:first:organization","urn:demo:first:category"),"first"))
     proposal_ids, review_only = [], set()
     if not gold_set and not work_fixture:
@@ -455,7 +470,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             definition_grants[kind]=deps
     clients = {**dict.fromkeys(providers,SDK_SCOPE), "reviewer":REVIEW,
                "consumer":"discovery:read","limited":"discovery:read"}
-    if work_fixture or gold_set and not duration and not authority:
+    if work_fixture or banking_catalog:
         clients["steward"]="registry:read registry:declaration"
         clients["reviewer"] += " registry:validate registry:declaration"
     if authority:
@@ -482,7 +497,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             parity.tokens[actor] = next(credentials)
     assert next(credentials, None) is None
     config = (ROOT/("config/"+(sector if sector and sector!="cross-domain" else "karabakom.example")+".yaml" if work_fixture or native_review or duration or authority else "config/banking.yaml")).read_text()+"\n  persistence: {version: 1, type: tdb2, directory: db}\n"
-    if gold_set and not duration and not authority:
+    if banking_catalog:
         config=config.replace('      bian: {release:',
             '      omg: {version-iri: "https://www.omg.org/spec/Commons/20221101/Identifiers/"}\n'
             '      banking-fixture: {release: "1", version-iri: "https://example.org/karabakom/fixtures/banking/1"}\n      bian: {release:')
@@ -531,7 +546,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     config += "        application-publisher: "+json.dumps({"permissions":["registry:publish",*(["registry:declaration"] if work_fixture or banking_catalog else [])],
             "resources":sorted(assignments) if work_fixture else application_resources})+"\n"
     if authority:
-        auth_scope=["urn:demo:A:"+n for n in ("authority","offering1","offering","office","policy1","policy","mandate","charter")]
+        policy_names=("authorityPolicy1","authorityPolicy") if sector=="banking" else ("policy1","policy")
+        auth_scope=["urn:demo:A:"+n for n in ("authority","offering1","offering","office",*policy_names,"mandate","charter")]
         if sector in ("manufacturing","cross-domain"): auth_scope.remove("urn:demo:A:offering1")
         if sector=="banking":
             auth_scope += [i.replace("urn:demo:A:",f"urn:demo:{owner}:") for owner in ("C","D") for i in auth_scope]
@@ -1150,7 +1166,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             if banking_catalog:
                 triples.extend(((prefix+"use",rdf_type,"<"+governance+"UsageConstraint>"),
                                 (prefix+"use",governance+"aboutRevision","<"+prefix+"offering1>"),
-                                (prefix+"use",governance+"purpose","<"+SEM+"loanInquiry>"),
+                                (prefix+"use",governance+"purpose","<"+SEM+("marketing" if authority and actor=="C" else "loanInquiry")+">"),
                                 (prefix+"use",governance+"policyRevision","<"+prefix+"policy1>")))
                 if actor=="first":
                     triples.extend(((prefix+"use",governance+"organization","<"+prefix+"organization>"),
@@ -1176,6 +1192,60 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                     assert response.status==200,(action,result)
                     if action=="validate": plan=result["plan"]
                 assert result["state"]=="PUBLISHED",result
+                return receipt["registrationId"]
+            finally:
+                connection.close()
+        def publish_authority(actor):
+            prefix=f"urn:demo:{actor}:"
+            governance="https://karabakom.org/karabakom/ontology/governance/"
+            rdf_type="http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+            graph="<urn:registration:assertions> .\n"
+            claims=("authority","rival") if actor=="D" else ("authority",)
+            triples=[]
+            for claim in claims:
+                triples.extend(((prefix+claim,rdf_type,"<"+governance+"AuthorityAssertion>"),
+                    (prefix+claim,governance+"aboutRevision","<"+prefix+"offering1>"),
+                    (prefix+claim,governance+"actor","<"+prefix+("otherOffice" if claim=="rival" else "office")+">"),
+                    (prefix+claim,governance+"issuer","<"+prefix+"office>"),
+                    (prefix+claim,governance+"authorityRole","<"+SEM+"source>"),
+                    (prefix+claim,governance+"scope","<"+SEM+"portfolio>"),
+                    (prefix+claim,governance+"policyRevision","<"+prefix+"authorityPolicy1>"),
+                    (prefix+claim,governance+"purpose","<"+SEM+"loanInquiry>"),
+                    (prefix+claim,governance+"evidence","<"+prefix+"mandate>"),
+                    (prefix+claim,governance+"validFrom",'"2026-01-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTimeStamp>'),
+                    (prefix+claim,governance+"validUntil",'"2100-01-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTimeStamp>')))
+            core="https://karabakom.org/karabakom/ontology/core/"
+            triples.extend(((prefix+"authorityPolicy",rdf_type,"<"+governance+"GovernancePolicy>"),
+                (prefix+"authorityPolicy1",rdf_type,"<"+core+"ResourceVersion>"),
+                (prefix+"authorityPolicy1",core+"isVersionOf","<"+prefix+"authorityPolicy>"),
+                (prefix+"authorityPolicy1",core+"versionIdentifier",'"1"'),
+                (prefix+"mandate",rdf_type,"<"+governance+"EvidenceReference>"),
+                (prefix+"mandate",governance+"issuer","<"+prefix+"office>"),
+                (prefix+"mandate",governance+"representation","<"+prefix+"charter>"),
+                (prefix+"mandate",governance+"observedAt",'"2026-01-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTimeStamp>')))
+            packet="".join(f"<{subject}> <{predicate}> {value} {graph}" for subject,predicate,value in triples).encode()
+            connection=http.client.HTTPSConnection("127.0.0.1",port,context=context,timeout=30)
+            try:
+                connection.request("POST","/api/v1/registrations",body=packet,headers={
+                    "Authorization":"Bearer "+tokens[actor],"Content-Type":"application/n-quads",
+                    "Registration-Version":"1","Ontology-Composition":composition,
+                    "Idempotency-Key":"authority-declaration-"+actor})
+                response=connection.getresponse()
+                result=json.loads(response.read())
+                assert response.status==202,(actor,response.status,result)
+                receipt=result["registrationId"]
+                route="/api/v1/registry/registrations/"+receipt
+                plan=None
+                for action in ("validate","approve"):
+                    headers={"Authorization":"Bearer "+tokens["reviewer"]}
+                    if plan is not None: headers["Publication-Plan"]=plan
+                    connection.request("POST",route+"/"+action,headers=headers)
+                    response=connection.getresponse()
+                    outcome=json.loads(response.read())
+                    assert response.status==200,(actor,action,response.status,outcome)
+                    if action=="validate": plan=outcome["plan"]
+                assert outcome["state"]=="PUBLISHED",outcome
+                return receipt
             finally:
                 connection.close()
         for i,actor in enumerate(providers):
@@ -1199,8 +1269,10 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 if pending!=before:
                     raise AssertionError("An admitted unpublished receipt affected discovery")
             govern(port,context,tokens["reviewer"],receipt,
-                   expected_targets=work_targets(actor) if work_fixture else banking_targets(actor) if gold_set and not duration and not authority else None)
+                   expected_targets=work_targets(actor) if work_fixture else banking_targets(actor) if banking_catalog else None)
             if work_fixture or banking_catalog: publish_work_access(actor)
+            if authority and sector=="banking":
+                receipts[actor+"-declaration"]=publish_authority(actor)
             child.stdin.write("register\n")
             child.stdin.flush()
             if child.stdout.readline().strip()!="ACTIVE":
@@ -1223,7 +1295,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             original = json.loads(request.read_bytes())
             if authority:
                 query={**original,"requiredAuthorityRole":SEM+"source","requiredAuthorityScope":SEM+"portfolio"}
-                packet={"assertion":"urn:demo:A:authority","registration":receipts["A"]}
+                packet={"assertion":"urn:demo:A:authority","registration":receipts.get("A-declaration",receipts["A"])}
                 def admin(actor,action,fields,status=200):
                     return review_call(port,context,tokens[actor],action,fields,status,"authority-attestations")
                 def decision(response,provider):
@@ -1245,7 +1317,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                         connection.close()
                 if sector=="banking":
                     for owner in ("C","D"):
-                        other={"assertion":f"urn:demo:{owner}:authority","registration":receipts[owner]}
+                        other={"assertion":f"urn:demo:{owner}:authority","registration":receipts[owner+"-declaration"]}
                         facts=admin("attestor","inspect",other)
                         endorsement={**other,**{k:facts[k] for k in ("digest","snapshot","composition")},"key":"endorse-"+owner}
                         endorsed=admin("attestor","issue",endorsement)
@@ -1262,9 +1334,9 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 inspection=admin("attestor","inspect",packet)
                 issue={**packet,**{k:inspection[k] for k in ("digest","snapshot","composition")},"key":"endorse"}
                 admin("A","issue",issue,403)
-                admin("attestor","issue",{**issue,"assertion":"urn:demo:B:authority","registration":receipts["B"]},403)
+                admin("attestor","issue",{**issue,"assertion":"urn:demo:B:authority","registration":receipts.get("B-declaration",receipts["B"])},403)
                 admin("consumer","inspect",packet,403)
-                admin("attestor","inspect",{"assertion":"urn:demo:B:authority","registration":receipts["B"]},403)
+                admin("attestor","inspect",{"assertion":"urn:demo:B:authority","registration":receipts.get("B-declaration",receipts["B"])},403)
                 admin("attestor","issue",{**issue,"digest":"0"*64},409)
                 admin("attestor","issue",{**issue,"issuer":"caller"},400)
                 pending=admin("attestor","issue",issue)
@@ -1327,14 +1399,19 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                     setup=[JAVA,"-cp",updated_cp,"org.karabakom.setup.Setup"]
                     subprocess.run([*setup,"apply","--config-dir",upgraded],stdout=subprocess.DEVNULL,check=True)
                     new_identity=subprocess.check_output([*setup,"verify","--config-dir",upgraded],text=True).strip()
-                    subprocess.run([JAVA,"-cp",updated_cp,ROOT/"tools/storage/org/karabakom/tools/DurationEditionTransfer.java",
+                    transition=fixture_edition_transition(work,composition,new_identity)
+                    subprocess.run([JAVA,"-cp",str(transition)+os.pathsep+updated_cp,
+                                    ROOT/"tools/storage/org/karabakom/tools/DurationEditionTransfer.java",
                                     upgraded,work/"authority-published.nq",digest],check=True)
                     server=start_server(upgraded,updated_cp)
                     assert admin("attestor","inspect",packet)["history"]==[published]
                     admin("consumer","inspect",packet,403)
-                    historical_query={**query,"composition":new_identity,"capability":"urn:demo:A:principal","includeUnavailable":True}
+                    historical_query={**query,"composition":new_identity,
+                                      "capability":"urn:fixture:banking:qualification:ReadOutstandingPrincipal",
+                                      "includeUnavailable":True}
                     prior,_=mapped_search(json.dumps(historical_query).encode(),"consumer")
-                    assert not prior["compatible"] and decision(prior,"A")["code"]=="PROVIDER_DECLARATION_ONLY"
+                    assert not prior["compatible"] and not any(
+                        row["provider"]=="A" for kind in ("conditional","rejected") for row in prior[kind]),prior
                     assert published["attestation"]["composition"]==composition!=new_identity
                     print("AUTHORITY_EDITION",composition,new_identity,flush=True)
                     stop_server(server)

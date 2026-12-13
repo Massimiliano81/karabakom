@@ -79,6 +79,16 @@ final class AuthorityAttestations {
         catch (java.time.DateTimeException invalid) { throw denied(); }
     }
 
+    private void resolveActiveDefinition(Model model, EnterpriseKnowledgeStore.Snapshot head, String iri) {
+        var subject=model.getResource(iri);
+        if (model.contains(subject,null,(RDFNode)null)) return;
+        String graph=SemanticRegistry.graphFor(iri);
+        if (!head.active().contains(graph)) throw denied();
+        var definition=store.definition(graph);
+        try { model.add(definition); }
+        finally { definition.close(); }
+    }
+
     private Binding bind(UUID receipt,String assertion,EnterpriseKnowledgeStore.Snapshot head) {
         var packet=inbox.pending(receipt).orElseThrow(AuthorityAttestations::denied).packet();
         if (!packet.provider().equals(owners.get(assertion)) || !head.metadata().composition().equals(packet.composition())) throw denied();
@@ -112,6 +122,7 @@ final class AuthorityAttestations {
             jurisdiction.add(target);
             definitions.add(target);
             String core="https://karabakom.org/karabakom/ontology/core/";
+            resolveActiveDefinition(model,head,target);
             var subject=model.getResource(target);
             var versions=subject.listProperties(model.getProperty(core+"isVersionOf")).toList();
             boolean historyType=subject.listProperties(RDF.type).toList().stream().anyMatch(row ->
@@ -122,6 +133,7 @@ final class AuthorityAttestations {
                 if (historyType || !subject.hasProperty(RDF.type,model.getResource(core+"ResourceVersion")) ||
                         versions.size()!=1 || !versions.getFirst().getObject().isURIResource()) throw denied();
                 var owner=versions.getFirst().getResource();
+                resolveActiveDefinition(model,head,owner.getURI());
                 if (!packet.provider().equals(owners.get(owner.getURI())) ||
                         owner.listProperties(RDF.type).toList().stream().noneMatch(row -> row.getObject().isURIResource()
                                 && SubmissionPolicy.stableType(row.getResource().getURI()))) throw denied();
