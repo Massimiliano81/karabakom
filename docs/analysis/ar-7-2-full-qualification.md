@@ -2474,3 +2474,49 @@ persistence results close those specific gaps. Sector-specific packaged
 contracts and the standalone Discovery scenario matrix still need
 contract-aligned executable coverage before full acceptance. AR.8 and AR.9
 were not begun.
+
+### Residual coverage reconciliation (2026-12-13)
+
+The 17 selectable cases in `tests/packaging/discovery/qualify.py` are:
+
+| Cases | Meaningful residual assertions | Current disposition |
+| --- | --- | --- |
+| `authority-banking`, `authority-native`, `authority-insurance`, `authority-manufacturing`, `authority-cross-domain` | Sector-specific authority role and scope, issuer separation, publication, invalidation, conflict, exact grants and recovery. | **NOT_RUN**. General authorization in CP5A–D is **REUSED** only for its shared boundary. The focused banking attempt stopped at the obsolete approval call before these assertions. |
+| `new-edition-review` | New ontology edition, grouped duration, mapping review and edition-specific positive and negative searches. | **NOT_RUN** for the combined packaged claim. Reactor semantic rules retain their component evidence. |
+| `duration-native`, `duration-banking`, `duration-insurance`, `duration-manufacturing`, `duration-cross-domain` | Exact aggregation windows, missing and different durations, temporal basis, grouped members, edition upgrade and cold restore under each selected composition. | **NOT_RUN**. Generic recovery and component semantic evidence do not establish the packaged temporal decisions. |
+| `governed-discovery` | Three then four published bindings, pending invisibility, changed snapshot with stable request digest, exact grants, direct invocation and semantic negatives. | Four-origin publication, pending isolation and authenticated Discovery are **REUSED**; the exact four-binding/direct-invocation and negative matrix is **NOT_RUN**. |
+| `banking-gold` | Five distinct banking outcomes, principal meaning, policy edition, limited consumer, unrelated purposes and unbound catalog denial. | **NOT_RUN** for the packaged five-provider oracle. |
+| `native-review`, `mapping-manufacturing`, `mapping-insurance`, `mapping-banking` | Grouped historical members, selector and container negatives, independent mapping review decisions, expiry and recovery under the selected edition. | **NOT_RUN**. Current association confirmation evidence does not establish mapping review behavior. |
+
+`tests/packaging/discovery/sector_contracts.py` asserts four insurance
+input/output pairs (`policyNumber`/`policyReference`,
+`coverageCode`/`coverageReference`, `claimNumber`/`claimStatusReference`,
+`registerIdentifier`/`undertakingReference`) and two manufacturing pairs
+(`plantMachineKey`/`machineReference`, `lotNumber`/`batchReference`) against
+active published bindings. The reactor's
+`ContractCompatibilityTest.insuranceInputsAndOutputsStayWithTheRequestedContract`
+is **REUSED** for the four insurance matching rules on its pinned model only.
+The current packaged installation, authenticated runtime instance, HTTPS
+Search, active binding and grants remain **NOT_RUN**. Manufacturing additionally
+requires batch meaning to be present, rejects cargo meaning, accepts
+`ItemBatch` and `Batch`, and rejects `Item` and `belongsToItemBatch` as output
+classes. The retained `repeat_batch_class.py` oracle uses an older pinned
+composition and cannot qualify the current built artifacts. These current
+packaged positive and negative assertions remain **NOT_RUN**.
+
+The standalone fixture's `govern()` still invokes `validate`, `approve` and
+`publish`. Current Native intake privately qualifies; an independent human
+confirms the exact qualification revision and association digest; the
+application publisher then publishes automatically. Replacing the helper
+alone would not make generated packets confirmable: positive packets also
+need accurate semantic references and authorized catalog evidence.
+`UNRESOLVED_SEMANTIC_TARGET` remains a valid private negative triage result.
+The four packaged confirmation drivers prove the supported mechanism with
+different semantic fixtures. No scenario is retired by this reconciliation;
+retirement requires maintainer approval and equivalent executable evidence
+for each supported assertion.
+
+**Disposition after reconciliation: Checkpoint 11 NOT PASS, AR.7.2 NOT PASS,
+and AR.7 IN PROGRESS.** The independent critical-change review remains PASS.
+Sector packaged contracts and the residual Discovery matrix remain open.
+AR.8 and AR.9 were not begun.
