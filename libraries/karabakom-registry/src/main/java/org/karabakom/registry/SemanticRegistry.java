@@ -133,7 +133,18 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     private Map<String,String> generatedSources(RegistrationInbox.Envelope admitted, Model assertions) {
-        if (admitted.origin().equals("NATIVE")) return Map.of();
+        if (admitted.origin().equals("NATIVE")) {
+            var originals = registrationResources(admitted);
+            var generated = new HashMap<String,String>();
+            for (var subject : assertions.listSubjects().toList()) {
+                var iri = subject.getURI();
+                if (iri == null || !iri.endsWith(":published:meaning")) continue;
+                var original = iri.substring(0,iri.length() - ":published:meaning".length());
+                if (originals.contains(original) && admitted.provider().equals(owners.get(original)))
+                    generated.put(iri,original);
+            }
+            return Map.copyOf(generated);
+        }
         var source = inbox.requireTechnical(admitted.id()).registration().resource();
         if (!admitted.provider().equals(owners.get(source))) throw new SecurityException("RESOURCE_DENIED");
         var generated = new HashMap<String,String>();
@@ -183,12 +194,19 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             String capability,String exactResource,UUID snapshot,long deadline) {
         if (sources.isEmpty()) return List.of();
         var indexed = new ArrayList<IndexedPublication>();
-        journal.visitPublishedTechnicalRegistrations(sources,deadline,id -> {
+        var nativeSources = new HashMap<UUID,Set<String>>();
+        for (var source : sources)
+            journal.nativeOfferingRegistration(source).ifPresent(id ->
+                    inbox.envelope(id).filter(envelope -> envelope.origin().equals("NATIVE"))
+                            .ifPresent(envelope -> nativeSources.computeIfAbsent(id,
+                                    ignored -> new HashSet<>()).add(source)));
+        java.util.function.Consumer<UUID> index = id -> {
             if (System.nanoTime() >= deadline)
                 throw new IllegalStateException("DISCOVERY_TIMEOUT");
             var admitted = inbox.envelope(id).orElseThrow();
             String source;
-            try { source = inbox.requireTechnical(id).registration().resource(); }
+            try { source = nativeSources.containsKey(id) ? nativeSources.get(id).stream().sorted().findFirst().orElseThrow()
+                    : inbox.requireTechnical(id).registration().resource(); }
             catch (IllegalArgumentException | IllegalStateException stale) {
                 if (Set.of("INVALID_TECHNICAL_REGISTRATION", "STALE_IMPORT_CONTEXT")
                         .contains(stale.getMessage())) return;
@@ -215,6 +233,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 // exact publication pins are checked by Discovery before disclosure.
                 var group = new HashSet<>(generatedSources(admitted, model).keySet());
                 if (group.isEmpty()) return;
+                if (admitted.origin().equals("NATIVE"))
+                    for (var offering : nativeSources.getOrDefault(id,Set.of()))
+                        if (admitted.provider().equals(owners.get(offering))) group.add(offering);
                 var realization = model.getProperty(
                         "https://karabakom.org/karabakom/ontology/capability/realizesCapability");
                 var offerings = new HashSet<String>();
@@ -230,7 +251,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 indexed.add(new IndexedPublication(id,Set.copyOf(offerings),Set.copyOf(group),
                         Set.copyOf(references),relevant));
             } finally { model.close(); }
-        });
+        };
+        journal.visitPublishedTechnicalRegistrations(sources,deadline,index);
+        nativeSources.keySet().forEach(index);
         if (!store.currentHead(deadline).equals(snapshot)) throw new IllegalStateException("STALE_SNAPSHOT");
         var byResource = new HashMap<String,List<IndexedPublication>>();
         for (var publication : indexed)
@@ -1528,7 +1551,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         try {
             org.apache.jena.riot.RDFDataMgr.read(model,new java.io.ByteArrayInputStream(
                     triples.getBytes(StandardCharsets.UTF_8)),org.apache.jena.riot.Lang.NTRIPLES);
-            return generatedSources(admitted,model).containsKey(offering)
+            return (admitted.origin().equals("NATIVE")
+                    ? registrationResources(admitted).contains(offering)
+                            && admitted.provider().equals(owners.get(offering))
+                    : generatedSources(admitted,model).containsKey(offering))
                     && model.contains(model.getResource(offering),model.getProperty(
                     "https://karabakom.org/karabakom/ontology/capability/realizesCapability"),
                     (org.apache.jena.rdf.model.RDFNode)null);

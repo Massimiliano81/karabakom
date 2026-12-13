@@ -178,6 +178,26 @@ class ResourceServerTest {
         assertNotEquals(originalPolicy, server.registryPolicyIdentity(Map.of("urn:fixture:openapi:source", "api")));
     }
 
+    @Test void applicationPublisherNeedsExplicitDeclarationGrant() throws Exception {
+        String scope = "urn:fixture:openapi:source";
+        String policy = """
+                      operators:
+                        application-publisher:
+                          permissions: ["registry:publish"]
+                          resources: ["urn:fixture:openapi:source"]
+                """;
+        Files.writeString(yaml,config+policy);
+        server=restart();
+        assertThrows(SecurityException.class, () -> server.govern(server.applicationPublisher(),DECLARATION,
+                Set.of(scope),REQUEST));
+        Files.writeString(yaml,config+policy.replace("[\"registry:publish\"]",
+                "[\"registry:publish\", \"registry:declaration\"]"));
+        server=restart();
+        server.govern(server.applicationPublisher(),DECLARATION,Set.of(scope),REQUEST);
+        assertThrows(SecurityException.class, () -> server.govern(server.applicationPublisher(),DECLARATION,
+                Set.of("urn:fixture:openapi:other"),REQUEST));
+    }
+
     @Test void machineResourceUsesOnlyItsOwnAudienceAndIdentityConvention() throws Exception {
         var uri = java.net.URI.create("https://discovery.example/mcp");
         var machine = server.machineResource(uri);

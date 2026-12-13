@@ -2585,3 +2585,38 @@ governed usage/access declaration for a compatible work request. The accepted
 Native fixture established qualification and capability Discovery, but did
 not itself establish compatible contract matching or direct invocation in
 this standalone scenario. AR.7.2 remains **NOT PASS**.
+
+### Targeted Native semantic Discovery integration (2026-12-13)
+
+The representative `governed-discovery` scenario now **PASSES** on Temurin
+27.0.1.0.2. This supersedes only the failed work-fixture observation above;
+its log and all previously accepted qualification evidence remain intact.
+The Native compiler's retained publication contains deterministic
+`:published:meaning` references, but the technical-only candidate index and
+Native-empty generated-source projection previously omitted them. The
+correction projects only references in trusted retained publication evidence
+whose original subject is in the submitted Native packet and owned by the
+provider. The indexed publication eligibility check now recognizes an
+original Native offering with its retained realization assertion. Discovery
+still checks current active membership and exact consumer resource grants.
+
+Contract comparison now resolves an authorized, typed SemanticReference to
+its recorded canonical term for direct `meaning` requests. Legacy direct
+reference identity, local designations and reviewed directional mapping
+selection remain supported. The work request supplies the input slot's
+declared integer datatype. Its independent consumer checks the published
+correspondences and provider access declaration before constructing the GET
+query and inspecting the selected JSON output. The access declaration is a
+separate provider-owned packet published through the existing validate and
+human-approve governance path. The application's short-lived publisher
+receives declaration authority only when the exact local operator grant
+includes it; resource jurisdiction checks continue to apply.
+
+| Check | State | Evidence |
+|---|---|---|
+| Affected Security and Registry reactor tests | **PASS** | `mvn -o -B -pl libraries/karabakom-security,libraries/karabakom-registry -am test` under Temurin 27 passed before the final Native index filter correction; Security `ResourceServerTest`: 34 tests, Registry: 88 tests, zero failures or skips. Ignored [test log](../../tests/packaging/target/checkpoint-11/native-semantic-projection-tests.log), SHA-256 `7e1e0f8d2fe539131ce240a0606bd5cfde41e3d81929e579762ff575a3d2d006`. Fresh final-input `ResourceServerTest` and `ContractCompatibilityTest` both passed (34 and 12 tests). Ignored [focused log](../../tests/packaging/target/checkpoint-11/native-semantic-projection-focused-final.log), SHA-256 `0b9bbb52f228b9112f28900836ae68b5f9e89bce7864b91f552a0fd691ba12dd`. |
+| Packaged four-provider work scenario | **PASS** | `python -X utf8 -B tests/packaging/discovery/qualify.py --scenario governed-discovery` after the final Temurin 27 offline package. Three then four active compatible providers, pending fourth invisible, changed snapshot with stable request digest, exact limited-consumer visibility, four direct authenticated invocations, and wrong output meaning and input datatype excluded. Ignored [scenario log](../../tests/packaging/target/checkpoint-11/native-semantic-projection-final.log), SHA-256 `dc1ff3022628fc53696279c6c41db06e126d32b2a8f156532c7a1385ce8bff1c`. |
+| Existing technical-source index and recovery | **PASS** | Fresh `AR72_BATCH=CP5D; python -X utf8 -B tests/packaging/verify-four-origin-canonical.py` on the final package exited zero. Indexed technical publications, successor, withdrawal, audit and reopen checks passed. Ignored [index log](../../tests/packaging/target/checkpoint-11/native-semantic-projection-technical-index.log), SHA-256 `086a53557f7a1c47d76e41f46becf7653892fc880ca192d832fc074132317fb7`. |
+| Full AR.7.2 qualification and independent critical review | **NOT_RUN** | This targeted continuation does not qualify remaining residual scenarios or replace the separate AR.7.2 acceptance gates. Independent review was unavailable; the task diff was self-reviewed. |
+
+AR.7.2 remains **IN PROGRESS**. AR.8 and AR.9 were not begun.

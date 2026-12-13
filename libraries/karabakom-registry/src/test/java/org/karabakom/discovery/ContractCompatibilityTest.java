@@ -15,6 +15,30 @@ class ContractCompatibilityTest {
     private static final String NS = "urn:fixture:factory:";
     private static final String DECIMAL = "http://www.w3.org/2001/XMLSchema#decimal";
 
+    @Test void canonicalMeaningRequiresVisibleTypedReference() {
+        var model = ModelFactory.createDefaultModel();
+        try {
+            String k = "https://karabakom.org/karabakom/ontology/core/";
+            var slot = model.createResource(NS+"receiptSlot");
+            var reference = model.createResource(NS+"receiptReference");
+            slot.addProperty(model.getProperty(k+"hasSemanticReference"),reference);
+            reference.addProperty(org.apache.jena.vocabulary.RDF.type,model.getResource(k+"SemanticReference"))
+                    .addProperty(model.getProperty(k+"referencedTermKind"),model.getResource(k+"CLASS"))
+                    .addProperty(model.getProperty(k+"referencedTermIRI"),"urn:fixture:work:WorkReceipt");
+            var field = new ContractCompatibility.Field("urn:fixture:work:WorkReceipt",null,null,null,null,null);
+            var visible = ContractCompatibility.compare(slot,field,false,0,model,null,Set.of(reference.getURI()),null,null,null);
+            assertEquals(Compatibility.ESTABLISHED,visible.outcome());
+            assertEquals(Compatibility.INSUFFICIENT_EVIDENCE,ContractCompatibility.compare(slot,field,false,0,
+                    model,null,Set.of(),null,null,null).outcome());
+            var other = new ContractCompatibility.Field("urn:fixture:work:OtherReceipt",null,null,null,null,null);
+            assertEquals(Compatibility.INCOMPATIBLE,ContractCompatibility.compare(slot,other,false,0,
+                    model,null,Set.of(reference.getURI()),null,null,null).outcome());
+            reference.removeAll(model.getProperty(k+"referencedTermKind"));
+            assertEquals(Compatibility.INSUFFICIENT_EVIDENCE,ContractCompatibility.compare(slot,field,false,0,
+                    model,null,Set.of(reference.getURI()),null,null,null).outcome());
+        } finally { model.close(); }
+    }
+
     @Test void declaredInputsAndOutputsKeepTheirContext() {
         var model = load();
         try {

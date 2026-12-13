@@ -153,6 +153,8 @@ See the [version-one API](discovery-v1.yaml), [runtime lookup semantics](runtime
 
 Each entry in `inputs` supplies one available occurrence. Independent scalar input slots consume distinct entries up to their declared minimum. A deterministic bipartite matching can reassign an occurrence to satisfy a more specific slot. Extra available entries can remain unused. Group correlation requires separate evidence. An input may supply `offeredClass` for a slot with an explicit Core CLASS citation. The ontology matcher compares the available class to the required class within the request-wide budget of two distinct oriented class pairs.
 
+A field `meaning` can name the canonical term recorded by an authorized Core `SemanticReference`. Direct reference identity and local information-role designations remain supported. Canonical matching requires the visible, typed reference and its recorded term kind; reviewed directional mappings continue to use their selected endpoint form and exact edition evidence.
+
 The optional `preferredProtocol` takes one of REST, MCP and A2A. The `protocols` filter runs first. Within each existing result category, a preferred binding precedes other bindings, followed by offering, binding and asset identity. An authorized catalog search reports UNKNOWN if the lease store is closed and the current semantic pins can still be verified. An operational search receives HTTP 503 in this case.
 
 An authorized catalog request can also set `includeUnbound` together with `includeUnavailable`. An offering with no visible applicable binding carries its published offering and contract identities and an insufficient-evidence binding outcome. Its lease observation applies to the offering. Mandatory protocol filters still exclude these rows.

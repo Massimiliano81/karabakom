@@ -316,9 +316,12 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 packet="".join(line for line in packet.splitlines(keepends=True) if line not in successor_lines)
             path.write_text(packet)
         assignments.update(dict.fromkeys([id for id in ids if not id.startswith(SEM)],provider))
+        if work_fixture:
+            assignments.update(dict.fromkeys((f"urn:demo:{provider}:{name}" for name in ("policy","policy1","auth")),provider))
         shared.update(id for id in ids if id.startswith(SEM))
     if work_fixture:
-        shared.update(("urn:fixture:work:OrchestrateInternalWork","urn:fixture:work:WorkReceipt"))
+        shared.update(("urn:fixture:work:OrchestrateInternalWork","urn:fixture:work:WorkReceipt",
+                       SEM+"bearer",SEM+"read"))
     proposal_ids, review_only = [], set()
     if not gold_set and not work_fixture:
         review_packet = work/"review.nq"
@@ -412,6 +415,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                "consumer":"discovery:read","limited":"discovery:read"}
     if work_fixture:
         clients["steward"]="registry:read registry:declaration"
+        clients["reviewer"] += " registry:validate registry:declaration"
     if authority:
         if sector=="banking":
             clients["A"]+=" runtime:deregister"
@@ -457,7 +461,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     reviewer_resources=set(assignments) | (set.union(*definition_grants.values()) if capability_ids else set())
     if work_fixture:
         reviewer_resources |= {"urn:karabakom:catalog:standard-read", "urn:karabakom:catalog:namespace:"+hashlib.sha256(b"urn:fixture:work:").hexdigest()}
-    config += "      operators:\n        reviewer: "+json.dumps({"permissions":REVIEW.split(),"resources":sorted(reviewer_resources)})+"\n"
+    config += "      operators:\n        reviewer: "+json.dumps({"permissions":clients["reviewer"].split(),"resources":sorted(reviewer_resources)})+"\n"
     if work_fixture:
         catalog_grant="urn:karabakom:catalog:namespace:"+hashlib.sha256(b"urn:fixture:work:").hexdigest()
         config += "        steward: "+json.dumps({"permissions":["registry:read","registry:declaration"],
@@ -471,7 +475,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             "resources":sorted(set(application_resources) | {"urn:karabakom:catalog:standard-read"})})+"\n"
     config += "        application-uniqueness: "+json.dumps({"permissions":["registry:read"],
             "resources":sorted(shared | ({catalog_grant} if work_fixture else set()) | {"urn:karabakom:catalog:standard-read"})})+"\n"
-    config += "        application-publisher: "+json.dumps({"permissions":["registry:publish"],
+    config += "        application-publisher: "+json.dumps({"permissions":["registry:publish",*(["registry:declaration"] if work_fixture else [])],
             "resources":sorted(assignments) if work_fixture else application_resources})+"\n"
     if authority:
         auth_scope=["urn:demo:A:"+n for n in ("authority","offering1","offering","office","policy1","policy","mandate","charter")]
@@ -551,7 +555,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     if work_fixture:
         request.write_text(json.dumps({"composition":composition,
             "capability":"urn:fixture:work:OrchestrateInternalWork","includeUnavailable":False,
-            "protocols":["REST"],"inputs":[{"meaning":"https://karabakom.org/karabakom/ontology/capability/minimumCardinality"}],
+            "protocols":["REST"],"inputs":[{"meaning":"https://karabakom.org/karabakom/ontology/capability/minimumCardinality",
+                                               "datatype":"http://www.w3.org/2001/XMLSchema#integer"}],
             "outputs":[{"meaning":"urn:fixture:work:WorkReceipt"}]}))
     if authority and sector!="banking":
         subject,scheme,measure,unit,purpose=authority_terms
@@ -1058,6 +1063,44 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 connection.close()
             return
         receipts={}
+        def publish_work_access(actor):
+            prefix=f"urn:demo:{actor}:"
+            graph="<urn:registration:assertions> .\n"
+            core="https://karabakom.org/karabakom/ontology/core/"
+            governance="https://karabakom.org/karabakom/ontology/governance/"
+            rdf_type="http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+            triples=[(prefix+"policy",rdf_type,"<"+governance+"GovernancePolicy>"),
+                     (prefix+"policy1",rdf_type,"<"+core+"ResourceVersion>"),
+                     (prefix+"policy1",core+"isVersionOf","<"+prefix+"policy>"),
+                     (prefix+"policy1",core+"versionIdentifier",'"1"'),
+                     (prefix+"auth",rdf_type,"<"+governance+"AccessRequirement>"),
+                     (prefix+"auth",governance+"aboutRevision","<"+prefix+"binding1>"),
+                     (prefix+"auth",governance+"securityScheme","<"+SEM+"bearer>"),
+                     (prefix+"auth",governance+"requiredPermission","<"+SEM+"read>"),
+                     (prefix+"auth",governance+"policyRevision","<"+prefix+"policy1>")]
+            packet="".join(f"<{subject}> <{predicate}> {value} {graph}" for subject,predicate,value in triples).encode()
+            connection=http.client.HTTPSConnection("127.0.0.1",port,context=context,timeout=30)
+            try:
+                connection.request("POST","/api/v1/registrations",body=packet,headers={
+                    "Authorization":"Bearer "+tokens[actor],"Content-Type":"application/n-quads",
+                    "Registration-Version":"1","Ontology-Composition":composition,
+                    "Idempotency-Key":"work-access-"+actor})
+                response=connection.getresponse()
+                receipt=json.loads(response.read())
+                assert response.status==202,receipt
+                route="/api/v1/registry/registrations/"+receipt["registrationId"]
+                plan=None
+                for action in ("validate","approve"):
+                    headers={"Authorization":"Bearer "+tokens["reviewer"]}
+                    if plan is not None: headers["Publication-Plan"]=plan
+                    connection.request("POST",route+"/"+action,headers=headers)
+                    response=connection.getresponse()
+                    result=json.loads(response.read())
+                    assert response.status==200,(action,result)
+                    if action=="validate": plan=result["plan"]
+                assert result["state"]=="PUBLISHED",result
+            finally:
+                connection.close()
         for i,actor in enumerate(providers):
             child = subprocess.Popen([JAVA,"-Djavax.net.ssl.trustStore="+str(trust),
                                       "-cp",sdk,HERE/"SyntheticProvider.java",origin,composition,actor,work/(actor+".nq"),
@@ -1076,6 +1119,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                     raise AssertionError("An admitted unpublished receipt affected discovery")
             govern(port,context,tokens["reviewer"],receipt,
                    expected_targets=work_targets(actor) if work_fixture else None)
+            if work_fixture: publish_work_access(actor)
             child.stdin.write("register\n")
             child.stdin.flush()
             if child.stdout.readline().strip()!="ACTIVE":
@@ -1282,7 +1326,16 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             assert before["snapshot"]!=after["snapshot"]
             assert {row["provider"] for row in after["rows"]}==set(providers)
             assert all(row["availability"]=="ACTIVE" for row in after["rows"])
+            original=json.loads(request.read_bytes())
+            for side,field,value in (("outputs","meaning","urn:fixture:work:OtherReceipt"),
+                                     ("inputs","datatype","http://www.w3.org/2001/XMLSchema#decimal")):
+                altered=copy.deepcopy(original)
+                altered[side][0][field]=value
+                status,data=exchange(origin,"/api/v1/discovery/search",str(discovery_ca),tokens["consumer"],
+                                     json.dumps(altered).encode())
+                assert status==200 and not json.loads(data)["compatible"],(side,field,status)
             print("GOVERNED_WORK_DISCOVERY",after["snapshot"],"four active providers and exact confirmations",flush=True)
+            print("GOVERNED_WORK_NEGATIVES wrong output meaning and input datatype excluded",flush=True)
             return
         after = consume("consumer")
         limited = consume("limited")

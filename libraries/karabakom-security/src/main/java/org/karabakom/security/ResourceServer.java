@@ -285,14 +285,19 @@ public final class ResourceServer {
     }
 
     /** Issue a short-lived internal publisher identity only from an explicit local operator grant.
-     * The registry must still check exact resource jurisdiction at publication. */
+     * Declaration authority is included only when separately granted to that operator.
+     * The registry still checks exact resource jurisdiction at publication. */
     public Principal applicationPublisher() {
         var client = "application-publisher";
         var grant = policy.operators().get(client);
         if (grant == null || !grant.permissions().contains(Operation.PUBLISH.permission))
             throw new SecurityException("RESOURCE_DENIED");
+        var permissions = new HashSet<String>();
+        permissions.add(Operation.PUBLISH.permission);
+        if (grant.permissions().contains(Operation.DECLARATION.permission))
+            permissions.add(Operation.DECLARATION.permission);
         return new Principal("system-automatic-publication",client,clock.instant().plusSeconds(30),
-                Set.of(Operation.PUBLISH.permission),false,false);
+                Set.copyOf(permissions),false,false);
     }
 
     /** Issue a short-lived internal qualification identity only when the installation explicitly

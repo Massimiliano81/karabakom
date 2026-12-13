@@ -46,20 +46,12 @@ def exchange(origin, path, trust, token=None, body=None):
         with_connection.close()
 
 
-def invoke(row):
+def invoke(row, request):
     binding = row["technical"]
     if (row["outcome"] != "ESTABLISHED" or row["availability"] != "ACTIVE" or binding["method"] != "GET"
             or binding["protocol"] != INTERFACE + "REST" or binding["outputMediaType"] != "application/json"
             or not re.fullmatch(r"/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*", binding["routeTemplate"])):
         raise ValueError("Unsupported REST operation")
-    if row["capability"] == "urn:fixture:work:OrchestrateInternalWork":
-        path=binding["routeTemplate"]+"?minimumCardinality=1"
-        if exchange(binding["endpoint"],path,os.environ["INVOCATION_CA"])[0]!=401:
-            raise AssertionError("Provider failed to enforce invocation authorization")
-        status,data=exchange(binding["endpoint"],path,os.environ["INVOCATION_CA"],os.environ["INVOCATION_TOKEN"])
-        if status!=200 or json.loads(data).get("workReceipt")!={"completed":True}:
-            raise AssertionError("Provider did not return the work receipt")
-        return
     access = row["governance"]["providerAccess"]
     if len(access) != 1 or access[0]["scheme"] != SEM+"bearer" or access[0]["permission"] != SEM+"read":
         raise ValueError("Unsupported invocation authorization")
@@ -70,14 +62,19 @@ def invoke(row):
         if len(fields) != 1:
             raise ValueError("Ambiguous technical correspondence")
         field = fields[0]
-        if field["grouped"] or not re.fullmatch(r"[a-zA-Z0-9_]+", field["selector"]):
+        selector = field["selector"]
+        pointer = field["notation"] == "JSON Pointer" and re.fullmatch(r"/[a-zA-Z0-9_]+", selector)
+        if field["grouped"] or not (re.fullmatch(r"[a-zA-Z0-9_]+", selector) or pointer):
             raise ValueError("Unsupported selector")
         if (condition["code"] == "INPUT_ATTRIBUTES_MATCH" and field["location"] == INTERFACE+"QUERY"
                 and field["notation"] == "UTF-8 percent-encoded query parameter"):
-            parameters[field["selector"]] = "SYNTHETIC-001"
+            parameters[selector] = "SYNTHETIC-001"
+        elif (condition["code"] == "INPUT_ATTRIBUTES_MATCH" and field["location"] == INTERFACE+"ARGUMENT"
+              and pointer and request["inputs"][condition["requestIndex"]]["datatype"] == "http://www.w3.org/2001/XMLSchema#integer"):
+            parameters[selector[1:]] = "1"
         elif (condition["code"] == "OUTPUT_ATTRIBUTES_MATCH" and field["location"] == INTERFACE+"RESULT"
-              and field["notation"] == "field name"):
-            output = field["selector"]
+              and (field["notation"] == "field name" or pointer)):
+            output = selector[1:] if pointer else selector
         else:
             raise ValueError("Unsupported field encoding")
     if len(parameters) != 1 or output is None:
@@ -89,7 +86,8 @@ def invoke(row):
     if exchange(binding["endpoint"], path, trust)[0] != 401:
         raise AssertionError("Provider failed to enforce invocation authorization")
     status, data = exchange(binding["endpoint"], path, trust, os.environ["INVOCATION_TOKEN"])
-    if status != 200 or json.loads(data)[output] != 120.5:
+    expected = {"completed":True} if request.get("capability") == "urn:fixture:work:OrchestrateInternalWork" else 120.5
+    if status != 200 or json.loads(data)[output] != expected:
         raise AssertionError("Provider did not return the discovered representation")
 
 
@@ -106,7 +104,7 @@ def main():
         raise AssertionError(response)
     print(f"GOVERNED_HTTPS compatible={len(response['compatible'])} latencyNs={elapsed}", file=sys.stderr)
     for row in response["compatible"]:
-        invoke(row)
+        invoke(row, json.loads(body))
     print(json.dumps({"snapshot": response["snapshot"], "rows": response["compatible"],
                       "requestDigest": hashlib.sha256(body).hexdigest()}))
 

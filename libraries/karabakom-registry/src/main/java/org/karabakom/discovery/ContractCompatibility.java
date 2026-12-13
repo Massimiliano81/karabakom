@@ -328,6 +328,18 @@ public final class ContractCompatibility {
         for (int i=0;i<predicates.length;i++) {
             if (input && field.offeredClass()!=null && values[i]==null && predicates[i].equals(K+"hasSemanticReference")) continue;
             String asserted=single(slot,predicates[i]);
+            if (predicates[i].equals(K+"hasSemanticReference") && asserted!=null
+                    && field.mapping()==null && !asserted.equals(values[i])) {
+                if (!grants.contains(asserted))
+                    return new Condition(slot.getURI(),index,Compatibility.INSUFFICIENT_EVIDENCE,
+                            prefix+"MEANING_UNKNOWN",null);
+                var reference=slot.getModel().getResource(asserted);
+                if (!reference.hasProperty(RDF.type,slot.getModel().getResource(K+"SemanticReference"))
+                        || single(reference,K+"referencedTermKind")==null)
+                    return new Condition(slot.getURI(),index,Compatibility.INSUFFICIENT_EVIDENCE,
+                            prefix+"MEANING_UNKNOWN",null);
+                asserted=single(reference,K+"referencedTermIRI");
+            }
             if (input && !slot.hasProperty(slot.getModel().getProperty(predicates[i])) || !input && values[i]==null) continue;
             if (asserted==null || values[i]==null) {
                 result=new Condition(slot.getURI(),index,Compatibility.INSUFFICIENT_EVIDENCE,prefix+codes[i]+"_UNKNOWN",null);
