@@ -247,16 +247,17 @@ final class AuthorityAttestations {
             return Map.of("snapshot",head.id(),"digest",packet.digest(),"composition",packet.composition(),"history",List.of());
         if (!packet.digest().equals(fields.get("digest")) || !packet.composition().equals(fields.get("composition")))
             throw new IllegalStateException("PLAN_MISMATCH");
-        if (caller.issuer().equals(packet.issuer()) &&
-                (caller.client().equals(packet.client()) || caller.subject().equals(packet.subject()))) throw denied();
+        if (security.sameActor(caller.issuer(),caller.client(),caller.subject(),
+                packet.issuer(),packet.client(),packet.subject())) throw denied();
         if (op==Operation.AUTHORITY_ISSUE) {
-            if (!security.eligibleAuthorityIssuer(caller.issuer(),caller.client(),binding.jurisdiction())) throw denied();
+            if (!security.eligibleAuthorityIssuer(caller.issuer(),caller.client(),caller.subject(),binding.jurisdiction())) throw denied();
             var decision=new Attestation(UUID.randomUUID(),receipt,assertion,packet.digest(),packet.composition(),base,
                     policy,caller.issuer(),caller.client(),caller.subject(),Instant.now().toString(),binding.jurisdiction());
             return project(journal.issueAuthority(decision,retry,fingerprint,authorize));
         }
         var decision=Objects.requireNonNull(selected).attestation();
-        if (caller.client().equals(decision.client()) || caller.subject().equals(decision.subject()) || !eligible(decision))
+        if (security.sameActor(caller.issuer(),caller.client(),caller.subject(),
+                decision.issuer(),decision.client(),decision.subject()) || !eligible(decision))
             throw denied();
         return project(journal.transitionAuthority(base,decision.id(),false,json.toJson(actor),retry,fingerprint,authorize));
     }
@@ -291,7 +292,8 @@ final class AuthorityAttestations {
     }
 
     private boolean eligible(Attestation decision) {
-        return policy.equals(decision.policy()) && security.eligibleAuthorityIssuer(decision.issuer(),decision.client(),decision.jurisdiction());
+        return policy.equals(decision.policy()) && security.eligibleAuthorityIssuer(
+                decision.issuer(),decision.client(),decision.subject(),decision.jurisdiction());
     }
 
     private static String hash(String value) { return SemanticRegistry.digest(value.getBytes(StandardCharsets.UTF_8)); }

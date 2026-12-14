@@ -62,7 +62,10 @@ public final class ResourceServer {
         READ_INSTANCE("runtime:read"), READ("registry:read"), VALIDATE("registry:validate"), APPROVE("registry:approve"),
         PUBLISH("registry:publish"), REJECT("registry:reject"), WITHDRAW("registry:withdraw"), DECLARATION("registry:declaration"),
         AUTHORITY_READ("registry:authority:read"), AUTHORITY_ISSUE("registry:authority:issue"),
-        AUTHORITY_PUBLISH("registry:authority:publish"), AUTHORITY_INVALIDATE("registry:authority:invalidate");
+        AUTHORITY_PUBLISH("registry:authority:publish"), AUTHORITY_INVALIDATE("registry:authority:invalidate"),
+        DISCOVERY_READ("discovery:read"), CONCEPTS_READ("concepts:read"), DESCRIBE_READ("describe:read"),
+        MAPPING_REVIEW_READ("mapping:review:read"), MAPPING_REVIEW_APPROVE("mapping:review:approve"),
+        MAPPING_REVIEW_REJECT("mapping:review:reject"), MAPPING_REVIEW_REVOKE("mapping:review:revoke");
         private final String permission;
         Operation(String permission) { this.permission = permission; }
     }
@@ -93,14 +96,15 @@ public final class ResourceServer {
 
     /** Redacted internal event. Identifiers are taken only from verified or administrative values. */
     public record AuditEvent(UUID event, Instant timestamp, UUID correlation, String code, String issuer,
-                             String client, String provider, Operation operation, String resource) {}
+                             String subject, String client, String provider, Operation operation, String resource) {}
 
     /** Load mandatory startup policy and audit successful activation or rejected configuration. */
     public static ResourceServer open(Path yaml) throws IOException {
         return open(yaml, event -> LoggerFactory.getLogger("org.karabakom.security.audit").atInfo()
                 .addKeyValue("event", event.event()).addKeyValue("timestamp", event.timestamp())
                 .addKeyValue("correlation", event.correlation()).addKeyValue("code", event.code())
-                .addKeyValue("issuer", event.issuer()).addKeyValue("client", event.client())
+                .addKeyValue("issuer", event.issuer()).addKeyValue("subject", event.subject())
+                .addKeyValue("client", event.client())
                 .addKeyValue("provider", event.provider()).addKeyValue("operation", event.operation())
                 .addKeyValue("resource", event.resource()).log("Provider security decision"));
     }
@@ -113,11 +117,11 @@ public final class ResourceServer {
             var policy = ProviderPolicy.require(yaml);
             server = new ResourceServer(policy, Clock.systemUTC(), sink);
         } catch (IOException | RuntimeException invalid) {
-            sink.accept(new AuditEvent(UUID.randomUUID(), Instant.now(), null, "INVALID_CONFIGURATION", null, null, null, null, null));
+            sink.accept(new AuditEvent(UUID.randomUUID(), Instant.now(), null, "INVALID_CONFIGURATION", null, null, null, null, null, null));
             throw invalid;
         }
         sink.accept(new AuditEvent(UUID.randomUUID(), Instant.now(), null, "POLICY_ACTIVATED",
-                server.policy.issuer(), null, null, null,
+                server.policy.issuer(), null, null, null, null,
                 "policy:sha256:" + server.registryPolicyIdentity(Map.of())));
         return server;
     }
@@ -284,6 +288,38 @@ public final class ResourceServer {
         return principal != null && principal.verifier() == this && clock.instant().isBefore(principal.expires);
     }
 
+    private ProviderPolicy.Operator operator(Principal caller) {
+        if (caller.human) return policy.humanClient(caller.client) && caller.scopes.containsAll(policy.requiredScopes())
+                ? policy.humanOperators().get(caller.subject) : null;
+        return policy.humanClient(caller.client) ? null : policy.operators().get(caller.client);
+    }
+
+    private ProviderPolicy.Operator retainedOperator(String issuer, String client, String subject) {
+        if (!policy.issuer().equals(issuer)) return null;
+        if (policy.humanClient(client)) return !client.equals(subject) ? policy.humanOperators().get(subject) : null;
+        return policy.operators().get(client);
+    }
+
+    private ProviderPolicy.Reviewer reviewer(Principal caller) {
+        if (caller.human) return policy.humanClient(caller.client) && caller.scopes.containsAll(policy.requiredScopes())
+                ? policy.humanReviewers().get(caller.subject) : null;
+        return policy.humanClient(caller.client) ? null : policy.reviewers().get(caller.client);
+    }
+
+    private ProviderPolicy.ConsumerGrant consumer(Principal caller) {
+        if (caller.human) return policy.humanClient(caller.client) && caller.scopes.containsAll(policy.requiredScopes())
+                ? policy.humanConsumers().get(caller.subject) : null;
+        return policy.humanClient(caller.client) ? null : policy.consumers().get(caller.client);
+    }
+
+    /** Compare retained actors without treating a public OAuth client as a person. */
+    public boolean sameActor(String issuer, String client, String subject,
+            String otherIssuer, String otherClient, String otherSubject) {
+        if (!issuer.equals(otherIssuer)) return false;
+        if (subject.equals(otherSubject)) return true;
+        return !(policy.humanClient(client) && policy.humanClient(otherClient)) && client.equals(otherClient);
+    }
+
     /** Issue a short-lived internal publisher identity only from an explicit local operator grant.
      * Declaration authority is included only when separately granted to that operator.
      * The registry still checks exact resource jurisdiction at publication. */
@@ -333,7 +369,7 @@ public final class ResourceServer {
     public void govern(Principal caller, Operation operation, Set<String> resources,
             Map<String,String> generatedSources, UUID correlation) {
         boolean valid = authenticatedContext(caller);
-        var grant = valid ? policy.operators().get(caller.client) : null;
+        var grant = valid ? operator(caller) : null;
         boolean allowed = grant != null && operation.permission.startsWith("registry:")
                 && caller.scopes.contains(operation.permission) && grant.permissions().contains(operation.permission)
                 && scopedResources(grant.resources(), resources, generatedSources);
@@ -342,8 +378,8 @@ public final class ResourceServer {
     }
 
     /** Recheck a retained business attestation under the issuer and exact local resource grants active now. */
-    public boolean eligibleAuthorityIssuer(String issuer,String client,Set<String> resources) {
-        var operator=policy.operators().get(client);
+    public boolean eligibleAuthorityIssuer(String issuer,String client,String subject,Set<String> resources) {
+        var operator=retainedOperator(issuer,client,subject);
         return policy.issuer().equals(issuer) && operator!=null && !policy.providers().containsKey(client)
                 && operator.permissions().contains(Operation.AUTHORITY_ISSUE.permission)
                 && operator.resources().containsAll(resources);
@@ -351,9 +387,19 @@ public final class ResourceServer {
 
     /** Require a live reviewer and exact local and signed permission before resolving private state. */
     public ProviderPolicy.Jurisdiction reviewScope(Principal caller, String permission, String revision) {
-        var reviewer = authenticatedContext(caller) ? policy.reviewers().get(caller.client) : null;
-        if (reviewer == null || !reviewer.enabled() || !caller.scopes.contains(permission)
-                || !reviewer.permissions().contains(permission) || !reviewer.revisions().containsKey(revision))
+        return reviewScope(caller,permission,revision,null);
+    }
+
+    /** Audit the exact signed and local mapping-review permission. */
+    public ProviderPolicy.Jurisdiction reviewScope(Principal caller, String permission, String revision, UUID correlation) {
+        var reviewer = authenticatedContext(caller) ? reviewer(caller) : null;
+        boolean allowed = reviewer != null && reviewer.enabled() && caller.scopes.contains(permission)
+                && reviewer.permissions().contains(permission) && reviewer.revisions().containsKey(revision);
+        Operation operation = Arrays.stream(Operation.values()).filter(item -> item.permission.equals(permission))
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("Invalid review operation"));
+        audit(correlation, allowed ? "AUTHORIZED" : "RESOURCE_DENIED",
+                authenticatedContext(caller) ? caller : null, null, operation);
+        if (!allowed)
             throw new SecurityException("RESOURCE_DENIED");
         return reviewer.revisions().get(revision);
     }
@@ -361,12 +407,13 @@ public final class ResourceServer {
     /** Recheck a durable issuer-qualified decision against current independence and restart-activated policy. */
     public boolean eligibleReviewer(String issuer, String client, String subject, String permission,
             ProviderPolicy.Jurisdiction scope, String proposerIssuer, String proposerClient, String proposerSubject) {
-        var reviewer = policy.reviewers().get(client);
+        var reviewer = policy.humanClient(client) ? !client.equals(subject) ? policy.humanReviewers().get(subject) : null
+                : policy.reviewers().get(client);
         var provider = policy.providers().get(client);
         return policy.issuer().equals(issuer) && reviewer != null && reviewer.enabled()
                 && reviewer.permissions().contains(permission) && scope.equals(reviewer.revisions().get(scope.revision()))
                 && (provider == null || !scope.owner().equals(provider.provider()))
-                && !(issuer.equals(proposerIssuer) && (client.equals(proposerClient) || subject.equals(proposerSubject)));
+                && !sameActor(issuer,client,subject,proposerIssuer,proposerClient,proposerSubject);
     }
 
     /** Return the exact discovery jurisdiction of a live consumer. The authenticated client can
@@ -398,7 +445,7 @@ public final class ResourceServer {
      */
     public boolean hasLocalConsumerPermission(Principal caller, String permission) {
         if (!ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission) || !authenticatedContext(caller)) return false;
-        var grant = policy.consumers().get(caller.client);
+        var grant = consumer(caller);
         return grant != null && grant.enabled() && grant.permissions().contains(permission);
     }
 
@@ -406,11 +453,12 @@ public final class ResourceServer {
     public ProviderPolicy.ConsumerGrant consumerGrant(Principal caller, String permission, boolean includeUnavailable, UUID correlation) {
         if (!ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission)) throw new IllegalArgumentException("Invalid consumer operation");
         boolean valid = authenticatedContext(caller);
-        var grant = valid ? policy.consumers().get(caller.client) : null;
+        var grant = valid ? consumer(caller) : null;
         if (valid && grant == null) audit(correlation, "UNKNOWN_CONSUMER", caller, null, null);
         boolean allowed = permitsConsumer(caller, permission) && (!includeUnavailable || grant.allowUnavailable());
         audit(correlation, permission.substring(0, permission.indexOf(':')).toUpperCase(java.util.Locale.ROOT)
-                + (allowed ? "_AUTHORIZED" : "_DENIED"), valid ? caller : null, null, null);
+                + (allowed ? "_AUTHORIZED" : "_DENIED"), valid ? caller : null, null,
+                Arrays.stream(Operation.values()).filter(item -> item.permission.equals(permission)).findFirst().orElseThrow());
         if (!allowed) throw new SecurityException("RESOURCE_DENIED");
         return grant;
     }
@@ -428,6 +476,9 @@ public final class ResourceServer {
     private String registryPolicyIdentity(Map<String,String> owners, String providerClient) {
         var facts = new ArrayList<List<String>>();
         facts.add(List.of("issuer", policy.issuer(), policy.audience()));
+        if (providerClient == null && (policy.webClient().isPresent() || policy.desktopClient().isPresent()))
+            facts.add(List.of("interactive-clients-v1",
+                policy.webClient().orElse(""), policy.desktopClient().orElse("")));
         new TreeMap<>(policy.providers()).forEach((client, grant) -> {
             if (providerClient != null && !providerClient.equals(client)) return;
             facts.add(List.of("provider", client, grant.provider(), Boolean.toString(grant.enabled())));
@@ -471,7 +522,7 @@ public final class ResourceServer {
     /** Recheck a historical intake client against the active startup policy without reviving its token. */
     public void requireSubmitter(String issuer, String client, String provider, Set<String> affected) {
         var grant = policy.providers().get(client);
-        if (!policy.issuer().equals(issuer) || grant == null || !grant.enabled() || !grant.provider().equals(provider)
+        if (!policy.issuer().equals(issuer) || policy.humanClient(client) || grant == null || !grant.enabled() || !grant.provider().equals(provider)
                 || !grant.permissions().contains("registration:submit") || affected.stream().anyMatch(
                     id -> grant.namespaces().stream().noneMatch(id::startsWith)))
             throw new SecurityException("RESOURCE_DENIED");
@@ -502,11 +553,11 @@ public final class ResourceServer {
     public void requireImportOperator(String issuer, String client, String subject, Operation operation,
             Set<String> resources, Map<String,String> generatedSources, String owner,
             Set<String> ownerClients, Set<String> ownerSubjects) {
-        var operator = policy.operators().get(client);
+        var operator = retainedOperator(issuer,client,subject);
         var provider = policy.providers().get(client);
         if (!issuer.equals(policy.issuer()) || operator == null || !operator.permissions().contains(operation.permission)
                 || !scopedResources(operator.resources(), resources, generatedSources)
-                || ownerClients.contains(client) || ownerSubjects.contains(subject)
+                || (!policy.humanClient(client) && ownerClients.contains(client)) || ownerSubjects.contains(subject)
                 || provider != null && owner.equals(provider.provider())) throw new SecurityException("RESOURCE_DENIED");
     }
 
@@ -522,7 +573,7 @@ public final class ResourceServer {
         if (!authenticatedContext(principal)) {
             return "INVALID_CONTEXT";
         }
-        var grant = policy.providers().get(principal.client);
+        var grant = principal.human || policy.humanClient(principal.client) ? null : policy.providers().get(principal.client);
         String code;
         if (grant == null) code = "UNKNOWN_PROVIDER";
         else if (!grant.enabled()) code = "DISABLED_PROVIDER";
@@ -536,7 +587,8 @@ public final class ResourceServer {
 
     private Optional<String> decision(Principal principal, Operation operation, UUID correlation, String code, String resource) {
         if ("INVALID_CONTEXT".equals(code)) principal = null;
-        var grant = principal == null ? null : policy.providers().get(principal.client);
+        var grant = principal == null || principal.human || policy.humanClient(principal.client)
+                ? null : policy.providers().get(principal.client);
         String provider = grant == null ? null : grant.provider();
         if (operation != Operation.HEARTBEAT) {
             emit(correlation, code, principal, provider, operation, "AUTHORIZED".equals(code) ? resource : null);
@@ -555,7 +607,8 @@ public final class ResourceServer {
 
     private void emit(UUID correlation, String code, Principal principal, String provider, Operation operation, String resource) {
         sink.accept(new AuditEvent(UUID.randomUUID(), clock.instant(), correlation, code,
-                principal == null ? null : principal.issuer(), principal == null ? null : principal.client,
+                principal == null ? null : principal.issuer(), principal == null ? null : principal.subject,
+                principal == null ? null : principal.client,
                 provider, operation, resource));
     }
 }

@@ -13,13 +13,40 @@ JWKS and machine authorization remain in force in normal mode. See
 [deployment](platform-deployment.md#local-administrator-bootstrap-r11c-implementation)
 for setup, authentication, rotation, recovery and bootstrap operations.
 
-`web-public-client-id` and `desktop-public-client-id` are optional validated
-public identifiers under `security.authentication`. Interactive OIDC access
-and issuer-qualified human subject authorization remain future work. A failure
+R1.1.D accepts `web-public-client-id` and `desktop-public-client-id`
+under `security.authentication`. Either may be configured alone, preserving
+R1.1.C configurations; when both are present they must differ. Human grants
+require a `required-scopes` list containing `openid`. `provider-display-name` is an
+optional presentation label. The issuer, REST audience and local public JWKS
+remain authoritative here; startup reads the YAML once and activation requires
+a controlled restart. A future Login client should retrieve OIDC metadata over
+certificate-verified HTTPS with bounded timeout and response size, require the
+metadata issuer to equal the configured issuer, and use only its validated
+authorization and token endpoints. The Resource Server does not need metadata
+retrieval to verify access tokens. These fields neither fetch remote keys nor create
+a session. Manual YAML remains supported on headless installations. A failure
 to read or verify configured local credential state blocks startup and never
 resets the verifier.
 
-`libraries/karabakom-security` is a Java Resource Server library for services accepting machine identities from an external OAuth issuer. Setup continues to load installations without security configuration. Protected consumers call `ResourceServer.open(pathToYaml)` during startup and treat configuration failure as fatal.
+For configured public clients, `authorization.human-operators`,
+`human-reviewers` and `human-consumers` use the exact signed `sub` under the
+configured issuer as their map key. Signed operation scopes and exact local
+resource or revision jurisdiction still intersect at dispatch. An unlisted
+human subject receives no shared OAuth-client grant. Machine grants remain
+indexed by client in `operators`, `reviewers` and `consumers`; public clients
+cannot consume those grants, and interactive tokens cannot use provider grants.
+Configuration rejects a public client ID that overlaps a current machine grant. Existing client-keyed grants
+do not migrate to people automatically. Provision individual grants explicitly
+and reissue human governance decisions after the change. Retained reviewer and
+authority decisions are rechecked against current subject grants and exact
+jurisdiction. The first activation of public clients changes the retained
+policy fingerprint and requires requalification of earlier decisions; this
+prevents prior client-based decisions from being reclassified as human. Later
+changes to individual grants do not change that fingerprint, while the live
+eligibility recheck immediately fails when a grant is absent or narrowed.
+Installations without public clients preserve the prior machine fingerprint.
+
+`libraries/karabakom-security` is a Java Resource Server library for services accepting machine and configured human identities from one external OAuth issuer. Setup continues to load installations without security configuration. Protected consumers call `ResourceServer.open(pathToYaml)` during startup and treat configuration failure as fatal.
 
 ```mermaid
 flowchart LR
@@ -115,7 +142,7 @@ Discovery consumers use a separate exact-resource grant under the existing issue
 
 ## Semantic reviewers
 
-Under `security.authorization.reviewers`, the key is the signed client identifier at the configured issuer. The local enabled flag and exact permission intersect with a live token scope. Read grants cover the proposal bytes, reviewer identities, evidence, and decision history for the complete jurisdiction. Assign this role only to principals entitled to that material. The following fragment grants inspection and approval for one directed revision.
+Under `security.authorization.reviewers`, the key is the signed machine client identifier at the configured issuer. For an interactive reviewer, use `human-reviewers` keyed by signed subject. The local enabled flag and exact permission intersect with a live token scope. Read grants cover the proposal bytes, reviewer identities, evidence, and decision history for the complete jurisdiction. Assign this role only to principals entitled to that material. The following fragment grants inspection and approval for one directed revision.
 
 ```yaml
 reviewers:
@@ -147,7 +174,7 @@ The optional `dependencies` list on a reviewer revision jurisdiction grants read
 
 ## Business authority attestations
 
-The authority endpoints accept machine JWTs on the registry listener. Configure the exact operator permissions `registry:authority:read`, `registry:authority:issue`, `registry:authority:publish` and `registry:authority:invalidate` individually. Each operation also needs its signed scope. The jurisdiction includes the immutable assertion, its governed subject, actor, declared issuer, role, business scope, purpose, policy edition, evidence records and their identified references. Publication requires a principal independent of the issuing principal and original provider. The publisher rechecks the local mandate and validity. Consumers qualify an endorsement only under its original composition and active administrative policy.
+The authority endpoints accept verified machine and configured human JWTs on the registry listener. Configure the exact operator permissions `registry:authority:read`, `registry:authority:issue`, `registry:authority:publish` and `registry:authority:invalidate` individually. Each operation also needs its signed scope. The jurisdiction includes the immutable assertion, its governed subject, actor, declared issuer, role, business scope, purpose, policy edition, evidence records and their identified references. Publication requires a principal independent of the issuing principal and original provider. The publisher rechecks the local mandate and validity. Consumers qualify an endorsement only under its original composition and active administrative policy.
 
 POST to `/api/v1/registry/authority-attestations/inspect` with the assertion and registration receipt. Before first issuance, inspection returns the snapshot, composition and original digest. After issuance the projected history includes the original digest and composition. Supply these values with the expected current head and an idempotency key. Publication and invalidation also name the server-assigned attestation UUID. For a later invalidation use the current semantic head. The [packaged lifecycle](../tests/packaging/discovery/qualify.py) authenticates each request and exercises the unchanged consumer query.
 

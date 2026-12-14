@@ -8,6 +8,11 @@ karabakom:
       audience: karabakom
       principal-claim: client_id
       jwks-file: public-keys.json
+      # For interactive access, configure both public clients and their login scopes:
+      # web-public-client-id: karabakom-studio-web
+      # desktop-public-client-id: karabakom-studio-desktop
+      # required-scopes: ["openid"]
+      # provider-display-name: Example Identity
     authorization:
       providers:
         native:
@@ -15,3 +20,8 @@ karabakom:
           enabled: true
           permissions: ["registration:submit", "registration:read", "registration:context:read"]
           allowed-resource-namespaces: ["urn:fixture:native:"]
+      # Human grants are keyed by the exact signed subject under issuer-uri.
+      # human-operators:
+      #   alice-subject:
+      #     permissions: ["registry:read"]
+      #     resources: ["urn:fixture:native:x"]

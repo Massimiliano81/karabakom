@@ -6,6 +6,8 @@ import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
@@ -24,6 +26,7 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
     private volatile byte[] generation;
     private final LocalAdministrator.RuntimeGuard guard;
     private final Map<String, Session> sessions = new HashMap<>();
+    private final byte[] sessionKey = new byte[32];
     private long window;
     private int attempts;
 
@@ -45,10 +48,14 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         this.ticks = ticks;
         this.window = ticks.getAsLong();
         this.generation = credential.generation();
+        RANDOM.nextBytes(sessionKey);
         this.guard = credential.claimRuntime();
     }
 
-    @Override public void close() throws IOException { guard.close(); }
+    @Override public void close() throws IOException {
+        synchronized (this) { sessions.clear(); Arrays.fill(sessionKey, (byte) 0); }
+        guard.close();
+    }
 
     @Override public void handle(HttpExchange exchange) throws IOException {
         try {
@@ -70,7 +77,7 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
                 synchronized (this) { sessions.clear(); }
                 audit("ADMIN_SESSIONS_INVALIDATED"); reply(exchange, 204, "");
             } else if (method.equals("POST") && route.equals("/api/v1/admin/rotate")) {
-                String old = body(exchange);
+                String old = body(exchange, "currentSecret");
                 try { rotateSecret(old); }
                 catch (SecurityException rejected) { audit("ADMIN_ROTATION_REJECTED"); reply(exchange, 403, "Forbidden"); return; }
                 audit("ADMIN_ROTATED"); reply(exchange, 204, "");
@@ -82,7 +89,7 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
     private synchronized void login(HttpExchange exchange) throws IOException {
         boolean web = exchange.getRequestHeaders().getFirst("Origin") != null;
         if (web && !allowedWebRequest(exchange)) { reply(exchange, 403, "Forbidden"); return; }
-        String secret = body(exchange);
+        String secret = body(exchange, "secret");
         synchronized (this) {
             long now = ticks.getAsLong();
             if (now - window >= TimeUnit.MINUTES.toNanos(1)) { window = now; attempts = 0; }
@@ -94,7 +101,7 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         synchronized (this) {
             prune();
             if (sessions.size() >= 64) { reply(exchange, 503, "Session capacity reached"); return; }
-            sessions.put(token, session);
+            sessions.put(sessionDigest(token), session);
         }
         audit("ADMIN_AUTH_SUCCESS");
         exchange.getResponseHeaders().set("Cache-Control", "no-store");
@@ -133,11 +140,12 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         }
         if (token == null || !token.matches("[A-Za-z0-9_-]{43}")) return null;
         synchronized (this) {
-            Session result = sessions.get(token);
+            String digest = sessionDigest(token);
+            Session result = sessions.get(digest);
             if (result == null) return null;
             long now = ticks.getAsLong();
             if (now - result.created >= ABSOLUTE || now - result.touched >= IDLE) {
-                sessions.remove(token); return null;
+                sessions.remove(digest); return null;
             }
             if (web && !exchange.getRequestMethod().equals("GET") &&
                     !result.csrf.equals(exchange.getRequestHeaders().getFirst("X-CSRF-Token"))) return null;
@@ -158,11 +166,13 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
 
     private synchronized void invalidate(HttpExchange exchange) {
         String header = exchange.getRequestHeaders().getFirst("Authorization");
-        if (header != null && header.startsWith("Bearer ")) sessions.remove(header.substring(7));
+        if (header != null && header.startsWith("Bearer ") && header.substring(7).matches("[A-Za-z0-9_-]{43}"))
+            sessions.remove(sessionDigest(header.substring(7)));
         String cookie = exchange.getRequestHeaders().getFirst("Cookie");
         if (cookie != null) for (String part : cookie.split(";")) {
             String item = part.trim();
-            if (item.startsWith(COOKIE)) sessions.remove(item.substring(COOKIE.length()));
+            if (item.startsWith(COOKIE) && item.substring(COOKIE.length()).matches("[A-Za-z0-9_-]{43}"))
+                sessions.remove(sessionDigest(item.substring(COOKIE.length())));
         }
         exchange.getResponseHeaders().set("Set-Cookie", "__Host-karabakom-admin=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0");
     }
@@ -172,16 +182,38 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         sessions.entrySet().removeIf(entry -> now - entry.getValue().created >= ABSOLUTE || now - entry.getValue().touched >= IDLE);
     }
 
-    private static String body(HttpExchange exchange) throws IOException {
-        if (!"text/plain".equals(exchange.getRequestHeaders().getFirst("Content-Type"))) throw new IllegalArgumentException();
-        byte[] bytes = exchange.getRequestBody().readNBytes(129);
-        if (bytes.length > 128) throw new IllegalArgumentException();
-        return new String(bytes, StandardCharsets.US_ASCII).strip();
+    private static String body(HttpExchange exchange, String member) throws IOException {
+        String type = exchange.getRequestHeaders().getFirst("Content-Type");
+        boolean json = type != null && type.toLowerCase(Locale.ROOT).matches("application/json(?:;[ \\t]*charset=utf-8)?");
+        int limit = json ? 256 : 128;
+        if (!json && !"text/plain".equals(type)) throw new IllegalArgumentException();
+        byte[] bytes = exchange.getRequestBody().readNBytes(limit + 1);
+        if (bytes.length > limit) throw new IllegalArgumentException();
+        String value;
+        if (json) {
+            try {
+                var object = com.google.gson.JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
+                if (object.size() != 1 || !object.has(member) || !object.get(member).isJsonPrimitive()
+                        || !object.get(member).getAsJsonPrimitive().isString()) throw new IllegalArgumentException();
+                value = object.get(member).getAsString();
+            } catch (RuntimeException invalid) { throw new IllegalArgumentException("Invalid administrative JSON"); }
+        } else value = new String(bytes, StandardCharsets.US_ASCII).strip();
+        if (value.length() > 128 || !StandardCharsets.US_ASCII.newEncoder().canEncode(value))
+            throw new IllegalArgumentException();
+        return value;
     }
 
     private static String random() {
         byte[] bytes = new byte[32]; RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private String sessionDigest(String token) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(sessionKey, "HmacSHA256"));
+            return HexFormat.of().formatHex(mac.doFinal(token.getBytes(StandardCharsets.US_ASCII)));
+        } catch (java.security.GeneralSecurityException impossible) { throw new AssertionError(impossible); }
     }
 
     private static void reply(HttpExchange exchange, int code, String body) throws IOException {

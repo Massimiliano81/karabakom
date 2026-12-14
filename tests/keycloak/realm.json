@@ -1,0 +1,353 @@
+{
+  "realm": "karabakom-demo",
+  "enabled": true,
+  "accessTokenLifespan": 300,
+  "clients": [
+    {
+      "clientId": "karabakom-demo-machine",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "attributes": {
+        "access.token.header.type.rfc9068": "true",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "machine-subject",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "claim.name": "sub",
+            "jsonType.label": "String",
+            "claim.value": "karabakom-demo-machine",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "rest-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "included.custom.audience": "karabakom",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "machine-grant",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "claim.name": "gty",
+            "jsonType.label": "String",
+            "claim.value": "client_credentials",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "config": {
+            "claim.value": "karabakom-demo-machine",
+            "claim.name": "client_id",
+            "jsonType.label": "String",
+            "userinfo.token.claim": "false",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          },
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "protocol": "openid-connect",
+          "name": "oauth-client"
+        }
+      ],
+      "defaultClientScopes": [
+        "registration:submit",
+        "registration:read",
+        "integration:read",
+        "integration:write",
+        "discovery:read"
+      ]
+    },
+    {
+      "clientId": "karabakom-demo-consumer",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "attributes": {
+        "access.token.header.type.rfc9068": "true",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "machine-subject",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "claim.name": "sub",
+            "jsonType.label": "String",
+            "claim.value": "karabakom-demo-consumer",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "rest-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "included.custom.audience": "karabakom",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "machine-grant",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "claim.name": "gty",
+            "jsonType.label": "String",
+            "claim.value": "client_credentials",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "config": {
+            "claim.value": "karabakom-demo-consumer",
+            "claim.name": "client_id",
+            "jsonType.label": "String",
+            "userinfo.token.claim": "false",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          },
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "protocol": "openid-connect",
+          "name": "oauth-client"
+        }
+      ],
+      "defaultClientScopes": [
+        "discovery:read"
+      ]
+    },
+    {
+      "clientId": "karabakom-studio-web",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "serviceAccountsEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "https://localhost:8397/callback"
+      ],
+      "webOrigins": [
+        "https://localhost:8397"
+      ],
+      "attributes": {
+        "access.token.header.type.rfc9068": "true",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false",
+        "pkce.code.challenge.method": "S256",
+        "use.refresh.tokens": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "oauth-client",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "claim.name": "client_id",
+            "jsonType.label": "String",
+            "claim.value": "karabakom-studio-web",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "rest-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "included.custom.audience": "karabakom",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "human-grant",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "claim.name": "gty",
+            "jsonType.label": "String",
+            "claim.value": "authorization_code",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "protocol": "openid-connect",
+          "name": "Subject (sub)",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "userinfo.token.claim": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "registry:read",
+        "registry:approve",
+        "registry:publish",
+        "discovery:read"
+      ]
+    },
+    {
+      "clientId": "karabakom-studio-desktop",
+      "protocol": "openid-connect",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "serviceAccountsEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://127.0.0.1:8398/callback"
+      ],
+      "webOrigins": [
+        "http://127.0.0.1:8398"
+      ],
+      "attributes": {
+        "access.token.header.type.rfc9068": "true",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false",
+        "pkce.code.challenge.method": "S256",
+        "use.refresh.tokens": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "rest-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "included.custom.audience": "karabakom",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "oauth-client",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "claim.name": "client_id",
+            "jsonType.label": "String",
+            "claim.value": "karabakom-studio-desktop",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "human-grant",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "claim.name": "gty",
+            "jsonType.label": "String",
+            "claim.value": "authorization_code",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "protocol": "openid-connect",
+          "name": "Subject (sub)",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "userinfo.token.claim": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "registry:read",
+        "registry:approve",
+        "registry:publish",
+        "discovery:read"
+      ]
+    }
+  ],
+  "clientScopes": [
+    {
+      "protocol": "openid-connect",
+      "name": "registration:submit"
+    },
+    {
+      "protocol": "openid-connect",
+      "name": "registration:read"
+    },
+    {
+      "protocol": "openid-connect",
+      "name": "integration:read"
+    },
+    {
+      "protocol": "openid-connect",
+      "name": "integration:write"
+    },
+    {
+      "protocol": "openid-connect",
+      "name": "registry:read"
+    },
+    {
+      "protocol": "openid-connect",
+      "name": "registry:approve"
+    },
+    {
+      "protocol": "openid-connect",
+      "name": "registry:publish"
+    },
+    {
+      "protocol": "openid-connect",
+      "name": "discovery:read"
+    }
+  ]
+}

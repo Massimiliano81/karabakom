@@ -31,14 +31,22 @@ class AdministrativeHttpTest {
         try (var handler = new AdministrativeHttp(admin, new AdminPolicy(true, "admin-verifier.json", Optional.empty()))) {
             var bad = call(handler, "POST", "/api/v1/admin/login", "invalid", null);
             assertEquals(401, bad.code);
-            var login = call(handler, "POST", "/api/v1/admin/login", secret, null);
+            var login = callJson(handler, "POST", "/api/v1/admin/login", "{\"secret\":\"" + secret + "\"}", null);
             assertEquals(200, login.code);
             String token = JsonParser.parseString(login.body()).getAsJsonObject().get("session").getAsString();
             assertEquals(43, token.length());
+            var sessions = AdministrativeHttp.class.getDeclaredField("sessions");
+            sessions.setAccessible(true);
+            var stored = (java.util.Map<?,?>) sessions.get(handler);
+            assertFalse(stored.containsKey(token));
+            assertTrue(stored.keySet().stream().allMatch(key -> key.toString().matches("[a-f0-9]{64}")));
             assertEquals(200, call(handler, "GET", "/api/v1/admin/status", null, token).code);
             assertEquals(404, call(handler, "GET", "/api/v1/admin/registrations", null, token).code);
             assertEquals(401, call(handler, "GET", "/api/v1/admin/status", null, "invalid").code);
-            assertEquals(204, call(handler, "POST", "/api/v1/admin/rotate", secret, token).code);
+            assertEquals(400, callJson(handler, "POST", "/api/v1/admin/rotate",
+                    "{\"currentSecret\":\"" + secret + "\",\"extra\":true}", token).code);
+            assertEquals(204, callJson(handler, "POST", "/api/v1/admin/rotate",
+                    "{\"currentSecret\":\"" + secret + "\"}", token).code);
             assertEquals(401, call(handler, "GET", "/api/v1/admin/status", null, token).code);
             String rotated = LocalAdministrator.takeSecret(directory).strip();
             assertEquals(401, call(handler, "POST", "/api/v1/admin/login", secret, null).code);
@@ -132,6 +140,14 @@ class AdministrativeHttpTest {
     private static Fake call(AdministrativeHttp handler, String method, String path, String body, String token) throws Exception {
         var exchange = new Fake(method, path, body);
         if (body != null) exchange.request.set("Content-Type", "text/plain");
+        if (token != null) exchange.request.set("Authorization", "Bearer " + token);
+        handler.handle(exchange);
+        return exchange;
+    }
+
+    private static Fake callJson(AdministrativeHttp handler, String method, String path, String body, String token) throws Exception {
+        var exchange = new Fake(method, path, body);
+        exchange.request.set("Content-Type", "application/json; charset=utf-8");
         if (token != null) exchange.request.set("Authorization", "Bearer " + token);
         handler.handle(exchange);
         return exchange;

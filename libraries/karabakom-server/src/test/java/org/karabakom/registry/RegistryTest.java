@@ -66,10 +66,13 @@ class RegistryTest {
                   persistence: {version: 1, type: tdb2, directory: db}
                   security:
                     version: 1
-                    authentication: {type: oauth2-jwt, issuer-uri: https://issuer.example, audience: test, principal-claim: client_id, jwks-file: keys.json}
+                    authentication: {type: oauth2-jwt, issuer-uri: https://issuer.example, audience: test, principal-claim: client_id, jwks-file: keys.json, web-public-client-id: studio-web, required-scopes: [openid]}
                     authorization:
                       operators:
                         reviewer: {permissions: ['registry:read','registry:approve','registry:validate','registry:publish','registry:reject'], resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']}
+                      human-operators:
+                        independent-reviewer: {permissions: ['registry:read','registry:approve','registry:validate','registry:publish','registry:reject'], resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']}
+                        reviewer-one: {permissions: ['registry:read','registry:approve','registry:validate','registry:publish','registry:reject'], resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']}
                       providers:
                         native: {principal: native, enabled: true, permissions: ['registration:submit','registration:read','registration:context:read'], allowed-resource-namespaces: ['urn:fixture:native:']}
                         other: {principal: other, enabled: true, permissions: ['registration:read'], allowed-resource-namespaces: ['urn:fixture:other:']}
@@ -281,7 +284,7 @@ class RegistryTest {
                   discovery: {version: 1, enabled: true, deadline-millis: 2000}
                   security:
                     version: 1
-                    authentication: {type: oauth2-jwt, issuer-uri: https://issuer.example, audience: test, principal-claim: client_id, jwks-file: keys.json}
+                    authentication: {type: oauth2-jwt, issuer-uri: https://issuer.example, audience: test, principal-claim: client_id, jwks-file: keys.json, web-public-client-id: studio-web, required-scopes: [openid]}
                     authorization:
                       operators:
                         steward: {permissions: ['registry:read','registry:declaration'], resources: ['%s','urn:karabakom:catalog:standard-read']}
@@ -289,6 +292,8 @@ class RegistryTest {
                         application-assessor: {permissions: ['registry:read','registry:validate'], resources: ['%s','%s','urn:karabakom:catalog:standard-read']}
                         application-publisher: {permissions: ['registry:publish'], resources: ['%s','%s','urn:karabakom:catalog:standard-read']}
                         reviewer: {permissions: ['registry:read','registry:approve'], resources: ['%s','%s','urn:karabakom:catalog:standard-read']}
+                      human-operators:
+                        independent-reviewer: {permissions: ['registry:read','registry:approve'], resources: ['%s','%s','urn:karabakom:catalog:standard-read']}
                       consumers:
                         search: {enabled: true, permissions: ['discovery:read','describe:read'], allow-unavailable: true, resources: ['%s','%sOrchestrateInternalWork']}
                       providers:
@@ -300,7 +305,7 @@ class RegistryTest {
                     import-configurations: {'%s': '%s'}
                     assignments: {'%s': external}
                 """.formatted(grant, grant, sourceResource, grant, sourceResource, grant, sourceResource, grant,
-                sourceResource, namespace, sourceResource, source.id(), source.id(), pin, sourceResource);
+                sourceResource, grant, sourceResource, namespace, sourceResource, source.id(), source.id(), pin, sourceResource);
         var key = new RSAKeyGenerator(2048).keyID("external").algorithm(JWSAlgorithm.RS256)
                 .keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(directory.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
@@ -882,8 +887,8 @@ class RegistryTest {
                         "resources: [" + resources + ",'" + grant + "','urn:karabakom:catalog:standard-read','urn:fixture:openapi:source']")
                 .replace("'urn:fixture:native:asset': native, 'urn:fixture:native:asset:v1': native, 'urn:fixture:native:asset:v2': native, 'urn:fixture:other:asset': other, 'urn:fixture:nativeX:new': native",
                         assignments)
-                .replace("reviewer: {permissions:",
-                        "steward: {permissions: ['registry:read','registry:declaration'], resources: ['"
+                .replace("\n        reviewer: {permissions:",
+                         "\n        steward: {permissions: ['registry:read','registry:declaration'], resources: ['"
                                 + grant + "','urn:karabakom:catalog:standard-read']}\n"
                                 + "        application-uniqueness: {permissions: ['registry:read'], resources: ['"
                                 + grant + "','urn:karabakom:catalog:standard-read']}\n"
@@ -2021,11 +2026,12 @@ class RegistryTest {
     }
 
     private String issueHuman(RSAKey key, String client, String subject, String scope) throws Exception {
+        if ("reviewer".equals(client)) client = "studio-web";
         var now = Instant.now();
         var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).type(new JOSEObjectType("at+jwt"))
                 .keyID(key.getKeyID()).build(), new JWTClaimsSet.Builder().issuer("https://issuer.example")
                 .audience("test").subject(subject).claim("client_id",client).claim("azp",client)
-                .claim("gty","authorization_code").claim("scope",scope).issueTime(Date.from(now))
+                .claim("gty","authorization_code").claim("scope","openid " + scope).issueTime(Date.from(now))
                 .expirationTime(Date.from(now.plusSeconds(600))).build());
         jwt.sign(new RSASSASigner(key));
         return jwt.serialize();
@@ -2035,9 +2041,9 @@ class RegistryTest {
         var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
         String configuration = YAML.replace("'registry:validate','registry:publish','registry:reject'",
-                "'registry:validate','registry:reject'").replace("      providers:",
+                "'registry:validate','registry:reject'").replace("      human-operators:",
                 "        application-publisher: {permissions: ['registry:publish'], resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']}\n"
-                        + "      providers:");
+                         + "      human-operators:");
         Files.writeString(directory.resolve("karabakom.yaml"),configuration);
         var installation = new Installation(directory);
         installation.apply();
@@ -2135,9 +2141,9 @@ class RegistryTest {
     @Test void independentHumanApprovalCanPrecedeApplicationPublication() throws Exception {
         var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
-        String configuration = YAML.replace("      providers:",
+        String configuration = YAML.replace("      human-operators:",
                 "        application-publisher: {permissions: ['registry:publish'], resources: ['urn:fixture:native:asset','urn:fixture:native:asset:v1']}\n"
-                        + "      providers:");
+                         + "      human-operators:");
         Files.writeString(directory.resolve("karabakom.yaml"),configuration);
         var installation = new Installation(directory);
         installation.apply();

@@ -134,14 +134,97 @@ class ResourceServerTest {
         }
     }
 
+    @Test void sharedPublicClientUsesIndividualHumanGrantsAndAuditSubject() throws Exception {
+        String scopeA = "urn:fixture:native:x", scopeB = "urn:fixture:native:y";
+        String namespaceA = "urn:karabakom:catalog:namespace:" + java.util.HexFormat.of().formatHex(
+                java.security.MessageDigest.getInstance("SHA-256").digest("urn:fixture:semantic:a:".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        String namespaceB = "urn:karabakom:catalog:namespace:" + java.util.HexFormat.of().formatHex(
+                java.security.MessageDigest.getInstance("SHA-256").digest("urn:fixture:semantic:b:".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        String oldPolicy = server.registryPolicyIdentity(Map.of());
+        Files.writeString(yaml, config.replace("jwks-file: public-keys.json",
+                "jwks-file: public-keys.json\n      web-public-client-id: studio-web"
+                + "\n      desktop-public-client-id: studio-desktop"
+                + "\n      required-scopes: [\"openid\", \"registry:read\"]"
+                + "\n      provider-display-name: Demo Identity") + """
+                      human-operators:
+                        alice:
+                           permissions: ["registry:read", "registry:declaration", "registry:authority:issue"]
+                           resources: ["urn:fixture:native:x", "%s"]
+                        bob:
+                           permissions: ["registry:read", "registry:declaration"]
+                           resources: ["urn:fixture:native:y", "%s"]
+                      human-consumers:
+                        alice:
+                          enabled: true
+                          permissions: ["discovery:read"]
+                          resources: ["urn:fixture:native:x"]
+                        bob:
+                          enabled: true
+                          permissions: ["discovery:read"]
+                          resources: ["urn:fixture:native:y"]
+                """.formatted(namespaceA,namespaceB));
+        server = restart();
+        assertNotEquals(oldPolicy, server.registryPolicyIdentity(Map.of()));
+        var c = claims();
+        c.put("client_id", "studio-web"); c.put("azp", "studio-web");
+        c.put("gty", "authorization_code"); c.put("scope", "openid registry:read registry:declaration discovery:read");
+        c.put("sub", "alice");
+        var alice = server.authenticate(token(first,c),REQUEST);
+        c.put("sub", "bob");
+        var bob = server.authenticate(token(first,c),REQUEST);
+        c.put("sub", "eve");
+        var eve = server.authenticate(token(first,c),REQUEST);
+        server.govern(alice, READ, Set.of(scopeA), REQUEST);
+        server.govern(bob, READ, Set.of(scopeB), REQUEST);
+        assertThrows(SecurityException.class, () -> server.govern(alice, READ, Set.of(scopeB), REQUEST));
+        assertThrows(SecurityException.class, () -> server.govern(bob, READ, Set.of(scopeA), REQUEST));
+        server.govern(alice, DECLARATION, Set.of(namespaceA), REQUEST);
+        server.govern(bob, DECLARATION, Set.of(namespaceB), REQUEST);
+        assertThrows(SecurityException.class, () -> server.govern(alice, DECLARATION, Set.of(namespaceB), REQUEST));
+        assertThrows(SecurityException.class, () -> server.govern(bob, DECLARATION, Set.of(namespaceA), REQUEST));
+        assertThrows(SecurityException.class, () -> server.govern(eve, READ, Set.of(scopeA), REQUEST));
+        assertEquals(Set.of(scopeA), server.discoveryResources(alice,REQUEST));
+        assertEquals(Set.of(scopeB), server.discoveryResources(bob,REQUEST));
+        assertThrows(SecurityException.class, () -> server.discoveryResources(eve,REQUEST));
+        c.put("sub", "alice"); c.put("scope", "registry:read discovery:read");
+        var noOpenid = server.authenticate(token(first,c),REQUEST);
+        assertThrows(SecurityException.class, () -> server.govern(noOpenid, READ, Set.of(scopeA), REQUEST));
+        c.put("scope", "openid registry:read discovery:read");
+        assertFalse(server.sameActor(ISSUER,"studio-web","alice",ISSUER,"studio-web","bob"));
+        assertTrue(server.sameActor(ISSUER,"studio-web","alice",ISSUER,"studio-desktop","alice"));
+        assertTrue(server.eligibleAuthorityIssuer(ISSUER,"studio-web","alice",Set.of(scopeA)));
+        assertFalse(server.eligibleAuthorityIssuer(ISSUER,"studio-web","bob",Set.of(scopeA)));
+        server.requireImportOperator(ISSUER,"studio-web","alice",READ,Set.of(scopeA),"provider",
+                Set.of("studio-web"),Set.of("bob"));
+        assertThrows(SecurityException.class, () -> server.requireImportOperator(ISSUER,"studio-web","alice",
+                READ,Set.of(scopeA),"provider",Set.of("studio-web"),Set.of("alice")));
+        assertEquals("alice", events.stream().filter(e -> "AUTHORIZED".equals(e.code())
+                && "alice".equals(e.subject())).findFirst().orElseThrow().subject());
+        assertTrue(events.stream().anyMatch(e -> "RESOURCE_DENIED".equals(e.code())
+                && "eve".equals(e.subject()) && "studio-web".equals(e.client())));
+        c.put("gty", "client_credentials"); c.remove("azp"); c.put("sub", "studio-web");
+        var machineOnPublicClient = server.authenticate(token(first,c),REQUEST);
+        assertThrows(SecurityException.class, () -> server.govern(machineOnPublicClient,READ,Set.of(scopeA),REQUEST));
+        assertThrows(SecurityException.class, () -> server.discoveryResources(machineOnPublicClient,REQUEST));
+        String decisionPolicy = server.registryPolicyIdentity(Map.of());
+        Files.writeString(yaml,Files.readString(yaml).replace(", \"registry:authority:issue\"", ""));
+        server = restart();
+        assertEquals(decisionPolicy,server.registryPolicyIdentity(Map.of()));
+        assertFalse(server.eligibleAuthorityIssuer(ISSUER,"studio-web","alice",Set.of(scopeA)));
+    }
+
     @Test void generatedJurisdictionRequiresExactSourceAndIndependentOperator() throws Exception {
-        Files.writeString(yaml, config + """
+        Files.writeString(yaml, config.replace("jwks-file: public-keys.json",
+                "jwks-file: public-keys.json\n      web-public-client-id: reviewer"
+                + "\n      desktop-public-client-id: reviewer-desktop"
+                + "\n      required-scopes: [\"openid\"]") + """
                       operators:
-                        reviewer:
-                          permissions: ["registry:read", "registry:approve"]
-                          resources: ["urn:fixture:openapi:source"]
                         application-publisher:
                           permissions: ["registry:publish"]
+                          resources: ["urn:fixture:openapi:source"]
+                      human-operators:
+                        reviewer-human:
+                          permissions: ["registry:read", "registry:approve"]
                           resources: ["urn:fixture:openapi:source"]
                 """);
         server = restart();
@@ -150,7 +233,7 @@ class ResourceServerTest {
         claims.put("sub", "reviewer-human");
         claims.put("azp", "reviewer");
         claims.put("gty", "authorization_code");
-        claims.put("scope", "registry:read registry:approve");
+        claims.put("scope", "openid registry:read registry:approve");
         var reviewer = server.authenticate(token(first, claims), REQUEST);
         String generated = "urn:fixture:openapi:source:published:offering";
         var subjects = Set.of(generated);
@@ -176,6 +259,59 @@ class ResourceServerTest {
                 "resources: [\"urn:fixture:openapi:source\", \"urn:fixture:openapi:other\"]"));
         server = restart();
         assertNotEquals(originalPolicy, server.registryPolicyIdentity(Map.of("urn:fixture:openapi:source", "api")));
+    }
+
+    @Test void sharedClientReviewersKeepDistinctRevisionJurisdictionAndIndependence() throws Exception {
+        String revision = "urn:fixture:revision:a";
+        Files.writeString(yaml, config.replace("jwks-file: public-keys.json",
+                "jwks-file: public-keys.json\n      web-public-client-id: studio-web"
+                + "\n      desktop-public-client-id: studio-desktop"
+                + "\n      required-scopes: [\"openid\"]") + """
+                      human-reviewers:
+                        alice:
+                          enabled: true
+                          permissions: ["mapping:review:approve"]
+                          revisions:
+                            urn:fixture:revision:a:
+                              mapping: urn:fixture:mapping:m
+                              owner: native
+                              source: urn:fixture:native:x
+                              target: urn:fixture:native:y
+                              source-role: absent
+                              target-role: absent
+                              context: urn:fixture:context:c
+                              policy: urn:fixture:policy:p
+                        bob:
+                          enabled: true
+                          permissions: ["mapping:review:approve"]
+                          revisions:
+                            urn:fixture:revision:b:
+                              mapping: urn:fixture:mapping:m
+                              owner: native
+                              source: urn:fixture:native:x
+                              target: urn:fixture:native:y
+                              source-role: absent
+                              target-role: absent
+                              context: urn:fixture:context:c
+                              policy: urn:fixture:policy:p
+                """);
+        server = restart();
+        var claims = claims();
+        claims.put("client_id","studio-web"); claims.put("azp","studio-web");
+        claims.put("gty","authorization_code"); claims.put("scope","openid mapping:review:approve");
+        claims.put("sub","alice");
+        var alice = server.authenticate(token(first,claims),REQUEST);
+        claims.put("sub","bob");
+        var bob = server.authenticate(token(first,claims),REQUEST);
+        var jurisdiction = server.reviewScope(alice,"mapping:review:approve",revision,REQUEST);
+        assertThrows(SecurityException.class, () -> server.reviewScope(bob,"mapping:review:approve",revision,REQUEST));
+        assertTrue(server.eligibleReviewer(ISSUER,"studio-web","alice","mapping:review:approve",jurisdiction,
+                ISSUER,"studio-web","bob"));
+        assertFalse(server.eligibleReviewer(ISSUER,"studio-web","alice","mapping:review:approve",jurisdiction,
+                ISSUER,"studio-desktop","alice"));
+        assertTrue(events.stream().anyMatch(event -> "RESOURCE_DENIED".equals(event.code())
+                && "bob".equals(event.subject()) && REQUEST.equals(event.correlation())
+                && event.operation()==ResourceServer.Operation.MAPPING_REVIEW_APPROVE));
     }
 
     @Test void applicationPublisherNeedsExplicitDeclarationGrant() throws Exception {
@@ -374,6 +510,8 @@ class ResourceServerTest {
                 config.replace("type: oauth2-jwt","type: oauth2-jwt\n      type: oauth2-jwt"),
                 config.replace("type: oauth2-jwt","password: secret"),config.replace("issuer-uri: https","issuer-uri: http"),
                 config.replace("karabakom\n","''\n"),config.replace("public-keys.json","https://example.invalid/jwks"),
+                 config.replace("jwks-file: public-keys.json", "jwks-file: public-keys.json\n      web-public-client-id: dotted.client"),
+                 config.replace("jwks-file: public-keys.json", "jwks-file: public-keys.json\n      web-public-client-id: native-client\n      required-scopes: [openid]"),
                 config.replace("native-client","!!java/object native-client"),
                 config + config.substring(config.indexOf("        native:")).replace("native:", "other:"),
                 config + config.substring(config.indexOf("        native:")).replaceFirst("native:", "other:").replace("native-client","other-client"))) {

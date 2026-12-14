@@ -342,11 +342,11 @@ final class MappingReviews {
             return new EffectiveMappingReviews.Result(head.id(),concealed ? "INSUFFICIENT_EVIDENCE" : "UNREVIEWED",List.of());
         }
         // The journal supplies the original receipt. Consumers cannot select a different proposal.
-        return inspect(caller,visible.getFirst().review().registration(),revision).result();
+        return inspect(caller,visible.getFirst().review().registration(),revision,null).result();
     }
 
-    Inspection inspect(Principal caller, UUID registration, String revision) {
-        var scope = security.reviewScope(caller,"mapping:review:read",revision);
+    Inspection inspect(Principal caller, UUID registration, String revision, UUID correlation) {
+        var scope = security.reviewScope(caller,"mapping:review:read",revision,correlation);
         var head = store.current();
         var history = journal.reviews(head.id(),revision);
         var visible = history.stream().filter(s -> scope.equals(s.review().scope())).toList();
@@ -362,7 +362,7 @@ final class MappingReviews {
         }
         var binding = bind(registration,scope,head);
         String outcome = effective(history,scope,binding,Instant.now()).outcome();
-        security.reviewScope(caller,"mapping:review:read",revision);
+        security.reviewScope(caller,"mapping:review:read",revision,correlation);
         return new Inspection(head.id(),scope,binding.digest(),head.metadata().composition(),binding.triples(),visible,outcome);
     }
 
@@ -378,7 +378,7 @@ final class MappingReviews {
         if (!Set.of("inspect","issue","publish").contains(action)) malformed();
         String revision = fields.get("revision");
         UUID registration = uuid(fields.get("registration"));
-        if (action.equals("inspect")) return inspect(caller,registration,revision);
+        if (action.equals("inspect")) return inspect(caller,registration,revision,correlation);
         var head = store.current();
         Jurisdiction scope;
         ReviewState publishing = null;
@@ -390,7 +390,7 @@ final class MappingReviews {
             scope = publishing.review().scope();
             security.govern(caller,ResourceServer.Operation.PUBLISH,publicationScope(scope),correlation);
         } else {
-            scope = security.reviewScope(caller,permission(fields.get("decision")),revision);
+            scope = security.reviewScope(caller,permission(fields.get("decision")),revision,correlation);
         }
         var binding = bind(registration,scope,head);
         var history = journal.reviews(head.id(),revision);
@@ -426,7 +426,7 @@ final class MappingReviews {
                 binding.packet().composition(),base,policy,caller.issuer(),caller.client(),caller.subject(),decision,reason,
                 List.of(evidence),Instant.now().toString(),from.toString(),until.toString(),target,binding.bindingDigest());
         return journal.issueReview(review,retry,fingerprint,() -> {
-            security.reviewScope(caller,permission(decision),revision);
+            security.reviewScope(caller,permission(decision),revision,correlation);
             if (!eligible(review,binding) || !within(review.from(), review.until(), Instant.now())) deny();
         });
     }

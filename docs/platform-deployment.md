@@ -27,7 +27,11 @@ secret and deletes the delivery file. Do not record the output or commit either
 file. Protect and back up YAML, lock and verifier together. A restore missing
 its verifier fails closed. Protect the installation directory and ancestors.
 
-`POST /api/v1/admin/login` accepts a bounded `text/plain` secret over HTTPS.
+`POST /api/v1/admin/login` accepts bounded JSON `{"secret":"..."}` over HTTPS;
+`POST /api/v1/admin/rotate` accepts `{"currentSecret":"..."}`. The legacy
+`text/plain` secret body remains accepted on both routes. JSON accepts an
+optional UTF-8 content type parameter and rejects extra members. The session
+table stores only keyed HMAC digests of issued bearer values.
 Desktop callers without `Origin` receive a one-hour-maximum opaque session for
 subsequent `Authorization: Bearer` use. Web callers require exact configured
 `web-origin` and receive a Secure, HttpOnly, SameSite=Strict cookie and an
@@ -49,8 +53,9 @@ the external issuer and public JWKS, set `administration.bootstrap: false`,
 validate with Setup, apply the accepted lock and restart. The local administrator
 does not depend on Studio assets or issuer availability. Public Web and desktop
 client identifiers can be configured under `security.authentication` as
-`web-public-client-id` and `desktop-public-client-id`; they do not activate
-interactive OIDC access. There is no graphical editor or dynamic reload.
+`web-public-client-id` and `desktop-public-client-id`, with login
+`required-scopes` and optional `provider-display-name`. They do not activate a
+Flutter Login screen. There is no graphical editor or dynamic reload.
 
 ## Proposed optional Studio deployment
 

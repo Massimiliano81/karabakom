@@ -1,8 +1,8 @@
 # Accepted first-public-release roadmap
 
-**RECONCILED R1–R3 ROADMAP ACCEPTED; R1.1.C BACKEND INCREMENT AUTHORIZED.** AR.8 is formally accepted at
+**RECONCILED R1–R3 ROADMAP ACCEPTED; R1.1.D OIDC BACKEND INCREMENT AUTHORIZED.** AR.8 is formally accepted at
 `981dd1c45282fbdba6a0f6a9fbaf29480289bf4f`; AR.9 is authorized for
-reconciliation and planning, with R1.0 and the limited R1.1.C backend increment separately authorized by the maintainer.
+reconciliation and planning, with R1.0 and the limited R1.1.C backend increment accepted and R1.1.D separately authorized by the maintainer.
 The old Step 24 sequence stays suspended. This roadmap
 uses the qualified [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md)
 architecture as its baseline. R1.0 is the authorized Flutter foundation; every later Studio increment requires separate approval. Its purpose is the first public release of the
@@ -22,7 +22,7 @@ of the Karabakom distribution for professional enterprise users. The
 [functional reconciliation](docs/analysis/ar-9-1-studio-reconciliation.md)
 records current service, route, authorization and qualification evidence for
 each requested area. Its recommendations amend the older Studio classifications
-below; they do not reopen AR.2–AR.8. R1.0 and the limited R1.1.C backend increment are authorized.
+below; they do not reopen AR.2–AR.8. R1.0 and the R1.1.D OIDC backend increment are authorized.
 
 **Approved Studio decisions ST-D01–ST-D12:** Material Design 3; native Flutter
 state; English-only initial UI with standard `gen_l10n` and ARB resources;
@@ -139,7 +139,7 @@ twenty-area inventory is not a mandate for twenty screens.
 | Increment, sequential proposal | Boundary for individual design and approval |
 | --- | --- |
 | R1.0 Flutter Foundation and Design System | Authorized and implemented in `frontend/`: Flutter/Dart project, Material 3 light theme, English `gen_l10n`, startup surface, tests and build assessment. REST client, authentication and session model remain for later separately approved increments. |
-| R1.1 Login and secure administration | [R1.1.B assessment](docs/analysis/r1-1-b-authentication-assessment.md) is accepted. The limited R1.1.C Local Administrator and secure bootstrap backend implementation is complete pending maintainer acceptance; see its [qualification record](docs/analysis/r1-1-c-local-administrator-qualification.md). Login and Identity Provider screens, production interactive OIDC and human subject authorization migration require separate approval. Explain failures and session expiry; use approved artwork only if available and licensed. |
+| R1.1 Login and secure administration | [R1.1.B assessment](docs/analysis/r1-1-b-authentication-assessment.md) is accepted. R1.1.C Local Administrator is accepted at `5cbdf9775f824fab8dc583d450c40513fd96d0f3`; see its [qualification record](docs/analysis/r1-1-c-local-administrator-qualification.md). R1.1.D external OIDC and individual human authorization has completed its targeted backend and browser protocol qualification, pending maintainer acceptance; see [the R1.1.D record](docs/analysis/r1-1-d-oidc-qualification.md). Flutter Login and Identity Provider screens remain deferred. Explain failures and session expiry; use approved artwork only if available and licensed. |
 | R1.2 Application Shell, Navigation and Internationalization | Registry initial authenticated page; consistent header, navigation, responsive readable layout and role-aware entry points. Add a language selector only when another UI language is approved. UI languages are independent of English-3 matching. |
 | R1.3 Registry, Providers and Provider Details | Bounded/paginated registration list and scoped detail, lease state (green/orange/red), related capabilities and exact evidence. |
 | R1.4 Capabilities and Approvals | Capability inspection and exact-revision pending-confirmation decision with independent reviewer authority. Keep automatic publication. |
@@ -193,7 +193,7 @@ with an input/artifact/environment comparison. Preserve coverage and
 meaningful assertions. Reduce repeated installation and ontology setup only
 where justified; no qualification infrastructure project is a prerequisite.
 
-The next required maintainer decision after R1.1.C qualification is **R1.1.C acceptance**. Login and Identity Provider screens require separate design approval. R1 is a sequence of
+The next required maintainer decision after R1.1.D qualification is **R1.1.D acceptance**. Login and Identity Provider screens require separate design approval. R1 is a sequence of
 individually approved increments, not an unrestricted frontend task. Retain R2
 as the operable distribution work and R3 as the release gate under ADR 0032.
 The accepted roadmap includes a free Studio and simple Compose profile.

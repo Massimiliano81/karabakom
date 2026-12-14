@@ -14,7 +14,9 @@ import static org.karabakom.setup.Intent.*;
  * identities. Parsed collections are immutable and may be shared across requests. */
 public record ProviderPolicy(String issuer, String audience, int skewSeconds, Path jwks, Map<String, Grant> providers,
         Map<String, Operator> operators, Optional<Automatic> automatic, Map<String, ConsumerGrant> consumers,
-        Map<String, Reviewer> reviewers) {
+        Map<String, Reviewer> reviewers, Optional<String> webClient, Optional<String> desktopClient,
+        Set<String> requiredScopes, Optional<String> displayName, Map<String, Operator> humanOperators,
+        Map<String, ConsumerGrant> humanConsumers, Map<String, Reviewer> humanReviewers) {
     /** Operations assignable to a machine consumer by an installation administrator. */
     public static final Set<String> CONSUMER_PERMISSIONS = Set.of("discovery:read", "concepts:read", "describe:read");
 
@@ -22,6 +24,14 @@ public record ProviderPolicy(String issuer, String audience, int skewSeconds, Pa
     public ProviderPolicy(String issuer, String audience, int skewSeconds, Path jwks, Map<String, Grant> providers,
             Map<String, Operator> operators, Optional<Automatic> automatic, Map<String, ConsumerGrant> consumers) {
         this(issuer, audience, skewSeconds, jwks, providers, operators, automatic, consumers, Map.of());
+    }
+
+    /** Existing machine-only installations retain their policy construction contract. */
+    public ProviderPolicy(String issuer, String audience, int skewSeconds, Path jwks, Map<String, Grant> providers,
+            Map<String, Operator> operators, Optional<Automatic> automatic, Map<String, ConsumerGrant> consumers,
+            Map<String, Reviewer> reviewers) {
+        this(issuer, audience, skewSeconds, jwks, providers, operators, automatic, consumers, reviewers,
+                Optional.empty(), Optional.empty(), Set.of(), Optional.empty(), Map.of(), Map.of(), Map.of());
     }
 
     /** Exact directed jurisdiction. The literal absent denotes an endpoint without a role. */
@@ -94,7 +104,17 @@ public record ProviderPolicy(String issuer, String audience, int skewSeconds, Pa
     }
 
     /** Freeze the principal index. */
-    public ProviderPolicy { providers = Map.copyOf(providers); operators = Map.copyOf(operators); consumers = Map.copyOf(consumers); reviewers = Map.copyOf(reviewers); }
+    public ProviderPolicy {
+        providers = Map.copyOf(providers); operators = Map.copyOf(operators); consumers = Map.copyOf(consumers);
+        reviewers = Map.copyOf(reviewers); requiredScopes = Set.copyOf(requiredScopes);
+        humanOperators = Map.copyOf(humanOperators); humanConsumers = Map.copyOf(humanConsumers);
+        humanReviewers = Map.copyOf(humanReviewers);
+    }
+
+    /** Only explicitly configured public clients can carry interactive local grants. */
+    public boolean humanClient(String client) {
+        return webClient.filter(client::equals).isPresent() || desktopClient.filter(client::equals).isPresent();
+    }
 
     /** Read a protected installation, rejecting absent security configuration. */
     public static ProviderPolicy require(Path yaml) throws IOException {
@@ -111,10 +131,26 @@ public record ProviderPolicy(String issuer, String audience, int skewSeconds, Pa
         if (!"1".equals(scalar(policy.get("version"), Tag.INT, "security.version")))
             throw new IllegalArgumentException("Unsupported security.version");
         var auth = mapping(policy.get("authentication"), "authentication", "type", "issuer-uri", "audience",
-                "principal-claim", "jwks-file", "clock-skew-seconds", "web-public-client-id", "desktop-public-client-id");
+                "principal-claim", "jwks-file", "clock-skew-seconds", "web-public-client-id", "desktop-public-client-id",
+                "required-scopes", "provider-display-name");
         for (String client : List.of("web-public-client-id", "desktop-public-client-id"))
-            if (auth.containsKey(client) && !field(auth, client).matches("[A-Za-z0-9._~-]{1,128}"))
+            if (auth.containsKey(client) && !field(auth, client).matches("[A-Za-z0-9_-]{1,128}"))
                 throw new IllegalArgumentException("Invalid public client identifier");
+        Optional<String> webClient = auth.containsKey("web-public-client-id")
+                ? Optional.of(field(auth,"web-public-client-id")) : Optional.empty();
+        Optional<String> desktopClient = auth.containsKey("desktop-public-client-id")
+                ? Optional.of(field(auth,"desktop-public-client-id")) : Optional.empty();
+        if (webClient.equals(desktopClient) && webClient.isPresent())
+            throw new IllegalArgumentException("Expected distinct Web and desktop clients");
+        Set<String> requiredScopes = auth.containsKey("required-scopes") ? strings(auth,"required-scopes") : Set.of();
+        if (requiredScopes.stream().anyMatch(scope -> !scope.matches("[A-Za-z0-9:_-]{1,128}"))
+                || (webClient.isPresent() || desktopClient.isPresent()) && !requiredScopes.isEmpty()
+                && !requiredScopes.contains("openid"))
+            throw new IllegalArgumentException("Invalid required OIDC scopes");
+        Optional<String> displayName = auth.containsKey("provider-display-name")
+                ? Optional.of(field(auth,"provider-display-name")) : Optional.empty();
+        if (displayName.filter(name -> name.isBlank() || name.length() > 80 || name.chars().anyMatch(Character::isISOControl)).isPresent())
+            throw new IllegalArgumentException("Invalid provider display name");
         if (!field(auth,"type").equals("oauth2-jwt") || !field(auth,"principal-claim").equals("client_id"))
             throw new IllegalArgumentException("Expected oauth2-jwt and client_id");
         String issuer = field(auth,"issuer-uri");
@@ -130,7 +166,8 @@ public record ProviderPolicy(String issuer, String audience, int skewSeconds, Pa
         if (!file.matches("[A-Za-z0-9_-]+[.]json")) throw new IllegalArgumentException("Expected local JWKS filename");
         String audience = field(auth,"audience");
         if (!audience.matches("[!-~]{1,256}")) throw new IllegalArgumentException("Invalid audience");
-        var acl = mapping(policy.get("authorization"), "authorization", "providers", "operators", "reviewers", "consumers", "automatic-application-v1");
+        var acl = mapping(policy.get("authorization"), "authorization", "providers", "operators", "reviewers", "consumers",
+                "human-operators", "human-reviewers", "human-consumers", "automatic-application-v1");
         Map<String, Grant> providers = new HashMap<>();
         Set<String> allocated = new HashSet<>();
         mapping(acl.get("providers"), "providers").forEach((id, config) -> {
@@ -162,6 +199,17 @@ public record ProviderPolicy(String issuer, String audience, int skewSeconds, Pa
             var resources = exactResources(grant);
             operators.put(client, new Operator(permissions, resources));
         });
+        Map<String,Operator> humanOperators = new HashMap<>();
+        if (acl.containsKey("human-operators")) mapping(acl.get("human-operators"), "human-operators").forEach((subject, config) -> {
+            if (!identifier(subject)) throw new IllegalArgumentException("Invalid human subject");
+            var grant = mapping(config, "human operator", "permissions", "resources");
+            var permissions = strings(grant, "permissions");
+            if (!Set.of("registry:read", "registry:validate", "registry:approve", "registry:publish",
+                    "registry:reject", "registry:withdraw", "registry:declaration", "registry:authority:read", "registry:authority:issue",
+                    "registry:authority:publish", "registry:authority:invalidate").containsAll(permissions))
+                throw new IllegalArgumentException("Unknown human operator permission");
+            humanOperators.put(subject, new Operator(permissions, exactResources(grant)));
+        });
         Map<String,ConsumerGrant> consumers = new HashMap<>();
         if (acl.containsKey("consumers")) mapping(acl.get("consumers"), "consumers").forEach((client, config) -> {
             if (!identifier(client)) throw new IllegalArgumentException("Invalid consumer principal");
@@ -171,6 +219,21 @@ public record ProviderPolicy(String issuer, String audience, int skewSeconds, Pa
             var resources = exactResources(grant);
             if (resources.size() > 256) throw new IllegalArgumentException("Discovery resource limit");
             consumers.put(client, new ConsumerGrant(bool(grant.get("enabled"), "enabled"), permissions, resources,
+                    grant.containsKey("allow-unavailable") && bool(grant.get("allow-unavailable"),"allow-unavailable"),
+                    grant.containsKey("organization") ? field(grant,"organization") : null,
+                    grant.containsKey("consumer-category") ? field(grant,"consumer-category") : null,
+                    grant.containsKey("mapping-review-revisions") ? strings(grant,"mapping-review-revisions") : Set.of()));
+        });
+        Map<String,ConsumerGrant> humanConsumers = new HashMap<>();
+        if (acl.containsKey("human-consumers")) mapping(acl.get("human-consumers"), "human-consumers").forEach((subject, config) -> {
+            if (!identifier(subject)) throw new IllegalArgumentException("Invalid human subject");
+            var grant = mapping(config, "human consumer", "enabled", "permissions", "resources", "allow-unavailable",
+                    "organization", "consumer-category", "mapping-review-revisions");
+            var permissions = strings(grant, "permissions");
+            if (!CONSUMER_PERMISSIONS.containsAll(permissions)) throw new IllegalArgumentException("Unknown consumer permission");
+            var resources = exactResources(grant);
+            if (resources.size() > 256) throw new IllegalArgumentException("Discovery resource limit");
+            humanConsumers.put(subject, new ConsumerGrant(bool(grant.get("enabled"), "enabled"), permissions, resources,
                     grant.containsKey("allow-unavailable") && bool(grant.get("allow-unavailable"),"allow-unavailable"),
                     grant.containsKey("organization") ? field(grant,"organization") : null,
                     grant.containsKey("consumer-category") ? field(grant,"consumer-category") : null,
@@ -209,16 +272,51 @@ public record ProviderPolicy(String issuer, String audience, int skewSeconds, Pa
             });
             reviewers.put(client,new Reviewer(bool(grant.get("enabled"),"enabled"),permissions,revisions));
         });
+        Map<String,Reviewer> humanReviewers = new HashMap<>();
+        if (acl.containsKey("human-reviewers")) mapping(acl.get("human-reviewers"), "human-reviewers").forEach((subject, config) -> {
+            if (!identifier(subject)) throw new IllegalArgumentException("Invalid human subject");
+            var grant = mapping(config, "human reviewer", "enabled", "permissions", "revisions");
+            var permissions = strings(grant, "permissions");
+            if (!Set.of("mapping:review:read","mapping:review:approve","mapping:review:reject","mapping:review:revoke")
+                    .containsAll(permissions)) throw new IllegalArgumentException("Unknown review permission");
+            var revisions = new HashMap<String,Jurisdiction>();
+            mapping(grant.get("revisions"), "revisions").forEach((revision, nodeValue) -> {
+                var j = mapping(nodeValue,"review jurisdiction","mapping","owner","source","target","source-role",
+                        "target-role","context","policy","dependencies");
+                var scope = new Jurisdiction(field(j,"mapping"), revision, field(j,"owner"), field(j,"source"),
+                        field(j,"target"), field(j,"source-role"), field(j,"target-role"), field(j,"context"), field(j,"policy"),
+                        j.containsKey("dependencies") ? strings(j,"dependencies") : Set.of());
+                if (!identifier(scope.owner()) || List.of(scope.mapping(),revision,scope.source(),scope.target(),scope.context(),
+                        scope.policy()).stream().anyMatch(s -> !resourceId(s)) || List.of(scope.sourceRole(),scope.targetRole())
+                        .stream().anyMatch(s -> !s.equals("absent") && !resourceId(s)))
+                    throw new IllegalArgumentException("Invalid exact review jurisdiction");
+                revisions.put(revision,scope);
+            });
+            humanReviewers.put(subject,new Reviewer(bool(grant.get("enabled"),"enabled"),permissions,revisions));
+        });
         // The policy governing a revision is an installation fact shared by all reviewer grants.
         var policies = new HashMap<String,String>();
-        for (var reviewer : reviewers.values()) {
+        for (var reviewer : java.util.stream.Stream.concat(reviewers.values().stream(),
+                humanReviewers.values().stream()).toList()) {
             for (var scope : reviewer.revisions().values()) {
                 String prior = policies.putIfAbsent(scope.revision(),scope.policy());
                 if (prior != null && !prior.equals(scope.policy()))
                     throw new IllegalArgumentException("Ambiguous mapping review policy");
             }
         }
-        return new ProviderPolicy(issuer, audience, Integer.parseInt(skew), yaml.toAbsolutePath().resolveSibling(file), providers, operators, automatic, consumers, reviewers);
+        if (webClient.isEmpty() && desktopClient.isEmpty()
+                && (!humanOperators.isEmpty() || !humanConsumers.isEmpty() || !humanReviewers.isEmpty()))
+            throw new IllegalArgumentException("Human grants require public OIDC clients");
+        if ((!humanOperators.isEmpty() || !humanConsumers.isEmpty() || !humanReviewers.isEmpty())
+                && !requiredScopes.contains("openid"))
+            throw new IllegalArgumentException("Human grants require openid scope configuration");
+        for (String client : java.util.stream.Stream.concat(webClient.stream(), desktopClient.stream()).toList())
+            if (providers.containsKey(client) || operators.containsKey(client) || consumers.containsKey(client)
+                    || reviewers.containsKey(client))
+                throw new IllegalArgumentException("Public client overlaps a machine grant");
+        return new ProviderPolicy(issuer, audience, Integer.parseInt(skew), yaml.toAbsolutePath().resolveSibling(file),
+                providers, operators, automatic, consumers, reviewers, webClient, desktopClient, requiredScopes,
+                displayName, humanOperators, humanConsumers, humanReviewers);
     }
 
     private static Set<String> exactResources(Map<String,Node> config) {
