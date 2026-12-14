@@ -14,6 +14,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Karabakom Studio'), findsOneWidget);
+    final logo = tester.widget<Image>(find.byType(Image));
+    expect(
+      (logo.image as AssetImage).assetName,
+      'assets/branding/karabakom-k.png',
+    );
+    expect(tester.takeException(), isNull);
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.supportedLocales, const [Locale('en')]);
     expect(app.theme!.useMaterial3, isTrue);

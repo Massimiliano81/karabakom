@@ -140,10 +140,10 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.hub_outlined,
-                    size: 44,
-                    color: theme.colorScheme.primary,
+                  Image.asset(
+                    'assets/branding/karabakom-k.png',
+                    height: 44,
+                    width: 44,
                   ),
                   const SizedBox(height: 16),
                   Text(

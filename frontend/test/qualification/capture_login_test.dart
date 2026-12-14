@@ -58,6 +58,13 @@ void main() {
     await service.connect(Uri.parse('https://server.example'));
     await tester.pumpWidget(StudioApp(authenticationService: service));
     await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await precacheImage(
+        const AssetImage('assets/branding/karabakom-k.png'),
+        tester.element(find.byType(Image)),
+      );
+    });
+    await tester.pumpAndSettle();
     await expectLater(
       find.byType(RepaintBoundary).first,
       matchesGoldenFile(

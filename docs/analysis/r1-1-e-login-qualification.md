@@ -1,5 +1,22 @@
 # R1.1.E Login implementation qualification
 
+## Final visual correction
+
+The maintainer supplied the standalone blue Karabakom K. The exact PNG bytes
+(SHA-256 `a36d4a8e8d2575beede37ff749c15dc21b1d994f6177893bc38dc323f145ef3f`)
+are now a shared Flutter branding asset. Login displays it in place of the
+generic network icon at the same 44-pixel size. The light Material 3 theme,
+layout, typography, authentication code and absence of background artwork are
+unchanged. The three isolated widget captures linked below were refreshed to
+show this correction; earlier Windows release screenshots retain their
+pre-correction scope.
+
+| Check | State | Observation |
+| --- | --- | --- |
+| Flutter static analysis and regression | PASS | `flutter analyze --no-pub` found no issues; `flutter test --no-pub` passed all 12 tests, including the refreshed Login captures. |
+| Web and Windows asset packaging | PASS | Flutter Web and Windows release builds succeeded. Both packaged PNGs match the supplied asset's SHA-256 digest above. |
+| Live Web and Windows render after correction | NOT_RUN | The corrected release artifacts were built, but live visual inspection of both was not repeated. |
+
 ## Compose and Login continuation after `735e3e15705b6dcb247d4bd8059f7dfc49ec1dda`
 
 Status: **R1.1.E remains under technical qualification; maintainer visual acceptance of the Login screen is recorded**. The independent critical deployment reviewer found that the original image used the Discovery launcher and therefore never started MCP, that the demo issuer and Web redirect were inconsistent, that Windows bind-mounted TLS material appeared mode 0777 inside Linux, and that stale Maven artifacts could enter the payload. The correction uses the existing `McpApplication`, adds the exact Compose Web redirect to the shared realm, uses a protected Linux volume for disposable TLS material, and runs a clean reactor package. A one-shot `StoreInitialization` command was needed because normal Server startup intentionally refuses an absent TDB2 store. The reviewer also identified missing semantic readiness and persistent file logging; those remain R2 gaps. The always-published loopback MCP host mapping reserves its port even when the YAML disables MCP.
