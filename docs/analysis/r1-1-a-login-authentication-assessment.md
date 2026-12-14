@@ -1,5 +1,7 @@
 # R1.1.A Studio Login design and authentication assessment
 
+**Revision:** [R1.1.B](r1-1-b-authentication-assessment.md) supersedes this report's standalone IdP, login and configuration recommendations following the maintainer's Local Administrator and configurable external IdP decisions. This document remains historical evidence for its stated checkout.
+
 **Status:** proposal for maintainer decisions, based on `main` at R1.0 commit `72204bd3866e7d95b266c70f2afb3c05f20782e3`. No Login, authentication integration, static serving or headless deployment has been qualified. The accepted [AR.7.2](ar-7-2-full-qualification.md) and [AR.8](ar-8-integrated-architecture-qualification.md) results retain only their recorded backend scope. [ADR 0032](../adr/0032-consolidated-semantic-platform-architecture.md) and [Semantic Discovery](../semantic-discovery.md) remain authoritative.
 
 ## Observed boundary and actual gap
