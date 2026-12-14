@@ -42,7 +42,7 @@ The consolidated semantic platform architecture is approved under [ADR 0032](doc
 AR.2 is accepted with maintainer exceptions, AR.3 is accepted with a maintainer
 exception. AR.4 Registry Consolidation is accepted, and AR.5 Persistence Internal
 Refactoring is accepted with a maintainer exception. AR.6 Unified Server is accepted with a documented residual limitation. AR.7 Unified Registration Lifecycle is accepted and completed. AR.7.1 Test Suite
-Reengineering and Coverage Preservation is ACCEPTED WITH DOCUMENTED LIMITATIONS based on commit `26f30fe61b65319b1e8d19683744313a88521e2a`. AR.7.2 PASS is accepted at commit `dc0b035333f91e6c1abb4669b8694b716a01ae45`. AR.8 Integrated Architecture Qualification has technical PASS and awaits maintainer acceptance; AR.9 remains unauthorized. Every subsequent AR phase requires separate
+Reengineering and Coverage Preservation is ACCEPTED WITH DOCUMENTED LIMITATIONS based on commit `26f30fe61b65319b1e8d19683744313a88521e2a`. AR.7.2 PASS is accepted at commit `dc0b035333f91e6c1abb4669b8694b716a01ae45`. AR.8 Integrated Architecture Qualification is accepted and completed at `981dd1c45282fbdba6a0f6a9fbaf29480289bf4f`. AR.9 Replacement Development Roadmap is authorized as planning only; its proposed implementation phases await maintainer approval. Every subsequent AR phase requires separate
 maintainer authorization. Step 24 must not resume. The replacement development
 roadmap is not yet approved.
 

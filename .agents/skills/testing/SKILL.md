@@ -11,8 +11,10 @@ Keep one record of checks across planning, implementation and final review.
 
 ## Plan verification
 
-1. Start with the impact assessment and acceptance criteria. Confirm Incremental,
-   Standard or Full Qualification against the actual affected boundaries.
+1. Start with the impact assessment and acceptance criteria. Select Level 1
+   ordinary regression, Level 2 targeted qualification, Level 3 milestone
+   qualification or Level 4 final release qualification against the actual
+   affected boundaries. Historical level labels retain their recorded scope.
 2. Map each applicable area to a check, inputs, expected outcome and evidence
    location. Consult the [Maven reactor](../../../pom.xml) and affected module
    configuration for Java checks. For packaged installations or recovery,
@@ -22,9 +24,11 @@ Keep one record of checks across planning, implementation and final review.
 3. For semantic impact, use [semantic validation](../semantic-validation/SKILL.md)
    to select and interpret the semantic checks. Identify which ones already
    run inside a module, reactor or packaged suite.
-4. For proposed reuse, compare the original run with every relevant input
+4. Classify prior scenarios as AFFECTED, UNAFFECTED, UNCERTAIN or PREVIOUSLY
+   UNQUALIFIED. For reuse, compare the original run with every relevant input
    specified by the standard. Record the comparison and original result.
-   Schedule a fresh check whenever evidence is insufficient or freshness is required.
+   Schedule fresh checks for affected, uncertain or unqualified scenarios and
+   explicitly mandatory milestone or release gates.
 
 ## Verify during implementation
 

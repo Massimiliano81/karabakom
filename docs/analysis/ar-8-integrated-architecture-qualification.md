@@ -57,3 +57,12 @@ accounting and experimental parallelism; performance workload bounds; and
 the obsolete default packaged Native rehearsal whose applicable assertions
 have equivalent final-code evidence. None is newly asserted as PASS beyond
 its documented scope. No new architectural qualification gap was found.
+
+## Maintainer acceptance
+
+On 2026-12-14 the maintainer formally accepted AR.8 technical PASS at
+`981dd1c45282fbdba6a0f6a9fbaf29480289bf4f`, including independent
+review, retained evidence and documented limitations. AR.8 is completed.
+AR.9 Replacement Development Roadmap is separately authorized as planning
+work. Its proposed implementation phases require maintainer approval before
+any implementation starts; Step 24 remains suspended.

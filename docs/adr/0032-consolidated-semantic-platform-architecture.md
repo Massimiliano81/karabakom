@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted by the maintainer for architectural direction. AR.2 and AR.3 are accepted with maintainer exceptions. AR.4 Registry Consolidation is accepted. AR.5 Persistence Internal Refactoring is accepted with a maintainer exception. AR.6 Unified Server is accepted with a documented residual limitation. AR.7 Unified Registration Lifecycle and AR.7.2 PASS are accepted at `dc0b035333f91e6c1abb4669b8694b716a01ae45`, with their documented limitations. AR.8 Integrated Architecture Qualification is authorized. AR.9 requires separate authorization.
+Accepted by the maintainer for architectural direction. AR.2 and AR.3 are accepted with maintainer exceptions. AR.4 Registry Consolidation is accepted. AR.5 Persistence Internal Refactoring is accepted with a maintainer exception. AR.6 Unified Server is accepted with a documented residual limitation. AR.7 Unified Registration Lifecycle and AR.7.2 PASS are accepted at `dc0b035333f91e6c1abb4669b8694b716a01ae45`, with their documented limitations. AR.8 Integrated Architecture Qualification is accepted at `981dd1c45282fbdba6a0f6a9fbaf29480289bf4f`. AR.9 roadmap planning is authorized; implementation of its proposed phases requires separate approval.
 
 ## Context
 
