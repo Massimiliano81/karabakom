@@ -1,0 +1,10 @@
+{
+    "name": "Karabakom Studio",
+    "short_name": "Karabakom Studio",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#FFFFFF",
+    "theme_color": "#245A5A",
+    "description": "Karabakom Studio",
+    "prefer_related_applications": false
+}

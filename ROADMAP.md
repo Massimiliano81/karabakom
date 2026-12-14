@@ -1,11 +1,11 @@
-# Proposed first-public-release roadmap
+# Accepted first-public-release roadmap
 
-**PROPOSED — AWAITING MAINTAINER APPROVAL.** AR.8 is formally accepted at
+**RECONCILED R1–R3 ROADMAP ACCEPTED; R1.0 ONLY AUTHORIZED.** AR.8 is formally accepted at
 `981dd1c45282fbdba6a0f6a9fbaf29480289bf4f`; AR.9 is authorized for
-reconciliation and planning only. No phase below is authorized for
-implementation. The old Step 24 sequence stays suspended. This proposal
+reconciliation and planning, with R1.0 separately authorized by the maintainer.
+The old Step 24 sequence stays suspended. This roadmap
 uses the qualified [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md)
-architecture as its baseline. Its purpose is the first public release of the
+architecture as its baseline. R1.0 is the authorized Flutter foundation; every later Studio increment requires separate approval. Its purpose is the first public release of the
 Apache-2.0, domain-agnostic Enterprise Semantic Registry, with agent-first
 deterministic discovery and a separate provider execution boundary. The core
 requires no LLM.
@@ -15,14 +15,23 @@ Independent critical review found and prompted corrections to Quality scope,
 private proposal consolidation, logging acceptance and optional Studio views.
 No functional implementation or executable qualification ran in AR.9.
 
-**AR.9.1 scope reconciliation: proposed, awaiting maintainer acceptance.** The
+**AR.9.1 scope reconciliation: accepted by the maintainer.** The
 maintainer has selected Flutter/Dart, one shared web SPA and Windows/Linux/macOS
 desktop codebase wholly under `frontend/`. Studio is a free, open-source part
 of the Karabakom distribution for professional enterprise users. The
 [functional reconciliation](docs/analysis/ar-9-1-studio-reconciliation.md)
 records current service, route, authorization and qualification evidence for
 each requested area. Its recommendations amend the older Studio classifications
-below; they do not reopen AR.2–AR.8 or authorize R1 implementation.
+below; they do not reopen AR.2–AR.8. Only R1.0 implementation is authorized.
+
+**Approved Studio decisions ST-D01–ST-D12:** Material Design 3; native Flutter
+state; English-only initial UI with standard `gen_l10n` and ARB resources;
+light theme; standard Flutter widgets; existing Jetty as preferred web host
+subject to verification; minimal justified dependencies; shared Windows,
+Linux and macOS codebase; mobile excluded; no frontend-embedded secrets;
+graph library deferred to approved Explorer/Editor designs; incremental
+impact-based qualification. The desktop installer set remains a later
+maintainer decision. Each screen needs explicit individual approval.
 
 The [AR.0 cleanup and suspension record](docs/analysis/ar-0-architectural-cleanup-report.md), the former roadmap at `fae169f72320822e1bab6752263cf53340581aa4`,
 and [ADR 0028](docs/adr/0028-first-release-scope.md)/[ADR 0031](docs/adr/0031-unified-enterprise-catalog-and-automatic-governance.md)
@@ -130,7 +139,7 @@ twenty-area inventory is not a mandate for twenty screens.
 
 | Increment, sequential proposal | Boundary for individual design and approval |
 | --- | --- |
-| R1.0 Flutter Foundation and Design System | Select Flutter/Dart versions, `frontend/` structure, Material 3 fit, theme/shared components, simple state and navigation, REST client, secure web/desktop session model, localization, tests, build/distribution and dependency/license policy. No Flutter project exists yet. |
+| R1.0 Flutter Foundation and Design System | Authorized and implemented in `frontend/`: Flutter/Dart project, Material 3 light theme, English `gen_l10n`, startup surface, tests and build assessment. REST client, authentication and session model remain for later separately approved increments. |
 | R1.1 Login | Authenticate the human operator, explain failures and session expiry; use approved artwork only if available and licensed. |
 | R1.2 Application Shell, Navigation and Internationalization | Registry initial authenticated page; consistent header with language selector, navigation, responsive readable layout and role-aware entry points. UI languages are independent of English-3 matching. |
 | R1.3 Registry, Providers and Provider Details | Bounded/paginated registration list and scoped detail, lease state (green/orange/red), related capabilities and exact evidence. |
@@ -165,8 +174,7 @@ changes its visual position; Editor submits only governed backend operations.
 
 The [reconciliation](docs/analysis/ar-9-1-studio-reconciliation.md) details
 actual backend gaps and unresolved design choices. No executable graph proof
-of concept, dependency installation or R1.0 initialization is authorized by
-this planning change.
+of concept or later screen is authorized by R1.0.
 
 ## Qualification and decision boundary
 
@@ -181,13 +189,11 @@ with an input/artifact/environment comparison. Preserve coverage and
 meaningful assertions. Reduce repeated installation and ontology setup only
 where justified; no qualification infrastructure project is a prerequisite.
 
-The next required maintainer decision is **approval or revision of this
-reconciled R1–R3 scope and authorization of R1.0 alone**. R1 is a sequence of
+The next required maintainer decision after R1.0 qualification is **R1.0 acceptance and separate Login screen design approval**. R1 is a sequence of
 individually approved increments, not an unrestricted frontend task. Retain R2
 as the operable distribution work and R3 as the release gate under ADR 0032.
-Approval commits to a free Studio and simple Compose profile; rejection or
-scope reduction would leave an explicitly approved first-release product
-requirement unmet. Routine UI details, logging backend selection after
+The accepted roadmap includes a free Studio and simple Compose profile.
+Routine UI details, logging backend selection after
 dependency inspection, and exact packaging commands belong to implementation,
 not another architecture decision. The first public release itself requires
 a later explicit maintainer decision. Step 24 does not resume.
