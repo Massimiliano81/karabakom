@@ -15,6 +15,15 @@ Independent critical review found and prompted corrections to Quality scope,
 private proposal consolidation, logging acceptance and optional Studio views.
 No functional implementation or executable qualification ran in AR.9.
 
+**AR.9.1 scope reconciliation: proposed, awaiting maintainer acceptance.** The
+maintainer has selected Flutter/Dart, one shared web SPA and Windows/Linux/macOS
+desktop codebase wholly under `frontend/`. Studio is a free, open-source part
+of the Karabakom distribution for professional enterprise users. The
+[functional reconciliation](docs/analysis/ar-9-1-studio-reconciliation.md)
+records current service, route, authorization and qualification evidence for
+each requested area. Its recommendations amend the older Studio classifications
+below; they do not reopen AR.2–AR.8 or authorize R1 implementation.
+
 The [AR.0 cleanup and suspension record](docs/analysis/ar-0-architectural-cleanup-report.md), the former roadmap at `fae169f72320822e1bab6752263cf53340581aa4`,
 and [ADR 0028](docs/adr/0028-first-release-scope.md)/[ADR 0031](docs/adr/0031-unified-enterprise-catalog-and-automatic-governance.md)
 record approved historical product intent but their Step 24 workflow and
@@ -42,7 +51,7 @@ relevant inputs remain equivalent.
 | --- | --- | --- | --- |
 | Domain-agnostic installed semantic core, named graphs, SPARQL, OWL/SHACL, sector editions | IQ | `ontology/`, Engine, [metamodel](docs/semantic-metamodel.md); AR7/AR8 | None in supported editions; no. |
 | One deterministic English-3 matcher, authorized enterprise-aware matching, ambiguity and abstention | IQ | Engine matcher, Registry catalog assessment; [catalog contract](docs/enterprise-semantic-catalog.md), AR7/AR8 | No second matcher; no. |
-| Enterprise authoring of OWL classes, SKOS concepts and abstract capabilities, including provider-free definitions | IQ | `EnterpriseSemanticCatalog.author/resolve`, Registry; [catalog contract](docs/enterprise-semantic-catalog.md), catalog and uniqueness tests in AR8 reactor | Trusted service exists; Studio transport/UI gap is separately listed; no backend blocker. |
+| Enterprise authoring of OWL classes, SKOS concepts and abstract capabilities, including provider-free definitions | IQ | Governed `EnterpriseSemanticCatalog.resolve`, Registry; [catalog contract](docs/enterprise-semantic-catalog.md), catalog and uniqueness tests in AR8 reactor | Trusted service exists; direct `author` fails closed; Studio transport/UI gap is separately listed; no backend blocker. |
 | Namespace ownership, authorization, exact canonical identity, semantic uniqueness and equivalent-concept stewardship | IQ | `EnterpriseSemanticCatalog.resolve/resolveCanonical`, `CapabilityUniquenessTest`, `CanonicalResolutionTest`; [catalog contract](docs/enterprise-semantic-catalog.md), AR7/AR8 | Governed decisions are bounded human judgments, not proof of universal equivalence; no new engine or Step 24.14.3 replay. |
 | Historical Step 24.14.3 private proposal consolidation | PI | Canonical `resolve`, private triage and governed publication prevent duplicate active identities; [current catalog contract](docs/enterprise-semantic-catalog.md) explicitly leaves private proposal consolidation outside its qualified increment | No cross-provider private proposal grouping or shared steward decision is demonstrated. Add bounded duplicate grouping and exact-proposal resolution through existing catalog/triage in R1, without a second matcher or new publication path; **yes**. |
 | Immutable editions/revisions, provenance, historical references, governed evolution and private/published separation | IQ | Catalog and TDB2 snapshots, exact graph pins, Registry; [catalog contract](docs/enterprise-semantic-catalog.md), AR7/AR8 | Existing accepted limits stay scoped; no. |
@@ -57,13 +66,13 @@ relevant inputs remain equivalent.
 | Enterprise catalog management through Studio | NI | Internal catalog service exists; `frontend/` empty, no catalog HTTP route | Expose existing service under authentication/grants and implement steward UI; R1; **yes**. |
 | Studio authentication and role-sensitive Registry, Providers and Capabilities views | NI | Security, Registry and Server backend exist; `frontend/` empty | Free Studio app and narrowly scoped management reads/actions; R1; **yes**. |
 | Studio Approvals, complete association confirmation and Exception Triage | NI | Registry confirmation route and private evidence exist; no Studio | Exact-revision review, independent user identity, diagnostic/correction and status views; R1; **yes**. |
-| Studio validation findings and concept context for stewardship/confirmation | NI | Engine exploration and validation endpoints exist; no Studio; [ADR 0024](docs/adr/0024-semantic-exploration.md) and [ADR 0018](docs/adr/0018-explicit-validation-compositions.md) permit these views | Show the exact, bounded authorized evidence needed for a decision; R1; **yes**. A separate Semantic Explorer screen is optional. |
-| Separate Studio Discovery Lab | PR | Discovery API exists; no Studio | An interactive lab layout is not separately approved as a release gate. The R1 workflow needs a simple authorized discovery check, not a new visualization subsystem; no. |
+| Studio validation findings and concept context for stewardship/confirmation | NI | Engine exploration and validation services exist; no Studio transport; [ADR 0024](docs/adr/0024-semantic-exploration.md) and [ADR 0018](docs/adr/0018-explicit-validation-compositions.md) permit these views | Bounded authorized Validation and distinct read-only Semantic Explorer are proposed R1 increments; graphical depth needs screen approval. |
+| Separate Studio Discovery Lab | NI | Discovery search API exists; no Studio | Propose a simple authorized request/result workbench in R1 using the existing search operation; advanced visualization is not a gate. |
 | Studio Semantic Quality | NI | No quality backend or Studio | Minimal coverage/readiness view above; R1; **yes**. |
-| Studio operator status and provider lease display | PI | Runtime lease/status primitives exist; no Studio or supported readiness surface | Minimal status/lease view for the approved operating model; R1/R2; **yes**. A separate System Health dashboard is optional. |
-| Studio Administration, Users and Roles, Policies and Audit Trail | PI | Configuration, JWT grants and audit records exist; no Studio | R1 needs role-aware controls and relevant decision history. File-based user/policy provisioning may remain the supported write path. Separate management screens and policy editing are optional; **yes** only for the minimal authorized operator workflow. |
+| Studio operator status and provider lease display | PI | Runtime lease/status primitives exist; no Studio or supported readiness surface | Minimal System Health and lease view for the approved operating model; R1/R2; **yes**. Avoid an unnecessary dashboard. |
+| Studio Administration, Users and Roles, Policies and Audit Trail | PI | Configuration, JWT grants and audit records exist; no Studio | R1 needs role-aware controls, effective administration context and relevant decision history. File-based user/policy provisioning may remain the supported write path; write management requires a separate decision. |
 | Studio internationalization, language choice, pagination and operational usability | NI | `frontend/` empty; Registry listing has bounded pagination | Free accessible UI with language selection and readable bounded lists; R1; **yes**. English-only automatic matching remains unchanged. |
-| Studio SPARQL Console | PR | Engine has scoped SPARQL; no Studio | No approved need for arbitrary operator query UI at launch; preserve engine API; no. |
+| Studio SPARQL Console | PI | Engine has scoped SPARQL; no Studio route or approved operator query policy | Preserve the named area in R1 design review; first-release inclusion depends on a bounded read-only query and authorization decision, never direct update. |
 | Ordinary manual provider import, mapping, separate publication and second catalog/lifecycle | S | Legacy compatibility paths may remain; [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md) and [registry](docs/semantic-registry.md) own current lifecycle | Do not restore or surface as ordinary Studio workflow; no. |
 | Persistent application files, console output and structured useful events | PI | Existing SLF4J calls in Engine/Security/Server/Registry, Server `slf4j-simple`; no file/structured deployment config | Configure persistent and console application logging, event coverage and safe fields; R2; **yes**. |
 | Size/time log rotation, compressed archives, retention and disk cap | NI | No rolling-capable configuration in Server or Compose | Use an established SLF4J backend if needed; no custom engine; R2; **yes**. |
@@ -93,20 +102,71 @@ implementation gaps.
 
 | Phase | Objective and approved scope | Deliverables and acceptance | Qualification; release block |
 | --- | --- | --- | --- |
-| **R1 — Studio and operator workflow** | Deliver the free, internationalized Studio over existing Security, Catalog, Registry, Runtime, Explorer, Validation and Discovery services. Add only authenticated management transport, bounded Quality calculations and private duplicate grouping over existing catalog, publication, triage and lease facts. | A steward can author/revise/resolve canonical meaning and see related private proposals without merging their evidence; an independent authorized human can inspect the complete exact association, confirm/reject it and see publication; operators can inspect private Triage, providers, capabilities, leases, bounded lists and relevant status/history. Quality shows expected capability readiness, reuse, duplicate findings and operational coverage without invented universal thresholds. Access is grant-scoped; no ordinary manual import/mapping/publication. Keep policy provisioning file-based where appropriate. | Level 2 for each affected boundary and Level 3 on the completed Studio workflow; packaged browser/API, authorization, semantic isolation, negative cases and accessibility/i18n checks. **Blocking.** |
+| **R1 — Studio and operator workflow** | Deliver the free, internationalized Studio over existing Security, Catalog, Registry, Runtime, Explorer, Validation and Discovery services. Add only authenticated management transport, bounded Quality calculations and private duplicate grouping over existing catalog, publication, triage and lease facts. | A steward can create through governed `resolve`, revise canonical meaning and see related private proposals without merging their evidence; an independent authorized human can inspect the complete exact association, confirm/reject it and see publication; operators can inspect private Triage, providers, capabilities, leases, bounded lists and relevant status/history. Quality shows expected capability readiness, reuse, duplicate findings and operational coverage without invented universal thresholds. Access is grant-scoped; no ordinary manual import/mapping/publication. Keep policy provisioning file-based where appropriate. | Level 2 for each affected boundary and Level 3 on the completed Studio workflow; packaged browser/API, authorization, semantic isolation, negative cases and accessibility/i18n checks. **Blocking.** |
 | **R2 — Operable open-source distribution** | Package the existing standalone Server and Studio for a simple supported Compose installation. Complete authorized application logging, minimal readiness, configuration, backup/recovery, examples and release documentation. | Pinned image(s), usable Compose, persistent data/log volumes and stdout; configurable log directory, file names, levels and safe defaults; structured timestamp, severity, logger, event, correlation, relevant provider/request IDs and exceptions; size/time rolling, compressed archive retention and total disk cap. Cover startup/shutdown, initialization, catalog, registration, qualification, triage, confirmation, publication, discovery and operational failures without noisy duplicates or secrets. Keep security audit and durable receipts distinct. Publish quickstart, config/TLS/JWT/bootstrap, four-origin provider and discovery examples, operations/recovery, dependency and ontology attribution/NOTICE as required, `SECURITY.md`, and versioned artifacts. | Level 2 for changed logging/deployment/security paths; Level 3 on the packaged install, restart, HTTPS, log rollover/disk cap, independent consumer and **genuine physical failure/recovery**. Reuse unchanged AR7/AR8 scenarios. **Blocking.** |
 | **R3 — Release candidate and independent demo** | Freeze one candidate and decide release readiness without new functionality. | Exact artifact/version inventory, reproducible install and configuration, end-to-end four-origin startup → association → independent confirmation → publication → authorized REST/MCP discovery, Studio workflow, backup/recovery and safe logs. Independent demo in an independent repository against release artifacts and documented limits. Resolve actual blockers, then seek explicit maintainer release approval. | Level 4 final release qualification, mandatory fresh final-artifact gates plus admissible accumulated evidence. No indiscriminate AR7.2 rerun. **Blocking.** |
 
 Optional first-release improvements are limited to changes that measurably
 improve clarity without delaying R1–R3: extra Studio presentation polish and
 nonessential example variants. They are not acceptance gates. Post-release:
-separate Studio dashboards, Semantic Explorer screen, Discovery Lab and arbitrary SPARQL Console;
 generated clarification and approved-mapping
 reuse that failed historical qualification; Step 24.9 continuous source sync;
 Step 25 optional AI assistance; fully automatic semantic confirmation;
 advanced external-provider lifecycle, ranking, broad framework certification,
 additional SDK languages/protocols and distributed HA. No speculative
-dashboard, visualization or new architecture is in the release path.
+dashboard, unapproved visualization subsystem or new architecture is in the release path.
+
+## Proposed R1 execution and approval boundary
+
+Each screen or coherent increment proceeds in this order: backend capability
+assessment; functional specification; screen layout and visual design; user
+interactions and workflow; security and governance assessment; **explicit
+maintainer approval**; implementation; impact-based testing and qualification;
+review and maintainer acceptance. Codex may resolve ordinary implementation,
+defects, testing and documentation inside the approved increment. It must not
+start the next screen or materially expand scope without approval. Screens can
+combine related functions where this preserves a clear responsibility; the
+twenty-area inventory is not a mandate for twenty screens.
+
+| Increment, sequential proposal | Boundary for individual design and approval |
+| --- | --- |
+| R1.0 Flutter Foundation and Design System | Select Flutter/Dart versions, `frontend/` structure, Material 3 fit, theme/shared components, simple state and navigation, REST client, secure web/desktop session model, localization, tests, build/distribution and dependency/license policy. No Flutter project exists yet. |
+| R1.1 Login | Authenticate the human operator, explain failures and session expiry; use approved artwork only if available and licensed. |
+| R1.2 Application Shell, Navigation and Internationalization | Registry initial authenticated page; consistent header with language selector, navigation, responsive readable layout and role-aware entry points. UI languages are independent of English-3 matching. |
+| R1.3 Registry, Providers and Provider Details | Bounded/paginated registration list and scoped detail, lease state (green/orange/red), related capabilities and exact evidence. |
+| R1.4 Capabilities and Approvals | Capability inspection and exact-revision pending-confirmation decision with independent reviewer authority. Keep automatic publication. |
+| R1.5 Exception Triage and Validation | Private diagnostics, source-first correction guidance and validation evidence; no approval bypass. |
+| R1.6 Enterprise Semantic Catalog and Semantic Editor | Governed catalog browsing and creation through `resolve`, plus supported revision/stewardship operations with namespace, exact-head and validation controls. Detailed graphical authoring requires its own approved design. |
+| R1.7 Semantic Explorer | Separate read-only menu entry; bounded relationship exploration with graphical layout changes local to the view. Share graph presentation with Editor where justified. |
+| R1.8 Semantic Quality | Expected capability coverage, readiness, reuse, duplicate findings, operational coverage and bounded private proposal grouping using existing evidence. |
+| R1.9 Discovery Lab and SPARQL Console decision | Simple authorized discovery request/results. Console is conditional on an approved bounded read-only access contract and is not an implicit arbitrary query endpoint. |
+| R1.10 System Health, Administration, Users and Roles, Policies, Audit Trail | Coherent operator views for status, relevant decision history and effective configuration; editing of users/policies requires an explicit provisioning contract decision. No unnecessary dashboard. |
+| R1.11 Integrated Studio qualification | Complete accepted screens across web and selected desktop artifacts, authorization and negative cases, accessibility, localization, semantic isolation and packaged workflow. |
+
+Use the existing Jetty listener to serve compiled Flutter web assets if route
+fallback, cache headers, CSP, MIME types, base path and authentication can be
+made safe without another runtime. This is the preferred deployment assessment,
+not an implementation decision. Desktop supports Windows, Linux and macOS from
+the shared codebase; the exact installer/artifact set that gates the first
+release remains for the maintainer. Keep frontend-specific source, assets,
+translations and tests in `frontend/`; no React/TypeScript path, second backend,
+semantic matcher, catalog or publication workflow.
+
+The initial authenticated screen is Registry. Preserve the existing logo,
+approved login artwork subject to asset/license availability, login title
+“Semantic Discovery for agentic AI”, Google Sans subject to redistribution
+license, header language selector, pagination and green/orange/red lease
+indicators. One screen has one clear responsibility. Use shared visual
+components, consistent terminology and progressive disclosure. Separate
+ordinary operations from advanced tools. Favor standard Flutter components
+and minimal dependencies. Semantic Explorer and Semantic Editor remain distinct
+menu entries: Explorer cannot mutate definitions, and dragging a node only
+changes its visual position; Editor submits only governed backend operations.
+
+The [reconciliation](docs/analysis/ar-9-1-studio-reconciliation.md) details
+actual backend gaps and unresolved design choices. No executable graph proof
+of concept, dependency installation or R1.0 initialization is authorized by
+this planning change.
 
 ## Qualification and decision boundary
 
@@ -121,10 +181,10 @@ with an input/artifact/environment comparison. Preserve coverage and
 meaningful assertions. Reduce repeated installation and ontology setup only
 where justified; no qualification infrastructure project is a prerequisite.
 
-The only required maintainer decision now is **approval or revision of this
-proposed R1–R3 release scope and phase authorization**. The recommendation is
-to approve R1 and R2 as the minimum release work, retain R3 as the release
-gate, and authorize each implementation phase separately under ADR 0032.
+The next required maintainer decision is **approval or revision of this
+reconciled R1–R3 scope and authorization of R1.0 alone**. R1 is a sequence of
+individually approved increments, not an unrestricted frontend task. Retain R2
+as the operable distribution work and R3 as the release gate under ADR 0032.
 Approval commits to a free Studio and simple Compose profile; rejection or
 scope reduction would leave an explicitly approved first-release product
 requirement unmet. Routine UI details, logging backend selection after
