@@ -99,6 +99,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Karabakom Studio'**
   String get appTitle;
+
+  /// No description provided for @tagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic Discovery for agentic AI'**
+  String get tagline;
+
+  /// No description provided for @signInHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Karabakom Studio'**
+  String get signInHeading;
+
+  /// No description provided for @signInExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with your organization\'s identity provider.'**
+  String get signInExplanation;
+
+  /// No description provided for @ssoButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with SSO'**
+  String get ssoButton;
+
+  /// No description provided for @localAdministrator.
+  ///
+  /// In en, this message translates to:
+  /// **'Local administrator'**
+  String get localAdministrator;
+
+  /// No description provided for @administratorExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the local administrator secret for installation configuration and recovery.'**
+  String get administratorExplanation;
+
+  /// No description provided for @bootstrapExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'This installation requires initial Identity Provider configuration. Sign in as the Local Administrator to continue.'**
+  String get bootstrapExplanation;
+
+  /// No description provided for @administratorSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator secret'**
+  String get administratorSecret;
+
+  /// No description provided for @showSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Show secret'**
+  String get showSecret;
+
+  /// No description provided for @hideSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide secret'**
+  String get hideSecret;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @returnToSso.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to SSO sign-in'**
+  String get returnToSso;
+
+  /// No description provided for @serverHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a Karabakom server'**
+  String get serverHeading;
+
+  /// No description provided for @serverExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the HTTPS address of your Karabakom server.'**
+  String get serverExplanation;
+
+  /// No description provided for @serverAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Server HTTPS address'**
+  String get serverAddress;
+
+  /// No description provided for @connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connect;
+
+  /// No description provided for @changeServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Change server'**
+  String get changeServer;
+
+  /// No description provided for @signingIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get signingIn;
+
+  /// No description provided for @checkingServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking server…'**
+  String get checkingServer;
+
+  /// No description provided for @authenticationCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication was cancelled. Try again.'**
+  String get authenticationCancelled;
+
+  /// No description provided for @browserReturnMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in received. You may return to Karabakom Studio.'**
+  String get browserReturnMessage;
+
+  /// No description provided for @invalidSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'The administrator secret is invalid.'**
+  String get invalidSecret;
+
+  /// No description provided for @sessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired. Sign in again.'**
+  String get sessionExpired;
+
+  /// No description provided for @providerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The Identity Provider is unavailable. Try again later.'**
+  String get providerUnavailable;
+
+  /// No description provided for @providerNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'SSO is not configured for this installation.'**
+  String get providerNotConfigured;
+
+  /// No description provided for @serverUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is unavailable or incompatible.'**
+  String get serverUnavailable;
+
+  /// No description provided for @tlsFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'The server certificate could not be trusted, or the secure connection failed.'**
+  String get tlsFailure;
+
+  /// No description provided for @insufficientAuthorization.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have sufficient authorization.'**
+  String get insufficientAuthorization;
+
+  /// No description provided for @invalidServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid HTTPS server address.'**
+  String get invalidServer;
+
+  /// No description provided for @qualificationHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in successful'**
+  String get qualificationHeading;
+
+  /// No description provided for @qualificationExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication is active. The application shell will be added in a later increment.'**
+  String get qualificationExplanation;
+
+  /// No description provided for @logout.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get logout;
+
+  /// No description provided for @versionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String versionLabel(String version);
 }
 
 class _AppLocalizationsDelegate

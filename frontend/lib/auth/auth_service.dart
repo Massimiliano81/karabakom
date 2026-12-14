@@ -1,0 +1,537 @@
+// SPDX-License-Identifier: Apache-2.0
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
+
+import 'auth_bridge_io.dart'
+    if (dart.library.js_interop) 'auth_bridge_web.dart'
+    as bridge;
+import 'http_client_io.dart'
+    if (dart.library.js_interop) 'http_client_web.dart'
+    as client_factory;
+import 'pending_io.dart'
+    if (dart.library.js_interop) 'auth_bridge_web.dart'
+    as pending;
+
+enum AuthFailure {
+  server,
+  tls,
+  provider,
+  cancelled,
+  invalidSecret,
+  expired,
+  forbidden,
+  unavailable,
+}
+
+class AuthenticationException implements Exception {
+  const AuthenticationException(this.reason);
+  final AuthFailure reason;
+}
+
+class AuthenticationConfiguration {
+  const AuthenticationConfiguration(
+    this.bootstrap,
+    this.issuer,
+    this.clientId,
+    this.scopes,
+  );
+  final bool bootstrap;
+  final Uri? issuer;
+  final String? clientId;
+  final List<String> scopes;
+
+  factory AuthenticationConfiguration.parse(Map<String, dynamic> json) {
+    final bootstrap = json['bootstrap'] == true;
+    final issuer = json['issuer'] is String
+        ? Uri.tryParse(json['issuer'] as String)
+        : null;
+    final client = json[kIsWeb ? 'webClient' : 'desktopClient'];
+    final scopes = (json['scopes'] as List<dynamic>? ?? [])
+        .whereType<String>()
+        .toList();
+    if (!bootstrap &&
+        (issuer?.scheme != 'https' ||
+            issuer?.host.isEmpty != false ||
+            issuer!.userInfo.isNotEmpty ||
+            issuer.hasQuery ||
+            issuer.hasFragment)) {
+      throw const FormatException('Invalid issuer');
+    }
+    return AuthenticationConfiguration(
+      bootstrap,
+      issuer,
+      client is String ? client : null,
+      scopes,
+    );
+  }
+}
+
+/// Owns only the active in-memory credential and the configured HTTPS server origin.
+class AuthenticationService extends ChangeNotifier {
+  AuthenticationService({http.Client? client})
+    : _client = client ?? client_factory.createAuthClient();
+
+  final http.Client _client;
+  Uri? _server;
+  AuthenticationConfiguration? configuration;
+  String? _accessToken;
+  String? subject;
+  String? _adminSession;
+  String? _csrf;
+  DateTime? _expires;
+  Uri? _endSession;
+  Uri? _pendingCallback;
+  Timer? _sessionCheck;
+  int _sessionGeneration = 0;
+  bool sessionExpired = false;
+  bool busy = false;
+  bool administrator = false;
+
+  Uri? get server => _server;
+  bool get authenticated =>
+      administrator ||
+      (_accessToken != null &&
+          _expires != null &&
+          DateTime.now().isBefore(_expires!));
+
+  static Uri validateServer(String value) {
+    final uri = Uri.tryParse(value.trim());
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        (uri.path.isNotEmpty && uri.path != '/')) {
+      throw const FormatException('Expected an HTTPS server origin');
+    }
+    return uri.replace(path: '', query: '', fragment: '');
+  }
+
+  Future<http.Response> _send(http.Request request) async {
+    request.followRedirects = false;
+    final response = await _client
+        .send(request)
+        .timeout(const Duration(seconds: 10));
+    const limit = 256 * 1024;
+    final body = BytesBuilder(copy: false);
+    final result = Completer<http.Response>();
+    late final StreamSubscription<List<int>> subscription;
+    void fail(Object error) {
+      if (result.isCompleted) return;
+      unawaited(subscription.cancel());
+      result.completeError(error);
+    }
+
+    final deadline = Timer(
+      const Duration(seconds: 10),
+      () => fail(TimeoutException('Authentication response timed out')),
+    );
+    subscription = response.stream.listen(
+      (chunk) {
+        if (body.length + chunk.length > limit) {
+          fail(const FormatException('Authentication response too large'));
+        } else {
+          body.add(chunk);
+        }
+      },
+      onError: fail,
+      onDone: () {
+        if (result.isCompleted) return;
+        result.complete(
+          http.Response.bytes(
+            body.takeBytes(),
+            response.statusCode,
+            headers: response.headers,
+            request: response.request,
+            isRedirect: response.isRedirect,
+            persistentConnection: response.persistentConnection,
+            reasonPhrase: response.reasonPhrase,
+          ),
+        );
+      },
+    );
+    try {
+      return await result.future;
+    } finally {
+      deadline.cancel();
+    }
+  }
+
+  Future<void> connect(Uri server) async {
+    if (kIsWeb) _pendingCallback ??= bridge.pendingCallback();
+    clear();
+    _server = server;
+    try {
+      final response = await _send(
+        http.Request('GET', server.resolve('/api/v1/auth/configuration')),
+      );
+      if (response.statusCode != 200 ||
+          response.headers['content-type']?.startsWith('application/json') !=
+              true) {
+        throw const AuthenticationException(AuthFailure.server);
+      }
+      configuration = AuthenticationConfiguration.parse(
+        jsonDecode(response.body) as Map<String, dynamic>,
+      );
+      notifyListeners();
+      if (kIsWeb) await resumeWebCallback();
+    } on AuthenticationException {
+      rethrow;
+    } on http.ClientException {
+      throw const AuthenticationException(AuthFailure.server);
+    } on TimeoutException {
+      throw const AuthenticationException(AuthFailure.server);
+    } on FormatException {
+      throw const AuthenticationException(AuthFailure.server);
+    } catch (_) {
+      throw const AuthenticationException(AuthFailure.tls);
+    }
+  }
+
+  Future<void> resumeWebCallback() async {
+    final callback = _pendingCallback ?? bridge.pendingCallback();
+    _pendingCallback = null;
+    if (callback == null) return;
+    final state = pending.consumeState();
+    final verifier = pending.consumeVerifier();
+    if (state == null || verifier == null) {
+      throw const AuthenticationException(AuthFailure.cancelled);
+    }
+    await _exchange(callback, state, verifier);
+  }
+
+  Future<Map<String, dynamic>> _discovery() async {
+    final issuer = configuration?.issuer;
+    if (issuer == null) {
+      throw const AuthenticationException(AuthFailure.unavailable);
+    }
+    try {
+      final uri = issuer.replace(
+        path: '${issuer.path}/.well-known/openid-configuration',
+      );
+      final response = await _send(http.Request('GET', uri));
+      if (response.statusCode != 200) {
+        throw const AuthenticationException(AuthFailure.provider);
+      }
+      final metadata = jsonDecode(response.body) as Map<String, dynamic>;
+      if (metadata['issuer'] != issuer.toString()) {
+        throw const AuthenticationException(AuthFailure.provider);
+      }
+      for (final name in ['authorization_endpoint', 'token_endpoint']) {
+        final endpoint = Uri.tryParse('${metadata[name]}');
+        if (endpoint?.scheme != 'https' || endpoint?.host != issuer.host) {
+          throw const AuthenticationException(AuthFailure.provider);
+        }
+      }
+      return metadata;
+    } on AuthenticationException {
+      rethrow;
+    } catch (_) {
+      throw const AuthenticationException(AuthFailure.provider);
+    }
+  }
+
+  Future<void> signInWithSso(String callbackMessage) async {
+    if (busy) return;
+    final generation = _sessionGeneration;
+    final config = configuration;
+    if (config?.clientId == null) {
+      throw const AuthenticationException(AuthFailure.unavailable);
+    }
+    busy = true;
+    notifyListeners();
+    try {
+      final metadata = await _discovery();
+      if (generation != _sessionGeneration) {
+        throw const AuthenticationException(AuthFailure.cancelled);
+      }
+      final endSession = Uri.tryParse('${metadata['end_session_endpoint']}');
+      _endSession =
+          endSession?.scheme == 'https' &&
+              endSession?.host == config!.issuer?.host
+          ? endSession
+          : null;
+      final verifier = _random(32);
+      final state = _random(32);
+      final challenge = base64Url
+          .encode(sha256.convert(ascii.encode(verifier)).bytes)
+          .replaceAll('=', '');
+      final redirect = bridge.callbackUri();
+      final url = Uri.parse(metadata['authorization_endpoint'] as String)
+          .replace(
+            queryParameters: {
+              'response_type': 'code',
+              'client_id': config!.clientId!,
+              'redirect_uri': redirect.toString(),
+              'scope': config.scopes.join(' '),
+              'state': state,
+              'code_challenge': challenge,
+              'code_challenge_method': 'S256',
+            },
+          );
+      final callback = await bridge.authorize(
+        url,
+        state,
+        verifier,
+        callbackMessage,
+      );
+      if (generation != _sessionGeneration) {
+        throw const AuthenticationException(AuthFailure.cancelled);
+      }
+      await _exchange(callback, state, verifier, metadata: metadata);
+    } on AuthenticationException {
+      rethrow;
+    } catch (_) {
+      throw const AuthenticationException(AuthFailure.cancelled);
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _exchange(
+    Uri callback,
+    String state,
+    String verifier, {
+    Map<String, dynamic>? metadata,
+  }) async {
+    if (callback.scheme != bridge.callbackUri().scheme ||
+        callback.host != bridge.callbackUri().host ||
+        callback.port != bridge.callbackUri().port ||
+        callback.path != bridge.callbackUri().path ||
+        callback.queryParameters['state'] != state) {
+      throw const AuthenticationException(AuthFailure.cancelled);
+    }
+    if (callback.queryParameters.containsKey('error')) {
+      throw const AuthenticationException(AuthFailure.cancelled);
+    }
+    final code = callback.queryParameters['code'];
+    if (code == null || code.isEmpty) {
+      throw const AuthenticationException(AuthFailure.cancelled);
+    }
+    final config = configuration!;
+    final server = _server!;
+    final generation = _sessionGeneration;
+    final data = metadata ?? await _discovery();
+    if (generation != _sessionGeneration) {
+      throw const AuthenticationException(AuthFailure.cancelled);
+    }
+    try {
+      final tokenRequest =
+          http.Request('POST', Uri.parse(data['token_endpoint'] as String))
+            ..bodyFields = {
+              'grant_type': 'authorization_code',
+              'client_id': config.clientId!,
+              'code': code,
+              'redirect_uri': bridge.callbackUri().toString(),
+              'code_verifier': verifier,
+            };
+      final response = await _send(tokenRequest);
+      if (response.statusCode != 200) {
+        throw const AuthenticationException(AuthFailure.forbidden);
+      }
+      final token = jsonDecode(response.body) as Map<String, dynamic>;
+      if (token['token_type'] != 'Bearer' ||
+          token['access_token'] is! String ||
+          token['expires_in'] is! num ||
+          (token['expires_in'] as num) <= 0) {
+        throw const AuthenticationException(AuthFailure.forbidden);
+      }
+      final accessToken = token['access_token'] as String;
+      final proofRequest = http.Request(
+        'GET',
+        server.resolve('/api/v1/auth/session'),
+      )..headers['Authorization'] = 'Bearer $accessToken';
+      final proof = await _send(proofRequest);
+      if (proof.statusCode != 200) {
+        throw const AuthenticationException(AuthFailure.forbidden);
+      }
+      final identity = jsonDecode(proof.body) as Map<String, dynamic>;
+      if (identity['issuer'] != config.issuer.toString() ||
+          identity['subject'] is! String) {
+        throw const AuthenticationException(AuthFailure.forbidden);
+      }
+      if (generation != _sessionGeneration) {
+        throw const AuthenticationException(AuthFailure.cancelled);
+      }
+      subject = identity['subject'] as String;
+      _accessToken = accessToken;
+      _expires = DateTime.now().add(
+        Duration(seconds: min(900, (token['expires_in'] as num).toInt())),
+      );
+      administrator = false;
+      _sessionGeneration++;
+      sessionExpired = false;
+      _sessionCheck?.cancel();
+      _sessionCheck = Timer(_expires!.difference(DateTime.now()), _expire);
+      notifyListeners();
+    } on AuthenticationException {
+      rethrow;
+    } catch (_) {
+      throw const AuthenticationException(AuthFailure.provider);
+    }
+  }
+
+  Future<void> signInAsAdministrator(String secret) async {
+    if (busy) return;
+    final generation = _sessionGeneration;
+    final server = _server!;
+    busy = true;
+    notifyListeners();
+    try {
+      final request =
+          http.Request('POST', server.resolve('/api/v1/admin/login'))
+            ..headers['Content-Type'] = 'application/json'
+            ..body = jsonEncode({'secret': secret});
+      final response = await _send(request);
+      if (generation != _sessionGeneration) {
+        throw const AuthenticationException(AuthFailure.cancelled);
+      }
+      if (response.statusCode == 401) {
+        throw const AuthenticationException(AuthFailure.invalidSecret);
+      }
+      if (response.statusCode == 403) {
+        throw const AuthenticationException(AuthFailure.forbidden);
+      }
+      if (kIsWeb && response.statusCode == 204) {
+        _csrf = response.headers['x-csrf-token'];
+        if (_csrf == null || _csrf!.isEmpty) {
+          throw const AuthenticationException(AuthFailure.server);
+        }
+      } else if (!kIsWeb && response.statusCode == 200) {
+        _adminSession =
+            (jsonDecode(response.body) as Map<String, dynamic>)['session']
+                as String?;
+        if (_adminSession == null || _adminSession!.isEmpty) {
+          throw const AuthenticationException(AuthFailure.server);
+        }
+      } else {
+        throw const AuthenticationException(AuthFailure.server);
+      }
+      administrator = true;
+      _sessionGeneration++;
+      sessionExpired = false;
+      _sessionCheck?.cancel();
+      _sessionCheck = Timer.periodic(
+        const Duration(seconds: 30),
+        (_) => checkAdministrator(),
+      );
+      notifyListeners();
+    } on AuthenticationException {
+      rethrow;
+    } catch (_) {
+      throw const AuthenticationException(AuthFailure.server);
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> logout() async {
+    final generation = _sessionGeneration;
+    final providerLogout = !administrator ? _endSession : null;
+    final clientId = configuration?.clientId;
+    if (administrator && _server != null) {
+      try {
+        final request = http.Request(
+          'POST',
+          _server!.resolve('/api/v1/admin/logout'),
+        );
+        if (_csrf != null) request.headers['X-CSRF-Token'] = _csrf!;
+        if (_adminSession != null) {
+          request.headers['Authorization'] = 'Bearer $_adminSession';
+        }
+        await _send(request);
+      } catch (_) {
+        /* Local credentials are always cleared below. */
+      }
+    }
+    if (generation != _sessionGeneration) return;
+    _clearSession();
+    if (providerLogout?.scheme == 'https' && clientId != null) {
+      try {
+        await launchUrl(
+          providerLogout!.replace(queryParameters: {'client_id': clientId}),
+          mode: LaunchMode.externalApplication,
+        );
+      } catch (_) {
+        /* Local sign-out has already completed. */
+      }
+    }
+  }
+
+  void clear() {
+    _clearSession();
+    configuration = null;
+    _server = null;
+    _endSession = null;
+    notifyListeners();
+  }
+
+  void _clearSession() {
+    _sessionGeneration++;
+    _sessionCheck?.cancel();
+    _sessionCheck = null;
+    _accessToken = null;
+    subject = null;
+    _adminSession = null;
+    _csrf = null;
+    _expires = null;
+    administrator = false;
+    sessionExpired = false;
+    notifyListeners();
+  }
+
+  void _expire() {
+    _clearSession();
+    sessionExpired = true;
+    notifyListeners();
+  }
+
+  /// Confirms the current administrative session without extending server idle time.
+  Future<void> checkAdministrator() async {
+    if (!administrator || _server == null) return;
+    final generation = _sessionGeneration;
+    try {
+      final request = http.Request(
+        'GET',
+        _server!.resolve('/api/v1/admin/check'),
+      );
+      if (_adminSession != null) {
+        request.headers['Authorization'] = 'Bearer $_adminSession';
+      }
+      final response = await _send(request);
+      if (generation == _sessionGeneration &&
+          administrator &&
+          (response.statusCode == 401 ||
+              response.statusCode == 403 ||
+              response.statusCode == 503)) {
+        _expire();
+      }
+    } catch (_) {
+      /* A transient outage does not prove invalidation. */
+    }
+  }
+
+  static String _random(int bytes) {
+    final random = Random.secure();
+    return base64Url
+        .encode(List<int>.generate(bytes, (_) => random.nextInt(256)))
+        .replaceAll('=', '');
+  }
+
+  @override
+  void dispose() {
+    clear();
+    _client.close();
+    super.dispose();
+  }
+}

@@ -18,6 +18,39 @@ import static org.junit.jupiter.api.Assertions.*;
 class AdministrativeHttpTest {
     @TempDir Path directory;
 
+    @Test void publicBootstrapConfigurationIsMinimalAndReadOnly() throws Exception {
+        var handler = new AuthenticationConfigurationHttp(null);
+        var request = new Fake("GET", "/api/v1/auth/configuration", null);
+        handler.handle(request);
+        assertEquals(200, request.code);
+        assertEquals("{\"bootstrap\":true}", request.body());
+        assertEquals("no-store", request.response.getFirst("Cache-Control"));
+        var rejected = new Fake("POST", "/api/v1/auth/configuration", null);
+        handler.handle(rejected);
+        assertEquals(404, rejected.code);
+    }
+
+    @Test void studioAssetsServeOnlyContainedKnownFilesOverHttps() throws Exception {
+        Files.writeString(directory.resolve("index.html"), "studio document");
+        Files.writeString(directory.resolve("auth.html"), "callback document");
+        var handler = new StudioAssetsHttp(directory);
+        var document = new Fake("GET", "/studio/", null);
+        handler.handle(document);
+        assertEquals(200, document.code);
+        assertEquals("studio document", document.body());
+        assertEquals("no-store", document.response.getFirst("Cache-Control"));
+        var callback = new Fake("GET", "/studio/auth.html?code=secret&state=opaque", null);
+        handler.handle(callback);
+        assertEquals(200, callback.code);
+        assertEquals("callback document", callback.body());
+        for (String path : new String[]{"/studio/../karabakom.yaml", "/studio/%2e%2e/karabakom.yaml",
+                "/studio/.hidden", "/studio/missing.js"}) {
+            var rejected = new Fake("GET", path, null);
+            handler.handle(rejected);
+            assertEquals(404, rejected.code, path);
+        }
+    }
+
     @Test void desktopSessionRateLimitRotationAndLogout() throws Exception {
         protectDirectory();
         Files.writeString(directory.resolve("karabakom.yaml"), """
@@ -125,6 +158,12 @@ class AdministrativeHttpTest {
                     .getAsJsonObject().get("session").getAsString();
             ticks.addAndGet(java.util.concurrent.TimeUnit.MINUTES.toNanos(15));
             assertEquals(401, call(handler, "GET", "/api/v1/admin/status", null, idle).code);
+            String passive = JsonParser.parseString(call(handler, "POST", "/api/v1/admin/login", secret, null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            ticks.addAndGet(java.util.concurrent.TimeUnit.MINUTES.toNanos(14));
+            assertEquals(204, call(handler, "GET", "/api/v1/admin/check", null, passive).code);
+            ticks.addAndGet(java.util.concurrent.TimeUnit.MINUTES.toNanos(1));
+            assertEquals(401, call(handler, "GET", "/api/v1/admin/check", null, passive).code);
             ticks.addAndGet(java.util.concurrent.TimeUnit.MINUTES.toNanos(1));
             String absolute = JsonParser.parseString(call(handler, "POST", "/api/v1/admin/login", secret, null).body())
                     .getAsJsonObject().get("session").getAsString();

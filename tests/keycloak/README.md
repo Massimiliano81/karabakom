@@ -124,7 +124,7 @@ matching challenge and state, and the exact client/redirect pair:
 
 | Client | Redirect URI |
 | --- | --- |
-| `karabakom-studio-web` | `https://localhost:8397/callback` |
+| `karabakom-studio-web` | `https://localhost:8397/studio/auth.html` |
 | `karabakom-studio-desktop` | `http://127.0.0.1:8398/callback` |
 
 Authenticate as a disposable demonstration human. The browser must load the

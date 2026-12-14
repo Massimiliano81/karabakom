@@ -157,6 +157,12 @@ public final class ServerApplication {
             var primary = new RegistrationHttp(service, management, routes, args[2].equals("https"));
             server.createContext("/", primary::handle);
             if (admin != null) server.createContext("/api/v1/admin/", admin);
+            if (args[2].equals("https")) server.createContext("/api/v1/auth/configuration",
+                    new AuthenticationConfigurationHttp(ProviderPolicy.require(Path.of(args[0]).resolve("karabakom.yaml"))));
+            if (args[2].equals("https")) server.createContext("/api/v1/auth/session", new AuthenticatedIdentityHttp(
+                    security, ProviderPolicy.require(Path.of(args[0]).resolve("karabakom.yaml"))));
+            var studio = args[2].equals("https") ? StudioAssetsHttp.configured() : null;
+            if (studio != null) server.createContext("/studio/", studio);
             if (companion != null) stopCompanion = companion.start(identity, service.verifier(), new RegistrationHttp.DiscoverySearch() {
                 public String search(ResourceServer.Principal caller, byte[] body, UUID id) {
                     return primary.companionSearch(null, caller, body, id);
@@ -253,6 +259,9 @@ public final class ServerApplication {
         try {
             server.setExecutor(workers);
             server.createContext("/api/v1/admin/", admin);
+            server.createContext("/api/v1/auth/configuration", new AuthenticationConfigurationHttp(null));
+            var studio = StudioAssetsHttp.configured();
+            if (studio != null) server.createContext("/studio/", studio);
             server.createContext("/", exchange -> {
                 exchange.sendResponseHeaders(404, -1);
                 exchange.close();

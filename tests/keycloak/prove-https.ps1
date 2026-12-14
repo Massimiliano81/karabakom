@@ -35,7 +35,7 @@ try {
 
     $verifier = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)).TrimEnd('=').Replace('+','-').Replace('/','_')
     $challenge = [Convert]::ToBase64String([Security.Cryptography.SHA256]::HashData([Text.Encoding]::ASCII.GetBytes($verifier))).TrimEnd('=').Replace('+','-').Replace('/','_')
-    $redirect = 'https://localhost:8397/callback'
+    $redirect = 'https://localhost:8397/studio/auth.html'
     $uri = "$issuer/protocol/openid-connect/auth?client_id=karabakom-studio-web&response_type=code&scope=openid&redirect_uri=$([uri]::EscapeDataString($redirect))&code_challenge_method=S256&code_challenge=$challenge"
     $html = & curl.exe --silent --show-error --cacert $Certificate -c $cookies $uri
     $action = [Net.WebUtility]::HtmlDecode(([regex]::Match(($html -join "`n"), '<form[^>]+action="([^"]+)"')).Groups[1].Value)

@@ -165,7 +165,8 @@
       "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
       "redirectUris": [
-        "https://localhost:8397/callback"
+        "https://localhost:8397/callback",
+        "https://localhost:8397/studio/auth.html"
       ],
       "webOrigins": [
         "https://localhost:8397"

@@ -82,7 +82,7 @@ class RegistrationTest {
                 directory.toString(),"8090","external-plaintext"}));
     }
 
-    @Test void freshBootstrapHasOnlyAdministrativeRoutes() throws Exception {
+    @Test void freshBootstrapHasOnlyAdministrativeAndOptionalStudioRoutes() throws Exception {
         var directoryAcl = Files.getFileAttributeView(directory, java.nio.file.attribute.AclFileAttributeView.class);
         if (directoryAcl != null) directoryAcl.setAcl(List.of(java.nio.file.attribute.AclEntry.newBuilder()
                 .setType(java.nio.file.attribute.AclEntryType.ALLOW).setPrincipal(directoryAcl.getOwner())
@@ -111,6 +111,11 @@ class RegistrationTest {
                   setup: {version: 1}
                   administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json}
                 """);
+        var studioAssets = Files.createDirectory(directory.resolve("studio-web"));
+        Files.writeString(studioAssets.resolve("index.html"), "studio document");
+        Files.writeString(studioAssets.resolve("main.dart.js"), "// compiled Flutter placeholder");
+        Files.writeString(studioAssets.resolve("auth.html"), "callback document");
+        Files.writeString(studioAssets.resolve("auth.js"), "// callback placeholder");
         new Installation(directory).apply();
         org.karabakom.setup.LocalAdministrator.initialize(directory);
         String secret = org.karabakom.setup.LocalAdministrator.takeSecret(directory).strip();
@@ -122,6 +127,7 @@ class RegistrationTest {
         launcher.environment().put("KARABAKOM_TLS_BIND", "127.0.0.1");
         launcher.environment().put("KARABAKOM_TLS_KEYSTORE", serverKeys.toString());
         launcher.environment().put("KARABAKOM_TLS_PASSWORD_FILE", password.toString());
+        launcher.environment().put("KARABAKOM_STUDIO_ASSETS", studioAssets.toString());
         child = launcher.redirectErrorStream(true).redirectOutput(directory.resolve("bootstrap-child.log").toFile()).start();
         base = URI.create("https://localhost:" + port);
         HttpResponse<String> status = null;
@@ -135,6 +141,20 @@ class RegistrationTest {
         }
         assertNotNull(status);
         assertEquals(401, status.statusCode());
+        var configuration = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/auth/configuration")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, configuration.statusCode());
+        assertEquals("{\"bootstrap\":true}", configuration.body());
+        assertEquals(404, http.send(HttpRequest.newBuilder(base.resolve("/api/v1/auth/session")).GET().build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode());
+        var studioDocument = http.send(HttpRequest.newBuilder(base.resolve("/studio/")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, studioDocument.statusCode());
+        assertEquals("studio document", studioDocument.body());
+        assertEquals(200, http.send(HttpRequest.newBuilder(base.resolve("/studio/auth.html?code=opaque&state=opaque")).GET().build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode());
+        assertEquals(404, http.send(HttpRequest.newBuilder(base.resolve("/studio/%2e%2e/karabakom.yaml")).GET().build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode());
         for (String denied : List.of("/api/v1/registrations", "/api/v1/discovery/search", "/api/v1/registry"))
             assertEquals(404, http.send(HttpRequest.newBuilder(base.resolve(denied)).GET().build(),
                     HttpResponse.BodyHandlers.ofString()).statusCode());
@@ -252,6 +272,12 @@ class RegistrationTest {
                     .contains("Missing TLS key configuration"));
         } finally { failed.destroyForcibly(); }
         start(true);
+        var publicConfiguration = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/auth/configuration")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, publicConfiguration.statusCode());
+        assertEquals(false, JsonParser.parseString(publicConfiguration.body()).getAsJsonObject().get("bootstrap").getAsBoolean());
+        assertEquals(401, http.send(HttpRequest.newBuilder(base.resolve("/api/v1/auth/session")).GET().build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode());
         var adminLogin = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/login"))
                 .header("Content-Type", "text/plain").POST(HttpRequest.BodyPublishers.ofString(adminSecret)).build(),
                 HttpResponse.BodyHandlers.ofString());

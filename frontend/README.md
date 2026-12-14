@@ -1,6 +1,6 @@
-# Karabakom Studio foundation (R1.0)
+# Karabakom Studio Login (R1.1.E)
 
-Studio is an Apache-2.0 Flutter application under `frontend/`. R1.0 contains a startup surface only. No product screen, authentication, API client or desktop installer is included.
+Studio is an Apache-2.0 Flutter application under `frontend/`. R1.1.E adds the Login screen. The authenticated destination is a temporary qualification surface; the application shell and further product screens require separate approval.
 
 ## Toolchain and structure
 
@@ -11,27 +11,26 @@ Flutter SDK, Dart SDK, Git and a browser are needed for web development. Run fro
 ```text
 flutter pub get --enforce-lockfile
 flutter gen-l10n
-flutter run -d chrome
-flutter build web --release
+flutter build web --release --base-href /studio/ --no-web-resources-cdn
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
 ```
 
-For desktop, install the platform's Flutter prerequisites and run `flutter doctor -v`, then `flutter build windows`, `flutter build linux`, or `flutter build macos` on the corresponding host. Windows requires Visual Studio with Desktop development with C++ and Windows SDK; Linux requires a C++ compiler, CMake, Ninja, GTK development headers and pkg-config; macOS requires Xcode and CocoaPods where plugins need it. Builds on Windows do not qualify Linux or macOS.
+For desktop, install the platform's Flutter prerequisites and run `flutter doctor -v`, then `flutter build windows`, `flutter build linux`, or `flutter build macos` on the corresponding host. Windows plugin builds require Developer Mode or other symlink support. Linux and macOS need their respective native build prerequisites. Builds on Windows do not qualify Linux or macOS.
 
 ## Theme, strings, assets and dependencies
 
-`ThemeData` uses Material 3, a light seeded color scheme and platform typography. Spacing currently uses a single 24 logical-pixel padding in the technical startup surface. Screen-specific layout and components await their own approval. User-facing app text comes from `lib/l10n/app_en.arb` through Flutter `gen_l10n`. English is the only supported locale; additional ARB files can add languages later without a translation framework. This UI localization has no relationship to backend English-3 semantic matching.
+`ThemeData` uses Material 3, a light seeded color scheme and platform typography. Login uses standard Flutter widgets in a centered responsive card. User-facing app text comes from `lib/l10n/app_en.arb` through Flutter `gen_l10n`; English is the only supported locale. No custom artwork, Google Sans or external font is bundled.
 
-Direct runtime dependencies are Flutter and SDK-provided `flutter_localizations`; the latter brings `intl` 0.20.2 transitively for generated localization. Development dependencies are SDK-provided `flutter_test` and hosted `flutter_lints` 6.0.0, which brings `lints` 6.1.0. Their local LICENSE files and the Flutter SDK LICENSE were inspected: each uses BSD-style redistribution terms. `flutter pub deps --style=compact` accounts for 24 transitive packages; all 23 hosted packages have local LICENSE files, while `sky_engine` is supplied by the Flutter SDK. The lockfile records resolved versions and hashes. Packaged release attribution remains a later release task. No network client, routing framework, state framework, graph package or commercial component is introduced.
+Runtime packages added for Login are `http` for REST and OIDC discovery/exchange, `crypto` for S256 PKCE, `url_launcher` for the desktop system browser and provider logout, `package_info_plus` for the packaged version, and `web` for transient browser callback state. `intl` is explicit for generated localization. The lockfile pins resolved versions. No routing framework, state framework or embedded browser is used.
 
-Reserve `assets/` for the existing Karabakom logo, approved login artwork, fonts and other shared graphics when their source and redistribution rights are verified. No external branding or Google Sans font is bundled in R1.0; the native platform font is used. Generated native runner icons remain placeholders and must be replaced with licensed Karabakom artwork before public distribution.
+Generated native runner icons remain placeholders and need a later approved distribution decision.
 
 ## Backend and distribution assessment
 
-Future Studio data access should use existing REST/JSON APIs over HTTPS. For web, prefer same-origin requests to avoid CORS and cross-origin credential exposure. For desktop, the server origin must be configured outside compiled code and validated as HTTPS. The [R1.1.B assessment](../docs/analysis/r1-1-b-authentication-assessment.md) proposes external OIDC sign-in with PKCE for ordinary humans and a separate Local Administrator entry for configuration and recovery. Credential storage, sessions, errors and grant-scoped actions need separate approval. The backend remains authoritative for authorization, semantic validation and publication. Current R1.0 makes no API calls and stores no credentials.
+Web uses same-origin HTTPS REST. Desktop prompts for one HTTPS server origin and clears the previous session when it changes. `GET /api/v1/auth/configuration` publishes bootstrap status and active public OIDC client facts. Ordinary users use Authorization Code with S256 PKCE and an external browser. Studio holds access tokens only in memory and confirms the signed identity and local grant through `GET /api/v1/auth/session`. The Local Administrator form reuses `/api/v1/admin/login`, `/check` and `/logout`, with the existing HttpOnly Web cookie/CSRF or desktop in-memory session. A successful sign-in reaches only a qualification surface.
 
-The preferred web deployment is optional `/studio/` static serving through the existing JDK REST HTTPS listener, allowing same-origin `/api/v1/` requests. Build with `--base-href /studio/`. Keep the separate Jetty listener for MCP. Studio Web must be independently disabled per installation; headless server startup and backend-only builds must not require Flutter or static assets. An enabled instance with missing required assets should fail startup clearly. Desktop connects to authorized REST APIs even when Studio Web is disabled. Optional assets may be packaged separately for standalone and future Docker/Compose deployments. The proposed static handler must isolate REST routes, bound work and requests, reject traversal, handle MIME/cache/CSP correctly and limit SPA fallback to Studio document routes. This is design guidance, not implemented or qualified behavior. See the [R1.1.B assessment](../docs/analysis/r1-1-b-authentication-assessment.md).
+Web deployment is optional. Build as above and set `KARABAKOM_STUDIO_ASSETS` to the absolute `build/web` directory on that server instance before starting its existing HTTPS REST listener. When unset, `/studio/` is disabled and no Flutter assets are needed; an enabled but incomplete build fails startup. The static handler serves only known contained files under `/studio/`, with no generic SPA fallback. The Jetty MCP listener stays separate. Desktop can connect to a headless server. Configure `administration.web-origin` to the exact Studio HTTPS origin for Web Local Administrator cookie admission. Register the exact `/studio/auth.html` redirect with the issuer and permit that Web origin at the issuer. The demonstration uses the pinned Keycloak 26.4.7 profile.
 
-Known limitations: no authenticated flow or product screen, no configured desktop server origin, no approved art/font assets, no installer decision, and no optional Studio Web serving yet. The generated macOS sandbox has no outbound network client entitlement; later desktop API access needs an approved entitlement and a macOS build check. R1.1 requires approved authentication architecture and separate Login and Identity Provider screen designs. Every later screen needs its own backend capability, interaction and governance assessment and maintainer approval.
+See [R1.1.E qualification](../docs/analysis/r1-1-e-login-qualification.md) for tested scope and platform limits. The macOS sandbox includes client and loopback server entitlements but still needs a macOS build. No installer, Identity Provider administration page or application shell is included. Each later screen requires separate approval.

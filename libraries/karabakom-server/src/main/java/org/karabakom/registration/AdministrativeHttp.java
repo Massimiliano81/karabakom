@@ -67,10 +67,12 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
             String method = exchange.getRequestMethod();
             if (!sameGeneration()) { synchronized (this) { sessions.clear(); } reply(exchange, 503, "Administrative restart required"); return; }
             if (route.equals("/api/v1/admin/login") && method.equals("POST")) { login(exchange); return; }
-            var session = session(exchange);
+            var session = session(exchange, !route.equals("/api/v1/admin/check"));
             if (session == null) { reply(exchange, 401, "Unauthorized"); return; }
             if (route.equals("/api/v1/admin/status") && method.equals("GET")) {
                 reply(exchange, 200, "{\"authenticated\":true,\"bootstrap\":" + policy.bootstrap() + "}");
+            } else if (route.equals("/api/v1/admin/check") && method.equals("GET")) {
+                reply(exchange, 204, "");
             } else if (method.equals("POST") && route.equals("/api/v1/admin/logout")) {
                 invalidate(exchange); audit("ADMIN_LOGOUT"); reply(exchange, 204, "");
             } else if (method.equals("POST") && route.equals("/api/v1/admin/invalidate")) {
@@ -122,7 +124,7 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         generation = credential.generation();
     }
 
-    private Session session(HttpExchange exchange) {
+    private Session session(HttpExchange exchange, boolean touch) {
         String token;
         boolean web = exchange.getRequestHeaders().getFirst("Cookie") != null;
         if (web) {
@@ -149,7 +151,7 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
             }
             if (web && !exchange.getRequestMethod().equals("GET") &&
                     !result.csrf.equals(exchange.getRequestHeaders().getFirst("X-CSRF-Token"))) return null;
-            result.touched = now;
+            if (touch) result.touched = now;
             return result;
         }
     }
