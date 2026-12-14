@@ -1,10 +1,62 @@
 # Registration deployment and recovery
 
+## Local administrator bootstrap (R1.1.C implementation)
+
+For a new headless installation, configure `karabakom.setup: {version: 1}` and:
+
+```yaml
+  administration:
+    version: 1
+    bootstrap: true
+    verifier-file: admin-verifier.json
+    # web-origin: https://admin.example.org
+```
+
+Run `Setup plan --config-dir DIR`, `Setup apply --config-dir DIR`, then
+`Setup initialize-admin --config-dir DIR` on an unused installation. Start the
+normal server launcher with `DIR PORT https`. Bootstrap binds only protected
+`/api/v1/admin/` routes on the existing TLS REST listener. It does not open a
+semantic store, registration, discovery, governance or MCP route. A configured
+external security policy or existing persistence state excludes bootstrap. The
+accepted setup lock pins the administration state.
+
+Setup writes a protected `initial-admin-secret.txt` delivery artifact and a
+salted PBKDF2-HMAC-SHA256 verifier. Retrieve the secret once with `Setup
+take-admin-secret --config-dir DIR` in a private terminal; this prints the
+secret and deletes the delivery file. Do not record the output or commit either
+file. Protect and back up YAML, lock and verifier together. A restore missing
+its verifier fails closed. Protect the installation directory and ancestors.
+
+`POST /api/v1/admin/login` accepts a bounded `text/plain` secret over HTTPS.
+Desktop callers without `Origin` receive a one-hour-maximum opaque session for
+subsequent `Authorization: Bearer` use. Web callers require exact configured
+`web-origin` and receive a Secure, HttpOnly, SameSite=Strict cookie and an
+`X-CSRF-Token` response header. Web writes require the matching token and
+Origin. Sessions expire after 15 minutes idle and are lost at restart. Ten
+login attempts per minute and 64 active sessions are the process-local limits.
+Protected routes are `GET status`, `POST logout`, `POST invalidate` and `POST
+rotate` under `/api/v1/admin/`. Rotation requires the old secret, clears
+sessions and creates a new one-time delivery artifact. Administrative audit
+codes omit credentials and session values. No semantic authority is conferred.
+
+For explicit offline recovery, stop the server, verify installation ownership,
+run `Setup recover-admin --config-dir DIR`, retrieve the new secret once, then
+restart. A running server detecting a replaced verifier clears its sessions and
+requires restart. For invalid YAML, restore a protected valid YAML with its
+matching lock and verifier offline, validate, then restart. No startup path
+resets credentials or falls back to bootstrap. To leave bootstrap, configure
+the external issuer and public JWKS, set `administration.bootstrap: false`,
+validate with Setup, apply the accepted lock and restart. The local administrator
+does not depend on Studio assets or issuer availability. Public Web and desktop
+client identifiers can be configured under `security.authentication` as
+`web-public-client-id` and `desktop-public-client-id`; they do not activate
+interactive OIDC access. There is no graphical editor or dynamic reload.
+
 ## Proposed optional Studio deployment
 
 The [R1.1.B assessment](analysis/r1-1-b-authentication-assessment.md) proposes REST-only HTTPS/JSON Studio connectivity: same-origin Flutter Web assets at `/studio/` on the existing JDK REST listener, `/api/v1/` for APIs, and the existing separate Jetty listener for MCP. This serving path and the proposed `karabakom.studio.enabled: false` installation setting are **not implemented**. They require maintainer approval and qualification. Headless backend operation and backend-only artifacts must remain possible without Flutter or web resources. A future enabled instance should fail startup clearly if required assets are unavailable; disabled instances should register no Studio static route. Desktop Studio must connect to authorized REST APIs when Studio Web is disabled. Future Raft roles and membership must be independent of Studio enablement; no clustering behavior is implemented or implied here.
 
-R1.1.B proposes one installation-owned Local Administrator for first configuration and recovery, plus an administrator-configured external OIDC provider for ordinary human login. Current setup can validate and apply an ontology composition lock, and current YAML configures issuer, audience, local public JWKS and grants; it **cannot** yet generate an administrative secret, start restricted bootstrap, accept the proposed client-ID/YAML additions or manage an IdP through Studio. Until approved implementation, headless operators configure the existing supported YAML and public keys directly and use setup validation before normal startup. An unconfigured security policy does not enable semantic services. Keycloak is an optional demonstration candidate, not an installed runtime requirement. Controlled restart after validated file changes is the proposed activation model, not an implemented reload feature. See the assessment for the proposed YAML shape, one-time secret delivery, read-only mounted file behavior and recovery boundary.
+R1.1.C implements the independent Local Administrator and restricted bootstrap described above. Headless operators continue to configure the external issuer, audience, public JWKS and grants directly in YAML and activate them by controlled restart. An unconfigured security policy enables no semantic services. Keycloak remains an optional compatibility candidate. IdP administration through Studio, interactive OIDC access and dynamic configuration reload are not implemented.
 
 External Java providers use a pinned installation composition, their own credential source and an HTTPS trust store. Keep durable prepared envelopes with each provider application so ambiguous intake can be retried after restart. [Provider SDK deployment settings](provider-sdk.md)
 

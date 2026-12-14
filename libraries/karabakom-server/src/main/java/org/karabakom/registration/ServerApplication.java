@@ -51,6 +51,16 @@ public final class ServerApplication {
         System.setProperty("sun.net.httpserver.maxRspTime","120");
         System.setProperty("sun.net.httpserver.idleInterval","10");
         var installation = new Installation(Path.of(args[0]));
+        var adminPolicy = installation.administrationPolicy();
+        if (adminPolicy.isPresent() && !args[2].equals("https"))
+            throw new IllegalArgumentException("Local administration requires HTTPS");
+        if (adminPolicy.isPresent() && adminPolicy.get().bootstrap()) {
+            if (installation.hasSecurityPolicy() || installation.hasPersistenceState())
+                throw new IOException("Bootstrap cannot activate with external security configured");
+            installation.verify();
+            startBootstrap(args, port, new LocalAdministrator(Path.of(args[0]), adminPolicy.get()), adminPolicy.get());
+            return;
+        }
         if (profile != null && profile != Profile.REGISTRATION) {
             installation.runtimePolicy().filter(RuntimePolicy::enabled)
                     .orElseThrow(() -> new IllegalArgumentException("RUNTIME_DISABLED"));
@@ -65,6 +75,14 @@ public final class ServerApplication {
         RegistrationService service;
         try { service = new RegistrationService(installation, security, store, store, store, owners); }
         catch (IOException | RuntimeException | Error failure) {
+            try { closeStore(store); } catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
+        }
+        AdministrativeHttp admin;
+        try {
+            admin = adminPolicy.isEmpty() ? null : new AdministrativeHttp(
+                    new LocalAdministrator(Path.of(args[0]), adminPolicy.get()), adminPolicy.get());
+        } catch (IOException | RuntimeException | Error failure) {
             try { closeStore(store); } catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             throw failure;
         }
@@ -138,6 +156,7 @@ public final class ServerApplication {
             var activeRoutes = routes;
             var primary = new RegistrationHttp(service, management, routes, args[2].equals("https"));
             server.createContext("/", primary::handle);
+            if (admin != null) server.createContext("/api/v1/admin/", admin);
             if (companion != null) stopCompanion = companion.start(identity, service.verifier(), new RegistrationHttp.DiscoverySearch() {
                 public String search(ResourceServer.Principal caller, byte[] body, UUID id) {
                     return primary.companionSearch(null, caller, body, id);
@@ -179,6 +198,8 @@ public final class ServerApplication {
                     try { closeStore(store); }
                     catch (IOException | RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Store close failed", failure); }
                 }
+                try { if (admin != null) admin.close(); }
+                catch (IOException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Administrative lock close failed", failure); }
                 } finally { sequenceEnded.set(true); }
             }, "karabakom-shutdown"));
         } catch (IOException | RuntimeException | Error failure) {
@@ -195,6 +216,8 @@ public final class ServerApplication {
                 try { closeStore(store); }
                 catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             }
+            try { if (admin != null) admin.close(); }
+            catch (IOException cleanup) { failure.addSuppressed(cleanup); }
             throw failure;
         }
     }
@@ -206,6 +229,50 @@ public final class ServerApplication {
                 if (!"PERSISTENCE_CLOSE_TIMEOUT".equals(pending.getMessage())) throw pending;
                 LoggerFactory.getLogger(ServerApplication.class).error("Store close exceeded 120 seconds; waiting for protected completion", pending);
             }
+        }
+    }
+
+    private static void startBootstrap(String[] args, int port, LocalAdministrator credential, AdminPolicy policy) throws IOException {
+        var context = RegistrationHttp.tlsContext();
+        var server = HttpsServer.create();
+        server.setHttpsConfigurator(new HttpsConfigurator(context) {
+            @Override public void configure(HttpsParameters connection) {
+                var parameters = context.getDefaultSSLParameters();
+                parameters.setProtocols(new String[]{"TLSv1.3", "TLSv1.2"});
+                connection.setSSLParameters(parameters);
+            }
+        });
+        var workers = new ThreadPoolExecutor(4,4,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(16));
+        AdministrativeHttp admin;
+        try { admin = new AdministrativeHttp(credential, policy); }
+        catch (IOException | RuntimeException | Error failure) {
+            server.stop(0);
+            RegistrationHttp.drain(workers);
+            throw failure;
+        }
+        try {
+            server.setExecutor(workers);
+            server.createContext("/api/v1/admin/", admin);
+            server.createContext("/", exchange -> {
+                exchange.sendResponseHeaders(404, -1);
+                exchange.close();
+            });
+            var address = System.getenv().getOrDefault("KARABAKOM_TLS_BIND", "127.0.0.1");
+            if (address.isBlank()) throw new IOException("Missing TLS bind address");
+            server.bind(new InetSocketAddress(InetAddress.getByName(address), port), 16);
+            server.start();
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                server.stop(0);
+                RegistrationHttp.drain(workers);
+                try { admin.close(); }
+                catch (IOException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Administrative lock close failed", failure); }
+            }, "karabakom-bootstrap-shutdown"));
+        } catch (IOException | RuntimeException | Error failure) {
+            server.stop(0);
+            RegistrationHttp.drain(workers);
+            try { admin.close(); }
+            catch (IOException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
         }
     }
 

@@ -13,11 +13,11 @@ import org.yaml.snakeyaml.nodes.*;
  * mappings and schema-appropriate scalars are accepted. No constructor is invoked
  * for a tag. Normalized selections retain the administrator's exact coordinate
  * constraints independently of which artifacts happen to be installed. */
-record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignments, List<String> profiles) {
+record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignments, List<String> profiles, String administrationState) {
     record Selection(boolean enabled, String entry, Map<String, String> pins) {}
     static final Selection DEFAULT = new Selection(true, "default", Map.of());
 
-    record Configuration(Intent intent, Optional<Path> directory, Optional<ProviderPolicy> security, Map<String,String> assignments, Map<String,UUID> importSources, Map<UUID,String> importConfigurations, int maxPending, Optional<RuntimePolicy> runtime, Optional<DiscoveryPolicy> discovery, McpPolicy mcp) {}
+    record Configuration(Intent intent, Optional<Path> directory, Optional<ProviderPolicy> security, Map<String,String> assignments, Map<String,UUID> importSources, Map<UUID,String> importConfigurations, int maxPending, Optional<RuntimePolicy> runtime, Optional<DiscoveryPolicy> discovery, McpPolicy mcp, Optional<AdminPolicy> administration) {}
 
     static Intent read(Path path) throws IOException { return configuration(path).intent(); }
 
@@ -28,7 +28,7 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
         options.setNestingDepthLimit(12);
         try (var reader = Files.newBufferedReader(path)) {
             var root = mapping(new Yaml(options).compose(reader), "configuration", "karabakom");
-            var product = mapping(root.get("karabakom"), "karabakom", "setup", "persistence", "security", "registration", "runtime", "discovery", "mcp");
+            var product = mapping(root.get("karabakom"), "karabakom", "setup", "persistence", "security", "registration", "runtime", "discovery", "mcp", "administration");
             Optional<Path> directory = Optional.empty();
             if (product.containsKey("persistence")) {
                 var storage = mapping(product.get("persistence"), "persistence", "version", "type", "directory");
@@ -90,10 +90,12 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
                         importConfigurations.put(id,digest);
                     });
             }
-            return new Configuration(new Intent(ontologies, selections(setup.get("alignments")), List.copyOf(profiles)), directory,
+            var admin = Optional.ofNullable(product.get("administration")).map(AdminPolicy::parse);
+            String adminState = admin.map(value -> value.bootstrap() + "|" + value.verifierFile() + "|" + value.webOrigin().orElse("")).orElse(null);
+            return new Configuration(new Intent(ontologies, selections(setup.get("alignments")), List.copyOf(profiles), adminState), directory,
                     Optional.ofNullable(product.get("security")).map(node -> ProviderPolicy.parse(node, path)), Map.copyOf(assignments), Map.copyOf(importSources), Map.copyOf(importConfigurations), maxPending,
                     Optional.ofNullable(product.get("runtime")).map(RuntimePolicy::parse), Optional.ofNullable(product.get("discovery")).map(DiscoveryPolicy::parse),
-                    McpPolicy.parse(product.get("mcp")));
+                    McpPolicy.parse(product.get("mcp")), admin);
         }
     }
 

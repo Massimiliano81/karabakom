@@ -148,6 +148,19 @@ public final class Installation {
     /** Returns the validated outer listener settings, including defaults for earlier installations. */
     public McpPolicy mcpPolicy() throws IOException { return Intent.configuration(yaml).mcp(); }
 
+    /** Optional local administration policy, validated with the authoritative YAML. */
+    public java.util.Optional<AdminPolicy> administrationPolicy() throws IOException {
+        return Intent.configuration(yaml).administration();
+    }
+
+    /** Whether a normal external resource-server policy is configured. */
+    public boolean hasSecurityPolicy() throws IOException { return Intent.configuration(yaml).security().isPresent(); }
+
+    /** Detects an existing persistent installation before admitting bootstrap. */
+    public boolean hasPersistenceState() throws IOException {
+        return Intent.configuration(yaml).directory().filter(Files::exists).isPresent();
+    }
+
     private Composition verifyIntent(Intent intent, String accepted) throws IOException {
         var metadata = JsonParser.parseString(accepted).getAsJsonObject();
         if (!metadata.has("configurationDigest") || !metadata.get("configurationDigest").getAsString()

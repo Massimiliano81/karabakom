@@ -1,0 +1,27 @@
+# R1.1.C Local Administrator and secure bootstrap qualification
+
+**Checkout:** R1.1.B accepted baseline `0a65352bca21e7d791861b666a9d749a8a36ce0e` plus the R1.1.C working-tree diff. **Level:** targeted Level 2 security, setup, server and governance qualification. This record does not claim release or production interactive OIDC acceptance.
+
+## Impact and evidence reuse
+
+Administrative setup/YAML, credential files, TLS REST admission and bootstrap routing are **AFFECTED**. Local Administrator creation, sessions and bootstrap are **PREVIOUSLY UNQUALIFIED**. Existing machine token verification, registration and registry governance are **UNCERTAIN** until the fresh affected regression below; it passed. Ontology artifacts, reasoning algorithms, semantic matching and persistence formats are **UNAFFECTED**, but AR.7.2 and AR.8 results are not independently reused here because artifact and environment equivalence was not established. Human issuer-qualified subject authorization, interactive OIDC, Studio screens and static serving remain outside this authorized increment and **PREVIOUSLY UNQUALIFIED**.
+
+## Checks
+
+| Check | State | Evidence and limit |
+| --- | --- | --- |
+| First-install credential generation, protected delivery, restart persistence, rejected secret, rotation, corrupt/missing state, explicit recovery lock and accepted bootstrap-state pin | PASS | `LocalAdministratorTest` (3 tests); setup Surefire XML in `libraries/karabakom-setup/target/surefire-reports/`. Java `SecureRandom` supplies 32 bytes; only a PBKDF2-HMAC-SHA256 verifier is stored. |
+| Desktop/Web authentication, exact Origin, cookie and CSRF boundary, rate limit, idle/absolute expiry, logout, rotation and restart invalidation | PASS | `AdministrativeHttpTest` (3 tests); server Surefire XML. In-process HTTPS exchange fixture exercises handler logic; real TLS is checked separately. |
+| Fresh headless bootstrap without issuer, administrative login, semantic route denial and no persistence store | PASS | `RegistrationTest#freshBootstrapHasOnlyAdministrativeRoutes`; real isolated HTTPS child JVM with generated test identity. |
+| Normal-mode administrative login alongside machine authentication, TLS identity and registration | PASS | `RegistrationTest#directTlsValidatesServerIdentityAndProtectsAllOperations`; real isolated HTTPS child JVM. |
+| Existing installation setup, machine security, registration and governance regression | PASS | `mvn -o -B -q -pl libraries/karabakom-server -am '-Dtest=InstallationTest,LocalAdministratorTest,ResourceServerTest,AdministrativeHttpTest,RegistrationTest,RegistryTest' '-Dsurefire.failIfNoSpecifiedTests=false' test` on Temurin 27; exit 0. Reports: Installation 18, LocalAdministrator 3, ResourceServer 34, AdministrativeHttp 2 at that run, Registration 10, Registry 21; all zero failures/errors. Later focused corrected tests (AdministrativeHttp 3 plus real HTTPS bootstrap and normal-mode coexistence) also exit 0. |
+| Semantic meaning, ontology and graph validation | NOT_APPLICABLE | No semantic resource, matching, reasoning, graph composition or governance rule changed. Fresh registry negative and positive regression checked admission boundaries. |
+| Full packaged/server and cross-platform recovery qualification | NOT_RUN | The targeted HTTPS child and setup tests exercise the affected path; a full packaged campaign and Linux filesystem permission rehearsal were not executed. |
+
+## Keycloak compatibility proof
+
+Docker daemon was available. An isolated local `quay.io/keycloak/keycloak:26.4.7` container imported an ephemeral realm and issued an actual Client Credentials access token for a test client. The token response and secret stayed in process memory; no token, private key or client secret was printed or committed. Header/claim type inspection showed `alg=RS256`, header `typ=JWT`, integer `iat`/`exp`, string `scope` and `client_id`, and no `gty` claim. The existing Karabakom verifier requires header `typ=at+jwt` and signed `gty=client_credentials`; therefore this default Keycloak machine token is **incompatible** with the current strict profile. The isolated container and temporary realm file were removed. A public-client code/PKCE exchange and positive verifier acceptance were not run after this decisive profile mismatch. No Keycloak compatibility is claimed. First try a Keycloak token profile/mapper that supplies the required type and grant claim, plus intended audience; if the header type cannot be configured, a future separately approved verifier change could admit one pinned issuer-specific `JWT` access-token profile with all signature, issuer, audience, grant and lifetime checks retained. No production verifier or human authorization contract changed here.
+
+## Review and disposition
+
+An independent critical reviewer found and then rechecked concrete issues in delivery permissions, bootstrap pinning, startup lock ownership, offline recovery audit, directory permission checks and a concurrent login/rotation race. Those findings were corrected. The reviewer found no remaining source blocker after correction; the subsequently added controlled-clock expiry tests passed. No new cryptographic dependency was introduced. Remaining limitations are the absence of an administrative YAML writer or Studio page, no dynamic reload, process-local sessions and rate limit, and the unqualified Keycloak interactive token profile. The next increment requires separate authorization.

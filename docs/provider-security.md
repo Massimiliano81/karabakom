@@ -1,5 +1,24 @@
 # Provider security
 
+## Independent Local Administrator
+
+R1.1.C adds an installation-owned Local Administrator for protected REST
+administrative routes and offline setup/recovery. Its verifier is referenced
+under `karabakom.administration` in YAML and stored separately with owner-only
+file permissions. It never creates a `ResourceServer.Principal` or receives
+provider, reviewer, publisher, discovery or semantic governance grants.
+Administrative sessions are opaque, bounded and process-local; machine and
+semantic routes never accept them. The external issuer, audience, local public
+JWKS and machine authorization remain in force in normal mode. See
+[deployment](platform-deployment.md#local-administrator-bootstrap-r11c-implementation)
+for setup, authentication, rotation, recovery and bootstrap operations.
+
+`web-public-client-id` and `desktop-public-client-id` are optional validated
+public identifiers under `security.authentication`. Interactive OIDC access
+and issuer-qualified human subject authorization remain future work. A failure
+to read or verify configured local credential state blocks startup and never
+resets the verifier.
+
 `libraries/karabakom-security` is a Java Resource Server library for services accepting machine identities from an external OAuth issuer. Setup continues to load installations without security configuration. Protected consumers call `ResourceServer.open(pathToYaml)` during startup and treat configuration failure as fatal.
 
 ```mermaid

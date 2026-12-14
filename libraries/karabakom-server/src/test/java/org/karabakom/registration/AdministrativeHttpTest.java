@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.registration;
+
+import com.google.gson.JsonParser;
+import com.sun.net.httpserver.*;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.Optional;
+import javax.net.ssl.SSLSession;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.karabakom.setup.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Exercises the administrative HTTP admission boundary without semantic routes. */
+class AdministrativeHttpTest {
+    @TempDir Path directory;
+
+    @Test void desktopSessionRateLimitRotationAndLogout() throws Exception {
+        protectDirectory();
+        Files.writeString(directory.resolve("karabakom.yaml"), """
+                karabakom:
+                  setup: {version: 1}
+                  administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json}
+                """);
+        LocalAdministrator.initialize(directory);
+        String secret = LocalAdministrator.takeSecret(directory).strip();
+        var admin = new LocalAdministrator(directory, new AdminPolicy(true, "admin-verifier.json", Optional.empty()));
+        try (var handler = new AdministrativeHttp(admin, new AdminPolicy(true, "admin-verifier.json", Optional.empty()))) {
+            var bad = call(handler, "POST", "/api/v1/admin/login", "invalid", null);
+            assertEquals(401, bad.code);
+            var login = call(handler, "POST", "/api/v1/admin/login", secret, null);
+            assertEquals(200, login.code);
+            String token = JsonParser.parseString(login.body()).getAsJsonObject().get("session").getAsString();
+            assertEquals(43, token.length());
+            assertEquals(200, call(handler, "GET", "/api/v1/admin/status", null, token).code);
+            assertEquals(404, call(handler, "GET", "/api/v1/admin/registrations", null, token).code);
+            assertEquals(401, call(handler, "GET", "/api/v1/admin/status", null, "invalid").code);
+            assertEquals(204, call(handler, "POST", "/api/v1/admin/rotate", secret, token).code);
+            assertEquals(401, call(handler, "GET", "/api/v1/admin/status", null, token).code);
+            String rotated = LocalAdministrator.takeSecret(directory).strip();
+            assertEquals(401, call(handler, "POST", "/api/v1/admin/login", secret, null).code);
+            String next = JsonParser.parseString(call(handler, "POST", "/api/v1/admin/login", rotated, null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            assertEquals(204, call(handler, "POST", "/api/v1/admin/logout", null, next).code);
+            assertEquals(401, call(handler, "GET", "/api/v1/admin/status", null, next).code);
+            for (int i = 0; i < 7; i++) call(handler, "POST", "/api/v1/admin/login", "invalid", null);
+            assertEquals(429, call(handler, "POST", "/api/v1/admin/login", rotated, null).code);
+        }
+    }
+
+    @Test void webCookieRequiresOriginAndCsrfAndRestartDropsSession() throws Exception {
+        protectDirectory();
+        Files.writeString(directory.resolve("karabakom.yaml"), """
+                karabakom:
+                  setup: {version: 1}
+                  administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json, web-origin: 'https://admin.example'}
+                """);
+        LocalAdministrator.initialize(directory);
+        String secret = LocalAdministrator.takeSecret(directory).strip();
+        var policy = new AdminPolicy(true, "admin-verifier.json", Optional.of("https://admin.example"));
+        var credential = new LocalAdministrator(directory, policy);
+        String cookie;
+        try (var handler = new AdministrativeHttp(credential, policy)) {
+            var rejected = new Fake("POST", "/api/v1/admin/login", secret);
+            rejected.request.set("Content-Type", "text/plain");
+            rejected.request.set("Origin", "https://evil.example");
+            rejected.request.set("Host", "admin.example");
+            handler.handle(rejected);
+            assertEquals(403, rejected.code);
+            var login = new Fake("POST", "/api/v1/admin/login", secret);
+            login.request.set("Content-Type", "text/plain");
+            login.request.set("Origin", "https://admin.example");
+            login.request.set("Host", "admin.example");
+            handler.handle(login);
+            assertEquals(204, login.code);
+            cookie = login.response.getFirst("Set-Cookie").split(";", 2)[0];
+            assertTrue(login.response.getFirst("Set-Cookie").contains("HttpOnly; SameSite=Strict"));
+            var noCsrf = new Fake("POST", "/api/v1/admin/logout", null);
+            noCsrf.request.set("Host", "admin.example");
+            noCsrf.request.set("Origin", "https://admin.example");
+            noCsrf.request.set("Cookie", cookie);
+            handler.handle(noCsrf);
+            assertEquals(401, noCsrf.code);
+            var logout = new Fake("POST", "/api/v1/admin/logout", null);
+            logout.request.set("Host", "admin.example");
+            logout.request.set("Origin", "https://admin.example");
+            logout.request.set("Cookie", cookie);
+            logout.request.set("X-CSRF-Token", login.response.getFirst("X-CSRF-Token"));
+            handler.handle(logout);
+            assertEquals(204, logout.code);
+        }
+        try (var restarted = new AdministrativeHttp(credential, policy)) {
+            var old = new Fake("GET", "/api/v1/admin/status", null);
+            old.request.set("Host", "admin.example");
+            old.request.set("Cookie", cookie);
+            restarted.handle(old);
+            assertEquals(401, old.code);
+        }
+    }
+
+    @Test void idleAndAbsoluteExpiryRejectSessions() throws Exception {
+        protectDirectory();
+        Files.writeString(directory.resolve("karabakom.yaml"), """
+                karabakom:
+                  setup: {version: 1}
+                  administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json}
+                """);
+        LocalAdministrator.initialize(directory);
+        String secret = LocalAdministrator.takeSecret(directory).strip();
+        var policy = new AdminPolicy(true, "admin-verifier.json", Optional.empty());
+        var ticks = new java.util.concurrent.atomic.AtomicLong();
+        try (var handler = new AdministrativeHttp(new LocalAdministrator(directory, policy), policy, ticks::get)) {
+            String idle = JsonParser.parseString(call(handler, "POST", "/api/v1/admin/login", secret, null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            ticks.addAndGet(java.util.concurrent.TimeUnit.MINUTES.toNanos(15));
+            assertEquals(401, call(handler, "GET", "/api/v1/admin/status", null, idle).code);
+            ticks.addAndGet(java.util.concurrent.TimeUnit.MINUTES.toNanos(1));
+            String absolute = JsonParser.parseString(call(handler, "POST", "/api/v1/admin/login", secret, null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            for (int i = 0; i < 4; i++) {
+                ticks.addAndGet(java.util.concurrent.TimeUnit.MINUTES.toNanos(14));
+                assertEquals(200, call(handler, "GET", "/api/v1/admin/status", null, absolute).code);
+            }
+            ticks.addAndGet(java.util.concurrent.TimeUnit.MINUTES.toNanos(4));
+            assertEquals(401, call(handler, "GET", "/api/v1/admin/status", null, absolute).code);
+        }
+    }
+
+    private static Fake call(AdministrativeHttp handler, String method, String path, String body, String token) throws Exception {
+        var exchange = new Fake(method, path, body);
+        if (body != null) exchange.request.set("Content-Type", "text/plain");
+        if (token != null) exchange.request.set("Authorization", "Bearer " + token);
+        handler.handle(exchange);
+        return exchange;
+    }
+
+    private void protectDirectory() throws Exception {
+        var posix = Files.getFileAttributeView(directory, java.nio.file.attribute.PosixFileAttributeView.class);
+        if (posix != null) Files.setPosixFilePermissions(directory, java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"));
+        else {
+            var acl = Files.getFileAttributeView(directory, java.nio.file.attribute.AclFileAttributeView.class);
+            var entry = java.nio.file.attribute.AclEntry.newBuilder().setType(java.nio.file.attribute.AclEntryType.ALLOW)
+                    .setPrincipal(acl.getOwner()).setPermissions(java.nio.file.attribute.AclEntryPermission.values()).build();
+            acl.setAcl(java.util.List.of(entry));
+        }
+    }
+
+    private static final class Fake extends HttpsExchange {
+        final Headers request = new Headers(), response = new Headers();
+        final String method;
+        final URI uri;
+        InputStream input;
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        int code;
+        Fake(String method, String path, String body) {
+            this.method = method; this.uri = URI.create(path);
+            input = new ByteArrayInputStream(body == null ? new byte[0] : body.getBytes(StandardCharsets.US_ASCII));
+        }
+        String body() { return output.toString(StandardCharsets.UTF_8); }
+        @Override public SSLSession getSSLSession() { return null; }
+        @Override public Headers getRequestHeaders() { return request; }
+        @Override public Headers getResponseHeaders() { return response; }
+        @Override public URI getRequestURI() { return uri; }
+        @Override public String getRequestMethod() { return method; }
+        @Override public HttpContext getHttpContext() { return null; }
+        @Override public void close() {}
+        @Override public InputStream getRequestBody() { return input; }
+        @Override public OutputStream getResponseBody() { return output; }
+        @Override public void sendResponseHeaders(int code, long length) { this.code = code; }
+        @Override public InetSocketAddress getRemoteAddress() { return null; }
+        @Override public int getResponseCode() { return code; }
+        @Override public InetSocketAddress getLocalAddress() { return null; }
+        @Override public String getProtocol() { return "HTTP/1.1"; }
+        @Override public Object getAttribute(String key) { return null; }
+        @Override public void setAttribute(String key, Object value) {}
+        @Override public void setStreams(InputStream input, OutputStream output) { this.input = input; }
+        @Override public HttpPrincipal getPrincipal() { return null; }
+    }
+}

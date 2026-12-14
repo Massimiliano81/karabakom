@@ -82,6 +82,73 @@ class RegistrationTest {
                 directory.toString(),"8090","external-plaintext"}));
     }
 
+    @Test void freshBootstrapHasOnlyAdministrativeRoutes() throws Exception {
+        var directoryAcl = Files.getFileAttributeView(directory, java.nio.file.attribute.AclFileAttributeView.class);
+        if (directoryAcl != null) directoryAcl.setAcl(List.of(java.nio.file.attribute.AclEntry.newBuilder()
+                .setType(java.nio.file.attribute.AclEntryType.ALLOW).setPrincipal(directoryAcl.getOwner())
+                .setPermissions(java.nio.file.attribute.AclEntryPermission.values()).build()));
+        else Files.setPosixFilePermissions(directory, java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"));
+        var password = directory.resolve("password");
+        Files.writeString(password, UUID.randomUUID().toString());
+        var serverKeys = directory.resolve("server.p12");
+        int generated = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "keytool").toString(),
+                "-genkeypair", "-alias", "server", "-keyalg", "RSA", "-keysize", "2048",
+                "-storetype", "PKCS12", "-keystore", serverKeys.toString(), "-storepass:file", password.toString(),
+                "-dname", "CN=localhost", "-ext", "SAN=dns:localhost", "-validity", "2")
+                .redirectErrorStream(true).redirectOutput(directory.resolve("bootstrap-keytool.log").toFile()).start().waitFor();
+        assertEquals(0, generated);
+        var keys = java.security.KeyStore.getInstance(serverKeys.toFile(), Files.readString(password).toCharArray());
+        var anchors = java.security.KeyStore.getInstance("PKCS12");
+        anchors.load(null, null);
+        anchors.setCertificateEntry("test-server", keys.getCertificate("server"));
+        var trust = javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
+        trust.init(anchors);
+        var tls = javax.net.ssl.SSLContext.getInstance("TLS");
+        tls.init(null, trust.getTrustManagers(), null);
+        http = HttpClient.newBuilder().sslContext(tls).build();
+        Files.writeString(directory.resolve("karabakom.yaml"), """
+                karabakom:
+                  setup: {version: 1}
+                  administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json}
+                """);
+        new Installation(directory).apply();
+        org.karabakom.setup.LocalAdministrator.initialize(directory);
+        String secret = org.karabakom.setup.LocalAdministrator.takeSecret(directory).strip();
+        int port;
+        try (var socket = new java.net.ServerSocket(0, 1, InetAddress.getLoopbackAddress())) { port = socket.getLocalPort(); }
+        var launcher = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-Xmx2g", "-cp", System.getProperty("java.class.path"), RegistrationHttp.class.getName(),
+                directory.toString(), Integer.toString(port), "https");
+        launcher.environment().put("KARABAKOM_TLS_BIND", "127.0.0.1");
+        launcher.environment().put("KARABAKOM_TLS_KEYSTORE", serverKeys.toString());
+        launcher.environment().put("KARABAKOM_TLS_PASSWORD_FILE", password.toString());
+        child = launcher.redirectErrorStream(true).redirectOutput(directory.resolve("bootstrap-child.log").toFile()).start();
+        base = URI.create("https://localhost:" + port);
+        HttpResponse<String> status = null;
+        for (int i = 0; i < 300; i++) {
+            if (!child.isAlive()) fail("Bootstrap process exited");
+            try {
+                status = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/status")).GET().build(),
+                        HttpResponse.BodyHandlers.ofString());
+                break;
+            } catch (java.io.IOException starting) { Thread.sleep(100); }
+        }
+        assertNotNull(status);
+        assertEquals(401, status.statusCode());
+        for (String denied : List.of("/api/v1/registrations", "/api/v1/discovery/search", "/api/v1/registry"))
+            assertEquals(404, http.send(HttpRequest.newBuilder(base.resolve(denied)).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()).statusCode());
+        var login = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/login"))
+                .header("Content-Type", "text/plain").POST(HttpRequest.BodyPublishers.ofString(secret)).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, login.statusCode());
+        String session = JsonParser.parseString(login.body()).getAsJsonObject().get("session").getAsString();
+        assertEquals(200, http.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/status"))
+                .header("Authorization", "Bearer " + session).GET().build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode());
+        assertFalse(Files.exists(directory.resolve("db")));
+    }
+
     private String issue(RSAKey key, String client, String scope) throws Exception {
         return issue(key, client, scope, "https://issuer.example","test",Instant.now());
     }
@@ -135,6 +202,18 @@ class RegistrationTest {
     }
 
     @Test void directTlsValidatesServerIdentityAndProtectsAllOperations() throws Exception {
+        var directoryAcl = Files.getFileAttributeView(directory, java.nio.file.attribute.AclFileAttributeView.class);
+        if (directoryAcl != null) directoryAcl.setAcl(List.of(java.nio.file.attribute.AclEntry.newBuilder()
+                .setType(java.nio.file.attribute.AclEntryType.ALLOW).setPrincipal(directoryAcl.getOwner())
+                .setPermissions(java.nio.file.attribute.AclEntryPermission.values()).build()));
+        else Files.setPosixFilePermissions(directory, java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"));
+        Files.writeString(directory.resolve("karabakom.yaml"), """
+                karabakom:
+                  setup: {version: 1}
+                  administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json}
+                """);
+        org.karabakom.setup.LocalAdministrator.initialize(directory);
+        String adminSecret = org.karabakom.setup.LocalAdministrator.takeSecret(directory).strip();
         var password=directory.resolve("password");
         Files.writeString(password,UUID.randomUUID().toString());
         var serverKeys=directory.resolve("server.p12");
@@ -155,7 +234,8 @@ class RegistrationTest {
         http=HttpClient.newBuilder().sslContext(tls).build();
         var signing=new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(directory.resolve("keys.json"),new JWKSet(signing.toPublicJWK()).toString());
-        Files.writeString(directory.resolve("karabakom.yaml"),YAML.replace("assignments:", "max-pending: 1\n    assignments:"));
+        Files.writeString(directory.resolve("karabakom.yaml"),YAML.replace("assignments:", "max-pending: 1\n    assignments:")
+                .replace("  security:\n", "  administration: {version: 1, bootstrap: false, verifier-file: admin-verifier.json}\n  security:\n"));
         var installation=new Installation(directory);
         installation.apply();
         try (var store=Tdb2KnowledgeStore.create(installation)) { composition=store.current().metadata().composition(); }
@@ -172,6 +252,17 @@ class RegistrationTest {
                     .contains("Missing TLS key configuration"));
         } finally { failed.destroyForcibly(); }
         start(true);
+        var adminLogin = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/login"))
+                .header("Content-Type", "text/plain").POST(HttpRequest.BodyPublishers.ofString(adminSecret)).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, adminLogin.statusCode());
+        String adminSession = JsonParser.parseString(adminLogin.body()).getAsJsonObject().get("session").getAsString();
+        assertEquals(200, http.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/status"))
+                .header("Authorization", "Bearer " + adminSession).GET().build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode());
+        assertEquals(401, http.send(HttpRequest.newBuilder(base.resolve("/api/v1/registration-context"))
+                .header("Authorization", "Bearer " + adminSession).GET().build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode());
         var request=HttpRequest.newBuilder(base.resolve("/api/v1/registration-context")).GET().build();
         assertThrows(javax.net.ssl.SSLHandshakeException.class, () -> HttpClient.newHttpClient().send(request,HttpResponse.BodyHandlers.discarding()));
         var wrongHost=HttpRequest.newBuilder(URI.create("https://127.0.0.1:"+base.getPort()+"/api/v1/registration-context")).GET().build();

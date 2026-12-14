@@ -111,7 +111,10 @@ public record ProviderPolicy(String issuer, String audience, int skewSeconds, Pa
         if (!"1".equals(scalar(policy.get("version"), Tag.INT, "security.version")))
             throw new IllegalArgumentException("Unsupported security.version");
         var auth = mapping(policy.get("authentication"), "authentication", "type", "issuer-uri", "audience",
-                "principal-claim", "jwks-file", "clock-skew-seconds");
+                "principal-claim", "jwks-file", "clock-skew-seconds", "web-public-client-id", "desktop-public-client-id");
+        for (String client : List.of("web-public-client-id", "desktop-public-client-id"))
+            if (auth.containsKey(client) && !field(auth, client).matches("[A-Za-z0-9._~-]{1,128}"))
+                throw new IllegalArgumentException("Invalid public client identifier");
         if (!field(auth,"type").equals("oauth2-jwt") || !field(auth,"principal-claim").equals("client_id"))
             throw new IllegalArgumentException("Expected oauth2-jwt and client_id");
         String issuer = field(auth,"issuer-uri");
