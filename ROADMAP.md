@@ -26,8 +26,7 @@ below; they do not reopen AR.2–AR.8. Only R1.0 implementation is authorized.
 
 **Approved Studio decisions ST-D01–ST-D12:** Material Design 3; native Flutter
 state; English-only initial UI with standard `gen_l10n` and ARB resources;
-light theme; standard Flutter widgets; existing Jetty as preferred web host
-subject to verification; minimal justified dependencies; shared Windows,
+light theme; standard Flutter widgets; minimal justified dependencies; shared Windows,
 Linux and macOS codebase; mobile excluded; no frontend-embedded secrets;
 graph library deferred to approved Explorer/Editor designs; incremental
 impact-based qualification. The desktop installer set remains a later
@@ -140,8 +139,8 @@ twenty-area inventory is not a mandate for twenty screens.
 | Increment, sequential proposal | Boundary for individual design and approval |
 | --- | --- |
 | R1.0 Flutter Foundation and Design System | Authorized and implemented in `frontend/`: Flutter/Dart project, Material 3 light theme, English `gen_l10n`, startup surface, tests and build assessment. REST client, authentication and session model remain for later separately approved increments. |
-| R1.1 Login | Authenticate the human operator, explain failures and session expiry; use approved artwork only if available and licensed. |
-| R1.2 Application Shell, Navigation and Internationalization | Registry initial authenticated page; consistent header with language selector, navigation, responsive readable layout and role-aware entry points. UI languages are independent of English-3 matching. |
+| R1.1 Login | [R1.1.A assessment](docs/analysis/r1-1-a-login-authentication-assessment.md) proposes human authentication, session and visual design for separate maintainer approval. Explain failures and session expiry; use approved artwork only if available and licensed. |
+| R1.2 Application Shell, Navigation and Internationalization | Registry initial authenticated page; consistent header, navigation, responsive readable layout and role-aware entry points. Add a language selector only when another UI language is approved. UI languages are independent of English-3 matching. |
 | R1.3 Registry, Providers and Provider Details | Bounded/paginated registration list and scoped detail, lease state (green/orange/red), related capabilities and exact evidence. |
 | R1.4 Capabilities and Approvals | Capability inspection and exact-revision pending-confirmation decision with independent reviewer authority. Keep automatic publication. |
 | R1.5 Exception Triage and Validation | Private diagnostics, source-first correction guidance and validation evidence; no approval bypass. |
@@ -152,10 +151,14 @@ twenty-area inventory is not a mandate for twenty screens.
 | R1.10 System Health, Administration, Users and Roles, Policies, Audit Trail | Coherent operator views for status, relevant decision history and effective configuration; editing of users/policies requires an explicit provisioning contract decision. No unnecessary dashboard. |
 | R1.11 Integrated Studio qualification | Complete accepted screens across web and selected desktop artifacts, authorization and negative cases, accessibility, localization, semantic isolation and packaged workflow. |
 
-Use the existing Jetty listener to serve compiled Flutter web assets if route
-fallback, cache headers, CSP, MIME types, base path and authentication can be
-made safe without another runtime. This is the preferred deployment assessment,
-not an implementation decision. Desktop supports Windows, Linux and macOS from
+Studio uses only HTTPS/JSON REST for Web and desktop. Prefer optional same-origin
+`/studio/` static serving on the existing JDK REST listener, with `/api/v1/`
+isolation and safe fallback, cache, CSP and MIME behavior. Preserve the separate
+Jetty MCP listener. Studio Web must be independently disabled per instance;
+headless backend startup and backend-only builds cannot depend on Flutter assets.
+Future Raft membership and roles cannot depend on Studio enablement. These are
+deployment requirements, not an authorization to implement the serving path.
+Desktop supports Windows, Linux and macOS from
 the shared codebase; the exact installer/artifact set that gates the first
 release remains for the maintainer. Keep frontend-specific source, assets,
 translations and tests in `frontend/`; no React/TypeScript path, second backend,
@@ -164,8 +167,9 @@ semantic matcher, catalog or publication workflow.
 The initial authenticated screen is Registry. Preserve the existing logo,
 approved login artwork subject to asset/license availability, login title
 “Semantic Discovery for agentic AI”, Google Sans subject to redistribution
-license, header language selector, pagination and green/orange/red lease
-indicators. One screen has one clear responsibility. Use shared visual
+license, pagination and green/orange/red lease
+indicators. Do not show a language selector while English is the only supported
+locale. One screen has one clear responsibility. Use shared visual
 components, consistent terminology and progressive disclosure. Separate
 ordinary operations from advanced tools. Favor standard Flutter components
 and minimal dependencies. Semantic Explorer and Semantic Editor remain distinct

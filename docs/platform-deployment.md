@@ -1,5 +1,9 @@
 # Registration deployment and recovery
 
+## Proposed optional Studio deployment
+
+The [R1.1.A assessment](analysis/r1-1-a-login-authentication-assessment.md) proposes REST-only HTTPS/JSON Studio connectivity: same-origin Flutter Web assets at `/studio/` on the existing JDK REST listener, `/api/v1/` for APIs, and the existing separate Jetty listener for MCP. This serving path and the proposed `karabakom.studio.enabled: false` installation setting are **not implemented**. They require maintainer approval and qualification. Headless backend operation and backend-only artifacts must remain possible without Flutter or web resources. A future enabled instance should fail startup clearly if required assets are unavailable; disabled instances should register no Studio static route. Desktop Studio must connect to authorized REST APIs when Studio Web is disabled. Future Raft roles and membership must be independent of Studio enablement; no clustering behavior is implemented or implied here.
+
 External Java providers use a pinned installation composition, their own credential source and an HTTPS trust store. Keep durable prepared envelopes with each provider application so ambiguous intake can be retried after restart. [Provider SDK deployment settings](provider-sdk.md)
 
 ## Direct HTTPS
