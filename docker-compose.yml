@@ -1,0 +1,55 @@
+services:
+  karabakom:
+    image: ${KARABAKOM_IMAGE:-karabakom:local}
+    init: true
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    mem_limit: ${KARABAKOM_MEMORY_LIMIT:-4g}
+    cpus: ${KARABAKOM_CPU_LIMIT:-2}
+    stop_grace_period: 60s
+    environment:
+      KARABAKOM_TLS_BIND: 0.0.0.0
+      KARABAKOM_TLS_KEYSTORE: /run/karabakom-tls/server.p12
+      KARABAKOM_TLS_PASSWORD_FILE: /run/karabakom-tls/password
+      KARABAKOM_STUDIO_ASSETS: ${KARABAKOM_STUDIO_ASSETS:-}
+    volumes:
+      - type: ${KARABAKOM_INSTALLATION_TYPE:-bind}
+        source: ${KARABAKOM_INSTALLATION_DIR:?Set KARABAKOM_INSTALLATION_DIR to a protected installation directory or named volume}
+        target: /var/lib/karabakom
+      - type: bind
+        source: ${KARABAKOM_TLS_DIR:?Set KARABAKOM_TLS_DIR to a protected TLS directory}
+        target: /run/karabakom-tls
+        read_only: true
+    ports:
+      - "${KARABAKOM_REST_BIND:-127.0.0.1}:${KARABAKOM_REST_PORT:-8443}:8443"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.7
+    profiles: [demo]
+    command: [start-dev, --import-realm, --https-certificate-file=/run/demo-tls/cert.pem, --https-certificate-key-file=/run/demo-tls/key.pem]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${DEMO_KEYCLOAK_ADMIN_USER:-demo-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${DEMO_KEYCLOAK_ADMIN_PASSWORD:-}
+    volumes:
+      - ./tests/keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
+      - ${DEMO_TLS_DIR:-./.local-demo/tls}:/run/demo-tls:ro
+      - ${DEMO_KEYCLOAK_DATA_DIR:-./.local-demo/keycloak}:/opt/keycloak/data
+    ports:
+      - "127.0.0.1:${DEMO_KEYCLOAK_PORT:-9443}:8443"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+volumes:
+  karabakom-demo-installation:

@@ -1,5 +1,9 @@
 # Karabakom
 
+## Container deployment preview
+
+The single-node Docker Compose deployment is an early R2 distribution foundation, not a qualified production release. Build a local image with `./infrastructure/docker/build.ps1 -WithStudio` on a host with Java 27, Maven, Flutter 3.44.8 and Docker. Set `KARABAKOM_INSTALLATION_DIR` and `KARABAKOM_TLS_DIR` to protected installation and TLS directories, then use `docker compose up -d`. The optional `demo` profile adds Keycloak 26.4.7 after its disposable TLS, data and administrator credential are prepared. See the [deployment guide](docs/platform-deployment.md) for initial setup, security and recovery requirements.
+
 **Enterprise Semantic Registry for agentic AI**
 
 *Discover what an enterprise knows. Discover what an enterprise can do.*

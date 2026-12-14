@@ -1,5 +1,25 @@
 # R1.1.E Login implementation qualification
 
+## Container foundation follow-up at `172f6b5e92d9f61613495071957faeef196cc5f0`
+
+The maintainer authorized a reusable Compose foundation and completion of the live Login checks. This follow-up adds the root Compose services, optional Keycloak 26.4.7 profile, Java 27 runtime image, a Maven/Flutter payload build script and initial operating instructions. It is an early R2 implementation. R1.1.E remains under qualification; maintainer visual acceptance is pending.
+
+| Check | State | Observation |
+| --- | --- | --- |
+| Docker Compose default and demo syntax | PASS | `docker compose config --quiet` and `docker compose --profile demo config --quiet` succeeded with placeholder installation and TLS paths. This validates interpolation and model syntax, not startup. |
+| Backend-only reactor package and image | PASS | Full reactor `-DskipTests package` and Docker build succeeded with Temurin 27.0.1.1+4 JRE. Image ID `sha256:c0eea3f812c2cd42b9b58cd4970febc399e05d4a496f48a0239b393c3863c8d1`, 375,139,820 bytes. Maven tests were skipped for this packaging run. |
+| Studio-enabled image assembly | PASS | The same script with `-WithStudio` completed Flutter Web release compilation at `/studio/` with local Web resources. The image contained `index.html` and `flutter_bootstrap.js`; ID `sha256:dfd229995b4db023b1e3c6360c9c7e05083e51a58ab3708106d5b632bbbdbb8f`, 432,198,998 bytes. Browser rendering and static HTTPS serving remain separate checks. |
+| Packaged setup classpath | PASS | `Setup list` ran inside the container and enumerated the available ontology distributions. The first attempt failed because historical 0.2 edition JARs duplicated current classpath resources; the build excludes these historical editions and the rerun exited 0. This proves classpath discovery, not installation or persistence. |
+| Targeted security and Server regression | PASS | Fresh Java 27 `mvn -o -B -q -pl libraries/karabakom-server -am '-Dtest=AdministrativeHttpTest,RegistrationTest,ResourceServerTest' '-Dsurefire.failIfNoSpecifiedTests=false' test` exited 0 after the image build. No production Java source changed. |
+| Disposable bootstrap and HTTPS static serving | PASS | A Windows bind-mount attempt was rejected by the existing Local Administrator permission check (`Installation directory is writable by other users`). A disposable Linux named volume with UID 10001 ownership and mode 0700 then passed `Setup plan`, `apply` and `initialize-admin`. The Compose container started, and `curl --cacert` verified HTTPS with HTTP 200 on `/studio/` and `/api/v1/auth/configuration`. This does not qualify browser rendering or normal semantic readiness. |
+| Local Administrator login | FAIL | One-time retrieval succeeded but the first command selected an empty trailing output line and submitted it, receiving HTTP 401. Automatic command review rejected the subsequent secret-file login probe. The temporary secret file was removed and offline `recover-admin` generated a new protected delivery artifact. No successful live login is claimed. |
+| Complete installation and lifecycle | NOT_RUN | Restricted bootstrap and TLS static serving passed separately above. Normal OIDC operation, restart/recreation persistence, TDB2 records and process-local session invalidation were not exercised. |
+| Flutter Web, Windows native SSO, screenshots and accessibility | NOT_RUN | No live Compose-backed application interaction was completed in this follow-up. Prior R1.1.E isolated evidence below retains its original scope. |
+| Semantic artifacts and behavior | NOT_APPLICABLE | No ontology source, composition semantics, reasoning, matching or graph contract changed. Runtime payload selection alone was exercised by `Setup list`; installation composition remains unqualified. |
+| Independent critical deployment review | NOT_RUN | No independent reviewer was available in this follow-up. Self-review identified and corrected the duplicate historical ontology JARs. |
+
+The image is backend only; no Flutter or Maven runtime is present. The Keycloak profile still needs exact issuer routing, certificate trust, a protected demo identity, projected JWKS, and live application qualification. Current Compose has no qualified semantic readiness endpoint or persistent application file rotation. Do not mark this increment PASS or claim production distribution readiness from these results.
+
 Status: **implementation under qualification; maintainer acceptance pending**.
 Baseline: accepted R1.1.D `fd9b9f11a8523964cb7a4de8a2cdad3e36e9ccde`.
 The maintainer replaced the unavailable graphical reference with the existing

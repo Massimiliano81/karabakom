@@ -40,3 +40,4 @@ build/
 
 # Generated installation state
 karabakom.lock.json
+/.local-demo/
