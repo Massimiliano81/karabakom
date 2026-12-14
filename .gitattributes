@@ -1,4 +1,5 @@
 # Preserve the exact downloaded bytes and their recorded SHA-256 checksums.
+infrastructure/docker/*.sh text eol=lf
 docs/analysis/evidence/ar-7-2/*.log -text
 # Qualification logs retain their exact CRLF bytes; the SHA-256 inventory supplies review identity.
 docs/analysis/evidence/ar-7-2/ar72-final-*.log -text -diff

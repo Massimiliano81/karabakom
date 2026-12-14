@@ -10,8 +10,8 @@ The realm has dedicated confidential provider and consumer machine clients and
 separate public Web and desktop clients. Machine clients permit Client
 Credentials only. Public
 clients permit Authorization Code with required S256 PKCE, with password and
-implicit grants disabled. The Web redirect uses an exact HTTPS localhost URI
-on port 8397; the desktop redirect uses an exact HTTP loopback URI on port
+implicit grants disabled. The Web redirects use exact HTTPS localhost URIs
+on ports 8397 and 8443; the desktop redirect uses an exact HTTP loopback URI on port
 8398. Replace the Web redirect with an exact HTTPS Studio origin for
 deployment. No client enables token exchange. The public
 clients do not have service accounts. Refresh tokens are disabled for the public

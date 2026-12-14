@@ -7,7 +7,7 @@ $maven = (Get-Command mvn.cmd -ErrorAction Stop).Source
 $flutter = if ($WithStudio) { (Get-Command flutter.bat -ErrorAction Stop).Source } else { $null }
 Push-Location $root
 try {
-    & $maven -B -DskipTests package
+    & $maven -B -DskipTests clean package
     if ($LASTEXITCODE -ne 0) { throw 'Maven packaging failed.' }
     if ($WithStudio) {
         Push-Location frontend

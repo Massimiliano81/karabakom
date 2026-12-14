@@ -1,6 +1,6 @@
 # Accepted first-public-release roadmap
 
-R1.1.E includes an early, single-node R2 container and Compose deployment foundation under qualification. It does not complete R2. Official image publication, image security and attribution review, persistent logging, physical failure and backup/restore rehearsal, Linux/macOS desktop qualification, release onboarding and final packaged product qualification remain open.
+R1.1.E includes an early, single-node R2 container and Compose deployment foundation under qualification. The existing MCP launcher now serves the optional Jetty listener, explicit offline TDB2 initialization supports fresh installations, and disposable Docker Linux volumes pass targeted permission and restart/recreation checks. Live Flutter authentication, maintainer visual acceptance and semantic readiness qualification remain open. This does not complete R2. Official image publication, image security and attribution review, persistent logging, physical failure and backup/restore rehearsal, Linux/macOS desktop qualification, release onboarding and final packaged product qualification remain open.
 
 **RECONCILED R1–R3 ROADMAP ACCEPTED; R1.1.E LOGIN INCREMENT IN QUALIFICATION.** AR.8 is formally accepted at
 `981dd1c45282fbdba6a0f6a9fbaf29480289bf4f`; AR.9 is authorized for

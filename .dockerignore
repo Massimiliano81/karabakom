@@ -3,3 +3,4 @@
 !infrastructure/docker/
 !infrastructure/docker/payload/
 !infrastructure/docker/payload/**
+!infrastructure/docker/entrypoint.sh

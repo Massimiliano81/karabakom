@@ -166,10 +166,12 @@
       "implicitFlowEnabled": false,
       "redirectUris": [
         "https://localhost:8397/callback",
-        "https://localhost:8397/studio/auth.html"
+        "https://localhost:8397/studio/auth.html",
+        "https://localhost:8443/studio/auth.html"
       ],
       "webOrigins": [
-        "https://localhost:8397"
+        "https://localhost:8397",
+        "https://localhost:8443"
       ],
       "attributes": {
         "access.token.header.type.rfc9068": "true",
