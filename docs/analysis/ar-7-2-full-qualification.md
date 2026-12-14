@@ -3042,3 +3042,13 @@ implementation or have technically admissible retained evidence. Earlier
 accepted limitations remain scoped to their original evidence; no new
 mandatory exception is requested. AR.7 awaits maintainer acceptance of this
 completed gate. AR.8, AR.9, and Step 24 were not begun.
+
+## Maintainer acceptance
+
+On 2026-12-14 the maintainer formally accepted this AR.7.2 PASS at commit
+`dc0b035333f91e6c1abb4669b8694b716a01ae45`, including the independent
+review, impact-based evidence reuse and documented limitations. AR.7 is
+formally accepted and completed. AR.8 Integrated Architecture Qualification
+is separately authorized under its existing approved scope. AR.9 and Step 24
+remain unauthorized. The preceding campaign record and its historical
+recommendations are preserved as written.

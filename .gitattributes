@@ -2,6 +2,9 @@
 docs/analysis/evidence/ar-7-2/*.log -text
 # Qualification logs retain their exact CRLF bytes; the SHA-256 inventory supplies review identity.
 docs/analysis/evidence/ar-7-2/ar72-final-*.log -text -diff
+# Keep the AR.8 milestone log byte-identical to its recorded digest.
+docs/analysis/evidence/ar-8-reactor.log -text -diff
+docs/analysis/evidence/ar-8-runtime-inventory.json text eol=lf
 ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/** -text
 ontology/karabakom-ontology-omg/src/main/resources/external/omg/** -text
 ontology/karabakom-ontology-bian/src/main/resources/external/bian/** -text
