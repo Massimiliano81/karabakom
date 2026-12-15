@@ -237,5 +237,6 @@ Providers. The packaged combined-sector context and empty filter checks are
 separately qualified.
 
 **Commit and push.** Baseline `f23f9c3bd818831b1f78d2e19fcb1bc9eb72ffdd`.
-Implementation and evidence are recorded together. The implementation SHA and
-observed `origin/main` push status are recorded after publication.
+Implementation commit `a97bce9eeed3d29ce14af1cf79a81b2584a1f1d6` was pushed to
+`origin/main` on 2026-12-15. The remote branch resolved to that SHA immediately
+after the push.
