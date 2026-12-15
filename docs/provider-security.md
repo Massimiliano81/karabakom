@@ -74,7 +74,7 @@ scopes and exact persisted jurisdictions at each protected operation. A role
 alone confers no resource or review revision jurisdiction. Disabling an account
 retains its assignments and immediately denies protected operations. The
 Local Administrator ALL integration and protected role-management REST API
-remain R1.10.B.1.B work. See the [R1.10.B.1.A qualification](analysis/r1-10-b-1-a-user-role-foundation-qualification.md)
+are implemented. See the [consolidated backend qualification](analysis/r1-10-b-1-c-final-authorization-backend-qualification.md)
 for the exact matrix and tested limits.
 
 `libraries/karabakom-security` is a Java Resource Server library for services accepting machine and configured human identities from one external OAuth issuer. Setup continues to load installations without security configuration. Protected consumers call `ResourceServer.open(pathToYaml)` during startup and treat configuration failure as fatal.

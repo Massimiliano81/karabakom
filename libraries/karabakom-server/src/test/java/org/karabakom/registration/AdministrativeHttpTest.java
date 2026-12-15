@@ -14,13 +14,120 @@ import org.junit.jupiter.api.io.TempDir;
 import org.karabakom.setup.*;
 import org.karabakom.persistence.Tdb2KnowledgeStore;
 import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.jwk.*;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+import java.util.Date;
+import java.util.Set;
+import java.util.UUID;
+import org.karabakom.security.ResourceServer;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the administrative HTTP admission boundary without semantic routes. */
 class AdministrativeHttpTest {
     @TempDir Path directory;
+
+    @Test void interactiveAccountRestAssignmentAndRevocationStayEffectiveAfterRestart() throws Exception {
+        protectDirectory();
+        var key = new RSAKeyGenerator(2048).keyID("lifecycle").algorithm(JWSAlgorithm.RS256)
+                .keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
+        String configuration = """
+                karabakom:
+                  setup: {version: 1}
+                  persistence: {version: 1, type: tdb2, directory: db}
+                  administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json, web-origin: 'https://admin.example'}
+                  security:
+                    version: 1
+                    authentication: {type: oauth2-jwt, issuer-uri: https://issuer.example, audience: test, principal-claim: client_id, jwks-file: keys.json, web-public-client-id: studio-web, required-scopes: [openid]}
+                    authorization:
+                      providers: {}
+                """;
+        Files.writeString(directory.resolve("karabakom.yaml"), configuration.substring(0,
+                configuration.indexOf("  security:")));
+        var installation = new Installation(directory);
+        installation.apply();
+        LocalAdministrator.initialize(directory);
+        String secret = LocalAdministrator.takeSecret(directory).strip();
+        Files.writeString(directory.resolve("karabakom.yaml"), configuration);
+        installation.apply();
+        var adminPolicy = new AdminPolicy(true, "admin-verifier.json", Optional.of("https://admin.example"));
+        String accessToken = humanToken(key);
+        UUID userId;
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
+                var admin = new AdministrativeHttp(new LocalAdministrator(directory, adminPolicy), adminPolicy,
+                        System::nanoTime, directory, store)) {
+            var policy = ProviderPolicy.require(directory.resolve("karabakom.yaml"));
+            assertEquals(0, store.migrateHumanGrants(policy));
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            HumanAuthorizationBinding.bind(security, store);
+            var identity = new AuthenticatedIdentityHttp(security, policy, store);
+            var login = new Fake("GET", "/api/v1/auth/session", null);
+            login.request.set("Authorization", "Bearer " + accessToken);
+            identity.handle(login);
+            assertEquals(200, login.code);
+            var pending = JsonParser.parseString(login.body()).getAsJsonObject();
+            assertEquals("PENDING", pending.get("state").getAsString());
+            userId = UUID.fromString(pending.get("id").getAsString());
+            var caller = security.authenticate(accessToken, UUID.randomUUID());
+            assertThrows(SecurityException.class, () -> security.govern(caller,
+                    ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID()));
+            String adminSession = JsonParser.parseString(call(admin, "POST", "/api/v1/admin/login", secret, null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            assertEquals(200, callJson(admin, "PATCH", "/api/v1/admin/users/" + userId,
+                    "{\"version\":0,\"roles\":[\"REGISTRY_OPERATOR\"],\"registryResources\":[\"urn:test:asset\"]}", adminSession).code);
+            security.govern(caller, ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID());
+            assertEquals(200, callJson(admin, "PATCH", "/api/v1/admin/users/" + userId,
+                    "{\"version\":1,\"roles\":[]}", adminSession).code);
+            assertThrows(SecurityException.class, () -> security.govern(caller,
+                    ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID()));
+        }
+        try (var reopened = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.open(installation)) {
+            assertEquals(0, reopened.migrateHumanGrants(ProviderPolicy.require(directory.resolve("karabakom.yaml"))));
+            assertEquals("PENDING", reopened.humanUser("https://issuer.example", "person-one").orElseThrow().state());
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            HumanAuthorizationBinding.bind(security, reopened);
+            var caller = security.authenticate(accessToken, UUID.randomUUID());
+            assertThrows(SecurityException.class, () -> security.govern(caller,
+                    ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID()));
+            var field = Tdb2KnowledgeStore.class.getDeclaredField("dataset");
+            field.setAccessible(true);
+            var dataset = (org.apache.jena.query.Dataset) field.get(reopened);
+            dataset.begin(org.apache.jena.query.ReadWrite.READ);
+            try {
+                var audit = dataset.getNamedModel("urn:karabakom:storage:human-authorization-audit");
+                assertEquals(2, audit.size());
+                var events = audit.listStatements();
+                try {
+                    while (events.hasNext()) {
+                        var event = JsonParser.parseString(events.next().getString()).getAsJsonObject();
+                        assertEquals("local-administrator", event.get("actor").getAsString());
+                        assertEquals(userId.toString(), event.get("account").getAsString());
+                        assertTrue(event.has("correlation"));
+                        assertTrue(event.has("previous"));
+                        assertTrue(event.has("current"));
+                    }
+                } finally { events.close(); }
+            }
+            finally { dataset.end(); }
+        }
+    }
+
+    private static String humanToken(RSAKey key) throws Exception {
+        var now = java.time.Instant.now();
+        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
+                .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),
+                new JWTClaimsSet.Builder().issuer("https://issuer.example").audience("test")
+                        .subject("person-one").claim("client_id", "studio-web").claim("azp", "studio-web")
+                        .claim("gty", "authorization_code").claim("scope", "openid registry:read")
+                        .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
+        jwt.sign(new RSASSASigner(key));
+        return jwt.serialize();
+    }
 
     @Test void usersAndRolesRoutesEnforceSessionVersionsAndSeparatedAssignments() throws Exception {
         protectDirectory();

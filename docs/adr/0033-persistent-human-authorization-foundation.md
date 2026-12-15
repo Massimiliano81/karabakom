@@ -1,6 +1,6 @@
 # ADR 0033: Persistent human authorization foundation
 
-**Status:** Implemented for R1.10.B.1.A; final acceptance subject to its qualification record.
+**Status:** Implemented for R1.10.B.1; backend qualification is consolidated in the [R1.10.B.1.C record](../analysis/r1-10-b-1-c-final-authorization-backend-qualification.md).
 
 ## Context
 
@@ -52,4 +52,6 @@ This is a one-way migration. Operators must treat YAML human sections as legacy
 input after the first normal startup; an attempted later YAML human grant change
 has no authorization effect. Revocation of the persistent assignment survives
 restart and cannot fall back to YAML. Administrative assignment management and
-its audit events are R1.10.B.1.B.1 work.
+its audit events are implemented under R1.10.B.1.B.1. The reserved Local
+Administrator integration is implemented under R1.10.B.1.B.2. The graphical
+Users & Roles workspace is a separate increment.

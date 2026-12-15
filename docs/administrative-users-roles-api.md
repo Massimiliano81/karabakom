@@ -47,6 +47,17 @@ for the operation matrix and evidence.
 backend navigation permissions. Bootstrap reports no semantic application
 permissions. This status is a backend availability hint, not a Flutter screen.
 
+For the forthcoming workspace, use the existing Local Administrator session.
+Browser writes require exact Origin and same-session CSRF; desktop requests use
+the session bearer. Treat 401 as expired administration, 403 as denied authority,
+and 409 as a stale account requiring a fresh detail read. Use the detail `version`
+for PATCH and send complete replacement arrays only for fields changed. Show
+managed and legacy jurisdictions separately and offer only explicit revocation
+for compatibility permissions. `ALL` is read only. Ordinary navigation uses
+`GET /api/v1/auth/session` effective permissions and `registryRead`; the admin
+status navigation hint applies only to the Local Administrator. These hints do
+not replace signed-scope and exact-jurisdiction checks at protected dispatch.
+
 The account and its full previous/new administrative audit event commit in one
 private TDB2 transaction. Rejections and conflicts use the security audit
 logger. Neither graph participates in public semantic discovery.
