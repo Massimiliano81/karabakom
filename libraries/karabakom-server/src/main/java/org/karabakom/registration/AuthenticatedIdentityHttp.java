@@ -49,6 +49,8 @@ final class AuthenticatedIdentityHttp implements HttpHandler {
             JsonObject identity = new JsonObject();
             identity.addProperty("issuer", principal.issuer());
             identity.addProperty("subject", principal.subject());
+            // Navigation hint only. Protected Registry operations enforce their own grants.
+            identity.addProperty("registryRead", operator != null && operator.permissions().contains("registry:read"));
             byte[] body = identity.toString().getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
             exchange.sendResponseHeaders(200, body.length);

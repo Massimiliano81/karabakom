@@ -1,6 +1,6 @@
-# Karabakom Studio Login (R1.1.E)
+# Karabakom Studio
 
-Studio is an Apache-2.0 Flutter application under `frontend/`. R1.1.E adds the Login screen. The authenticated destination is a temporary qualification surface; the application shell and further product screens require separate approval.
+Studio is an Apache-2.0 Flutter application under `frontend/`. R1.1.E Login is accepted within its demonstrated scope. R1.2 adds a shared authenticated Application Shell. Product destination contents require separate approval.
 
 ## Toolchain and structure
 
@@ -21,7 +21,7 @@ For desktop, install the platform's Flutter prerequisites and run `flutter docto
 
 ## Theme, strings, assets and dependencies
 
-`ThemeData` uses Material 3, a light seeded color scheme and platform typography. Login uses standard Flutter widgets in a centered responsive card and the approved blue K asset at `assets/branding/karabakom-k.png` on Web and desktop. User-facing app text comes from `lib/l10n/app_en.arb` through Flutter `gen_l10n`; English is the only supported locale. No background artwork, Google Sans or external font is bundled.
+`ThemeData` uses Material 3, a light seeded color scheme and platform typography. Login uses standard Flutter widgets in a centered responsive card and the approved blue K asset at `assets/branding/karabakom-k.png` on Web and desktop. The shell uses the same theme and logo, a persistent header, a collapsible sidebar on wide windows and a standard drawer on narrow windows. User-facing app text comes from `lib/l10n/app_en.arb` through Flutter `gen_l10n`; English is the only supported locale. No background artwork, Google Sans or external font is bundled.
 
 Runtime packages added for Login are `http` for REST and OIDC discovery/exchange, `crypto` for S256 PKCE, `url_launcher` for the desktop system browser and provider logout, `package_info_plus` for the packaged version, and `web` for transient browser callback state. `intl` is explicit for generated localization. The lockfile pins resolved versions. No routing framework, state framework or embedded browser is used.
 
@@ -29,8 +29,16 @@ Generated native runner icons remain placeholders and need a later approved dist
 
 ## Backend and distribution assessment
 
-Web uses same-origin HTTPS REST. Desktop prompts for one HTTPS server origin and clears the previous session when it changes. `GET /api/v1/auth/configuration` publishes bootstrap status and active public OIDC client facts. Ordinary users use Authorization Code with S256 PKCE and an external browser. Studio holds access tokens only in memory and confirms the signed identity and local grant through `GET /api/v1/auth/session`. The Local Administrator form reuses `/api/v1/admin/login`, `/check` and `/logout`, with the existing HttpOnly Web cookie/CSRF or desktop in-memory session. A successful sign-in reaches only a qualification surface.
+Web uses same-origin HTTPS REST. Desktop prompts for one HTTPS server origin and clears the previous session when it changes. `GET /api/v1/auth/configuration` publishes bootstrap status and active public OIDC client facts. Ordinary users use Authorization Code with S256 PKCE and an external browser. Studio holds access tokens only in memory and confirms the signed identity and local grant through `GET /api/v1/auth/session`. The Local Administrator form reuses `/api/v1/admin/login`, `/check` and `/logout`, with the existing HttpOnly Web cookie/CSRF or desktop in-memory session. A successful sign-in reaches the Application Shell.
 
 Web deployment is optional. Build as above and set `KARABAKOM_STUDIO_ASSETS` to the absolute `build/web` directory on that server instance before starting its existing HTTPS REST listener. When unset, `/studio/` is disabled and no Flutter assets are needed; an enabled but incomplete build fails startup. The static handler serves only known contained files under `/studio/`, with no generic SPA fallback. The Jetty MCP listener stays separate. Desktop can connect to a headless server. Configure `administration.web-origin` to the exact Studio HTTPS origin for Web Local Administrator cookie admission. Register the exact `/studio/auth.html` redirect with the issuer and permit that Web origin at the issuer. The demonstration uses the pinned Keycloak 26.4.7 profile.
 
-See [R1.1.E qualification](../docs/analysis/r1-1-e-login-qualification.md) for tested scope and platform limits. The macOS sandbox includes client and loopback server entitlements but still needs a macOS build. No installer, Identity Provider administration page or application shell is included. Each later screen requires separate approval.
+See [R1.1.E qualification](../docs/analysis/r1-1-e-login-qualification.md) for tested Login scope and platform limits. The macOS sandbox includes client and loopback server entitlements but still needs a macOS build. No installer or Identity Provider administration page is included. Each later screen requires separate approval.
+
+## R1.2 Application Shell
+
+Successful authentication opens the shared shell. The Local Administrator sees an Identity Provider administration entry and disabled future administration entries. An external human sees the Registry entry only when the existing authenticated session REST response includes `registryRead: true`, derived from that subject's local `registry:read` operator grant. Missing permission information fails closed. Machine identities are rejected by the server's session check. Menu visibility is only a navigation hint; each future operation must enforce authorization on the server.
+
+The initial Registry and Identity Provider workspaces are labeled as unavailable. Future Tools, System Health and administration entries are disabled. The sidebar collapses to icons on wide windows; narrow windows use a Material drawer. The header shows the verified subject or the Local Administrator label and offers sign out. No domain selectors, language picker, data tables or product actions are implemented. The shell shares the Login theme, localization, assets and authentication service and adds no dependencies. Authentication expiry, logout and Desktop server switching discard the shell state.
+
+Future screens must obtain installed ontology composition from an authorized backend projection. With one active sector, omit redundant domain controls; with several, show meaningful domain context; with none, support the native catalog. Provider classifications are distinct from installed ontology modules and must not be forced into one sector. R1.2 adds no composition endpoint because no implemented shell control needs one.

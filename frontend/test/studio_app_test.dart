@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:karabakom_studio/app/application_shell.dart';
 import 'package:karabakom_studio/app/studio_app.dart';
 import 'package:karabakom_studio/auth/auth_service.dart';
+import 'package:karabakom_studio/l10n/app_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -71,4 +74,65 @@ void main() {
       bootstrap.dispose();
     },
   );
+
+  testWidgets('administrator sees only administration and can sign out', (
+    tester,
+  ) async {
+    final service = AuthenticationService(
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/configuration')) {
+          return http.Response(
+            '{"bootstrap":true}',
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.url.path.endsWith('/login')) {
+          return http.Response('{"session":"test-session"}', 200);
+        }
+        return http.Response('', 204);
+      }),
+    );
+    await service.connect(Uri.parse('https://server.example'));
+    await service.signInAsAdministrator('test-secret');
+    await tester.pumpWidget(StudioApp(authenticationService: service));
+    await tester.pumpAndSettle();
+    expect(find.text('Identity Provider'), findsWidgets);
+    expect(find.text('Registry'), findsNothing);
+    expect(find.text('This destination is not available yet.'), findsOneWidget);
+    await tester.tap(find.byTooltip('User menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Local administrator'), findsOneWidget);
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Administrator secret'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    service.dispose();
+  });
+
+  testWidgets('missing Registry grant exposes no semantic navigation', (
+    tester,
+  ) async {
+    final service = AuthenticationService()..subject = 'verified-subject';
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: ApplicationShell(
+          authenticationService: service,
+          onLogout: () async {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No available destinations'), findsOneWidget);
+    expect(find.text('Registry'), findsNothing);
+    expect(find.text('Identity Provider'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    service.dispose();
+  });
 }

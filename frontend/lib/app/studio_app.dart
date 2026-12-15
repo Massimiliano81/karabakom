@@ -6,6 +6,7 @@ import 'package:karabakom_studio/l10n/app_localizations.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../auth/auth_service.dart';
 import 'studio_theme.dart';
+import 'application_shell.dart';
 
 class StudioApp extends StatelessWidget {
   const StudioApp({super.key, this.authenticationService});
@@ -126,6 +127,15 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
+    if (auth.authenticated) {
+      return ApplicationShell(
+        authenticationService: auth,
+        onLogout: () async {
+          await auth.logout();
+          if (mounted && kIsWeb) await _connect(Uri.base.origin);
+        },
+      );
+    }
     final theme = Theme.of(context);
     final configured = auth.configuration != null;
     final canSso = auth.configuration?.clientId != null;
@@ -164,24 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (auth.authenticated) ...[
-                            Text(
-                              strings.qualificationHeading,
-                              style: theme.textTheme.headlineSmall,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(strings.qualificationExplanation),
-                            const SizedBox(height: 24),
-                            FilledButton.tonal(
-                              onPressed: () async {
-                                await auth.logout();
-                                if (mounted && kIsWeb) {
-                                  await _connect(Uri.base.origin);
-                                }
-                              },
-                              child: Text(strings.logout),
-                            ),
-                          ] else if (!configured && !kIsWeb) ...[
+                          if (!configured && !kIsWeb) ...[
                             Text(
                               strings.serverHeading,
                               style: theme.textTheme.headlineSmall,

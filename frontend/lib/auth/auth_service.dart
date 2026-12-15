@@ -83,6 +83,7 @@ class AuthenticationService extends ChangeNotifier {
   AuthenticationConfiguration? configuration;
   String? _accessToken;
   String? subject;
+  bool registryRead = false;
   String? _adminSession;
   String? _csrf;
   DateTime? _expires;
@@ -363,6 +364,7 @@ class AuthenticationService extends ChangeNotifier {
         throw const AuthenticationException(AuthFailure.cancelled);
       }
       subject = identity['subject'] as String;
+      registryRead = identity['registryRead'] == true;
       _accessToken = accessToken;
       _expires = DateTime.now().add(
         Duration(seconds: min(900, (token['expires_in'] as num).toInt())),
@@ -482,6 +484,7 @@ class AuthenticationService extends ChangeNotifier {
     _sessionCheck = null;
     _accessToken = null;
     subject = null;
+    registryRead = false;
     _adminSession = null;
     _csrf = null;
     _expires = null;

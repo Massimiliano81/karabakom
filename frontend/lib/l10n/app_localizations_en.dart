@@ -109,14 +109,82 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidServer => 'Enter a valid HTTPS server address.';
 
   @override
-  String get qualificationHeading => 'Sign-in successful';
-
-  @override
-  String get qualificationExplanation =>
-      'Authentication is active. The application shell will be added in a later increment.';
-
-  @override
   String get logout => 'Sign out';
+
+  @override
+  String get productName => 'Karabakom';
+
+  @override
+  String get authenticatedUser => 'Authenticated user';
+
+  @override
+  String get userMenu => 'User menu';
+
+  @override
+  String get collapseNavigation => 'Collapse navigation';
+
+  @override
+  String get expandNavigation => 'Expand navigation';
+
+  @override
+  String get destinationPending => 'This destination is not available yet.';
+
+  @override
+  String get noAvailableDestinations => 'No available destinations';
+
+  @override
+  String get registry => 'Registry';
+
+  @override
+  String get providers => 'Providers';
+
+  @override
+  String get capabilities => 'Capabilities';
+
+  @override
+  String get approvals => 'Approvals';
+
+  @override
+  String get triage => 'Triage';
+
+  @override
+  String get tools => 'Tools';
+
+  @override
+  String get semanticExplorer => 'Semantic Explorer';
+
+  @override
+  String get semanticEditor => 'Semantic Editor';
+
+  @override
+  String get validation => 'Validation';
+
+  @override
+  String get semanticQuality => 'Semantic Quality';
+
+  @override
+  String get discoveryLab => 'Discovery Lab';
+
+  @override
+  String get sparqlConsole => 'SPARQL Console';
+
+  @override
+  String get systemHealth => 'System Health';
+
+  @override
+  String get administration => 'Administration';
+
+  @override
+  String get identityProvider => 'Identity Provider';
+
+  @override
+  String get usersAndRoles => 'Users & Roles';
+
+  @override
+  String get policies => 'Policies';
+
+  @override
+  String get auditTrail => 'Audit Trail';
 
   @override
   String versionLabel(String version) {

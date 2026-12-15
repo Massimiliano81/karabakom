@@ -274,23 +274,161 @@ abstract class AppLocalizations {
   /// **'Enter a valid HTTPS server address.'**
   String get invalidServer;
 
-  /// No description provided for @qualificationHeading.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-in successful'**
-  String get qualificationHeading;
-
-  /// No description provided for @qualificationExplanation.
-  ///
-  /// In en, this message translates to:
-  /// **'Authentication is active. The application shell will be added in a later increment.'**
-  String get qualificationExplanation;
-
   /// No description provided for @logout.
   ///
   /// In en, this message translates to:
   /// **'Sign out'**
   String get logout;
+
+  /// No description provided for @productName.
+  ///
+  /// In en, this message translates to:
+  /// **'Karabakom'**
+  String get productName;
+
+  /// No description provided for @authenticatedUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticated user'**
+  String get authenticatedUser;
+
+  /// No description provided for @userMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'User menu'**
+  String get userMenu;
+
+  /// No description provided for @collapseNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse navigation'**
+  String get collapseNavigation;
+
+  /// No description provided for @expandNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand navigation'**
+  String get expandNavigation;
+
+  /// No description provided for @destinationPending.
+  ///
+  /// In en, this message translates to:
+  /// **'This destination is not available yet.'**
+  String get destinationPending;
+
+  /// No description provided for @noAvailableDestinations.
+  ///
+  /// In en, this message translates to:
+  /// **'No available destinations'**
+  String get noAvailableDestinations;
+
+  /// No description provided for @registry.
+  ///
+  /// In en, this message translates to:
+  /// **'Registry'**
+  String get registry;
+
+  /// No description provided for @providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Providers'**
+  String get providers;
+
+  /// No description provided for @capabilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Capabilities'**
+  String get capabilities;
+
+  /// No description provided for @approvals.
+  ///
+  /// In en, this message translates to:
+  /// **'Approvals'**
+  String get approvals;
+
+  /// No description provided for @triage.
+  ///
+  /// In en, this message translates to:
+  /// **'Triage'**
+  String get triage;
+
+  /// No description provided for @tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get tools;
+
+  /// No description provided for @semanticExplorer.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic Explorer'**
+  String get semanticExplorer;
+
+  /// No description provided for @semanticEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic Editor'**
+  String get semanticEditor;
+
+  /// No description provided for @validation.
+  ///
+  /// In en, this message translates to:
+  /// **'Validation'**
+  String get validation;
+
+  /// No description provided for @semanticQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic Quality'**
+  String get semanticQuality;
+
+  /// No description provided for @discoveryLab.
+  ///
+  /// In en, this message translates to:
+  /// **'Discovery Lab'**
+  String get discoveryLab;
+
+  /// No description provided for @sparqlConsole.
+  ///
+  /// In en, this message translates to:
+  /// **'SPARQL Console'**
+  String get sparqlConsole;
+
+  /// No description provided for @systemHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'System Health'**
+  String get systemHealth;
+
+  /// No description provided for @administration.
+  ///
+  /// In en, this message translates to:
+  /// **'Administration'**
+  String get administration;
+
+  /// No description provided for @identityProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity Provider'**
+  String get identityProvider;
+
+  /// No description provided for @usersAndRoles.
+  ///
+  /// In en, this message translates to:
+  /// **'Users & Roles'**
+  String get usersAndRoles;
+
+  /// No description provided for @policies.
+  ///
+  /// In en, this message translates to:
+  /// **'Policies'**
+  String get policies;
+
+  /// No description provided for @auditTrail.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit Trail'**
+  String get auditTrail;
 
   /// No description provided for @versionLabel.
   ///
