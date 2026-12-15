@@ -24,19 +24,26 @@ clients, required scopes and machine policies. Machine authorization is unchange
 An existing human's migrated permission set is retained as a direct
 compatibility assignment. It is not converted into a broader role. New verified
 interactive humans receive a roleless pending account. Fixed roles may be
-assigned in a version-checked TDB2 account update; the role union adds only
-its listed operations, and exact persisted jurisdictions and signed token
+assigned in a version-checked TDB2 account update; each role adds only its
+listed operations, and its separately managed jurisdictions and signed token
 scopes still restrict dispatch. `ALL` is not assignable to an ordinary user.
 
+R1.10.B.1.B.1 separates role jurisdictions from migrated compatibility jurisdictions
+inside the same durable account. Each authorization check pairs an operation with
+resources or revisions from a category that grants that operation. Managing a
+role or its jurisdiction cannot widen a migrated grant. A versioned account
+replacement and its previous/new audit evidence commit together in the private
+store. See the [administrative REST contract](../administrative-users-roles-api.md).
+
 The Local Administrator's reserved `ALL` authority is an approved separate
-decision whose trusted principal, governance integration and REST management
-surface are deferred to R1.10.B.1.B. This checkpoint does not activate that
-semantic authority.
+decision. Its trusted principal and governance integration are deferred to
+R1.10.B.1.B.2. The R1.10.B.1.B.1 REST surface displays the reserved role but
+does not activate semantic authority.
 
 ## Consequences
 
 This is a one-way migration. Operators must treat YAML human sections as legacy
 input after the first normal startup; an attempted later YAML human grant change
 has no authorization effect. Revocation of the persistent assignment survives
-restart and cannot fall back to YAML. The administrative REST API for managing
-assignments and the audit events for those changes are R1.10.B.1.B work.
+restart and cannot fall back to YAML. Administrative assignment management and
+its audit events are R1.10.B.1.B.1 work.

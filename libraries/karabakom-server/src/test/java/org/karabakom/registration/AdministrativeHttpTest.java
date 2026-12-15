@@ -12,6 +12,7 @@ import javax.net.ssl.SSLSession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.karabakom.setup.*;
+import org.karabakom.persistence.Tdb2KnowledgeStore;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.jwk.*;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
@@ -20,6 +21,132 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Exercises the administrative HTTP admission boundary without semantic routes. */
 class AdministrativeHttpTest {
     @TempDir Path directory;
+
+    @Test void usersAndRolesRoutesEnforceSessionVersionsAndSeparatedAssignments() throws Exception {
+        protectDirectory();
+        Files.writeString(directory.resolve("karabakom.yaml"), """
+                karabakom:
+                  setup: {version: 1}
+                  persistence: {version: 1, type: tdb2, directory: db}
+                  administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json, web-origin: 'https://admin.example'}
+                """);
+        var installation = new Installation(directory);
+        installation.apply();
+        LocalAdministrator.initialize(directory);
+        String secret = LocalAdministrator.takeSecret(directory).strip();
+        var policy = new AdminPolicy(true, "admin-verifier.json", Optional.of("https://admin.example"));
+        var ticks = new java.util.concurrent.atomic.AtomicLong();
+        String id;
+        String legacyId;
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
+                var handler = new AdministrativeHttp(new LocalAdministrator(directory, policy), policy,
+                        ticks::get, directory, store)) {
+            var migratedPolicy = new ProviderPolicy("https://issuer.example", "audience", 0,
+                    directory.resolve("keys.json"), java.util.Map.of(), java.util.Map.of(), Optional.empty(),
+                    java.util.Map.of(), java.util.Map.of(), Optional.of("studio-web"), Optional.empty(),
+                    java.util.Set.of("openid"), Optional.empty(),
+                    java.util.Map.of("legacy", new ProviderPolicy.Operator(java.util.Set.of("registry:read"),
+                            java.util.Set.of("urn:test:legacy"))), java.util.Map.of(), java.util.Map.of());
+            assertEquals(1, store.migrateHumanGrants(migratedPolicy));
+            var legacy = store.humanUser("https://issuer.example", "legacy").orElseThrow();
+            legacyId = legacy.id().toString();
+            var user = store.registerHuman("https://issuer.example", "alice", "Alice", null, java.time.Instant.now());
+            id = user.id().toString();
+            assertEquals(401, call(handler, "GET", "/api/v1/admin/users", null, "ordinary-oidc-token").code);
+            assertEquals(401, call(handler, "GET", "/api/v1/admin/roles", null, "machine-token").code);
+            String token = JsonParser.parseString(call(handler, "POST", "/api/v1/admin/login", secret, null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            assertEquals(200, call(handler, "GET", "/api/v1/admin/roles", null, token).code);
+            var list = JsonParser.parseString(call(handler, "GET", "/api/v1/admin/users?limit=1&search=alice", null, token).body())
+                    .getAsJsonObject();
+            assertEquals(1, list.get("total").getAsInt());
+            assertEquals(id, list.getAsJsonArray("users").get(0).getAsJsonObject().get("id").getAsString());
+            assertEquals(0, JsonParser.parseString(call(handler, "GET",
+                    "/api/v1/admin/users?offset=1&limit=1&search=alice", null, token).body())
+                    .getAsJsonObject().getAsJsonArray("users").size());
+            assertEquals(200, call(handler, "GET", "/api/v1/admin/users/" + id, null, token).code);
+            assertEquals(java.util.Set.of("registry:read"), legacy.directPermissions());
+            assertEquals(200, callJson(handler, "PATCH", "/api/v1/admin/users/" + legacy.id(),
+                    "{\"version\":0,\"roles\":[\"SEMANTIC_STEWARD\"]}", token).code);
+            var legacyDetail = JsonParser.parseString(call(handler, "GET",
+                    "/api/v1/admin/users/" + legacy.id(), null, token).body()).getAsJsonObject();
+            assertEquals(0, legacyDetail.getAsJsonArray("registryResources").size());
+            assertEquals("urn:test:legacy", legacyDetail.getAsJsonArray("legacyRegistryResources")
+                    .get(0).getAsString());
+            assertEquals("NOT_EVALUATED_NO_TOKEN", legacyDetail.get("signedTokenScopes").getAsString());
+            assertEquals(java.util.Set.of("urn:test:legacy"), store.humanUser("https://issuer.example", "legacy")
+                    .orElseThrow().registryResources());
+            assertEquals(200, callJson(handler, "PATCH", "/api/v1/admin/users/" + legacy.id(),
+                    "{\"version\":1,\"revokeDirectPermissions\":[\"registry:read\"]}", token).code);
+            assertTrue(store.humanUser("https://issuer.example", "legacy").orElseThrow().directPermissions().isEmpty());
+            var browserLogin = new Fake("POST", "/api/v1/admin/login", secret);
+            browserLogin.request.set("Content-Type", "text/plain");
+            browserLogin.request.set("Host", "admin.example");
+            browserLogin.request.set("Origin", "https://admin.example");
+            handler.handle(browserLogin);
+            assertEquals(204, browserLogin.code);
+            String cookie = browserLogin.response.getFirst("Set-Cookie").split(";", 2)[0];
+            var noCsrf = new Fake("PATCH", "/api/v1/admin/users/" + id, "{\"version\":0,\"disabled\":true}");
+            noCsrf.request.set("Content-Type", "application/json");
+            noCsrf.request.set("Host", "admin.example");
+            noCsrf.request.set("Origin", "https://admin.example");
+            noCsrf.request.set("Cookie", cookie);
+            handler.handle(noCsrf);
+            assertEquals(401, noCsrf.code);
+            var wrongOrigin = new Fake("GET", "/api/v1/admin/users", null);
+            wrongOrigin.request.set("Host", "evil.example");
+            wrongOrigin.request.set("Cookie", cookie);
+            handler.handle(wrongOrigin);
+            assertEquals(401, wrongOrigin.code);
+            String change = "{\"version\":0,\"roles\":[\"REGISTRY_OPERATOR\",\"SEMANTIC_CONSUMER\"],"
+                    + "\"registryResources\":[\"urn:test:asset\"],\"discoveryResources\":[\"urn:test:asset\"]}";
+            assertEquals(200, callJson(handler, "PATCH", "/api/v1/admin/users/" + id, change, token).code);
+            assertEquals(409, callJson(handler, "PATCH", "/api/v1/admin/users/" + id, change, token).code);
+            assertEquals(400, callJson(handler, "PATCH", "/api/v1/admin/users/" + id,
+                    "{\"version\":1,\"roles\":[\"ALL\"]}", token).code);
+            assertEquals(400, callJson(handler, "PATCH", "/api/v1/admin/users/" + id, "{bad", token).code);
+            assertEquals(403, callJson(handler, "PATCH", "/api/v1/admin/users/00000000-0000-0000-0000-000000000001",
+                    "{\"version\":0,\"disabled\":true}", token).code);
+            assertEquals(200, callJson(handler, "PATCH", "/api/v1/admin/users/" + id,
+                    "{\"version\":1,\"disabled\":true}", token).code);
+            assertEquals("DISABLED", store.humanUser("https://issuer.example", "alice").orElseThrow().state());
+            assertEquals(1, JsonParser.parseString(call(handler, "GET",
+                    "/api/v1/admin/users?state=DISABLED", null, token).body())
+                    .getAsJsonObject().get("total").getAsInt());
+            assertEquals(200, callJson(handler, "PATCH", "/api/v1/admin/users/" + id,
+                    "{\"version\":2,\"disabled\":false,\"roles\":[]}", token).code);
+            assertEquals("PENDING", store.humanUser("https://issuer.example", "alice").orElseThrow().state());
+            ticks.addAndGet(java.util.concurrent.TimeUnit.MINUTES.toNanos(15));
+            assertEquals(401, call(handler, "GET", "/api/v1/admin/users", null, token).code);
+        }
+        try (var reopened = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.open(installation)) {
+            assertEquals(3, reopened.humanUser("https://issuer.example", "alice").orElseThrow().version());
+            var field = Tdb2KnowledgeStore.class.getDeclaredField("dataset");
+            field.setAccessible(true);
+            var dataset = (org.apache.jena.query.Dataset) field.get(reopened);
+            dataset.begin(org.apache.jena.query.ReadWrite.READ);
+            try {
+                var audit = dataset.getNamedModel("urn:karabakom:storage:human-authorization-audit");
+                assertEquals(5, audit.size());
+                var events = audit.listStatements();
+                try {
+                    while (events.hasNext()) {
+                        var event = JsonParser.parseString(events.next().getString()).getAsJsonObject();
+                        assertEquals("local-administrator", event.get("actor").getAsString());
+                        assertEquals("COMMITTED", event.get("outcome").getAsString());
+                        assertTrue(java.util.Set.of(id, legacyId).contains(
+                                event.get("account").getAsString()));
+                        assertTrue(event.has("previous"));
+                        assertTrue(event.has("current"));
+                        assertTrue(event.has("correlation"));
+                        assertTrue(event.has("timestamp"));
+                        assertEquals(event.getAsJsonObject("previous").get("version").getAsLong() + 1,
+                                event.getAsJsonObject("current").get("version").getAsLong());
+                    }
+                } finally { events.close(); }
+            } finally { dataset.end(); }
+        }
+    }
 
     @Test void identityProviderApiRequiresAdminAndStagesValidatedBootstrap() throws Exception {
         protectDirectory();

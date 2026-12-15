@@ -32,7 +32,18 @@ public final class ResourceServer {
     public record HumanGrant(boolean disabled, Set<ApplicationRole> roles, Set<String> directPermissions,
             Set<String> registryResources, Set<String> discoveryResources,
             Map<String,ProviderPolicy.Jurisdiction> reviewRevisions, boolean allowUnavailable,
-            String organization, String category, Set<String> mappingReviewRevisions) {
+            String organization, String category, Set<String> mappingReviewRevisions,
+            Set<String> managedRegistry, Set<String> managedDiscovery,
+            Map<String,ProviderPolicy.Jurisdiction> managedReviews, boolean managedAllowUnavailable,
+            String managedOrganization, String managedCategory, Set<String> managedMappingReviews) {
+        public HumanGrant(boolean disabled, Set<ApplicationRole> roles, Set<String> directPermissions,
+                Set<String> registryResources, Set<String> discoveryResources,
+                Map<String,ProviderPolicy.Jurisdiction> reviewRevisions, boolean allowUnavailable,
+                String organization, String category, Set<String> mappingReviewRevisions) {
+            this(disabled, roles, directPermissions, registryResources, discoveryResources, reviewRevisions,
+                    allowUnavailable, organization, category, mappingReviewRevisions,
+                    Set.of(), Set.of(), Map.of(), false, null, null, Set.of());
+        }
         public HumanGrant {
             roles = Set.copyOf(roles);
             directPermissions = Set.copyOf(directPermissions);
@@ -40,6 +51,10 @@ public final class ResourceServer {
             discoveryResources = Set.copyOf(discoveryResources);
             reviewRevisions = Map.copyOf(reviewRevisions);
             mappingReviewRevisions = Set.copyOf(mappingReviewRevisions);
+            managedRegistry = Set.copyOf(managedRegistry);
+            managedDiscovery = Set.copyOf(managedDiscovery);
+            managedReviews = Map.copyOf(managedReviews);
+            managedMappingReviews = Set.copyOf(managedMappingReviews);
             if (roles.contains(ApplicationRole.ALL)) throw new IllegalArgumentException("ALL is reserved");
         }
         /** Union of current role operations, before signed scopes and jurisdictions. */
@@ -47,6 +62,36 @@ public final class ResourceServer {
             var permissions = new HashSet<String>(directPermissions);
             roles.forEach(role -> permissions.addAll(role.permissions()));
             return Set.copyOf(permissions);
+        }
+        private boolean rolePermission(String permission) {
+            return roles.stream().anyMatch(role -> role.permissions().contains(permission));
+        }
+        private Set<String> registry(String permission) {
+            var resources = new HashSet<String>();
+            if (directPermissions.contains(permission)) resources.addAll(registryResources);
+            if (rolePermission(permission)) resources.addAll(managedRegistry);
+            return Set.copyOf(resources);
+        }
+        private Map<String,ProviderPolicy.Jurisdiction> reviews(String permission) {
+            var revisions = new HashMap<String,ProviderPolicy.Jurisdiction>();
+            if (directPermissions.contains(permission)) revisions.putAll(reviewRevisions);
+            if (rolePermission(permission)) managedReviews.forEach(revisions::putIfAbsent);
+            return Map.copyOf(revisions);
+        }
+        private ProviderPolicy.ConsumerGrant consumer(String permission) {
+            var resources = new HashSet<String>();
+            var mappings = new HashSet<String>();
+            boolean legacy = directPermissions.contains(permission), role = rolePermission(permission);
+            // Consumer attributes and availability travel with the resource assignment.
+            // The existing one-grant API cannot represent conflicting attributes safely.
+            if (legacy && role && (allowUnavailable != managedAllowUnavailable
+                    || !Objects.equals(organization, managedOrganization)
+                    || !Objects.equals(category, managedCategory))) role = false;
+            if (legacy) { resources.addAll(discoveryResources); mappings.addAll(mappingReviewRevisions); }
+            if (role) { resources.addAll(managedDiscovery); mappings.addAll(managedMappingReviews); }
+            return new ProviderPolicy.ConsumerGrant(!disabled, permissions(), Set.copyOf(resources),
+                    legacy && allowUnavailable || role && managedAllowUnavailable,
+                    legacy ? organization : managedOrganization, legacy ? category : managedCategory, Set.copyOf(mappings));
         }
     }
 
@@ -72,9 +117,9 @@ public final class ResourceServer {
         var grant = managed.get();
         var permissions = new HashSet<String>(grant.permissions());
         permissions.retainAll(caller.scopes);
-        permissions.removeIf(permission -> permission.startsWith("registry:") && grant.registryResources().isEmpty()
-                || ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission) && grant.discoveryResources().isEmpty()
-                || permission.startsWith("mapping:review:") && grant.reviewRevisions().isEmpty());
+        permissions.removeIf(permission -> permission.startsWith("registry:") && grant.registry(permission).isEmpty()
+                || ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission) && grant.consumer(permission).resources().isEmpty()
+                || permission.startsWith("mapping:review:") && grant.reviews(permission).isEmpty());
         return Set.copyOf(permissions);
     }
 
@@ -367,7 +412,7 @@ public final class ResourceServer {
         return principal != null && principal.verifier() == this && clock.instant().isBefore(principal.expires);
     }
 
-    private ProviderPolicy.Operator operator(Principal caller) {
+    private ProviderPolicy.Operator operator(Principal caller, String permission) {
         if (caller.human) {
             if (!policy.humanClient(caller.client) || !caller.scopes.contains("openid")
                     || !caller.scopes.containsAll(policy.requiredScopes())) return null;
@@ -375,14 +420,14 @@ public final class ResourceServer {
             if (humanLookup != null || requireHumanLookup) {
                 if (managed.isEmpty()) return null;
                 var grant = managed.get();
-                return grant.disabled() ? null : new ProviderPolicy.Operator(grant.permissions(), grant.registryResources());
+                return grant.disabled() ? null : new ProviderPolicy.Operator(grant.permissions(), grant.registry(permission));
             }
             return policy.humanOperators().get(caller.subject);
         }
         return policy.humanClient(caller.client) ? null : policy.operators().get(caller.client);
     }
 
-    private ProviderPolicy.Operator retainedOperator(String issuer, String client, String subject) {
+    private ProviderPolicy.Operator retainedOperator(String issuer, String client, String subject, String permission) {
         if (!policy.issuer().equals(issuer)) return null;
         if (policy.humanClient(client)) {
             if (client.equals(subject)) return null;
@@ -391,14 +436,14 @@ public final class ResourceServer {
             if (lookup != null || requireHumanLookup) {
                 if (managed.isEmpty()) return null;
                 var grant = managed.get();
-                return grant.disabled() ? null : new ProviderPolicy.Operator(grant.permissions(), grant.registryResources());
+                return grant.disabled() ? null : new ProviderPolicy.Operator(grant.permissions(), grant.registry(permission));
             }
             return policy.humanOperators().get(subject);
         }
         return policy.operators().get(client);
     }
 
-    private ProviderPolicy.Reviewer reviewer(Principal caller) {
+    private ProviderPolicy.Reviewer reviewer(Principal caller, String permission) {
         if (caller.human) {
             if (!policy.humanClient(caller.client) || !caller.scopes.contains("openid")
                     || !caller.scopes.containsAll(policy.requiredScopes())) return null;
@@ -406,14 +451,14 @@ public final class ResourceServer {
             if (humanLookup != null || requireHumanLookup) {
                 if (managed.isEmpty()) return null;
                 var grant = managed.get();
-                return new ProviderPolicy.Reviewer(!grant.disabled(), grant.permissions(), grant.reviewRevisions());
+                return new ProviderPolicy.Reviewer(!grant.disabled(), grant.permissions(), grant.reviews(permission));
             }
             return policy.humanReviewers().get(caller.subject);
         }
         return policy.humanClient(caller.client) ? null : policy.reviewers().get(caller.client);
     }
 
-    private ProviderPolicy.ConsumerGrant consumer(Principal caller) {
+    private ProviderPolicy.ConsumerGrant consumer(Principal caller, String permission) {
         if (caller.human) {
             if (!policy.humanClient(caller.client) || !caller.scopes.contains("openid")
                     || !caller.scopes.containsAll(policy.requiredScopes())) return null;
@@ -421,8 +466,7 @@ public final class ResourceServer {
             if (humanLookup != null || requireHumanLookup) {
                 if (managed.isEmpty()) return null;
                 var grant = managed.get();
-                return new ProviderPolicy.ConsumerGrant(!grant.disabled(), grant.permissions(), grant.discoveryResources(),
-                        grant.allowUnavailable(), grant.organization(), grant.category(), grant.mappingReviewRevisions());
+                return grant.consumer(permission);
             }
             return policy.humanConsumers().get(caller.subject);
         }
@@ -486,7 +530,7 @@ public final class ResourceServer {
     public void govern(Principal caller, Operation operation, Set<String> resources,
             Map<String,String> generatedSources, UUID correlation) {
         boolean valid = authenticatedContext(caller);
-        var grant = valid ? operator(caller) : null;
+        var grant = valid ? operator(caller, operation.permission) : null;
         boolean allowed = grant != null && operation.permission.startsWith("registry:")
                 && caller.scopes.contains(operation.permission) && grant.permissions().contains(operation.permission)
                 && scopedResources(grant.resources(), resources, generatedSources);
@@ -496,7 +540,7 @@ public final class ResourceServer {
 
     /** Recheck a retained business attestation under the issuer and exact local resource grants active now. */
     public boolean eligibleAuthorityIssuer(String issuer,String client,String subject,Set<String> resources) {
-        var operator=retainedOperator(issuer,client,subject);
+        var operator=retainedOperator(issuer,client,subject,Operation.AUTHORITY_ISSUE.permission);
         return policy.issuer().equals(issuer) && operator!=null && !policy.providers().containsKey(client)
                 && operator.permissions().contains(Operation.AUTHORITY_ISSUE.permission)
                 && operator.resources().containsAll(resources);
@@ -509,7 +553,7 @@ public final class ResourceServer {
 
     /** Audit the exact signed and local mapping-review permission. */
     public ProviderPolicy.Jurisdiction reviewScope(Principal caller, String permission, String revision, UUID correlation) {
-        var reviewer = authenticatedContext(caller) ? reviewer(caller) : null;
+        var reviewer = authenticatedContext(caller) ? reviewer(caller, permission) : null;
         boolean allowed = reviewer != null && reviewer.enabled() && caller.scopes.contains(permission)
                 && reviewer.permissions().contains(permission) && reviewer.revisions().containsKey(revision);
         Operation operation = Arrays.stream(Operation.values()).filter(item -> item.permission.equals(permission))
@@ -531,7 +575,7 @@ public final class ResourceServer {
             if (lookup != null || requireHumanLookup) {
                 if (managed.isEmpty()) return false;
                 var grant = managed.get();
-                reviewer = new ProviderPolicy.Reviewer(!grant.disabled(), grant.permissions(), grant.reviewRevisions());
+                reviewer = new ProviderPolicy.Reviewer(!grant.disabled(), grant.permissions(), grant.reviews(permission));
             } else reviewer = policy.humanReviewers().get(subject);
         } else reviewer = policy.humanClient(client) ? null : policy.reviewers().get(client);
         var provider = policy.providers().get(client);
@@ -570,7 +614,7 @@ public final class ResourceServer {
      */
     public boolean hasLocalConsumerPermission(Principal caller, String permission) {
         if (!ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission) || !authenticatedContext(caller)) return false;
-        var grant = consumer(caller);
+        var grant = consumer(caller, permission);
         return grant != null && grant.enabled() && grant.permissions().contains(permission);
     }
 
@@ -578,9 +622,10 @@ public final class ResourceServer {
     public ProviderPolicy.ConsumerGrant consumerGrant(Principal caller, String permission, boolean includeUnavailable, UUID correlation) {
         if (!ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission)) throw new IllegalArgumentException("Invalid consumer operation");
         boolean valid = authenticatedContext(caller);
-        var grant = valid ? consumer(caller) : null;
+        var grant = valid ? consumer(caller, permission) : null;
         if (valid && grant == null) audit(correlation, "UNKNOWN_CONSUMER", caller, null, null);
-        boolean allowed = permitsConsumer(caller, permission) && (!includeUnavailable || grant.allowUnavailable());
+        boolean allowed = grant != null && grant.enabled() && caller.scopes.contains(permission)
+                && grant.permissions().contains(permission) && (!includeUnavailable || grant.allowUnavailable());
         audit(correlation, permission.substring(0, permission.indexOf(':')).toUpperCase(java.util.Locale.ROOT)
                 + (allowed ? "_AUTHORIZED" : "_DENIED"), valid ? caller : null, null,
                 Arrays.stream(Operation.values()).filter(item -> item.permission.equals(permission)).findFirst().orElseThrow());
@@ -678,7 +723,7 @@ public final class ResourceServer {
     public void requireImportOperator(String issuer, String client, String subject, Operation operation,
             Set<String> resources, Map<String,String> generatedSources, String owner,
             Set<String> ownerClients, Set<String> ownerSubjects) {
-        var operator = retainedOperator(issuer,client,subject);
+        var operator = retainedOperator(issuer,client,subject,operation.permission);
         var provider = policy.providers().get(client);
         if (!issuer.equals(policy.issuer()) || operator == null || !operator.permissions().contains(operation.permission)
                 || !scopedResources(operator.resources(), resources, generatedSources)

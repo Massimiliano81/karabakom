@@ -88,7 +88,7 @@ public final class ServerApplication {
         AdministrativeHttp admin;
         try {
             admin = adminPolicy.isEmpty() ? null : new AdministrativeHttp(
-                    new LocalAdministrator(Path.of(args[0]), adminPolicy.get()), adminPolicy.get(), Path.of(args[0]));
+                    new LocalAdministrator(Path.of(args[0]), adminPolicy.get()), adminPolicy.get(), Path.of(args[0]), store);
         } catch (IOException | RuntimeException | Error failure) {
             try { closeStore(store); } catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             throw failure;

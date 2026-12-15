@@ -220,6 +220,12 @@ The retained acquisition library checks integration:read or integration:write ag
 
 ## Identity Provider administration backend
 
+The [Users and Roles administrative API](administrative-users-roles-api.md)
+stores migrated compatibility grants separately from managed role jurisdictions.
+An operation uses only jurisdictions belonging to a category that independently
+grants that operation. Local assignment inspection does not evaluate another
+user's signed token. Semantic Local Administrator ALL dispatch is deferred.
+
 R1.10.A.1 adds Local Administrator-only configuration routes to the existing HTTPS administrative session boundary. The installed YAML remains the sole authoritative persistent policy and the running Resource Server retains the policy opened at startup. Save stages a version-bound YAML candidate; an offline activation command validates trusted local public keys, publishes YAML and reapplies the Setup lock. Issuer and audience replacement are rejected in this increment because existing machine identities, individual human grants and retained governance decisions require separate migration and requalification. No human grants are created automatically.
 
 The discovery test uses a manually configured exact host and optional port allowlist under `administration.oidc-test-hosts`. DNS is resolved once for the socket and the original hostname is verified by TLS. Loopback and link-local targets and redirects are blocked. A passed metadata check cannot establish actual access-token acceptance, public client registration or PKCE compatibility. The existing production JWKS reader remains the only validator for explicitly provisioned local RSA RS256 signing keys; remote metadata never becomes trusted key material. The limited bootstrap import stages public-only keys for offline activation and rejects private, invalid, oversized or ambiguous sets.

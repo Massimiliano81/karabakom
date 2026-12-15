@@ -68,13 +68,16 @@ class StoreTest {
             assertThrows(IllegalArgumentException.class, () -> store.updateHuman(mintedDirect, 1));
             var active = new HumanUser(id, issuer, "person-one", "Updated", null, false,
                     Set.of("SEMANTIC_CONSUMER", "REGISTRY_OPERATOR"), Set.of(),
-                    Set.of("urn:test:asset"), Set.of("urn:test:asset"), Map.of(), false,
-                    null, null, Set.of(), now, now.plusSeconds(5), now.plusSeconds(6), "admin", 2);
+                    Set.of(), Set.of(), Map.of(), false,
+                    null, null, Set.of(), now, now.plusSeconds(5), now.plusSeconds(6), "admin", 2,
+                    new HumanUser.ManagedJurisdiction(Set.of("urn:test:asset"), Set.of("urn:test:asset"),
+                            Map.of(), false, null, null, Set.of()));
             assertEquals("ACTIVE", store.updateHuman(active, 1).state());
             assertThrows(ConcurrentModificationException.class, () -> store.updateHuman(active, 1));
             var disabled = new HumanUser(id, issuer, "person-one", "Updated", null, true,
                     active.roles(), Set.of(), active.registryResources(), active.discoveryResources(),
-                    Map.of(), false, null, null, Set.of(), now, now.plusSeconds(5), now.plusSeconds(7), "admin", 3);
+                    Map.of(), false, null, null, Set.of(), now, now.plusSeconds(5), now.plusSeconds(7), "admin", 3,
+                    active.managed());
             store.updateHuman(disabled, 2);
         }
         try (var reopened = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.open(installation)) {

@@ -57,7 +57,11 @@ class HumanAuthorizationIntegrationTest {
                             .map(ApplicationRole::valueOf).collect(java.util.stream.Collectors.toSet()),
                             user.directPermissions(), user.registryResources(), user.discoveryResources(),
                             user.reviewRevisions(), user.allowUnavailable(), user.organization(),
-                            user.category(), user.mappingReviewRevisions())));
+                            user.category(), user.mappingReviewRevisions(),
+                            user.managed().registryResources(), user.managed().discoveryResources(),
+                            user.managed().reviewRevisions(), user.managed().allowUnavailable(),
+                            user.managed().organization(), user.managed().category(),
+                            user.managed().mappingReviewRevisions())));
             var caller = security.authenticate(token(key), UUID.randomUUID());
             var now = Instant.now();
             var pending = store.registerHuman(caller.issuer(), caller.subject(), null, null, now);
@@ -74,8 +78,10 @@ class HumanAuthorizationIntegrationTest {
                     "urn:test:source", "urn:test:target", "absent", "absent", "urn:test:context", "urn:test:policy");
             var steward = new HumanUser(active.id(), active.issuer(), active.subject(), null, null, false,
                     Set.of("SEMANTIC_STEWARD", "SEMANTIC_REVIEWER", "SEMANTIC_CONSUMER"), Set.of(),
-                    active.registryResources(), active.discoveryResources(), Map.of(scope.revision(), scope), false,
-                    null, null, Set.of(), active.registeredAt(), active.lastLoginAt(), Instant.now(), "admin", 2);
+                    active.registryResources(), active.discoveryResources(), active.reviewRevisions(), false,
+                    null, null, Set.of(), active.registeredAt(), active.lastLoginAt(), Instant.now(), "admin", 2,
+                    new HumanUser.ManagedJurisdiction(Set.of("urn:test:asset"), Set.of("urn:test:asset"),
+                            Map.of(scope.revision(), scope), false, null, null, Set.of()));
             store.updateHuman(steward, 1);
             assertTrue(security.eligibleAuthorityIssuer(caller.issuer(), caller.client(), caller.subject(),
                     Set.of("urn:test:asset")));
@@ -99,8 +105,10 @@ class HumanAuthorizationIntegrationTest {
 
     private static HumanUser replace(HumanUser old, Set<String> roles, boolean disabled, long version) {
         return new HumanUser(old.id(), old.issuer(), old.subject(), null, null, disabled, roles, Set.of(),
-                Set.of("urn:test:asset"), Set.of("urn:test:asset"), Map.of(), false,
-                null, null, Set.of(), old.registeredAt(), old.lastLoginAt(), Instant.now(), "admin", version);
+                Set.of(), Set.of(), Map.of(), false,
+                null, null, Set.of(), old.registeredAt(), old.lastLoginAt(), Instant.now(), "admin", version,
+                new HumanUser.ManagedJurisdiction(Set.of("urn:test:asset"), Set.of("urn:test:asset"),
+                        Map.of(), false, null, null, Set.of()));
     }
 
     private static String token(RSAKey key) throws Exception {

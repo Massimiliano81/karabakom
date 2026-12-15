@@ -25,7 +25,11 @@ public final class HumanAuthorizationBinding {
                         .map(ApplicationRole::valueOf).collect(Collectors.toSet()),
                         user.directPermissions(), user.registryResources(), user.discoveryResources(),
                         user.reviewRevisions(), user.allowUnavailable(), user.organization(),
-                        user.category(), user.mappingReviewRevisions())));
+                        user.category(), user.mappingReviewRevisions(),
+                        user.managed().registryResources(), user.managed().discoveryResources(),
+                        user.managed().reviewRevisions(), user.managed().allowUnavailable(),
+                        user.managed().organization(), user.managed().category(),
+                        user.managed().mappingReviewRevisions())));
         return policy;
     }
 }

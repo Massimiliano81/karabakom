@@ -236,22 +236,29 @@ class ResourceServerTest {
         var c = claims();
         c.put("client_id", "studio-web"); c.put("azp", "studio-web");
         c.put("gty", "authorization_code"); c.put("sub", "alice");
-        c.put("scope", "openid registry:read discovery:read");
+        c.put("scope", "openid registry:read registry:validate discovery:read");
         var alice = server.authenticate(token(first,c),REQUEST);
         assertThrows(SecurityException.class, () -> server.govern(alice, READ, Set.of(ID), REQUEST));
         assignment.set(new ResourceServer.HumanGrant(false, Set.of(ApplicationRole.REGISTRY_OPERATOR,
-                ApplicationRole.SEMANTIC_CONSUMER), Set.of(), Set.of(ID), Set.of(ID), Map.of(),
-                false, null, null, Set.of()));
+                ApplicationRole.SEMANTIC_CONSUMER), Set.of(), Set.of(), Set.of(), Map.of(),
+                false, null, null, Set.of(), Set.of(ID), Set.of(ID), Map.of(), false, null, null, Set.of()));
         server.govern(alice, READ, Set.of(ID), REQUEST);
         assertEquals(Set.of(ID), server.discoveryResources(alice, REQUEST));
         assertThrows(SecurityException.class, () -> server.govern(alice, READ,
                 Set.of("urn:fixture:native:y"), REQUEST));
+        server.govern(alice, VALIDATE, Set.of(ID), REQUEST);
+        assignment.set(new ResourceServer.HumanGrant(false, Set.of(ApplicationRole.REGISTRY_OPERATOR),
+                Set.of("registry:read"), Set.of(ID), Set.of(), Map.of(), false, null, null, Set.of(),
+                Set.of("urn:fixture:native:y"), Set.of(), Map.of(), false, null, null, Set.of()));
         assertThrows(SecurityException.class, () -> server.govern(alice, VALIDATE, Set.of(ID), REQUEST));
+        server.govern(alice, VALIDATE, Set.of("urn:fixture:native:y"), REQUEST);
         assignment.set(new ResourceServer.HumanGrant(false, Set.of(ApplicationRole.SEMANTIC_CONSUMER),
-                Set.of(), Set.of(ID), Set.of(ID), Map.of(), false, null, null, Set.of()));
+                Set.of(), Set.of(), Set.of(), Map.of(), false, null, null, Set.of(),
+                Set.of(ID), Set.of(ID), Map.of(), false, null, null, Set.of()));
         assertThrows(SecurityException.class, () -> server.govern(alice, READ, Set.of(ID), REQUEST));
         assignment.set(new ResourceServer.HumanGrant(true, Set.of(ApplicationRole.SEMANTIC_CONSUMER),
-                Set.of(), Set.of(ID), Set.of(ID), Map.of(), false, null, null, Set.of()));
+                Set.of(), Set.of(), Set.of(), Map.of(), false, null, null, Set.of(),
+                Set.of(ID), Set.of(ID), Map.of(), false, null, null, Set.of()));
         assertThrows(SecurityException.class, () -> server.discoveryResources(alice, REQUEST));
         assertThrows(IllegalArgumentException.class, () -> new ResourceServer.HumanGrant(false,
                 Set.of(ApplicationRole.ALL), Set.of(), Set.of(), Set.of(), Map.of(), false, null, null, Set.of()));

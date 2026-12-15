@@ -23,6 +23,7 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
     private final LocalAdministrator credential;
     private final AdminPolicy policy;
     private final IdentityProviderAdministration identityProvider;
+    private final AdministrativeUsersHttp users;
     private final LongSupplier ticks;
     private volatile byte[] generation;
     private final LocalAdministrator.RuntimeGuard guard;
@@ -50,12 +51,23 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         this(credential, policy, System::nanoTime, directory);
     }
 
+    AdministrativeHttp(LocalAdministrator credential, AdminPolicy policy, java.nio.file.Path directory,
+            org.karabakom.persistence.Tdb2KnowledgeStore store) throws IOException {
+        this(credential, policy, System::nanoTime, directory, store);
+    }
+
     private AdministrativeHttp(LocalAdministrator credential, AdminPolicy policy, LongSupplier ticks,
             java.nio.file.Path directory) throws IOException {
+        this(credential, policy, ticks, directory, null);
+    }
+
+    AdministrativeHttp(LocalAdministrator credential, AdminPolicy policy, LongSupplier ticks,
+            java.nio.file.Path directory, org.karabakom.persistence.Tdb2KnowledgeStore store) throws IOException {
         credential.validate();
         this.credential = credential;
         this.policy = policy;
         this.identityProvider = directory == null ? null : new IdentityProviderAdministration(directory, policy);
+        this.users = store == null ? null : new AdministrativeUsersHttp(store);
         this.ticks = ticks;
         this.window = ticks.getAsLong();
         this.generation = credential.generation();
@@ -72,14 +84,19 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         try {
             if (!(exchange instanceof com.sun.net.httpserver.HttpsExchange)) { reply(exchange, 403, "TLS required"); return; }
             String route = exchange.getRequestURI().getPath();
-            if (!route.startsWith("/api/v1/admin/") || exchange.getRequestURI().getRawQuery() != null) {
+            if (!route.startsWith("/api/v1/admin/") || exchange.getRequestURI().getRawQuery() != null
+                    && !route.equals("/api/v1/admin/users")) {
                 reply(exchange, 404, "Not found"); return;
             }
             String method = exchange.getRequestMethod();
             if (!sameGeneration()) { synchronized (this) { sessions.clear(); } reply(exchange, 503, "Administrative restart required"); return; }
             if (route.equals("/api/v1/admin/login") && method.equals("POST")) { login(exchange); return; }
             var session = session(exchange, !route.equals("/api/v1/admin/check"));
-            if (session == null) { reply(exchange, 401, "Unauthorized"); return; }
+            if (session == null) { audit("ADMIN_SESSION_REJECTED"); reply(exchange, 401, "Unauthorized"); return; }
+            if (users != null && (route.equals("/api/v1/admin/users")
+                    || route.startsWith("/api/v1/admin/users/") || route.equals("/api/v1/admin/roles"))) {
+                users.handle(exchange); return;
+            }
             if (route.equals("/api/v1/admin/status") && method.equals("GET")) {
                 reply(exchange, 200, "{\"authenticated\":true,\"bootstrap\":" + policy.bootstrap() + "}");
             } else if (route.equals("/api/v1/admin/check") && method.equals("GET")) {

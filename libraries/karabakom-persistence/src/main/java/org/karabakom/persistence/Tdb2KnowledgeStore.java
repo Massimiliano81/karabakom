@@ -48,6 +48,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private static final String HUMAN_USERS = INTERNAL + "human-users";
     private static final String HUMAN_USER_VALUE = INTERNAL + "human-user-value";
     private static final String HUMAN_MIGRATION = HUMAN_USERS + ":migration-v1";
+    private static final String HUMAN_AUDIT = INTERNAL + "human-authorization-audit";
     private static final String GRAPH = "urn:karabakom:enterprise:";
     private static final String ROOT = INTERNAL + "store";
     private static final String MARKER = "Karabakom TDB2 store 1\n";
@@ -352,7 +353,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 var updated = new HumanUser(old.id(), issuer, subject, name, email, old.disabled(), old.roles(),
                         old.directPermissions(), old.registryResources(), old.discoveryResources(), old.reviewRevisions(),
                         old.allowUnavailable(), old.organization(), old.category(), old.mappingReviewRevisions(), old.registeredAt(), now,
-                        old.changedAt(), old.changedBy(), old.version() + 1);
+                        old.changedAt(), old.changedBy(), old.version() + 1, old.managed());
                 writeHumanInTransaction(updated);
                 return new HumanRegistration(updated, false);
             }
@@ -366,6 +367,12 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     /** Commit a complete authorization replacement only against the observed version. */
     public HumanUser updateHuman(HumanUser replacement, long expectedVersion) {
+        return updateHuman(replacement, expectedVersion, UUID.randomUUID());
+    }
+
+    /** Atomically commit an administrator change and its durable authorization evidence. */
+    public HumanUser updateHuman(HumanUser replacement, long expectedVersion, UUID correlation) {
+        Objects.requireNonNull(correlation, "Audit correlation required");
         return transaction(true, () -> {
             var old = humanUserInTransaction(replacement.issuer(), replacement.subject()).orElseThrow();
             if (!old.id().equals(replacement.id()) || old.version() != expectedVersion
@@ -373,19 +380,35 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 throw new java.util.ConcurrentModificationException("Human account changed");
             if (!old.directPermissions().containsAll(replacement.directPermissions()))
                 throw new IllegalArgumentException("Legacy permissions cannot be created");
-            if (!replacement.directPermissions().isEmpty() &&
-                    (!old.registryResources().containsAll(replacement.registryResources())
+            if (!old.registryResources().containsAll(replacement.registryResources())
                     || !old.discoveryResources().containsAll(replacement.discoveryResources())
                     || !old.reviewRevisions().entrySet().containsAll(replacement.reviewRevisions().entrySet())
                     || replacement.allowUnavailable() && !old.allowUnavailable()
-                    || !Objects.equals(old.organization(), replacement.organization())
-                    || !Objects.equals(old.category(), replacement.category())
-                    || !old.mappingReviewRevisions().containsAll(replacement.mappingReviewRevisions())))
+                    || replacement.organization() != null && !Objects.equals(old.organization(), replacement.organization())
+                    || replacement.category() != null && !Objects.equals(old.category(), replacement.category())
+                    || !old.mappingReviewRevisions().containsAll(replacement.mappingReviewRevisions()))
                 throw new IllegalArgumentException("Legacy jurisdiction cannot expand");
+            if (replacement.roles().contains("SEMANTIC_CONSUMER")
+                    && !Collections.disjoint(replacement.directPermissions(),
+                            org.karabakom.setup.ProviderPolicy.CONSUMER_PERMISSIONS)
+                    && !replacement.managed().discoveryResources().isEmpty()
+                    && (replacement.allowUnavailable() != replacement.managed().allowUnavailable()
+                    || !Objects.equals(replacement.organization(), replacement.managed().organization())
+                    || !Objects.equals(replacement.category(), replacement.managed().category())))
+                throw new IllegalArgumentException("Conflicting consumer assignment attributes");
             writeHumanInTransaction(replacement);
+            var graph = dataset.getNamedModel(HUMAN_AUDIT);
+            var event = new HumanAudit(UUID.randomUUID(), correlation, Instant.now(),
+                    replacement.changedBy(), replacement.id(), old, replacement, "COMMITTED");
+            graph.add(graph.createResource(HUMAN_AUDIT + ":" + event.id()),
+                    graph.createProperty(INTERNAL + "human-authorization-event"), HUMAN_JSON.toJson(event));
             return replacement;
         });
     }
+
+    /** Internal change record retained in the same transaction as the account. */
+    private record HumanAudit(UUID id, UUID correlation, Instant timestamp, String actor,
+            UUID account, HumanUser previous, HumanUser current, String outcome) {}
 
     /** Bounded internal account inventory for protected administrative listing. */
     public List<HumanUser> humanUsers() {
@@ -992,6 +1015,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         if (stored.contains(STEWARD)) graphs.add(STEWARD);
         if (stored.contains(SEMANTIC_PROPOSALS)) graphs.add(SEMANTIC_PROPOSALS);
         if (stored.contains(HUMAN_USERS)) graphs.add(HUMAN_USERS);
+        if (stored.contains(HUMAN_AUDIT)) graphs.add(HUMAN_AUDIT);
         if (index().size() != statements || !stored.equals(graphs) || !dataset.getDefaultModel().isEmpty())
             throw new IllegalStateException("Unexpected stored graphs or metadata outside the committed lineage");
         // History was fully loaded and checked above. Immutable snapshots remain owned

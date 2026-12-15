@@ -14,8 +14,35 @@ public record HumanUser(UUID id, String issuer, String subject, String displayNa
         Set<String> discoveryResources, Map<String,ProviderPolicy.Jurisdiction> reviewRevisions,
         boolean allowUnavailable, String organization, String category, Set<String> mappingReviewRevisions,
         Instant registeredAt, Instant lastLoginAt,
-        Instant changedAt, String changedBy, long version) {
+        Instant changedAt, String changedBy, long version, ManagedJurisdiction managed) {
+    /** Jurisdiction assigned to application roles, separate from migrated compatibility grants. */
+    public record ManagedJurisdiction(Set<String> registryResources, Set<String> discoveryResources,
+            Map<String,ProviderPolicy.Jurisdiction> reviewRevisions, boolean allowUnavailable,
+            String organization, String category, Set<String> mappingReviewRevisions) {
+        public ManagedJurisdiction {
+            registryResources = Set.copyOf(registryResources);
+            discoveryResources = Set.copyOf(discoveryResources);
+            reviewRevisions = Map.copyOf(reviewRevisions);
+            mappingReviewRevisions = Set.copyOf(mappingReviewRevisions);
+            if (!validResources(registryResources) || !validResources(discoveryResources)
+                    || !discoveryResources.containsAll(mappingReviewRevisions)
+                    || !validOptional(organization, 512) || !validOptional(category, 512)
+                    || reviewRevisions.entrySet().stream().anyMatch(entry -> !entry.getKey().equals(entry.getValue().revision())
+                            || !validReview(entry.getValue()))) throw new IllegalArgumentException("Invalid managed jurisdiction");
+        }
+    }
+    public HumanUser(UUID id, String issuer, String subject, String displayName, String email,
+            boolean disabled, Set<String> roles, Set<String> directPermissions, Set<String> registryResources,
+            Set<String> discoveryResources, Map<String,ProviderPolicy.Jurisdiction> reviewRevisions,
+            boolean allowUnavailable, String organization, String category, Set<String> mappingReviewRevisions,
+            Instant registeredAt, Instant lastLoginAt, Instant changedAt, String changedBy, long version) {
+        this(id, issuer, subject, displayName, email, disabled, roles, directPermissions, registryResources,
+                discoveryResources, reviewRevisions, allowUnavailable, organization, category,
+                mappingReviewRevisions, registeredAt, lastLoginAt, changedAt, changedBy, version,
+                new ManagedJurisdiction(Set.of(), Set.of(), Map.of(), false, null, null, Set.of()));
+    }
     public HumanUser {
+        if (managed == null) managed = new ManagedJurisdiction(Set.of(), Set.of(), Map.of(), false, null, null, Set.of());
         roles = Set.copyOf(roles);
         directPermissions = Set.copyOf(directPermissions);
         registryResources = Set.copyOf(registryResources);
