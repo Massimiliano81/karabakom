@@ -1,0 +1,53 @@
+# R1.10.B.3 Users & Roles integrated qualification
+
+**Baseline:** clean `main` at `3ab8c89f7c0aeebd53f2dd3f130d72dcab8bbaa5`.
+
+**Disposition:** IN PROGRESS. The maintainer accepted the running Web and Windows visuals; remaining live packaged account lifecycle and administrative edge cases are not yet qualified. This record distinguishes observed results from the remaining Level 3 gates. R1.10.B technical acceptance is open.
+
+## Installation and artifacts
+
+At 15:40 UTC on 15 December 2026 the installed localhost certificate expired. Verified HTTPS requests failed before changes. The Keycloak IP certificate was still valid. The maintainer explicitly authorized replacement development certificates and trust imports. Both services were stopped. Cold archives of all four existing volumes were taken under ignored, protected `.local-demo/r1-10-b-3/` before TLS or container recreation. SHA-256 digests are:
+
+| Cold archive | SHA-256 |
+| --- | --- |
+| `installation-before.tgz` | `48C032C120F776F0188906B1750118003D3585390CF2D4E902AB9CEC0B9B73E3` |
+| `server-tls-before.tgz` | `DDA84267537B642610BABF9BC5D1FDB2116BE17A5FB5AA4E42F5F013B748658B` |
+| `keycloak-data-before.tgz` | `30AAE0AEDBB75E843C6E3F5FCCAF952A47E5B0EE6D56BAFB49FFF87C5C3D3BDC` |
+| `keycloak-tls-before.tgz` | `2E3E58D26957A4399A31D3F41BA447A407AF53C70D70B9BC7753A74DBB15FBCD` |
+
+A protected development CA and 30-day leaves replaced the expired/expiring demonstration leaves. OpenSSL chain and `localhost` DNS / `192.168.1.33` IP checks passed. The CA was imported into Windows Current User Root and the demonstration Java trust store after authorization. The existing installation, Keycloak data, configuration and administrator verifier were preserved. See [deployment guidance](../platform-deployment.md#disposable-windows-demonstration-at-this-checkout) for public fingerprints and removal instructions.
+
+The two superseded Current User trust entries remain installed because noninteractive removal was blocked by Windows UI restrictions. They are no longer used by the running services. Remove the exact entries with the documented interactive procedure when review ends, along with the new development CA.
+
+The built `karabakom:local` image and the recreated healthy server container both identify as `sha256:f5828b05c2631789583b5a65f8a1a531fb7f8dae03337339c23048bf4ff99512`. Verified HTTPS returned 200 for `https://localhost:8443/studio/`, the public auth configuration and Keycloak discovery at `https://192.168.1.33:9443`. Unauthenticated administrative user listing and ordinary session requests returned 401. The Windows release executable is `frontend/build/windows/x64/runner/Release/karabakom_studio.exe`; its SHA-256 is `A91557A35E088894978B8E963379C6AFF6CE9A7758E5519D59ED16AD59C78312`. The executable was launched and displayed its connection form.
+
+Two dedicated disposable Keycloak identities were created without changing existing users. Their passwords are DPAPI protected under ignored `.local-demo/r1-10-b-3/`. The public Web client retains a default signed `registry:read` scope. No token verifier or server policy was weakened.
+
+## Verification accounting
+
+| Check | State | Evidence and limit |
+| --- | --- | --- |
+| Java 27 Maven package and Web image build | PASS | `infrastructure/docker/build.ps1 -WithStudio`; Maven reactor package, Flutter Web release and Docker build completed. An initial run with ambient Java 21 failed at compiler release 27 and was corrected by selecting installed Java 27. |
+| Windows release build | PASS | `flutter build windows --release` completed. |
+| Focused Flutter analysis and tests | PASS | `flutter analyze` reported no issues. `flutter test test/users_roles_screen_test.dart test/studio_app_test.dart test/auth_service_test.dart test/identity_provider_screen_test.dart` passed 24 tests. |
+| Cold backup, certificate replacement and packaged startup | PASS | The four cold archives and digests above precede TLS changes. Chain/name checks passed. Recreated services retained their volumes; the packaged server is healthy and Studio and Keycloak returned verified HTTPS 200. |
+| Windows administrator presentation | PASS | A maintainer authenticated in the updated Windows executable and confirmed Users & Roles. The live Windows accessibility tree and visual inspection showed Users, Roles, server-reported ALL, read-only reserved ALL in the role catalog, and the newly provisioned Pending user after Refresh. This does not establish a saved assignment or ordinary-user transport. |
+| Web first login and Pending state | PASS | The maintainer signed in as the disposable Web identity through the packaged SSO flow and observed the Pending account message. Refresh in the Windows administrator workspace increased the account count from two to three and showed that identity as Pending. |
+| Web activation and protected Registry operation | PASS | The maintainer saved Registry Operator and syntactically valid exact managed jurisdiction `urn:qualification:r110b3:registry` in Windows Studio; the original Web session's Check access showed Active and Registry permission. A separate verified Keycloak Authorization Code exchange with S256 PKCE for the same disposable user yielded a signed token; the packaged `/api/v1/auth/session` and `/api/v1/registry/registrations` each returned 200. The collection can return 200 when empty, so this proves role-level access but not a matching populated resource. No Registry screen was added. |
+| Immediate revocation, disabling and re-enabling | PASS | At the backend and Windows administrator boundary, Windows Save removed Registry Operator while retaining the exact jurisdiction. The *same* saved signed token still returned session 200 but the protected Registry operation changed from 200 to 403; the account appeared Pending. After role restoration and Disable, session reported `DISABLED`, `registryRead=false`, retained `REGISTRY_OPERATOR`, and Registry returned 403. Re-enable restored `ACTIVE`, `registryRead=true`, that one retained role and Registry 200 with the same token. Web Check access was observed for activation; post-revocation and disabled Web message refreshes remain unobserved. |
+| Windows ordinary SSO and Pending presentation | PASS | The maintainer used the updated Windows release executable for external SSO as the second disposable identity and confirmed the Pending message with protected navigation unavailable. Windows Check access after an assignment and Windows ordinary protected transport remain unobserved. |
+| Stale version conflict | PASS | A concurrent signed login advanced the selected account version. Windows Save returned the explicit conflict banner, retained the draft and blocked another save until Load current account. The administrator reloaded and completed the later mutation. |
+| Restart persistence | PASS | For the retained assignment, `docker restart karabakom-karabakom-1` kept the same image and volumes. HTTPS `/studio/` returned 200; a fresh verified Authorization Code/PKCE token for the same identity returned session 200, Registry 200, `ACTIVE`, `registryRead=true` and only `REGISTRY_OPERATOR`. Prior backend evidence covers durable disabled state, but a live restart while disabled was not run. |
+| Search, pagination, multiple roles, compatibility revocation, invalid identifiers, expiry, logout and audit | NOT_RUN | The remaining packaged administrative and graphical cases have no fresh result. |
+| Private graph isolation and governance | REUSED | Accepted [B.1.C backend qualification](r1-10-b-1-c-final-authorization-backend-qualification.md) covers unchanged backend authorization and graph boundaries. It does not replace fresh packaged workflow evidence. |
+| Synthetic Users & Roles behavior and visual fixtures | REUSED | [B.2 qualification](r1-10-b-2-users-roles-studio-qualification.md) passed for unchanged frontend sources and tests; its live Web/Windows gates were explicitly not run. |
+| Independent critical review of current evidence and documentation | PASS | A separate reviewer checked the baseline evidence, current diff, backup hashes, test log, client scope configuration and protected backup ACL. It identified and verified correction of inherited broad ACLs. The review found no basis for milestone acceptance before packaged workflows, restart persistence and audit are observed. Any later substantive correction needs a further review. |
+| Maintainer visual acceptance | PASS | The maintainer reviewed the running Web Users & Roles workspace and updated Windows layout and explicitly accepted their visuals. The live Windows role catalog and shell were also visually inspected by the agent. Screenshots containing only disposable identities remain to be captured. |
+
+The browser automation host was unavailable during this attempt. Direct native Windows observation worked after raising the application window, but native text entry did not complete reliably. No screenshot containing the pre-existing non-disposable account was saved. The backup directory ACL was tightened to owner, Administrators and SYSTEM only; a reviewer verified inherited permissions on the CA key and cold installation archive. No source, backend architecture, ontology, semantic matching or reasoning behavior changed; unrelated campaigns are not repeated.
+
+The exact qualification URN was accepted and stored by the versioned administrative API, and the session projected `registryRead=true`. The Registry collection returned 200 without requiring an existing registration in that resource; its 200-to-403 change proves immediate role-level authorization, not exact-resource filtering of a populated registration. That dispatch claim remains reused from B.1.C until a live matching and nonmatching resource case is run. The verified token and disposable passwords remain only as DPAPI-protected ignored local files; no token or secret is included here.
+
+## Remaining gate
+
+Exercise Windows Check access after assignment and ordinary protected transport, post-revocation Web Check access messages, search/pagination, multiple roles, migrated compatibility revocation on disposable fixture data, invalid identifiers, expiry/logout, live disabled-state restart and audit evidence. Capture screenshots containing only disposable identities. Obtain final independent review of any later substantive change before marking R1.10.B complete. Maintainer visual acceptance was granted for the running Web and Windows presentation, but it does not close the remaining technical gates. Do not infer completion from a healthy container, synthetic fixture or visible screen alone.
