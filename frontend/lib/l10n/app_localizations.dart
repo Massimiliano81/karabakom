@@ -1030,6 +1030,18 @@ abstract class AppLocalizations {
   /// **'Roles'**
   String get usersRoles;
 
+  /// No description provided for @usersRoleDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get usersRoleDescription;
+
+  /// No description provided for @usersCloseDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Close details'**
+  String get usersCloseDetails;
+
   /// No description provided for @usersStatus.
   ///
   /// In en, this message translates to:

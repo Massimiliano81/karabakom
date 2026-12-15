@@ -516,6 +516,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usersRoles => 'Roles';
 
   @override
+  String get usersRoleDescription => 'Description';
+
+  @override
+  String get usersCloseDetails => 'Close details';
+
+  @override
   String get usersStatus => 'Status';
 
   @override

@@ -420,6 +420,23 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
     _ => Text(s.usersUnavailable),
   };
 
+  Widget _responsiveTable({
+    required DataTable table,
+    required double minWidth,
+  }) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: constraints.maxWidth > minWidth
+              ? constraints.maxWidth
+              : minWidth,
+        ),
+        child: table,
+      ),
+    ),
+  );
+
   Widget _list(AppLocalizations s) => Card(
     child: Padding(
       padding: const EdgeInsets.all(16),
@@ -427,7 +444,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Wrap(
-            spacing: 12,
+            spacing: 16,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -496,6 +513,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
               Text(s.usersTotal('$total')),
             ],
           ),
+          const SizedBox(height: 16),
           if (loading) const LinearProgressIndicator(),
           if (!loading && users.isEmpty)
             Padding(
@@ -544,9 +562,9 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                   .toList(),
             )
           else if (users.isNotEmpty)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
+            _responsiveTable(
+              minWidth: 850,
+              table: DataTable(
                 showCheckboxColumn: false,
                 columnSpacing: 14,
                 horizontalMargin: 8,
@@ -568,10 +586,17 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                         onSelectChanged: (_) => _select(user),
                         cells: [
                           DataCell(Text(_name(user, s))),
-                          DataCell(Text(_value(user, 'email', s))),
+                          DataCell(
+                            Text(
+                              _value(user, 'email', s),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                           DataCell(
                             Wrap(
                               spacing: 4,
+                              runSpacing: 4,
                               children: _strings(user['roles'])
                                   .map(
                                     (id) => _badge(
@@ -583,7 +608,13 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
                             ),
                           ),
                           DataCell(_status(user['state'] as String?, s)),
-                          DataCell(Text(_value(user, 'lastLoginAt', s))),
+                          DataCell(
+                            Text(
+                              _value(user, 'lastLoginAt', s),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
                           DataCell(
                             IconButton(
                               tooltip: s.usersOpenDetails,
@@ -667,6 +698,18 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: IconButton(
+                tooltip: s.usersCloseDetails,
+                onPressed: () async {
+                  if (await _allowDiscard() && mounted) {
+                    setState(() => selected = null);
+                  }
+                },
+                icon: const Icon(Icons.close),
+              ),
+            ),
             Wrap(
               spacing: 12,
               runSpacing: 8,
@@ -818,31 +861,95 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
     );
   }
 
-  Widget _roles(AppLocalizations s) => Column(
-    children: catalog
-        .map(
-          (role) => Card(
-            child: ListTile(
-              title: Text(_role('${role['id']}', s)),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_description('${role['id']}', s)),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${s.usersPermissions}: ${_strings(role['permissions']).join(', ')}',
+  Widget _roles(AppLocalizations s) => LayoutBuilder(
+    builder: (context, constraints) => constraints.maxWidth < 700
+        ? Column(
+            children: catalog
+                .map(
+                  (role) => Card(
+                    child: ListTile(
+                      title: Text(_role('${role['id']}', s)),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_description('${role['id']}', s)),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${s.usersPermissions}: ${_strings(role['permissions']).join(', ')}',
+                          ),
+                        ],
+                      ),
+                      trailing: Text(
+                        role['assignable'] == true
+                            ? s.usersAssignable
+                            : s.usersReserved,
+                      ),
+                    ),
                   ),
-                ],
-              ),
-              trailing: Text(
-                role['assignable'] == true
-                    ? s.usersAssignable
-                    : s.usersReserved,
-              ),
-            ),
-          ),
-        )
-        .toList(),
+                )
+                .toList(),
+          )
+        : _roleTable(s),
+  );
+
+  Widget _roleTable(AppLocalizations s) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: _responsiveTable(
+        minWidth: 760,
+        table: DataTable(
+          columnSpacing: 16,
+          horizontalMargin: 8,
+          columns: [
+            DataColumn(label: Text(s.usersRolesTab)),
+            DataColumn(label: Text(s.usersRoleDescription)),
+            DataColumn(label: Text(s.usersPermissions)),
+            DataColumn(label: Text(s.usersStatus)),
+          ],
+          rows: catalog.map((role) {
+            final id = '${role['id']}';
+            return DataRow(
+              cells: [
+                DataCell(
+                  Text(
+                    _role(id, s),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                DataCell(
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: Tooltip(
+                      message: _description(id, s),
+                      child: Text(
+                        _description(id, s),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    _strings(role['permissions']).join(', '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    role['assignable'] == true
+                        ? s.usersAssignable
+                        : s.usersReserved,
+                  ),
+                ),
+              ],
+            );
+          }).toList(),
+        ),
+      ),
+    ),
   );
 
   @override
@@ -902,6 +1009,8 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
         const SizedBox(height: 18),
         if (roleTab)
           _roles(s)
+        else if (selected == null)
+          _list(s)
         else if (narrow)
           Column(children: [_list(s), const SizedBox(height: 12), _detail(s)])
         else

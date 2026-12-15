@@ -157,6 +157,8 @@
   "usersUser": "User",
   "usersEmail": "Email",
   "usersRoles": "Roles",
+  "usersRoleDescription": "Description",
+  "usersCloseDetails": "Close details",
   "usersStatus": "Status",
   "usersLastLogin": "Last login",
   "usersActions": "Actions",

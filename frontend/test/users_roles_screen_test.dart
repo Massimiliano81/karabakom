@@ -216,9 +216,19 @@ void main() {
       await tester.pumpAndSettle();
       Future<void> capture(String name) => expectLater(
         find.byType(MaterialApp),
-        matchesGoldenFile('../../docs/analysis/evidence/r1-10-b-2/$name.png'),
+        matchesGoldenFile('../../docs/analysis/evidence/r1-10-b-3/$name.png'),
       );
+      double width(Finder finder) => tester.getSize(finder).width;
+      void expectTableFillsParent() {
+        final table = find.byType(DataTable).last;
+        final viewport = find
+            .ancestor(of: table, matching: find.byType(SingleChildScrollView))
+            .first;
+        expect(width(table), greaterThanOrEqualTo(width(viewport)));
+      }
+
       await capture('users-wide');
+      expectTableFillsParent();
       expect(find.text('Sample Person'), findsOneWidget);
       expect(
         requests.any(
@@ -240,6 +250,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Save changes'), findsOneWidget);
       await capture('pending-detail-wide');
+      expectTableFillsParent();
+      final openWidth = width(find.byType(DataTable).last);
+      await tester.tap(find.byTooltip('Close details'));
+      await tester.pumpAndSettle();
+      expectTableFillsParent();
+      expect(width(find.byType(DataTable).last), greaterThan(openWidth));
+      await tester.tap(find.text('Sample Person'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Registry Operator').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Semantic Reviewer').last);
@@ -255,6 +273,19 @@ void main() {
       await tester.tap(find.text('Roles').first);
       await tester.pumpAndSettle();
       await capture('roles-wide');
+      expectTableFillsParent();
+      tester.view.physicalSize = const Size(1400, 900);
+      await tester.pumpAndSettle();
+      await capture('roles-medium');
+      expectTableFillsParent();
+      expect(width(find.byType(DataTable).last), lessThan(1380));
+      expect(tester.takeException(), isNull);
+      tester.view.physicalSize = const Size(600, 900);
+      await tester.pumpAndSettle();
+      await capture('roles-narrow');
+      expect(find.byType(DataTable), findsNothing);
+      tester.view.physicalSize = const Size(900, 900);
+      await tester.pumpAndSettle();
       expect(
         find.textContaining('Audit read is not implemented'),
         findsOneWidget,
@@ -270,9 +301,17 @@ void main() {
         expect(find.text(unsupported), findsNothing);
       }
       await tester.tap(find.text('Users').first);
+      await tester.pumpAndSettle();
+      await capture('users-medium');
+      expectTableFillsParent();
+      final searchBox = tester.getRect(find.byType(TextField).first);
+      final filterBox = tester.getRect(find.byType(DropdownButton<String?>));
+      expect(filterBox.left - searchBox.right, greaterThanOrEqualTo(15));
       tester.view.physicalSize = const Size(600, 900);
       await tester.pumpAndSettle();
       await capture('users-narrow');
+      expect(find.byType(DataTable), findsNothing);
+      expect(tester.takeException(), isNull);
       tester.view.physicalSize = const Size(1752, 1800);
       listingTotal = 42;
       await tester.pumpAndSettle();
