@@ -433,6 +433,281 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usersAndRoles => 'Users & Roles';
 
   @override
+  String get usersSubtitle => 'Manage user access and application permissions.';
+
+  @override
+  String get usersUserTab => 'Users';
+
+  @override
+  String get usersRolesTab => 'Roles';
+
+  @override
+  String get usersSearch => 'Search users by name, email or subject';
+
+  @override
+  String get usersAllStates => 'All states';
+
+  @override
+  String get usersRefresh => 'Refresh users';
+
+  @override
+  String usersTotal(String count) {
+    return '$count matching users';
+  }
+
+  @override
+  String get usersUnavailable => '—';
+
+  @override
+  String get usersUnavailableService =>
+      'The user service is unavailable. Try again later.';
+
+  @override
+  String get usersRequestFailed =>
+      'Unable to load or update user information. Try again.';
+
+  @override
+  String get usersInvalidAssignment =>
+      'Invalid assignment. Check exact resource identifiers and incompatible legacy consumer grants.';
+
+  @override
+  String get usersInvalidResources =>
+      'Use unique exact URNs and a valid review jurisdiction JSON object.';
+
+  @override
+  String get usersDenied => 'Administrator access was denied.';
+
+  @override
+  String get usersMissing => 'This account no longer exists.';
+
+  @override
+  String get usersConflict =>
+      'This account changed. Load and review current details before saving again. Your draft remains visible until then.';
+
+  @override
+  String get usersLoadCurrent => 'Load current account';
+
+  @override
+  String get usersDiscardTitle => 'Discard unsaved changes?';
+
+  @override
+  String get usersDiscardPrompt =>
+      'This action will discard the current role and resource edits.';
+
+  @override
+  String get usersDiscard => 'Discard changes';
+
+  @override
+  String get usersSaved => 'Changes saved.';
+
+  @override
+  String get usersEmpty => 'No users have been registered.';
+
+  @override
+  String get usersNoResults => 'No users match these filters.';
+
+  @override
+  String get usersUser => 'User';
+
+  @override
+  String get usersEmail => 'Email';
+
+  @override
+  String get usersRoles => 'Roles';
+
+  @override
+  String get usersStatus => 'Status';
+
+  @override
+  String get usersLastLogin => 'Last login';
+
+  @override
+  String get usersActions => 'Actions';
+
+  @override
+  String get usersOpenDetails => 'Open user details';
+
+  @override
+  String get usersPrevious => 'Previous page';
+
+  @override
+  String get usersNext => 'Next page';
+
+  @override
+  String get usersSelect => 'Select a user to view details.';
+
+  @override
+  String get usersActive => 'Active';
+
+  @override
+  String get usersPending => 'Pending';
+
+  @override
+  String get usersDisabled => 'Disabled';
+
+  @override
+  String get usersProtected => 'Protected administrator';
+
+  @override
+  String get usersInstallationOwned => 'Installation-owned identity';
+
+  @override
+  String get usersAllExplanation =>
+      'ALL provides complete supported application and administrative authority, subject to mandatory governance requirements. This protected account is read only.';
+
+  @override
+  String get usersAssignRoles => 'Assigned roles';
+
+  @override
+  String get usersRolesHint =>
+      'Select one or more roles, then save changes. Roles alone do not grant access to every resource.';
+
+  @override
+  String get usersRoleAll => 'ALL';
+
+  @override
+  String get usersRoleRegistryOperator => 'Registry Operator';
+
+  @override
+  String get usersRoleSemanticSteward => 'Semantic Steward';
+
+  @override
+  String get usersRoleSemanticReviewer => 'Semantic Reviewer';
+
+  @override
+  String get usersRoleSemanticConsumer => 'Semantic Consumer';
+
+  @override
+  String get usersRoleAuditor => 'Auditor';
+
+  @override
+  String get usersRegistryOperatorDescription =>
+      'Operational Registry inspection and management.';
+
+  @override
+  String get usersStewardDescription =>
+      'Management of the enterprise semantic catalog.';
+
+  @override
+  String get usersReviewerDescription =>
+      'Independent semantic review and confirmation.';
+
+  @override
+  String get usersConsumerDescription =>
+      'Discovery and capability inspection within assigned resources.';
+
+  @override
+  String get usersAuditorDescription =>
+      'Audit read is not implemented; this is a reserved future capability.';
+
+  @override
+  String usersAdminStatus(String roles, String permissions) {
+    return '$roles · Application permissions: $permissions';
+  }
+
+  @override
+  String get usersResourceAccess => 'Resource access';
+
+  @override
+  String get usersResourceHint =>
+      'Exact managed jurisdictions. Role assignment does not grant all resources.';
+
+  @override
+  String get usersRegistryResources => 'Registry resources';
+
+  @override
+  String get usersDiscoveryResources => 'Discovery resources';
+
+  @override
+  String get usersReviewRevisions => 'Review revisions';
+
+  @override
+  String get usersMappingRevisions => 'Mapping review revisions';
+
+  @override
+  String get usersRevisionHint =>
+      'JSON map of exact revision URNs to reviewer jurisdiction objects';
+
+  @override
+  String get usersUrnHint => 'One exact resource URN per line';
+
+  @override
+  String get usersLegacy => 'Legacy permissions';
+
+  @override
+  String get usersLegacyHint =>
+      'Migrated direct grants and their original jurisdictions; these cannot be added.';
+
+  @override
+  String get usersRevoke => 'Revoke permission';
+
+  @override
+  String get usersRevokePrompt =>
+      'Revoke this migrated direct permission? This cannot be undone here.';
+
+  @override
+  String get usersSave => 'Save changes';
+
+  @override
+  String get usersEnable => 'Enable account';
+
+  @override
+  String get usersDisable => 'Disable account';
+
+  @override
+  String get usersEnablePrompt =>
+      'Enable this account with its existing assignments?';
+
+  @override
+  String get usersDisablePrompt =>
+      'Disable this account? Protected application access will stop immediately.';
+
+  @override
+  String get usersConfirm => 'Confirm';
+
+  @override
+  String get usersTechnicalDetails => 'Identity and change details';
+
+  @override
+  String get usersIssuer => 'Verified issuer';
+
+  @override
+  String get usersSubject => 'Subject';
+
+  @override
+  String get usersRegistered => 'Registered';
+
+  @override
+  String get usersChangedAt => 'Last changed';
+
+  @override
+  String get usersChangedBy => 'Changed by';
+
+  @override
+  String get usersPermissions => 'Supported operations';
+
+  @override
+  String get usersAssignable => 'Assignable';
+
+  @override
+  String get usersReserved => 'Reserved';
+
+  @override
+  String get usersPendingMessage =>
+      'Your account has been registered. Please contact your administrator to obtain access permissions.';
+
+  @override
+  String get usersDisabledMessage =>
+      'Your account is disabled. Contact your administrator.';
+
+  @override
+  String get usersRestrictedMessage =>
+      'Your active account has no currently usable application permissions.';
+
+  @override
+  String get usersCheckAccess => 'Check access';
+
+  @override
   String get policies => 'Policies';
 
   @override

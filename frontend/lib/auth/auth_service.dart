@@ -84,6 +84,12 @@ class AuthenticationService extends ChangeNotifier {
   String? _accessToken;
   String? subject;
   bool registryRead = false;
+  String? accountState;
+  Set<String> effectivePermissions = {};
+  Set<String> administratorPermissions = {};
+  Set<String> administratorRoles = {};
+  Set<String> administratorNavigation = {};
+  bool administratorBootstrap = true;
   String? _adminSession;
   String? _csrf;
   DateTime? _expires;
@@ -365,6 +371,11 @@ class AuthenticationService extends ChangeNotifier {
       }
       subject = identity['subject'] as String;
       registryRead = identity['registryRead'] == true;
+      accountState = identity['state'] as String?;
+      effectivePermissions =
+          (identity['effectivePermissions'] as List<dynamic>? ?? [])
+              .whereType<String>()
+              .toSet();
       _accessToken = accessToken;
       _expires = DateTime.now().add(
         Duration(seconds: min(900, (token['expires_in'] as num).toInt())),
@@ -426,7 +437,12 @@ class AuthenticationService extends ChangeNotifier {
         const Duration(seconds: 30),
         (_) => checkAdministrator(),
       );
-      notifyListeners();
+      try {
+        await refreshAdministratorStatus();
+      } catch (_) {
+        _clearSession();
+        rethrow;
+      }
     } on AuthenticationException {
       rethrow;
     } catch (_) {
@@ -487,6 +503,12 @@ class AuthenticationService extends ChangeNotifier {
     _accessToken = null;
     subject = null;
     registryRead = false;
+    accountState = null;
+    effectivePermissions = {};
+    administratorPermissions = {};
+    administratorRoles = {};
+    administratorNavigation = {};
+    administratorBootstrap = true;
     _adminSession = null;
     _csrf = null;
     _expires = null;
@@ -534,7 +556,12 @@ class AuthenticationService extends ChangeNotifier {
   ]) async {
     if (!administrator ||
         _server == null ||
-        !path.startsWith('/api/v1/admin/identity-provider')) {
+        !(path.startsWith('/api/v1/admin/identity-provider') ||
+            path == '/api/v1/admin/status' ||
+            path == '/api/v1/admin/roles' ||
+            path == '/api/v1/admin/users' ||
+            path.startsWith('/api/v1/admin/users?') ||
+            path.startsWith('/api/v1/admin/users/'))) {
       throw const AuthenticationException(AuthFailure.forbidden);
     }
     final generation = _sessionGeneration;
@@ -562,6 +589,55 @@ class AuthenticationService extends ChangeNotifier {
       }
     }
     return response;
+  }
+
+  Future<void> refreshAdministratorStatus() async {
+    final response = await administratorRequest('GET', '/api/v1/admin/status');
+    if (response.statusCode != 200) {
+      throw const AuthenticationException(AuthFailure.server);
+    }
+    final status = jsonDecode(response.body) as Map<String, dynamic>;
+    administratorBootstrap = status['bootstrap'] == true;
+    administratorPermissions = (status['permissions'] as List<dynamic>? ?? [])
+        .whereType<String>()
+        .toSet();
+    administratorRoles = (status['roles'] as List<dynamic>? ?? [])
+        .whereType<String>()
+        .toSet();
+    administratorNavigation =
+        (status['navigationPermissions'] as List<dynamic>? ?? [])
+            .whereType<String>()
+            .toSet();
+    notifyListeners();
+  }
+
+  Future<void> refreshOrdinarySession() async {
+    if (_accessToken == null || _server == null || administrator) return;
+    final generation = _sessionGeneration;
+    final request = http.Request(
+      'GET',
+      _server!.resolve('/api/v1/auth/session'),
+    )..headers['Authorization'] = 'Bearer $_accessToken';
+    final response = await _send(request);
+    if (generation != _sessionGeneration) return;
+    if (response.statusCode == 401) {
+      _expire();
+      return;
+    }
+    if (response.statusCode != 200) {
+      throw const AuthenticationException(AuthFailure.server);
+    }
+    final identity = jsonDecode(response.body) as Map<String, dynamic>;
+    if (identity['subject'] != subject) {
+      throw const AuthenticationException(AuthFailure.forbidden);
+    }
+    accountState = identity['state'] as String?;
+    effectivePermissions =
+        (identity['effectivePermissions'] as List<dynamic>? ?? [])
+            .whereType<String>()
+            .toSet();
+    registryRead = identity['registryRead'] == true;
+    notifyListeners();
   }
 
   static String _random(int bytes) {

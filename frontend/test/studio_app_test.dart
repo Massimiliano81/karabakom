@@ -91,6 +91,12 @@ void main() {
         if (request.url.path.endsWith('/login')) {
           return http.Response('{"session":"test-session"}', 200);
         }
+        if (request.url.path == '/api/v1/admin/status') {
+          return http.Response(
+            '{"bootstrap":true,"permissions":[],"navigationPermissions":["installation"]}',
+            200,
+          );
+        }
         if (request.url.path == '/api/v1/admin/identity-provider') {
           return http.Response(
             '{"revision":"r","bootstrap":true,"readOnly":false,"conflict":false,"status":"notConfigured"}',
@@ -105,6 +111,7 @@ void main() {
     await tester.pumpWidget(StudioApp(authenticationService: service));
     await tester.pumpAndSettle();
     expect(find.text('Identity Provider'), findsWidgets);
+    expect(find.text('Users & Roles'), findsNothing);
     expect(find.text('Registry'), findsNothing);
     expect(find.text('OIDC Configuration'), findsOneWidget);
     await tester.tap(find.byTooltip('User menu'));
@@ -158,6 +165,12 @@ void main() {
         if (request.url.path.endsWith('/login')) {
           return http.Response('{"session":"test-session"}', 200);
         }
+        if (request.url.path == '/api/v1/admin/status') {
+          return http.Response(
+            '{"bootstrap":true,"permissions":[],"navigationPermissions":["installation"]}',
+            200,
+          );
+        }
         if (request.url.path == '/api/v1/admin/identity-provider') {
           return http.Response(
             '{"revision":"r","bootstrap":true,"readOnly":false,"conflict":false,"status":"notConfigured"}',
@@ -189,7 +202,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final service = AuthenticationService()
       ..subject = 'verified-subject'
-      ..registryRead = true;
+      ..registryRead = true
+      ..accountState = 'ACTIVE';
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [

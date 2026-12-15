@@ -38,6 +38,12 @@ void main() {
         if (request.url.path == '/api/v1/admin/login') {
           return http.Response('{"session":"session"}', 200);
         }
+        if (request.url.path == '/api/v1/admin/status') {
+          return http.Response(
+            '{"bootstrap":true,"permissions":[],"navigationPermissions":["installation"]}',
+            200,
+          );
+        }
         return handler(request);
       }),
     );

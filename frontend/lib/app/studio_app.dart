@@ -14,6 +14,7 @@ class StudioApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
     onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
     theme: studioLightTheme,
     supportedLocales: AppLocalizations.supportedLocales,

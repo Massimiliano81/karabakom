@@ -31,6 +31,12 @@ void main() {
     final service = AuthenticationService(
       client: MockClient((request) async {
         requests.add(request);
+        if (request.url.path == '/api/v1/admin/status') {
+          return http.Response(
+            '{"bootstrap":true,"permissions":[],"navigationPermissions":["installation"]}',
+            200,
+          );
+        }
         if (request.url.path == '/api/v1/auth/configuration') {
           return http.Response(
             '{"bootstrap":true}',
@@ -118,6 +124,12 @@ void main() {
         }
         if (request.url.path.endsWith('login')) {
           return http.Response('{"session":"session-${++logins}"}', 200);
+        }
+        if (request.url.path == '/api/v1/admin/status') {
+          return http.Response(
+            '{"bootstrap":true,"permissions":[],"navigationPermissions":["installation"]}',
+            200,
+          );
         }
         if (request.url.path.endsWith('check')) return oldCheck.future;
         return http.Response('', 204);

@@ -880,6 +880,504 @@ abstract class AppLocalizations {
   /// **'Users & Roles'**
   String get usersAndRoles;
 
+  /// No description provided for @usersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage user access and application permissions.'**
+  String get usersSubtitle;
+
+  /// No description provided for @usersUserTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Users'**
+  String get usersUserTab;
+
+  /// No description provided for @usersRolesTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Roles'**
+  String get usersRolesTab;
+
+  /// No description provided for @usersSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search users by name, email or subject'**
+  String get usersSearch;
+
+  /// No description provided for @usersAllStates.
+  ///
+  /// In en, this message translates to:
+  /// **'All states'**
+  String get usersAllStates;
+
+  /// No description provided for @usersRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh users'**
+  String get usersRefresh;
+
+  /// No description provided for @usersTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} matching users'**
+  String usersTotal(String count);
+
+  /// No description provided for @usersUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'—'**
+  String get usersUnavailable;
+
+  /// No description provided for @usersUnavailableService.
+  ///
+  /// In en, this message translates to:
+  /// **'The user service is unavailable. Try again later.'**
+  String get usersUnavailableService;
+
+  /// No description provided for @usersRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load or update user information. Try again.'**
+  String get usersRequestFailed;
+
+  /// No description provided for @usersInvalidAssignment.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid assignment. Check exact resource identifiers and incompatible legacy consumer grants.'**
+  String get usersInvalidAssignment;
+
+  /// No description provided for @usersInvalidResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Use unique exact URNs and a valid review jurisdiction JSON object.'**
+  String get usersInvalidResources;
+
+  /// No description provided for @usersDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrator access was denied.'**
+  String get usersDenied;
+
+  /// No description provided for @usersMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This account no longer exists.'**
+  String get usersMissing;
+
+  /// No description provided for @usersConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This account changed. Load and review current details before saving again. Your draft remains visible until then.'**
+  String get usersConflict;
+
+  /// No description provided for @usersLoadCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Load current account'**
+  String get usersLoadCurrent;
+
+  /// No description provided for @usersDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard unsaved changes?'**
+  String get usersDiscardTitle;
+
+  /// No description provided for @usersDiscardPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'This action will discard the current role and resource edits.'**
+  String get usersDiscardPrompt;
+
+  /// No description provided for @usersDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes'**
+  String get usersDiscard;
+
+  /// No description provided for @usersSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved.'**
+  String get usersSaved;
+
+  /// No description provided for @usersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No users have been registered.'**
+  String get usersEmpty;
+
+  /// No description provided for @usersNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No users match these filters.'**
+  String get usersNoResults;
+
+  /// No description provided for @usersUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get usersUser;
+
+  /// No description provided for @usersEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get usersEmail;
+
+  /// No description provided for @usersRoles.
+  ///
+  /// In en, this message translates to:
+  /// **'Roles'**
+  String get usersRoles;
+
+  /// No description provided for @usersStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get usersStatus;
+
+  /// No description provided for @usersLastLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Last login'**
+  String get usersLastLogin;
+
+  /// No description provided for @usersActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions'**
+  String get usersActions;
+
+  /// No description provided for @usersOpenDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Open user details'**
+  String get usersOpenDetails;
+
+  /// No description provided for @usersPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get usersPrevious;
+
+  /// No description provided for @usersNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get usersNext;
+
+  /// No description provided for @usersSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a user to view details.'**
+  String get usersSelect;
+
+  /// No description provided for @usersActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get usersActive;
+
+  /// No description provided for @usersPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get usersPending;
+
+  /// No description provided for @usersDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get usersDisabled;
+
+  /// No description provided for @usersProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected administrator'**
+  String get usersProtected;
+
+  /// No description provided for @usersInstallationOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation-owned identity'**
+  String get usersInstallationOwned;
+
+  /// No description provided for @usersAllExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'ALL provides complete supported application and administrative authority, subject to mandatory governance requirements. This protected account is read only.'**
+  String get usersAllExplanation;
+
+  /// No description provided for @usersAssignRoles.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned roles'**
+  String get usersAssignRoles;
+
+  /// No description provided for @usersRolesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one or more roles, then save changes. Roles alone do not grant access to every resource.'**
+  String get usersRolesHint;
+
+  /// No description provided for @usersRoleAll.
+  ///
+  /// In en, this message translates to:
+  /// **'ALL'**
+  String get usersRoleAll;
+
+  /// No description provided for @usersRoleRegistryOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Registry Operator'**
+  String get usersRoleRegistryOperator;
+
+  /// No description provided for @usersRoleSemanticSteward.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic Steward'**
+  String get usersRoleSemanticSteward;
+
+  /// No description provided for @usersRoleSemanticReviewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic Reviewer'**
+  String get usersRoleSemanticReviewer;
+
+  /// No description provided for @usersRoleSemanticConsumer.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic Consumer'**
+  String get usersRoleSemanticConsumer;
+
+  /// No description provided for @usersRoleAuditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Auditor'**
+  String get usersRoleAuditor;
+
+  /// No description provided for @usersRegistryOperatorDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Operational Registry inspection and management.'**
+  String get usersRegistryOperatorDescription;
+
+  /// No description provided for @usersStewardDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Management of the enterprise semantic catalog.'**
+  String get usersStewardDescription;
+
+  /// No description provided for @usersReviewerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent semantic review and confirmation.'**
+  String get usersReviewerDescription;
+
+  /// No description provided for @usersConsumerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Discovery and capability inspection within assigned resources.'**
+  String get usersConsumerDescription;
+
+  /// No description provided for @usersAuditorDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit read is not implemented; this is a reserved future capability.'**
+  String get usersAuditorDescription;
+
+  /// No description provided for @usersAdminStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'{roles} · Application permissions: {permissions}'**
+  String usersAdminStatus(String roles, String permissions);
+
+  /// No description provided for @usersResourceAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Resource access'**
+  String get usersResourceAccess;
+
+  /// No description provided for @usersResourceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact managed jurisdictions. Role assignment does not grant all resources.'**
+  String get usersResourceHint;
+
+  /// No description provided for @usersRegistryResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Registry resources'**
+  String get usersRegistryResources;
+
+  /// No description provided for @usersDiscoveryResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Discovery resources'**
+  String get usersDiscoveryResources;
+
+  /// No description provided for @usersReviewRevisions.
+  ///
+  /// In en, this message translates to:
+  /// **'Review revisions'**
+  String get usersReviewRevisions;
+
+  /// No description provided for @usersMappingRevisions.
+  ///
+  /// In en, this message translates to:
+  /// **'Mapping review revisions'**
+  String get usersMappingRevisions;
+
+  /// No description provided for @usersRevisionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'JSON map of exact revision URNs to reviewer jurisdiction objects'**
+  String get usersRevisionHint;
+
+  /// No description provided for @usersUrnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One exact resource URN per line'**
+  String get usersUrnHint;
+
+  /// No description provided for @usersLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy permissions'**
+  String get usersLegacy;
+
+  /// No description provided for @usersLegacyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Migrated direct grants and their original jurisdictions; these cannot be added.'**
+  String get usersLegacyHint;
+
+  /// No description provided for @usersRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke permission'**
+  String get usersRevoke;
+
+  /// No description provided for @usersRevokePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke this migrated direct permission? This cannot be undone here.'**
+  String get usersRevokePrompt;
+
+  /// No description provided for @usersSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get usersSave;
+
+  /// No description provided for @usersEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable account'**
+  String get usersEnable;
+
+  /// No description provided for @usersDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable account'**
+  String get usersDisable;
+
+  /// No description provided for @usersEnablePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable this account with its existing assignments?'**
+  String get usersEnablePrompt;
+
+  /// No description provided for @usersDisablePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable this account? Protected application access will stop immediately.'**
+  String get usersDisablePrompt;
+
+  /// No description provided for @usersConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get usersConfirm;
+
+  /// No description provided for @usersTechnicalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity and change details'**
+  String get usersTechnicalDetails;
+
+  /// No description provided for @usersIssuer.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified issuer'**
+  String get usersIssuer;
+
+  /// No description provided for @usersSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get usersSubject;
+
+  /// No description provided for @usersRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Registered'**
+  String get usersRegistered;
+
+  /// No description provided for @usersChangedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last changed'**
+  String get usersChangedAt;
+
+  /// No description provided for @usersChangedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed by'**
+  String get usersChangedBy;
+
+  /// No description provided for @usersPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Supported operations'**
+  String get usersPermissions;
+
+  /// No description provided for @usersAssignable.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignable'**
+  String get usersAssignable;
+
+  /// No description provided for @usersReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get usersReserved;
+
+  /// No description provided for @usersPendingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been registered. Please contact your administrator to obtain access permissions.'**
+  String get usersPendingMessage;
+
+  /// No description provided for @usersDisabledMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is disabled. Contact your administrator.'**
+  String get usersDisabledMessage;
+
+  /// No description provided for @usersRestrictedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your active account has no currently usable application permissions.'**
+  String get usersRestrictedMessage;
+
+  /// No description provided for @usersCheckAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Check access'**
+  String get usersCheckAccess;
+
   /// No description provided for @policies.
   ///
   /// In en, this message translates to:

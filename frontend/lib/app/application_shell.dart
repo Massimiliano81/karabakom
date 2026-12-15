@@ -4,6 +4,7 @@ import 'package:karabakom_studio/l10n/app_localizations.dart';
 
 import '../auth/auth_service.dart';
 import 'identity_provider_screen.dart';
+import 'users_roles_screen.dart';
 
 /// Authenticated layout. Destination contents remain separately approved work.
 class ApplicationShell extends StatefulWidget {
@@ -23,15 +24,23 @@ class ApplicationShell extends StatefulWidget {
 class _ApplicationShellState extends State<ApplicationShell> {
   bool expanded = true;
   final Set<String> collapsedGroups = {};
+  bool usersSelected = false;
 
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
     final admin = widget.authenticationService.administrator;
     final registryRead = widget.authenticationService.registryRead;
+    final bootstrap = widget.authenticationService.administratorBootstrap;
+    final adminNavigation =
+        widget.authenticationService.administratorNavigation;
+    final adminPermissions =
+        widget.authenticationService.administratorPermissions.toList()..sort();
+    final usersAvailable =
+        admin && !bootstrap && adminNavigation.contains('administration');
     final narrow = MediaQuery.sizeOf(context).width < 700;
     final destination = admin
-        ? s.identityProvider
+        ? (usersSelected ? s.usersAndRoles : s.identityProvider)
         : registryRead
         ? s.registry
         : s.noAvailableDestinations;
@@ -40,7 +49,12 @@ class _ApplicationShellState extends State<ApplicationShell> {
         : widget.authenticationService.subject ?? s.authenticatedUser;
 
     Widget navigation({required bool compact}) {
-      Widget item(String label, IconData icon, {bool selected = false}) {
+      Widget item(
+        String label,
+        IconData icon, {
+        bool selected = false,
+        VoidCallback? onSelected,
+      }) {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
           child: Tooltip(
@@ -63,11 +77,12 @@ class _ApplicationShellState extends State<ApplicationShell> {
                           ? const TextStyle(fontWeight: FontWeight.w700)
                           : null,
                     ),
-              onTap: selected
-                  ? () {
+              onTap: onSelected == null
+                  ? null
+                  : () {
+                      onSelected();
                       if (narrow) Navigator.of(context).pop();
-                    }
-                  : null,
+                    },
             ),
           ),
         );
@@ -129,13 +144,29 @@ class _ApplicationShellState extends State<ApplicationShell> {
                     item(
                       s.identityProvider,
                       Icons.vpn_key_outlined,
-                      selected: true,
+                      selected: !usersSelected,
+                      onSelected: () => setState(() => usersSelected = false),
                     ),
+                    if (usersAvailable)
+                      item(
+                        s.usersAndRoles,
+                        Icons.group_outlined,
+                        selected: usersSelected,
+                        onSelected: () => setState(() => usersSelected = true),
+                      ),
                   ]),
+                  if (!bootstrap && adminNavigation.contains('registry'))
+                    item(s.registry, Icons.inventory_2_outlined),
                 ]
-              : registryRead
+              : widget.authenticationService.accountState == 'ACTIVE' &&
+                    registryRead
               ? [
-                  item(s.registry, Icons.inventory_2_outlined, selected: true),
+                  item(
+                    s.registry,
+                    Icons.inventory_2_outlined,
+                    selected: true,
+                    onSelected: () {},
+                  ),
                   group(s.tools, Icons.build_outlined, [
                     item(s.semanticExplorer, Icons.account_tree_outlined),
                     item(s.semanticEditor, Icons.edit_outlined),
@@ -226,8 +257,32 @@ class _ApplicationShellState extends State<ApplicationShell> {
               child: admin
                   ? SingleChildScrollView(
                       padding: const EdgeInsets.all(32),
-                      child: IdentityProviderScreen(
-                        authenticationService: widget.authenticationService,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.usersAdminStatus(
+                              widget.authenticationService.administratorRoles
+                                      .contains('ALL')
+                                  ? s.usersRoleAll
+                                  : s.usersUnavailable,
+                              adminPermissions.isEmpty
+                                  ? s.usersUnavailable
+                                  : adminPermissions.join(', '),
+                            ),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 12),
+                          usersSelected && usersAvailable
+                              ? UsersRolesScreen(
+                                  authenticationService:
+                                      widget.authenticationService,
+                                )
+                              : IdentityProviderScreen(
+                                  authenticationService:
+                                      widget.authenticationService,
+                                ),
+                        ],
                       ),
                     )
                   : SingleChildScrollView(
@@ -242,11 +297,54 @@ class _ApplicationShellState extends State<ApplicationShell> {
                                   ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 8),
+                            if (widget.authenticationService.accountState !=
+                                null)
+                              Chip(
+                                label: Text(
+                                  '${s.usersStatus}: ${switch (widget.authenticationService.accountState) {
+                                    'PENDING' => s.usersPending,
+                                    'DISABLED' => s.usersDisabled,
+                                    'ACTIVE' => s.usersActive,
+                                    _ => s.usersUnavailable,
+                                  }}',
+                                ),
+                              ),
                             Text(
-                              registryRead
+                              widget.authenticationService.accountState ==
+                                      'PENDING'
+                                  ? s.usersPendingMessage
+                                  : widget.authenticationService.accountState ==
+                                        'DISABLED'
+                                  ? s.usersDisabledMessage
+                                  : registryRead
                                   ? s.destinationPending
-                                  : s.insufficientAuthorization,
+                                  : s.usersRestrictedMessage,
                             ),
+                            if (widget.authenticationService.accountState ==
+                                    'PENDING' ||
+                                widget.authenticationService.accountState ==
+                                    'ACTIVE')
+                              TextButton.icon(
+                                onPressed: () async {
+                                  try {
+                                    await widget.authenticationService
+                                        .refreshOrdinarySession();
+                                    if (mounted) setState(() {});
+                                  } catch (_) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(s.usersRequestFailed),
+                                        ),
+                                      );
+                                    }
+                                  }
+                                },
+                                icon: const Icon(Icons.refresh),
+                                label: Text(s.usersCheckAccess),
+                              ),
                           ],
                         ],
                       ),
