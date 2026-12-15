@@ -21,7 +21,7 @@ For desktop, install the platform's Flutter prerequisites and run `flutter docto
 
 ## Theme, strings, assets and dependencies
 
-`ThemeData` uses Material 3, a light seeded color scheme and platform typography. Login uses standard Flutter widgets in a centered responsive card. User-facing app text comes from `lib/l10n/app_en.arb` through Flutter `gen_l10n`; English is the only supported locale. No custom artwork, Google Sans or external font is bundled.
+`ThemeData` uses Material 3, a light seeded color scheme and platform typography. Login uses standard Flutter widgets in a centered responsive card and the approved blue K asset at `assets/branding/karabakom-k.png` on Web and desktop. User-facing app text comes from `lib/l10n/app_en.arb` through Flutter `gen_l10n`; English is the only supported locale. No background artwork, Google Sans or external font is bundled.
 
 Runtime packages added for Login are `http` for REST and OIDC discovery/exchange, `crypto` for S256 PKCE, `url_launcher` for the desktop system browser and provider logout, `package_info_plus` for the packaged version, and `web` for transient browser callback state. `intl` is explicit for generated localization. The lockfile pins resolved versions. No routing framework, state framework or embedded browser is used.
 

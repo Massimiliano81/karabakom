@@ -1,8 +1,8 @@
 # Accepted first-public-release roadmap
 
-R1.1.E includes an early, single-node R2 container and Compose deployment foundation under qualification. The existing MCP launcher now serves the optional Jetty listener, explicit offline TDB2 initialization supports fresh installations, and disposable Docker Linux volumes pass targeted permission and restart/recreation checks. The maintainer observed successful Web and Windows Flutter SSO and Local Administrator login, logout, expiration and reauthentication, and accepted the Login screen after visual and accessibility checks. R1.1.E technical qualification, including the remaining live and evidence gates in its record, remains open. This does not complete R2. Official image publication, image security and attribution review, persistent logging, physical failure and backup/restore rehearsal, Linux/macOS desktop qualification, release onboarding and final packaged product qualification remain open.
+R1.1.E technical closure is complete and awaits maintainer acceptance. The final [qualification record](docs/analysis/r1-1-e-login-qualification.md) includes the approved K in the rebuilt Studio image, live Web and Windows rendering, a successful Windows SSO sign-in against a headless server, and restoration of the persistent Studio-enabled demonstration. The increment includes an early, single-node R2 container and Compose foundation but does not complete R2. Official image publication, image security and attribution review, persistent logging and semantic readiness, physical failure and backup/restore rehearsal, Linux/macOS desktop qualification, and release onboarding remain R2 work. Final packaged product qualification and independent demonstration remain R3 work.
 
-**RECONCILED R1–R3 ROADMAP ACCEPTED; R1.1.E LOGIN INCREMENT IN QUALIFICATION.** AR.8 is formally accepted at
+**RECONCILED R1–R3 ROADMAP ACCEPTED; R1.1.E LOGIN AWAITS MAINTAINER ACCEPTANCE.** AR.8 is formally accepted at
 `981dd1c45282fbdba6a0f6a9fbaf29480289bf4f`; AR.9 is authorized for
 reconciliation and planning, with R1.0, R1.1.C and R1.1.D accepted and R1.1.E separately authorized by the maintainer.
 The old Step 24 sequence stays suspended. This roadmap
@@ -141,7 +141,7 @@ twenty-area inventory is not a mandate for twenty screens.
 | Increment, sequential proposal | Boundary for individual design and approval |
 | --- | --- |
 | R1.0 Flutter Foundation and Design System | Authorized and implemented in `frontend/`: Flutter/Dart project, Material 3 light theme, English `gen_l10n`, startup surface, tests and build assessment. REST client, authentication and session model remain for later separately approved increments. |
-| R1.1 Login and secure administration | [R1.1.B assessment](docs/analysis/r1-1-b-authentication-assessment.md) is accepted. R1.1.C Local Administrator is accepted at `5cbdf9775f824fab8dc583d450c40513fd96d0f3`. R1.1.D is accepted at `fd9b9f11a8523964cb7a4de8a2cdad3e36e9ccde` within its documented scope. R1.1.E implements the first Flutter Login with Material 3, SSO PKCE, Local Administrator, bootstrap guidance, a single desktop server origin and optional Web serving; its [qualification record](docs/analysis/r1-1-e-login-qualification.md) tracks remaining gates. Identity Provider administration remains deferred. |
+| R1.1 Login and secure administration | [R1.1.B assessment](docs/analysis/r1-1-b-authentication-assessment.md) is accepted. R1.1.C Local Administrator is accepted at `5cbdf9775f824fab8dc583d450c40513fd96d0f3`. R1.1.D is accepted at `fd9b9f11a8523964cb7a4de8a2cdad3e36e9ccde` within its documented scope. R1.1.E implements the first Flutter Login with Material 3, approved K logo, SSO PKCE, Local Administrator, bootstrap guidance, a single desktop server origin and optional Web serving. Its [technical closure](docs/analysis/r1-1-e-login-qualification.md) awaits maintainer acceptance. Identity Provider administration remains deferred. |
 | R1.2 Application Shell, Navigation and Internationalization | Registry initial authenticated page; consistent header, navigation, responsive readable layout and role-aware entry points. Add a language selector only when another UI language is approved. UI languages are independent of English-3 matching. |
 | R1.3 Registry, Providers and Provider Details | Bounded/paginated registration list and scoped detail, lease state (green/orange/red), related capabilities and exact evidence. |
 | R1.4 Capabilities and Approvals | Capability inspection and exact-revision pending-confirmation decision with independent reviewer authority. Keep automatic publication. |
@@ -195,7 +195,7 @@ with an input/artifact/environment comparison. Preserve coverage and
 meaningful assertions. Reduce repeated installation and ontology setup only
 where justified; no qualification infrastructure project is a prerequisite.
 
-The next required maintainer decision is **R1.1.E Login acceptance after qualification**. Identity Provider administration requires separate screen approval. R1 is a sequence of
+The next required maintainer decision is **R1.1.E Login acceptance of the completed technical qualification**. Identity Provider administration requires separate screen approval. R1 is a sequence of
 individually approved increments, not an unrestricted frontend task. Retain R2
 as the operable distribution work and R3 as the release gate under ADR 0032.
 The accepted roadmap includes a free Studio and simple Compose profile.

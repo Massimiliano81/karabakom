@@ -1,5 +1,41 @@
 # R1.1.E Login implementation qualification
 
+## Closure qualification, 15 December 2026
+
+**Disposition: technical closure complete; maintainer acceptance pending.**
+This closes the authorized R1.1.E Login scope only: responsive light Material 3
+Login, external SSO and Local Administrator paths, one Desktop HTTPS server
+origin, and optional same-origin Web serving. The authenticated destination is
+still a qualification surface. R1.2 and later screens require separate approval.
+
+The final Studio-enabled image is
+`sha256:a4c8f885ce2a02281c078ab0725013cc97e4b732b4e06cc836f3ec9347ae35f7`.
+`infrastructure/docker/build.ps1 -WithStudio` completed a Java 27 clean Maven
+package with tests skipped, a Flutter Web release build and the Docker build.
+Its packaged PNG has the same SHA-256 digest as the maintainer-supplied logo
+recorded below. A first build attempt failed before packaging because this
+shell selected JDK 21; selecting the installed JDK 27 resolved it. No backend
+qualification campaign was rerun for the branding change.
+
+| Check | State | Final evidence and scope |
+| --- | --- | --- |
+| Studio image and persistent recreation | PASS | `docker compose up -d --no-deps --force-recreate karabakom` started the new image with the same `karabakom_karabakom-demo-installation` and `karabakom_karabakom-demo-tls` volumes. The YAML, lock, TDB2 store marker and public JWKS SHA-256 digests matched before and after the final recreation. The container became healthy. No volume removal was used. |
+| Actual Web logo | PASS | Verified HTTPS returned 200 for `/studio/` and the logo asset. A fresh Edge browser loaded the live page without script errors and rendered the supplied blue K: [Web Login](evidence/r1-1-e/login-logo-web-live.png). |
+| Actual Windows logo | PASS | The Windows release app rendered the same K on its server connection screen: [Windows Login](evidence/r1-1-e/login-logo-windows-live.png). The Web and Windows asset bundles both match the supplied PNG digest. |
+| Headless Desktop SSO | PASS | With `KARABAKOM_STUDIO_ASSETS` empty on the same image and volumes, verified HTTPS returned 401 for `/studio/` and 200 for `/api/v1/auth/configuration`. The actual Windows app connected to `https://localhost:8443`, completed the pinned Keycloak browser callback as the disposable human, and displayed [Sign-in successful](evidence/r1-1-e/headless-windows-sso-success.png). The first browser input attempt was rejected because it missed the password field; corrected focus completed sign-in. No credential or token is in the recorded screenshot. |
+| Restored demonstration | PASS | Studio serving was restored on the same image and volumes. Karabakom and Keycloak were running; the Server healthcheck was healthy; verified HTTPS returned 200 for both `/studio/` and the authentication configuration. |
+| Prior backend, security, persistence and semantic qualification | REUSED | No Java, ontology, semantic contract, security configuration or persistence-format source changed since the preceding checks in this record. The clean Java 27 package and live configuration confirmed the affected deployment path; the earlier targeted regressions and semantic boundary results retain their stated scope. |
+| Linux/macOS Desktop and public release distribution | NOT_RUN | These remain outside this Windows Login closure. Neither platform build nor final release artifact qualification is claimed. |
+
+Deferred **R2** work remains the release-ready image and installation profile,
+image security and license/attribution review, persistent bounded application
+logging, semantic readiness, physical failure and backup/restore rehearsal,
+Linux/macOS Desktop qualification, and operational and four-origin onboarding
+documentation. **R3** still requires final artifact integration, independent
+demonstration and release qualification, followed by explicit maintainer release
+approval. The earlier independent critical deployment review remains recorded
+below; this final logo and deployment evidence received author self-review.
+
 ## Final visual correction
 
 The maintainer supplied the standalone blue Karabakom K. The exact PNG bytes
@@ -15,7 +51,7 @@ pre-correction scope.
 | --- | --- | --- |
 | Flutter static analysis and regression | PASS | `flutter analyze --no-pub` found no issues; `flutter test --no-pub` passed all 12 tests, including the refreshed Login captures. |
 | Web and Windows asset packaging | PASS | Flutter Web and Windows release builds succeeded. Both packaged PNGs match the supplied asset's SHA-256 digest above. |
-| Live Web and Windows render after correction | NOT_RUN | The corrected release artifacts were built, but live visual inspection of both was not repeated. |
+| Live Web and Windows render after correction | PASS | Completed in the closure qualification above on the corrected Web and Windows artifacts. |
 
 ## Compose and Login continuation after `735e3e15705b6dcb247d4bd8059f7dfc49ec1dda`
 
