@@ -48,6 +48,123 @@ class StoreTest {
         return m;
     }
 
+    @Test void humanRegistrationAndRevocationSurviveReopen() throws Exception {
+        var installation = install();
+        var issuer = "https://identity.example.org";
+        var now = java.time.Instant.parse("2026-12-15T00:00:00Z");
+        UUID id;
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var first = store.registerHuman(issuer, "person-one", "Person", null, now);
+            id = first.id();
+            assertEquals("PENDING", first.state());
+            assertEquals(id, store.registerHuman(issuer, "person-one", "Updated", null, now.plusSeconds(5)).id());
+            var stale = new HumanUser(id, issuer, "person-one", "Person", null, false,
+                    Set.of("AUDITOR"), Set.of(), Set.of(), Set.of(), Map.of(), false,
+                    null, null, Set.of(), now, now, now.plusSeconds(1), "admin", 1);
+            assertThrows(ConcurrentModificationException.class, () -> store.updateHuman(stale, 0));
+            var mintedDirect = new HumanUser(id, issuer, "person-one", "Updated", null, false,
+                    Set.of(), Set.of("registry:read"), Set.of("urn:test:asset"), Set.of(), Map.of(), false,
+                    null, null, Set.of(), now, now.plusSeconds(5), now.plusSeconds(6), "admin", 2);
+            assertThrows(IllegalArgumentException.class, () -> store.updateHuman(mintedDirect, 1));
+            var active = new HumanUser(id, issuer, "person-one", "Updated", null, false,
+                    Set.of("SEMANTIC_CONSUMER", "REGISTRY_OPERATOR"), Set.of(),
+                    Set.of("urn:test:asset"), Set.of("urn:test:asset"), Map.of(), false,
+                    null, null, Set.of(), now, now.plusSeconds(5), now.plusSeconds(6), "admin", 2);
+            assertEquals("ACTIVE", store.updateHuman(active, 1).state());
+            assertThrows(ConcurrentModificationException.class, () -> store.updateHuman(active, 1));
+            var disabled = new HumanUser(id, issuer, "person-one", "Updated", null, true,
+                    active.roles(), Set.of(), active.registryResources(), active.discoveryResources(),
+                    Map.of(), false, null, null, Set.of(), now, now.plusSeconds(5), now.plusSeconds(7), "admin", 3);
+            store.updateHuman(disabled, 2);
+        }
+        try (var reopened = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.open(installation)) {
+            var restored = reopened.humanUser(issuer, "person-one").orElseThrow();
+            assertEquals(id, restored.id());
+            assertEquals("DISABLED", restored.state());
+            assertEquals(3, restored.version());
+            assertEquals(1, reopened.humanUsers().size());
+        }
+    }
+
+    @Test void legacyHumanMigrationIsAtomicAndNeverRestoresRevokedGrant() throws Exception {
+        var installation = install();
+        var issuer = "https://identity.example.org";
+        var resources = new TreeSet<String>();
+        resources.add("urn:test:asset");
+        for (int i = 0; i < 300; i++) resources.add("urn:test:resource:" + i);
+        var operator = new org.karabakom.setup.ProviderPolicy.Operator(Set.of("registry:read"), resources);
+        var consumer = new org.karabakom.setup.ProviderPolicy.ConsumerGrant(true, Set.of("discovery:read"),
+                Set.of("urn:test:asset"), true, "urn:test:org", "urn:test:category", Set.of("urn:test:asset"));
+        var review = new org.karabakom.setup.ProviderPolicy.Jurisdiction("urn:test:mapping", "urn:test:revision",
+                "owner", "urn:test:source", "urn:test:target", "absent", "absent",
+                "urn:test:context", "urn:test:policy");
+        var reviewer = new org.karabakom.setup.ProviderPolicy.Reviewer(true,
+                Set.of("mapping:review:approve"), Map.of(review.revision(), review));
+        var policy = new org.karabakom.setup.ProviderPolicy(issuer, "audience", 0, directory.resolve("keys.json"),
+                Map.of(), Map.of(), Optional.empty(), Map.of(), Map.of(), Optional.of("web"), Optional.empty(),
+                Set.of("openid"), Optional.empty(), Map.of("person-one", operator),
+                Map.of("person-one", consumer), Map.of("person-one", reviewer));
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            assertEquals(1, store.migrateHumanGrants(policy));
+            var user = store.humanUser(issuer, "person-one").orElseThrow();
+            assertEquals(Set.of("registry:read", "discovery:read", "mapping:review:approve"), user.directPermissions());
+            assertEquals(resources, user.registryResources());
+            assertEquals(Set.of("urn:test:asset"), user.discoveryResources());
+            assertTrue(user.allowUnavailable());
+            assertEquals("urn:test:org", user.organization());
+            assertEquals("urn:test:category", user.category());
+            assertEquals(Set.of("urn:test:asset"), user.mappingReviewRevisions());
+            assertEquals(review, user.reviewRevisions().get(review.revision()));
+            assertEquals(0, store.migrateHumanGrants(policy));
+        }
+        try (var reopened = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.open(installation)) {
+            var user = reopened.humanUser(issuer, "person-one").orElseThrow();
+            assertEquals(resources, user.registryResources());
+            assertEquals(review, user.reviewRevisions().get(review.revision()));
+            assertEquals(Set.of("urn:test:asset"), user.discoveryResources());
+            assertTrue(user.allowUnavailable());
+            assertEquals("urn:test:org", user.organization());
+            assertEquals("urn:test:category", user.category());
+            assertEquals(Set.of("urn:test:asset"), user.mappingReviewRevisions());
+            var revoked = new HumanUser(user.id(), issuer, user.subject(), null, null, false,
+                    Set.of(), Set.of(), Set.of(), Set.of(), Map.of(), false, null, null, Set.of(),
+                    user.registeredAt(), null, java.time.Instant.now(), "admin", 1);
+            reopened.updateHuman(revoked, 0);
+            assertEquals(0, reopened.migrateHumanGrants(policy));
+            assertEquals("PENDING", reopened.humanUser(issuer, "person-one").orElseThrow().state());
+        }
+        try (var reopened = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.open(installation)) {
+            assertEquals(0, reopened.migrateHumanGrants(policy));
+            assertTrue(reopened.humanUser(issuer, "person-one").orElseThrow().directPermissions().isEmpty());
+        }
+    }
+
+    @Test void concurrentFirstHumanLoginsCreateOneAccount() throws Exception {
+        var installation = install();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var workers = Executors.newFixedThreadPool(8);
+            var ready = new CountDownLatch(8);
+            var release = new CountDownLatch(1);
+            try {
+                var ids = new ArrayList<Future<UUID>>();
+                for (int i = 0; i < 8; i++) ids.add(workers.submit(() -> {
+                    ready.countDown();
+                    release.await();
+                    return store.registerHuman("https://identity.example.org", "same-subject",
+                            null, null, java.time.Instant.now()).id();
+                }));
+                assertTrue(ready.await(10, TimeUnit.SECONDS));
+                release.countDown();
+                var first = ids.getFirst().get(30, TimeUnit.SECONDS);
+                for (var id : ids) assertEquals(first, id.get(30, TimeUnit.SECONDS));
+                assertEquals(1, store.humanUsers().size());
+            } finally {
+                release.countDown();
+                workers.shutdownNow();
+            }
+        }
+    }
+
     @Test void conceptsDeadlineIncludesLifecycleContention() throws Exception {
         var installation = install();
         try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {

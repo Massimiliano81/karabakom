@@ -5,8 +5,10 @@
 R1.1.C adds an installation-owned Local Administrator for protected REST
 administrative routes and offline setup/recovery. Its verifier is referenced
 under `karabakom.administration` in YAML and stored separately with owner-only
-file permissions. It never creates a `ResourceServer.Principal` or receives
-provider, reviewer, publisher, discovery or semantic governance grants.
+file permissions. R1.10.B.1.A does not yet create a trusted semantic
+administrative principal for it. The maintainer has approved reserved `ALL`
+authority for R1.10.B.1.B; until that integration is qualified, the existing
+semantic operation boundaries remain unchanged.
 Administrative sessions are opaque, bounded and process-local; machine and
 semantic routes never accept them. The external issuer, audience, local public
 JWKS and machine authorization remain in force in normal mode. See
@@ -30,9 +32,13 @@ resets the verifier.
 
 For configured public clients, `authorization.human-operators`,
 `human-reviewers` and `human-consumers` use the exact signed `sub` under the
-configured issuer as their map key. Signed operation scopes and exact local
-resource or revision jurisdiction still intersect at dispatch. An unlisted
-human subject receives no shared OAuth-client grant. Machine grants remain
+configured issuer as their map key. On the first normal Server startup with
+R1.10.B.1.A, a single TDB2 transaction copies these exact human permissions,
+resource jurisdictions, review revisions and consumer attributes into private
+issuer-qualified account records. A committed migration marker prevents YAML
+from recreating rights subsequently removed from a persistent record. From
+that point, the Server uses TDB2 as the sole live human authorization source;
+editing YAML human grants does not change effective access. Machine grants remain
 indexed by client in `operators`, `reviewers` and `consumers`; public clients
 cannot consume those grants, and interactive tokens cannot use provider grants.
 Configuration rejects a public client ID that overlaps a current machine grant. Existing client-keyed grants
@@ -45,6 +51,29 @@ prevents prior client-based decisions from being reclassified as human. Later
 changes to individual grants do not change that fingerprint, while the live
 eligibility recheck immediately fails when a grant is absent or narrowed.
 Installations without public clients preserve the prior machine fingerprint.
+
+New verified interactive users are registered on `GET /api/v1/auth/session`
+as `PENDING`, with no roles or application permissions. Repeated and concurrent
+logins resolve the same issuer-qualified subject. The session endpoint requires
+the configured public client, signed `openid` and configured scopes, and the
+existing signature, issuer, audience and expiry checks. It returns account
+state, stable role identifiers, signed-and-locally-effective operation hints and
+`registryRead`; pending and disabled users receive no protected application
+data. Existing YAML users retain their exact migrated grants as explicit
+`directPermissions` in TDB2. These compatibility grants can be revised with
+the account's optimistic version and never fall back to YAML after revocation.
+Their jurisdiction is not widened to fit a predefined role.
+
+The fixed ordinary role identifiers are `REGISTRY_OPERATOR`,
+`SEMANTIC_STEWARD`, `SEMANTIC_REVIEWER`, `SEMANTIC_CONSUMER` and `AUDITOR`.
+`ALL` is reserved for the Local Administrator and cannot be persisted on an
+ordinary user. Role permissions are combined, then intersected with signed
+scopes and exact persisted jurisdictions at each protected operation. A role
+alone confers no resource or review revision jurisdiction. Disabling an account
+retains its assignments and immediately denies protected operations. The
+Local Administrator ALL integration and protected role-management REST API
+remain R1.10.B.1.B work. See the [R1.10.B.1.A qualification](analysis/r1-10-b-1-a-user-role-foundation-qualification.md)
+for the exact matrix and tested limits.
 
 `libraries/karabakom-security` is a Java Resource Server library for services accepting machine and configured human identities from one external OAuth issuer. Setup continues to load installations without security configuration. Protected consumers call `ResourceServer.open(pathToYaml)` during startup and treat configuration failure as fatal.
 
@@ -91,6 +120,13 @@ var provider = server.authorize(principal, ResourceServer.Operation.REVISE,
 ```
 
 Create one verifier per active installation. Pass its principal explicitly. Principals from another verifier or policy generation are rejected. There is no global current user or authorization-decision cache. Authentication retains only subject, client, scopes, expiry and verifier binding. The authorized provider is a separate result. Never accept it as an identity override in a header, RDF assertion or request parameter.
+
+For human authorization, a production caller of `ResourceServer.open` must
+install the current persistent account lookup before accepting requests.
+Without it, human operation grants fail closed. The unified Server and the
+transport-independent `RegistrationService.open` use the same binding procedure
+before use; the unified Server completes it before opening its listener.
+Machine-only callers need no human lookup.
 
 | Operation | Exact local and token permission | Required storage fact |
 | --- | --- | --- |
@@ -142,7 +178,7 @@ Discovery consumers use a separate exact-resource grant under the existing issue
 
 ## Semantic reviewers
 
-Under `security.authorization.reviewers`, the key is the signed machine client identifier at the configured issuer. For an interactive reviewer, use `human-reviewers` keyed by signed subject. The local enabled flag and exact permission intersect with a live token scope. Read grants cover the proposal bytes, reviewer identities, evidence, and decision history for the complete jurisdiction. Assign this role only to principals entitled to that material. The following fragment grants inspection and approval for one directed revision.
+Under `security.authorization.reviewers`, the key is the signed machine client identifier at the configured issuer. Existing interactive reviewer grants in `human-reviewers`, keyed by signed subject, migrate once to the private account graph; subsequent human changes use persistent assignments. The local enabled flag and exact permission intersect with a live token scope. Read grants cover the proposal bytes, reviewer identities, evidence, and decision history for the complete jurisdiction. Assign this role only to principals entitled to that material. The following fragment grants machine inspection and approval for one directed revision.
 
 ```yaml
 reviewers:

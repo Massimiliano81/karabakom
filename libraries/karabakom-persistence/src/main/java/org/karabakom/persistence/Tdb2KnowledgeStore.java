@@ -34,11 +34,20 @@ import org.karabakom.setup.Installation;
  * The application directory marker doubles as the process ownership lock. */
 public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowledgeStore, RegistrationInbox, RegistryJournal, PublishedMembership, PublishedDescription {
     private static final com.google.gson.Gson JSON = new com.google.gson.Gson();
+    private static final com.google.gson.Gson HUMAN_JSON = new com.google.gson.GsonBuilder()
+            .registerTypeAdapter(Instant.class, (com.google.gson.JsonSerializer<Instant>) (value, type, context) ->
+                    new com.google.gson.JsonPrimitive(value.toString()))
+            .registerTypeAdapter(Instant.class, (com.google.gson.JsonDeserializer<Instant>) (value, type, context) ->
+                    Instant.parse(value.getAsString()))
+            .create();
     private static final String INTERNAL = "urn:karabakom:storage:";
     private static final String INBOX = INTERNAL + "registration-inbox";
     private static final String WORKSPACE = INTERNAL + "import-v1";
     private static final String STEWARD = INTERNAL + "steward-decisions";
     private static final String SEMANTIC_PROPOSALS = INTERNAL + "semantic-proposals";
+    private static final String HUMAN_USERS = INTERNAL + "human-users";
+    private static final String HUMAN_USER_VALUE = INTERNAL + "human-user-value";
+    private static final String HUMAN_MIGRATION = HUMAN_USERS + ":migration-v1";
     private static final String GRAPH = "urn:karabakom:enterprise:";
     private static final String ROOT = INTERNAL + "store";
     private static final String MARKER = "Karabakom TDB2 store 1\n";
@@ -295,6 +304,137 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     private Model index() { return dataset.getNamedModel(INTERNAL + "index"); }
+
+    /** One-time atomic snapshot of exact legacy human grants. The marker prevents a later
+     * YAML edit or restart from restoring rights removed from the persistent account. */
+    public int migrateHumanGrants(org.karabakom.setup.ProviderPolicy policy) {
+        return transaction(true, () -> {
+            var graph = dataset.getNamedModel(HUMAN_USERS);
+            var marker = graph.createResource(HUMAN_MIGRATION);
+            var property = graph.createProperty(HUMAN_USER_VALUE);
+            if (marker.hasProperty(property)) return 0;
+            var subjects = new TreeSet<String>();
+            subjects.addAll(policy.humanOperators().keySet());
+            subjects.addAll(policy.humanConsumers().keySet());
+            subjects.addAll(policy.humanReviewers().keySet());
+            var now = Instant.now();
+            for (var subject : subjects) {
+                if (humanUserInTransaction(policy.issuer(), subject).isPresent())
+                    throw new IllegalStateException("Existing account requires explicit migration resolution");
+                writeHumanInTransaction(HumanUser.legacy(policy.issuer(), subject,
+                        policy.humanOperators().get(subject), policy.humanConsumers().get(subject),
+                        policy.humanReviewers().get(subject), now));
+            }
+            marker.addProperty(property, "migrated:" + subjects.size() + ":" + now);
+            return subjects.size();
+        });
+    }
+
+    /** Read one internal account at the current committed authorization state. */
+    public Optional<HumanUser> humanUser(String issuer, String subject) {
+        return transaction(false, () -> humanUserInTransaction(issuer, subject));
+    }
+
+    /** Atomically register one verified identity; concurrent first logins resolve to one row. */
+    public HumanUser registerHuman(String issuer, String subject, String name, String email, Instant now) {
+        return registerHumanWithOutcome(issuer, subject, name, email, now).user();
+    }
+
+    /** Committed first-registration outcome for an attributable audit event. */
+    public record HumanRegistration(HumanUser user, boolean created) {}
+
+    /** Return the committed user and whether this transaction created it. */
+    public HumanRegistration registerHumanWithOutcome(String issuer, String subject, String name, String email, Instant now) {
+        return transaction(true, () -> {
+            var previous = humanUserInTransaction(issuer, subject);
+            if (previous.isPresent()) {
+                var old = previous.get();
+                var updated = new HumanUser(old.id(), issuer, subject, name, email, old.disabled(), old.roles(),
+                        old.directPermissions(), old.registryResources(), old.discoveryResources(), old.reviewRevisions(),
+                        old.allowUnavailable(), old.organization(), old.category(), old.mappingReviewRevisions(), old.registeredAt(), now,
+                        old.changedAt(), old.changedBy(), old.version() + 1);
+                writeHumanInTransaction(updated);
+                return new HumanRegistration(updated, false);
+            }
+            if (dataset.getNamedModel(HUMAN_USERS).size() >= 10_000)
+                throw new IllegalStateException("HUMAN_ACCOUNT_CAPACITY");
+            var created = HumanUser.pending(issuer, subject, name, email, now);
+            writeHumanInTransaction(created);
+            return new HumanRegistration(created, true);
+        });
+    }
+
+    /** Commit a complete authorization replacement only against the observed version. */
+    public HumanUser updateHuman(HumanUser replacement, long expectedVersion) {
+        return transaction(true, () -> {
+            var old = humanUserInTransaction(replacement.issuer(), replacement.subject()).orElseThrow();
+            if (!old.id().equals(replacement.id()) || old.version() != expectedVersion
+                    || replacement.version() != expectedVersion + 1)
+                throw new java.util.ConcurrentModificationException("Human account changed");
+            if (!old.directPermissions().containsAll(replacement.directPermissions()))
+                throw new IllegalArgumentException("Legacy permissions cannot be created");
+            if (!replacement.directPermissions().isEmpty() &&
+                    (!old.registryResources().containsAll(replacement.registryResources())
+                    || !old.discoveryResources().containsAll(replacement.discoveryResources())
+                    || !old.reviewRevisions().entrySet().containsAll(replacement.reviewRevisions().entrySet())
+                    || replacement.allowUnavailable() && !old.allowUnavailable()
+                    || !Objects.equals(old.organization(), replacement.organization())
+                    || !Objects.equals(old.category(), replacement.category())
+                    || !old.mappingReviewRevisions().containsAll(replacement.mappingReviewRevisions())))
+                throw new IllegalArgumentException("Legacy jurisdiction cannot expand");
+            writeHumanInTransaction(replacement);
+            return replacement;
+        });
+    }
+
+    /** Bounded internal account inventory for protected administrative listing. */
+    public List<HumanUser> humanUsers() {
+        return transaction(false, () -> {
+            var users = new ArrayList<HumanUser>();
+            var statements = dataset.getNamedModel(HUMAN_USERS).listStatements(null,
+                    dataset.getNamedModel(HUMAN_USERS).createProperty(HUMAN_USER_VALUE), (RDFNode) null);
+            try {
+                while (statements.hasNext()) {
+                    var statement = statements.next();
+                    if (!statement.getSubject().getURI().equals(HUMAN_MIGRATION)) {
+                        var user = HUMAN_JSON.fromJson(statement.getString(), HumanUser.class);
+                        if (!statement.getSubject().getURI().equals(humanUserKey(user.issuer(), user.subject())))
+                            throw new IllegalStateException("HUMAN_ACCOUNT_INTEGRITY");
+                        users.add(user);
+                    }
+                }
+            } finally { statements.close(); }
+            return List.copyOf(users);
+        });
+    }
+
+    private Optional<HumanUser> humanUserInTransaction(String issuer, String subject) {
+        var graph = dataset.getNamedModel(HUMAN_USERS);
+        var value = graph.getProperty(graph.createResource(humanUserKey(issuer, subject)),
+                graph.createProperty(HUMAN_USER_VALUE));
+        if (value == null) return Optional.empty();
+        var user = HUMAN_JSON.fromJson(value.getString(), HumanUser.class);
+        if (!issuer.equals(user.issuer()) || !subject.equals(user.subject()))
+            throw new IllegalStateException("HUMAN_ACCOUNT_INTEGRITY");
+        return Optional.of(user);
+    }
+
+    private void writeHumanInTransaction(HumanUser user) {
+        var graph = dataset.getNamedModel(HUMAN_USERS);
+        var identity = graph.createResource(humanUserKey(user.issuer(), user.subject()));
+        var property = graph.createProperty(HUMAN_USER_VALUE);
+        graph.removeAll(identity, property, null);
+        graph.add(identity, property, HUMAN_JSON.toJson(user));
+    }
+
+    private static String humanUserKey(String issuer, String subject) {
+        try {
+            var digest = java.security.MessageDigest.getInstance("SHA-256");
+            var value = issuer.length() + ":" + issuer + subject.length() + ":" + subject;
+            return HUMAN_USERS + ":" + java.util.HexFormat.of().formatHex(
+                    digest.digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
     private Resource root() { return index().getResource(ROOT); }
     Property field(String name) { return ResourceFactory.createProperty(INTERNAL + name); }
 
@@ -851,6 +991,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         if (stored.contains(INBOX)) graphs.add(INBOX);
         if (stored.contains(STEWARD)) graphs.add(STEWARD);
         if (stored.contains(SEMANTIC_PROPOSALS)) graphs.add(SEMANTIC_PROPOSALS);
+        if (stored.contains(HUMAN_USERS)) graphs.add(HUMAN_USERS);
         if (index().size() != statements || !stored.equals(graphs) || !dataset.getDefaultModel().isEmpty())
             throw new IllegalStateException("Unexpected stored graphs or metadata outside the committed lineage");
         // History was fully loaded and checked above. Immutable snapshots remain owned

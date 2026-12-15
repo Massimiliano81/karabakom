@@ -72,6 +72,13 @@ public final class ServerApplication {
         security.requireVerificationKeys();
         var owners = installation.registrationAssignments();
         var store = Tdb2KnowledgeStore.openOwned(installation);
+        ProviderPolicy humanPolicy;
+        try {
+            humanPolicy = HumanAuthorizationBinding.bind(security, store);
+        } catch (RuntimeException | Error failure) {
+            try { closeStore(store); } catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
+        }
         RegistrationService service;
         try { service = new RegistrationService(installation, security, store, store, store, owners); }
         catch (IOException | RuntimeException | Error failure) {
@@ -160,7 +167,7 @@ public final class ServerApplication {
             if (args[2].equals("https")) server.createContext("/api/v1/auth/configuration",
                     new AuthenticationConfigurationHttp(ProviderPolicy.require(Path.of(args[0]).resolve("karabakom.yaml"))));
             if (args[2].equals("https")) server.createContext("/api/v1/auth/session", new AuthenticatedIdentityHttp(
-                    security, ProviderPolicy.require(Path.of(args[0]).resolve("karabakom.yaml"))));
+                    security, humanPolicy, store));
             var studio = args[2].equals("https") ? StudioAssetsHttp.configured() : null;
             if (studio != null) server.createContext("/studio/", studio);
             if (companion != null) stopCompanion = companion.start(identity, service.verifier(), new RegistrationHttp.DiscoverySearch() {

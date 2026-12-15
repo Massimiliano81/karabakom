@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.registration;
+
+import java.util.stream.Collectors;
+import org.karabakom.persistence.Tdb2KnowledgeStore;
+import org.karabakom.security.ApplicationRole;
+import org.karabakom.security.ResourceServer;
+import org.karabakom.setup.ProviderPolicy;
+import org.slf4j.LoggerFactory;
+
+/** Binds the sole embedded account owner to a production verifier before use.
+ * Installation YAML remains the source only for the first exact migration. */
+public final class HumanAuthorizationBinding {
+    private HumanAuthorizationBinding() {}
+
+    /** Migrate legacy human grants atomically, then install the live lookup. */
+    public static ProviderPolicy bind(ResourceServer security, Tdb2KnowledgeStore store) {
+        var policy = security.installationPolicy();
+        int migrated = store.migrateHumanGrants(policy);
+        LoggerFactory.getLogger("org.karabakom.security.audit").atInfo()
+                .addKeyValue("code", "HUMAN_GRANTS_MIGRATED")
+                .addKeyValue("count", migrated).log("Legacy human authorization migration");
+        security.installHumanLookup(subject -> store.humanUser(policy.issuer(), subject).map(user ->
+                new ResourceServer.HumanGrant(user.disabled(), user.roles().stream()
+                        .map(ApplicationRole::valueOf).collect(Collectors.toSet()),
+                        user.directPermissions(), user.registryResources(), user.discoveryResources(),
+                        user.reviewRevisions(), user.allowUnavailable(), user.organization(),
+                        user.category(), user.mappingReviewRevisions())));
+        return policy;
+    }
+}

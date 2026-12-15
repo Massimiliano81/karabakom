@@ -51,7 +51,10 @@ public final class RegistrationService implements AutoCloseable {
         security.requireVerificationKeys();
         var owners = installation.registrationAssignments();
         var store = Tdb2KnowledgeStore.openOwned(installation);
-        try { return new RegistrationService(installation, security, store, store, store, owners, true); }
+        try {
+            HumanAuthorizationBinding.bind(security, store);
+            return new RegistrationService(installation, security, store, store, store, owners, true);
+        }
         catch (IOException | RuntimeException | Error failure) {
             try {
                 while (true) {

@@ -170,6 +170,19 @@ class ResourceServerTest {
         c.put("gty", "authorization_code"); c.put("scope", "openid registry:read registry:declaration discovery:read");
         c.put("sub", "alice");
         var alice = server.authenticate(token(first,c),REQUEST);
+        var productionWithoutLookup = ResourceServer.open(yaml, events::add);
+        var productionClaims = new HashMap<>(c);
+        var productionNow = Instant.now();
+        productionClaims.put("iat", productionNow.getEpochSecond());
+        productionClaims.put("exp", productionNow.plusSeconds(300).getEpochSecond());
+        var productionAlice = productionWithoutLookup.authenticate(token(first,productionClaims), REQUEST);
+        assertThrows(SecurityException.class, () -> productionWithoutLookup.govern(productionAlice,
+                READ, Set.of(scopeA), REQUEST));
+        var machineClaims = claims();
+        machineClaims.put("iat", productionNow.getEpochSecond());
+        machineClaims.put("exp", productionNow.plusSeconds(300).getEpochSecond());
+        var productionMachine = productionWithoutLookup.authenticate(token(first, machineClaims), REQUEST);
+        assertTrue(productionWithoutLookup.provider(productionMachine, CREATE, REQUEST).isPresent());
         c.put("sub", "bob");
         var bob = server.authenticate(token(first,c),REQUEST);
         c.put("sub", "eve");
@@ -211,6 +224,37 @@ class ResourceServerTest {
         server = restart();
         assertEquals(decisionPolicy,server.registryPolicyIdentity(Map.of()));
         assertFalse(server.eligibleAuthorityIssuer(ISSUER,"studio-web","alice",Set.of(scopeA)));
+    }
+
+    @Test void persistedHumanRolesRecheckEveryOperationWithoutWideningScope() throws Exception {
+        Files.writeString(yaml, config.replace("jwks-file: public-keys.json",
+                "jwks-file: public-keys.json\n      web-public-client-id: studio-web"
+                + "\n      required-scopes: [\"openid\"]"));
+        server = restart();
+        var assignment = new java.util.concurrent.atomic.AtomicReference<ResourceServer.HumanGrant>();
+        server.installHumanLookup(subject -> "alice".equals(subject) ? Optional.ofNullable(assignment.get()) : Optional.empty());
+        var c = claims();
+        c.put("client_id", "studio-web"); c.put("azp", "studio-web");
+        c.put("gty", "authorization_code"); c.put("sub", "alice");
+        c.put("scope", "openid registry:read discovery:read");
+        var alice = server.authenticate(token(first,c),REQUEST);
+        assertThrows(SecurityException.class, () -> server.govern(alice, READ, Set.of(ID), REQUEST));
+        assignment.set(new ResourceServer.HumanGrant(false, Set.of(ApplicationRole.REGISTRY_OPERATOR,
+                ApplicationRole.SEMANTIC_CONSUMER), Set.of(), Set.of(ID), Set.of(ID), Map.of(),
+                false, null, null, Set.of()));
+        server.govern(alice, READ, Set.of(ID), REQUEST);
+        assertEquals(Set.of(ID), server.discoveryResources(alice, REQUEST));
+        assertThrows(SecurityException.class, () -> server.govern(alice, READ,
+                Set.of("urn:fixture:native:y"), REQUEST));
+        assertThrows(SecurityException.class, () -> server.govern(alice, VALIDATE, Set.of(ID), REQUEST));
+        assignment.set(new ResourceServer.HumanGrant(false, Set.of(ApplicationRole.SEMANTIC_CONSUMER),
+                Set.of(), Set.of(ID), Set.of(ID), Map.of(), false, null, null, Set.of()));
+        assertThrows(SecurityException.class, () -> server.govern(alice, READ, Set.of(ID), REQUEST));
+        assignment.set(new ResourceServer.HumanGrant(true, Set.of(ApplicationRole.SEMANTIC_CONSUMER),
+                Set.of(), Set.of(ID), Set.of(ID), Map.of(), false, null, null, Set.of()));
+        assertThrows(SecurityException.class, () -> server.discoveryResources(alice, REQUEST));
+        assertThrows(IllegalArgumentException.class, () -> new ResourceServer.HumanGrant(false,
+                Set.of(ApplicationRole.ALL), Set.of(), Set.of(), Set.of(), Map.of(), false, null, null, Set.of()));
     }
 
     @Test void generatedJurisdictionRequiresExactSourceAndIndependentOperator() throws Exception {

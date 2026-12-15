@@ -22,22 +22,79 @@ public final class ResourceServer {
     private final Clock clock;
     private final VerificationKeys keys;
     private final Consumer<AuditEvent> sink;
+    private final boolean requireHumanLookup;
+    private volatile java.util.function.Function<String,Optional<HumanGrant>> humanLookup;
+
+    /** Immutable installation policy captured by this verifier at activation. */
+    public ProviderPolicy installationPolicy() { return policy; }
+
+    /** Current persisted human assignment, obtained afresh for every protected operation. */
+    public record HumanGrant(boolean disabled, Set<ApplicationRole> roles, Set<String> directPermissions,
+            Set<String> registryResources, Set<String> discoveryResources,
+            Map<String,ProviderPolicy.Jurisdiction> reviewRevisions, boolean allowUnavailable,
+            String organization, String category, Set<String> mappingReviewRevisions) {
+        public HumanGrant {
+            roles = Set.copyOf(roles);
+            directPermissions = Set.copyOf(directPermissions);
+            registryResources = Set.copyOf(registryResources);
+            discoveryResources = Set.copyOf(discoveryResources);
+            reviewRevisions = Map.copyOf(reviewRevisions);
+            mappingReviewRevisions = Set.copyOf(mappingReviewRevisions);
+            if (roles.contains(ApplicationRole.ALL)) throw new IllegalArgumentException("ALL is reserved");
+        }
+        /** Union of current role operations, before signed scopes and jurisdictions. */
+        public Set<String> permissions() {
+            var permissions = new HashSet<String>(directPermissions);
+            roles.forEach(role -> permissions.addAll(role.permissions()));
+            return Set.copyOf(permissions);
+        }
+    }
+
+    /** Bind the installation-owned durable lookup before accepting requests. */
+    public synchronized void installHumanLookup(java.util.function.Function<String,Optional<HumanGrant>> lookup) {
+        if (humanLookup != null) throw new IllegalStateException("Human lookup already installed");
+        humanLookup = Objects.requireNonNull(lookup);
+    }
+
+    private Optional<HumanGrant> humanGrant(Principal caller) {
+        var lookup = humanLookup;
+        return lookup == null ? Optional.empty() : lookup.apply(caller.subject);
+    }
+
+    /** Current locally assigned operations usable with this signed interactive token.
+     * The target-specific jurisdiction remains mandatory at dispatch. */
+    public Set<String> effectiveHumanPermissions(Principal caller) {
+        if (!authenticatedContext(caller) || !caller.human || !policy.humanClient(caller.client)
+                || !caller.scopes.contains("openid")
+                || !caller.scopes.containsAll(policy.requiredScopes())) return Set.of();
+        var managed = humanGrant(caller);
+        if (humanLookup == null || managed.isEmpty() || managed.get().disabled()) return Set.of();
+        var grant = managed.get();
+        var permissions = new HashSet<String>(grant.permissions());
+        permissions.retainAll(caller.scopes);
+        permissions.removeIf(permission -> permission.startsWith("registry:") && grant.registryResources().isEmpty()
+                || ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission) && grant.discoveryResources().isEmpty()
+                || permission.startsWith("mapping:review:") && grant.reviewRevisions().isEmpty());
+        return Set.copyOf(permissions);
+    }
 
     /** Verified identity and token scope. Only this verifier can issue a usable
      * instance. No token, signature or unverified claim is retained. */
     public final class Principal {
         private ResourceServer verifier() { return ResourceServer.this; }
-        private final String subject, client;
+        private final String subject, client, displayName, email;
         private final Instant expires;
         private final boolean providerAudience;
         private final boolean human;
         private final Set<String> scopes;
-        private Principal(String subject, String client, Instant expires, Set<String> scopes,
+        private Principal(String subject, String client, String displayName, String email, Instant expires, Set<String> scopes,
                 boolean providerAudience, boolean human) {
             this.providerAudience = providerAudience;
             this.human = human;
             this.subject = subject;
             this.client = client;
+            this.displayName = displayName;
+            this.email = email;
             this.expires = expires;
             this.scopes = Set.copyOf(scopes);
         }
@@ -47,6 +104,10 @@ public final class ResourceServer {
         public String subject() { return subject; }
         /** Signed OAuth client identifier. */
         public String client() { return client; }
+        /** Optional descriptive claim from the verified token. */
+        public String displayName() { return displayName; }
+        /** Optional descriptive claim from the verified token. */
+        public String email() { return email; }
         /** Exact signed token scopes. */
         public Set<String> scopes() { return scopes; }
         /** Signed interactive grant with a distinct authenticated user subject. */
@@ -115,7 +176,7 @@ public final class ResourceServer {
         ResourceServer server;
         try {
             var policy = ProviderPolicy.require(yaml);
-            server = new ResourceServer(policy, Clock.systemUTC(), sink);
+            server = new ResourceServer(policy, Clock.systemUTC(), sink, true);
         } catch (IOException | RuntimeException invalid) {
             sink.accept(new AuditEvent(UUID.randomUUID(), Instant.now(), null, "INVALID_CONFIGURATION", null, null, null, null, null, null));
             throw invalid;
@@ -127,7 +188,13 @@ public final class ResourceServer {
     }
 
     ResourceServer(ProviderPolicy policy, Clock clock, Consumer<AuditEvent> sink) {
+        this(policy, clock, sink, false);
+    }
+
+    private ResourceServer(ProviderPolicy policy, Clock clock, Consumer<AuditEvent> sink,
+            boolean requireHumanLookup) {
         this.sink = sink;
+        this.requireHumanLookup = requireHumanLookup;
         this.policy = policy;
         this.clock = clock;
         this.keys = new VerificationKeys(policy.jwks());
@@ -251,9 +318,16 @@ public final class ResourceServer {
             throw new IllegalArgumentException();
         var scopes = scope.isEmpty() ? List.<String>of() : List.of(scope.split(" ", -1));
         if (scopes.stream().anyMatch(s -> !s.matches("[A-Za-z0-9:_-]+"))) throw new IllegalArgumentException();
-        return new Principal((String)claims.get("sub"), (String)claims.get("client_id"), expires,
+        return new Principal((String)claims.get("sub"), (String)claims.get("client_id"),
+                human ? descriptive(claims.get("name"), 160) : null,
+                human ? descriptive(claims.get("email"), 254) : null, expires,
                 Set.copyOf(scopes), machineAudience == null && (policy.audience().equals(aud) || List.of(policy.audience()).equals(aud)),
                 human);
+    }
+
+    private static String descriptive(Object claim, int limit) {
+        return claim instanceof String value && !value.isBlank() && value.length() <= limit
+                && value.chars().noneMatch(Character::isISOControl) ? value : null;
     }
 
     private static boolean identifier(Object value) {
@@ -294,26 +368,64 @@ public final class ResourceServer {
     }
 
     private ProviderPolicy.Operator operator(Principal caller) {
-        if (caller.human) return policy.humanClient(caller.client) && caller.scopes.containsAll(policy.requiredScopes())
-                ? policy.humanOperators().get(caller.subject) : null;
+        if (caller.human) {
+            if (!policy.humanClient(caller.client) || !caller.scopes.contains("openid")
+                    || !caller.scopes.containsAll(policy.requiredScopes())) return null;
+            var managed = humanGrant(caller);
+            if (humanLookup != null || requireHumanLookup) {
+                if (managed.isEmpty()) return null;
+                var grant = managed.get();
+                return grant.disabled() ? null : new ProviderPolicy.Operator(grant.permissions(), grant.registryResources());
+            }
+            return policy.humanOperators().get(caller.subject);
+        }
         return policy.humanClient(caller.client) ? null : policy.operators().get(caller.client);
     }
 
     private ProviderPolicy.Operator retainedOperator(String issuer, String client, String subject) {
         if (!policy.issuer().equals(issuer)) return null;
-        if (policy.humanClient(client)) return !client.equals(subject) ? policy.humanOperators().get(subject) : null;
+        if (policy.humanClient(client)) {
+            if (client.equals(subject)) return null;
+            var lookup = humanLookup;
+            var managed = lookup == null ? Optional.<HumanGrant>empty() : lookup.apply(subject);
+            if (lookup != null || requireHumanLookup) {
+                if (managed.isEmpty()) return null;
+                var grant = managed.get();
+                return grant.disabled() ? null : new ProviderPolicy.Operator(grant.permissions(), grant.registryResources());
+            }
+            return policy.humanOperators().get(subject);
+        }
         return policy.operators().get(client);
     }
 
     private ProviderPolicy.Reviewer reviewer(Principal caller) {
-        if (caller.human) return policy.humanClient(caller.client) && caller.scopes.containsAll(policy.requiredScopes())
-                ? policy.humanReviewers().get(caller.subject) : null;
+        if (caller.human) {
+            if (!policy.humanClient(caller.client) || !caller.scopes.contains("openid")
+                    || !caller.scopes.containsAll(policy.requiredScopes())) return null;
+            var managed = humanGrant(caller);
+            if (humanLookup != null || requireHumanLookup) {
+                if (managed.isEmpty()) return null;
+                var grant = managed.get();
+                return new ProviderPolicy.Reviewer(!grant.disabled(), grant.permissions(), grant.reviewRevisions());
+            }
+            return policy.humanReviewers().get(caller.subject);
+        }
         return policy.humanClient(caller.client) ? null : policy.reviewers().get(caller.client);
     }
 
     private ProviderPolicy.ConsumerGrant consumer(Principal caller) {
-        if (caller.human) return policy.humanClient(caller.client) && caller.scopes.containsAll(policy.requiredScopes())
-                ? policy.humanConsumers().get(caller.subject) : null;
+        if (caller.human) {
+            if (!policy.humanClient(caller.client) || !caller.scopes.contains("openid")
+                    || !caller.scopes.containsAll(policy.requiredScopes())) return null;
+            var managed = humanGrant(caller);
+            if (humanLookup != null || requireHumanLookup) {
+                if (managed.isEmpty()) return null;
+                var grant = managed.get();
+                return new ProviderPolicy.ConsumerGrant(!grant.disabled(), grant.permissions(), grant.discoveryResources(),
+                        grant.allowUnavailable(), grant.organization(), grant.category(), grant.mappingReviewRevisions());
+            }
+            return policy.humanConsumers().get(caller.subject);
+        }
         return policy.humanClient(caller.client) ? null : policy.consumers().get(caller.client);
     }
 
@@ -337,7 +449,7 @@ public final class ResourceServer {
         permissions.add(Operation.PUBLISH.permission);
         if (grant.permissions().contains(Operation.DECLARATION.permission))
             permissions.add(Operation.DECLARATION.permission);
-        return new Principal("system-automatic-publication",client,clock.instant().plusSeconds(30),
+        return new Principal("system-automatic-publication",client,null,null,clock.instant().plusSeconds(30),
                 Set.copyOf(permissions),false,false);
     }
 
@@ -349,7 +461,7 @@ public final class ResourceServer {
         if (grant == null || !grant.permissions().containsAll(Set.of(
                 Operation.VALIDATE.permission, Operation.READ.permission)))
             throw new SecurityException("RESOURCE_DENIED");
-        return new Principal("system-automatic-qualification", client, clock.instant().plusSeconds(30),
+        return new Principal("system-automatic-qualification", client, null, null, clock.instant().plusSeconds(30),
                 Set.of(Operation.VALIDATE.permission, Operation.READ.permission), false, false);
     }
 
@@ -360,7 +472,7 @@ public final class ResourceServer {
         var grant = policy.operators().get(client);
         if (grant == null || !grant.permissions().contains(Operation.READ.permission))
             throw new SecurityException("RESOURCE_DENIED");
-        return new Principal("system-canonical-uniqueness", client, clock.instant().plusSeconds(30),
+        return new Principal("system-canonical-uniqueness", client, null, null, clock.instant().plusSeconds(30),
                 Set.of(Operation.READ.permission), false, false);
     }
 
@@ -412,8 +524,16 @@ public final class ResourceServer {
     /** Recheck a durable issuer-qualified decision against current independence and restart-activated policy. */
     public boolean eligibleReviewer(String issuer, String client, String subject, String permission,
             ProviderPolicy.Jurisdiction scope, String proposerIssuer, String proposerClient, String proposerSubject) {
-        var reviewer = policy.humanClient(client) ? !client.equals(subject) ? policy.humanReviewers().get(subject) : null
-                : policy.reviewers().get(client);
+        ProviderPolicy.Reviewer reviewer;
+        if (policy.humanClient(client) && !client.equals(subject)) {
+            var lookup = humanLookup;
+            var managed = lookup == null ? Optional.<HumanGrant>empty() : lookup.apply(subject);
+            if (lookup != null || requireHumanLookup) {
+                if (managed.isEmpty()) return false;
+                var grant = managed.get();
+                reviewer = new ProviderPolicy.Reviewer(!grant.disabled(), grant.permissions(), grant.reviewRevisions());
+            } else reviewer = policy.humanReviewers().get(subject);
+        } else reviewer = policy.humanClient(client) ? null : policy.reviewers().get(client);
         var provider = policy.providers().get(client);
         return policy.issuer().equals(issuer) && reviewer != null && reviewer.enabled()
                 && reviewer.permissions().contains(permission) && scope.equals(reviewer.revisions().get(scope.revision()))

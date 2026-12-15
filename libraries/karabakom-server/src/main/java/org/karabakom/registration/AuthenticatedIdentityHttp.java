@@ -10,13 +10,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.setup.ProviderPolicy;
+import org.karabakom.persistence.Tdb2KnowledgeStore;
+import java.time.Instant;
 
 /** Confirms an interactive access token through the existing REST verifier without granting an operation. */
 final class AuthenticatedIdentityHttp implements HttpHandler {
     private final ResourceServer security;
     private final ProviderPolicy policy;
-    AuthenticatedIdentityHttp(ResourceServer security, ProviderPolicy policy) {
-        this.security = security; this.policy = policy;
+    private final Tdb2KnowledgeStore store;
+    AuthenticatedIdentityHttp(ResourceServer security, ProviderPolicy policy, Tdb2KnowledgeStore store) {
+        this.security = security; this.policy = policy; this.store = store;
     }
 
     @Override public void handle(HttpExchange exchange) throws IOException {
@@ -35,22 +38,31 @@ final class AuthenticatedIdentityHttp implements HttpHandler {
             ResourceServer.Principal principal;
             try { principal = security.authenticate(header.substring(7), UUID.randomUUID()); }
             catch (SecurityException invalid) { exchange.sendResponseHeaders(401, -1); return; }
-            String subject = principal.subject();
-            var operator = policy.humanOperators().get(subject);
-            var consumer = policy.humanConsumers().get(subject);
-            var reviewer = policy.humanReviewers().get(subject);
-            boolean granted = operator != null && !operator.permissions().isEmpty()
-                    || consumer != null && consumer.enabled() && !consumer.permissions().isEmpty()
-                    || reviewer != null && reviewer.enabled() && !reviewer.permissions().isEmpty();
             if (!principal.human() || !policy.humanClient(principal.client())
-                    || !principal.scopes().containsAll(policy.requiredScopes()) || !granted) {
+                    || !principal.scopes().contains("openid")
+                    || !principal.scopes().containsAll(policy.requiredScopes())) {
                 exchange.sendResponseHeaders(403, -1); return;
             }
+            var registration = store.registerHumanWithOutcome(principal.issuer(), principal.subject(),
+                    principal.displayName(), principal.email(), Instant.now());
+            var user = registration.user();
+            org.slf4j.LoggerFactory.getLogger("org.karabakom.security.audit").atInfo()
+                    .addKeyValue("code", registration.created() ? "USER_REGISTERED" : "HUMAN_AUTH_SUCCESS")
+                    .addKeyValue("issuer", principal.issuer()).addKeyValue("subject", principal.subject())
+                    .addKeyValue("user", user.id()).log("Interactive account authentication");
             JsonObject identity = new JsonObject();
             identity.addProperty("issuer", principal.issuer());
             identity.addProperty("subject", principal.subject());
-            // Navigation hint only. Protected Registry operations enforce their own grants.
-            identity.addProperty("registryRead", operator != null && operator.permissions().contains("registry:read"));
+            identity.addProperty("id", user.id().toString());
+            identity.addProperty("state", user.state());
+            var roles = new com.google.gson.JsonArray();
+            user.roles().stream().sorted().forEach(roles::add);
+            identity.add("roles", roles);
+            var permissions = security.effectiveHumanPermissions(principal);
+            var effective = new com.google.gson.JsonArray();
+            permissions.stream().sorted().forEach(effective::add);
+            identity.add("effectivePermissions", effective);
+            identity.addProperty("registryRead", permissions.contains("registry:read"));
             byte[] body = identity.toString().getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
             exchange.sendResponseHeaders(200, body.length);

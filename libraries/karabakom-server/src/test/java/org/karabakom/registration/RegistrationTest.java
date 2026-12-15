@@ -182,6 +182,18 @@ class RegistrationTest {
         return jwt.serialize();
     }
 
+    private String issueHuman(RSAKey key, String subject, String client, String scope,
+            String issuer, String audience) throws Exception {
+        var now = Instant.now();
+        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).type(new JOSEObjectType("at+jwt"))
+                .keyID(key.getKeyID()).build(), new JWTClaimsSet.Builder().issuer(issuer)
+                .audience(audience).subject(subject).claim("client_id", client).claim("azp", client)
+                .claim("gty", "authorization_code").claim("scope", scope)
+                .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
+        jwt.sign(new RSASSASigner(key));
+        return jwt.serialize();
+    }
+
     private void start() throws Exception { start(false); }
 
     private void start(boolean https) throws Exception {
@@ -255,6 +267,7 @@ class RegistrationTest {
         var signing=new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(directory.resolve("keys.json"),new JWKSet(signing.toPublicJWK()).toString());
         Files.writeString(directory.resolve("karabakom.yaml"),YAML.replace("assignments:", "max-pending: 1\n    assignments:")
+                .replace("jwks-file: keys.json}", "jwks-file: keys.json, web-public-client-id: studio-web, required-scopes: [openid]}")
                 .replace("  security:\n", "  administration: {version: 1, bootstrap: false, verifier-file: admin-verifier.json}\n  security:\n"));
         var installation=new Installation(directory);
         installation.apply();
@@ -278,6 +291,38 @@ class RegistrationTest {
         assertEquals(false, JsonParser.parseString(publicConfiguration.body()).getAsJsonObject().get("bootstrap").getAsBoolean());
         assertEquals(401, http.send(HttpRequest.newBuilder(base.resolve("/api/v1/auth/session")).GET().build(),
                 HttpResponse.BodyHandlers.discarding()).statusCode());
+        var machineSession = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/auth/session"))
+                .header("Authorization", "Bearer " + issue(signing, "native", "openid"))
+                .GET().build(), HttpResponse.BodyHandlers.discarding());
+        assertEquals(403, machineSession.statusCode());
+        assertEquals(401, http.send(HttpRequest.newBuilder(base.resolve("/api/v1/auth/session"))
+                .header("Authorization", "Bearer invalid").GET().build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode());
+        var pendingToken = issueHuman(signing, "new-person", "studio-web", "openid",
+                "https://issuer.example", "test");
+        var pending = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/auth/session"))
+                .header("Authorization", "Bearer " + pendingToken).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, pending.statusCode());
+        var pendingBody = JsonParser.parseString(pending.body()).getAsJsonObject();
+        assertEquals("PENDING", pendingBody.get("state").getAsString());
+        assertFalse(pendingBody.get("registryRead").getAsBoolean());
+        assertEquals(0, pendingBody.getAsJsonArray("effectivePermissions").size());
+        assertEquals(403, call("GET", "/api/v1/registration-context", pendingToken, null, "").statusCode());
+        var repeated = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/auth/session"))
+                .header("Authorization", "Bearer " + pendingToken).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(pendingBody.get("id"), JsonParser.parseString(repeated.body()).getAsJsonObject().get("id"));
+        for (String invalidHuman : List.of(
+                issueHuman(signing, "new-person", "studio-web", "openid", "https://wrong.example", "test"),
+                issueHuman(signing, "new-person", "studio-web", "openid", "https://issuer.example", "wrong"),
+                issueHuman(signing, "new-person", "other-client", "openid", "https://issuer.example", "test"),
+                issueHuman(signing, "new-person", "studio-web", "registry:read", "https://issuer.example", "test"))) {
+            var denied = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/auth/session"))
+                    .header("Authorization", "Bearer " + invalidHuman).GET().build(),
+                    HttpResponse.BodyHandlers.discarding());
+            assertTrue(Set.of(401,403).contains(denied.statusCode()));
+        }
         var adminLogin = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/login"))
                 .header("Content-Type", "text/plain").POST(HttpRequest.BodyPublishers.ofString(adminSecret)).build(),
                 HttpResponse.BodyHandlers.ofString());

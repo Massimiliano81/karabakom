@@ -35,6 +35,32 @@ class RegistryTest {
         testKey = new RSAKeyGenerator(2048).keyID("test")
                 .algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
     }
+
+    /** Existing Registry fixtures use YAML human grants; project their exact
+     * migrated content through the production verifier's required lookup. */
+    private static ResourceServer configuredVerifier(Path yaml) throws java.io.IOException {
+        var security = ResourceServer.open(yaml);
+        var policy = org.karabakom.setup.ProviderPolicy.require(yaml);
+        security.installHumanLookup(subject -> {
+            var operator = policy.humanOperators().get(subject);
+            var consumer = policy.humanConsumers().get(subject);
+            var reviewer = policy.humanReviewers().get(subject);
+            if (operator == null && consumer == null && reviewer == null) return Optional.empty();
+            var permissions = new HashSet<String>();
+            if (operator != null) permissions.addAll(operator.permissions());
+            if (consumer != null && consumer.enabled()) permissions.addAll(consumer.permissions());
+            if (reviewer != null && reviewer.enabled()) permissions.addAll(reviewer.permissions());
+            return Optional.of(new ResourceServer.HumanGrant(false, Set.of(), permissions,
+                    operator == null ? Set.of() : operator.resources(),
+                    consumer == null || !consumer.enabled() ? Set.of() : consumer.resources(),
+                    reviewer == null || !reviewer.enabled() ? Map.of() : reviewer.revisions(),
+                    consumer != null && consumer.enabled() && consumer.allowUnavailable(),
+                    consumer == null || !consumer.enabled() ? null : consumer.organization(),
+                    consumer == null || !consumer.enabled() ? null : consumer.category(),
+                    consumer == null || !consumer.enabled() ? Set.of() : consumer.mappingReviewRevisions()));
+        });
+        return security;
+    }
     @Test void ambiguousStructuredSelectorIsRejected() {
         var path = List.of("operations", "create", "requestBody", "content", "application/json", "schema");
         var first = new NormalizedTechnicalContract.Position(NormalizedTechnicalContract.Direction.INPUT,
@@ -321,7 +347,7 @@ class RegistryTest {
         String composition;
         try (var store = Tdb2KnowledgeStore.create(installation)) {
             composition = store.current().metadata().composition();
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),UUID.randomUUID());
             var catalog = new EnterpriseSemanticCatalog(store,security);
             var head = store.current().id();
@@ -495,7 +521,7 @@ class RegistryTest {
                         triples.getBytes(StandardCharsets.UTF_8)),org.apache.jena.riot.Lang.NTRIPLES);
                 assertFalse(model.isEmpty());
             } finally { model.close(); }
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var actor = security.authenticate(issue(key,"external",
                     "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
             var acquisition = new org.karabakom.registry.acquisition.AuthorizedAcquisition(reopened,security,
@@ -544,7 +570,7 @@ class RegistryTest {
                         supplementedMcpRegistration,UUID.randomUUID()));
         }
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
             var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                     "registry:read registry:approve"),UUID.randomUUID());
@@ -587,7 +613,7 @@ class RegistryTest {
         }
         if (origin.equals("MCP")) {
             try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-                var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+                var security = configuredVerifier(directory.resolve("karabakom.yaml"));
                 var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
                 var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                         "registry:read registry:approve"),UUID.randomUUID());
@@ -807,7 +833,7 @@ class RegistryTest {
                     .qualifyTechnical(provider,interrupted,UUID.randomUUID()));
         }
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                     "registry:read registry:approve"),UUID.randomUUID());
             var q = ((RegistryJournal)reopened).qualification(interrupted).orElseThrow();
@@ -827,7 +853,7 @@ class RegistryTest {
             assertTrue(((RegistryJournal)reopened).confirmation(interrupted).isPresent());
         }
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
             assertEquals(1,registry.reconcileNative(16));
             assertEquals("PUBLISHED",((RegistryJournal)reopened).latest(interrupted).orElseThrow().state());
@@ -838,7 +864,7 @@ class RegistryTest {
                 "reviewer: {permissions: ['registry:read','registry:approve']",
                 "reviewer: {permissions: ['registry:read']"));
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
             String triples = com.google.gson.JsonParser.parseString(((RegistryJournal)reopened)
                     .qualification(registration).orElseThrow().evidence()).getAsJsonObject()
@@ -849,7 +875,7 @@ class RegistryTest {
         }
         Files.writeString(directory.resolve("karabakom.yaml"),originalPolicy);
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),
                     UUID.randomUUID());
             var catalog = new EnterpriseSemanticCatalog(reopened,security);
@@ -930,7 +956,7 @@ class RegistryTest {
                 "Recorded completion of governed internal work.", null, null);
         try (var store = Tdb2KnowledgeStore.create(installation)) {
             composition = store.current().metadata().composition();
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),
                     UUID.randomUUID());
             var catalog = new EnterpriseSemanticCatalog(store, security);
@@ -1022,7 +1048,7 @@ class RegistryTest {
             assertEquals(catalogHead, reopened.current().id());
             assertEquals(List.of(openApiRegistration), ((RegistryJournal)reopened)
                     .list(Optional.empty(), envelope -> true));
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var actor = security.authenticate(issue(key,"api",
                     "registration:submit registration:read integration:write integration:read"), UUID.randomUUID());
             var acquisition = new org.karabakom.registry.acquisition.AuthorizedAcquisition(reopened, security,
@@ -1296,7 +1322,7 @@ class RegistryTest {
             assertEquals(64, qualified.get("digest").getAsString().length());
             assertEquals(catalogHead, reopened.current().id());
             assertEquals("VALIDATED", ((RegistryJournal)reopened).latest(pendingId).orElseThrow().state());
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security, reopened, installation.registrationAssignments());
             var projection = (Map<?,?>)registry.execute(security.applicationAssessor(), Operation.READ,
                     pendingId, null, UUID.randomUUID());
@@ -1333,7 +1359,7 @@ class RegistryTest {
             assertEquals("EXCEPTION_TRIAGE", ((RegistryJournal)reopened).qualification(governedId)
                     .orElseThrow().state());
             assertEquals(catalogHead, reopened.current().id());
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security, reopened, installation.registrationAssignments());
             var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                     "registry:read registry:approve"), UUID.randomUUID());
@@ -1403,7 +1429,7 @@ class RegistryTest {
                 "reviewer: {permissions: ['registry:read','registry:approve'",
                 "reviewer: {permissions: ['registry:read'"));
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
             var search = security.authenticate(issue(key,"search","discovery:read describe:read"),UUID.randomUUID());
             try (var runtime = new org.karabakom.runtime.RuntimeRegistry(reopened,security,
@@ -1517,7 +1543,7 @@ class RegistryTest {
         }
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
             var q = ((RegistryJournal)reopened).qualification(interruptedId).orElseThrow();
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                     "registry:read registry:approve"),UUID.randomUUID());
             var fault = (RegistryJournal)java.lang.reflect.Proxy.newProxyInstance(
@@ -1542,7 +1568,7 @@ class RegistryTest {
         UUID recoveredReceipt;
         UUID recoveredHead;
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
             assertEquals(1,registry.reconcileNative(16));
             recoveredReceipt = ((RegistryJournal)reopened).latest(interruptedId).orElseThrow().id();
@@ -1585,7 +1611,7 @@ class RegistryTest {
         }
         try {
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
             var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                     "registry:read registry:approve"),UUID.randomUUID());
@@ -1652,7 +1678,7 @@ class RegistryTest {
                     UUID.randomUUID()));
         }
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                     "registry:read registry:approve"),UUID.randomUUID());
             var q = ((RegistryJournal)reopened).qualification(interruptedOpenApiId).orElseThrow();
@@ -1674,7 +1700,7 @@ class RegistryTest {
             assertTrue(((RegistryJournal)reopened).confirmation(interruptedOpenApiId).isPresent());
         }
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
             assertEquals(1,registry.reconcileNative(16));
             assertEquals("PUBLISHED",((RegistryJournal)reopened).latest(interruptedOpenApiId)
@@ -1685,7 +1711,7 @@ class RegistryTest {
                 "reviewer: {permissions: ['registry:read','registry:approve'",
                 "reviewer: {permissions: ['registry:read'"));
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
             var compiled = com.google.gson.JsonParser.parseString(((RegistryJournal)reopened)
                     .qualification(openApiRegistration).orElseThrow().evidence()).getAsJsonObject()
@@ -1708,7 +1734,7 @@ class RegistryTest {
         }
         byte[] rejectedBytes;
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),
                     UUID.randomUUID());
             var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
@@ -1949,7 +1975,7 @@ class RegistryTest {
             assertFalse(com.google.gson.JsonParser.parseString(persisted.evidence()).getAsJsonObject()
                     .get("target").getAsString().isBlank());
             assertEquals(org.karabakom.registration.RegistrationService.publicationPolicyIdentity(
-                    ResourceServer.open(directory.resolve("karabakom.yaml")), installation.registrationAssignments(),
+                    configuredVerifier(directory.resolve("karabakom.yaml")), installation.registrationAssignments(),
                     ((RegistrationInbox)reopened).envelope(qualifiedId).orElseThrow().client()),
                     persisted.policy());
         }
@@ -2089,7 +2115,7 @@ class RegistryTest {
                         + "','urn:karabakom:catalog:standard-read']}\n"));
         var installation = new Installation(directory);
         installation.apply();
-        var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+        var security = configuredVerifier(directory.resolve("karabakom.yaml"));
         var correlation = UUID.randomUUID();
         var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),correlation);
         try (var store = Tdb2KnowledgeStore.create(installation)) {
@@ -2417,7 +2443,7 @@ class RegistryTest {
         var query = Files.readString(Path.of("../../libraries/karabakom-engine/src/test/resources/integration/provider-slots.rq"));
         try (var store = Tdb2KnowledgeStore.open(installation)) {
             assertEquals(1,store.current().references().size());
-            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             String legacyOffering = "urn:fixture:one:offer1";
             assertTrue(((RegistryJournal)store).nativeOfferingRegistration(legacyOffering).isEmpty());

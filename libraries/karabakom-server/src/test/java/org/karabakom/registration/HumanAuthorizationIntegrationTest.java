@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.registration;
+
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.KeyUse;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.Date;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.karabakom.persistence.HumanUser;
+import org.karabakom.persistence.Tdb2KnowledgeStore;
+import org.karabakom.security.ApplicationRole;
+import org.karabakom.security.ResourceServer;
+import org.karabakom.setup.Installation;
+import org.karabakom.setup.ProviderPolicy;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Proves live authorization against the same embedded store owner used by Server. */
+class HumanAuthorizationIntegrationTest {
+    @TempDir Path directory;
+
+    @Test void existingVerifiedSessionUsesCurrentPersistentAssignment() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("human-test").algorithm(JWSAlgorithm.RS256)
+                .keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
+        Files.writeString(directory.resolve("karabakom.yaml"), """
+                karabakom:
+                  setup: {version: 1}
+                  persistence: {version: 1, type: tdb2, directory: db}
+                  security:
+                    version: 1
+                    authentication: {type: oauth2-jwt, issuer-uri: https://issuer.example, audience: test, principal-claim: client_id, jwks-file: keys.json, web-public-client-id: studio-web, required-scopes: [openid]}
+                    authorization:
+                      providers: {}
+                """);
+        var installation = new Installation(directory);
+        installation.apply();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var policy = ProviderPolicy.require(directory.resolve("karabakom.yaml"));
+            assertEquals(0, store.migrateHumanGrants(policy));
+            var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+            security.installHumanLookup(subject -> store.humanUser(policy.issuer(), subject).map(user ->
+                    new ResourceServer.HumanGrant(user.disabled(), user.roles().stream()
+                            .map(ApplicationRole::valueOf).collect(java.util.stream.Collectors.toSet()),
+                            user.directPermissions(), user.registryResources(), user.discoveryResources(),
+                            user.reviewRevisions(), user.allowUnavailable(), user.organization(),
+                            user.category(), user.mappingReviewRevisions())));
+            var caller = security.authenticate(token(key), UUID.randomUUID());
+            var now = Instant.now();
+            var pending = store.registerHuman(caller.issuer(), caller.subject(), null, null, now);
+            assertEquals("PENDING", pending.state());
+            assertThrows(SecurityException.class, () -> security.govern(caller,
+                    ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID()));
+            var active = replace(pending, Set.of("REGISTRY_OPERATOR", "SEMANTIC_CONSUMER"), false, 1);
+            store.updateHuman(active, 0);
+            security.govern(caller, ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID());
+            assertEquals(Set.of("urn:test:asset"), security.discoveryResources(caller, UUID.randomUUID()));
+            assertThrows(SecurityException.class, () -> security.govern(caller,
+                    ResourceServer.Operation.READ, Set.of("urn:test:other"), UUID.randomUUID()));
+            var scope = new ProviderPolicy.Jurisdiction("urn:test:mapping", "urn:test:revision", "owner",
+                    "urn:test:source", "urn:test:target", "absent", "absent", "urn:test:context", "urn:test:policy");
+            var steward = new HumanUser(active.id(), active.issuer(), active.subject(), null, null, false,
+                    Set.of("SEMANTIC_STEWARD", "SEMANTIC_REVIEWER", "SEMANTIC_CONSUMER"), Set.of(),
+                    active.registryResources(), active.discoveryResources(), Map.of(scope.revision(), scope), false,
+                    null, null, Set.of(), active.registeredAt(), active.lastLoginAt(), Instant.now(), "admin", 2);
+            store.updateHuman(steward, 1);
+            assertTrue(security.eligibleAuthorityIssuer(caller.issuer(), caller.client(), caller.subject(),
+                    Set.of("urn:test:asset")));
+            assertTrue(security.eligibleReviewer(caller.issuer(), caller.client(), caller.subject(),
+                    "mapping:review:approve", scope, caller.issuer(), caller.client(), "proposer"));
+            assertFalse(security.eligibleReviewer(caller.issuer(), caller.client(), caller.subject(),
+                    "mapping:review:approve", scope, caller.issuer(), caller.client(), caller.subject()));
+            var revoked = replace(steward, Set.of("SEMANTIC_CONSUMER"), false, 3);
+            store.updateHuman(revoked, 2);
+            assertFalse(security.eligibleAuthorityIssuer(caller.issuer(), caller.client(), caller.subject(),
+                    Set.of("urn:test:asset")));
+            assertFalse(security.eligibleReviewer(caller.issuer(), caller.client(), caller.subject(),
+                    "mapping:review:approve", scope, caller.issuer(), caller.client(), "proposer"));
+            assertThrows(SecurityException.class, () -> security.govern(caller,
+                    ResourceServer.Operation.READ, Set.of("urn:test:asset"), UUID.randomUUID()));
+            var disabled = replace(revoked, revoked.roles(), true, 4);
+            store.updateHuman(disabled, 3);
+            assertThrows(SecurityException.class, () -> security.discoveryResources(caller, UUID.randomUUID()));
+        }
+    }
+
+    private static HumanUser replace(HumanUser old, Set<String> roles, boolean disabled, long version) {
+        return new HumanUser(old.id(), old.issuer(), old.subject(), null, null, disabled, roles, Set.of(),
+                Set.of("urn:test:asset"), Set.of("urn:test:asset"), Map.of(), false,
+                null, null, Set.of(), old.registeredAt(), old.lastLoginAt(), Instant.now(), "admin", version);
+    }
+
+    private static String token(RSAKey key) throws Exception {
+        var now = Instant.now();
+        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
+                .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),
+                new JWTClaimsSet.Builder().issuer("https://issuer.example").audience("test")
+                        .subject("person-one").claim("client_id", "studio-web").claim("azp", "studio-web")
+                        .claim("gty", "authorization_code")
+                        .claim("scope", "openid registry:read discovery:read")
+                        .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
+        jwt.sign(new RSASSASigner(key));
+        return jwt.serialize();
+    }
+}
