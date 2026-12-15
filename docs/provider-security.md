@@ -5,13 +5,15 @@
 R1.1.C adds an installation-owned Local Administrator for protected REST
 administrative routes and offline setup/recovery. Its verifier is referenced
 under `karabakom.administration` in YAML and stored separately with owner-only
-file permissions. R1.10.B.1.A does not yet create a trusted semantic
-administrative principal for it. The maintainer has approved reserved `ALL`
-authority for R1.10.B.1.B; until that integration is qualified, the existing
-semantic operation boundaries remain unchanged.
-Administrative sessions are opaque, bounded and process-local; machine and
-semantic routes never accept them. The external issuer, audience, local public
-JWKS and machine authorization remain in force in normal mode. See
+file permissions. R1.10.B.1.B.2 uses a distinct installation principal for the
+reserved `ALL` authority. Administrative sessions are opaque, bounded and
+process-local. Registry and Discovery accept them over HTTPS. Browser POSTs
+require the exact configured Host and Origin plus the CSRF token for the same
+session. Desktop requests use the session bearer without an Origin header.
+Duplicate administrator cookies and mixed cookie and bearer credentials fail
+closed. Intake and runtime routes continue to require their machine credentials.
+The [B.2 qualification record](analysis/r1-10-b-1-b-2-local-administrator-all-qualification.md)
+records the tested operations and scope. See
 [deployment](platform-deployment.md#local-administrator-bootstrap-r11c-implementation)
 for setup, authentication, rotation, recovery and bootstrap operations.
 
@@ -199,6 +201,17 @@ reviewers:
 
 Each revision key identifies one exact jurisdiction. Both endpoint roles are required in configuration. Use `absent` only for an endpoint with no explicit role in the immutable proposal. Resource grants use exact URNs. Administrators assign ownership for the mapping, revision, context and both endpoints. Issuance excludes the proposing client or subject at its issuer and any client assigned to the owning provider. Distinct signed identities alone cannot prove organizational independence. A separate operator grant controls publication. Changes activate on restart. Review effectiveness rechecks local authority and policy. Upstream revocation of a previously issued JWT is not observed immediately.
 
+The Local Administrator resolves a mapping revision from current enabled machine
+reviewer assignments and current persistent human reviewer assignments. Exactly
+one distinct jurisdiction must remain. Missing or competing assignments yield
+the same confidential denial. Inspection binds the original published proposal
+and verifies its owner, revision, endpoints, context, composition and policy.
+The durable issuer, client and subject are `urn:karabakom:installation`,
+`local-administrator` and `local-administrator`. Publication and effective
+approval recheck the retained decision against the current jurisdiction, policy,
+proposal binding and validity interval. A fresh session is required for operations
+after restart. Eligible published decisions retain their original attribution.
+
 
 ### Discovery access to public review evidence
 
@@ -224,7 +237,12 @@ The [Users and Roles administrative API](administrative-users-roles-api.md)
 stores migrated compatibility grants separately from managed role jurisdictions.
 An operation uses only jurisdictions belonging to a category that independently
 grants that operation. Local assignment inspection does not evaluate another
-user's signed token. Semantic Local Administrator ALL dispatch is deferred.
+user's signed token. The Local Administrator uses its own live session for
+Registry and Discovery dispatch.
+Administrator mapping decisions require a unique current revision jurisdiction;
+ALL supplies permission but no policy, ownership, proposal or dependency evidence.
+Retained administrator decisions are evaluated against the current exact
+configured jurisdiction. A historical review cannot itself keep a policy binding alive.
 
 R1.10.A.1 adds Local Administrator-only configuration routes to the existing HTTPS administrative session boundary. The installed YAML remains the sole authoritative persistent policy and the running Resource Server retains the policy opened at startup. Save stages a version-bound YAML candidate; an offline activation command validates trusted local public keys, publishes YAML and reapplies the Setup lock. Issuer and audience replacement are rejected in this increment because existing machine identities, individual human grants and retained governance decisions require separate migration and requalification. No human grants are created automatically.
 

@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 import org.karabakom.setup.ProviderPolicy;
 import org.slf4j.LoggerFactory;
 
-/** Resource-server boundary for a single externally administered token issuer.
+/** Resource-server boundary for one external token issuer and one installation administrator.
  * One instance owns a startup policy and a bounded verification-key cache. Pass
  * authenticated principals explicitly across trusted application calls. Concurrent
  * requests share no identity state. Local Java callers supplying operation and
@@ -24,6 +24,11 @@ public final class ResourceServer {
     private final Consumer<AuditEvent> sink;
     private final boolean requireHumanLookup;
     private volatile java.util.function.Function<String,Optional<HumanGrant>> humanLookup;
+    private volatile java.util.function.Function<String,Set<ProviderPolicy.Jurisdiction>> humanReviewJurisdictions;
+    private volatile java.util.function.Predicate<String> administratorSessions;
+    private volatile Set<String> administratorResources = Set.of();
+    private static final String ADMIN_ISSUER = "urn:karabakom:installation";
+    private static final String ADMIN_ID = "local-administrator";
 
     /** Immutable installation policy captured by this verifier at activation. */
     public ProviderPolicy installationPolicy() { return policy; }
@@ -101,6 +106,34 @@ public final class ResourceServer {
         humanLookup = Objects.requireNonNull(lookup);
     }
 
+    /** Bind current persistent reviewer contexts independently of administrator permissions. */
+    public synchronized void installHumanReviewJurisdictions(
+            java.util.function.Function<String,Set<ProviderPolicy.Jurisdiction>> lookup) {
+        if (humanReviewJurisdictions != null) throw new IllegalStateException("Human jurisdictions already installed");
+        humanReviewJurisdictions = Objects.requireNonNull(lookup);
+    }
+
+    /** Bind the one process-local session authority and installed resource inventory before listening. */
+    public synchronized void installAdministratorSessions(java.util.function.Predicate<String> sessions,
+            Set<String> resources) {
+        if (administratorSessions != null) throw new IllegalStateException("Administrator sessions already installed");
+        administratorResources = Set.copyOf(resources);
+        administratorSessions = Objects.requireNonNull(sessions);
+    }
+
+    /** Authenticate a session secret through the bound local administrator session authority. */
+    public Principal authenticateAdministrator(String session, UUID correlation) {
+        var verifier = administratorSessions;
+        if (session == null || verifier == null || !verifier.test(session)) {
+            audit(correlation, "ADMIN_SESSION_REJECTED", null, null, null);
+            throw new SecurityException("Authentication denied");
+        }
+        var principal = new Principal(ADMIN_ID, ADMIN_ID, "Local Administrator", null,
+                Instant.MAX, Set.of(), false, true, session);
+        audit(correlation, "AUTHENTICATED", principal, null, null);
+        return principal;
+    }
+
     private Optional<HumanGrant> humanGrant(Principal caller) {
         var lookup = humanLookup;
         return lookup == null ? Optional.empty() : lookup.apply(caller.subject);
@@ -109,6 +142,8 @@ public final class ResourceServer {
     /** Current locally assigned operations usable with this signed interactive token.
      * The target-specific jurisdiction remains mandatory at dispatch. */
     public Set<String> effectiveHumanPermissions(Principal caller) {
+        if (authenticatedContext(caller) && caller.administratorSession != null)
+            return ApplicationRole.ALL.permissions();
         if (!authenticatedContext(caller) || !caller.human || !policy.humanClient(caller.client)
                 || !caller.scopes.contains("openid")
                 || !caller.scopes.containsAll(policy.requiredScopes())) return Set.of();
@@ -123,17 +158,23 @@ public final class ResourceServer {
         return Set.copyOf(permissions);
     }
 
-    /** Verified identity and token scope. Only this verifier can issue a usable
-     * instance. No token, signature or unverified claim is retained. */
+    /** Verified identity and operation scope. Only this verifier can issue a usable
+     * instance. External tokens and signatures are discarded; the local administrator
+     * retains a session handle for live rechecks. */
     public final class Principal {
         private ResourceServer verifier() { return ResourceServer.this; }
         private final String subject, client, displayName, email;
         private final Instant expires;
         private final boolean providerAudience;
         private final boolean human;
+        private final String administratorSession;
         private final Set<String> scopes;
         private Principal(String subject, String client, String displayName, String email, Instant expires, Set<String> scopes,
                 boolean providerAudience, boolean human) {
+            this(subject, client, displayName, email, expires, scopes, providerAudience, human, null);
+        }
+        private Principal(String subject, String client, String displayName, String email, Instant expires, Set<String> scopes,
+                boolean providerAudience, boolean human, String administratorSession) {
             this.providerAudience = providerAudience;
             this.human = human;
             this.subject = subject;
@@ -142,9 +183,10 @@ public final class ResourceServer {
             this.email = email;
             this.expires = expires;
             this.scopes = Set.copyOf(scopes);
+            this.administratorSession = administratorSession;
         }
         /** Exact authenticated issuer. */
-        public String issuer() { return policy.issuer(); }
+        public String issuer() { return administratorSession == null ? policy.issuer() : ADMIN_ISSUER; }
         /** Issuer-qualified subject when paired with issuer(). */
         public String subject() { return subject; }
         /** Signed OAuth client identifier. */
@@ -157,6 +199,8 @@ public final class ResourceServer {
         public Set<String> scopes() { return scopes; }
         /** Signed interactive grant with a distinct authenticated user subject. */
         public boolean human() { return human; }
+        /** True only for a currently valid installation-owned administrator session. */
+        public boolean administrator() { return authenticatedContext(this) && administratorSession != null; }
     }
 
     /** Operations selected by trusted service code after inspecting the write or read target. */
@@ -238,6 +282,8 @@ public final class ResourceServer {
 
     private ResourceServer(ProviderPolicy policy, Clock clock, Consumer<AuditEvent> sink,
             boolean requireHumanLookup) {
+        if (ADMIN_ISSUER.equals(policy.issuer()))
+            throw new IllegalArgumentException("External issuer conflicts with installation identity");
         this.sink = sink;
         this.requireHumanLookup = requireHumanLookup;
         this.policy = policy;
@@ -409,10 +455,24 @@ public final class ResourceServer {
 
     /** Confirm that this instance authenticated a still-live principal, independently of local grants. */
     public boolean authenticatedContext(Principal principal) {
-        return principal != null && principal.verifier() == this && clock.instant().isBefore(principal.expires);
+        if (principal == null || principal.verifier() != this || !clock.instant().isBefore(principal.expires)) return false;
+        if (principal.administratorSession == null) return true;
+        var sessions = administratorSessions;
+        return sessions != null && sessions.test(principal.administratorSession);
+    }
+
+    private static boolean administratorIdentity(String issuer, String client, String subject) {
+        return ADMIN_ISSUER.equals(issuer) && ADMIN_ID.equals(client) && ADMIN_ID.equals(subject);
+    }
+
+    private boolean administratorPermission(Principal caller, String permission) {
+        return caller != null && caller.administratorSession != null && authenticatedContext(caller)
+                && ApplicationRole.ALL.permissions().contains(permission);
     }
 
     private ProviderPolicy.Operator operator(Principal caller, String permission) {
+        if (caller.administratorSession != null) return administratorPermission(caller, permission)
+                ? new ProviderPolicy.Operator(ApplicationRole.ALL.permissions(), administratorResources) : null;
         if (caller.human) {
             if (!policy.humanClient(caller.client) || !caller.scopes.contains("openid")
                     || !caller.scopes.containsAll(policy.requiredScopes())) return null;
@@ -428,6 +488,9 @@ public final class ResourceServer {
     }
 
     private ProviderPolicy.Operator retainedOperator(String issuer, String client, String subject, String permission) {
+        if (administratorIdentity(issuer, client, subject)) return administratorSessions != null
+                && ApplicationRole.ALL.permissions().contains(permission)
+                ? new ProviderPolicy.Operator(ApplicationRole.ALL.permissions(), administratorResources) : null;
         if (!policy.issuer().equals(issuer)) return null;
         if (policy.humanClient(client)) {
             if (client.equals(subject)) return null;
@@ -444,6 +507,7 @@ public final class ResourceServer {
     }
 
     private ProviderPolicy.Reviewer reviewer(Principal caller, String permission) {
+        if (caller.administratorSession != null) return null; // No caller-supplied revision jurisdiction.
         if (caller.human) {
             if (!policy.humanClient(caller.client) || !caller.scopes.contains("openid")
                     || !caller.scopes.containsAll(policy.requiredScopes())) return null;
@@ -459,6 +523,9 @@ public final class ResourceServer {
     }
 
     private ProviderPolicy.ConsumerGrant consumer(Principal caller, String permission) {
+        if (caller.administratorSession != null) return administratorPermission(caller, permission)
+                ? new ProviderPolicy.ConsumerGrant(true, ApplicationRole.ALL.permissions(), administratorResources,
+                        true, null, null, Set.of()) : null;
         if (caller.human) {
             if (!policy.humanClient(caller.client) || !caller.scopes.contains("openid")
                     || !caller.scopes.containsAll(policy.requiredScopes())) return null;
@@ -532,18 +599,21 @@ public final class ResourceServer {
         boolean valid = authenticatedContext(caller);
         var grant = valid ? operator(caller, operation.permission) : null;
         boolean allowed = grant != null && operation.permission.startsWith("registry:")
-                && caller.scopes.contains(operation.permission) && grant.permissions().contains(operation.permission)
-                && scopedResources(grant.resources(), resources, generatedSources);
-        audit(correlation, allowed ? "AUTHORIZED" : "RESOURCE_DENIED", valid ? caller : null, null, operation);
+                && (administratorPermission(caller, operation.permission)
+                    || caller.scopes.contains(operation.permission) && grant.permissions().contains(operation.permission)
+                    && scopedResources(grant.resources(), resources, generatedSources));
+        emit(correlation, allowed ? "AUTHORIZED" : "RESOURCE_DENIED", valid ? caller : null, null, operation,
+                allowed && resources.size() == 1 ? resources.iterator().next() : null);
         if (!allowed) throw new SecurityException("RESOURCE_DENIED");
     }
 
     /** Recheck a retained business attestation under the issuer and exact local resource grants active now. */
     public boolean eligibleAuthorityIssuer(String issuer,String client,String subject,Set<String> resources) {
         var operator=retainedOperator(issuer,client,subject,Operation.AUTHORITY_ISSUE.permission);
-        return policy.issuer().equals(issuer) && operator!=null && !policy.providers().containsKey(client)
+        return (policy.issuer().equals(issuer) || administratorIdentity(issuer,client,subject))
+                && operator!=null && !policy.providers().containsKey(client)
                 && operator.permissions().contains(Operation.AUTHORITY_ISSUE.permission)
-                && operator.resources().containsAll(resources);
+                && (administratorIdentity(issuer,client,subject) || operator.resources().containsAll(resources));
     }
 
     /** Require a live reviewer and exact local and signed permission before resolving private state. */
@@ -565,9 +635,44 @@ public final class ResourceServer {
         return reviewer.revisions().get(revision);
     }
 
+    /** Resolve semantic jurisdiction for ALL from current assignments, never from administrator grants. */
+    public ProviderPolicy.Jurisdiction administratorReviewScope(Principal caller, String permission, String revision,
+            UUID correlation) {
+        if (!administratorPermission(caller, permission)) throw new SecurityException("RESOURCE_DENIED");
+        var candidates = configuredJurisdictions(revision);
+        boolean allowed = candidates.size() == 1;
+        audit(correlation, allowed ? "AUTHORIZED" : "RESOURCE_DENIED", caller, null,
+                Arrays.stream(Operation.values()).filter(item -> item.permission.equals(permission)).findFirst().orElseThrow());
+        if (!allowed) throw new SecurityException(candidates.isEmpty() ? "MAPPING_POLICY_BINDING_MISSING"
+                : "MAPPING_POLICY_BINDING_AMBIGUOUS");
+        return candidates.iterator().next();
+    }
+
+    private Set<ProviderPolicy.Jurisdiction> configuredJurisdictions(String revision) {
+        var candidates = new HashSet<ProviderPolicy.Jurisdiction>();
+        var persisted = humanReviewJurisdictions;
+        if (persisted != null) candidates.addAll(persisted.apply(revision));
+        for (var reviewer : policy.reviewers().values())
+            if (reviewer.enabled()) {
+                var scope = reviewer.revisions().get(revision);
+                if (scope != null) candidates.add(scope);
+            }
+        if (humanLookup == null && !requireHumanLookup)
+            for (var reviewer : policy.humanReviewers().values())
+                if (reviewer.enabled()) {
+                    var scope = reviewer.revisions().get(revision);
+                    if (scope != null) candidates.add(scope);
+                }
+        return candidates;
+    }
+
     /** Recheck a durable issuer-qualified decision against current independence and restart-activated policy. */
     public boolean eligibleReviewer(String issuer, String client, String subject, String permission,
             ProviderPolicy.Jurisdiction scope, String proposerIssuer, String proposerClient, String proposerSubject) {
+        if (administratorIdentity(issuer,client,subject)) return administratorSessions != null
+                && ApplicationRole.ALL.permissions().contains(permission)
+                && configuredJurisdictions(scope.revision()).equals(Set.of(scope))
+                && !sameActor(issuer,client,subject,proposerIssuer,proposerClient,proposerSubject);
         ProviderPolicy.Reviewer reviewer;
         if (policy.humanClient(client) && !client.equals(subject)) {
             var lookup = humanLookup;
@@ -603,7 +708,8 @@ public final class ResourceServer {
 
     /** Test one verified operation for private catalog selection without accessing resources. */
     public boolean permitsConsumer(Principal caller, String permission) {
-        return caller != null && caller.scopes.contains(permission) && hasLocalConsumerPermission(caller, permission);
+        return administratorPermission(caller, permission)
+                || caller != null && caller.scopes.contains(permission) && hasLocalConsumerPermission(caller, permission);
     }
 
     /**
@@ -624,7 +730,8 @@ public final class ResourceServer {
         boolean valid = authenticatedContext(caller);
         var grant = valid ? consumer(caller, permission) : null;
         if (valid && grant == null) audit(correlation, "UNKNOWN_CONSUMER", caller, null, null);
-        boolean allowed = grant != null && grant.enabled() && caller.scopes.contains(permission)
+        boolean allowed = grant != null && grant.enabled() && (administratorPermission(caller, permission)
+                || caller.scopes.contains(permission))
                 && grant.permissions().contains(permission) && (!includeUnavailable || grant.allowUnavailable());
         audit(correlation, permission.substring(0, permission.indexOf(':')).toUpperCase(java.util.Locale.ROOT)
                 + (allowed ? "_AUTHORIZED" : "_DENIED"), valid ? caller : null, null,
@@ -725,8 +832,9 @@ public final class ResourceServer {
             Set<String> ownerClients, Set<String> ownerSubjects) {
         var operator = retainedOperator(issuer,client,subject,operation.permission);
         var provider = policy.providers().get(client);
-        if (!issuer.equals(policy.issuer()) || operator == null || !operator.permissions().contains(operation.permission)
-                || !scopedResources(operator.resources(), resources, generatedSources)
+        boolean administrator = administratorIdentity(issuer,client,subject);
+        if (!(issuer.equals(policy.issuer()) || administrator) || operator == null || !operator.permissions().contains(operation.permission)
+                || !administrator && !scopedResources(operator.resources(), resources, generatedSources)
                 || (!policy.humanClient(client) && ownerClients.contains(client)) || ownerSubjects.contains(subject)
                 || provider != null && owner.equals(provider.provider())) throw new SecurityException("RESOURCE_DENIED");
     }

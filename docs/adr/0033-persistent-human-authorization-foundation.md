@@ -35,10 +35,16 @@ role or its jurisdiction cannot widen a migrated grant. A versioned account
 replacement and its previous/new audit evidence commit together in the private
 store. See the [administrative REST contract](../administrative-users-roles-api.md).
 
-The Local Administrator's reserved `ALL` authority is an approved separate
-decision. Its trusted principal and governance integration are deferred to
-R1.10.B.1.B.2. The R1.10.B.1.B.1 REST surface displays the reserved role but
-does not activate semantic authority.
+R1.10.B.1.B.2 binds the Local Administrator's reserved `ALL` authority to a
+distinct installation principal and a live administrative session. The Registry
+retains the actor identity and rechecks independence and governance at the writer.
+Mapping review requires one authoritative exact jurisdiction from current
+configured and persistent assignments. Pending and published decisions retain
+their original binding and attribution. Eligibility is evaluated against current
+policy after restart. Discovery uses exact installation resource roots and
+published compiler references with the existing visibility and business usage
+checks. The [B.2 qualification record](../analysis/r1-10-b-1-b-2-local-administrator-all-qualification.md)
+records the HTTPS operations, restart evidence and limits.
 
 ## Consequences
 

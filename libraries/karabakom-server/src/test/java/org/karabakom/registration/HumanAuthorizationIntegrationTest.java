@@ -52,16 +52,9 @@ class HumanAuthorizationIntegrationTest {
             var policy = ProviderPolicy.require(directory.resolve("karabakom.yaml"));
             assertEquals(0, store.migrateHumanGrants(policy));
             var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
-            security.installHumanLookup(subject -> store.humanUser(policy.issuer(), subject).map(user ->
-                    new ResourceServer.HumanGrant(user.disabled(), user.roles().stream()
-                            .map(ApplicationRole::valueOf).collect(java.util.stream.Collectors.toSet()),
-                            user.directPermissions(), user.registryResources(), user.discoveryResources(),
-                            user.reviewRevisions(), user.allowUnavailable(), user.organization(),
-                            user.category(), user.mappingReviewRevisions(),
-                            user.managed().registryResources(), user.managed().discoveryResources(),
-                            user.managed().reviewRevisions(), user.managed().allowUnavailable(),
-                            user.managed().organization(), user.managed().category(),
-                            user.managed().mappingReviewRevisions())));
+            HumanAuthorizationBinding.bind(security,store);
+            security.installAdministratorSessions(session -> session.equals("live"),Set.of());
+            var administrator = security.authenticateAdministrator("live",UUID.randomUUID());
             var caller = security.authenticate(token(key), UUID.randomUUID());
             var now = Instant.now();
             var pending = store.registerHuman(caller.issuer(), caller.subject(), null, null, now);
@@ -83,6 +76,10 @@ class HumanAuthorizationIntegrationTest {
                     new HumanUser.ManagedJurisdiction(Set.of("urn:test:asset"), Set.of("urn:test:asset"),
                             Map.of(scope.revision(), scope), false, null, null, Set.of()));
             store.updateHuman(steward, 1);
+            assertEquals(scope,security.administratorReviewScope(administrator,"mapping:review:approve",
+                    scope.revision(),UUID.randomUUID()));
+            assertTrue(security.eligibleReviewer(administrator.issuer(),administrator.client(),administrator.subject(),
+                    "mapping:review:approve",scope,caller.issuer(),caller.client(),caller.subject()));
             assertTrue(security.eligibleAuthorityIssuer(caller.issuer(), caller.client(), caller.subject(),
                     Set.of("urn:test:asset")));
             assertTrue(security.eligibleReviewer(caller.issuer(), caller.client(), caller.subject(),
@@ -91,6 +88,11 @@ class HumanAuthorizationIntegrationTest {
                     "mapping:review:approve", scope, caller.issuer(), caller.client(), caller.subject()));
             var revoked = replace(steward, Set.of("SEMANTIC_CONSUMER"), false, 3);
             store.updateHuman(revoked, 2);
+            assertEquals("MAPPING_POLICY_BINDING_MISSING", assertThrows(SecurityException.class,
+                    () -> security.administratorReviewScope(administrator,"mapping:review:approve",
+                            scope.revision(),UUID.randomUUID())).getMessage());
+            assertFalse(security.eligibleReviewer(administrator.issuer(),administrator.client(),administrator.subject(),
+                    "mapping:review:approve",scope,caller.issuer(),caller.client(),caller.subject()));
             assertFalse(security.eligibleAuthorityIssuer(caller.issuer(), caller.client(), caller.subject(),
                     Set.of("urn:test:asset")));
             assertFalse(security.eligibleReviewer(caller.issuer(), caller.client(), caller.subject(),

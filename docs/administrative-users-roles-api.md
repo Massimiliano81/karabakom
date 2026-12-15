@@ -37,8 +37,15 @@ Account details report `roles`, `directCompatibilityPermissions`,
 included. `assignedPermissions` describes local assignment only;
 `signedTokenScopes` is `NOT_EVALUATED_NO_TOKEN`. Actual dispatch still requires
 a live signed ordinary token with the operation scope and mandatory governance.
-The reserved administrator view is read only and does not imply semantic ALL
-dispatch; that integration belongs to R1.10.B.1.B.2.
+The reserved administrator view is read only. B.2 binds the Local
+Administrator's Registry and Discovery authority to the existing session.
+See the [B.2 qualification record](analysis/r1-10-b-1-b-2-local-administrator-all-qualification.md)
+for the operation matrix and evidence.
+
+`GET /api/v1/admin/status` reports the authenticated administrator's reserved
+`ALL` role, current bootstrap flag, initialized application permissions and
+backend navigation permissions. Bootstrap reports no semantic application
+permissions. This status is a backend availability hint, not a Flutter screen.
 
 The account and its full previous/new administrative audit event commit in one
 private TDB2 transaction. Rejections and conflicts use the security audit

@@ -73,6 +73,32 @@ class ResourceServerTest {
     ResourceServer.Principal authenticate() throws Exception { return server.authenticate(token(first,claims()),REQUEST); }
     void rejected(String jwt) { assertThrows(SecurityException.class, () -> server.authenticate(jwt, REQUEST)); }
 
+    @Test void installationAdministratorIsSessionBoundAndDistinctFromMachineAndOidc() throws Exception {
+        var live = new java.util.concurrent.atomic.AtomicBoolean(true);
+        server.installAdministratorSessions(secret -> secret.equals("verified-session") && live.get(),
+                Set.of(ID,"urn:fixture:other:resource"));
+        assertThrows(SecurityException.class, () -> server.authenticateAdministrator("forged", REQUEST));
+        var admin = server.authenticateAdministrator("verified-session", REQUEST);
+        assertTrue(admin.administrator());
+        assertTrue(admin.human());
+        assertEquals("urn:karabakom:installation", admin.issuer());
+        assertEquals("local-administrator", admin.subject());
+        assertTrue(admin.scopes().isEmpty());
+        server.govern(admin, READ, Set.of(ID), REQUEST);
+        assertEquals(Set.of(ID,"urn:fixture:other:resource"), server.discoveryResources(admin, REQUEST));
+        assertTrue(server.sameActor(admin.issuer(), admin.client(), admin.subject(),
+                admin.issuer(), admin.client(), admin.subject()));
+        assertFalse(server.sameActor(admin.issuer(), admin.client(), admin.subject(),
+                ISSUER, "studio-web", admin.subject()));
+        assertTrue(server.provider(admin, CREATE, REQUEST).isEmpty());
+        var machine = authenticate();
+        assertThrows(SecurityException.class, () -> server.govern(machine, READ, Set.of(ID), REQUEST));
+        live.set(false);
+        assertFalse(admin.administrator());
+        assertThrows(SecurityException.class, () -> server.govern(admin, READ, Set.of(ID), REQUEST));
+        assertThrows(SecurityException.class, () -> server.discoveryResources(admin, REQUEST));
+    }
+
     @ParameterizedTest @ValueSource(strings={"iss","aud","iat","exp","client_id","sub","gty"})
     void mandatory(String name) throws Exception {
         var c = claims(); c.remove(name); rejected(token(first,c));
@@ -355,6 +381,31 @@ class ResourceServerTest {
         claims.put("sub","bob");
         var bob = server.authenticate(token(first,claims),REQUEST);
         var jurisdiction = server.reviewScope(alice,"mapping:review:approve",revision,REQUEST);
+        server.installAdministratorSessions(session -> session.equals("live"), Set.of());
+        var administrator = server.authenticateAdministrator("live",REQUEST);
+        assertEquals(jurisdiction, server.administratorReviewScope(administrator,"mapping:review:approve",
+                revision,REQUEST));
+        assertEquals("MAPPING_POLICY_BINDING_MISSING", assertThrows(SecurityException.class,
+                () -> server.administratorReviewScope(administrator,"mapping:review:approve",
+                        "urn:fixture:revision:missing",REQUEST)).getMessage());
+        assertTrue(server.eligibleReviewer(administrator.issuer(),administrator.client(),administrator.subject(),
+                "mapping:review:approve",jurisdiction,ISSUER,"native","proposer"));
+        var competing = new org.karabakom.setup.ProviderPolicy.Jurisdiction(jurisdiction.mapping(),revision,
+                jurisdiction.owner(),jurisdiction.source(),jurisdiction.target(),jurisdiction.sourceRole(),
+                jurisdiction.targetRole(),jurisdiction.context(),"urn:fixture:policy:other");
+        server.installHumanReviewJurisdictions(candidate -> candidate.equals(revision) ? Set.of(competing) : Set.of());
+        assertEquals("MAPPING_POLICY_BINDING_AMBIGUOUS", assertThrows(SecurityException.class,
+                () -> server.administratorReviewScope(administrator,"mapping:review:read",
+                        revision,REQUEST)).getMessage());
+        assertFalse(server.eligibleReviewer(administrator.issuer(),administrator.client(),administrator.subject(),
+                "mapping:review:approve",jurisdiction,ISSUER,"native","proposer"));
+        assertFalse(server.eligibleReviewer(administrator.issuer(),administrator.client(),administrator.subject(),
+                "mapping:review:approve",jurisdiction,administrator.issuer(),administrator.client(),administrator.subject()));
+        Files.writeString(yaml,Files.readString(yaml).replace("urn:fixture:policy:p", "urn:fixture:policy:changed"));
+        var changed = restart();
+        changed.installAdministratorSessions(session -> true,Set.of());
+        assertFalse(changed.eligibleReviewer(administrator.issuer(),administrator.client(),administrator.subject(),
+                "mapping:review:approve",jurisdiction,ISSUER,"native","proposer"));
         assertThrows(SecurityException.class, () -> server.reviewScope(bob,"mapping:review:approve",revision,REQUEST));
         assertTrue(server.eligibleReviewer(ISSUER,"studio-web","alice","mapping:review:approve",jurisdiction,
                 ISSUER,"studio-web","bob"));

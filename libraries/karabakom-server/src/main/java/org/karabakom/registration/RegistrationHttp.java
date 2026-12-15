@@ -25,6 +25,7 @@ public final class RegistrationHttp {
     private static final String COLLECTION = "/api/v1/registrations";
     private static final Gson JSON = new Gson();
     private final RegistrationService service;
+    private final AdministrativeHttp administrator;
     private boolean closing;
     private int activeRequests;
     private final Semaphore admission = new Semaphore(2);
@@ -43,6 +44,12 @@ public final class RegistrationHttp {
 
     RegistrationHttp(RegistrationService service, RegistrationService.Management management,
             RegistrationService.RuntimeRoutes runtime, boolean managementExposed) {
+        this(service, management, runtime, managementExposed, null);
+    }
+
+    RegistrationHttp(RegistrationService service, RegistrationService.Management management,
+            RegistrationService.RuntimeRoutes runtime, boolean managementExposed, AdministrativeHttp administrator) {
+        this.administrator = administrator;
         discoveryAdmission = new Semaphore(runtime instanceof RegistrationService.DiscoveryRoutes discovery ? discovery.concurrency() : 0);
         this.runtime = runtime;
         this.service = service;
@@ -267,18 +274,35 @@ public final class RegistrationHttp {
                 String path = exchange.getRequestURI().getRawPath();
                 String method = exchange.getRequestMethod();
                 boolean operational = runtime != null && path.startsWith("/api/v1/runtime/");
-                boolean discovery = runtime instanceof RegistrationService.DiscoveryRoutes && path.equals("/api/v1/discovery/search");
+                String exploration = switch (path) {
+                    case "/api/v1/discovery/concepts" -> "concepts";
+                    case "/api/v1/discovery/describe" -> "describe";
+                    default -> null;
+                };
+                boolean discovery = runtime instanceof RegistrationService.DiscoveryRoutes
+                        && (path.equals("/api/v1/discovery/search") || administrator != null && exploration != null);
                 if (!allow(operational,discovery,method)) throw new IllegalArgumentException("RATE_LIMITED");
                 var auth = header(exchange, "Authorization");
-                var principal = service.authenticate(auth != null && auth.startsWith("Bearer ") ? auth.substring(7) : null, correlation, !(operational && "PUT".equals(method)));
+                String cookie = header(exchange, "Cookie");
+                boolean administratorCredential = administrator != null
+                        && (cookie != null && cookie.contains("__Host-karabakom-admin=")
+                        || auth != null && auth.startsWith("Bearer ")
+                        && auth.substring(7).matches("[A-Za-z0-9_-]{43}"));
+                var principal = administratorCredential && (path.startsWith("/api/v1/registry/")
+                        || path.startsWith("/api/v1/discovery/"))
+                        ? service.verifier().authenticateAdministrator(administrator.applicationSession(exchange), correlation)
+                        : service.authenticate(auth != null && auth.startsWith("Bearer ") ? auth.substring(7) : null,
+                                correlation, !(operational && "PUT".equals(method)));
                 if (exchange.getRequestURI().getRawQuery() != null || path.contains("%"))
                     throw new IllegalArgumentException("MALFORMED_REQUEST");
                 if (discovery) {
+                    if (exploration != null && !principal.administrator()) throw new NoSuchElementException();
                     method(exchange,method,"POST");
                     if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type")) || header(exchange,"Content-Encoding") != null)
                         throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
-                    var response = boundedSearch(null, principal, exchange.getRequestBody(), correlation);
-                    reply(exchange,200,response,correlation,"DISCOVERY_SEARCH",null);
+                    var response = boundedSearch(exploration, principal, exchange.getRequestBody(), correlation);
+                    reply(exchange,200,response,correlation,exploration == null ? "DISCOVERY_SEARCH"
+                            : exploration.equals("concepts") ? "DISCOVERY_CONCEPTS" : "DISCOVERY_DESCRIBE",null);
                 } else if (operational) {
                     if (!runtimeAdmission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
                     try {
@@ -490,6 +514,11 @@ public final class RegistrationHttp {
                 int status = switch (code) {
                     case "Authentication denied" -> 401;
                     case "IMPORT_REQUIRED","RESOURCE_DENIED","UNKNOWN_OWNERSHIP","INSUFFICIENT_PERMISSION","HUMAN_CONFIRMATION_REQUIRED" -> 403;
+                    case "MAPPING_POLICY_BINDING_MISSING","MAPPING_POLICY_BINDING_AMBIGUOUS" -> {
+                        code = "RESOURCE_DENIED";
+                        yield 403;
+                    }
+                    case "RESOURCE_NOT_AVAILABLE" -> 404;
                     case "UNSUPPORTED_MEDIA_TYPE" -> 415;
                     case "DISCOVERY_LIMIT","BODY_TOO_LARGE","EXCESSIVE_COMPLEXITY","DOCUMENT_LIMIT","HEADER_LIMIT" -> 413;
                     case "STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT","SOURCE_CONFLICT","ATTEMPT_USED","ASSOCIATION_CONFIRMATION_REQUIRED","QUALIFICATION_STALE","ASSOCIATION_CHANGED","CONFIRMATION_STALE","STEWARDSHIP_REQUIRED" -> 409;

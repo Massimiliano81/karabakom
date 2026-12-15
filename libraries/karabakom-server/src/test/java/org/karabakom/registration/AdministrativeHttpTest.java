@@ -56,6 +56,11 @@ class AdministrativeHttpTest {
             assertEquals(401, call(handler, "GET", "/api/v1/admin/roles", null, "machine-token").code);
             String token = JsonParser.parseString(call(handler, "POST", "/api/v1/admin/login", secret, null).body())
                     .getAsJsonObject().get("session").getAsString();
+            assertTrue(handler.validApplicationSession(token));
+            var application = new Fake("GET", "/api/v1/registry/registrations", null);
+            application.request.set("Authorization", "Bearer " + token);
+            assertEquals(token, handler.applicationSession(application));
+            assertNull(handler.applicationSession(new Fake("GET", "/api/v1/registry/registrations", null)));
             assertEquals(200, call(handler, "GET", "/api/v1/admin/roles", null, token).code);
             var list = JsonParser.parseString(call(handler, "GET", "/api/v1/admin/users?limit=1&search=alice", null, token).body())
                     .getAsJsonObject();
@@ -117,6 +122,7 @@ class AdministrativeHttpTest {
                     "{\"version\":2,\"disabled\":false,\"roles\":[]}", token).code);
             assertEquals("PENDING", store.humanUser("https://issuer.example", "alice").orElseThrow().state());
             ticks.addAndGet(java.util.concurrent.TimeUnit.MINUTES.toNanos(15));
+            assertFalse(handler.validApplicationSession(token));
             assertEquals(401, call(handler, "GET", "/api/v1/admin/users", null, token).code);
         }
         try (var reopened = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.open(installation)) {

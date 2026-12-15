@@ -89,6 +89,7 @@ public final class ServerApplication {
         try {
             admin = adminPolicy.isEmpty() ? null : new AdministrativeHttp(
                     new LocalAdministrator(Path.of(args[0]), adminPolicy.get()), adminPolicy.get(), Path.of(args[0]), store);
+            if (admin != null) security.installAdministratorSessions(admin::validApplicationSession, owners.keySet());
         } catch (IOException | RuntimeException | Error failure) {
             try { closeStore(store); } catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             throw failure;
@@ -160,8 +161,14 @@ public final class ServerApplication {
                 }
             } else if (runtimeFactory != null) routes = service.attach(runtimeFactory);
             if (management instanceof SemanticRegistry registry) registry.reconcileNative(16);
+            if (admin != null) {
+                var permissions = new java.util.HashSet<>(org.karabakom.security.ApplicationRole.ALL.permissions());
+                if (!(routes instanceof RegistrationService.DiscoveryRoutes))
+                    permissions.removeIf(permission -> org.karabakom.setup.ProviderPolicy.CONSUMER_PERMISSIONS.contains(permission));
+                admin.applicationPermissions(permissions);
+            }
             var activeRoutes = routes;
-            var primary = new RegistrationHttp(service, management, routes, args[2].equals("https"));
+            var primary = new RegistrationHttp(service, management, routes, args[2].equals("https"), admin);
             server.createContext("/", primary::handle);
             if (admin != null) server.createContext("/api/v1/admin/", admin);
             if (args[2].equals("https")) server.createContext("/api/v1/auth/configuration",

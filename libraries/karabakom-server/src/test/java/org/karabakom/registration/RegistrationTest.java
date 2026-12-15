@@ -163,9 +163,19 @@ class RegistrationTest {
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(200, login.statusCode());
         String session = JsonParser.parseString(login.body()).getAsJsonObject().get("session").getAsString();
-        assertEquals(200, http.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/status"))
+        var administrator = http.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/status"))
                 .header("Authorization", "Bearer " + session).GET().build(),
-                HttpResponse.BodyHandlers.ofString()).statusCode());
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, administrator.statusCode());
+        assertTrue(JsonParser.parseString(administrator.body()).getAsJsonObject()
+                .getAsJsonArray("permissions").isEmpty());
+        for (String denied : List.of("/api/v1/registry/registrations", "/api/v1/discovery/search",
+                "/api/v1/discovery/concepts", "/api/v1/discovery/describe")) {
+            assertEquals(404, http.send(HttpRequest.newBuilder(base.resolve(denied))
+                    .header("Authorization", "Bearer " + session)
+                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString("{}")).build(),
+                    HttpResponse.BodyHandlers.discarding()).statusCode());
+        }
         assertFalse(Files.exists(directory.resolve("db")));
     }
 

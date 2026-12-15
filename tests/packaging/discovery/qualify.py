@@ -488,13 +488,45 @@ def qualify_reviews(port,context,tokens,registration,composition, native=False, 
     return state["snapshot"], state
 
 
+def authority_packet(actor, purpose):
+    prefix=f"urn:demo:{actor}:"
+    governance="https://karabakom.org/karabakom/ontology/governance/"
+    rdf_type="http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+    graph="<urn:registration:assertions> .\n"
+    claims=("authority","rival") if actor=="D" else ("authority",)
+    triples=[]
+    for claim in claims:
+        triples.extend(((prefix+claim,rdf_type,"<"+governance+"AuthorityAssertion>"),
+            (prefix+claim,governance+"aboutRevision","<"+prefix+"offering1>"),
+            (prefix+claim,governance+"actor","<"+prefix+("otherOffice" if claim=="rival" else "office")+">"),
+            (prefix+claim,governance+"issuer","<"+prefix+"office>"),
+            (prefix+claim,governance+"authorityRole","<"+SEM+"source>"),
+            (prefix+claim,governance+"scope","<"+SEM+"portfolio>"),
+            (prefix+claim,governance+"policyRevision","<"+prefix+"authorityPolicy1>"),
+            (prefix+claim,governance+"purpose","<"+purpose+">"),
+            (prefix+claim,governance+"evidence","<"+prefix+"mandate>"),
+            (prefix+claim,governance+"validFrom",'"2026-01-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTimeStamp>'),
+            (prefix+claim,governance+"validUntil",'"2100-01-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTimeStamp>')))
+    core="https://karabakom.org/karabakom/ontology/core/"
+    triples.extend(((prefix+"authorityPolicy",rdf_type,"<"+governance+"GovernancePolicy>"),
+        (prefix+"authorityPolicy1",rdf_type,"<"+core+"ResourceVersion>"),
+        (prefix+"authorityPolicy1",core+"isVersionOf","<"+prefix+"authorityPolicy>"),
+        (prefix+"authorityPolicy1",core+"versionIdentifier",'"1"'),
+        (prefix+"mandate",rdf_type,"<"+governance+"EvidenceReference>"),
+        (prefix+"mandate",governance+"issuer","<"+prefix+"office>"),
+        (prefix+"mandate",governance+"representation","<"+prefix+"charter>"),
+        (prefix+"mandate",governance+"observedAt",'"2026-01-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTimeStamp>')))
+    return "".join(f"<{subject}> <{predicate}> {value} {graph}" for subject,predicate,value in triples).encode()
+
+
 def role_environment():
     # Keep secrets and listener settings of an outer harness out of each child.
     keep = {"PATH", "JAVA_HOME", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA", "APPDATA"}
     return {key: value for key, value in os.environ.items() if key.upper() in keep}
 
 
-def run(work, gold_set=False, native_review=False, sector=None, duration=False, new_edition=False, authority=False, parity=None):
+def run(work, gold_set=False, native_review=False, sector=None, duration=False, new_edition=False, authority=False, parity=None,
+        administrator=False):
     work_fixture=not any((gold_set,native_review,duration,new_edition,authority,sector,parity))
     sector_authority=authority and sector!="banking"
     fixture_sector=sector or "inventory"
@@ -507,6 +539,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     # actual jurisdiction; the separate onboarding and gold-set fixtures use all peers.
     if native_review and sector=="banking":
         providers=["first"]
+    if administrator:
+        providers=["first","second","third"]
     for unsafe in ("http://127.0.0.1:8080", "https://127.0.0.1:443/path", "https://user@127.0.0.1:443",
                    "https://external.invalid:443", "https://127.0.0.1:443/?token=value"):
         try:
@@ -546,13 +580,14 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         if work_fixture:
             ids=subprocess.check_output([JAVA,"-cp",cp,HERE.parent/"PackagedNativeCheck.java","packet",provider,work/(provider+".nq")],text=True).splitlines()
         else:
-            ids = subprocess.check_output([JAVA,"-cp",cp,HERE/"ProofDescription.java",provider,work/(provider+".nq"),
+            author = "first" if administrator else provider
+            ids = subprocess.check_output([JAVA,"-cp",cp,HERE/"ProofDescription.java",author,work/(provider+".nq"),
                     *(["gold",fixture_sector] if sector_authority else ["gold"] if banking_catalog else ["authority"] if authority
                       else ["duration",sector or "native"] if duration else ["gold"] if gold_set else ["localBank" if sector=="banking" else "local",sector or "inventory"] if native_review else [])],text=True).splitlines()
-        if native_review and provider=="first" and sector!="banking":
+        if native_review and (provider=="first" or administrator) and sector!="banking":
             subject,grain,identifier,unit=group_terms
             terms={SEM+"loan":SEM+subject,SEM+"oneLoan":SEM+grain,SEM+"currency":SEM+unit,
-                   "urn:demo:first:loanId":"urn:demo:first:"+identifier,"urn:demo:first:currency":"urn:demo:first:"+unit}
+                   "urn:demo:first:loanId":"urn:demo:"+provider+":"+identifier,"urn:demo:first:currency":"urn:demo:"+provider+":"+unit}
             packet_path=work/(provider+".nq")
             packet=packet_path.read_text()
             for old,new in terms.items():
@@ -569,8 +604,11 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                                if line.startswith("<urn:demo:first:nominalAmount> ") else line
                                for line in packet.splitlines(keepends=True))
                 ids.extend((measure,observed_unit))
-            packet_path.write_text(packet)
             ids=[terms.get(id,id) for id in ids]
+            if administrator and provider!="first":
+                packet=packet.replace("urn:demo:first:","urn:demo:"+provider+":")
+                ids=[id.replace("urn:demo:first:","urn:demo:"+provider+":") for id in ids]
+            packet_path.write_text(packet)
         if duration:
             measure,subject,unit={"insurance":("totalSettledClaims","claimsPortfolio","EUR"),
                     "manufacturing":("meanTemperature","machine","degreeCelsius"),
@@ -637,7 +675,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         proposal.write_bytes(proposal.read_bytes().replace(b"outstandingPrincipal",b"offeredMeasure").replace(
             b"principalDue",b"requestedMeasure").replace(b"loanInquiry",b"inspection"))
     capability_ids = {}
-    if native_review and sector in (None,"banking"):
+    if native_review and sector in (None,"banking") and not administrator:
         cap_prefix="urn:demo:first:"
         capability_ids={cap_prefix+a:cap_prefix+b for a,b in
                         [("map","capMap"),("map1","capMap1"),("left","capLeft"),("right","capRight")]}
@@ -721,6 +759,11 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         clients["reviewer"] += " registry:validate registry:declaration"
     if native_review:
         clients["reviewer"] += " registry:publish"
+    if administrator:
+        clients["publisher"]="registry:publish registry:authority:publish"
+        assignments.update(dict.fromkeys(("urn:demo:first:"+name for name in
+            ("authority","office","mandate","charter","authorityPolicy","authorityPolicy1","map3")), "first"))
+        shared.update((SEM+"source",SEM+"portfolio"))
     if authority:
         if sector=="banking":
             clients["A"]+=" runtime:deregister"
@@ -733,6 +776,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         clients["readOnly"]="mapping:review:read"
         clients["localRead"]=" ".join(review_permissions)
         clients.update(independent=" ".join(review_permissions), outside=" ".join(review_permissions))
+        if administrator:
+            clients["first"] += " "+" ".join(review_permissions)
     tokens = {}
     def issue_credentials(directory=None):
         values = subprocess.check_output([JAVA,*([f"-Dqualification.mcpResource={parity.resource}"] if parity else []),
@@ -771,7 +816,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
       providers:
 """
     for actor in providers:
-        config += "        "+actor+": "+json.dumps({"principal":actor,"enabled":True,"permissions":clients[actor].split(),
+        permissions = SDK_SCOPE if administrator and actor=="first" else clients[actor]
+        config += "        "+actor+": "+json.dumps({"principal":actor,"enabled":True,"permissions":permissions.split(),
                                                     "allowed-resource-namespaces":["urn:demo:"+actor+":"]})+"\n"
     if not gold_set and not work_fixture:
         assignments["urn:demo:first:map2"]="first"
@@ -788,6 +834,9 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     if native_review:
         reviewer_resources |= {review_grant,"urn:karabakom:catalog:standard-read"}
     config += "      operators:\n        reviewer: "+json.dumps({"permissions":clients["reviewer"].split(),"resources":sorted(reviewer_resources)})+"\n"
+    if administrator:
+        config += "        publisher: "+json.dumps({"permissions":clients["publisher"].split(),
+            "resources":sorted(reviewer_resources | {SEM+"inspection",SEM+"source",SEM+"portfolio"})})+"\n"
     if work_fixture:
         catalog_grant="urn:karabakom:catalog:namespace:"+hashlib.sha256(b"urn:fixture:work:").hexdigest()
         config += "        steward: "+json.dumps({"permissions":["registry:read","registry:declaration"],
@@ -836,7 +885,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         scope = {"mapping":prefix+"map","owner":"first","source":prefix+"left","target":prefix+"right",
                  "source-role":"absent","target-role":"absent","context":prefix+"context","policy":prefix+"reviewPolicy"}
         config += "      reviewers:\n"
-        for client in ("independent","outside","first","readOnly","localRead"):
+        for client in (("independent","first","readOnly","localRead") if administrator
+                       else ("independent","outside","first","readOnly","localRead")):
             jurisdiction = {**scope,"source":prefix+"wrong"} if client=="outside" else scope
             revisions={prefix+"map1":jurisdiction,prefix+"map2":jurisdiction}
             if capability_ids:
@@ -893,7 +943,16 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     config += "  registration:\n    version: 1\n    assignments:\n"+"".join("      '"+k+"': "+v+"\n" for k,v in sorted(assignments.items()))
     if parity:
         config += parity.configuration()
+    if administrator:
+        from administrator_all import qualify_administrator
+        config += "  administration: {version: 1, bootstrap: false, verifier-file: admin-verifier.json, web-origin: 'https://admin.example'}\n"
+        # These fixture designations are installation resources shared by both providers.
+        config = config.replace("    assignments:\n", "    assignments:\n"+"".join(
+            "      '"+iri+"': first\n" for iri in sorted(shared) if iri.startswith("urn:")), 1)
     (installation/"karabakom.yaml").write_text(config)
+    if administrator:
+        administrator_secret = subprocess.check_output(
+            [JAVA,"-cp",cp,HERE/"AdministratorQualification.java","recover",installation],text=True).strip()
     composition = subprocess.check_output([JAVA,"-cp",cp,HERE/"QualificationStore.java",installation],text=True).strip()
     if work_fixture or banking_catalog or sector_authority or duration or native_review:
         subprocess.run([JAVA,"-cp",cp,HERE/"QualificationStore.java",installation,
@@ -936,7 +995,9 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             # The full selector campaign exceeds the verifier's 15-minute JWT
             # maximum. Rotate the disposable issuer at each cold process start.
             issue_credentials(directory)
-        launcher = parity.launcher(duration) if parity else ["-cp", classpath or cp, HERE/"MappingRaceServer.java"]
+        launcher = (parity.launcher(duration) if parity else
+                    ["-cp", classpath or cp, HERE/"AdministratorQualification.java","serve"] if administrator else
+                    ["-cp", classpath or cp, HERE/"MappingRaceServer.java"])
         child=subprocess.Popen([JAVA,"-Xmx3g",*launcher,directory,str(port),"https"],
                 stdin=subprocess.PIPE,env={**role_environment(),"KARABAKOM_TLS_KEYSTORE":str(keystore),
                                           "KARABAKOM_TLS_PASSWORD_FILE":str(password)})
@@ -1137,13 +1198,13 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
              "canonical":output_iri},
             {"category":"PARAMETER","selector":["operations",binding,"inputSchema","properties",input_name],
              "canonical":input_iri}]
-    def publish_governed_receipt(receipt, expected_base=None):
+    def publish_governed_receipt(receipt, expected_base=None, token=None):
         connection=http.client.HTTPSConnection("127.0.0.1",port,context=context,timeout=30)
         try:
             route="/api/v1/registry/registrations/"+receipt
             plan=None
             for action in ("validate","approve"):
-                headers={"Authorization":"Bearer "+tokens["reviewer"]}
+                headers={"Authorization":"Bearer "+(token or tokens["reviewer"])}
                 if plan is not None: headers["Publication-Plan"]=plan
                 connection.request("POST",route+"/"+action,headers=headers)
                 response=connection.getresponse()
@@ -1155,7 +1216,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
                 assert result["base"]==expected_base,result
         finally:
             connection.close()
-    def publish_work_access(actor):
+    def publish_work_access(actor, token=None):
         prefix=f"urn:demo:{actor}:"
         graph="<urn:registration:assertions> .\n"
         core="https://karabakom.org/karabakom/ontology/core/"
@@ -1188,11 +1249,36 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             response=connection.getresponse()
             receipt=json.loads(response.read())
             assert response.status==202,receipt
-            publish_governed_receipt(receipt["registrationId"])
+            publish_governed_receipt(receipt["registrationId"],token=token)
             return receipt["registrationId"]
         finally:
             connection.close()
     try:
+        if administrator:
+            def restart(config_text):
+                nonlocal server
+                stop_server(server)
+                (installation/"karabakom.yaml").write_text(config_text)
+                server=start_server(installation)
+
+            def onboard(actor, session, usage=True):
+                child = subprocess.Popen([JAVA,"-Djavax.net.ssl.trustStore="+str(trust),"-cp",sdk,HERE/"SyntheticProvider.java",
+                        origin,composition,actor,work/(actor+".nq"),review_fixture],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
+                        env={**role_environment(),"INVOCATION_KEYSTORE":str(invoke_store),"TLS_PASS":str(password),
+                             "INVOCATION_TOKEN":invoke_token,"REGISTRATION_TOKEN":tokens[actor]})
+                processes.append(child)
+                receipt=child.stdout.readline().strip()
+                govern(port,context,session,receipt,expected_targets=review_targets(sector,actor))
+                if usage:
+                    publish_work_access(actor,session)
+                child.stdin.write("register\n")
+                child.stdin.flush()
+                assert child.stdout.readline().strip()=="ACTIVE", actor
+                return receipt
+
+            qualify_administrator(installation,config,port,context,cp,composition,tokens,proposal,mapped,
+                                  onboard,restart,administrator_secret)
+            return
         if duration:
             def check_window(requested, expected, grouped=False):
                 query={"composition":composition,"includeUnavailable":True,"purpose":SEM+"inspection","protocols":["REST"],
@@ -1518,34 +1604,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             return
         receipts={}
         def publish_authority(actor):
-            prefix=f"urn:demo:{actor}:"
-            governance="https://karabakom.org/karabakom/ontology/governance/"
-            rdf_type="http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
-            graph="<urn:registration:assertions> .\n"
-            claims=("authority","rival") if actor=="D" else ("authority",)
-            triples=[]
-            for claim in claims:
-                triples.extend(((prefix+claim,rdf_type,"<"+governance+"AuthorityAssertion>"),
-                    (prefix+claim,governance+"aboutRevision","<"+prefix+"offering1>"),
-                    (prefix+claim,governance+"actor","<"+prefix+("otherOffice" if claim=="rival" else "office")+">"),
-                    (prefix+claim,governance+"issuer","<"+prefix+"office>"),
-                    (prefix+claim,governance+"authorityRole","<"+SEM+"source>"),
-                    (prefix+claim,governance+"scope","<"+SEM+"portfolio>"),
-                    (prefix+claim,governance+"policyRevision","<"+prefix+"authorityPolicy1>"),
-                    (prefix+claim,governance+"purpose","<"+SEM+(authority_terms[4] if sector_authority else "loanInquiry")+">"),
-                    (prefix+claim,governance+"evidence","<"+prefix+"mandate>"),
-                    (prefix+claim,governance+"validFrom",'"2026-01-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTimeStamp>'),
-                    (prefix+claim,governance+"validUntil",'"2100-01-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTimeStamp>')))
-            core="https://karabakom.org/karabakom/ontology/core/"
-            triples.extend(((prefix+"authorityPolicy",rdf_type,"<"+governance+"GovernancePolicy>"),
-                (prefix+"authorityPolicy1",rdf_type,"<"+core+"ResourceVersion>"),
-                (prefix+"authorityPolicy1",core+"isVersionOf","<"+prefix+"authorityPolicy>"),
-                (prefix+"authorityPolicy1",core+"versionIdentifier",'"1"'),
-                (prefix+"mandate",rdf_type,"<"+governance+"EvidenceReference>"),
-                (prefix+"mandate",governance+"issuer","<"+prefix+"office>"),
-                (prefix+"mandate",governance+"representation","<"+prefix+"charter>"),
-                (prefix+"mandate",governance+"observedAt",'"2026-01-01T00:00:00Z"^^<http://www.w3.org/2001/XMLSchema#dateTimeStamp>')))
-            packet="".join(f"<{subject}> <{predicate}> {value} {graph}" for subject,predicate,value in triples).encode()
+            packet=authority_packet(actor, SEM+(authority_terms[4] if sector_authority else "loanInquiry"))
             connection=http.client.HTTPSConnection("127.0.0.1",port,context=context,timeout=120)
             try:
                 connection.request("POST","/api/v1/registrations",body=packet,headers={
@@ -2020,6 +2079,7 @@ if __name__=="__main__":
         ("governed-discovery", "karabakom-governed-discovery-", {}),
         ("banking-gold", "karabakom-banking-gold-", dict(gold_set=True)),
         ("native-review", "karabakom-native-review-", dict(native_review=True)),
+        ("administrator-all", "karabakom-administrator-all-", dict(native_review=True, administrator=True)),
     ])
     scenarios.extend(("mapping-"+sector, "karabakom-mapping-"+sector+"-",
                       dict(native_review=True, sector=sector))

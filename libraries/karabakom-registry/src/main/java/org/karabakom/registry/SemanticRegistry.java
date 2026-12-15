@@ -133,14 +133,18 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     private Map<String,String> generatedSources(RegistrationInbox.Envelope admitted, Model assertions) {
+        return generatedSources(admitted, assertions, false);
+    }
+
+    private Map<String,String> generatedSources(RegistrationInbox.Envelope admitted, Model assertions,
+            boolean includeNativeMembers) {
         if (admitted.origin().equals("NATIVE")) {
             var originals = registrationResources(admitted);
             var generated = new HashMap<String,String>();
             for (var subject : assertions.listSubjects().toList()) {
                 var iri = subject.getURI();
-                if (iri == null || !iri.endsWith(":published:meaning")) continue;
-                var original = iri.substring(0,iri.length() - ":published:meaning".length());
-                if (originals.contains(original) && admitted.provider().equals(owners.get(original)))
+                var original = nativeReferenceSource(iri, includeNativeMembers);
+                if (original != null && originals.contains(original) && admitted.provider().equals(owners.get(original)))
                     generated.put(iri,original);
             }
             return Map.copyOf(generated);
@@ -154,6 +158,16 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     && admitted.provider().equals(ownerOf(owners, iri))) generated.put(iri, source);
         }
         return Map.copyOf(generated);
+    }
+
+    private static String nativeReferenceSource(String iri, boolean includeNativeMembers) {
+        if (iri == null) return null;
+        String marker = ":published:meaning";
+        int suffix = iri.lastIndexOf(marker);
+        if (suffix < 0) return null;
+        String member = iri.substring(suffix + marker.length());
+        return member.isEmpty() || includeNativeMembers && member.matches(":[0-9a-f]{64}")
+                ? iri.substring(0, suffix) : null;
     }
 
     @Override public Set<String> publishedGeneratedResources(Set<String> sources, UUID snapshot, long deadline) {
@@ -192,6 +206,11 @@ public final class SemanticRegistry implements RegistrationService.Management, E
 
     @Override public List<EffectiveMappingReviews.PublicationGroup> candidatePublicationGroups(Set<String> sources,
             String capability,String exactResource,UUID snapshot,long deadline) {
+        return candidatePublicationGroups(sources, capability, exactResource, snapshot, deadline, false);
+    }
+
+    @Override public List<EffectiveMappingReviews.PublicationGroup> candidatePublicationGroups(Set<String> sources,
+            String capability, String exactResource, UUID snapshot, long deadline, boolean includeNativeMembers) {
         if (sources.isEmpty()) return List.of();
         var indexed = new ArrayList<IndexedPublication>();
         var nativeSources = new HashMap<UUID,Set<String>>();
@@ -231,7 +250,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         model.getResource(capability));
                 // This is a trusted candidate superset. Current active membership and
                 // exact publication pins are checked by Discovery before disclosure.
-                var group = new HashSet<>(generatedSources(admitted, model).keySet());
+                var group = new HashSet<>(generatedSources(admitted, model, includeNativeMembers).keySet());
                 if (group.isEmpty()) return;
                 if (admitted.origin().equals("NATIVE"))
                     for (var offering : nativeSources.getOrDefault(id,Set.of()))
@@ -1951,11 +1970,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             var generated = new HashMap<String,String>();
             for (String resource : active) {
                 if (originalResources.contains(resource)) continue;
-                int marker = resource.indexOf(":published:");
-                if (marker < 0 || !resource.endsWith(":published:meaning"))
+                String original = nativeReferenceSource(resource, caller.administrator());
+                if (original == null || !originalResources.contains(original) || !packet.provider().equals(owners.get(original)))
                     throw new SecurityException("RESOURCE_DENIED");
-                String original = resource.substring(0,marker);
-                if (!packet.provider().equals(owners.get(original))) throw new SecurityException("RESOURCE_DENIED");
                 generated.put(resource,original);
             }
             Runnable authorizeNative = () -> security.govern(caller,Operation.WITHDRAW,scope,generated,correlation);

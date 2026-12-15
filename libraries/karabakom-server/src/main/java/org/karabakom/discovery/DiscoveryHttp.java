@@ -15,7 +15,7 @@ import org.karabakom.runtime.*;
 import org.karabakom.security.ResourceServer.Principal;
 import org.karabakom.setup.*;
 
-/** TLS-only search adapter sharing the listener, verifier and exact live registry used
+/** TLS-only Discovery adapter sharing the listener, verifier and exact live registry used
  * for provider heartbeats. Construction is restricted to enabled installations. JSON
  * keys and types are closed; unsupported criteria cannot disappear during decoding. */
 public final class DiscoveryHttp extends RuntimeHttp implements RegistrationService.DiscoveryRoutes {
@@ -64,16 +64,16 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
     }
 
     @Override public Object explore(String operation, Principal caller, byte[] body, UUID correlation) {
-        var fields = com.google.gson.JsonParser.parseString(new String(body, StandardCharsets.UTF_8)).getAsJsonObject();
+        var fields = explorationFields(operation, body);
         Object response = switch (operation) {
             case "concepts" -> discovery.concepts(caller, new org.karabakom.engine.explorer.OntologyLookup.Request(
-                    org.karabakom.engine.explorer.OntologyLookup.Mode.valueOf(text(fields, "mode")),
-                    text(fields, "value"), text(fields, "module"),
-                    fields.has("type") ? org.karabakom.engine.explorer.ConceptType.valueOf(text(fields, "type")) : null,
-                    text(fields, "language"), fields.has("limit") ? fields.get("limit").getAsInt() : 16,
-                    fields.has("offset") ? fields.get("offset").getAsInt() : 0), correlation);
-            case "describe" -> discovery.describe(caller, DiscoveryService.Kind.valueOf(text(fields, "kind")),
-                    text(fields, "iri"), correlation);
+                    enumeration(org.karabakom.engine.explorer.OntologyLookup.Mode.class, fields.get("mode")),
+                    fields.get("value"), fields.get("module"),
+                    fields.containsKey("type") ? enumeration(org.karabakom.engine.explorer.ConceptType.class, fields.get("type")) : null,
+                    fields.get("language"), Integer.parseInt(fields.getOrDefault("limit", "16")),
+                    Integer.parseInt(fields.getOrDefault("offset", "0"))), correlation);
+            case "describe" -> discovery.describe(caller, enumeration(DiscoveryService.Kind.class, fields.get("kind")),
+                    fields.get("iri"), correlation);
             default -> throw new IllegalArgumentException("UNSUPPORTED_CRITERION");
         };
         return trustedRelease(descriptions, response, limits.explanationBytes(), null);
@@ -88,8 +88,37 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
         return response;
     }
 
-    private static String text(com.google.gson.JsonObject object, String name) {
-        return object.has(name) ? object.get(name).getAsString() : null;
+    private static <E extends Enum<E>> E enumeration(Class<E> type, String value) {
+        try { return Enum.valueOf(type, value); }
+        catch (IllegalArgumentException invalid) { throw new IllegalArgumentException("MALFORMED_REQUEST"); }
+    }
+
+    private static Map<String,String> explorationFields(String operation, byte[] bytes) {
+        Set<String> required = operation.equals("concepts") ? Set.of("mode", "value") : Set.of("kind", "iri");
+        Set<String> optional = operation.equals("concepts") ? Set.of("module", "type", "language", "limit", "offset") : Set.of();
+        var fields = new HashMap<String,String>();
+        try (var reader = new JsonReader(new InputStreamReader(new ByteArrayInputStream(bytes), StandardCharsets.UTF_8.newDecoder()))) {
+            reader.setStrictness(Strictness.STRICT);
+            reader.beginObject();
+            while (reader.hasNext()) {
+                String name = reader.nextName();
+                if ((!required.contains(name) && !optional.contains(name)) || fields.containsKey(name))
+                    throw new IllegalArgumentException("MALFORMED_REQUEST");
+                if (name.equals("limit") || name.equals("offset")) {
+                    if (reader.peek() != JsonToken.NUMBER) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                    fields.put(name, Integer.toString(reader.nextInt()));
+                } else {
+                    if (reader.peek() != JsonToken.STRING) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                    fields.put(name, reader.nextString());
+                }
+            }
+            reader.endObject();
+            if (reader.peek() != JsonToken.END_DOCUMENT || !fields.keySet().containsAll(required))
+                throw new IllegalArgumentException("MALFORMED_REQUEST");
+        } catch (IOException | IllegalStateException | NumberFormatException invalid) {
+            throw new IllegalArgumentException("MALFORMED_REQUEST");
+        }
+        return fields;
     }
 
     static DiscoveryService.Request parse(byte[] bytes) {

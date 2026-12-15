@@ -13,9 +13,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 import org.karabakom.setup.AdminPolicy;
 import org.karabakom.setup.LocalAdministrator;
+import org.karabakom.security.ApplicationRole;
 import org.slf4j.LoggerFactory;
 
-/** Process-local administrative session boundary; it never issues semantic principals. */
+/** Process-local administrative session boundary shared by administration and human application routes. */
 final class AdministrativeHttp implements HttpHandler, AutoCloseable {
     private static final String COOKIE = "__Host-karabakom-admin=";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -24,6 +25,7 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
     private final AdminPolicy policy;
     private final IdentityProviderAdministration identityProvider;
     private final AdministrativeUsersHttp users;
+    private volatile Set<String> applicationPermissions = Set.of();
     private final LongSupplier ticks;
     private volatile byte[] generation;
     private final LocalAdministrator.RuntimeGuard guard;
@@ -80,6 +82,11 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         guard.close();
     }
 
+    /** Publish only routes initialized in this process to authenticated shell clients. */
+    void applicationPermissions(Set<String> permissions) {
+        applicationPermissions = Set.copyOf(permissions);
+    }
+
     @Override public void handle(HttpExchange exchange) throws IOException {
         try {
             if (!(exchange instanceof com.sun.net.httpserver.HttpsExchange)) { reply(exchange, 403, "TLS required"); return; }
@@ -91,18 +98,26 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
             String method = exchange.getRequestMethod();
             if (!sameGeneration()) { synchronized (this) { sessions.clear(); } reply(exchange, 503, "Administrative restart required"); return; }
             if (route.equals("/api/v1/admin/login") && method.equals("POST")) { login(exchange); return; }
-            var session = session(exchange, !route.equals("/api/v1/admin/check"));
+            String token = sessionToken(exchange);
+            var session = session(exchange, token, !route.equals("/api/v1/admin/check"));
             if (session == null) { audit("ADMIN_SESSION_REJECTED"); reply(exchange, 401, "Unauthorized"); return; }
             if (users != null && (route.equals("/api/v1/admin/users")
                     || route.startsWith("/api/v1/admin/users/") || route.equals("/api/v1/admin/roles"))) {
                 users.handle(exchange); return;
             }
             if (route.equals("/api/v1/admin/status") && method.equals("GET")) {
-                reply(exchange, 200, "{\"authenticated\":true,\"bootstrap\":" + policy.bootstrap() + "}");
+                reply(exchange, 200, new com.google.gson.Gson().toJson(Map.of(
+                        "authenticated", true, "bootstrap", policy.bootstrap(),
+                        "roles", List.of(ApplicationRole.ALL.name()),
+                        "permissions", applicationPermissions,
+                        "navigationPermissions", policy.bootstrap() ? Set.of("installation")
+                                : applicationPermissions.contains("discovery:read")
+                                ? Set.of("administration", "registry", "discovery")
+                                : Set.of("administration", "registry"))));
             } else if (route.equals("/api/v1/admin/check") && method.equals("GET")) {
                 reply(exchange, 204, "");
             } else if (method.equals("POST") && route.equals("/api/v1/admin/logout")) {
-                invalidate(exchange); audit("ADMIN_LOGOUT"); reply(exchange, 204, "");
+                invalidate(exchange, token); audit("ADMIN_LOGOUT"); reply(exchange, 204, "");
             } else if (method.equals("POST") && route.equals("/api/v1/admin/invalidate")) {
                 synchronized (this) { sessions.clear(); }
                 audit("ADMIN_SESSIONS_INVALIDATED"); reply(exchange, 204, "");
@@ -185,23 +200,31 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         generation = credential.generation();
     }
 
-    private Session session(HttpExchange exchange, boolean touch) {
-        String token;
-        boolean web = exchange.getRequestHeaders().getFirst("Cookie") != null;
-        if (web) {
+    private String sessionToken(HttpExchange exchange) {
+        var cookies = exchange.getRequestHeaders().get("Cookie");
+        if (cookies != null) {
+            if (cookies.size() != 1 || exchange.getRequestHeaders().containsKey("Authorization")) return null;
             if (!allowedWebRequest(exchange)) return null;
-            String cookie = exchange.getRequestHeaders().getFirst("Cookie");
-            token = null;
-            for (String part : cookie.split(";")) {
+            String token = null;
+            for (String part : cookies.getFirst().split(";")) {
                 String item = part.trim();
-                if (item.startsWith(COOKIE)) token = item.substring(COOKIE.length());
+                if (item.startsWith(COOKIE)) {
+                    if (token != null) return null;
+                    token = item.substring(COOKIE.length());
+                }
             }
-        } else {
-            if (exchange.getRequestHeaders().getFirst("Origin") != null) return null;
-            String header = exchange.getRequestHeaders().getFirst("Authorization");
-            token = header != null && header.startsWith("Bearer ") ? header.substring(7) : null;
+            return token;
         }
+        if (exchange.getRequestHeaders().containsKey("Origin")) return null;
+        var headers = exchange.getRequestHeaders().get("Authorization");
+        if (headers == null || headers.size() != 1) return null;
+        String header = headers.getFirst();
+        return header.startsWith("Bearer ") ? header.substring(7) : null;
+    }
+
+    private Session session(HttpExchange exchange, String token, boolean touch) {
         if (token == null || !token.matches("[A-Za-z0-9_-]{43}")) return null;
+        boolean web = exchange.getRequestHeaders().containsKey("Cookie");
         synchronized (this) {
             String digest = sessionDigest(token);
             Session result = sessions.get(digest);
@@ -217,6 +240,25 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         }
     }
 
+    /** Verify transport, browser controls and session before application dispatch. */
+    String applicationSession(HttpExchange exchange) {
+        if (!(exchange instanceof com.sun.net.httpserver.HttpsExchange)) return null;
+        try { if (!sameGeneration()) return null; }
+        catch (IOException unavailable) { return null; }
+        String token = sessionToken(exchange);
+        return session(exchange, token, true) == null ? null : token;
+    }
+
+    /** Recheck a principal against the exact live session, including expiration and rotation. */
+    synchronized boolean validApplicationSession(String token) {
+        if (token == null || !token.matches("[A-Za-z0-9_-]{43}")) return false;
+        try { if (!sameGeneration()) return false; }
+        catch (IOException unavailable) { return false; }
+        var found = sessions.get(sessionDigest(token));
+        long now = ticks.getAsLong();
+        return found != null && now - found.created < ABSOLUTE && now - found.touched < IDLE;
+    }
+
     private boolean allowedOrigin(HttpExchange exchange) {
         return policy.webOrigin().isPresent() && policy.webOrigin().get().equals(exchange.getRequestHeaders().getFirst("Origin"));
     }
@@ -227,16 +269,8 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         return exchange.getRequestMethod().equals("GET") || allowedOrigin(exchange);
     }
 
-    private synchronized void invalidate(HttpExchange exchange) {
-        String header = exchange.getRequestHeaders().getFirst("Authorization");
-        if (header != null && header.startsWith("Bearer ") && header.substring(7).matches("[A-Za-z0-9_-]{43}"))
-            sessions.remove(sessionDigest(header.substring(7)));
-        String cookie = exchange.getRequestHeaders().getFirst("Cookie");
-        if (cookie != null) for (String part : cookie.split(";")) {
-            String item = part.trim();
-            if (item.startsWith(COOKIE) && item.substring(COOKIE.length()).matches("[A-Za-z0-9_-]{43}"))
-                sessions.remove(sessionDigest(item.substring(COOKIE.length())));
-        }
+    private synchronized void invalidate(HttpExchange exchange, String token) {
+        sessions.remove(sessionDigest(token));
         exchange.getResponseHeaders().set("Set-Cookie", "__Host-karabakom-admin=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0");
     }
 

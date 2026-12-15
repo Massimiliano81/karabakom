@@ -2540,9 +2540,21 @@ class RegistryTest {
         var client = HttpClient.newBuilder().sslContext(tls).build();
         var key = testKey;
         Files.writeString(directory.resolve("keys.json"),new JWKSet(key.toPublicJWK()).toString());
-        Files.writeString(directory.resolve("karabakom.yaml"),YAML.replace("      operators:", "      operators:\n        restricted: {permissions: ['registry:read'], resources: ['" + ASSET + "']}"));
+        Files.writeString(directory.resolve("karabakom.yaml"),YAML.replace("  persistence:",
+                "  administration: {version: 1, bootstrap: false, verifier-file: admin-verifier.json}\n  persistence:")
+                .replace("      operators:", "      operators:\n        restricted: {permissions: ['registry:read'], resources: ['" + ASSET + "']}"));
         var installation = new Installation(directory);
         installation.apply();
+        var administratorAcl = Files.getFileAttributeView(directory, java.nio.file.attribute.AclFileAttributeView.class);
+        if (administratorAcl != null) {
+            var ownerEntry = java.nio.file.attribute.AclEntry.newBuilder()
+                    .setType(java.nio.file.attribute.AclEntryType.ALLOW)
+                    .setPrincipal(administratorAcl.getOwner())
+                    .setPermissions(java.nio.file.attribute.AclEntryPermission.values()).build();
+            administratorAcl.setAcl(List.of(ownerEntry));
+        }
+        org.karabakom.setup.LocalAdministrator.recover(directory);
+        String administratorSecret = org.karabakom.setup.LocalAdministrator.takeSecret(directory).strip();
         String composition;
         try (var store = Tdb2KnowledgeStore.create(installation)) { composition = store.current().metadata().composition(); }
         UUID id;
@@ -2570,6 +2582,29 @@ class RegistryTest {
             }
             assertNotNull(denied);
             assertEquals(401,denied.statusCode());
+            var login = client.send(HttpRequest.newBuilder(URI.create("https://localhost:"+port+"/api/v1/admin/login"))
+                    .header("Content-Type","text/plain").POST(HttpRequest.BodyPublishers.ofString(administratorSecret))
+                    .build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(200,login.statusCode());
+            String administratorSession = com.google.gson.JsonParser.parseString(login.body())
+                    .getAsJsonObject().get("session").getAsString();
+            var administratorList = client.send(HttpRequest.newBuilder(uri)
+                    .header("Authorization","Bearer "+administratorSession).build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(200,administratorList.statusCode(),administratorList.body());
+            assertTrue(administratorList.body().contains(id.toString()));
+            var administratorDetail = client.send(HttpRequest.newBuilder(URI.create(uri+"/"+id))
+                    .header("Authorization","Bearer "+administratorSession).build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(200,administratorDetail.statusCode(),administratorDetail.body());
+            var machineOnly = client.send(HttpRequest.newBuilder(URI.create("https://localhost:"+port+"/api/v1/registration-context"))
+                    .header("Authorization","Bearer "+administratorSession).build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(401,machineOnly.statusCode());
+            var logout = client.send(HttpRequest.newBuilder(URI.create("https://localhost:"+port+"/api/v1/admin/logout"))
+                    .header("Authorization","Bearer "+administratorSession)
+                    .POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(204,logout.statusCode());
+            var expiredAdministrator = client.send(HttpRequest.newBuilder(uri)
+                    .header("Authorization","Bearer "+administratorSession).build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(401,expiredAdministrator.statusCode());
             var restricted = issue(key,"restricted","registry:read");
             var list = client.send(HttpRequest.newBuilder(uri).header("Authorization","Bearer "+restricted).build(),HttpResponse.BodyHandlers.ofString());
             assertEquals(200,list.statusCode());

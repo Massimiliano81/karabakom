@@ -78,6 +78,12 @@ public interface EffectiveMappingReviews {
                 .map(group -> new PublicationGroup(group,group)).toList();
     }
 
+    /** Includes published Native member references when projecting installation administrator resources. */
+    default List<PublicationGroup> candidatePublicationGroups(Set<String> sources, String capability,
+            String exactResource, UUID snapshot, long deadline, boolean includeNativeMembers) {
+        return candidatePublicationGroups(sources, capability, exactResource, snapshot, deadline);
+    }
+
     /** Evaluate at the current server instant, checking read scope before resolving private state. */
     Result lookup(Principal caller, String revision, String context);
 }

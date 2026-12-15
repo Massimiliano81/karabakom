@@ -315,10 +315,21 @@ final class MappingReviews {
     }
 
     private boolean eligible(Review r, Binding binding) {
+        return eligible(r,binding,new HashMap<>());
+    }
+
+    private boolean eligible(Review r, Binding binding, Map<String,Boolean> currentReviewers) {
         var proposer = binding.packet();
+        String identity = r.issuer()+"\n"+r.client()+"\n"+r.subject()+"\n"+r.decision();
         return r.policyDigest().equals(policy) && r.digest().equals(proposer.digest()) && Objects.equals(r.bindingDigest(),binding.bindingDigest())
-                && security.eligibleReviewer(r.issuer(),r.client(),r.subject(),permission(r.decision()),r.scope(),
-                proposer.issuer(),proposer.client(),proposer.subject());
+                && currentReviewers.computeIfAbsent(identity, ignored -> security.eligibleReviewer(
+                        r.issuer(),r.client(),r.subject(),permission(r.decision()),r.scope(),
+                        proposer.issuer(),proposer.client(),proposer.subject()));
+    }
+
+    private Jurisdiction reviewScope(Principal caller, String permission, String revision, UUID correlation) {
+        if (!caller.administrator()) return security.reviewScope(caller,permission,revision,correlation);
+        return security.administratorReviewScope(caller,permission,revision,correlation);
     }
 
     static boolean within(String from, String until, Instant at) {
@@ -331,7 +342,7 @@ final class MappingReviews {
     }
 
     EffectiveMappingReviews.Result lookup(Principal caller, String revision, String context) {
-        var scope = security.reviewScope(caller,"mapping:review:read",revision);
+        var scope = reviewScope(caller,"mapping:review:read",revision,null);
         if (!scope.context().equals(context) || resources(scope).stream().anyMatch(id -> !scope.owner().equals(owners.get(id))))
             deny();
         var head = store.current();
@@ -346,7 +357,7 @@ final class MappingReviews {
     }
 
     Inspection inspect(Principal caller, UUID registration, String revision, UUID correlation) {
-        var scope = security.reviewScope(caller,"mapping:review:read",revision,correlation);
+        var scope = reviewScope(caller,"mapping:review:read",revision,correlation);
         var head = store.current();
         var history = journal.reviews(head.id(),revision);
         var visible = history.stream().filter(s -> scope.equals(s.review().scope())).toList();
@@ -362,7 +373,7 @@ final class MappingReviews {
         }
         var binding = bind(registration,scope,head);
         String outcome = effective(history,scope,binding,Instant.now()).outcome();
-        security.reviewScope(caller,"mapping:review:read",revision,correlation);
+        reviewScope(caller,"mapping:review:read",revision,correlation);
         return new Inspection(head.id(),scope,binding.digest(),head.metadata().composition(),binding.triples(),visible,outcome);
     }
 
@@ -390,7 +401,7 @@ final class MappingReviews {
             scope = publishing.review().scope();
             security.govern(caller,ResourceServer.Operation.PUBLISH,publicationScope(scope),correlation);
         } else {
-            scope = security.reviewScope(caller,permission(fields.get("decision")),revision,correlation);
+            scope = reviewScope(caller,permission(fields.get("decision")),revision,correlation);
         }
         var binding = bind(registration,scope,head);
         var history = journal.reviews(head.id(),revision);
@@ -426,7 +437,7 @@ final class MappingReviews {
                 binding.packet().composition(),base,policy,caller.issuer(),caller.client(),caller.subject(),decision,reason,
                 List.of(evidence),Instant.now().toString(),from.toString(),until.toString(),target,binding.bindingDigest());
         return journal.issueReview(review,retry,fingerprint,() -> {
-            security.reviewScope(caller,permission(decision),revision,correlation);
+            if (!scope.equals(reviewScope(caller,permission(decision),revision,correlation))) deny();
             if (!eligible(review,binding) || !within(review.from(), review.until(), Instant.now())) deny();
         });
     }
@@ -435,12 +446,13 @@ final class MappingReviews {
             Instant at,UUID correlation) {
         var consumer=security.discoveryGrant(caller,false,correlation);
         var grants=consumer.resources();
-        if (!consumer.mappingReviewRevisions().contains(revision) || !grants.contains(context)) return Optional.empty();
+        if (!(caller.administrator() && owners.containsKey(revision)
+                || consumer.mappingReviewRevisions().contains(revision)) || !grants.contains(context)) return Optional.empty();
         var head=store.current();
         if (!head.id().equals(expected)) throw new IllegalStateException("STALE_SNAPSHOT");
         var history=journal.reviews(expected,revision);
         var visible=history.stream().filter(s -> s.published()!=null && context.equals(s.review().scope().context())
-                && grants.containsAll(publicationScope(s.review().scope()))).findFirst();
+                && (caller.administrator() || grants.containsAll(publicationScope(s.review().scope())))).findFirst();
         if (visible.isEmpty()) return Optional.empty();
         var scope=visible.get().review().scope();
         Binding binding;
@@ -449,7 +461,7 @@ final class MappingReviews {
         var decision = effective(history,scope,binding,at);
         if (decision.approved()==null) return Optional.empty();
         var r = decision.approved();
-        if (!grants.contains(r.reviewerIri()) || !grants.containsAll(r.evidence())) return Optional.empty();
+        if (!caller.administrator() && (!grants.contains(r.reviewerIri()) || !grants.containsAll(r.evidence()))) return Optional.empty();
         var publication = history.stream().filter(s -> s.review().id().equals(r.id())).findFirst().orElseThrow().published();
         return Optional.of(new EffectiveMappingReviews.Approval(scope.mapping(),revision,context,r.relation(),binding.digest(),
                 r.composition(),expected,"urn:karabakom:review:"+r.id(),r.reviewerIri(),scope.policy(),r.evidence(),
@@ -459,11 +471,12 @@ final class MappingReviews {
     private record Decision(String outcome,Review approved) {}
     private Decision effective(List<ReviewState> history, Jurisdiction scope, Binding binding, Instant now) {
         var active = new ArrayList<Review>();
+        var currentReviewers = new HashMap<String,Boolean>();
         boolean outsideInterval = false;
         for (var state : history) {
             if (state.published()==null) continue;
             var review = state.review();
-            if (!scope.equals(review.scope()) || !eligible(review,binding)) return new Decision("INSUFFICIENT_EVIDENCE",null);
+            if (!scope.equals(review.scope()) || !eligible(review,binding,currentReviewers)) return new Decision("INSUFFICIENT_EVIDENCE",null);
             if (within(review.from(), review.until(), now)) active.add(review);
             else outsideInterval = true;
         }

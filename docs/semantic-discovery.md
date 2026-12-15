@@ -253,6 +253,13 @@ The asset, provider role, offering, contract and applicable binding must satisfy
 
 Each tool uses read-only and closed-world annotations, the application workload budget and the same structured/text adaptation as search. Use the advertised input and output schemas for the installed version. [Exploration contracts](exploration-v1.yaml) and [policy decision](adr/0024-semantic-exploration.md)
 
+The Local Administrator can use HTTPS JSON POST
+`/api/v1/discovery/concepts` and `/api/v1/discovery/describe` with the same
+arguments and projection rules. These routes share Discovery's workload budget.
+They require a valid Local Administrator session and the browser CSRF token
+when using the session cookie. Registry ownership, publication and business
+usage checks still apply to semantic search. [Local Administrator session controls](provider-security.md#independent-local-administrator)
+
 ### Reproduce the protected machine-client workflow
 
 After a Java 27 reactor build, run `python -X utf8 -B tests/packaging/verify-mcp.py --profile native` from the repository root with the same `JAVA_HOME`. The client creates a disposable HTTPS issuer and installation, discovers the authorization server through protected resource metadata and obtains separate tokens for MCP and REST. It looks up “software system”, passes the returned class IRI to discovery, inspects the current offering, contract parameters and binding, and checks schemas and resource denials. Use `banking`, `insurance`, `manufacturing` or `cross-domain` to exercise the other compositions.

@@ -144,7 +144,7 @@ public final class DiscoveryService {
         long selectionStart = System.nanoTime();
         var groups = reviews == null ? List.<org.karabakom.registry.EffectiveMappingReviews.PublicationGroup>of()
                 : reviews.candidatePublicationGroups(exact,
-                request.capabilityMapping()==null ? request.capability() : null,null,snapshot,deadline);
+                request.capabilityMapping()==null ? request.capability() : null,null,snapshot,deadline,caller.administrator());
         if (Boolean.getBoolean("karabakom.discovery.probe")
                 || Boolean.getBoolean("karabakom.discovery.probe.summary"))
             System.err.println("CP8_PROBE selectionMs="+(System.nanoTime()-selectionStart)/1e6+" groups="+groups.size());
@@ -246,7 +246,9 @@ public final class DiscoveryService {
             if (!request.composition().equals(description.composition())) throw new IllegalStateException("COMPOSITION_MISMATCH");
             var matches = new ArrayList<Candidate>();
             var definitions=ModelFactory.createUnion(description.model(),description.references());
-            var mappings=new MappingCompatibility(description.model(),definitions,grants,consumer.mappingReviewRevisions(),request.usage().purpose(),consumer.organization(),
+            var mappings=new MappingCompatibility(description.model(),definitions,grants,
+                    caller.administrator() ? owners.keySet() : consumer.mappingReviewRevisions(),
+                    request.usage().purpose(),consumer.organization(),
                     description.composition(),description.snapshot(),key -> {
                         if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
                         return reviews==null ? Optional.empty() : reviews.approval(caller,key.get(0),key.get(1),
@@ -440,7 +442,7 @@ public final class DiscoveryService {
         UUID snapshot;
         try (var head = membership.describe(Set.of(),1,deadline)) { snapshot = head.snapshot(); }
         var registrations = new HashMap<String,UUID>();
-        var grants = resourceClosure(consumer.resources(),iri,snapshot,deadline,registrations);
+        var grants = resourceClosure(consumer.resources(),iri,snapshot,deadline,registrations,caller.administrator());
         if (!grants.contains(iri)) throw new IllegalArgumentException("RESOURCE_NOT_AVAILABLE");
         try (var description = membership.describe(grants, 8192, deadline)) {
             if (!snapshot.equals(description.snapshot())) throw new IllegalStateException("STALE_SNAPSHOT");
@@ -560,10 +562,10 @@ public final class DiscoveryService {
     }
 
     private Set<String> resourceClosure(Set<String> exact,String resource,UUID snapshot,long deadline,
-            Map<String,UUID> registrations) {
+            Map<String,UUID> registrations, boolean includeNativeMembers) {
         if (reviews == null || exact.isEmpty()) return exact;
         var resources = new HashSet<>(exact);
-        for (var group : reviews.candidatePublicationGroups(exact,null,resource,snapshot,deadline)) {
+        for (var group : reviews.candidatePublicationGroups(exact,null,resource,snapshot,deadline,includeNativeMembers)) {
             resources.addAll(group.resources());
             group.registrations().forEach((offering,registration) -> registrations.putIfAbsent(offering,registration));
         }
