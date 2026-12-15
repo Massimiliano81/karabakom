@@ -388,6 +388,492 @@ abstract class AppLocalizations {
   /// **'Identity Provider'**
   String get identityProvider;
 
+  /// No description provided for @idpDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure the external OIDC identity provider used for user authentication (SSO).'**
+  String get idpDescription;
+
+  /// No description provided for @idpConfigTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'OIDC Configuration'**
+  String get idpConfigTitle;
+
+  /// No description provided for @idpTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration Test'**
+  String get idpTestTitle;
+
+  /// No description provided for @idpGuidanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activation and operation'**
+  String get idpGuidanceTitle;
+
+  /// No description provided for @idpTestAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Test Configuration'**
+  String get idpTestAction;
+
+  /// No description provided for @idpSaveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Configuration'**
+  String get idpSaveAction;
+
+  /// No description provided for @idpRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh configuration'**
+  String get idpRefresh;
+
+  /// No description provided for @idpProviderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider name'**
+  String get idpProviderName;
+
+  /// No description provided for @idpIssuerUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Issuer URL'**
+  String get idpIssuerUrl;
+
+  /// No description provided for @idpAudience.
+  ///
+  /// In en, this message translates to:
+  /// **'Audience'**
+  String get idpAudience;
+
+  /// No description provided for @idpWebClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Web Client ID'**
+  String get idpWebClient;
+
+  /// No description provided for @idpDesktopClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop Client ID'**
+  String get idpDesktopClient;
+
+  /// No description provided for @idpScopes.
+  ///
+  /// In en, this message translates to:
+  /// **'Required scopes'**
+  String get idpScopes;
+
+  /// No description provided for @idpKeysFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Public verification keys (local filename)'**
+  String get idpKeysFile;
+
+  /// No description provided for @idpImportKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Import public JWKS JSON'**
+  String get idpImportKeys;
+
+  /// No description provided for @idpImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import public verification keys'**
+  String get idpImportTitle;
+
+  /// No description provided for @idpImportInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Public-only JWKS JSON'**
+  String get idpImportInput;
+
+  /// No description provided for @idpImportPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private keys are rejected by the server.'**
+  String get idpImportPrivate;
+
+  /// No description provided for @idpImportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get idpImportAction;
+
+  /// No description provided for @idpCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get idpCancel;
+
+  /// No description provided for @idpRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get idpRetry;
+
+  /// No description provided for @idpTesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing…'**
+  String get idpTesting;
+
+  /// No description provided for @idpSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get idpSaving;
+
+  /// No description provided for @idpImporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing…'**
+  String get idpImporting;
+
+  /// No description provided for @idpNoTest.
+  ///
+  /// In en, this message translates to:
+  /// **'No test result for the current candidate.'**
+  String get idpNoTest;
+
+  /// No description provided for @idpUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved form changes'**
+  String get idpUnsaved;
+
+  /// No description provided for @idpExistingRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing installation key rotation follows the controlled operator procedure.'**
+  String get idpExistingRotation;
+
+  /// No description provided for @idpIdentityMigration.
+  ///
+  /// In en, this message translates to:
+  /// **'Issuer and audience replacement requires a separate migration and governance requalification.'**
+  String get idpIdentityMigration;
+
+  /// No description provided for @idpScopesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Space-separated scopes'**
+  String get idpScopesHint;
+
+  /// No description provided for @idpKeysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Local filename, never a remote URL'**
+  String get idpKeysHint;
+
+  /// No description provided for @idpIssuerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an HTTPS issuer URL.'**
+  String get idpIssuerError;
+
+  /// No description provided for @idpAudienceError.
+  ///
+  /// In en, this message translates to:
+  /// **'Audience is required.'**
+  String get idpAudienceError;
+
+  /// No description provided for @idpScopesError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one scope.'**
+  String get idpScopesError;
+
+  /// No description provided for @idpKeysError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a trusted local .json filename.'**
+  String get idpKeysError;
+
+  /// No description provided for @idpFieldError.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid field value.'**
+  String get idpFieldError;
+
+  /// No description provided for @idpConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Active runtime configuration is present. Reachability has not been tested here.'**
+  String get idpConfigured;
+
+  /// No description provided for @idpNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'No active Identity Provider configuration. Complete the bootstrap form.'**
+  String get idpNotConfigured;
+
+  /// No description provided for @idpPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending activation. The running authentication policy remains unchanged.'**
+  String get idpPending;
+
+  /// No description provided for @idpRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Persisted configuration differs from the running policy. Restart required.'**
+  String get idpRestart;
+
+  /// No description provided for @idpReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only installation. Configuration changes are unavailable.'**
+  String get idpReadOnly;
+
+  /// No description provided for @idpInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration is invalid or conflicted. Resolve it with the operator procedure.'**
+  String get idpInvalid;
+
+  /// No description provided for @idpPendingGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'A saved candidate is pending activation. The running authentication policy remains unchanged. Test results do not prove sign-in, PKCE, or token acceptance.'**
+  String get idpPendingGuidance;
+
+  /// No description provided for @idpSavingGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving stages a candidate for offline activation. Test results do not prove sign-in, PKCE, or token acceptance.'**
+  String get idpSavingGuidance;
+
+  /// No description provided for @idpOperatorSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Stop Karabakom Server.\n2. Back up the entire installation.\n3. Run offline IdentityProviderActivation against the installation directory.\n4. Run StoreInitialization only when required for a new installation.\n5. Start Karabakom Server.'**
+  String get idpOperatorSteps;
+
+  /// No description provided for @idpActivationEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Activation entry point (use the Server runtime classpath):'**
+  String get idpActivationEntry;
+
+  /// No description provided for @idpCleanup.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanup required: verify the stale pending file equals active YAML, then remove only that file while stopped.'**
+  String get idpCleanup;
+
+  /// No description provided for @idpAllowlist.
+  ///
+  /// In en, this message translates to:
+  /// **'An operator must add the exact issuer host and port to administration.oidc-test-hosts in installation YAML, then activate it offline.'**
+  String get idpAllowlist;
+
+  /// No description provided for @idpLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load configuration.'**
+  String get idpLoadError;
+
+  /// No description provided for @idpSessionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Administrative session is no longer available.'**
+  String get idpSessionError;
+
+  /// No description provided for @idpNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is unavailable. Check the connection and try again.'**
+  String get idpNetworkError;
+
+  /// No description provided for @idpConflictError.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration conflict. Refresh and review the current server state.'**
+  String get idpConflictError;
+
+  /// No description provided for @idpReadOnlyError.
+  ///
+  /// In en, this message translates to:
+  /// **'This installation is read-only or this operation is unavailable.'**
+  String get idpReadOnlyError;
+
+  /// No description provided for @idpInvalidResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'The server returned an invalid response.'**
+  String get idpInvalidResponse;
+
+  /// No description provided for @idpRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Server request failed'**
+  String get idpRequestFailed;
+
+  /// No description provided for @idpSourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Form source'**
+  String get idpSourceLabel;
+
+  /// No description provided for @idpSourcePending.
+  ///
+  /// In en, this message translates to:
+  /// **'pending candidate'**
+  String get idpSourcePending;
+
+  /// No description provided for @idpSourcePersisted.
+  ///
+  /// In en, this message translates to:
+  /// **'persisted YAML'**
+  String get idpSourcePersisted;
+
+  /// No description provided for @idpSourceRuntime.
+  ///
+  /// In en, this message translates to:
+  /// **'runtime'**
+  String get idpSourceRuntime;
+
+  /// No description provided for @idpSourceEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'empty form'**
+  String get idpSourceEmpty;
+
+  /// No description provided for @idpRuntimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime'**
+  String get idpRuntimeLabel;
+
+  /// No description provided for @idpPersistedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Persisted YAML'**
+  String get idpPersistedLabel;
+
+  /// No description provided for @idpConfiguredWord.
+  ///
+  /// In en, this message translates to:
+  /// **'configured'**
+  String get idpConfiguredWord;
+
+  /// No description provided for @idpNotConfiguredWord.
+  ///
+  /// In en, this message translates to:
+  /// **'not configured'**
+  String get idpNotConfiguredWord;
+
+  /// No description provided for @idpPendingConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'A pending configuration conflicts with authoritative YAML. Resolve it offline.'**
+  String get idpPendingConflict;
+
+  /// No description provided for @idpInstallationReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation is read-only.'**
+  String get idpInstallationReadOnly;
+
+  /// No description provided for @idpCleanupShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Stale pending file cleanup is required.'**
+  String get idpCleanupShort;
+
+  /// No description provided for @idpStagedKeyIds.
+  ///
+  /// In en, this message translates to:
+  /// **'Staged key IDs'**
+  String get idpStagedKeyIds;
+
+  /// No description provided for @idpLocalKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Local keys'**
+  String get idpLocalKeys;
+
+  /// No description provided for @idpKeyIds.
+  ///
+  /// In en, this message translates to:
+  /// **'Key IDs'**
+  String get idpKeyIds;
+
+  /// No description provided for @idpConfigurationCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration'**
+  String get idpConfigurationCheck;
+
+  /// No description provided for @idpVerificationKeysCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification keys'**
+  String get idpVerificationKeysCheck;
+
+  /// No description provided for @idpDiscoveryCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'OIDC discovery'**
+  String get idpDiscoveryCheck;
+
+  /// No description provided for @idpTokenProfileCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Token profile'**
+  String get idpTokenProfileCheck;
+
+  /// No description provided for @idpClientRegistrationCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Client registration'**
+  String get idpClientRegistrationCheck;
+
+  /// No description provided for @idpDisposition.
+  ///
+  /// In en, this message translates to:
+  /// **'Disposition'**
+  String get idpDisposition;
+
+  /// No description provided for @idpPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'passed'**
+  String get idpPassed;
+
+  /// No description provided for @idpFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'failed'**
+  String get idpFailed;
+
+  /// No description provided for @idpNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'not verified'**
+  String get idpNotVerified;
+
+  /// No description provided for @idpDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard unsaved changes?'**
+  String get idpDiscardTitle;
+
+  /// No description provided for @idpDiscardPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing will replace the current form with the latest server configuration.'**
+  String get idpDiscardPrompt;
+
+  /// No description provided for @idpDiscardAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard and refresh'**
+  String get idpDiscardAction;
+
   /// No description provided for @usersAndRoles.
   ///
   /// In en, this message translates to:

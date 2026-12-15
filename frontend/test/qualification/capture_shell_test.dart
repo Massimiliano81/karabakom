@@ -107,7 +107,7 @@ void main() {
     service.dispose();
     service = AuthenticationService(
       client: MockClient((request) async {
-        if (request.url.path.endsWith('/configuration')) {
+        if (request.url.path == '/api/v1/auth/configuration') {
           return http.Response(
             '{"bootstrap":true}',
             200,
@@ -117,6 +117,12 @@ void main() {
         if (request.url.path.endsWith('/login')) {
           return http.Response('{"session":"test-session"}', 200);
         }
+        if (request.url.path == '/api/v1/admin/identity-provider') {
+          return http.Response(
+            '{"revision":"r","bootstrap":true,"readOnly":false,"conflict":false,"status":"notConfigured"}',
+            200,
+          );
+        }
         return http.Response('', 204);
       }),
     );
@@ -124,7 +130,7 @@ void main() {
     await service.signInAsAdministrator('test-secret');
     tester.view.physicalSize = const Size(1280, 800);
     await render();
-    await capture('administrator-widget');
+    expect(find.text('OIDC Configuration'), findsOneWidget);
     service.dispose();
   });
 }

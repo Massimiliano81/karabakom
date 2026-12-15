@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:karabakom_studio/l10n/app_localizations.dart';
 
 import '../auth/auth_service.dart';
+import 'identity_provider_screen.dart';
 
 /// Authenticated layout. Destination contents remain separately approved work.
 class ApplicationShell extends StatefulWidget {
@@ -130,9 +131,6 @@ class _ApplicationShellState extends State<ApplicationShell> {
                       Icons.vpn_key_outlined,
                       selected: true,
                     ),
-                    item(s.usersAndRoles, Icons.people_outline),
-                    item(s.policies, Icons.policy_outlined),
-                    item(s.auditTrail, Icons.history_outlined),
                   ]),
                 ]
               : registryRead
@@ -225,25 +223,34 @@ class _ApplicationShellState extends State<ApplicationShell> {
           Expanded(
             child: ColoredBox(
               color: Colors.white,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      destination,
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
+              child: admin
+                  ? SingleChildScrollView(
+                      padding: const EdgeInsets.all(32),
+                      child: IdentityProviderScreen(
+                        authenticationService: widget.authenticationService,
+                      ),
+                    )
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ...[
+                            Text(
+                              destination,
+                              style: Theme.of(context).textTheme.headlineMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              registryRead
+                                  ? s.destinationPending
+                                  : s.insufficientAuthorization,
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      registryRead || admin
-                          ? s.destinationPending
-                          : s.insufficientAuthorization,
-                    ),
-                  ],
-                ),
-              ),
             ),
           ),
         ],

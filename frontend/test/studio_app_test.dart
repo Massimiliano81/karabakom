@@ -81,7 +81,7 @@ void main() {
   ) async {
     final service = AuthenticationService(
       client: MockClient((request) async {
-        if (request.url.path.endsWith('/configuration')) {
+        if (request.url.path == '/api/v1/auth/configuration') {
           return http.Response(
             '{"bootstrap":true}',
             200,
@@ -90,6 +90,12 @@ void main() {
         }
         if (request.url.path.endsWith('/login')) {
           return http.Response('{"session":"test-session"}', 200);
+        }
+        if (request.url.path == '/api/v1/admin/identity-provider') {
+          return http.Response(
+            '{"revision":"r","bootstrap":true,"readOnly":false,"conflict":false,"status":"notConfigured"}',
+            200,
+          );
         }
         return http.Response('', 204);
       }),
@@ -100,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Identity Provider'), findsWidgets);
     expect(find.text('Registry'), findsNothing);
-    expect(find.text('This destination is not available yet.'), findsOneWidget);
+    expect(find.text('OIDC Configuration'), findsOneWidget);
     await tester.tap(find.byTooltip('User menu'));
     await tester.pumpAndSettle();
     expect(find.text('Local administrator'), findsOneWidget);
@@ -142,7 +148,7 @@ void main() {
   ) async {
     final service = AuthenticationService(
       client: MockClient((request) async {
-        if (request.url.path.endsWith('/configuration')) {
+        if (request.url.path == '/api/v1/auth/configuration') {
           return http.Response(
             '{"bootstrap":true}',
             200,
@@ -151,6 +157,12 @@ void main() {
         }
         if (request.url.path.endsWith('/login')) {
           return http.Response('{"session":"test-session"}', 200);
+        }
+        if (request.url.path == '/api/v1/admin/identity-provider') {
+          return http.Response(
+            '{"revision":"r","bootstrap":true,"readOnly":false,"conflict":false,"status":"notConfigured"}',
+            200,
+          );
         }
         return http.Response('', 401);
       }),

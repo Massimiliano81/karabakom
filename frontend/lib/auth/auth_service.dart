@@ -438,26 +438,28 @@ class AuthenticationService extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    final generation = _sessionGeneration;
+    final wasAdministrator = administrator;
+    final server = _server;
+    final csrf = _csrf;
+    final adminSession = _adminSession;
     final providerLogout = !administrator ? _endSession : null;
     final clientId = configuration?.clientId;
-    if (administrator && _server != null) {
+    _clearSession();
+    if (wasAdministrator && server != null) {
       try {
         final request = http.Request(
           'POST',
-          _server!.resolve('/api/v1/admin/logout'),
+          server.resolve('/api/v1/admin/logout'),
         );
-        if (_csrf != null) request.headers['X-CSRF-Token'] = _csrf!;
-        if (_adminSession != null) {
-          request.headers['Authorization'] = 'Bearer $_adminSession';
+        if (csrf != null) request.headers['X-CSRF-Token'] = csrf;
+        if (adminSession != null) {
+          request.headers['Authorization'] = 'Bearer $adminSession';
         }
         await _send(request);
       } catch (_) {
         /* Local credentials are always cleared below. */
       }
     }
-    if (generation != _sessionGeneration) return;
-    _clearSession();
     if (providerLogout?.scheme == 'https' && clientId != null) {
       try {
         await launchUrl(
@@ -522,6 +524,44 @@ class AuthenticationService extends ChangeNotifier {
     } catch (_) {
       /* A transient outage does not prove invalidation. */
     }
+  }
+
+  /// Uses the current administrative session and rejects responses from an old session.
+  Future<http.Response> administratorRequest(
+    String method,
+    String path, [
+    Map<String, dynamic>? body,
+  ]) async {
+    if (!administrator ||
+        _server == null ||
+        !path.startsWith('/api/v1/admin/identity-provider')) {
+      throw const AuthenticationException(AuthFailure.forbidden);
+    }
+    final generation = _sessionGeneration;
+    final request = http.Request(method, _server!.resolve(path));
+    if (_adminSession != null) {
+      request.headers['Authorization'] = 'Bearer $_adminSession';
+    }
+    if (method != 'GET') {
+      request.headers['Content-Type'] = 'application/json';
+      if (_csrf != null) request.headers['X-CSRF-Token'] = _csrf!;
+      request.body = jsonEncode(body);
+    }
+    final response = await _send(request);
+    if (generation != _sessionGeneration || !administrator) {
+      throw const AuthenticationException(AuthFailure.cancelled);
+    }
+    if (response.statusCode == 401) {
+      _expire();
+      throw const AuthenticationException(AuthFailure.expired);
+    }
+    if (response.statusCode == 503) {
+      await checkAdministrator();
+      if (generation != _sessionGeneration || !administrator) {
+        throw const AuthenticationException(AuthFailure.expired);
+      }
+    }
+    return response;
   }
 
   static String _random(int bytes) {
