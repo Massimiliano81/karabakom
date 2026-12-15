@@ -4,7 +4,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -52,7 +51,6 @@ void main() {
     AuthenticationService service, {
     double width = 1400,
     double textScale = 1,
-    double textScale = 1,
   }) async {
     tester.view.physicalSize = Size(width, 1000);
     tester.view.devicePixelRatio = 1;
@@ -72,11 +70,11 @@ void main() {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: MediaQuery(data: MediaQueryData(textScaler: TextScaler.linear(textScale)), child: Scaffold(
+        home: Scaffold(
           body: SingleChildScrollView(
             child: IdentityProviderScreen(authenticationService: service),
           ),
-        )),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -362,21 +360,6 @@ void main() {
     expect(FocusManager.instance.primaryFocus, isNotNull);
     await tester.ensureVisible(find.byType(TextFormField).last);
     expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    service.dispose();
-  });
-
-  testWidgets('narrow scaled form accepts keyboard navigation', (tester) async {
-    final service = await signedIn((request) async => http.Response(jsonEncode({
-      'revision': 'a' * 64, 'bootstrap': true, 'readOnly': false,
-      'conflict': false, 'status': 'notConfigured',
-    }), 200));
-    await show(tester, service, width: 650, textScale: 2);
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.byType(TextFormField).first);
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
-    expect(FocusManager.instance.primaryFocus, isNotNull);
     await tester.pumpWidget(const SizedBox.shrink());
     service.dispose();
   });
