@@ -223,3 +223,22 @@ Start `org.karabakom.runtime.RuntimeHttp` with the installation directory, port 
 ## Semantic Discovery
 
 The optional discovery launcher attaches published capability and contract search, runtime and governance routes to the same TLS listener and persistence owner. Search has a separate concurrency and minute budget. [Discovery configuration](semantic-discovery.md)
+
+## Identity Provider administration backend (R1.10.A.1)
+
+The Local Administrator can inspect, test, stage and activate the seven approved OIDC fields. The running server retains its startup authentication policy. The authenticated HTTPS JSON routes under `/api/v1/admin/identity-provider` are:
+
+| Method and path | Request | Result |
+| --- | --- | --- |
+| `GET /api/v1/admin/identity-provider` | none | `revision`, `runtime`, `persisted`, optional `pending`, `bootstrap`, `readOnly`, `conflict`, `pendingActivation`, `cleanupRequired`, `status` |
+| `POST /api/v1/admin/identity-provider/test` | `{"candidate":{...}}` | Individual `configuration`, `verificationKeys`, `discovery`, `tokenProfile`, `clientRegistration` checks and a disposition; no write |
+| `POST /api/v1/admin/identity-provider/save` | `{"revision":"<GET revision>","candidate":{...}}` | Updated status with a protected pending YAML candidate; no runtime change |
+| `POST /api/v1/admin/identity-provider/keys` | `{"publicJwks":"<public-only JWKS JSON>"}` | Validated staged public key IDs for writable bootstrap only |
+
+The candidate object has exactly `providerName`, `issuer`, `audience`, `webClient`, `desktopClient`, `requiredScopes` (string array) and `jwksFile`. Provider name and either public client are optional under the existing parser. The API never returns grants, the administrator verifier, full YAML or key parameters. Web uses its existing secure cookie, exact Origin and CSRF token; Desktop uses its existing in-memory administrator bearer session. Ordinary OIDC and machine tokens cannot use these routes.
+
+The installation owner must list discovery destinations manually in `administration.oidc-test-hosts`, for example `['identity.example.org', 'idp.internal.example:9443']`. A host without a port authorizes only HTTPS 443. Editing a candidate never expands the list. The probe connects to one DNS answer, verifies TLS for the original host, blocks loopback and link-local addresses, follows no redirects and caps time, headers, body and JSON depth. An allowlisted private enterprise address is supported. A successful discovery test establishes TLS, exact issuer and required authorization/token endpoint metadata only. It does not establish client registration, PKCE, issued token profile or actual token acceptance. The trusted local JWKS is never filled from discovery.
+
+Save writes `karabakom.pending.yaml` in the protected installation directory with a SHA-256 binding to the authoritative `karabakom.yaml`. It edits only the authentication mapping and bootstrap flag, preserves unrelated YAML text, and rejects stale revisions, existing issuer or audience replacement, and read-only YAML. A key import is staged as `karabakom.pending-jwks.json`; the active key file is unchanged while the server runs. Imported material must pass the production public RSA RS256 key reader. For an existing installation, use the established controlled manual key rotation procedure.
+
+To activate, stop the Server, back up the entire installation, and run the offline Java entry point `org.karabakom.registration.IdentityProviderActivation DIR` with the Server runtime classpath. It validates the local keys, checks the pending YAML base revision, atomically replaces authoritative YAML and applies the Setup composition lock. A failed apply restores the previous YAML; if restoration itself fails, a protected previous YAML copy is retained and the command reports its path. No server restart is performed by the command. On a new installation, run the existing explicit `StoreInitialization` command after activation and before normal Server startup. Do not initialize a store during restricted bootstrap. Start the normal Server only after successful activation and, when needed, StoreInitialization. If the pending file could not be removed after successful activation, GET reports `cleanupRequired: true`; stop the server and remove only the stale pending file after verifying its body equals active YAML. The administrative credential verifier remains unchanged. Headless operators may still edit authoritative YAML and run Setup plan/apply manually with the server stopped.

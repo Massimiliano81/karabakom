@@ -143,6 +143,11 @@ public final class ResourceServer {
         }
     }
 
+    /** Inspect local public key material using the exact production verifier rules. */
+    public static Set<String> inspectVerificationKeys(Path path) throws IOException {
+        return VerificationKeys.inspect(path);
+    }
+
     /** Verify a compact access token. Correlation IDs are opaque and service-generated.
      * Failure diagnostics are sent only to the internal audit sink. */
     public Principal authenticate(String token, UUID correlation) {

@@ -12,11 +12,78 @@ import javax.net.ssl.SSLSession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.karabakom.setup.*;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.jwk.*;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the administrative HTTP admission boundary without semantic routes. */
 class AdministrativeHttpTest {
     @TempDir Path directory;
+
+    @Test void identityProviderApiRequiresAdminAndStagesValidatedBootstrap() throws Exception {
+        protectDirectory();
+        Files.writeString(directory.resolve("karabakom.yaml"), """
+                karabakom:
+                  setup: {version: 1}
+                  administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json, oidc-test-hosts: [idp.example.test]}
+                """);
+        new Installation(directory).apply();
+        LocalAdministrator.initialize(directory);
+        String secret = LocalAdministrator.takeSecret(directory).strip();
+        var policy = new AdminPolicy(true, "admin-verifier.json", Optional.empty(), java.util.Set.of("idp.example.test"));
+        try (var handler = new AdministrativeHttp(new LocalAdministrator(directory, policy), policy, directory)) {
+            assertEquals(401, call(handler, "GET", "/api/v1/admin/identity-provider", null, null).code);
+            assertEquals(401, call(handler, "GET", "/api/v1/admin/identity-provider", null, "machine-token").code);
+            String token = JsonParser.parseString(call(handler, "POST", "/api/v1/admin/login", secret, null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            assertEquals(400, callJson(handler, "POST", "/api/v1/admin/identity-provider/test",
+                    "{\"candidate\":42}", token).code);
+            var state = JsonParser.parseString(call(handler, "GET", "/api/v1/admin/identity-provider", null, token).body())
+                    .getAsJsonObject();
+            assertTrue(state.get("bootstrap").getAsBoolean());
+            assertFalse(state.has("runtime"));
+            String revision = state.get("revision").getAsString();
+            var key = new RSAKeyGenerator(2048).keyID("first").algorithm(JWSAlgorithm.RS256)
+                    .keyUse(KeyUse.SIGNATURE).generate();
+            var importBody = new com.google.gson.JsonObject();
+            importBody.addProperty("publicJwks", new JWKSet(key.toPublicJWK()).toString());
+            assertEquals(200, callJson(handler, "POST", "/api/v1/admin/identity-provider/keys",
+                    importBody.toString(), token).code);
+            importBody.addProperty("publicJwks", new JWKSet(key).toString(false));
+            assertEquals(400, callJson(handler, "POST", "/api/v1/admin/identity-provider/keys",
+                    importBody.toString(), token).code);
+            var candidate = new com.google.gson.JsonObject();
+            candidate.addProperty("providerName", "");
+            candidate.addProperty("issuer", "https://idp.example.test/realm");
+            candidate.addProperty("audience", "karabakom");
+            candidate.addProperty("webClient", "studio-web");
+            candidate.addProperty("desktopClient", "studio-desktop");
+            candidate.addProperty("jwksFile", "public-keys.json");
+            var scopes = new com.google.gson.JsonArray(); scopes.add("openid");
+            candidate.add("requiredScopes", scopes);
+            var request = new com.google.gson.JsonObject();
+            request.add("candidate", candidate);
+            request.addProperty("revision", revision);
+            var test = JsonParser.parseString(callJson(handler, "POST", "/api/v1/admin/identity-provider/test",
+                    request.toString(), token).body()).getAsJsonObject();
+            assertEquals("failed", test.getAsJsonObject("discovery").get("status").getAsString());
+            assertEquals("passed", test.getAsJsonObject("verificationKeys").get("status").getAsString());
+            assertEquals("notVerified", test.getAsJsonObject("tokenProfile").get("status").getAsString());
+            assertEquals(200, callJson(handler, "POST", "/api/v1/admin/identity-provider/save",
+                    request.toString(), token).code);
+            assertEquals(409, callJson(handler, "POST", "/api/v1/admin/identity-provider/save",
+                    request.toString().replace(revision, "0".repeat(64)), token).code);
+            assertTrue(Files.exists(directory.resolve("karabakom.pending.yaml")));
+            assertFalse(Files.exists(directory.resolve("public-keys.json")));
+        }
+        IdentityProviderActivation.main(new String[]{directory.toString()});
+        assertTrue(Files.exists(directory.resolve("public-keys.json")));
+        assertFalse(Files.exists(directory.resolve("karabakom.pending.yaml")));
+        assertFalse(Files.exists(directory.resolve("karabakom.pending-jwks.json")));
+        assertTrue(Files.readString(directory.resolve("karabakom.yaml")).contains("bootstrap: false"));
+        assertNotNull(new Installation(directory).verify());
+    }
 
     @Test void publicBootstrapConfigurationIsMinimalAndReadOnly() throws Exception {
         var handler = new AuthenticationConfigurationHttp(null);
@@ -104,7 +171,7 @@ class AdministrativeHttpTest {
         var policy = new AdminPolicy(true, "admin-verifier.json", Optional.of("https://admin.example"));
         var credential = new LocalAdministrator(directory, policy);
         String cookie;
-        try (var handler = new AdministrativeHttp(credential, policy)) {
+        try (var handler = new AdministrativeHttp(credential, policy, directory)) {
             var rejected = new Fake("POST", "/api/v1/admin/login", secret);
             rejected.request.set("Content-Type", "text/plain");
             rejected.request.set("Origin", "https://evil.example");
@@ -125,6 +192,17 @@ class AdministrativeHttpTest {
             noCsrf.request.set("Cookie", cookie);
             handler.handle(noCsrf);
             assertEquals(401, noCsrf.code);
+            var idpNoCsrf = new Fake("POST", "/api/v1/admin/identity-provider/test", "{}");
+            idpNoCsrf.request.set("Host", "admin.example");
+            idpNoCsrf.request.set("Origin", "https://admin.example");
+            idpNoCsrf.request.set("Cookie", cookie);
+            handler.handle(idpNoCsrf);
+            assertEquals(401, idpNoCsrf.code);
+            var idpWrongOrigin = new Fake("GET", "/api/v1/admin/identity-provider", null);
+            idpWrongOrigin.request.set("Host", "evil.example");
+            idpWrongOrigin.request.set("Cookie", cookie);
+            handler.handle(idpWrongOrigin);
+            assertEquals(401, idpWrongOrigin.code);
             var logout = new Fake("POST", "/api/v1/admin/logout", null);
             logout.request.set("Host", "admin.example");
             logout.request.set("Origin", "https://admin.example");

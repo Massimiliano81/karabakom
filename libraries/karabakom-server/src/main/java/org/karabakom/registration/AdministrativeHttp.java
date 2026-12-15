@@ -22,6 +22,7 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
     private static final long IDLE = TimeUnit.MINUTES.toNanos(15), ABSOLUTE = TimeUnit.HOURS.toNanos(1);
     private final LocalAdministrator credential;
     private final AdminPolicy policy;
+    private final IdentityProviderAdministration identityProvider;
     private final LongSupplier ticks;
     private volatile byte[] generation;
     private final LocalAdministrator.RuntimeGuard guard;
@@ -38,13 +39,23 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
     }
 
     AdministrativeHttp(LocalAdministrator credential, AdminPolicy policy) throws IOException {
-        this(credential, policy, System::nanoTime);
+        this(credential, policy, System::nanoTime, null);
     }
 
     AdministrativeHttp(LocalAdministrator credential, AdminPolicy policy, LongSupplier ticks) throws IOException {
+        this(credential, policy, ticks, null);
+    }
+
+    AdministrativeHttp(LocalAdministrator credential, AdminPolicy policy, java.nio.file.Path directory) throws IOException {
+        this(credential, policy, System::nanoTime, directory);
+    }
+
+    private AdministrativeHttp(LocalAdministrator credential, AdminPolicy policy, LongSupplier ticks,
+            java.nio.file.Path directory) throws IOException {
         credential.validate();
         this.credential = credential;
         this.policy = policy;
+        this.identityProvider = directory == null ? null : new IdentityProviderAdministration(directory, policy);
         this.ticks = ticks;
         this.window = ticks.getAsLong();
         this.generation = credential.generation();
@@ -83,9 +94,42 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
                 try { rotateSecret(old); }
                 catch (SecurityException rejected) { audit("ADMIN_ROTATION_REJECTED"); reply(exchange, 403, "Forbidden"); return; }
                 audit("ADMIN_ROTATED"); reply(exchange, 204, "");
+            } else if (identityProvider != null && route.equals("/api/v1/admin/identity-provider") && method.equals("GET")) {
+                audit("IDP_CONFIGURATION_INSPECTED");
+                reply(exchange, 200, identityProvider.inspect().toString());
+            } else if (identityProvider != null && route.equals("/api/v1/admin/identity-provider/test") && method.equals("POST")) {
+                var result = identityProvider.test(jsonBody(exchange));
+                audit("IDP_CONFIGURATION_TESTED");
+                reply(exchange, 200, result.toString());
+            } else if (identityProvider != null && route.equals("/api/v1/admin/identity-provider/save") && method.equals("POST")) {
+                var result = identityProvider.save(jsonBody(exchange));
+                audit("IDP_CONFIGURATION_PENDING");
+                reply(exchange, 200, result.toString());
+            } else if (identityProvider != null && route.equals("/api/v1/admin/identity-provider/keys") && method.equals("POST")) {
+                var result = identityProvider.importKeys(jsonBody(exchange));
+                audit("IDP_PUBLIC_KEYS_STAGED");
+                reply(exchange, 200, result.toString());
             } else reply(exchange, 404, "Not found");
-        } catch (IllegalArgumentException rejected) { reply(exchange, 400, "Invalid request"); }
+        } catch (java.util.ConcurrentModificationException rejected) {
+            audit("IDP_CONFIGURATION_CONFLICT"); reply(exchange, 409, "Configuration changed");
+        } catch (java.nio.file.AccessDeniedException rejected) {
+            audit("IDP_CONFIGURATION_READ_ONLY"); reply(exchange, 403, "Configuration read-only");
+        } catch (IllegalArgumentException rejected) {
+            audit("IDP_CONFIGURATION_REJECTED"); reply(exchange, 400, "Invalid request");
+        } catch (IOException rejected) {
+            audit("IDP_CONFIGURATION_REJECTED"); reply(exchange, 503, "Configuration operation unavailable");
+        }
         finally { exchange.close(); }
+    }
+
+    private static com.google.gson.JsonObject jsonBody(HttpExchange exchange) throws IOException {
+        String type = exchange.getRequestHeaders().getFirst("Content-Type");
+        if (type == null || !type.toLowerCase(Locale.ROOT).matches("application/json(?:;[ \\t]*charset=utf-8)?"))
+            throw new IllegalArgumentException("Expected JSON");
+        byte[] bytes = exchange.getRequestBody().readNBytes(70001);
+        if (bytes.length > 70000) throw new IllegalArgumentException("Request too large");
+        try { return com.google.gson.JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject(); }
+        catch (RuntimeException invalid) { throw new IllegalArgumentException("Invalid JSON"); }
     }
 
     private synchronized void login(HttpExchange exchange) throws IOException {

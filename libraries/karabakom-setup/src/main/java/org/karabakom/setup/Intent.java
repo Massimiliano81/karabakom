@@ -22,11 +22,18 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
     static Intent read(Path path) throws IOException { return configuration(path).intent(); }
 
     static Configuration configuration(Path path) throws IOException {
+        try (var reader = Files.newBufferedReader(path)) { return configuration(reader, path); }
+    }
+
+    static Configuration configurationText(String yaml, Path path) {
+        return configuration(new java.io.StringReader(yaml), path);
+    }
+
+    private static Configuration configuration(java.io.Reader reader, Path path) {
         var options = new LoaderOptions();
         options.setCodePointLimit(65536);
         options.setMaxAliasesForCollections(0);
         options.setNestingDepthLimit(12);
-        try (var reader = Files.newBufferedReader(path)) {
             var root = mapping(new Yaml(options).compose(reader), "configuration", "karabakom");
             var product = mapping(root.get("karabakom"), "karabakom", "setup", "persistence", "security", "registration", "runtime", "discovery", "mcp", "administration");
             Optional<Path> directory = Optional.empty();
@@ -91,12 +98,12 @@ record Intent(Map<String, Selection> ontologies, Map<String, Selection> alignmen
                     });
             }
             var admin = Optional.ofNullable(product.get("administration")).map(AdminPolicy::parse);
-            String adminState = admin.map(value -> value.bootstrap() + "|" + value.verifierFile() + "|" + value.webOrigin().orElse("")).orElse(null);
+            String adminState = admin.map(value -> value.bootstrap() + "|" + value.verifierFile() + "|" + value.webOrigin().orElse("")
+                    + (value.oidcTestHosts().isEmpty() ? "" : "|" + new TreeSet<>(value.oidcTestHosts()))).orElse(null);
             return new Configuration(new Intent(ontologies, selections(setup.get("alignments")), List.copyOf(profiles), adminState), directory,
                     Optional.ofNullable(product.get("security")).map(node -> ProviderPolicy.parse(node, path)), Map.copyOf(assignments), Map.copyOf(importSources), Map.copyOf(importConfigurations), maxPending,
                     Optional.ofNullable(product.get("runtime")).map(RuntimePolicy::parse), Optional.ofNullable(product.get("discovery")).map(DiscoveryPolicy::parse),
                     McpPolicy.parse(product.get("mcp")), admin);
-        }
     }
 
     private static TreeMap<String, Selection> selections(Node node) {

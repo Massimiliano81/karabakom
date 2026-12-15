@@ -51,6 +51,14 @@ final class VerificationKeys {
         }
     }
 
+    static Set<String> inspect(Path path) throws java.io.IOException {
+        try {
+            var result = new VerificationKeys(path).read();
+            if (result.isEmpty()) throw new IllegalArgumentException();
+            return Set.copyOf(result.keySet());
+        } catch (Exception invalid) { throw new java.io.IOException("No usable local verification keys"); }
+    }
+
     private Map<String,RSAKey> read() throws Exception {
         if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) throw new IllegalArgumentException();
         byte[] bytes;

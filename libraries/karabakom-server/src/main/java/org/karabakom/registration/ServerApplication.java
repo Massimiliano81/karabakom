@@ -81,7 +81,7 @@ public final class ServerApplication {
         AdministrativeHttp admin;
         try {
             admin = adminPolicy.isEmpty() ? null : new AdministrativeHttp(
-                    new LocalAdministrator(Path.of(args[0]), adminPolicy.get()), adminPolicy.get());
+                    new LocalAdministrator(Path.of(args[0]), adminPolicy.get()), adminPolicy.get(), Path.of(args[0]));
         } catch (IOException | RuntimeException | Error failure) {
             try { closeStore(store); } catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             throw failure;
@@ -250,7 +250,7 @@ public final class ServerApplication {
         });
         var workers = new ThreadPoolExecutor(4,4,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(16));
         AdministrativeHttp admin;
-        try { admin = new AdministrativeHttp(credential, policy); }
+        try { admin = new AdministrativeHttp(credential, policy, Path.of(args[0])); }
         catch (IOException | RuntimeException | Error failure) {
             server.stop(0);
             RegistrationHttp.drain(workers);

@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.registration;
+
+import java.nio.file.*;
+import org.karabakom.security.ResourceServer;
+import org.karabakom.setup.IdentityProviderConfiguration;
+import org.karabakom.setup.ProviderPolicy;
+
+/** Offline activation of a staged Identity Provider candidate.
+ * The server must be stopped; this command never initializes semantic storage. */
+public final class IdentityProviderActivation {
+    private IdentityProviderActivation() {}
+
+    /** Validate trusted local keys, activate YAML and setup lock, then require explicit store initialization if new. */
+    public static void main(String[] args) throws Exception {
+        if (args.length != 1) throw new IllegalArgumentException("Usage: IdentityProviderActivation DIR");
+        Path directory = Path.of(args[0]).toAbsolutePath().normalize();
+        Path pending = directory.resolve("karabakom.pending.yaml");
+        ProviderPolicy proposed = ProviderPolicy.require(pending);
+        Path target = proposed.jwks();
+        Path staged = directory.resolve("karabakom.pending-jwks.json");
+        boolean installed = false;
+        if (Files.exists(staged, LinkOption.NOFOLLOW_LINKS)) {
+            if (Files.exists(target, LinkOption.NOFOLLOW_LINKS))
+                throw new IllegalArgumentException("Trusted key file already exists; rotate it through the controlled key procedure");
+            ResourceServer.inspectVerificationKeys(staged);
+            Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE);
+            installed = true;
+        }
+        try {
+            ResourceServer.inspectVerificationKeys(target);
+            new IdentityProviderConfiguration(directory).activate();
+            System.err.println(java.time.Instant.now() + " code=IDP_ACTIVATION_SUCCESS");
+            System.out.println("Identity Provider configuration activated. If this is a new installation, run StoreInitialization explicitly before normal server startup.");
+        } catch (Exception failure) {
+            System.err.println(java.time.Instant.now() + " code=IDP_ACTIVATION_REJECTED");
+            if (installed) {
+                try {
+                    if (new IdentityProviderConfiguration(directory).read().bootstrap())
+                        Files.move(target, staged, StandardCopyOption.ATOMIC_MOVE);
+                } catch (Exception uncertain) { failure.addSuppressed(uncertain); }
+            }
+            throw failure;
+        }
+    }
+}
