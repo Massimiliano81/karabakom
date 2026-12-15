@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:karabakom_studio/app/application_shell.dart';
@@ -132,6 +133,81 @@ void main() {
     expect(find.text('No available destinations'), findsOneWidget);
     expect(find.text('Registry'), findsNothing);
     expect(find.text('Identity Provider'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    service.dispose();
+  });
+
+  testWidgets('invalidated administrator session removes the shell', (
+    tester,
+  ) async {
+    final service = AuthenticationService(
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/configuration')) {
+          return http.Response(
+            '{"bootstrap":true}',
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.url.path.endsWith('/login')) {
+          return http.Response('{"session":"test-session"}', 200);
+        }
+        return http.Response('', 401);
+      }),
+    );
+    await service.connect(Uri.parse('https://server.example'));
+    await service.signInAsAdministrator('test-secret');
+    await tester.pumpWidget(StudioApp(authenticationService: service));
+    await tester.pumpAndSettle();
+    expect(find.text('Identity Provider'), findsWidgets);
+    await service.checkAdministrator();
+    await tester.pumpAndSettle();
+    expect(find.text('Identity Provider'), findsNothing);
+    expect(find.text('Your session expired. Sign in again.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    service.dispose();
+  });
+
+  testWidgets('scaled narrow shell retains drawer and keyboard focus', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(500, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final service = AuthenticationService()
+      ..subject = 'verified-subject'
+      ..registryRead = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: ApplicationShell(
+            authenticationService: service,
+            onLogout: () async {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.menu).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Semantic Explorer'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    expect(FocusManager.instance.primaryFocus, isNotNull);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     service.dispose();
   });
