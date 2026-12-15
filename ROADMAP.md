@@ -74,14 +74,14 @@ relevant inputs remain equivalent.
 | Provider lease status and operational availability distinction | IQ | Runtime Registry and Discovery; [runtime](docs/runtime-registry.md), AR7/AR8 | Studio display gap below; no backend blocker. |
 | Native Java Provider SDK, startup receipt/retry and credential isolation | IQ | `libraries/karabakom-provider-sdk`, [SDK contract](docs/provider-sdk.md), SDK tests/packaged AR7/AR8 | Release onboarding examples and stale documentation remain; no SDK rewrite. |
 | Enterprise catalog management through Studio | NI | Internal catalog service exists; `frontend/` empty, no catalog HTTP route | Expose existing service under authentication/grants and implement steward UI; R1; **yes**. |
-| Studio authentication and role-sensitive Registry, Providers and Capabilities views | NI | Security, Registry and Server backend exist; `frontend/` empty | Free Studio app and narrowly scoped management reads/actions; R1; **yes**. |
+| Studio authentication and role-sensitive Registry, Providers and Provider Details | PI | Accepted Login, shell and Users & Roles; Registry read authority and receipt inspection exist | Implement bounded, scoped Providers and Provider Details, including Capabilities within the selected provider; R1; **yes**. |
 | Studio Approvals, complete association confirmation and Exception Triage | NI | Registry confirmation route and private evidence exist; no Studio | Exact-revision review, independent user identity, diagnostic/correction and status views; R1; **yes**. |
 | Studio validation findings and concept context for stewardship/confirmation | NI | Engine exploration and validation services exist; no Studio transport; [ADR 0024](docs/adr/0024-semantic-exploration.md) and [ADR 0018](docs/adr/0018-explicit-validation-compositions.md) permit these views | Bounded authorized Validation and distinct read-only Semantic Explorer are proposed R1 increments; graphical depth needs screen approval. |
 | Separate Studio Discovery Lab | NI | Discovery search API exists; no Studio | Propose a simple authorized request/result workbench in R1 using the existing search operation; advanced visualization is not a gate. |
 | Studio Semantic Quality | NI | No quality backend or Studio | Minimal coverage/readiness view above; R1; **yes**. |
 | Studio operator status and provider lease display | PI | Runtime lease/status primitives exist; no Studio or supported readiness surface | Minimal System Health and lease view for the approved operating model; R1/R2; **yes**. Avoid an unnecessary dashboard. |
 | Studio Administration, Users and Roles, Policies and Audit Trail | PI | Configuration, JWT grants and audit records exist; no Studio | R1 needs role-aware controls, effective administration context and relevant decision history. File-based user/policy provisioning may remain the supported write path; write management requires a separate decision. |
-| Studio internationalization, language choice, pagination and operational usability | NI | `frontend/` empty; Registry listing has bounded pagination | Free accessible UI with language selection and readable bounded lists; R1; **yes**. English-only automatic matching remains unchanged. |
+| Studio internationalization, pagination and operational usability | PI | English localization and responsive Users & Roles layouts; Registry receipt listing has bounded pagination | Qualify accessible responsive tables at full container width and bounded provider paging. Show a language selector only after a second locale is approved; R1; **yes**. |
 | Studio SPARQL Console | PI | Engine has scoped SPARQL; no Studio route or approved operator query policy | Preserve the named area in R1 design review; first-release inclusion depends on a bounded read-only query and authorization decision, never direct update. |
 | Ordinary manual provider import, mapping, separate publication and second catalog/lifecycle | S | Legacy compatibility paths may remain; [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md) and [registry](docs/semantic-registry.md) own current lifecycle | Do not restore or surface as ordinary Studio workflow; no. |
 | Persistent application files, console output and structured useful events | PI | Existing SLF4J calls in Engine/Security/Server/Registry, Server `slf4j-simple`; no file/structured deployment config | Configure persistent and console application logging, event coverage and safe fields; R2; **yes**. |
@@ -144,9 +144,13 @@ twenty-area inventory is not a mandate for twenty screens.
 | R1.1 Login and secure administration | [R1.1.B assessment](docs/analysis/r1-1-b-authentication-assessment.md) is accepted. R1.1.C Local Administrator is accepted at `5cbdf9775f824fab8dc583d450c40513fd96d0f3`. R1.1.D is accepted at `fd9b9f11a8523964cb7a4de8a2cdad3e36e9ccde` within its documented scope. R1.1.E implements the first Flutter Login with Material 3, approved K logo, SSO PKCE, Local Administrator, bootstrap guidance, a single desktop server origin and optional Web serving. Its [technical closure](docs/analysis/r1-1-e-login-qualification.md) is accepted within its demonstrated scope at `cbcec32a5e9b8229585852dd32c2e42496a622cc`. Identity Provider administration remains deferred. |
 | R1.2 Application Shell, Navigation and Internationalization | Corrected shell technically qualified within its [documented scope](docs/analysis/r1-2-application-shell-qualification.md), formally accepted by the maintainer at `9f642f9c841764afce10c7cd6931b0406ba1222f`. One Registry sidebar entry serves locally granted ordinary users; R1.10.A.2 replaces the original Local Administrator pending destination. Registry subviews require separate design approval. Add a language selector only when another UI language is approved. UI languages are independent of English-3 matching. |
 | R1.10.A Identity Provider Administration (early administration increment) | Approved ahead of Registry. R1.10.A.1 backend scope is accepted at `af12f204a0d9c2cc6058e03aaf974dd0dda23908`. R1.10.A.2 implements the separately approved Studio workspace; its visual design is accepted by the maintainer. R1.10.A.3 [qualification](docs/analysis/r1-10-a-3-identity-provider-integration-qualification.md) covers live trusted discovery, pending concurrency, offline activation safety and Web/Windows integration. Full R1.10.A is formally accepted at `b9f5d51a04290bc40c9a19b85bf570b14e93f58b`. |
-| R1.10.B Users & Roles | **PASS; formally accepted by the maintainer within its qualified scope.** R1.10.B.1 backend qualification was accepted at `e835ff94846f3a62e958a6021a65fdcc240240f2`. B.1 implements persistent accounts, fixed roles, protected REST, separated managed and migrated jurisdictions, transactional audit and Local Administrator ALL for Registry and Discovery. R1.10.B.2 implements the [Studio Users & Roles workspace](docs/analysis/r1-10-b-2-users-roles-studio-qualification.md), pending/disabled access presentation and backend-authoritative administrator navigation. R1.10.B.3 [integrated qualification](docs/analysis/r1-10-b-3-users-roles-integrated-qualification.md) records accepted responsive layouts; maintainer-observed live Web and Windows account workflows; and passed packaged REST account transitions, populated Native exact-resource filtering and immediate revocation, nonempty legacy migration and protected revocation, durable audit and real administrator idle expiry. Existing release-level and scalability limitations remain. R1.3 implementation awaits separate maintainer approval of its functional and graphical design. |
-| R1.3 Registry, Providers and Provider Details | Bounded/paginated registration list and scoped detail, lease state (green/orange/red), related capabilities and exact evidence. |
-| R1.4 Capabilities and Approvals | Capability inspection and exact-revision pending-confirmation decision with independent reviewer authority. Keep automatic publication. |
+| R1.10.B Users & Roles | **PASS; formally accepted by the maintainer within its qualified scope.** R1.10.B.1 backend qualification was accepted at `e835ff94846f3a62e958a6021a65fdcc240240f2`. B.1 implements persistent accounts, fixed roles, protected REST, separated managed and migrated jurisdictions, transactional audit and Local Administrator ALL for Registry and Discovery. R1.10.B.2 implements the [Studio Users & Roles workspace](docs/analysis/r1-10-b-2-users-roles-studio-qualification.md), pending/disabled access presentation and backend-authoritative administrator navigation. R1.10.B.3 [integrated qualification](docs/analysis/r1-10-b-3-users-roles-integrated-qualification.md) records accepted responsive layouts; maintainer-observed live Web and Windows account workflows; and passed packaged REST account transitions, populated Native exact-resource filtering and immediate revocation, nonempty legacy migration and protected revocation, durable audit and real administrator idle expiry. Existing release-level and scalability limitations remain. |
+| R1.3.A Registry and Providers backend assessment | Approved D01–D14 and revised graphical reference. [Backend assessment and proposed REST contract](docs/analysis/r1-3-a-registry-providers-backend-assessment.md). Implementation begins only after maintainer approval of this assessment. |
+| R1.3.B Required backend implementation and qualification | Implement and qualify the approved bounded Registry projection and REST reads over existing publication, lease and authorization evidence. |
+| R1.3.C Registry entry page and Providers workspace | Registry is the initial destination when authorized and first available sidebar entry. Providers opens by default. Implement its responsive table, filters and navigation. Approvals and Triage retain their separate implementation gates. |
+| R1.3.D Provider Details | Separately approved graphical design for Capabilities, Contracts, Semantic Mapping, Instances and History. Select a provider in Providers to open its details. |
+| R1.3.E Integrated Web and Desktop qualification | Qualify the completed Registry and Providers workflow with the scoped backend, including authorization, responsive layout and supported lease evidence. |
+| R1.4 Approvals | Exact-revision pending-confirmation decisions with independent reviewer authority. Keep automatic publication. |
 | R1.5 Exception Triage and Validation | Private diagnostics, source-first correction guidance and validation evidence; no approval bypass. |
 | R1.6 Enterprise Semantic Catalog and Semantic Editor | Governed catalog browsing and creation through `resolve`, plus supported revision/stewardship operations with namespace, exact-head and validation controls. Detailed graphical authoring requires its own approved design. |
 | R1.7 Semantic Explorer | Separate read-only menu entry; bounded relationship exploration with graphical layout changes local to the view. Share graph presentation with Editor where justified. |
@@ -168,10 +172,22 @@ release remains for the maintainer. Keep frontend-specific source, assets,
 translations and tests in `frontend/`; no React/TypeScript path, second backend,
 semantic matcher, catalog or publication workflow.
 
-The initial authenticated screen is Registry. Preserve the existing logo,
+Registry is the initial authenticated screen whenever the backend authorizes it,
+including for the initialized Local Administrator. It is the first available
+sidebar entry and has no sidebar children. Its three main tabs are Providers
+(initial), Approvals and Triage. Capabilities is part of Provider Details.
+Show Approvals and Triage counts only when the authorized backend supplies them.
+In restricted bootstrap, the Local Administrator continues to use Identity
+Provider administration. Preserve backend-authoritative navigation and
+pending and disabled account presentation.
+
+The approved sidebar order is Registry, Tools (Semantic Explorer, Semantic
+Editor, Validation, Semantic Quality), Discovery Lab, SPARQL Console, System
+Health, and Administration (Identity Provider, Users & Roles, Policies, Audit
+Trail). Preserve the existing logo,
 approved login artwork subject to asset/license availability, login title
 “Semantic Discovery for agentic AI”, Google Sans subject to redistribution
-license, pagination and green/orange/red lease
+license, pagination and green/orange/red/gray lease
 indicators. Do not show a language selector while English is the only supported
 locale. One screen has one clear responsibility. Use shared visual
 components, consistent terminology and progressive disclosure. Separate
@@ -179,6 +195,13 @@ ordinary operations from advanced tools. Favor standard Flutter components
 and minimal dependencies. Semantic Explorer and Semantic Editor remain distinct
 menu entries: Explorer cannot mutate definitions, and dragging a node only
 changes its visual position; Editor submits only governed backend operations.
+
+Every Studio table fills the available width of its parent content container.
+Tables expand and contract with the parent and when detail panels open or
+close, with readable minimum column widths, aligned headers and cells, and
+horizontal scrolling only when necessary. Preserve narrow layouts and let
+filter controls wrap with approximately 16 logical pixels between controls,
+following the R1.10.B Users & Roles conventions.
 
 The [reconciliation](docs/analysis/ar-9-1-studio-reconciliation.md) details
 actual backend gaps and unresolved design choices. No executable graph proof
