@@ -328,30 +328,6 @@ abstract class AppLocalizations {
   /// **'Registry'**
   String get registry;
 
-  /// No description provided for @providers.
-  ///
-  /// In en, this message translates to:
-  /// **'Providers'**
-  String get providers;
-
-  /// No description provided for @capabilities.
-  ///
-  /// In en, this message translates to:
-  /// **'Capabilities'**
-  String get capabilities;
-
-  /// No description provided for @approvals.
-  ///
-  /// In en, this message translates to:
-  /// **'Approvals'**
-  String get approvals;
-
-  /// No description provided for @triage.
-  ///
-  /// In en, this message translates to:
-  /// **'Triage'**
-  String get triage;
-
   /// No description provided for @tools.
   ///
   /// In en, this message translates to:

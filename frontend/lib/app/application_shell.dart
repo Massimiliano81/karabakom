@@ -40,52 +40,82 @@ class _ApplicationShellState extends State<ApplicationShell> {
 
     Widget navigation({required bool compact}) {
       Widget item(String label, IconData icon, {bool selected = false}) {
-        return Tooltip(
-          message: label,
-          child: ListTile(
-            dense: true,
-            selected: selected,
-            leading: Icon(icon),
-            title: compact ? null : Text(label),
-            onTap: selected
-                ? () {
-                    if (narrow) Navigator.of(context).pop();
-                  }
-                : null,
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+          child: Tooltip(
+            message: label,
+            child: ListTile(
+              contentPadding: compact ? EdgeInsets.zero : null,
+              minLeadingWidth: compact ? 24 : null,
+              horizontalTitleGap: compact ? 0 : null,
+              selected: selected,
+              selectedTileColor: const Color(0xFFD9F0F2),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              leading: Icon(icon),
+              title: compact
+                  ? null
+                  : Text(
+                      label,
+                      style: selected
+                          ? const TextStyle(fontWeight: FontWeight.w700)
+                          : null,
+                    ),
+              onTap: selected
+                  ? () {
+                      if (narrow) Navigator.of(context).pop();
+                    }
+                  : null,
+            ),
           ),
         );
       }
 
-      Widget group(
-        String label,
-        IconData icon,
-        List<Widget> children, {
-        bool selected = false,
-      }) {
+      Widget group(String label, IconData icon, List<Widget> children) {
         final isExpanded = !collapsedGroups.contains(label);
         return Column(
           children: [
-            Tooltip(
-              message: label,
-              child: ListTile(
-                dense: true,
-                selected:
-                    selected || (admin && compact && label == s.administration),
-                leading: Icon(icon),
-                title: compact ? null : Text(label),
-                trailing: compact
-                    ? null
-                    : Icon(isExpanded ? Icons.expand_less : Icons.expand_more),
-                onTap: () => setState(() {
-                  if (isExpanded) {
-                    collapsedGroups.add(label);
-                  } else {
-                    collapsedGroups.remove(label);
-                  }
-                }),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+              child: Tooltip(
+                message: label,
+                child: ListTile(
+                  contentPadding: compact ? EdgeInsets.zero : null,
+                  minLeadingWidth: compact ? 24 : null,
+                  horizontalTitleGap: compact ? 0 : null,
+                  selected: admin && compact && label == s.administration,
+                  selectedTileColor: const Color(0xFFD9F0F2),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  leading: Icon(icon),
+                  title: compact
+                      ? null
+                      : Text(
+                          label,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                  trailing: compact
+                      ? null
+                      : Icon(
+                          isExpanded ? Icons.expand_less : Icons.expand_more,
+                        ),
+                  onTap: () => setState(() {
+                    if (isExpanded) {
+                      collapsedGroups.add(label);
+                    } else {
+                      collapsedGroups.remove(label);
+                    }
+                  }),
+                ),
               ),
             ),
-            if (isExpanded && !compact) ...children,
+            if (isExpanded && !compact)
+              Padding(
+                padding: const EdgeInsets.only(left: 20),
+                child: Column(children: children),
+              ),
           ],
         );
       }
@@ -107,12 +137,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
                 ]
               : registryRead
               ? [
-                  group(s.registry, Icons.inventory_2_outlined, [
-                    item(s.providers, Icons.business_outlined),
-                    item(s.capabilities, Icons.extension_outlined),
-                    item(s.approvals, Icons.fact_check_outlined),
-                    item(s.triage, Icons.rule_outlined),
-                  ], selected: true),
+                  item(s.registry, Icons.inventory_2_outlined, selected: true),
                   group(s.tools, Icons.build_outlined, [
                     item(s.semanticExplorer, Icons.account_tree_outlined),
                     item(s.semanticEditor, Icons.edit_outlined),
@@ -131,6 +156,12 @@ class _ApplicationShellState extends State<ApplicationShell> {
     return Scaffold(
       drawer: narrow ? Drawer(child: navigation(compact: false)) : null,
       appBar: AppBar(
+        toolbarHeight: 72,
+        backgroundColor: const Color(0xFFFAFBFC),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: const Color(0xFFE7EBEF)),
+        ),
         leading: narrow
             ? null
             : IconButton(
@@ -144,12 +175,18 @@ class _ApplicationShellState extends State<ApplicationShell> {
           children: [
             Image.asset(
               'assets/branding/karabakom-k.png',
-              width: 30,
-              height: 30,
+              width: 38,
+              height: 38,
             ),
             const SizedBox(width: 10),
             Flexible(
-              child: Text(s.productName, overflow: TextOverflow.ellipsis),
+              child: Text(
+                s.productName,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),
@@ -175,28 +212,30 @@ class _ApplicationShellState extends State<ApplicationShell> {
         ],
       ),
       body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!narrow)
             SizedBox(
-              width: expanded ? 240 : 72,
+              width: expanded ? 296 : 76,
               child: Material(
-                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                color: const Color(0xFFF4F7F9),
                 child: navigation(compact: !expanded),
               ),
             ),
           Expanded(
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: const EdgeInsets.all(24),
+            child: ColoredBox(
+              color: Colors.white,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(32),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       destination,
-                      style: Theme.of(context).textTheme.headlineSmall,
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     Text(
                       registryRead || admin
                           ? s.destinationPending

@@ -136,18 +136,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registry => 'Registry';
 
   @override
-  String get providers => 'Providers';
-
-  @override
-  String get capabilities => 'Capabilities';
-
-  @override
-  String get approvals => 'Approvals';
-
-  @override
-  String get triage => 'Triage';
-
-  @override
   String get tools => 'Tools';
 
   @override

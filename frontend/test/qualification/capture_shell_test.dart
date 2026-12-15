@@ -78,6 +78,12 @@ void main() {
       matchesGoldenFile('../../../docs/analysis/evidence/r1-2/$name.png'),
     );
     await render();
+    expect(find.text('Registry'), findsWidgets);
+    for (final label in ['Providers', 'Capabilities', 'Approvals', 'Triage']) {
+      expect(find.text(label), findsNothing);
+    }
+    expect(find.text('Semantic Explorer'), findsOneWidget);
+    expect(find.text('Semantic Editor'), findsOneWidget);
     await capture('ordinary-expanded-widget');
     await tester.tap(find.byTooltip('Collapse navigation'));
     await tester.pumpAndSettle();
@@ -85,10 +91,19 @@ void main() {
     tester.view.physicalSize = const Size(500, 800);
     await tester.pumpAndSettle();
     await capture('ordinary-narrow-widget');
+    await tester.tap(find.byIcon(Icons.menu).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Semantic Explorer'), findsOneWidget);
+    expect(find.text('Semantic Editor'), findsOneWidget);
+    await capture('ordinary-narrow-drawer-widget');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('User menu'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await capture('ordinary-user-menu-widget');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
     service.dispose();
     service = AuthenticationService(
       client: MockClient((request) async {
