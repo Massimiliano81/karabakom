@@ -1,6 +1,6 @@
 # R1.3.A — Registry and Providers backend assessment
 
-Assessment baseline: clean `main` at `8020a1ad897b96d110ee65b824116c2ec50aa315`. R1.10.B is formally accepted within its qualified scope. This record proposes contracts for review. R1.3.B requires maintainer approval before implementation. [Roadmap](../../ROADMAP.md) · [Engineering standards](../engineering/README.md) · [ADR 0032](../adr/0032-consolidated-semantic-platform-architecture.md)
+Assessment baseline: clean `main` at `8020a1ad897b96d110ee65b824116c2ec50aa315`. R1.10.B is formally accepted within its qualified scope. The maintainer formally accepted R1.3.A and all D01–D25 on 2026-12-15 and authorized R1.3.B from `f23f9c3bd818831b1f78d2e19fcb1bc9eb72ffdd`. This is the implementation contract for R1.3.B. [Roadmap](../../ROADMAP.md) · [R1.3.B qualification](r1-3-b-registry-providers-backend-qualification.md) · [Engineering standards](../engineering/README.md) · [ADR 0032](../adr/0032-consolidated-semantic-platform-architecture.md)
 
 ## 1. Approved functional and graphical decisions
 

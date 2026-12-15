@@ -1,0 +1,610 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.registry;
+
+import com.google.gson.JsonParser;
+import java.time.Instant;
+import java.util.*;
+import org.apache.jena.rdf.model.ModelFactory;
+import org.karabakom.persistence.*;
+import org.karabakom.registration.SubmissionPolicy;
+import org.karabakom.runtime.RuntimeRegistry;
+import org.karabakom.security.ResourceServer;
+import org.karabakom.security.ResourceServer.Operation;
+import org.karabakom.security.ResourceServer.Principal;
+import org.karabakom.setup.Installation.Sector;
+
+/** Builds the Providers view from committed offering effects and active membership.
+ * The existing Registry permission protects each receipt and every supporting resource.
+ * Positions and response tokens are owned by the transport. */
+public final class ProviderRegistry {
+    private static final String ROOT = "https://karabakom.org/karabakom/ontology/";
+    private static final String TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
+    private final Tdb2KnowledgeStore store;
+    private final SemanticRegistry registry;
+    private final ResourceServer security;
+    private final Map<String,String> owners;
+    private final Set<String> providerIds;
+    private final RuntimeRegistry runtime;
+    private final List<Sector> sectors;
+    private final Map<Sector,Map<String,String>> sectorRoots;
+    private final SubmissionPolicy grammar = new SubmissionPolicy();
+
+    /** Attach the view to the installation's Registry, security, and optional runtime owner. */
+    public ProviderRegistry(Tdb2KnowledgeStore store, SemanticRegistry registry, ResourceServer security,
+            Map<String,String> owners, RuntimeRegistry runtime) {
+        this.store = store;
+        this.registry = registry;
+        this.security = security;
+        this.owners = Map.copyOf(owners);
+        this.runtime = runtime;
+        sectors = store.installedSectors();
+        sectorRoots = store.sectorOntologyRoots();
+        var ids = new HashSet<String>();
+        security.installationPolicy().providers().values().forEach(provider -> ids.add(provider.provider()));
+        providerIds = Set.copyOf(ids);
+    }
+
+    /** Sector context is independent of the visible provider inventory. */
+    public List<Sector> installedSectors() { return sectors; }
+
+    /** Provider state as observed through the caller's authorized scope. */
+    public enum Visibility { CURRENT, WITHDRAWN }
+
+    /** Origins supported by the governed registration lifecycle. */
+    public enum Origin { NATIVE, OPENAPI, MCP, A2A }
+
+    /** Public summary fields, with the time of the last attributable visible effect. */
+    public record Summary(String providerId, String displayName, Visibility publicationState, List<Origin> origins,
+            List<Sector> domains, RuntimeRegistry.LeaseStatus leaseStatus, String lastUpdated) {}
+
+    /** Exact capabilities and current technical contract references. */
+    public record Capability(String offeringIri, String offeringRevisionIri, String capabilityIri,
+            String capabilityRevisionIri, String assetRevisionIri) {}
+    /** Current contract evidence with optional visible acquisition pins. */
+    public record Contract(String contractIri, String contractRevisionIri, Origin origin, String sourceId,
+            String sourceRevision, String bindingRevisionIri) {}
+    /** Visible published association evidence, independent of private review records. */
+    public record Mapping(String offeringRevisionIri, String evidenceId, String targetIri,
+            String edition, String category, List<String> targetSelector) {}
+    /** One exact affected offering identity in an authorized event. */
+    public record Revision(String iri, String revisionIri) {}
+    /** Authorized publication history stripped of private journal evidence. */
+    public record History(UUID eventId, UUID registrationId, String type, String at, List<Revision> revisions) {}
+
+    /** Readiness and rows for transport. Anchors are internal, never serialized as DTOs. */
+    public record Provider(Summary summary, List<Capability> capabilities, List<Contract> contracts,
+            List<Mapping> semanticMapping, List<RuntimeRegistry.ProviderLease> instances, List<History> history,
+            Map<String,UUID> anchors,Set<String> runtimePins) {}
+
+    /** One authorized response view with a shared runtime observation. */
+    public record View(Map<String,Provider> providers, Instant observedAt, boolean observed) {}
+
+    /** Verify live service entry when transport cannot proceed to a projection read. */
+    public void requireRead(Principal caller,UUID correlation,ProviderReadBudget budget) {
+        store.readPublishedRegistration(budget.deadline(),() -> {
+            budget.examine();
+            security.govern(caller,Operation.READ,Set.of(),correlation);
+            return null;
+        });
+    }
+
+    /** Read all visible providers, one provider, or exact revisions from a saved page.
+     * Rechecks contributing authority in a fresh storage transaction before return. */
+    public View read(Principal caller, String provider, Optional<Set<String>> exactRevisions,
+            boolean includeHistory, boolean observeRuntime, UUID correlation, ProviderReadBudget budget) {
+        var read = new Read(caller,correlation,budget);
+        var captured = store.readPublishedRegistration(budget.deadline(),
+                () -> read.capture(provider,exactRevisions,includeHistory,observeRuntime));
+        return store.readPublishedRegistration(budget.deadline(),() -> {
+            read.authorize(new Grant(Set.of(),Map.of()));
+            for (var grant : read.allowed) read.authorize(grant);
+            if (!captured.snapshot().equals(store.currentHead(budget.deadline())))
+                throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+            if (!read.runtimeEligibility.isEmpty() && !read.runtimeEligibility.equals(
+                    registry.providerPublicationEligibility(read.runtimeEligibility.keySet(),captured.snapshot(),budget)))
+                throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+            budget.checkpoint();
+            return captured.view();
+        });
+    }
+
+    private record Captured(UUID snapshot, View view) {}
+    private record Grant(Set<String> resources, Map<String,String> generated) {}
+    private record FactKey(UUID snapshot,String subject) {}
+    private record Intake(RegistrationInbox.Envelope envelope, Set<String> resources, String source, Origin origin,
+            List<Target> targets,Set<String> compiledSubjects) {}
+    private record Target(String category,List<String> selector,String canonical,String edition) {}
+    private record Offering(Capability capability, List<Contract> contracts,List<Mapping> mappings,Set<Sector> domains,
+            Set<String> assets,Set<String> bindings,Origin origin) {}
+    private record Link(String reference,String ontology,String vocabulary) {}
+
+    private final class Read {
+        final Principal caller;
+        final UUID correlation;
+        final ProviderReadBudget budget;
+        final Set<Grant> allowed = new LinkedHashSet<>();
+        final Set<Grant> denied = new HashSet<>();
+        final Map<UUID,Intake> receipts = new HashMap<>();
+        final Map<FactKey,Map<String,Set<String>>> facts = new HashMap<>();
+        final Map<RegistryJournal.Decision,Optional<List<Revision>>> historyScopes = new HashMap<>();
+        Map<String,Boolean> runtimeEligibility = Map.of();
+
+        Read(Principal caller,UUID correlation,ProviderReadBudget budget) {
+            this.caller = caller;
+            this.correlation = correlation;
+            this.budget = budget;
+        }
+
+        Captured capture(String provider,Optional<Set<String>> exactRevisions,boolean includeHistory,boolean observeRuntime) {
+            budget.examine();
+            var jurisdiction = security.registryReadResources(caller,correlation);
+            UUID snapshot = store.currentHead(budget.deadline());
+            String composition = store.providerComposition(snapshot,budget);
+            var groups = new TreeMap<String,Group>();
+            if (jurisdiction.isPresent() && exactRevisions.isEmpty())
+                exactRevisions = Optional.of(store.scopedOfferingRevisions(jurisdiction.get(),budget));
+            if (provider != null && exactRevisions.isPresent()) {
+                var scoped = new HashSet<String>();
+                for (String revision : exactRevisions.get())
+                    if (provider.equals(SemanticRegistry.ownerOf(owners,revision,budget))) scoped.add(revision);
+                exactRevisions = Optional.of(scoped);
+            }
+            var indexed = store.journalOfferingEffects(exactRevisions,budget);
+            var effectsToOrder = new HashSet<UUID>();
+            for (var events : indexed.values()) {
+                if (events.size() > 1) for (var event : events) {
+                    budget.examine();
+                    effectsToOrder.add(event.snapshot());
+                }
+            }
+            var order = store.orderJournalEffects(snapshot,effectsToOrder,budget);
+            for (var entry : indexed.entrySet()) {
+                budget.examine();
+                String revision = entry.getKey();
+                String owner = SemanticRegistry.ownerOf(owners,revision,budget);
+                if (owner == null || !providerIds.contains(owner) || provider != null && !provider.equals(owner)) continue;
+                var events = entry.getValue().size() == 1 ? entry.getValue() : entry.getValue().stream()
+                        .sorted(Comparator.comparingInt((RegistryJournal.Decision event) -> order.get(event.snapshot())).reversed())
+                        .toList();
+                var group = groups.computeIfAbsent(owner,Group::new);
+                Offering introduction = null;
+                boolean allRemoved = false;
+                for (var effect : events) {
+                    budget.examine();
+                    var intake = readIntake(effect.registration());
+                    boolean withdrawal = effect.state().equals("WITHDRAWN");
+                    if (!owner.equals(intake.envelope().provider()) || !permits(new Grant(intake.resources(),Map.of()))) {
+                        if (!withdrawal) introduction = null;
+                        allRemoved = false;
+                        continue;
+                    }
+                    var historical = offering(withdrawal ? effect.base() : effect.snapshot(),revision,intake,composition);
+                    if (!withdrawal) introduction = historical;
+                    allRemoved = withdrawal && historical != null && introduction != null;
+                    if (historical != null && (!withdrawal || introduction != null)) {
+                        if (withdrawal) group.removedUpdated = later(group.removedUpdated,Instant.parse(effect.time()));
+                        if (includeHistory) {
+                            var effectFacts = facts(withdrawal ? effect.base() : effect.snapshot(),revision);
+                            var scope = historyScope(effect,intake,withdrawal ? effect.base() : effect.snapshot());
+                            group.addHistory(effect,scope,effectFacts.containsKey(ROOT+"core/supersedesVersion"));
+                        }
+                        if (allRemoved) group.removed.add(historical);
+                    }
+                }
+                if (introduction == null) continue;
+                var last = events.getLast();
+                if (!last.state().equals("WITHDRAWN")) {
+                    var current = offering(snapshot,revision,readIntake(last.registration()),composition);
+                    if (current != null && !superseded(snapshot,owner,current.capability(),composition)) {
+                        group.active.add(current);
+                        group.anchors.put(revision,last.id());
+                        group.runtimePins.add(revision);
+                        group.runtimePins.addAll(current.assets());
+                        group.runtimePins.addAll(current.bindings());
+                        group.currentUpdated = later(group.currentUpdated,Instant.parse(last.time()));
+                    } else group.incompleteWithdrawal = true;
+                } else if (!allRemoved || !facts(snapshot,revision).isEmpty()) group.incompleteWithdrawal = true;
+            }
+            RuntimeRegistry.ProviderObservation instances;
+            boolean observed = observeRuntime && runtime != null;
+            try { instances = observed ? observe(snapshot,composition,groups)
+                    : new RuntimeRegistry.ProviderObservation(Instant.now(),List.of()); }
+            catch (IllegalStateException unavailable) {
+                if (!"PROVIDER_RUNTIME_UNAVAILABLE".equals(unavailable.getMessage())) throw unavailable;
+                observed = false;
+                instances = new RuntimeRegistry.ProviderObservation(Instant.now(),List.of());
+            }
+            Map<String,RuntimeRegistry.LeaseStatus> status = instances.providerStatuses(budget);
+            var byProvider = new HashMap<String,List<RuntimeRegistry.ProviderLease>>();
+            for (var instance : instances.items()) {
+                budget.examine();
+                byProvider.computeIfAbsent(instance.providerId(),ignored -> new ArrayList<>()).add(instance);
+            }
+            var rows = new TreeMap<String,Provider>();
+            for (var group : groups.values()) {
+                budget.examine();
+                if (group.active.isEmpty() && (group.removed.isEmpty() || group.incompleteWithdrawal)) continue;
+                boolean current = !group.active.isEmpty();
+                var contributions = current ? group.active : group.removed;
+                var origins = EnumSet.noneOf(Origin.class);
+                var domains = EnumSet.noneOf(Sector.class);
+                for (var offering : contributions) {
+                    budget.examine();
+                    if (offering.origin() != null) origins.add(offering.origin());
+                    domains.addAll(offering.domains());
+                }
+                Instant updated = later(group.currentUpdated,group.removedUpdated);
+                var row = new Summary(group.id,group.id,current ? Visibility.CURRENT : Visibility.WITHDRAWN,
+                        List.copyOf(origins),List.copyOf(domains),status.getOrDefault(group.id,RuntimeRegistry.LeaseStatus.UNKNOWN),
+                        updated == null ? null : updated.toString());
+                var leases = List.copyOf(byProvider.getOrDefault(group.id,List.of()));
+                rows.put(group.id,new Provider(row,group.active.stream().map(Offering::capability).distinct().toList(),
+                        group.active.stream().flatMap(offering -> offering.contracts().stream()).distinct().toList(),
+                        group.active.stream().flatMap(offering -> offering.mappings().stream()).distinct().toList(),
+                        leases,group.history(),Map.copyOf(group.anchors),Set.copyOf(group.runtimePins)));
+            }
+            return new Captured(snapshot,new View(Collections.unmodifiableMap(rows),
+                    instances.observedAt(),observed));
+        }
+
+        private boolean superseded(UUID snapshot,String owner,Capability offering,String composition) {
+            for (String successor : store.providerSubjects(snapshot,ROOT+"core/supersedesVersion",
+                    offering.offeringRevisionIri(),budget)) {
+                var member = facts(snapshot,successor);
+                if (!offering.offeringIri().equals(exact(member,ROOT+"core/isVersionOf"))
+                        || !member.getOrDefault(TYPE,Set.of()).contains(ROOT+"core/ResourceVersion")
+                        || !owner.equals(SemanticRegistry.ownerOf(owners,successor,budget))) continue;
+                var events = store.journalOfferingEffects(Optional.of(Set.of(successor)),budget).get(successor);
+                if (events == null) continue;
+                var latest = events.getFirst();
+                if (events.size() > 1) {
+                    var snapshots = new HashSet<UUID>();
+                    for (var event : events) { budget.examine(); snapshots.add(event.snapshot()); }
+                    var order = store.orderJournalEffects(snapshot,snapshots,budget);
+                    latest = events.stream().min(Comparator.comparingInt(event -> order.get(event.snapshot()))).orElseThrow();
+                }
+                if (!latest.state().equals("PUBLISHED")) continue;
+                var intake = readIntake(latest.registration());
+                if (owner.equals(intake.envelope().provider()) && permits(new Grant(intake.resources(),Map.of()))
+                        && offering(snapshot,successor,intake,composition) != null) return true;
+            }
+            return false;
+        }
+
+        Intake readIntake(UUID id) {
+            return receipts.computeIfAbsent(id,key -> {
+                budget.examine();
+                var envelope = store.envelope(key).orElseThrow(() -> new IllegalStateException("PROVIDER_READ_UNAVAILABLE"));
+                String source = null;
+                Origin origin;
+                var resources = new TreeSet<String>();
+                if (envelope.origin().equals("NATIVE")) {
+                    budget.examine();
+                    var packet = store.pending(key).orElseThrow().packet();
+                    var model = ModelFactory.createDefaultModel();
+                    try {
+                        resources.addAll(grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()),model));
+                        var triples = model.getGraph().find();
+                        try { while (triples.hasNext()) { budget.examine(); triples.next(); } }
+                        finally { triples.close(); }
+                    } finally { model.close(); }
+                    origin = packet.intent() == null ? Origin.NATIVE : legacyImportOrigin(packet);
+                } else {
+                    budget.examine();
+                    var technical = store.technical(key).orElseThrow().registration();
+                    source = technical.resource();
+                    if (!envelope.provider().equals(owners.get(source)))
+                        throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+                    resources.add(source);
+                    origin = Origin.valueOf(technical.origin());
+                }
+                var targets = new ArrayList<Target>();
+                var compiled = new HashSet<String>();
+                if (!permits(new Grant(Set.copyOf(resources),Map.of())))
+                    return new Intake(envelope,Set.copyOf(resources),source,origin,List.of(),Set.of());
+                budget.examine();
+                var confirmation = store.confirmation(key);
+                if (confirmation.isPresent()) {
+                    var qualification = store.qualification(key).orElseThrow();
+                    if (!envelope.digest().equals(qualification.packetDigest())
+                            || !confirmation.get().qualification().equals(qualification.id()))
+                        throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+                    var evidence = JsonParser.parseString(qualification.evidence()).getAsJsonObject();
+                    var identity = evidence.getAsJsonObject("identity");
+                    for (var item : identity.getAsJsonArray("scope")) {
+                        budget.examine();
+                        resources.add(item.getAsString());
+                    }
+                    if (!permits(new Grant(Set.copyOf(resources),Map.of())))
+                        return new Intake(envelope,Set.copyOf(resources),source,origin,List.of(),Set.of());
+                    for (var item : identity.getAsJsonArray("targets")) {
+                        budget.examine();
+                        var target = item.getAsJsonObject();
+                        var selector = new ArrayList<String>();
+                        for (var part : target.getAsJsonArray("selector")) {
+                            budget.examine();
+                            selector.add(part.getAsString());
+                        }
+                        targets.add(new Target(target.get("category").getAsString(),List.copyOf(selector),
+                                target.get("canonical").getAsString(),target.get("edition").getAsString()));
+                    }
+                    var publication = evidence.getAsJsonObject("publication");
+                    byte[] bytes = publication.get("triples").getAsString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    if (!publication.get("digest").getAsString().equals(sha256(bytes)))
+                        throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+                    org.apache.jena.riot.RDFParser.source(new java.io.ByteArrayInputStream(bytes))
+                            .lang(org.apache.jena.riot.Lang.NTRIPLES)
+                            .parse(new org.apache.jena.riot.system.StreamRDFBase() {
+                                @Override public void triple(org.apache.jena.graph.Triple triple) {
+                                    budget.examine();
+                                    if (triple.getSubject().isURI()) compiled.add(triple.getSubject().getURI());
+                                }
+                            });
+                }
+                return new Intake(envelope,Set.copyOf(resources),source,origin,List.copyOf(targets),Set.copyOf(compiled));
+            });
+        }
+
+        private Origin legacyImportOrigin(RegistrationInbox.Packet packet) {
+            budget.examine();
+            var intent = store.importIntent(packet.issuer(),packet.provider(),packet.intent());
+            if (!"1".equals(intent.version()) || !packet.key().equals("import-"+packet.intent())
+                    || !packet.digest().equals(intent.packetDigest()) || !packet.fingerprint().equals(intent.fingerprint())
+                    || !packet.payloadBase64().equals(intent.payloadBase64())
+                    || !packet.composition().equals(intent.composition()) || !packet.base().equals(intent.base()))
+                throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+            budget.examine();
+            try {
+                var source = JsonParser.parseString(intent.configuration()).getAsJsonObject();
+                var format = source.getAsJsonObject("format");
+                var adapter = source.getAsJsonObject("adapter");
+                return intent.source().toString().equals(source.get("id").getAsString())
+                        && "openapi".equals(format.get("sourceType").getAsString())
+                        && "openapi".equals(adapter.get("id").getAsString())
+                        && Set.of("1","2").contains(adapter.get("version").getAsString()) ? Origin.OPENAPI : null;
+            } catch (NullPointerException | IllegalStateException | com.google.gson.JsonParseException unproven) {
+                return null;
+            }
+        }
+
+        private Optional<List<Revision>> historyScope(RegistryJournal.Decision event,Intake intake,UUID snapshot) {
+            return historyScopes.computeIfAbsent(event,ignored -> {
+                var scope = new TreeSet<>(store.journalEffectSubjects(event.id(),budget));
+                var affected = new ArrayList<Revision>();
+                for (String iri : store.journalEffectRevisions(event.id(),budget)) {
+                    String stable = exact(facts(snapshot,iri),ROOT+"core/isVersionOf");
+                    scope.add(iri);
+                    if (stable != null) scope.add(stable);
+                    affected.add(new Revision(stable,iri));
+                }
+                return permits(grant(scope,intake)) ? Optional.of(List.copyOf(affected)) : Optional.empty();
+            });
+        }
+
+        Offering offering(UUID snapshot,String revision,Intake intake,String currentComposition) {
+            var values = facts(snapshot,revision);
+            String offering = exact(values,ROOT+"core/isVersionOf");
+            String role = exact(values,ROOT+"capability/providerDeclaration");
+            String capability = exact(values,ROOT+"capability/realizesCapability");
+            String contract = exact(values,ROOT+"capability/commitsToContractRevision");
+            if (offering == null || role == null || capability == null || contract == null
+                    || !values.getOrDefault(TYPE,Set.of()).contains(ROOT+"core/ResourceVersion")
+                    || !facts(snapshot,offering).getOrDefault(TYPE,Set.of()).contains(ROOT+"capability/CapabilityOffering")
+                    || !facts(snapshot,role).getOrDefault(TYPE,Set.of()).contains(ROOT+"asset/ProviderRole")) return null;
+            String contractIri = exact(facts(snapshot,contract),ROOT+"core/isVersionOf");
+            var capabilityFacts = facts(snapshot,capability);
+            String capabilityStable = exact(capabilityFacts,ROOT+"core/isVersionOf");
+            var required = new HashSet<>(List.of(revision,offering,role,contract));
+            if (contractIri == null) return null;
+            required.add(contractIri);
+            if (!authorizedTarget(snapshot,capability,intake,currentComposition)) return null;
+            if (capabilityStable != null) required.add(capabilityStable);
+            if (!permits(grant(required,intake))) return null;
+            var assets = new TreeSet<String>();
+            for (String asset : store.providerSubjects(snapshot,ROOT+"asset/hasProviderRole",role,budget)) {
+                String stable = exact(facts(snapshot,asset),ROOT+"core/isVersionOf");
+                if (stable != null && intake.envelope().provider().equals(SemanticRegistry.ownerOf(owners,asset,budget))
+                        && permits(grant(Set.of(asset,stable),intake))) assets.add(asset);
+            }
+            if (assets.isEmpty()) return null;
+            var bindings = new TreeSet<String>();
+            for (String binding : store.providerSubjects(snapshot,ROOT+"interface/exposesOfferingRevision",revision,budget)) {
+                var bindingFacts = facts(snapshot,binding);
+                String stable = exact(bindingFacts,ROOT+"core/isVersionOf");
+                if (stable != null && contract.equals(exact(bindingFacts,ROOT+"interface/implementsContractRevision"))
+                        && permits(grant(Set.of(binding,stable),intake))) bindings.add(binding);
+            }
+            var cap = new Capability(offering,revision,capabilityStable == null ? capability : capabilityStable,
+                    capabilityStable == null ? null : capability,assets.first());
+            var contracts = new ArrayList<Contract>();
+            if (bindings.isEmpty()) contracts.add(contract(intake,contractIri,contract,null));
+            else for (String binding : bindings) contracts.add(contract(intake,contractIri,contract,binding));
+            var witnesses = new LinkedHashSet<>(required);
+            witnesses.addAll(bindings);
+            for (String binding : bindings)
+                for (String edge : List.of("hasCorrespondence","hasContainer")) {
+                    for (String iri : facts(snapshot,binding).getOrDefault(ROOT+"interface/"+edge,Set.of()))
+                        if (permits(grant(Set.of(iri),intake))) witnesses.add(iri);
+                }
+            for (String iri : facts(snapshot,contract).getOrDefault(ROOT+"capability/hasParameter",Set.of()))
+                if (permits(grant(Set.of(iri),intake))) witnesses.add(iri);
+            var links = new HashMap<String,Set<Link>>();
+            for (String subject : witnesses) {
+                if (!intake.compiledSubjects().contains(subject)) continue;
+                for (String reference : facts(snapshot,subject).getOrDefault(ROOT+"core/hasSemanticReference",Set.of())) {
+                    budget.examine();
+                    if (!intake.compiledSubjects().contains(reference)) continue;
+                    if (!permits(grant(Set.of(reference),intake))) continue;
+                    var referenceFacts = facts(snapshot,reference);
+                    String term = exact(referenceFacts,ROOT+"core/referencedTermIRI");
+                    if (term != null) links.computeIfAbsent(term,ignored -> new HashSet<>()).add(
+                            new Link(reference,exact(referenceFacts,ROOT+"core/referencedOntologyIRI"),
+                                    exact(referenceFacts,ROOT+"core/referencedVocabularyGraphIRI")));
+                }
+            }
+            var mappings = new ArrayList<Mapping>();
+            var domains = EnumSet.noneOf(Sector.class);
+            boolean matchingComposition = currentComposition.equals(intake.envelope().composition());
+            var counts = new HashMap<String,Integer>();
+            for (var target : intake.targets()) {
+                budget.examine();
+                counts.merge(target.canonical(),1,Integer::sum);
+            }
+            for (var target : intake.targets()) {
+                budget.examine();
+                var candidates = links.getOrDefault(target.canonical(),Set.of());
+                if (counts.get(target.canonical()) != 1 || candidates.size() != 1
+                        || !authorizedTarget(snapshot,target.canonical(),intake,currentComposition)) continue;
+                var link = candidates.iterator().next();
+                if (link.vocabulary() != null && !link.vocabulary().equals(target.edition())) continue;
+                mappings.add(new Mapping(revision,link.reference(),target.canonical(),target.edition(),
+                        target.category(),target.selector()));
+                for (var sector : sectorRoots.entrySet()) {
+                    if (matchingComposition && link.ontology() != null
+                            && target.edition().equals(sector.getValue().get(link.ontology()))) domains.add(sector.getKey());
+                }
+            }
+            return new Offering(cap,List.copyOf(contracts),List.copyOf(mappings),domains,assets,bindings,
+                    intake.origin());
+        }
+
+        RuntimeRegistry.ProviderObservation observe(UUID snapshot,String composition,Map<String,Group> groups) {
+            if (runtime == null) return new RuntimeRegistry.ProviderObservation(Instant.now(),List.of());
+            var pins = new HashMap<String,Set<String>>();
+            var joined = new HashMap<String,Map<String,Set<String>>>();
+            for (var group : groups.values()) {
+                var offered = group.runtimePins;
+                if (!offered.isEmpty()) pins.put(group.id,offered);
+                for (String iri : offered) {
+                    budget.examine();
+                    var values = facts(snapshot,iri);
+                    joined.put(iri,values);
+                    for (String edge : List.of("core/isVersionOf","capability/commitsToContractRevision","capability/providerDeclaration"))
+                        for (String ref : values.getOrDefault(ROOT+edge,Set.of())) {
+                            var related = facts(snapshot,ref);
+                            joined.put(ref,related);
+                            for (String stable : related.getOrDefault(ROOT+"core/isVersionOf",Set.of()))
+                                joined.put(stable,facts(snapshot,stable));
+                        }
+                }
+            }
+            if (pins.isEmpty()) return new RuntimeRegistry.ProviderObservation(Instant.now(),List.of());
+            return runtime.observeProviderPins(new PublishedMembership.PublishedFacts(snapshot,composition,joined),
+                    pins,offerings -> {
+                        runtimeEligibility = registry.providerPublicationEligibility(offerings,snapshot,budget);
+                        return runtimeEligibility;
+                    },budget);
+        }
+
+        Map<String,Set<String>> facts(UUID snapshot,String subject) {
+            budget.examine();
+            return facts.computeIfAbsent(new FactKey(snapshot,subject),
+                    key -> store.providerFacts(key.snapshot(),key.subject(),budget));
+        }
+
+        Grant grant(Set<String> resources,Intake intake) {
+            var generated = new HashMap<String,String>();
+            for (String iri : resources) {
+                budget.examine();
+                if (!intake.compiledSubjects().contains(iri)) continue;
+                if (intake.source() != null && iri.startsWith(intake.source()+":published:")
+                        && intake.envelope().provider().equals(SemanticRegistry.ownerOf(owners,iri,budget)))
+                    generated.put(iri,intake.source());
+                else if (intake.origin() == Origin.NATIVE) {
+                    String attributed = SemanticRegistry.nativeReferenceSource(iri,true);
+                    if (attributed != null && intake.resources().contains(attributed)
+                            && intake.envelope().provider().equals(owners.get(attributed)))
+                        generated.put(iri,attributed);
+                }
+            }
+            return new Grant(Set.copyOf(resources),Map.copyOf(generated));
+        }
+
+        boolean authorizedTarget(UUID snapshot,String canonical,Intake intake,String composition) {
+            if (permits(grant(Set.of(canonical),intake))) return true;
+            for (var target : intake.targets()) {
+                budget.examine();
+                if (!canonical.equals(target.canonical())) continue;
+                String scope;
+                if (target.edition().startsWith("urn:karabakom:enterprise:vocabulary:v-")) {
+                    if (!store.providerGraphActive(snapshot,target.edition(),budget)) continue;
+                    scope = EnterpriseSemanticCatalog.namespaceGrant(EnterpriseSemanticCatalog.namespace(canonical));
+                } else {
+                    if (!composition.equals(intake.envelope().composition())) continue;
+                    scope = "urn:karabakom:catalog:standard-read";
+                }
+                if (intake.resources().contains(scope) && permits(new Grant(Set.of(scope),Map.of()))) return true;
+            }
+            return false;
+        }
+
+        boolean permits(Grant grant) {
+            budget.examine();
+            if (allowed.contains(grant)) return true;
+            if (denied.contains(grant)) return false;
+            try { authorize(grant); }
+            catch (SecurityException unavailable) {
+                if (!"RESOURCE_DENIED".equals(unavailable.getMessage())) throw unavailable;
+                denied.add(grant);
+                return false;
+            }
+            allowed.add(grant);
+            return true;
+        }
+
+        void authorize(Grant grant) {
+            budget.examine();
+            for (String ignored : grant.resources()) budget.examine();
+            security.govern(caller,Operation.READ,grant.resources(),grant.generated(),correlation);
+        }
+    }
+
+    private static Contract contract(Intake intake,String iri,String revision,String binding) {
+        return new Contract(iri,revision,intake.origin(),intake.source() == null ? null : intake.envelope().source(),
+                intake.source() == null ? null : intake.envelope().revision(),binding);
+    }
+
+    private static String exact(Map<String,Set<String>> facts,String predicate) {
+        var values = facts.getOrDefault(predicate,Set.of());
+        return values.size() == 1 ? values.iterator().next() : null;
+    }
+
+    private static Instant later(Instant first,Instant second) {
+        return first == null || second != null && first.isBefore(second) ? second : first;
+    }
+
+    private static String sha256(byte[] input) {
+        try { return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(input)); }
+        catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
+    private static final class Group {
+        final String id;
+        final List<Offering> active = new ArrayList<>();
+        final List<Offering> removed = new ArrayList<>();
+        final Map<String,UUID> anchors = new TreeMap<>();
+        final Set<String> runtimePins = new HashSet<>();
+        final Map<RegistryJournal.Decision,Set<Revision>> events = new LinkedHashMap<>();
+        final Set<UUID> revised = new HashSet<>();
+        boolean incompleteWithdrawal;
+        Instant currentUpdated;
+        Instant removedUpdated;
+
+        Group(String id) { this.id = id; }
+
+        void addHistory(RegistryJournal.Decision effect,Optional<List<Revision>> scope,boolean revision) {
+            scope.ifPresent(revisions -> events.computeIfAbsent(effect,ignored -> new LinkedHashSet<>()).addAll(revisions));
+            if (!effect.state().equals("WITHDRAWN") && revision) revised.add(effect.id());
+        }
+
+        List<History> history() {
+            return events.entrySet().stream().map(entry -> {
+                var event = entry.getKey();
+                String type = event.state().equals("WITHDRAWN") ? "WITHDRAWAL"
+                        : revised.contains(event.id()) ? "REVISION" : "PUBLICATION";
+                return new History(event.id(),event.registration(),type,
+                        event.time(),List.copyOf(entry.getValue()));
+            }).toList();
+        }
+    }
+}

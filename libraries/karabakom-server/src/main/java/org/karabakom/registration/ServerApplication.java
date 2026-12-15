@@ -12,6 +12,7 @@ import org.karabakom.security.ResourceServer;
 import org.karabakom.persistence.*;
 import org.karabakom.setup.*;
 import org.karabakom.registry.SemanticRegistry;
+import org.karabakom.registry.ProviderRegistry;
 import org.karabakom.runtime.*;
 import org.karabakom.discovery.*;
 import org.karabakom.mcp.McpListener;
@@ -125,12 +126,14 @@ public final class ServerApplication {
             RegistrationService.Management management = factory == null
                     ? (profile == null ? null : service.attach((RegistrationService.ManagementFactory)SemanticRegistry::new))
                     : service.attach(factory);
+            RuntimeRegistry providerRuntime = null;
             if (profile != null && profile != Profile.REGISTRATION) {
                 var registry = new SemanticRegistry(security, store, store, store, store, store, owners);
                 management = registry;
                 var runtimePolicy = installation.runtimePolicy().filter(RuntimePolicy::enabled)
                         .orElseThrow(() -> new IllegalArgumentException("RUNTIME_DISABLED"));
                 var runtimeRegistry = new RuntimeRegistry(store, security, owners, runtimePolicy, registry);
+                providerRuntime = runtimeRegistry;
                 try {
                 if (profile == Profile.RUNTIME) routes = new RuntimeHttp(runtimeRegistry, runtimePolicy);
                 else {
@@ -168,7 +171,9 @@ public final class ServerApplication {
                 admin.applicationPermissions(permissions);
             }
             var activeRoutes = routes;
-            var primary = new RegistrationHttp(service, management, routes, args[2].equals("https"), admin);
+            var providers = management instanceof SemanticRegistry registry && args[2].equals("https")
+                    ? new ProviderHttp(new ProviderRegistry(store,registry,security,owners,providerRuntime)) : null;
+            var primary = new RegistrationHttp(service, management, routes, args[2].equals("https"), admin,providers);
             server.createContext("/", primary::handle);
             if (admin != null) server.createContext("/api/v1/admin/", admin);
             if (args[2].equals("https")) server.createContext("/api/v1/auth/configuration",
@@ -190,6 +195,8 @@ public final class ServerApplication {
             // Acquire the primary port only after the companion has completed startup.
             server.bind(listenAddress, 16);
             server.start();
+            var backfill = providers == null ? null : Thread.ofVirtual().name("karabakom-journal-effects")
+                    .start(() -> backfillJournalEffects(store));
             var active = server;
             var activeWorkers = workers;
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -200,6 +207,7 @@ public final class ServerApplication {
                 });
                 try {
                 primary.beginShutdown();
+                if (backfill != null) backfill.interrupt();
                 try { active.removeContext("/"); }
                 catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("REST admission close failed", failure); }
                 boolean companionStopped = true;
@@ -209,6 +217,7 @@ public final class ServerApplication {
                     LoggerFactory.getLogger(ServerApplication.class).error("MCP close failed; shared resources remain protected", failure);
                 }
                 primary.awaitRequests();
+                if (providers != null) providers.clearAnchors();
                 try { active.stop(0); }
                 catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("REST close failed", failure); }
                 RegistrationHttp.drain(activeWorkers);
@@ -248,6 +257,29 @@ public final class ServerApplication {
             catch (IOException pending) {
                 if (!"PERSISTENCE_CLOSE_TIMEOUT".equals(pending.getMessage())) throw pending;
                 LoggerFactory.getLogger(ServerApplication.class).error("Store close exceeded 120 seconds; waiting for protected completion", pending);
+            }
+        }
+    }
+
+    private static void backfillJournalEffects(Tdb2KnowledgeStore store) {
+        int batch = 32;
+        int retries = 0;
+        while (!Thread.currentThread().isInterrupted()) {
+            try {
+                if (store.backfillJournalEffects(batch)) return;
+                retries = 0;
+            } catch (RuntimeException failure) {
+                if (Thread.currentThread().isInterrupted()) return;
+                if (batch > 1 && Set.of("PROVIDER_READ_LIMIT","PROVIDER_READ_UNAVAILABLE",
+                        "PERSISTENCE_DEADLINE_CANCELLED","PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN")
+                        .contains(Objects.toString(failure.getMessage(),""))) {
+                    batch /= 2;
+                    continue;
+                }
+                if (Set.of("PERSISTENCE_ADMISSION_TIMEOUT","PERSISTENCE_WRITER_TIMEOUT")
+                        .contains(Objects.toString(failure.getMessage(),"")) && retries++ < 4) continue;
+                LoggerFactory.getLogger(ServerApplication.class).error("Registry effect backfill paused",failure);
+                return;
             }
         }
     }

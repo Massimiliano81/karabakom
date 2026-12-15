@@ -42,6 +42,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             .create();
     private static final String INTERNAL = "urn:karabakom:storage:";
     private static final String INBOX = INTERNAL + "registration-inbox";
+    private static final String EFFECT_BACKFILL = INBOX + ":effect-references-v1";
     private static final String WORKSPACE = INTERNAL + "import-v1";
     private static final String STEWARD = INTERNAL + "steward-decisions";
     private static final String SEMANTIC_PROPOSALS = INTERNAL + "semantic-proposals";
@@ -465,6 +466,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         root().addLiteral(field("format"), 1).addProperty(field("identity"), UUID.randomUUID().toString())
                 .addProperty(field("composition"), configuration.ontology().identity());
         publish(null, Set.of(), Set.of());
+        inbox().getResource(EFFECT_BACKFILL).addLiteral(field("effectComplete"),true);
     }
 
     String value(Resource r, String key) {
@@ -1665,6 +1667,588 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return transaction(false,work,deadline);
     }
 
+    /** A stable offering and one exact revision with active membership at the read boundary.
+     * Provenance, supersession, dependencies and authorization are resolved separately. */
+    public record ActiveOffering(String offeringIri, String revisionIri) {}
+
+    /** Read active offering membership from exact stable offering IRIs when supplied.
+     * An empty optional selects all stable offering identities. An empty set selects none.
+     * Revision and source jurisdictions require separate expansion before this call. */
+    public List<ActiveOffering> activeProviderOfferings(Optional<Set<String>> stableOfferings, ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            budget.examine();
+            var membership = index().getResource(INTERNAL + head());
+            var active = field("active");
+            var triples = dataset.asDatasetGraph();
+            var any = org.apache.jena.graph.Node.ANY;
+            var type = org.apache.jena.vocabulary.RDF.type.asNode();
+            var offeringType = providerNode("capability/CapabilityOffering");
+            var versionOf = providerNode("core/isVersionOf");
+            var versionType = providerNode("core/ResourceVersion");
+            var offerings = new TreeSet<String>();
+            if (stableOfferings.isEmpty()) {
+                var candidates = triples.find(any, any, type, offeringType);
+                try {
+                    while (candidates.hasNext()) {
+                        budget.examine();
+                        var candidate = candidates.next();
+                        if (!candidate.getGraph().isURI() || !candidate.getSubject().isURI()) continue;
+                        budget.examine();
+                        if (membership.hasProperty(active, candidate.getGraph().getURI()))
+                            offerings.add(candidate.getSubject().getURI());
+                    }
+                } finally { org.apache.jena.atlas.iterator.Iter.close(candidates); }
+            } else {
+                for (String scope : stableOfferings.get()) {
+                    budget.examine();
+                    var subject = org.apache.jena.graph.NodeFactory.createURI(scope);
+                    if (hasActiveProviderFact(membership, subject, type, offeringType, budget)) offerings.add(scope);
+                }
+            }
+            var result = new LinkedHashSet<ActiveOffering>();
+            for (String offering : offerings) {
+                budget.examine();
+                var versions = triples.find(any, any, versionOf, org.apache.jena.graph.NodeFactory.createURI(offering));
+                try {
+                    while (versions.hasNext()) {
+                        budget.examine();
+                        var version = versions.next();
+                        if (!version.getGraph().isURI() || !version.getSubject().isURI()) continue;
+                        budget.examine();
+                        if (!membership.hasProperty(active, version.getGraph().getURI())) continue;
+                        budget.examine();
+                        if (triples.contains(version.getGraph(), version.getSubject(), type, versionType))
+                            result.add(new ActiveOffering(offering,version.getSubject().getURI()));
+                    }
+                } finally { org.apache.jena.atlas.iterator.Iter.close(versions); }
+            }
+            budget.checkpoint();
+            return List.copyOf(result);
+        }, budget.deadline());
+    }
+
+    private static org.apache.jena.graph.Node providerNode(String name) {
+        return org.apache.jena.graph.NodeFactory.createURI("https://karabakom.org/karabakom/ontology/" + name);
+    }
+
+    private boolean hasActiveProviderFact(Resource membership, org.apache.jena.graph.Node subject,
+            org.apache.jena.graph.Node predicate, org.apache.jena.graph.Node object, ProviderReadBudget budget) {
+        var matches = dataset.asDatasetGraph().find(org.apache.jena.graph.Node.ANY, subject, predicate, object);
+        try {
+            while (matches.hasNext()) {
+                budget.examine();
+                var found = matches.next();
+                if (!found.getGraph().isURI()) continue;
+                budget.examine();
+                if (membership.hasProperty(field("active"),found.getGraph().getURI())) return true;
+            }
+            return false;
+        } finally { org.apache.jena.atlas.iterator.Iter.close(matches); }
+    }
+
+    /** Read committed publication and withdrawal events for one known receipt. The
+     * result is newest first. Callers must still prove the effect from its exact
+     * membership delta and authorize the receipt and affected resources. */
+    public List<Decision> providerPublicationEvents(UUID registration, ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            budget.examine();
+            var publication = decision(registration).filter(event -> "PUBLISHED".equals(event.state())
+                    && event.snapshot() != null);
+            if (publication.isEmpty()) return List.of();
+            var published = publication.get();
+            var introductions = published.snapshot().equals(published.base()) || "REUSED_CONFIRMATION".equals(published.actor())
+                    ? List.<Decision>of() : List.of(published);
+            var row = event(published.id());
+            while (true) {
+                var successors = inbox().listResourcesWithProperty(field("previous"), row);
+                try {
+                    if (!successors.hasNext()) return introductions;
+                    budget.examine();
+                    row = successors.next();
+                    if (successors.hasNext()) throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+                } finally { successors.close(); }
+                budget.examine();
+                var event = JSON.fromJson(value(row, "decision"), Decision.class);
+                if (!registration.equals(event.registration()))
+                    throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+                if ("WITHDRAWN".equals(event.state()))
+                    return introductions.isEmpty() ? List.of(event) : List.of(event,published);
+            }
+        }, budget.deadline());
+    }
+
+    /** One bounded compatibility batch. Completed stores return without scanning the journal.
+     * The journal rows and bookmark commit together. Run outside Providers request dispatch. */
+    public boolean backfillJournalEffects(int maximumDecisions) {
+        if (maximumDecisions < 1 || maximumDecisions > 256)
+            throw new IllegalArgumentException("Invalid journal effect batch size");
+        var budget = new ProviderReadBudget(1_000_000,Duration.ofSeconds(15));
+        return transaction(true, () -> {
+            var checkpoint = inbox().getResource(EFFECT_BACKFILL);
+            if (checkpoint.hasProperty(field("effectComplete"))) return true;
+            var generation = JournalDecisionRange.generation(dataset);
+            String bookmark = checkpoint.hasLiteral(field("effectGeneration"),generation)
+                    && checkpoint.hasProperty(field("effectBookmark")) ? value(checkpoint,"effectBookmark") : null;
+            var batch = JournalDecisionRange.batch(dataset,inbox().getResource(INBOX).asNode(),
+                    field("decision").asNode(),bookmark,maximumDecisions);
+            for (var item : batch.rows()) {
+                budget.examine();
+                if (!item.subject().isURI() || !item.decision().isLiteral())
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                var stored = JSON.fromJson(item.decision().getLiteralLexicalForm(),Decision.class);
+                var row = event(stored.id());
+                if (!item.subject().equals(row.asNode()))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                if (isJournalEffect(stored) && !row.hasProperty(field("effectSnapshot")))
+                    recordEffectReferences(stored,row,budget,true);
+            }
+            checkpoint.removeAll(field("effectGeneration")).removeAll(field("effectBookmark"));
+            if (batch.complete()) checkpoint.addLiteral(field("effectComplete"),true);
+            else checkpoint.addLiteral(field("effectGeneration"),generation)
+                    .addLiteral(field("effectBookmark"),batch.bookmark());
+            budget.checkpoint();
+            return batch.complete();
+        },budget.deadline());
+    }
+
+    /** Find immutable committed effects associated with this exact revision, in event order.
+     * A pending backfill makes even an empty lookup unavailable. */
+    public List<Decision> journalEffectsForRevision(String revision, ProviderReadBudget budget) {
+        return journalEffects("effectRevision",revision,budget);
+    }
+
+    /** Find immutable committed effects associated with this exact graph identity. */
+    public List<Decision> journalEffectsForGraph(String graph, ProviderReadBudget budget) {
+        return journalEffects("effectGraph",graph,budget);
+    }
+
+    /** Sector context from the verified installation that owns this store. */
+    public List<Installation.Sector> installedSectors() { return configuration.ontology().installedSectors(); }
+
+    /** Exact ontology declarations and graph identities eligible as sector witnesses. */
+    public Map<Installation.Sector,Map<String,String>> sectorOntologyRoots() {
+        return configuration.ontology().sectorOntologyRoots();
+    }
+
+    /** Composition at the selected snapshot, without materializing its membership. */
+    public String providerComposition(UUID snapshot, ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            budget.examine();
+            var row = index().getResource(INTERNAL + snapshot);
+            if (!row.hasProperty(field("created"))) throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+            if (root().hasProperty(field("previousComposition")) && !row.hasProperty(field("composition")))
+                return value(root(),"previousComposition");
+            return metadata().composition();
+        },budget.deadline());
+    }
+
+    /** Confirm exact active graph membership without loading unrelated definitions. */
+    public boolean providerGraphActive(UUID snapshot,String graph,ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            budget.examine();
+            return index().getResource(INTERNAL + snapshot).hasProperty(field("active"),graph);
+        },budget.deadline());
+    }
+
+    /** Read vocabulary membership under the same Providers allowance. */
+    public Set<String> providerVocabularyGraphs(UUID snapshot,ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            budget.examine();
+            var cached = verifiedVocabulary.get(snapshot);
+            if (cached == null) cached = effectMembership(snapshot,budget).stream()
+                    .filter(graph -> graph.startsWith(GRAPH+"vocabulary:v-"))
+                    .collect(java.util.stream.Collectors.toUnmodifiableSet());
+            for (String ignored : cached) budget.examine();
+            return cached;
+        },budget.deadline());
+    }
+
+    /** Exact affected revision scope of one known indexed event. */
+    public Set<String> journalEffectRevisions(UUID event,ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            budget.examine();
+            var result = new TreeSet<String>();
+            var rows = event(event).listProperties(field("effectRevision"));
+            try {
+                while (rows.hasNext()) {
+                    budget.examine();
+                    result.add(rows.next().getResource().getURI());
+                }
+            } finally { rows.close(); }
+            return Collections.unmodifiableSet(result);
+        },budget.deadline());
+    }
+
+    /** Subjects of affected immutable graphs, including unversioned assertions
+     * that must be authorized before exposing a joint history event. */
+    public Set<String> journalEffectSubjects(UUID event,ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            var subjects = new TreeSet<String>();
+            budget.examine();
+            var affected = event(event).listProperties(field("effectGraph"));
+            try {
+                while (affected.hasNext()) {
+                    budget.examine();
+                    var graph = dataset.getNamedModel(affected.next().getResource().getURI());
+                    var rows = graph.getGraph().find();
+                    try {
+                        while (rows.hasNext()) {
+                            budget.examine();
+                            var subject = rows.next().getSubject();
+                            if (!subject.isURI()) throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+                            subjects.add(subject.getURI());
+                        }
+                    } finally { rows.close(); }
+                }
+            } finally { affected.close(); }
+            return subjects;
+        },budget.deadline());
+    }
+
+    /** Order effects by the committed snapshot lineage. Wall-clock time is
+     * presentation evidence and cannot decide which effect is current. */
+    public Map<UUID,Integer> orderJournalEffects(UUID head,Set<UUID> snapshots,ProviderReadBudget budget) {
+        if (snapshots.isEmpty()) return Map.of();
+        return transaction(false, () -> {
+            var outstanding = new HashSet<>(snapshots);
+            var ordered = new HashMap<UUID,Integer>();
+            UUID next = head;
+            while (!outstanding.isEmpty()) {
+                budget.examine();
+                if (outstanding.remove(next)) ordered.put(next,ordered.size());
+                if (outstanding.isEmpty()) break;
+                var parent = index().getResource(INTERNAL + next).getProperty(field("parent"));
+                if (parent == null) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                next = UUID.fromString(parent.getString());
+            }
+            return Map.copyOf(ordered);
+        },budget.deadline());
+    }
+
+    /** Enumerate exact offering revisions linked to committed effects. Pending and
+     * failed workflow records do not enter this indexed scan. A selector may restrict
+     * it to an already authorized page's exact revision anchors. */
+    public Map<String,List<Decision>> journalOfferingEffects(Optional<Set<String>> exactRevisions,
+            ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            requireJournalEffects(budget);
+            var result = new TreeMap<String,List<Decision>>();
+            var decoded = new HashMap<Resource,Decision>();
+            var property = field("effectOfferingRevision");
+            if (exactRevisions.isPresent()) {
+                for (String revision : exactRevisions.get()) {
+                    budget.examine();
+                    var rows = inbox().listResourcesWithProperty(property,inbox().getResource(revision));
+                    try {
+                        while (rows.hasNext()) {
+                            budget.examine();
+                            var row = rows.next();
+                            result.computeIfAbsent(revision,ignored -> new ArrayList<>())
+                                    .add(decoded.computeIfAbsent(row,key -> readJournalEffect(key,budget)));
+                        }
+                    } finally { rows.close(); }
+                }
+            } else {
+                var rows = inbox().listStatements(null,property,(RDFNode)null);
+                try {
+                    while (rows.hasNext()) {
+                        budget.examine();
+                        var pair = rows.next();
+                        result.computeIfAbsent(pair.getResource().getURI(),ignored -> new ArrayList<>())
+                                .add(decoded.computeIfAbsent(pair.getSubject(),key -> readJournalEffect(key,budget)));
+                    }
+                } finally { rows.close(); }
+            }
+            result.replaceAll((revision,events) -> List.copyOf(events));
+            budget.checkpoint();
+            return Collections.unmodifiableMap(result);
+        },budget.deadline());
+    }
+
+    /** Seed a scoped Providers read from exact authorized revision and assigned
+     * source keys. The resulting candidates still require receipt authorization. */
+    public Set<String> scopedOfferingRevisions(Set<String> grants, ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            requireJournalEffects(budget);
+            var revisions = new HashSet<String>();
+            for (String grant : grants) {
+                budget.examine();
+                var identity = inbox().getResource(grant);
+                if (inbox().contains(null,field("effectOfferingRevision"),identity)) revisions.add(grant);
+                if (!configuration.importSources().containsKey(grant)) continue;
+                var receipts = inbox().listResourcesWithProperty(field("effectSource"),identity);
+                try {
+                    while (receipts.hasNext()) {
+                        budget.examine();
+                        var affected = receipts.next().listProperties(field("effectOfferingRevision"));
+                        try {
+                            while (affected.hasNext()) {
+                                budget.examine();
+                                revisions.add(affected.next().getResource().getURI());
+                            }
+                        } finally { affected.close(); }
+                    }
+                } finally { receipts.close(); }
+            }
+            return Set.copyOf(revisions);
+        },budget.deadline());
+    }
+
+    /** Read exact URI relationships in active snapshot graphs. Semantic reference
+     * fields may store an IRI using the xsd:anyURI datatype. */
+    public Map<String,Set<String>> providerFacts(UUID snapshot, String subject, ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            var result = new HashMap<String,Set<String>>();
+            var any = org.apache.jena.graph.Node.ANY;
+            var membership = index().getResource(INTERNAL + snapshot);
+            var rows = dataset.asDatasetGraph().find(any,org.apache.jena.graph.NodeFactory.createURI(subject),any,any);
+            try {
+                while (rows.hasNext()) {
+                    budget.examine();
+                    var row = rows.next();
+                    var value = row.getObject();
+                    boolean referenceIri = value.isLiteral() && row.getPredicate().getURI().startsWith(
+                            "https://karabakom.org/karabakom/ontology/core/referenced")
+                            && "http://www.w3.org/2001/XMLSchema#anyURI".equals(value.getLiteralDatatypeURI());
+                    if (!(value.isURI() || referenceIri) || !row.getGraph().isURI()) continue;
+                    budget.examine();
+                    if (membership.hasProperty(field("active"),row.getGraph().getURI()))
+                        result.computeIfAbsent(row.getPredicate().getURI(),ignored -> new TreeSet<>())
+                                .add(referenceIri ? value.getLiteralLexicalForm() : value.getURI());
+                }
+            } finally { org.apache.jena.atlas.iterator.Iter.close(rows); }
+            result.replaceAll((key,values) -> Set.copyOf(values));
+            return Map.copyOf(result);
+        },budget.deadline());
+    }
+
+    /** Read the subjects of an exact URI edge in active membership at the selected snapshot. */
+    public Set<String> providerSubjects(UUID snapshot, String predicate, String object, ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            var result = new TreeSet<String>();
+            var any = org.apache.jena.graph.Node.ANY;
+            var membership = index().getResource(INTERNAL + snapshot);
+            var rows = dataset.asDatasetGraph().find(any,any,org.apache.jena.graph.NodeFactory.createURI(predicate),
+                    org.apache.jena.graph.NodeFactory.createURI(object));
+            try {
+                while (rows.hasNext()) {
+                    budget.examine();
+                    var row = rows.next();
+                    if (!row.getSubject().isURI() || !row.getGraph().isURI()) continue;
+                    budget.examine();
+                    if (membership.hasProperty(field("active"),row.getGraph().getURI())) result.add(row.getSubject().getURI());
+                }
+            } finally { org.apache.jena.atlas.iterator.Iter.close(rows); }
+            return Collections.unmodifiableSet(result);
+        },budget.deadline());
+    }
+
+    private List<Decision> journalEffects(String predicate, String exactIdentity, ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            requireJournalEffects(budget);
+            var found = new ArrayList<Decision>();
+            var rows = inbox().listResourcesWithProperty(field(predicate),inbox().getResource(exactIdentity));
+            try {
+                while (rows.hasNext()) found.add(readJournalEffect(rows.next(),budget));
+            } finally { rows.close(); }
+            found.sort(Comparator.comparing((Decision event) -> Instant.parse(event.time())).thenComparing(Decision::id));
+            budget.checkpoint();
+            return List.copyOf(found);
+        },budget.deadline());
+    }
+
+    private void requireJournalEffects(ProviderReadBudget budget) {
+        budget.examine();
+        if (!inbox().getResource(EFFECT_BACKFILL).hasLiteral(field("effectComplete"),true))
+            throw new IllegalStateException("JOURNAL_EFFECT_BACKFILL_PENDING");
+    }
+
+    private Decision readJournalEffect(Resource row, ProviderReadBudget budget) {
+        budget.examine();
+        var stored = JSON.fromJson(value(row,"decision"),Decision.class);
+        if (!row.equals(event(stored.id())) || !isJournalEffect(stored)
+                || !stored.snapshot().toString().equals(value(row,"effectSnapshot")))
+            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        return stored;
+    }
+
+    private static boolean isJournalEffect(Decision decision) {
+        return decision.snapshot() != null && !decision.snapshot().equals(decision.base())
+                && ("WITHDRAWN".equals(decision.state()) || "PUBLISHED".equals(decision.state())
+                        && !"REUSED_CONFIRMATION".equals(decision.actor()));
+    }
+
+    private void recordEffectReferences(Decision decision, Resource row, ProviderReadBudget budget, boolean retained) {
+        if (!isJournalEffect(decision)) return;
+        var base = effectMembership(decision.base(),budget);
+        var committed = effectMembership(decision.snapshot(),budget);
+        var parent = index().getResource(INTERNAL + decision.snapshot());
+        if (!decision.base().toString().equals(value(parent,"parent")))
+            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        boolean withdrawal = "WITHDRAWN".equals(decision.state());
+        var from = withdrawal ? committed : base;
+        var to = withdrawal ? base : committed;
+        var changed = new TreeSet<>(to);
+        changed.removeAll(from);
+        if (!to.containsAll(from)) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        if (changed.isEmpty()) {
+            if (withdrawal) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            return; // A publication can change only historical reference membership.
+        }
+        var snapshot = decision.snapshot().toString();
+        var outcomes = inbox().listResourcesWithProperty(field("effectSnapshot"),snapshot);
+        try {
+            if (outcomes.hasNext()) throw new IllegalStateException("JOURNAL_EFFECT_AMBIGUOUS");
+        } finally { outcomes.close(); }
+        if (retained) verifyRetainedEffect(decision,row,changed,to,budget);
+        row.addLiteral(field("effectSnapshot"),snapshot);
+        var type = org.apache.jena.vocabulary.RDF.type.asNode();
+        var resourceVersion = providerNode("core/ResourceVersion");
+        var versionOf = providerNode("core/isVersionOf");
+        var realizes = providerNode("capability/realizesCapability");
+        var any = org.apache.jena.graph.Node.ANY;
+        for (String graph : changed) {
+            budget.examine();
+            var named = dataset.getNamedModel(graph);
+            row.addProperty(field("effectGraph"),inbox().getResource(graph));
+            var revisions = named.getGraph().find(any,type,resourceVersion);
+            try {
+                while (revisions.hasNext()) {
+                    budget.examine();
+                    var revision = revisions.next().getSubject();
+                    if (!revision.isURI() || !named.getGraph().contains(revision,versionOf,any)) continue;
+                    var iri = inbox().getResource(revision.getURI());
+                    row.addProperty(field("effectRevision"),iri);
+                    if (named.getGraph().contains(revision,realizes,any))
+                        row.addProperty(field("effectOfferingRevision"),iri);
+                }
+            } finally { revisions.close(); }
+        }
+        readTechnical(decision.registration()).ifPresent(technical ->
+                row.addProperty(field("effectSource"),inbox().getResource(technical.registration().resource())));
+    }
+
+    private Set<String> effectMembership(UUID snapshot, ProviderReadBudget budget) {
+        var resource = index().getResource(INTERNAL + snapshot);
+        budget.examine();
+        if (!resource.hasProperty(field("created"))) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        var graphs = new HashSet<String>();
+        var members = resource.listProperties(field("active"));
+        try {
+            while (members.hasNext()) {
+                budget.examine();
+                String graph = members.next().getString();
+                descriptor(graph);
+                if (!dataset.containsNamedModel(graph)) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                graphs.add(graph);
+            }
+        } finally { members.close(); }
+        return graphs;
+    }
+
+    private void verifyRetainedEffect(Decision effect, Resource effectRow, Set<String> changed, Set<String> members,
+            ProviderReadBudget budget) {
+        budget.examine();
+        var receipt = effect.registration();
+        if (receipt == null) throw new IllegalStateException("JOURNAL_EFFECT_MISSING_RECEIPT");
+        var envelope = envelopeInTransaction(receipt)
+                .orElseThrow(() -> new IllegalStateException("JOURNAL_EFFECT_MISSING_RECEIPT"));
+        var publication = decision(receipt).filter(event -> "PUBLISHED".equals(event.state()))
+                .orElseThrow(() -> new IllegalStateException("JOURNAL_EFFECT_MISSING_PUBLICATION"));
+        if ("WITHDRAWN".equals(effect.state())) {
+            verifyWithdrawalPredecessor(effectRow,publication,budget);
+            var subjects = new TreeSet<String>();
+            for (String graph : changed) {
+                var triples = dataset.getNamedModel(graph).getGraph().find();
+                try {
+                    while (triples.hasNext()) {
+                        budget.examine();
+                        var subject = triples.next().getSubject();
+                        if (subject.isURI()) subjects.add(subject.getURI());
+                    }
+                } finally { triples.close(); }
+            }
+            if (!Objects.equals(publication.plan(),effect.plan()) || subjects.isEmpty()
+                    || !effect.evidence().endsWith(" " + String.join(" ",subjects)))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            return;
+        }
+        if (!publication.equals(effect)) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        var definitions = new TreeMap<String,Model>();
+        String expected;
+        var confirmation = confirmationInTransaction(receipt);
+        if (confirmation.isPresent() && effect.evidence().equals(confirmation.get().id().toString())) {
+            var confirmed = confirmation.get();
+            var qualified = qualificationInTransaction(receipt)
+                    .orElseThrow(() -> new IllegalStateException("JOURNAL_EFFECT_MISSING_QUALIFICATION"));
+            if (!confirmed.registration().equals(receipt) || !confirmed.qualification().equals(qualified.id())
+                    || !confirmed.packetDigest().equals(qualified.packetDigest())
+                    || !confirmed.packetDigest().equals(envelope.digest()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            expected = confirmed.publicationDigest();
+            var compiled = com.google.gson.JsonParser.parseString(qualified.evidence()).getAsJsonObject()
+                    .getAsJsonObject("publication");
+            if (compiled == null) throw new IllegalStateException("JOURNAL_EFFECT_MISSING_QUALIFICATION");
+            byte[] triples = compiled.get("triples").getAsString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            if (!technicalDigest(triples).equals(compiled.get("digest").getAsString()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var model = ModelFactory.createDefaultModel();
+            try {
+                org.apache.jena.riot.RDFDataMgr.read(model,new java.io.ByteArrayInputStream(triples),
+                        org.apache.jena.riot.Lang.NTRIPLES);
+                var statements = model.listStatements();
+                try {
+                    while (statements.hasNext()) {
+                        budget.examine();
+                        String iri = statements.next().getSubject().getURI();
+                        if (iri == null) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                        String graph = definitionGraph(iri);
+                        if (!members.contains(graph)) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                        definitions.putIfAbsent(graph,dataset.getNamedModel(graph));
+                    }
+                } finally { statements.close(); }
+            } finally { model.close(); }
+            if (!definitions.keySet().containsAll(changed)) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        } else {
+            var approval = referencedDecision(effect);
+            var validation = referencedDecision(approval);
+            if (!"APPROVED".equals(approval.state()) || !receipt.equals(approval.registration())
+                    || !"VALIDATED".equals(validation.state()) || !receipt.equals(validation.registration())
+                    || !Objects.equals(effect.base(),approval.base()) || !Objects.equals(effect.plan(),approval.plan())
+                    || !Objects.equals(approval.base(),validation.base()) || !Objects.equals(approval.plan(),validation.plan())
+                    || !Objects.equals(effect.policy(),approval.policy()) || !Objects.equals(approval.policy(),validation.policy()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            expected = value(event(approval.id()),"effectDigest");
+            if (!expected.equals(value(event(validation.id()),"effectDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            for (String graph : changed) definitions.put(graph,dataset.getNamedModel(graph));
+        }
+        for (var definition : definitions.values()) {
+            var triples = definition.getGraph().find();
+            try { while (triples.hasNext()) { budget.examine(); triples.next(); } }
+            finally { triples.close(); }
+        }
+        if (!expected.equals(effectDigest(definitions))) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+    }
+
+    private void verifyWithdrawalPredecessor(Resource withdrawal, Decision publication, ProviderReadBudget budget) {
+        var previous = withdrawal.getProperty(field("previous"));
+        while (previous != null) {
+            budget.examine();
+            var row = previous.getResource();
+            var event = JSON.fromJson(value(row,"decision"),Decision.class);
+            if (event.equals(publication)) return;
+            if (!event.registration().equals(publication.registration()) || "WITHDRAWN".equals(event.state())) break;
+            previous = row.getProperty(field("previous"));
+        }
+        throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+    }
+
+    /** Deterministic immutable definition graph used by Registry publication. */
+    public static String definitionGraph(String iri) {
+        return GRAPH + "assertions:r-" + technicalDigest(iri.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
     @Override public List<UUID> publishedTechnicalRegistrations(Set<String> sources, int maximum, long deadline) {
         if (sources.size() > 256 || maximum < 1 || maximum > 256)
             throw new IllegalArgumentException("DISCOVERY_LIMIT");
@@ -2560,7 +3144,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         var result = publish(base, active, snapshot.references());
         var event = new Decision(UUID.randomUUID(), registration, "WITHDRAWN", base, result.id(), outcome.plan(),
                 actor, policy, reason + " " + String.join(" ",new TreeSet<>(removal)), Instant.now().toString());
-        link(event);
+        var row = link(event);
+        recordEffectReferences(event,row,new ProviderReadBudget(1_000_000,Duration.ofSeconds(15)),false);
         authorize.run();
         return event;
     }
@@ -2571,6 +3156,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 evidence, Instant.now().toString());
         var event = link(stored);
         workflow(registration).removeAll(field("latest")).addProperty(field("latest"), event);
+        if (isJournalEffect(stored))
+            recordEffectReferences(stored,event,new ProviderReadBudget(1_000_000,Duration.ofSeconds(15)),false);
         authorize.run();
         return stored;
     }

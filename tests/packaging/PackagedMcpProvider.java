@@ -15,7 +15,8 @@ public class PackagedMcpProvider {
         fields.addProperty("attempt",UUID.randomUUID().toString());
         fields.addProperty("revision","2026-07-28");
         fields.addProperty("key",args.length > 3 && "acquire-incomplete".equals(args[3]) ? "incomplete"
-                : args.length > 3 && "acquire-triage".equals(args[3]) ? "triage" : "packaged");
+                : args.length > 3 && "acquire-triage".equals(args[3]) ? "triage"
+                : "1".equals(System.getenv("R13B_MULTI")) ? "packaged-mcp" : "packaged");
         if (args.length < 4 || !args[3].startsWith("acquire"))
             fields.addProperty("documentBase64",Base64.getEncoder().encodeToString(Files.readAllBytes(Path.of(args[2]))));
         var request = HttpRequest.newBuilder(URI.create(args[0]))

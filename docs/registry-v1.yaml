@@ -1,5 +1,8 @@
 openapi: 3.1.0
-info: {title: Karabakom Registry Management, version: '1'}
+info:
+  title: Karabakom Registry Management
+  version: '1'
+  description: Registration, governance and authorized read-only provider projections.
 servers:
   - url: https://{host}:{port}
     variables:
@@ -7,6 +10,143 @@ servers:
       port: {default: '8443'}
 security: [{machineBearer: []}]
 paths:
+  /api/v1/registry/providers/search:
+    post:
+      operationId: searchProviders
+      description: Requires registry:read. Filters the caller's authorized provider view before exact ID pagination.
+      security: [{machineBearer: []}, {adminSession: []}, {adminCookie: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                query: {type: string, maxLength: 128}
+                origin: {$ref: '#/components/schemas/ProviderOrigin'}
+                domain: {enum: [BANKING, INSURANCE, MANUFACTURING, UNCLASSIFIED]}
+                leaseStatus: {$ref: '#/components/schemas/LeaseStatus'}
+                visibility: {$ref: '#/components/schemas/ProviderVisibility'}
+                pageSize: {type: integer, minimum: 1, maximum: 64, default: 16}
+                cursor: {type: string}
+      responses:
+        '200':
+          description: One authorized page in exact provider ID order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [composition, items, nextCursor, leaseRefreshToken]
+                properties:
+                  composition:
+                    type: object
+                    required: [installedSectors]
+                    properties:
+                      installedSectors: {type: array, items: {$ref: '#/components/schemas/InstalledSector'}}
+                  items: {type: array, maxItems: 64, items: {$ref: '#/components/schemas/ProviderSummary'}}
+                  nextCursor: {type: [string, 'null']}
+                  leaseRefreshToken: {type: [string, 'null']}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/providers/lease-status:
+    post:
+      operationId: refreshProviderLeaseStatus
+      description: Reauthorizes one saved page and observes exact eligible pins without touching administrator idle time.
+      security: [{machineBearer: []}, {adminSession: []}, {adminCookie: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [leaseRefreshToken]
+              properties:
+                leaseRefreshToken: {type: string}
+      responses:
+        '200':
+          description: Lease statuses for the reauthorized page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [observedAt, items]
+                properties:
+                  observedAt: {type: string, format: date-time}
+                  items:
+                    type: array
+                    maxItems: 64
+                    items:
+                      type: object
+                      required: [providerId, leaseStatus]
+                      properties:
+                        providerId: {$ref: '#/components/schemas/ProviderId'}
+                        leaseStatus: {$ref: '#/components/schemas/LeaseStatus'}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/providers/{providerId}:
+    get:
+      operationId: readProvider
+      description: Returns the authorized summary. Unknown and out-of-scope provider identities share the same 404.
+      security: [{machineBearer: []}, {adminSession: []}, {adminCookie: []}]
+      parameters:
+        - {name: providerId, in: path, required: true, schema: {$ref: '#/components/schemas/ProviderId'}}
+        - {name: Provider-Visibility, in: header, schema: {$ref: '#/components/schemas/ProviderVisibility'}}
+      responses:
+        '200':
+          description: Authorized provider and sections supported by the selected view.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [provider, availableSections]
+                properties:
+                  provider: {$ref: '#/components/schemas/ProviderSummary'}
+                  availableSections: {type: array, items: {$ref: '#/components/schemas/ProviderSection'}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/providers/{providerId}/{section}/search:
+    post:
+      operationId: searchProviderSection
+      description: Pages a single authorized section. Instances also return the observation time and availability.
+      security: [{machineBearer: []}, {adminSession: []}, {adminCookie: [], csrf: []}]
+      parameters:
+        - {name: providerId, in: path, required: true, schema: {$ref: '#/components/schemas/ProviderId'}}
+        - {name: section, in: path, required: true, schema: {$ref: '#/components/schemas/ProviderSection'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                visibility: {$ref: '#/components/schemas/ProviderVisibility'}
+                pageSize: {type: integer, minimum: 1, maximum: 64, default: 16}
+                cursor: {type: string}
+      responses:
+        '200':
+          description: One page of the requested section.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [providerId, items, nextCursor]
+                properties:
+                  providerId: {$ref: '#/components/schemas/ProviderId'}
+                  items:
+                    type: array
+                    maxItems: 64
+                    items:
+                      oneOf:
+                        - {$ref: '#/components/schemas/ProviderCapability'}
+                        - {$ref: '#/components/schemas/ProviderContract'}
+                        - {$ref: '#/components/schemas/ProviderMapping'}
+                        - {$ref: '#/components/schemas/ProviderInstance'}
+                        - {$ref: '#/components/schemas/ProviderHistory'}
+                  nextCursor: {type: [string, 'null']}
+                  observedAt: {type: string, format: date-time}
+                  observation: {enum: [OBSERVED, UNAVAILABLE]}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/registry/registrations:
     get:
       operationId: listRegistrations
@@ -290,7 +430,82 @@ paths:
 components:
   securitySchemes:
     machineBearer: {type: http, scheme: bearer, bearerFormat: JWT}
+    adminSession: {type: http, scheme: bearer}
+    adminCookie: {type: apiKey, in: cookie, name: __Host-karabakom-admin}
+    csrf: {type: apiKey, in: header, name: X-CSRF-Token}
   schemas:
+    ProviderId: {type: string, pattern: '^[A-Za-z0-9_-]{1,128}$'}
+    ProviderOrigin: {enum: [NATIVE, OPENAPI, MCP, A2A]}
+    ProviderVisibility: {enum: [CURRENT, WITHDRAWN], default: CURRENT}
+    InstalledSector: {enum: [BANKING, INSURANCE, MANUFACTURING]}
+    LeaseStatus: {enum: [ACTIVE, EXPIRING, EXPIRED, UNKNOWN]}
+    ProviderSection: {enum: [capabilities, contracts, semantic-mapping, instances, history]}
+    ProviderSummary:
+      type: object
+      required: [providerId, displayName, publicationState, origins, domains, leaseStatus, lastUpdated]
+      properties:
+        providerId: {$ref: '#/components/schemas/ProviderId'}
+        displayName: {type: string}
+        publicationState: {$ref: '#/components/schemas/ProviderVisibility'}
+        origins: {type: array, items: {$ref: '#/components/schemas/ProviderOrigin'}}
+        domains: {type: array, items: {$ref: '#/components/schemas/InstalledSector'}}
+        leaseStatus: {$ref: '#/components/schemas/LeaseStatus'}
+        lastUpdated: {type: [string, 'null'], format: date-time}
+    ProviderCapability:
+      type: object
+      required: [offeringIri, offeringRevisionIri, capabilityIri, assetRevisionIri]
+      properties:
+        offeringIri: {type: string}
+        offeringRevisionIri: {type: string}
+        capabilityIri: {type: string}
+        capabilityRevisionIri: {type: [string, 'null']}
+        assetRevisionIri: {type: string}
+    ProviderContract:
+      type: object
+      required: [contractIri, contractRevisionIri]
+      properties:
+        contractIri: {type: string}
+        contractRevisionIri: {type: string}
+        origin: {enum: [NATIVE, OPENAPI, MCP, A2A, null]}
+        sourceId: {type: [string, 'null']}
+        sourceRevision: {type: [string, 'null']}
+        bindingRevisionIri: {type: [string, 'null']}
+    ProviderMapping:
+      type: object
+      required: [offeringRevisionIri, evidenceId, targetIri, edition, category, targetSelector]
+      properties:
+        offeringRevisionIri: {type: string}
+        evidenceId: {type: string}
+        targetIri: {type: string}
+        edition: {type: string}
+        category: {type: string}
+        targetSelector: {type: array, items: {type: string}}
+    ProviderInstance:
+      type: object
+      required: [instanceId, assetRevisionIri, offeringRevisionIris, bindingRevisionIris, leaseStatus, expiresAt]
+      properties:
+        instanceId: {type: string}
+        assetRevisionIri: {type: string}
+        offeringRevisionIris: {type: array, items: {type: string}}
+        bindingRevisionIris: {type: array, items: {type: string}}
+        leaseStatus: {$ref: '#/components/schemas/LeaseStatus'}
+        expiresAt: {type: string, format: date-time}
+    ProviderHistory:
+      type: object
+      required: [eventId, type, at, revisions]
+      properties:
+        eventId: {type: string, format: uuid}
+        registrationId: {type: string, format: uuid}
+        type: {enum: [PUBLICATION, REVISION, WITHDRAWAL]}
+        at: {type: string, format: date-time}
+        revisions:
+          type: array
+          items:
+            type: object
+            required: [revisionIri]
+            properties:
+              iri: {type: [string, 'null']}
+              revisionIri: {type: string}
     Decision:
       type: object
       properties:

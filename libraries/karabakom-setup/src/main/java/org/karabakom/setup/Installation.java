@@ -183,9 +183,43 @@ public final class Installation {
         throw new IOException("Composition differs from accepted lock. Restore pinned resources or explicitly apply the desired configuration.");
     }
 
+    /** Sectors with a supported verified installation recipe. Native is the common baseline. */
+    public enum Sector { BANKING, INSURANCE, MANUFACTURING }
+
     /** Owns the engine produced by verification and its deterministic composition
      * identity. Closing this handle releases the underlying Knowledge Graph. */
     public record Loaded(SemanticEngine engine, String identity, String lockJson) implements AutoCloseable {
+        /** Report selected sector recipes using the verified lock. Installed context
+         * alone conveys no sector association for any provider or published resource. */
+        public java.util.List<Sector> installedSectors() {
+            var lock = JsonParser.parseString(lockJson).getAsJsonObject();
+            var sectors = new java.util.ArrayList<Sector>();
+            boolean fibo = Composition.hasSelectedRoot(lock, "fibo", "default");
+            if (fibo && Composition.hasSelectedRoot(lock, "bian", "default")
+                    && lock.getAsJsonObject("alignmentEditions").has("banking")) sectors.add(Sector.BANKING);
+            if (fibo && Composition.hasSelectedRoot(lock, "insurance", "iro-core")) sectors.add(Sector.INSURANCE);
+            if (Composition.hasSelectedRoot(lock, "iof", "supplychain")
+                    && Composition.hasSelectedRoot(lock, "saref", "saref4inma")
+                    && Composition.hasSelectedRoot(lock, "ssn", "ssn")) sectors.add(Sector.MANUFACTURING);
+            return java.util.List.copyOf(sectors);
+        }
+
+        /** Selected sector roots and their exact loaded graph identities. Shared
+         * dependencies such as FIBO contribute no witness by themselves. */
+        public Map<Sector,Map<String,String>> sectorOntologyRoots() {
+            var lock = JsonParser.parseString(lockJson).getAsJsonObject();
+            var result = new java.util.EnumMap<Sector,Map<String,String>>(Sector.class);
+            for (var sector : installedSectors()) {
+                var roots = switch (sector) {
+                    case BANKING -> Composition.sectorRoots(lock,Map.of("bian","default"));
+                    case INSURANCE -> Composition.sectorRoots(lock,Map.of("insurance","iro-core"));
+                    case MANUFACTURING -> Composition.sectorRoots(lock,Map.of("iof","supplychain","saref","saref4inma"));
+                };
+                result.put(sector,roots);
+            }
+            return Map.copyOf(result);
+        }
+
         /** Releases the engine snapshot. */
         @Override public void close() { engine.close(); }
     }

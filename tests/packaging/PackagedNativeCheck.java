@@ -44,7 +44,17 @@ public class PackagedNativeCheck {
         String assignments = names.stream().map(n -> "      '"+PREFIX+n+"': native\n")
                 .collect(java.util.stream.Collectors.joining());
         String grant = EnterpriseSemanticCatalog.namespaceGrant(NAMESPACE);
-        return "karabakom:\n  setup: {version: 1}\n"
+        String setup = "1".equals(System.getenv("R13B_SECTORS")) ? """
+                  setup:
+                    version: 1
+                    ontologies:
+                      fibo: {release: "2026Q3"}
+                      insurance: {entry: iro-core, release: "0.1.0"}
+                      iof: {entry: supplychain, release: "202502"}
+                      saref: {entry: saref4inma, release: "2.1.1"}
+                      ssn: {entry: ssn, release: "2017-10-19"}
+                """ : "  setup: {version: 1}\n";
+        return "karabakom:\n" + setup
                 + "  persistence: {version: 1, type: tdb2, directory: db}\n"
                 + "  discovery: {version: 1, enabled: true, deadline-millis: 2000}\n"
                 + "  runtime: {version: 1, enabled: true, registrations-per-minute: 30, heartbeats-per-minute: 60}\n"

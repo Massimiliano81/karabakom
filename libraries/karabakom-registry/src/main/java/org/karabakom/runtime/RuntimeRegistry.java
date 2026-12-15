@@ -3,6 +3,7 @@ package org.karabakom.runtime;
 
 import java.time.Instant;
 import java.util.*;
+import org.karabakom.persistence.ProviderReadBudget;
 import org.karabakom.persistence.PublishedMembership;
 import org.karabakom.persistence.PublishedMembership.PublishedFacts;
 import org.karabakom.security.ResourceServer;
@@ -86,6 +87,75 @@ public final class RuntimeRegistry implements AutoCloseable {
     /** Snapshot-qualified observation free of private lease identifiers. ACTIVE is a
      * communication and publication observation only. */
     public record Availability(String provider,RuntimeInstance instance,Instant expires,UUID snapshot,String state) {}
+
+    /** Lease evidence in ascending aggregation precedence. */
+    public enum LeaseStatus { UNKNOWN, EXPIRED, EXPIRING, ACTIVE }
+
+    /** Exact visible runtime pins and lease observation, without secrets or transport metadata. */
+    public record ProviderLease(String providerId, String instanceId, String assetRevisionIri,
+            Set<String> offeringRevisionIris, Set<String> bindingRevisionIris, LeaseStatus leaseStatus, Instant expiresAt) {}
+
+    /** A single observation of verified instance pins. An absent provider has unknown lease evidence. */
+    public record ProviderObservation(Instant observedAt, List<ProviderLease> items) {
+        public ProviderObservation { items = List.copyOf(items); }
+
+        /** Aggregate all included instances in one pass. */
+        public Map<String,LeaseStatus> providerStatuses(ProviderReadBudget budget) {
+            var states = new HashMap<String,LeaseStatus>();
+            for (var item : items) {
+                budget.examine();
+                states.merge(item.providerId(),item.leaseStatus(),(a,b) -> a.ordinal() >= b.ordinal() ? a : b);
+            }
+            return Map.copyOf(states);
+        }
+    }
+
+    /** Observe the existing lease table over exact authorized pins. The trusted Registry
+     * caller supplies both scoped publication facts and eligibility for the same read.
+     * It must revalidate current authority and publication before releasing the observation. */
+    public ProviderObservation observeProviderPins(PublishedFacts facts, Map<String,Set<String>> authorizedPins,
+            Map<String,Boolean> eligibleOfferings, ProviderReadBudget budget) {
+        return observeProviderPins(facts,authorizedPins,ignored -> eligibleOfferings,budget);
+    }
+
+    /** Evaluate publication eligibility only for retained, wholly visible candidate instances. */
+    public ProviderObservation observeProviderPins(PublishedFacts facts, Map<String,Set<String>> authorizedPins,
+            java.util.function.Function<Set<String>,Map<String,Boolean>> eligibility, ProviderReadBudget budget) {
+        var candidates = store.retainedCandidates(authorizedPins.keySet(),budget);
+        var visible = new ArrayList<RuntimeStore.Lease>();
+        var offerings = new HashSet<String>();
+        var verified = new ArrayList<RuntimeStore.Lease>();
+        for (var candidate : candidates) {
+            var pins = candidate.instance();
+            var authorized = authorizedPins.get(candidate.provider());
+            budget.examine();
+            if (!authorized.contains(pins.asset()) || !visiblePins(pins.offerings(),authorized,budget)
+                    || !visiblePins(pins.bindings(),authorized,budget)) continue;
+            visible.add(candidate);
+            offerings.addAll(pins.offerings());
+        }
+        var eligibleOfferings = offerings.isEmpty() ? Map.<String,Boolean>of() : eligibility.apply(offerings);
+        for (var candidate : visible) {
+            budget.examine();
+            var pins = candidate.instance();
+            try {
+                verifyPins(facts,pins.composition(),pins.asset(),pins.offerings(),pins.bindings(),
+                        candidate.provider(),null,null,budget.deadline(),eligibleOfferings,budget);
+                verified.add(candidate);
+            } catch (Ineligible ignored) { /* Stale or incomplete publication pins do not contribute. */ }
+        }
+        budget.checkpoint();
+        return store.observeVerified(verified,budget);
+    }
+
+    private static boolean visiblePins(Set<String> pins, Set<String> authorized,
+            ProviderReadBudget budget) {
+        for (String pin : pins) {
+            budget.examine();
+            if (!authorized.contains(pin)) return false;
+        }
+        return true;
+    }
 
     /** Exact trusted lookup. Empty means no eligible candidate. Inspection failure
      * propagates, leaving availability unknown. A null binding selects offering-level
@@ -247,9 +317,15 @@ public final class RuntimeRegistry implements AutoCloseable {
     private UUID verifyPins(PublishedFacts facts,String composition,String assetRevision,Set<String> offerings,
                             Set<String> bindings,String provider,String offering,String binding,long deadline,
                             Map<String,Boolean> eligibility) {
+        return verifyPins(facts,composition,assetRevision,offerings,bindings,provider,offering,binding,deadline,eligibility,null);
+    }
+
+    private UUID verifyPins(PublishedFacts facts,String composition,String assetRevision,Set<String> offerings,
+                            Set<String> bindings,String provider,String offering,String binding,long deadline,
+                            Map<String,Boolean> eligibility,ProviderReadBudget budget) {
         if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
         if (!composition.equals(facts.composition())) throw new Ineligible("COMPOSITION_MISMATCH");
-        String asset = stable(facts,assetRevision,provider);
+        String asset = stable(facts,assetRevision,provider,budget);
         var types = values(facts,asset,TYPE);
         if (!types.contains(ROOT+"data/Dataset") && List.of("DigitalAsset","SoftwareSystem","Application","SoftwareService","AIAgent").stream()
                 .noneMatch(t -> types.contains(ROOT+"asset/"+t))) throw new Ineligible("UNPUBLISHED_ASSET");
@@ -264,7 +340,7 @@ public final class RuntimeRegistry implements AutoCloseable {
                 throw new Ineligible("UNPUBLISHED_OFFERING");
             var declaredRoles = values(facts,id,ROOT+"capability/providerDeclaration");
             var contracts = values(facts,id,ROOT+"capability/commitsToContractRevision");
-            if (!values(facts,stable(facts,id,provider),TYPE).contains(ROOT+"capability/CapabilityOffering")
+            if (!values(facts,stable(facts,id,provider,budget),TYPE).contains(ROOT+"capability/CapabilityOffering")
                     || declaredRoles.size()!=1 || !roles.containsAll(declaredRoles)
                     || !values(facts,declaredRoles.iterator().next(),TYPE).contains(ROOT+"asset/ProviderRole")
                     || contracts.size()!=1 || !currentContract(facts,contracts.iterator().next()))
@@ -274,7 +350,7 @@ public final class RuntimeRegistry implements AutoCloseable {
             if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
             var exposed = values(facts,id,ROOT+"interface/exposesOfferingRevision");
             var contracts = values(facts,id,ROOT+"interface/implementsContractRevision");
-            if (!values(facts,stable(facts,id,provider),TYPE).contains(ROOT+"interface/ProtocolBinding")
+            if (!values(facts,stable(facts,id,provider,budget),TYPE).contains(ROOT+"interface/ProtocolBinding")
                     || exposed.size()!=1 || contracts.size()!=1 || !offerings.containsAll(exposed)
                     || !contracts.equals(values(facts,exposed.iterator().next(),ROOT+"capability/commitsToContractRevision"))
                     || id.equals(binding) && !exposed.contains(offering)) throw new Ineligible("UNSUPPORTED_BINDING");
@@ -289,13 +365,13 @@ public final class RuntimeRegistry implements AutoCloseable {
                 && values(facts,stable.iterator().next(),TYPE).contains(ROOT+"capability/CapabilityContract");
     }
 
-    private String stable(PublishedFacts facts,String revision,String provider) {
+    private String stable(PublishedFacts facts,String revision,String provider,ProviderReadBudget budget) {
         var ids = values(facts,revision,ROOT+"core/isVersionOf");
         if (ids.size()!=1 || !values(facts,revision,TYPE).contains(ROOT+"core/ResourceVersion"))
             throw new Ineligible("UNPUBLISHED_REVISION");
         var id = ids.iterator().next();
-        if (!provider.equals(org.karabakom.registry.SemanticRegistry.ownerOf(owners,id))
-                || !provider.equals(org.karabakom.registry.SemanticRegistry.ownerOf(owners,revision)))
+        if (!provider.equals(org.karabakom.registry.SemanticRegistry.ownerOf(owners,id,budget))
+                || !provider.equals(org.karabakom.registry.SemanticRegistry.ownerOf(owners,revision,budget)))
             throw new Ineligible("RESOURCE_DENIED");
         return id;
     }

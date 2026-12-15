@@ -28,6 +28,10 @@ dependencies = [Path(p) for p in tested.split(os.pathsep)
                 if Path(p).suffix == ".jar" and not Path(p).name.startswith("karabakom-")]
 artifacts = library_artifacts(ROOT)
 artifacts.append(next((ROOT / "ontology/karabakom-ontology/target").glob("karabakom-ontology-*.jar")))
+if os.getenv("R13B_SECTORS") == "1":
+    for distribution in ("insurance", "fibo", "iof", "saref", "ssn", "bfo", "omg"):
+        target = ROOT / "ontology" / f"karabakom-ontology-{distribution}" / "target"
+        artifacts.append(next(target.glob(f"karabakom-ontology-{distribution}-*.jar")))
 cp = os.pathsep.join(map(str, [*artifacts, *dependencies]))
 gson = next(p for p in dependencies if p.name.startswith("gson-"))
 sdk = next((ROOT / "libraries/karabakom-provider-sdk/target").glob("karabakom-provider-sdk-*.jar"))
@@ -110,6 +114,50 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
 
     if not benchmark_dir or not (installation / "karabakom.yaml").exists():
         run("PackagedFourOriginCheck", "prepare", installation)
+    if os.getenv("AR72_BATCH") == "R13B":
+        if os.getenv("R13B_SECTORS") == "1":
+            run("PackagedFourOriginCheck", "providers-rest", installation)
+            sys.exit(0)
+        run("RegistrationCheck", "--native-packaged", installation, "native")
+        for count, (origin, provider) in enumerate((("NATIVE", None), ("OPENAPI", "PackagedOpenApiCheck"),
+                                                   ("MCP", "PackagedMcpCheck"), ("A2A", "PackagedA2aCheck"))):
+            if provider:
+                run(provider, "submit", installation)
+            run("PackagedFourOriginCheck", "pending", installation, origin, count)
+            run("PackagedFourOriginCheck", "confirm", installation, origin, count)
+        retained_run = os.getenv("R13B_RETAINED") == "1"
+        fanout_run = os.getenv("R13B_FANOUT") == "1"
+        if retained_run or fanout_run:
+            transfer = [JAVA, "-Xmx3g", "-cp", compiled,
+                        ROOT / "tools/storage/org/karabakom/tools/StoreTransfer.java"]
+            archive = directory / "with-effects.nq"
+            subprocess.run([*transfer, "export", installation / "db", archive], check=True)
+            private_effect_predicates = {
+                f"<urn:karabakom:storage:{name}>".encode("ascii")
+                for name in ("effectComplete", "effectGeneration", "effectBookmark", "effectSnapshot",
+                             "effectGraph", "effectRevision", "effectOfferingRevision", "effectSource")
+            }
+            retained = directory / "fixture-restore.nq"
+            rows = archive.read_bytes().splitlines(keepends=True)
+            if retained_run:
+                rows = [line for line in rows if line.split(b" ", 2)[1] not in private_effect_predicates]
+            if fanout_run:
+                # Exercise the actual indexed iterator at the hard work bound without
+                # running an unrelated mass registration and semantic-matching campaign.
+                a2a = next(line.split(b" ", 1)[0] for line in rows
+                           if b" <urn:karabakom:storage:effectSource> <urn:fixture:a2a:source> " in line)
+                rows.extend(a2a + f" <urn:karabakom:storage:effectOfferingRevision> <urn:fanout:offering:{n}> "
+                            f"<urn:karabakom:storage:registration-inbox> .\n".encode("ascii")
+                            for n in range(10_001))
+            retained.write_bytes(b"".join(rows))
+            digest = hashlib.sha256(retained.read_bytes()).hexdigest()
+            restored = directory / "restored"
+            shutil.copytree(installation, restored, ignore=shutil.ignore_patterns("db"))
+            subprocess.run([*transfer, "restore", restored / "db", retained, digest], check=True)
+            subprocess.run([*transfer, "verify", restored / "db", retained, digest], check=True)
+            installation = restored
+        run("PackagedFourOriginCheck", "providers-rest", installation)
+        sys.exit(0)
     if os.getenv("AR72_BATCH") in ("CP6B", "CP6C", "CP6D", "CP6E", "CP7AC"):
         mcp_document = installation / "mcp.json"
         mcp_catalog = json.loads(mcp_document.read_text(encoding="utf-8"))

@@ -137,3 +137,29 @@ TDB2 retains the original assertion packet, private issuance record, exact juris
 TDB2 retains source configuration pins and immutable acquisition receipts with exact original bytes in the private import graph. The source key includes the authenticated issuer, assigned provider and source UUID. `AuthorizedAcquisition` rechecks owner and configuration before recording an attempt. The store verifies the supplied digest, rejects conflicting attempt reuse and commits receipt and bytes atomically. `originalEvidence` checks the receipt and stored digest when reading. Existing historic normalization records remain readable under the storage contract.
 
 The private graph is excluded from discovery and published semantic snapshots. Administrative whole-store export and restore include its records; a semantic snapshot alone does not recover them. Restrict store files, archives and source assignments to authorized administrators.
+
+### Registry effect references
+
+D26 attaches exact affected graph and revision references to committed publication
+and withdrawal decisions in the private registration inbox graph. The lookup also
+binds a technical publication to its exact assigned source. A graph may have
+several historical effects, including introduction and withdrawal. Membership
+changes, including the references, commit in the same writer transaction and the
+final authorization failure rolls them back together. The original decision
+identifier, time, digest and evidence are retained. Replays, reference-only
+changes and publications with no active graph delta add no effect.
+
+The managed HTTPS server fills missing references in bounded serial batches
+outside request dispatch. Each batch commits its references and private TDB2
+bookmark atomically. An unfinished sweep resumes on restart. A physical generation
+change or portable restore restarts a partial sweep and reuses previously verified
+references. Whole-store recovery preserves the original journal and the completed
+references. A missing or inconsistent authoritative effect leaves Providers
+unavailable until the evidence is resolved. Operators can use the existing
+registration workflow while compatibility verification is pending.
+
+For rollback, restore the pre-D26 cold backup with its matching binaries,
+configuration and lock. An older writer cannot maintain D26 references. Running
+old binaries against an upgraded writable store requires restoring a matching
+backup before relying on Providers readiness.
+[Qualification](analysis/r1-3-b-registry-providers-backend-qualification.md)

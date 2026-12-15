@@ -65,6 +65,31 @@ final class Composition {
         return d;
     }
 
+    static boolean hasSelectedRoot(JsonObject lock, String id, String entry) {
+        var descriptor = lock.getAsJsonObject("distributions").getAsJsonObject(id);
+        if (descriptor == null) return false;
+        var distribution = JSON.fromJson(descriptor, Distribution.class);
+        var root = distribution.entries().get(entry);
+        if (root == null || !lock.getAsJsonArray("entryPoints").contains(new JsonPrimitive(root.root()))) return false;
+        var document = lock.getAsJsonObject("documents").getAsJsonObject(root.root());
+        return document != null && new JsonPrimitive(distribution.artifact()).equals(document.get("artifact"))
+                && document.getAsJsonArray("ontologyIris").contains(new JsonPrimitive(root.ontologyIri()))
+                && (root.versionIri() == null
+                        || document.getAsJsonArray("versionIris").contains(new JsonPrimitive(root.versionIri())));
+    }
+
+    static Map<String,String> sectorRoots(JsonObject lock, Map<String,String> entries) {
+        var result = new HashMap<String,String>();
+        entries.forEach((id,entry) -> {
+            if (!hasSelectedRoot(lock,id,entry)) return;
+            var descriptor = JSON.fromJson(lock.getAsJsonObject("distributions").get(id),Distribution.class);
+            var root = descriptor.entries().get(entry);
+            var document = lock.getAsJsonObject("documents").getAsJsonObject(root.root());
+            result.put(root.ontologyIri(),document.get("graph").getAsString());
+        });
+        return Map.copyOf(result);
+    }
+
     private void select(String id, Intent.Selection s, boolean alignment) {
         var d = distribution(id);
         if (alignment != (d.alignment() != null)) throw new IllegalArgumentException("Wrong selection section for " + id);

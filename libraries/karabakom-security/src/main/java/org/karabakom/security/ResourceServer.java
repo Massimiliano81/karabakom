@@ -201,6 +201,18 @@ public final class ResourceServer {
         public boolean human() { return human; }
         /** True only for a currently valid installation-owned administrator session. */
         public boolean administrator() { return authenticatedContext(this) && administratorSession != null; }
+
+        /** Bind trusted server-side page tokens to this administrator generation. Ordinary
+         * callers bind independently to their issuer, client and subject. */
+        public String administratorSessionBinding() {
+            if (administratorSession == null) return "";
+            try {
+                return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(administratorSession.getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
+            } catch (java.security.NoSuchAlgorithmException impossible) {
+                throw new AssertionError(impossible);
+            }
+        }
     }
 
     /** Operations selected by trusted service code after inspecting the write or read target. */
@@ -590,6 +602,16 @@ public final class ResourceServer {
     /** Check the current verifier, token lifetime, signed scope and exact administrative jurisdiction. */
     public void govern(Principal caller, Operation operation, Set<String> resources, UUID correlation) {
         govern(caller, operation, resources, Map.of(), correlation);
+    }
+
+    /** Return the live exact Registry read jurisdiction for trusted query planning.
+     * An empty optional is the initialized administrator's unrestricted scope. */
+    public Optional<Set<String>> registryReadResources(Principal caller,UUID correlation) {
+        govern(caller,Operation.READ,Set.of(),correlation);
+        if (administratorPermission(caller,Operation.READ.permission)) return Optional.empty();
+        var grant = operator(caller,Operation.READ.permission);
+        if (grant == null) throw new SecurityException("RESOURCE_DENIED");
+        return Optional.of(grant.resources());
     }
 
     /** A trusted compiler may identify generated subjects by their exactly assigned source.

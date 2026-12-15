@@ -37,6 +37,7 @@ public final class RegistrationHttp {
     private final RegistrationService.Management management;
     private final boolean managementExposed;
     private final RegistrationService.RuntimeRoutes runtime;
+    private final ProviderHttp providers;
     private final Semaphore runtimeAdmission = new Semaphore(2);
     RegistrationHttp(RegistrationService service, RegistrationService.Management management, RegistrationService.RuntimeRoutes runtime) {
         this(service, management, runtime, true);
@@ -49,7 +50,14 @@ public final class RegistrationHttp {
 
     RegistrationHttp(RegistrationService service, RegistrationService.Management management,
             RegistrationService.RuntimeRoutes runtime, boolean managementExposed, AdministrativeHttp administrator) {
+        this(service,management,runtime,managementExposed,administrator,null);
+    }
+
+    RegistrationHttp(RegistrationService service, RegistrationService.Management management,
+            RegistrationService.RuntimeRoutes runtime, boolean managementExposed, AdministrativeHttp administrator,
+            ProviderHttp providers) {
         this.administrator = administrator;
+        this.providers = providers;
         discoveryAdmission = new Semaphore(runtime instanceof RegistrationService.DiscoveryRoutes discovery ? discovery.concurrency() : 0);
         this.runtime = runtime;
         this.service = service;
@@ -216,7 +224,7 @@ public final class RegistrationHttp {
         return management.withdrawImported(principal,id,UUID.fromString(base),confirmed,reason,correlation);
     }
 
-    private static String header(HttpExchange exchange, String name) {
+    static String header(HttpExchange exchange, String name) {
         var values = exchange.getRequestHeaders().get(name);
         if (values == null) return null;
         if (values.size() != 1) throw new IllegalArgumentException("MALFORMED_REQUEST");
@@ -273,6 +281,8 @@ public final class RegistrationHttp {
                 if (!accepted) throw new IllegalStateException("SERVICE_SHUTDOWN");
                 String path = exchange.getRequestURI().getRawPath();
                 String method = exchange.getRequestMethod();
+                boolean providerRoute = providers != null && managementExposed && path.startsWith(ProviderHttp.COLLECTION);
+                var providerBudget = providerRoute ? new org.karabakom.persistence.ProviderReadBudget() : null;
                 boolean operational = runtime != null && path.startsWith("/api/v1/runtime/");
                 String exploration = switch (path) {
                     case "/api/v1/discovery/concepts" -> "concepts";
@@ -290,12 +300,19 @@ public final class RegistrationHttp {
                         && auth.substring(7).matches("[A-Za-z0-9_-]{43}"));
                 var principal = administratorCredential && (path.startsWith("/api/v1/registry/")
                         || path.startsWith("/api/v1/discovery/"))
-                        ? service.verifier().authenticateAdministrator(administrator.applicationSession(exchange), correlation)
+                        ? service.verifier().authenticateAdministrator(administrator.applicationSession(exchange,
+                                !("POST".equals(method) && path.equals("/api/v1/registry/providers/lease-status"))), correlation)
                         : service.authenticate(auth != null && auth.startsWith("Bearer ") ? auth.substring(7) : null,
                                 correlation, !(operational && "PUT".equals(method)));
                 if (exchange.getRequestURI().getRawQuery() != null || path.contains("%"))
                     throw new IllegalArgumentException("MALFORMED_REQUEST");
-                if (discovery) {
+                if (providerRoute) {
+                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        var response = providers.execute(exchange,principal,path,correlation,providerBudget);
+                        replyBytes(exchange,200,response,correlation,"REGISTRY_PROVIDERS",null);
+                    } finally { admission.release(); }
+                } else if (discovery) {
                     if (exploration != null && !principal.administrator()) throw new NoSuchElementException();
                     method(exchange,method,"POST");
                     if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type")) || header(exchange,"Content-Encoding") != null)
@@ -520,7 +537,15 @@ public final class RegistrationHttp {
                     }
                     case "RESOURCE_NOT_AVAILABLE" -> 404;
                     case "UNSUPPORTED_MEDIA_TYPE" -> 415;
-                    case "DISCOVERY_LIMIT","BODY_TOO_LARGE","EXCESSIVE_COMPLEXITY","DOCUMENT_LIMIT","HEADER_LIMIT" -> 413;
+                    case "DISCOVERY_LIMIT","BODY_TOO_LARGE","EXCESSIVE_COMPLEXITY","DOCUMENT_LIMIT","HEADER_LIMIT","PROVIDER_READ_LIMIT" -> 413;
+                    case "REFRESH_REQUIRED" -> 409;
+                    case "INVALID_FILTER" -> 422;
+                    case "JOURNAL_EFFECT_BACKFILL_PENDING","JOURNAL_EFFECT_INCONSISTENT","JOURNAL_EFFECT_AMBIGUOUS",
+                         "PERSISTENCE_DEADLINE_CANCELLED","PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN","PERSISTENCE_ADMISSION_TIMEOUT" -> {
+                        if (providers != null && exchange.getRequestURI().getRawPath().startsWith(ProviderHttp.COLLECTION))
+                            code = "PROVIDER_READ_UNAVAILABLE";
+                        yield 503;
+                    }
                     case "STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT","SOURCE_CONFLICT","ATTEMPT_USED","ASSOCIATION_CONFIRMATION_REQUIRED","QUALIFICATION_STALE","ASSOCIATION_CHANGED","CONFIRMATION_STALE","STEWARDSHIP_REQUIRED" -> 409;
                     case "RATE_LIMITED" -> 429;
                     case "RUNTIME_CAPACITY" -> 507;
@@ -528,7 +553,7 @@ public final class RegistrationHttp {
                     case "INVALID_INSTANCE","INVALID_REFERENCE","INVALID_METADATA","INVALID_GENERATION","ENDPOINT_OVERRIDE","RUNTIME_LIMIT","INVALID_REVISION" -> 400;
                     case "UNPUBLISHED_ASSET","UNPUBLISHED_OFFERING","UNSUPPORTED_BINDING","UNPUBLISHED_REVISION","NORMALIZATION_REJECTED","UNSUPPORTED_FORMAT","UNSUPPORTED_PROTOCOL","INVALID_CATALOG","INCOMPLETE_CATALOG","INVALID_SELECTOR","UNSUPPORTED_IMPORT_CONTRACT","INVALID_MANIFEST","INVALID_SEMANTIC_ASSERTION","SIGNATURE_REQUIRED","INVALID_RESPONSE","ENCODING_DENIED","FRAMING_DENIED","TRUNCATED_RESPONSE","INVALID_CURSOR" -> 422;
                     case "DNS_DENIED","REDIRECT_DENIED","METHOD_DENIED" -> 403;
-                    case "DISCOVERY_TIMEOUT","DISCOVERY_UNAVAILABLE","SERVICE_SHUTDOWN","TLS_FAILURE","DNS_FAILURE","TIMEOUT","BUSY","CANCELLED","UPSTREAM_STATUS","CREDENTIAL_MISSING","CREDENTIAL_INVALID","ACQUISITION_FAILED","AUDIT_UNAVAILABLE" -> 503;
+                    case "DISCOVERY_TIMEOUT","DISCOVERY_UNAVAILABLE","PROVIDER_READ_UNAVAILABLE","SERVICE_SHUTDOWN","TLS_FAILURE","DNS_FAILURE","TIMEOUT","BUSY","CANCELLED","UPSTREAM_STATUS","CREDENTIAL_MISSING","CREDENTIAL_INVALID","ACQUISITION_FAILED","AUDIT_UNAVAILABLE" -> 503;
                     case "INBOX_CAPACITY" -> 507;
                     case "METHOD_NOT_ALLOWED" -> 405;
                     case "UNSUPPORTED_VERSION","MALFORMED_REQUEST","MALFORMED_RDF" -> 400;
@@ -569,9 +594,13 @@ public final class RegistrationHttp {
 
     private static void reply(HttpExchange exchange, int status, Object body, UUID correlation, String code, UUID registration)
             throws IOException {
+        replyBytes(exchange,status,JSON.toJson(body).getBytes(StandardCharsets.UTF_8),correlation,code,registration);
+    }
+
+    private static void replyBytes(HttpExchange exchange, int status, byte[] bytes, UUID correlation, String code, UUID registration)
+            throws IOException {
         if (!"RUNTIME_PUT".equals(code) && (!"RATE_LIMITED".equals(code) || sampleLimitAudit())) LoggerFactory.getLogger("org.karabakom.security.audit").atInfo().addKeyValue("correlation",correlation)
                 .addKeyValue("code",code).addKeyValue("registration",registration).log("Registration decision");
-        var bytes = JSON.toJson(body).getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type","application/json");
         exchange.getResponseHeaders().set("Cache-Control","no-store");
         exchange.getResponseHeaders().set("X-Request-Id",correlation.toString());

@@ -671,6 +671,7 @@ class StoreTest {
                     Map.of(GRAPH+"-changed",definition),() -> {}));
             assertThrows(SecurityException.class, () -> journal.publishApproved(id,base,"plan","publisher","policy",
                     Map.of(GRAPH,definition),() -> { throw new SecurityException("expired after staging"); }));
+            assertTrue(((Tdb2KnowledgeStore)store).journalEffectsForGraph(GRAPH,new ProviderReadBudget()).isEmpty());
             assertEquals(approval,journal.latest(id).orElseThrow());
             assertEquals(2,journal.inspect(id).recent().size());
             assertEquals(base,store.current().id());
@@ -679,6 +680,223 @@ class StoreTest {
             assertEquals(base,store.current().id());
             assertEquals("APPROVED",((RegistryJournal)store).latest(id).orElseThrow().state());
         }
+    }
+
+    @Test void providerJournalReadUsesCommittedEffectsUnderPrivateBacklog() throws Exception {
+        var installation = install();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var definition = ModelFactory.createDefaultModel();
+            try {
+                String member = "urn:test:legacy-member";
+                definition.createResource(member).addProperty(RDFS.label,"retained member");
+                var base = store.current();
+                var packet = new RegistrationInbox.Packet("issuer","client","subject","provider","1",
+                        base.metadata().composition(),"key","fingerprint","digest","",UUID.randomUUID(),base.id());
+                UUID registration = store.admit(packet,definition,() -> {}).pending().id();
+                var datasetField = Tdb2KnowledgeStore.class.getDeclaredField("dataset");
+                datasetField.setAccessible(true);
+                var dataset = (org.apache.jena.query.Dataset) datasetField.get(store);
+                var effectDigest = Tdb2KnowledgeStore.class.getDeclaredMethod("effectDigest",Map.class);
+                effectDigest.setAccessible(true);
+                String digest = (String)effectDigest.invoke(null,Map.of(GRAPH,definition));
+                seedProviderApprovalBacklog(store,dataset,digest,base.id());
+                store.validate(registration,base.id(),"plan","reviewer","policy","fixture",
+                        definition,Map.of(GRAPH,definition),() -> {});
+                store.approve(registration,base.id(),"plan","reviewer","policy",() -> {});
+                assertTrue(store.providerPublicationEvents(registration,new ProviderReadBudget()).isEmpty());
+                var published = store.publishApproved(registration,base.id(),"plan","publisher","policy",
+                        Map.of(GRAPH,definition),() -> {});
+                assertEquals(List.of(published),store.providerPublicationEvents(registration,new ProviderReadBudget()));
+                var equivalent = new RegistrationInbox.Packet("issuer","client","subject","provider","1",
+                        base.metadata().composition(),"replay","fingerprint","digest","",UUID.randomUUID(),published.snapshot());
+                UUID replay = store.admit(equivalent,definition,() -> {}).pending().id();
+                store.validate(replay,published.snapshot(),"replay-plan","reviewer","policy","fixture",
+                        definition,Map.of(),() -> {});
+                store.approve(replay,published.snapshot(),"replay-plan","reviewer","policy",() -> {});
+                var noOp = store.publishApproved(replay,published.snapshot(),"replay-plan","publisher","policy",Map.of(),() -> {});
+                assertEquals(published.snapshot(),noOp.snapshot());
+                assertTrue(store.providerPublicationEvents(replay,new ProviderReadBudget()).isEmpty());
+                var withdrawn = store.withdraw(replay,published.snapshot(),GRAPH,member,
+                        "publisher","policy","fixture withdrawal",() -> {});
+                assertEquals(published,store.latest(registration).orElseThrow());
+                assertEquals(noOp,store.latest(replay).orElseThrow());
+                assertFalse(store.snapshot(withdrawn.snapshot()).active().contains(GRAPH));
+                assertTrue(store.snapshot(withdrawn.base()).active().contains(GRAPH));
+                assertTrue(store.nativeOfferingRegistration(member).isEmpty());
+
+                for (int batch = 0; batch < 20; batch++) {
+                    store.transaction(true, () -> {
+                        for (int i = 0; i < 500; i++)
+                            store.recordFailure(replay,withdrawn.snapshot(),"publisher","policy","PUBLISH","fixture");
+                        return null;
+                    });
+                }
+
+                long started = System.nanoTime();
+                var budget = new ProviderReadBudget();
+                assertEquals(List.of(withdrawn),store.providerPublicationEvents(replay,budget));
+                assertEquals(List.of(published),store.providerPublicationEvents(registration,new ProviderReadBudget()));
+                long directNanos = System.nanoTime() - started;
+                var retained = store.commit(withdrawn.snapshot(),Map.of(),Set.of(GRAPH),Set.of()).snapshot();
+                assertTrue(retained.active().contains(GRAPH));
+                var found = scanProviderEffectDigest(store,dataset,digest,published.base(),published.snapshot(),null);
+                assertTrue(found.committed());
+                started = System.nanoTime();
+                var reverseBudget = new ProviderReadBudget();
+                var limit = assertThrows(IllegalArgumentException.class,
+                        () -> scanProviderEffectDigest(store,dataset,digest,withdrawn.snapshot(),retained.id(),reverseBudget));
+                assertEquals("PROVIDER_READ_LIMIT",limit.getMessage());
+                assertEquals(10_000,reverseBudget.examined());
+                long boundedNanos = System.nanoTime() - started;
+                started = System.nanoTime();
+                var absent = scanProviderEffectDigest(store,dataset,digest,withdrawn.snapshot(),retained.id(),null);
+                assertEquals(new EffectDigestProbe(10_002,false),absent);
+                assertEquals(retained.id(),store.current().id());
+                var indexed = new ProviderReadBudget();
+                assertEquals(List.of(published,withdrawn),store.journalEffectsForGraph(GRAPH,indexed));
+                assertEquals(3,indexed.examined());
+                assertTrue(store.journalEffectsForGraph(GRAPH+"-unknown",new ProviderReadBudget()).isEmpty());
+                System.out.printf(Locale.ROOT,
+                        "PROVIDER_JOURNAL exactWork=%d indexWork=%d exactNanos=%d legacyMatchRows=%d legacyAbsentRows=%d absentNanos=%d boundedNanos=%d%n",
+                        budget.examined(),indexed.examined(),directNanos,found.rows(),absent.rows(),System.nanoTime() - started,boundedNanos);
+
+                store.transaction(true, () -> {
+                    var graph = dataset.getNamedModel(PROVIDER_TEST_INBOX);
+                    for (String property : List.of("effectComplete","effectSnapshot","effectGraph","effectRevision",
+                            "effectOfferingRevision")) graph.removeAll(null,store.field(property),null);
+                    return null;
+                });
+                assertEquals("JOURNAL_EFFECT_BACKFILL_PENDING",assertThrows(IllegalStateException.class,
+                        () -> store.journalEffectsForGraph(GRAPH,new ProviderReadBudget())).getMessage());
+                assertFalse(store.backfillJournalEffects(8));
+                var failure = new java.util.concurrent.atomic.AtomicReference<RuntimeException>();
+                var interrupted = Thread.startVirtualThread(() -> {
+                    Thread.currentThread().interrupt();
+                    try { store.backfillJournalEffects(256); }
+                    catch (RuntimeException cancelled) { failure.set(cancelled); }
+                });
+                interrupted.join();
+                assertNotNull(failure.get());
+                assertEquals(retained.id(),store.currentHead());
+                store.close();
+                try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+                    int batches = 1;
+                    while (!reopened.backfillJournalEffects(256))
+                        assertTrue(++batches <= 120);
+                    assertEquals(List.of(published,withdrawn),reopened.journalEffectsForGraph(GRAPH,new ProviderReadBudget()));
+                    assertTrue(reopened.backfillJournalEffects(16));
+                    assertEquals(List.of(published,withdrawn),reopened.journalEffectsForGraph(GRAPH,new ProviderReadBudget()));
+                    assertEquals(retained.id(),reopened.currentHead());
+                }
+            } finally { definition.close(); }
+        }
+    }
+
+    private static final String PROVIDER_TEST_INBOX = "urn:karabakom:storage:registration-inbox";
+
+    @Test void journalBackfillRejectsAmbiguousAndMissingEffectsWithoutAdvancing() throws Exception {
+        var installation = install();
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            var storage = (Tdb2KnowledgeStore)store;
+            var definition = ModelFactory.createDefaultModel();
+            try {
+                definition.createResource("urn:test:effect").addProperty(RDFS.label,"effect proof");
+                var base = storage.current();
+                var packet = new RegistrationInbox.Packet("issuer","client","subject","provider","1",
+                        base.metadata().composition(),"key","fingerprint","digest","",UUID.randomUUID(),base.id());
+                UUID registration = storage.admit(packet,definition,() -> {}).pending().id();
+                storage.validate(registration,base.id(),"plan","reviewer","policy","fixture",
+                        definition,Map.of(GRAPH,definition),() -> {});
+                var approval = storage.approve(registration,base.id(),"plan","reviewer","policy",() -> {});
+                var published = storage.publishApproved(registration,base.id(),"plan","publisher","policy",
+                        Map.of(GRAPH,definition),() -> {});
+                var datasetField = Tdb2KnowledgeStore.class.getDeclaredField("dataset");
+                datasetField.setAccessible(true);
+                var dataset = (org.apache.jena.query.Dataset)datasetField.get(storage);
+                String approvalRow = PROVIDER_TEST_INBOX + ":decision:" + approval.id();
+                String conflict = PROVIDER_TEST_INBOX + ":decision:" + UUID.randomUUID();
+                String retainedDigest = storage.transaction(true,() -> {
+                    var graph = dataset.getNamedModel(PROVIDER_TEST_INBOX);
+                    for (String field : List.of("effectComplete","effectSnapshot","effectGraph"))
+                        graph.removeAll(null,storage.field(field),null);
+                    graph.createResource(conflict).addLiteral(storage.field("effectSnapshot"),published.snapshot().toString());
+                    return graph.getResource(approvalRow).getRequiredProperty(storage.field("effectDigest")).getString();
+                });
+                assertEquals("JOURNAL_EFFECT_AMBIGUOUS",assertThrows(IllegalStateException.class,
+                        () -> storage.backfillJournalEffects(32)).getMessage());
+                storage.transaction(true,() -> {
+                    var graph = dataset.getNamedModel(PROVIDER_TEST_INBOX);
+                    graph.getResource(conflict).removeAll(storage.field("effectSnapshot"));
+                    graph.getResource(approvalRow).removeAll(storage.field("effectDigest"));
+                    return null;
+                });
+                assertThrows(IllegalStateException.class,() -> storage.backfillJournalEffects(32));
+                assertEquals("JOURNAL_EFFECT_BACKFILL_PENDING",assertThrows(IllegalStateException.class,
+                        () -> storage.journalEffectsForGraph(GRAPH,new ProviderReadBudget())).getMessage());
+                storage.transaction(true,() -> {
+                    dataset.getNamedModel(PROVIDER_TEST_INBOX).getResource(approvalRow)
+                            .addLiteral(storage.field("effectDigest"),retainedDigest);
+                    return null;
+                });
+                assertTrue(storage.backfillJournalEffects(32));
+                assertEquals(List.of(published),storage.journalEffectsForGraph(GRAPH,new ProviderReadBudget()));
+                assertEquals(published.snapshot(),storage.currentHead());
+                assertEquals(published,storage.latest(registration).orElseThrow());
+            } finally { definition.close(); }
+        }
+    }
+
+    private static void seedProviderApprovalBacklog(Tdb2KnowledgeStore store, org.apache.jena.query.Dataset dataset,
+            String digest, UUID base) {
+        store.transaction(true, () -> {
+            var graph = dataset.getNamedModel(PROVIDER_TEST_INBOX);
+            var json = new com.google.gson.Gson();
+            String now = java.time.Instant.now().toString();
+            for (int i = 1; i <= 10_000; i++) {
+                var privateReceipt = new UUID(0,i);
+                var id = new UUID(1,i);
+                var rejectedEffect = new UUID(2,i);
+                var approval = new RegistryJournal.Decision(id,privateReceipt,"APPROVED",
+                        base,null,"plan","reviewer","policy","fixture",now);
+                var failure = new RegistryJournal.Decision(rejectedEffect,privateReceipt,"PUBLISH_FAILED",
+                        base,null,"plan","publisher","policy","fixture",now);
+                var row = graph.createResource(PROVIDER_TEST_INBOX + ":decision:" + id)
+                        .addProperty(store.field("effectDigest"),digest).addProperty(store.field("decision"),json.toJson(approval));
+                var rejected = graph.createResource(PROVIDER_TEST_INBOX + ":decision:" + rejectedEffect)
+                        .addProperty(store.field("previous"),row).addProperty(store.field("decision"),json.toJson(failure));
+                graph.createResource(PROVIDER_TEST_INBOX + ":workflow:" + privateReceipt)
+                        .addProperty(store.field("latest"),row).addProperty(store.field("lastEvent"),rejected);
+            }
+            return null;
+        });
+    }
+
+    private record EffectDigestProbe(int rows, boolean committed) {}
+
+    private static EffectDigestProbe scanProviderEffectDigest(Tdb2KnowledgeStore store, org.apache.jena.query.Dataset dataset,
+            String digest, UUID base, UUID snapshot, ProviderReadBudget budget) {
+        return store.transaction(false, () -> {
+            var graph = dataset.getNamedModel(PROVIDER_TEST_INBOX);
+            var json = new com.google.gson.Gson();
+            var rows = graph.listResourcesWithProperty(store.field("effectDigest"),digest);
+            int count = 0;
+            try {
+                while (rows.hasNext()) {
+                    if (budget != null) budget.examine();
+                    var candidate = rows.next();
+                    count++;
+                    var decision = json.fromJson(candidate.getRequiredProperty(store.field("decision")).getString(),
+                            RegistryJournal.Decision.class);
+                    if (!decision.state().equals("APPROVED") || !base.equals(decision.base())) continue;
+                    var latest = store.latest(decision.registration());
+                    if (latest.filter(event -> "PUBLISHED".equals(event.state())
+                            && snapshot.equals(event.snapshot())
+                            && event.evidence().startsWith(decision.id().toString() + " ")).isPresent())
+                        return new EffectDigestProbe(count,true);
+                }
+            } finally { rows.close(); }
+            return new EffectDigestProbe(count,false);
+        });
     }
 
     @Test void concurrentPublicationExposesOnlyCommittedHeadAndReceipt() throws Exception {

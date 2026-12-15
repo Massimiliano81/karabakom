@@ -14,7 +14,7 @@ public class PackagedOpenApiProvider {
         fields.add("source",source);
         fields.addProperty("attempt",UUID.randomUUID().toString());
         fields.addProperty("revision","1");
-        fields.addProperty("key","packaged");
+        fields.addProperty("key","1".equals(System.getenv("R13B_MULTI")) ? "packaged-openapi" : "packaged");
         if (args.length < 4 || !"acquire".equals(args[3]))
             fields.addProperty("documentBase64",Base64.getEncoder().encodeToString(Files.readAllBytes(Path.of(args[2]))));
         var request = HttpRequest.newBuilder(URI.create(args[0]))

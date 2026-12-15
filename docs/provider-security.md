@@ -17,6 +17,13 @@ records the tested operations and scope. See
 [deployment](platform-deployment.md#local-administrator-bootstrap-r11c-implementation)
 for setup, authentication, rotation, recovery and bootstrap operations.
 
+The application session boundary supports passive administrative verification for
+Providers lease polling. This applies the existing TLS, session and browser checks
+while preserving the session's last activity time. The 15 minute idle timeout and
+absolute timeout continue to apply while the page polls. The lease status route
+checks live Registry authority before responding with token errors or observations.
+[R1.3.B qualification record](analysis/r1-3-b-registry-providers-backend-qualification.md)
+
 R1.1.D accepts `web-public-client-id` and `desktop-public-client-id`
 under `security.authentication`. Either may be configured alone, preserving
 R1.1.C configurations; when both are present they must differ. Human grants

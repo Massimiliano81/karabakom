@@ -34,6 +34,10 @@ class RegistrationCheck {
 
     static String token(RSAKey key, String client, String subject, String scopes,
                         String issuer, String audience) throws Exception {
+        if ("1".equals(System.getenv("R13B_MULTI")) && Set.of("api-client","mcp-client","a2a-client").contains(client)) {
+            client = "native-client";
+            subject = "native";
+        }
         var now = Instant.now();
         var claims = new JWTClaimsSet.Builder().issuer(issuer).audience(audience)
                 .subject(subject).claim("client_id",client).claim("gty","client_credentials").claim("scope",scopes)

@@ -64,6 +64,18 @@ The optional `automatic-application-v1` mapping under `security.authorization` t
 
 ## Operations and limits
 
+The Providers projection uses exact published offering revisions and attributable
+journal effects. Provider identity is the configured case sensitive ID. Collection,
+detail, section and passive page refresh requests reuse the existing Registry
+jurisdictions and recheck authority before release. Missing current membership
+alone does not establish a withdrawal. The private journal links an explicit
+withdrawal to its exact effects even when a legacy receipt added no offering.
+An attributable, currently published successor replaces its predecessor in the
+view of a caller who can inspect the successor. Retained predecessor membership
+is available through authorized historical evidence and supports existing
+references to the exact revision.
+[Provider operations](registry-v1.yaml) · [Qualification](analysis/r1-3-b-registry-providers-backend-qualification.md)
+
 The collection returns at most sixteen authorized UUIDs in Java UUID comparison order. Pass the last returned UUID in `After-Registration` for the next page. Each request reads one snapshot of the inbox. Concurrent insertions ordered before an existing cursor require a fresh listing. Scanning stops with a rate-limit diagnostic at ten thousand receipts or a cooperative two-second budget. The UUID detail route exposes the bounded submitted description and recent history to scoped reviewers. [Registry OpenAPI](registry-v1.yaml)
 
 Keep CPU, heap, native memory and disk limits, monitoring, a redacted audit sink and cold backups in place. The SHACL budgets, maximum 512 submitted quads, maximum 1024 prior revisions checked per stable resource and shared semaphore bound individual phases. Cooperative deadlines do not terminate arbitrary JVM work. The workflow serializes management calls within one assembly. The security audit sink receives denial events. The journal separately retains denied requests by verified callers without looking up their target or modifying its workflow. Successfully authorized workflow decisions and scoped transition failures are stored in the inbox graph.

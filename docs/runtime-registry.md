@@ -48,6 +48,16 @@ The runtime settings themselves are outside ontology selection and the registry 
 
 The trusted Java lookup takes provider, asset revision, offering revision and binding revision. A null trailing pin selects a less specific lookup. Results expose the supported sets, snapshot and wall-clock expiration. Empty results indicate absence. A store failure means unknown. Discovery enforces its independent consumer access policy. ACTIVE means the server observed an unexpired lease with eligible pins. Endpoint reachability, latency, health, SLAs and invocation authorization require separate evidence.
 
+The internal Providers observation reads the same process-local lease table. It accepts
+exact, authorized pin sets and publication evidence from the trusted Registry caller.
+Every pin on an included instance must be visible and eligible at the observation.
+A live lease within one heartbeat interval of expiration is `EXPIRING`. An elapsed
+lease supplies `EXPIRED` while the entry is retained. Reclamation, removal and restart
+leave `UNKNOWN` when no other instance supplies evidence. The Providers HTTPS
+refresh binds observation to the original page's exact authorized pins and
+publication effects. Runtime observations do not touch administrator idle time.
+[Providers qualification](analysis/r1-3-b-registry-providers-backend-qualification.md)
+
 The same explicit registration accepts eligible published OpenAPI, MCP and A2A binding revisions when the authenticated provider controls their assigned resources. Acquisition and publication do not create instances or leases. A published imported binding remains visible to authorized catalog discovery without a lease. An expired lease no longer satisfies operational discovery, but does not withdraw the binding or prove that its endpoint is unreachable. Discovery reports `NO_ACTIVE_INSTANCE` for both never-established and expired lease evidence; the runtime API can report `EXPIRED_LEASE` before an expired entry is reclaimed.
 
 ## Runtime HTTPS API

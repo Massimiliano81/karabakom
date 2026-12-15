@@ -240,13 +240,13 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         }
     }
 
-    /** Verify transport, browser controls and session before application dispatch. */
-    String applicationSession(HttpExchange exchange) {
+    /** Verify the same session and transport controls, with optional renewal of idle time. */
+    String applicationSession(HttpExchange exchange, boolean touch) {
         if (!(exchange instanceof com.sun.net.httpserver.HttpsExchange)) return null;
         try { if (!sameGeneration()) return null; }
         catch (IOException unavailable) { return null; }
         String token = sessionToken(exchange);
-        return session(exchange, token, true) == null ? null : token;
+        return session(exchange, token, touch) == null ? null : token;
     }
 
     /** Recheck a principal against the exact live session, including expiration and rotation. */

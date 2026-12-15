@@ -166,8 +166,8 @@ class AdministrativeHttpTest {
             assertTrue(handler.validApplicationSession(token));
             var application = new Fake("GET", "/api/v1/registry/registrations", null);
             application.request.set("Authorization", "Bearer " + token);
-            assertEquals(token, handler.applicationSession(application));
-            assertNull(handler.applicationSession(new Fake("GET", "/api/v1/registry/registrations", null)));
+            assertEquals(token, handler.applicationSession(application, true));
+            assertNull(handler.applicationSession(new Fake("GET", "/api/v1/registry/registrations", null), true));
             assertEquals(200, call(handler, "GET", "/api/v1/admin/roles", null, token).code);
             var list = JsonParser.parseString(call(handler, "GET", "/api/v1/admin/users?limit=1&search=alice", null, token).body())
                     .getAsJsonObject();
@@ -435,6 +435,18 @@ class AdministrativeHttpTest {
             assertEquals(204, login.code);
             cookie = login.response.getFirst("Set-Cookie").split(";", 2)[0];
             assertTrue(login.response.getFirst("Set-Cookie").contains("HttpOnly; SameSite=Strict"));
+            var applicationPoll = new Fake("POST", "/api/v1/registry/providers/lease-status", "{}");
+            applicationPoll.request.set("Host", "admin.example");
+            applicationPoll.request.set("Origin", "https://admin.example");
+            applicationPoll.request.set("Cookie", cookie);
+            assertNull(handler.applicationSession(applicationPoll, false));
+            applicationPoll.request.set("X-CSRF-Token", login.response.getFirst("X-CSRF-Token"));
+            assertNotNull(handler.applicationSession(applicationPoll, false));
+            applicationPoll.request.set("Origin", "https://evil.example");
+            assertNull(handler.applicationSession(applicationPoll, false));
+            applicationPoll.request.set("Origin", "https://admin.example");
+            applicationPoll.request.set("Host", "evil.example");
+            assertNull(handler.applicationSession(applicationPoll, false));
             var noCsrf = new Fake("POST", "/api/v1/admin/logout", null);
             noCsrf.request.set("Host", "admin.example");
             noCsrf.request.set("Origin", "https://admin.example");
@@ -487,9 +499,16 @@ class AdministrativeHttpTest {
             assertEquals(401, call(handler, "GET", "/api/v1/admin/status", null, idle).code);
             String passive = JsonParser.parseString(call(handler, "POST", "/api/v1/admin/login", secret, null).body())
                     .getAsJsonObject().get("session").getAsString();
-            ticks.addAndGet(java.util.concurrent.TimeUnit.MINUTES.toNanos(14));
+            var applicationPoll = new Fake("POST", "/api/v1/registry/providers/lease-status", "{}");
+            applicationPoll.request.set("Authorization", "Bearer " + passive);
+            for (int poll = 1; poll < 30; poll++) {
+                ticks.addAndGet(java.util.concurrent.TimeUnit.SECONDS.toNanos(30));
+                assertEquals(passive, handler.applicationSession(applicationPoll, false));
+                assertTrue(handler.validApplicationSession(passive));
+            }
             assertEquals(204, call(handler, "GET", "/api/v1/admin/check", null, passive).code);
-            ticks.addAndGet(java.util.concurrent.TimeUnit.MINUTES.toNanos(1));
+            ticks.addAndGet(java.util.concurrent.TimeUnit.SECONDS.toNanos(30));
+            assertNull(handler.applicationSession(applicationPoll, false));
             assertEquals(401, call(handler, "GET", "/api/v1/admin/check", null, passive).code);
             ticks.addAndGet(java.util.concurrent.TimeUnit.MINUTES.toNanos(1));
             String absolute = JsonParser.parseString(call(handler, "POST", "/api/v1/admin/login", secret, null).body())

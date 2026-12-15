@@ -5,6 +5,7 @@ import java.time.*;
 import java.util.*;
 import java.util.function.BiConsumer;
 import java.util.function.LongSupplier;
+import org.karabakom.persistence.ProviderReadBudget;
 import org.karabakom.security.ResourceServer.RuntimeEvent;
 import org.karabakom.setup.RuntimePolicy;
 
@@ -107,6 +108,42 @@ public final class MemoryRuntimeStore implements RuntimeStore {
         checkOpen();
         var entry = entries.get(new Key(lease.provider(), lease.instance().instanceId()));
         return entry != null && entry.lease.equals(lease) && ticker.getAsLong() - entry.deadline < 0;
+    }
+
+    /** Capture retained candidates without reclaiming expired records or holding the
+     * table lock across publication and authorization reads. */
+    synchronized List<Lease> retainedCandidates(Set<String> providers, ProviderReadBudget budget) {
+        checkOpen();
+        var candidates = new ArrayList<Lease>();
+        if (providers.isEmpty()) return candidates;
+        for (var entry : entries.values()) {
+            budget.examine();
+            if (providers.contains(entry.lease.provider())) candidates.add(entry.lease);
+        }
+        return candidates;
+    }
+
+    /** Observe already verified candidates at one tick. Renewal of the same
+     * generation retains the verified pins and uses the new expiry. */
+    synchronized RuntimeRegistry.ProviderObservation observeVerified(List<Lease> verified, ProviderReadBudget budget) {
+        checkOpen();
+        var items = new ArrayList<RuntimeRegistry.ProviderLease>();
+        long now = ticker.getAsLong();
+        Instant observedAt = clock.instant();
+        long heartbeat = Duration.ofSeconds(policy.heartbeatSeconds()).toNanos();
+        for (var candidate : verified) {
+            budget.examine();
+            var pins = candidate.instance();
+            var entry = entries.get(new Key(candidate.provider(),pins.instanceId()));
+            if (entry == null || !entry.lease.generation().equals(candidate.generation())
+                    || !entry.lease.instance().equals(pins)) continue;
+            long remaining = entry.deadline - now;
+            var status = remaining <= 0 ? RuntimeRegistry.LeaseStatus.EXPIRED
+                    : remaining <= heartbeat ? RuntimeRegistry.LeaseStatus.EXPIRING : RuntimeRegistry.LeaseStatus.ACTIVE;
+            items.add(new RuntimeRegistry.ProviderLease(candidate.provider(),pins.instanceId(),pins.asset(),
+                    pins.offerings(),pins.bindings(),status,entry.lease.expires()));
+        }
+        return new RuntimeRegistry.ProviderObservation(observedAt,items);
     }
 
     private void fence(Lease existing,UUID generation) {

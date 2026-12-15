@@ -5,6 +5,7 @@ import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
+import org.karabakom.persistence.ProviderReadBudget;
 import org.junit.jupiter.api.Test;
 import org.karabakom.setup.RuntimePolicy;
 import static org.junit.jupiter.api.Assertions.*;
@@ -45,6 +46,31 @@ class MemoryRuntimeStoreTest {
         assertTrue(store.candidates("provider",lease.instance().asset(),null,null).isEmpty());
         assertFalse(store.active(lease));
         assertEquals(1,store.expire());
+    }
+
+    @Test void providerObservationUsesCurrentGenerationAndRetainedExpiry() {
+        var old = store.register("provider",instance("one"),SNAPSHOT);
+        var budget = new ProviderReadBudget();
+        var candidates = store.retainedCandidates(Set.of("provider"),budget);
+        assertEquals(Map.of("provider",RuntimeRegistry.LeaseStatus.ACTIVE),
+                store.observeVerified(candidates,budget).providerStatuses(budget));
+        elapsed.set(Duration.ofSeconds(60).toNanos());
+        assertEquals(Map.of("provider",RuntimeRegistry.LeaseStatus.EXPIRING),
+                store.observeVerified(candidates,budget).providerStatuses(budget));
+        var renewed = store.renew("provider","one",old.generation(),SNAPSHOT);
+        assertEquals(Map.of("provider",RuntimeRegistry.LeaseStatus.ACTIVE),
+                store.observeVerified(candidates,budget).providerStatuses(budget));
+        elapsed.set(Duration.ofSeconds(150).toNanos());
+        assertEquals(Map.of("provider",RuntimeRegistry.LeaseStatus.EXPIRED),
+                store.observeVerified(candidates,budget).providerStatuses(budget));
+        assertEquals(1,store.expire());
+        assertTrue(store.observeVerified(candidates,budget).items().isEmpty());
+        var next = store.register("provider",instance("one"),SNAPSHOT);
+        assertNotEquals(renewed.generation(),next.generation());
+        assertTrue(store.observeVerified(candidates,budget).items().isEmpty());
+        var replicas = store.retainedCandidates(Set.of("provider"),budget);
+        store.remove("provider","one",next.generation());
+        assertTrue(store.observeVerified(replicas,budget).items().isEmpty());
     }
 
     @Test void concurrentReplayAndCapacity() throws Exception {

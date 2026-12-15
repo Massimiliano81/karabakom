@@ -823,7 +823,7 @@ public final class EnterpriseSemanticCatalog {
         return Kind.STANDARD_TERM;
     }
 
-    private static String namespace(String iri) {
+    static String namespace(String iri) {
         if (iri == null || !URI.create(iri).isAbsolute()) throw new IllegalArgumentException("INVALID_IDENTITY");
         int split = Math.max(iri.lastIndexOf('/'), Math.max(iri.lastIndexOf('#'), iri.lastIndexOf(':')));
         if (split < 0 || split == iri.length() - 1) throw new IllegalArgumentException("INVALID_IDENTITY");

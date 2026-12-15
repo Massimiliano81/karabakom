@@ -42,13 +42,16 @@ public final class PackagedFourOriginCheck {
 
     private static String human(RSAKey key, String client) throws Exception {
         var now = Instant.now();
+        boolean providers = "R13B".equals(System.getenv("AR72_BATCH"));
+        String subject = client.equals("limited") ? "independent-limited" : "independent-reviewer";
+        if (providers) client = "studio-review";
         var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
                 .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),
                 new JWTClaimsSet.Builder().issuer("https://identity.example.org/machines")
-                        .audience("karabakom").subject("independent-reviewer")
+                        .audience("karabakom").subject(subject)
                         .claim("client_id",client).claim("azp",client)
                         .claim("gty","authorization_code")
-                        .claim("scope","registry:read registry:approve")
+                        .claim("scope",providers ? "openid registry:read registry:approve" : "registry:read registry:approve")
                         .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
         jwt.sign(new RSASSASigner(key));
         return jwt.serialize();
@@ -78,6 +81,7 @@ public final class PackagedFourOriginCheck {
         StringBuilder sources = new StringBuilder("    import-sources: {");
         StringBuilder pins = new StringBuilder("    import-configurations: {");
         StringBuilder assignments = new StringBuilder();
+        boolean grouped = "1".equals(System.getenv("R13B_MULTI"));
         for (String origin : List.of("OPENAPI","MCP","A2A")) {
             String name = origin.toLowerCase(Locale.ROOT);
             String provider = PROVIDERS.get(origin);
@@ -88,11 +92,15 @@ public final class PackagedFourOriginCheck {
             if (!origin.equals("OPENAPI")) { sources.append(", "); pins.append(", "); }
             sources.append("'").append(source).append("': '").append(id).append("'");
             pins.append("'").append(id).append("': '").append(pin).append("'");
-            assignments.append("      '").append(source).append("': ").append(provider).append('\n');
-            providers.append("        ").append(provider).append(": {principal: ").append(provider)
+            assignments.append("      '").append(source).append("': ").append(grouped ? "native" : provider).append('\n');
+            if (!grouped) providers.append("        ").append(provider).append(": {principal: ").append(provider)
                     .append("-client, enabled: true, permissions: ['registration:submit','registration:read','integration:write','integration:read','runtime:register','runtime:heartbeat','runtime:deregister'], allowed-resource-namespaces: ['urn:fixture:")
                     .append(name).append(":']}\n");
         }
+        if (grouped) yaml = yaml.replace("'registration:context:read']","'registration:context:read','integration:write','integration:read']")
+                .replace("allowed-resource-namespaces: ['urn:fixture:native:']",
+                        "allowed-resource-namespaces: ['urn:fixture:native:','urn:fixture:openapi:',"
+                                + "'urn:fixture:mcp:','urn:fixture:a2a:']");
         yaml = yaml.replace("        native: {principal:",providers + "        native: {principal:");
         if ("N".equals(System.getenv("AR72_BATCH")) || "L".equals(System.getenv("AR72_BATCH"))
                 || "H".equals(System.getenv("AR72_BATCH"))
@@ -147,6 +155,17 @@ public final class PackagedFourOriginCheck {
         for (String client : List.of("application-assessor","application-publisher","reviewer","search"))
             yaml = addResources(yaml,client,SOURCES.values());
         String reviewerLine = yaml.lines().filter(line -> line.startsWith("        reviewer: {")).findFirst().orElseThrow();
+        if ("R13B".equals(System.getenv("AR72_BATCH"))) {
+            String reviewer = reviewerLine.replace("reviewer:","independent-reviewer:");
+            int left = reviewer.indexOf('[',reviewer.indexOf("resources:"));
+            int right = reviewer.indexOf(']',left);
+            var resources = Arrays.stream(new Gson().fromJson(reviewer.substring(left,right+1),String[].class))
+                    .filter(iri -> !iri.matches("urn:fixture:(native|a2a|openapi):.*")).toList();
+            String limited = (reviewer.substring(0,left) + new Gson().toJson(resources) + reviewer.substring(right+1))
+                    .replace("independent-reviewer:","independent-limited:");
+            yaml = yaml.replace("jwks-file: public-keys.json}", "jwks-file: public-keys.json, desktop-public-client-id: studio-review, required-scopes: [openid]}")
+                    .replace("      consumers:\n","      human-operators:\n"+reviewer+"\n"+limited+"\n      consumers:\n");
+        }
         if ("CP5A".equals(System.getenv("AR72_BATCH")))
             yaml = yaml.replace(reviewerLine + "\n", reviewerLine + "\n"
                     + reviewerLine.replace("reviewer:", "reviewer-other:") + "\n");
@@ -249,6 +268,8 @@ public final class PackagedFourOriginCheck {
                     .anyMatch(target -> !OUTPUT.equals(target.get("canonical").getAsString())))
                 throw new AssertionError(origin+" canonical associations "+targets);
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            if ("R13B".equals(System.getenv("AR72_BATCH")))
+                org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
             var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
@@ -262,6 +283,7 @@ public final class PackagedFourOriginCheck {
                 var before = discovery.search(consumer,request,UUID.randomUUID()).conditional();
                 var previousProviders = ORIGINS.subList(0,expected).stream().map(PROVIDERS::get)
                         .collect(java.util.stream.Collectors.toSet());
+                if (expected > 0 && "1".equals(System.getenv("R13B_MULTI"))) previousProviders = Set.of("native");
                 if (before.size()!=expected || !before.stream().map(DiscoveryService.Candidate::provider)
                         .collect(java.util.stream.Collectors.toSet()).equals(previousProviders))
                     throw new AssertionError(origin+" pending visibility "+before+" expected "+previousProviders);
@@ -300,6 +322,7 @@ public final class PackagedFourOriginCheck {
                 var after = discovery.search(consumer,request,UUID.randomUUID()).conditional();
                 var publishedProviders = ORIGINS.subList(0,expected+1).stream().map(PROVIDERS::get)
                         .collect(java.util.stream.Collectors.toSet());
+                if ("1".equals(System.getenv("R13B_MULTI"))) publishedProviders = Set.of("native");
                 if (after.size()!=expected+1 || !after.stream().map(DiscoveryService.Candidate::provider)
                         .collect(java.util.stream.Collectors.toSet()).equals(publishedProviders))
                     throw new AssertionError(origin+" published visibility "+after+" expected "+publishedProviders);
@@ -3762,8 +3785,462 @@ public final class PackagedFourOriginCheck {
         }
     }
 
+    private record WithdrawalFixture(UUID registration,UUID snapshot,Set<String> members) {}
+
+    private static void providersRest(Path dir) throws Exception {
+        WithdrawalFixture withdrawal = null;
+        if ("1".equals(System.getenv("R13B_WITHDRAW"))) {
+            try (var store = Tdb2KnowledgeStore.openOwned(new Installation(dir))) {
+                UUID registration = registration(store,store,"OPENAPI");
+                UUID snapshot = store.currentHead();
+                withdrawal = new WithdrawalFixture(registration,snapshot,store.activePublicationMembers(registration,snapshot));
+            }
+        }
+        int port;
+        try (var socket = new java.net.ServerSocket(0,1,InetAddress.getLoopbackAddress())) {
+            port = socket.getLocalPort();
+        }
+        String origin = "https://127.0.0.1:"+port;
+        var administrator = dir.resolve("initial-administrator");
+        Files.createDirectory(administrator);
+        protectFixtureDirectory(administrator);
+        protectFixtureDirectory(dir);
+        Files.writeString(administrator.resolve("karabakom.yaml"),"""
+                karabakom:
+                  setup: {version: 1}
+                  administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json}
+                """);
+        org.karabakom.setup.LocalAdministrator.initialize(administrator);
+        String secret = org.karabakom.setup.LocalAdministrator.takeSecret(administrator).strip();
+        System.setProperty("javax.net.ssl.trustStore",System.getenv("SDK_CHECK_TRUST"));
+        System.setProperty("javax.net.ssl.trustStorePassword",Files.readString(
+                Path.of(System.getenv("KARABAKOM_TLS_PASSWORD_FILE"))));
+        if ("1".equals(System.getenv("R13B_LIMITS"))) verifyProvidersBootstrap(administrator,port);
+        Files.move(administrator.resolve("admin-verifier.json"),dir.resolve("admin-verifier.json"));
+        var config = dir.resolve("karabakom.yaml");
+        Files.writeString(config,Files.readString(config) + "\n  administration: {version: 1, bootstrap: false, "
+                + "verifier-file: admin-verifier.json, web-origin: '" + origin + "'}\n");
+        new Installation(dir).apply();
+        var server = startProvidersListener(dir,port,"org.karabakom.runtime.RuntimeHttp");
+        try {
+            var client = HttpClient.newHttpClient();
+            var base = URI.create("https://127.0.0.1:"+port+"/api/v1/registry/providers/");
+            if ("1".equals(System.getenv("R13B_SECTORS"))) {
+                checkProvidersSectorContext(server,client,base,secret);
+                return;
+            }
+            var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+            String bearer = human(key);
+            if ("1".equals(System.getenv("R13B_EVICTION"))) {
+                checkProvidersEviction(server,client,base,human(key,"limited"));
+                return;
+            }
+            if ("1".equals(System.getenv("R13B_FANOUT"))) {
+                String limited = human(key,"limited");
+                var sparse = waitForProviders(server,client,base,limited).getAsJsonArray("items");
+                if (sparse.size()!=1 || !sparse.get(0).getAsJsonObject().get("providerId").getAsString().equals("mcp"))
+                    throw new AssertionError("Synthetic A2A fan-out affected the MCP scope");
+                var login = client.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/login"))
+                        .header("Content-Type","text/plain").POST(HttpRequest.BodyPublishers.ofString(secret)).build(),
+                        HttpResponse.BodyHandlers.ofString());
+                var administratorBearer = providerReply(login,200).get("session").getAsString();
+                var rejected = providerReply(providerRequest(client,base.resolve("search"),administratorBearer,"{}"),413);
+                if (rejected.has("items") || rejected.has("nextCursor"))
+                    throw new AssertionError("Bounded read emitted partial items or continuation");
+                providerReply(providerRequest(client,base.resolve("search"),limited,"{}"),200);
+                System.out.println("R13B_PROVIDERS_FANOUT syntheticEdges=10001 broadBound=PASS sparseScope=PASS");
+                return;
+            }
+            JsonObject all = waitForProviders(server,client,base,bearer);
+            if ("1".equals(System.getenv("R13B_MULTI"))) {
+                var items = all.getAsJsonArray("items");
+                if (items.size()!=1) throw new AssertionError("Multiple origins did not aggregate under one provider");
+                var row = items.get(0).getAsJsonObject();
+                if (!row.get("providerId").getAsString().equals("native") || !row.getAsJsonArray("origins").asList()
+                        .stream().map(JsonElement::getAsString).toList().equals(ORIGINS))
+                    throw new AssertionError("Incorrect combined origin projection");
+                var partial = providerReply(providerRequest(client,base.resolve("search"),human(key,"limited"),"{}"),200)
+                        .getAsJsonArray("items");
+                if (partial.size()!=1 || !partial.get(0).getAsJsonObject().getAsJsonArray("origins").asList()
+                        .stream().map(JsonElement::getAsString).toList().equals(List.of("MCP")))
+                    throw new AssertionError("The combined row exposed an unauthorized origin");
+                System.out.println("R13B_PROVIDERS_MULTIPROTOCOL origins=4 rows=1 partialVisibility=PASS");
+                return;
+            }
+            var origins = new TreeMap<String,String>();
+            for (var item : all.getAsJsonArray("items")) {
+                var row = item.getAsJsonObject();
+                origins.put(row.get("providerId").getAsString(),row.getAsJsonArray("origins").get(0).getAsString());
+                if (!row.get("leaseStatus").getAsString().equals("UNKNOWN") || row.get("lastUpdated").isJsonNull()
+                        || !row.getAsJsonArray("domains").isEmpty())
+                    throw new AssertionError("Unexpected provider lease or publication evidence");
+            }
+            if (!origins.equals(Map.of("native","NATIVE","api","OPENAPI","mcp","MCP","a2a","A2A")))
+                throw new AssertionError("Unexpected Providers view "+origins);
+            String limited = human(key,"limited");
+            var limitedPage = providerReply(providerRequest(client,base.resolve("search"),limited,"{}"),200);
+            var limitedItems = limitedPage.getAsJsonArray("items");
+            if (limitedItems.size()!=1 || !limitedItems.get(0).getAsJsonObject().get("providerId").getAsString().equals("mcp"))
+                throw new AssertionError("Unexpected limited Providers jurisdiction");
+            var missing = providerReply(providerRequest(client,base.resolve("does-not-exist"),limited,null),404);
+            if (!missing.equals(providerReply(providerRequest(client,base.resolve("api"),limited,null),404)))
+                throw new AssertionError("Hidden provider existence differed from absent");
+            for (String id : origins.keySet()) {
+                var detail = providerReply(providerRequest(client,base.resolve(id),bearer,null),200);
+                if (!detail.getAsJsonObject("provider").get("providerId").getAsString().equals(id))
+                    throw new AssertionError("Unexpected detail identity");
+            }
+            for (String section : List.of("capabilities","contracts","semantic-mapping","instances","history")) {
+                var detail = providerReply(providerRequest(client,base.resolve("api/"+section+"/search"),bearer,"{}"),200);
+                if (!Set.of("instances","semantic-mapping").contains(section) && detail.getAsJsonArray("items").isEmpty())
+                    throw new AssertionError("Missing "+section+" evidence");
+            }
+            var page = providerReply(providerRequest(client,base.resolve("search"),bearer,"{\"pageSize\":1}"),200);
+            var continuation = new JsonObject();
+            continuation.addProperty("pageSize",1);
+            continuation.add("cursor",page.get("nextCursor"));
+            var next = providerReply(providerRequest(client,base.resolve("search"),bearer,continuation.toString()),200);
+            if (!next.getAsJsonArray("items").get(0).getAsJsonObject().get("providerId").getAsString().equals("api"))
+                throw new AssertionError("Expected exact provider keyset continuation");
+            continuation.addProperty("query","mcp");
+            providerReply(providerRequest(client,base.resolve("search"),bearer,continuation.toString()),422);
+            continuation.remove("query");
+            String intactCursor = continuation.get("cursor").getAsString();
+            continuation.addProperty("cursor",(intactCursor.startsWith("A") ? "B" : "A")+intactCursor.substring(1));
+            providerReply(providerRequest(client,base.resolve("search"),bearer,continuation.toString()),422);
+            continuation.addProperty("cursor",intactCursor);
+            if (providerReply(providerRequest(client,base.resolve("search"),bearer,"{\"pageSize\":64}"),200)
+                    .getAsJsonArray("items").size()!=4) throw new AssertionError("Maximum page size was rejected");
+            providerReply(providerRequest(client,base.resolve("search"),bearer,"{\"pageSize\":65}"),400);
+            providerReply(providerRequest(client,base.resolve("search"),bearer,"{\"domain\":\"UNCLASSIFIED\"}"),422);
+            var refresh = new JsonObject();
+            refresh.add("leaseRefreshToken",page.get("leaseRefreshToken"));
+            providerReply(providerRequest(client,base.resolve("search"),limited,continuation.toString()),422);
+            providerReply(providerRequest(client,base.resolve("lease-status"),limited,refresh.toString()),422);
+            var badge = providerReply(providerRequest(client,base.resolve("lease-status"),bearer,refresh.toString()),200);
+            if (badge.getAsJsonArray("items").size()!=1) throw new AssertionError("Lease refresh escaped its page");
+            var apiPage = providerReply(providerRequest(client,base.resolve("search"),bearer,"{\"query\":\"API\",\"origin\":\"OPENAPI\"}"),200);
+            if (apiPage.getAsJsonArray("items").size()!=1) throw new AssertionError("Unexpected literal or origin filter");
+            var capability = providerReply(providerRequest(client,base.resolve("api/capabilities/search"),bearer,"{}"),200)
+                    .getAsJsonArray("items").get(0).getAsJsonObject();
+            var contract = providerReply(providerRequest(client,base.resolve("api/contracts/search"),bearer,"{}"),200)
+                    .getAsJsonArray("items").get(0).getAsJsonObject();
+            String providerToken = RegistrationCheck.token(key,"api-client","api","runtime:register");
+            String composition = new Installation(dir).verify();
+            var pins = new Gson().toJson(Map.of("instanceId","providers-check","composition",composition,
+                    "asset",capability.get("assetRevisionIri").getAsString(),
+                    "offerings",List.of(capability.get("offeringRevisionIri").getAsString()),
+                    "bindings",List.of(contract.get("bindingRevisionIri").getAsString())));
+            providerReply(providerRequest(client,base.resolve("/api/v1/runtime/instances"),providerToken,pins),200);
+            var apiRefresh = new JsonObject();
+            apiRefresh.add("leaseRefreshToken",apiPage.get("leaseRefreshToken"));
+            var active = providerReply(providerRequest(client,base.resolve("lease-status"),bearer,apiRefresh.toString()),200)
+                    .getAsJsonArray("items").get(0).getAsJsonObject();
+            if (!active.get("leaseStatus").getAsString().equals("ACTIVE"))
+                throw new AssertionError("Eligible registered lease missing from page refresh");
+            if (!providerReply(providerRequest(client,base.resolve("search"),bearer,"{\"leaseStatus\":\"ACTIVE\"}"),200)
+                    .getAsJsonArray("items").get(0).getAsJsonObject().get("providerId").getAsString().equals("api"))
+                throw new AssertionError("Active lease filter missed the observed provider");
+            var instances = providerReply(providerRequest(client,base.resolve("api/instances/search"),bearer,"{}"),200)
+                    .getAsJsonArray("items");
+            if (instances.size()!=1 || instances.get(0).getAsJsonObject().has("generation"))
+                throw new AssertionError("Unexpected instance projection");
+            var adminLogin = client.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/login"))
+                    .header("Content-Type","text/plain").POST(HttpRequest.BodyPublishers.ofString(secret)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            String adminBearer = providerReply(adminLogin,200).get("session").getAsString();
+            var adminPage = providerReply(providerRequest(client,base.resolve("search"),adminBearer,"{}"),200);
+            if (adminPage.getAsJsonArray("items").size()!=4) throw new AssertionError("Administrator ALL missed published providers");
+            var cookieLogin = client.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/login"))
+                    .header("Content-Type","text/plain").header("Origin",origin)
+                    .POST(HttpRequest.BodyPublishers.ofString(secret)).build(),HttpResponse.BodyHandlers.discarding());
+            if (cookieLogin.statusCode()!=204) throw new AssertionError("Web administrator login failed");
+            String cookie = cookieLogin.headers().firstValue("Set-Cookie").orElseThrow().split(";",2)[0];
+            String csrf = cookieLogin.headers().firstValue("X-CSRF-Token").orElseThrow();
+            var webSearch = client.send(HttpRequest.newBuilder(base.resolve("search"))
+                    .header("Content-Type","application/json").header("Origin",origin).header("Cookie",cookie)
+                    .header("X-CSRF-Token",csrf).POST(HttpRequest.BodyPublishers.ofString("{}")).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            var webRefresh = new JsonObject();
+            webRefresh.add("leaseRefreshToken",providerReply(webSearch,200).get("leaseRefreshToken"));
+            for (boolean includeCsrf : List.of(false,true)) {
+                var poll = HttpRequest.newBuilder(base.resolve("lease-status")).header("Content-Type","application/json")
+                        .header("Origin",origin).header("Cookie",cookie)
+                        .POST(HttpRequest.BodyPublishers.ofString(webRefresh.toString()));
+                if (includeCsrf) poll.header("X-CSRF-Token",csrf);
+                providerReply(client.send(poll.build(),HttpResponse.BodyHandlers.ofString()),includeCsrf ? 200 : 401);
+            }
+            var users = providerReply(providerRequest(client,base.resolve("/api/v1/admin/users"),adminBearer,null),200);
+            var account = users.getAsJsonArray("users").asList().stream().map(JsonElement::getAsJsonObject)
+                    .filter(item -> item.has("subject") && item.get("subject").getAsString().equals("independent-limited"))
+                    .findFirst().orElseThrow();
+            var change = new Gson().toJson(Map.of("version",account.get("version").getAsLong(),"disabled",true));
+            var disable = HttpRequest.newBuilder(base.resolve("/api/v1/admin/users/"+account.get("id").getAsString()))
+                    .header("Authorization","Bearer "+adminBearer).header("Content-Type","application/json")
+                    .method("PATCH",HttpRequest.BodyPublishers.ofString(change)).build();
+            providerReply(client.send(disable,HttpResponse.BodyHandlers.ofString()),200);
+            providerReply(providerRequest(client,base.resolve("search"),limited,"{}"),403);
+            providerReply(providerRequest(client,base.resolve("lease-status"),limited,refresh.toString()),403);
+            providerReply(providerRequest(client,base.resolve("does-not-exist"),bearer,null),404);
+            providerReply(providerRequest(client,base.resolve("search"),bearer,"{\"pageSize\":1,\"pageSize\":2}"),400);
+            providerReply(providerRequest(client,base.resolve("search"),bearer," ".repeat(8193)),413);
+            if (withdrawal != null) checkProvidersWithdrawal(client,base,adminBearer,apiRefresh,withdrawal,bearer);
+            if ("1".equals(System.getenv("R13B_LIMITS"))) {
+                checkProvidersDeadline(client,base,bearer);
+                var expires = new JsonObject();
+                expires.add("leaseRefreshToken",waitForProviders(server,client,base,bearer).get("leaseRefreshToken"));
+                long issued = System.nanoTime();
+                awaitSeconds(issued,121);
+                providerReply(providerRequest(client,base.resolve("lease-status"),bearer,expires.toString()),409);
+                var expiredLimited = new JsonObject();
+                expiredLimited.add("leaseRefreshToken",limitedPage.get("leaseRefreshToken"));
+                providerReply(providerRequest(client,base.resolve("lease-status"),limited,expiredLimited.toString()),403);
+                var restart = new JsonObject();
+                restart.add("leaseRefreshToken",waitForProviders(server,client,base,bearer).get("leaseRefreshToken"));
+                stopProvidersListener(server);
+                var registryOnly = startProvidersListener(dir,port,"org.karabakom.registration.RegistrationHttp");
+                try {
+                    var disabled = waitForProviders(registryOnly,HttpClient.newHttpClient(),base,bearer);
+                    if (!disabled.get("leaseRefreshToken").isJsonNull() || disabled.getAsJsonArray("items").size()!=4
+                            || disabled.getAsJsonArray("items").asList().stream().map(JsonElement::getAsJsonObject)
+                                .anyMatch(item -> !item.get("leaseStatus").getAsString().equals("UNKNOWN")))
+                        throw new AssertionError("Registry-only listener projected runtime state");
+                    providerReply(providerRequest(client,base.resolve("lease-status"),bearer,restart.toString()),422);
+                    var view = providerReply(providerRequest(client,base.resolve("api/instances/search"),bearer,"{}"),200);
+                    if (!view.get("observation").getAsString().equals("UNAVAILABLE")
+                            || !view.getAsJsonArray("items").isEmpty())
+                        throw new AssertionError("Registry-only Instances should be unavailable");
+                } finally { stopProvidersListener(registryOnly); }
+                System.out.println("R13B_PROVIDERS_LIMITS admission=PASS deadline=PASS idleAnchor=PASS registryOnly=PASS restart=PASS");
+            }
+            if ("1".equals(System.getenv("R13B_REAL_IDLE"))) {
+                var login = client.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/login"))
+                        .header("Content-Type","text/plain").POST(HttpRequest.BodyPublishers.ofString(secret)).build(),
+                        HttpResponse.BodyHandlers.ofString());
+                String idle = providerReply(login,200).get("session").getAsString();
+                var idlePage = providerReply(providerRequest(client,base.resolve("search"),idle,"{\"pageSize\":1}"),200);
+                var poll = new JsonObject();
+                poll.add("leaseRefreshToken",idlePage.get("leaseRefreshToken"));
+                long started = System.nanoTime();
+                for (int seconds = 30; seconds < 900; seconds += 30) {
+                    awaitSeconds(started,seconds);
+                    providerReply(providerRequest(client,base.resolve("lease-status"),idle,poll.toString()),200);
+                    if (seconds % 120 == 0) System.out.println("R13B_PROVIDERS_IDLE pollSeconds="+seconds);
+                }
+                awaitSeconds(started,905);
+                providerReply(providerRequest(client,base.resolve("lease-status"),idle,poll.toString()),401);
+                System.out.println("R13B_PROVIDERS_IDLE PASS real idle expiration with passive refresh");
+            }
+            System.out.println("R13B_PROVIDERS_HTTPS origins=4 routes=4 sections=5 sparse=PASS cursor=PASS refresh=PASS "
+                    +"activeLease=PASS adminWeb=PASS adminDesktop=PASS immediateDisable=PASS requestLimit=PASS");
+        } finally {
+            stopProvidersListener(server);
+        }
+    }
+
+    private static Process startProvidersListener(Path dir,int port,String entryPoint) throws Exception {
+        return new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java").toString(),
+                "-Xmx3g","-cp",System.getProperty("java.class.path"),entryPoint,
+                dir.toString(),Integer.toString(port),"https").inheritIO().start();
+    }
+
+    private static void stopProvidersListener(Process server) throws InterruptedException {
+        server.destroy();
+        if (!server.waitFor(20,java.util.concurrent.TimeUnit.SECONDS)) server.destroyForcibly();
+    }
+
+    private static void checkProvidersSectorContext(Process server,HttpClient client,URI base,String secret) throws Exception {
+        var login = HttpRequest.newBuilder(base.resolve("/api/v1/admin/login")).header("Content-Type","text/plain")
+                .POST(HttpRequest.BodyPublishers.ofString(secret)).build();
+        HttpResponse<String> reply = null;
+        for (int attempt=0;attempt<400 && server.isAlive() && reply == null;attempt++) {
+            try { reply = client.send(login,HttpResponse.BodyHandlers.ofString()); }
+            catch (java.io.IOException starting) { Thread.sleep(100); }
+        }
+        if (reply == null) throw new AssertionError("Combined-sector listener not available");
+        String bearer = providerReply(reply,200).get("session").getAsString();
+        var all = waitForProviders(server,client,base,bearer);
+        var sectors = all.getAsJsonObject("composition").getAsJsonArray("installedSectors").asList()
+                .stream().map(JsonElement::getAsString).toList();
+        if (!sectors.equals(List.of("INSURANCE","MANUFACTURING")) || !all.getAsJsonArray("items").isEmpty())
+            throw new AssertionError("Unexpected combined-sector composition or visible inventory");
+        for (String domain : List.of("INSURANCE","MANUFACTURING","UNCLASSIFIED")) {
+            var filtered = providerReply(providerRequest(client,base.resolve("search"),bearer,
+                    new Gson().toJson(Map.of("domain",domain))),200);
+            if (!filtered.getAsJsonArray("items").isEmpty() || !filtered.get("nextCursor").isJsonNull())
+                throw new AssertionError("An empty sector result emitted Providers evidence");
+        }
+        providerReply(providerRequest(client,base.resolve("search"),bearer,"{\"domain\":\"BANKING\"}"),422);
+        System.out.println("R13B_PROVIDERS_SECTORS installed=INSURANCE,MANUFACTURING filters=PASS");
+    }
+
+    private static void verifyProvidersBootstrap(Path dir,int port) throws Exception {
+        new Installation(dir).apply();
+        var bootstrap = startProvidersListener(dir,port,"org.karabakom.registration.RegistrationHttp");
+        try {
+            var client = HttpClient.newHttpClient();
+            var origin = URI.create("https://127.0.0.1:"+port);
+            boolean ready = false;
+            for (int attempt=0;attempt<400 && bootstrap.isAlive() && !ready;attempt++) {
+                try {
+                    var config = HttpRequest.newBuilder(origin.resolve("/api/v1/auth/configuration")).GET().build();
+                    ready = client.send(config,HttpResponse.BodyHandlers.discarding()).statusCode()==200;
+                } catch (java.io.IOException starting) { /* Listener not yet available. */ }
+                if (!ready) Thread.sleep(100);
+            }
+            if (!ready) throw new AssertionError("Restricted bootstrap listener not available");
+            var base = origin.resolve("/api/v1/registry/providers/");
+            for (String route : List.of("search","lease-status","api","api/capabilities/search")) {
+                if (providerRequest(client,base.resolve(route),"unused",route.equals("api") ? null : "{}").statusCode()!=404)
+                    throw new AssertionError("Restricted bootstrap exposed Providers route "+route);
+            }
+            System.out.println("R13B_PROVIDERS_BOOTSTRAP routes=4 PASS");
+        } finally { stopProvidersListener(bootstrap); }
+    }
+
+    private static JsonObject waitForProviders(Process server,HttpClient client,URI base,String bearer) throws Exception {
+        for (int attempt=0;attempt<400 && server.isAlive();attempt++) {
+            try {
+                var response = providerRequest(client,base.resolve("search"),bearer,"{}");
+                if (response.statusCode() != 503) return providerReply(response,200);
+            } catch (java.io.IOException starting) { /* Listener not yet available. */ }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("Providers listener not available");
+    }
+
+    private static void checkProvidersEviction(Process server,HttpClient client,URI base,String bearer) throws Exception {
+        var original = new JsonObject();
+        original.add("leaseRefreshToken",waitForProviders(server,client,base,bearer).get("leaseRefreshToken"));
+        long start = System.nanoTime();
+        long renewed = 0;
+        var newest = new JsonObject();
+        boolean limited = false;
+        for (int issued=0;issued<256;) {
+            if (System.nanoTime()-start > java.time.Duration.ofSeconds(165).toNanos())
+                throw new AssertionError("Listener rate windows did not permit fixture progress");
+            var response = providerRequest(client,base.resolve("search"),bearer,"{}");
+            if (response.statusCode()==429) {
+                providerReply(response,429);
+                limited = true;
+                Thread.sleep(1000);
+                continue;
+            }
+            newest.add("leaseRefreshToken",providerReply(response,200).get("leaseRefreshToken"));
+            issued++;
+            if (limited && renewed == 0) {
+                providerReply(providerRequest(client,base.resolve("lease-status"),bearer,original.toString()),200);
+                renewed = System.nanoTime();
+            }
+        }
+        if (renewed == 0 || System.nanoTime()-renewed >= java.time.Duration.ofMinutes(2).toNanos())
+            throw new AssertionError("Fixture lost the distinction between anchor expiry and eviction");
+        providerReply(providerRequest(client,base.resolve("lease-status"),bearer,original.toString()),409);
+        providerReply(providerRequest(client,base.resolve("lease-status"),bearer,newest.toString()),200);
+        System.out.println("R13B_PROVIDERS_EVICTION listenerRate=PASS pageAnchors=256 eviction=PASS latest=PASS");
+    }
+
+    private static void checkProvidersDeadline(HttpClient client,URI base,String bearer) throws Exception {
+        var factory = (javax.net.ssl.SSLSocketFactory)javax.net.ssl.SSLSocketFactory.getDefault();
+        try (var first = (javax.net.ssl.SSLSocket)factory.createSocket(base.getHost(),base.getPort());
+             var second = (javax.net.ssl.SSLSocket)factory.createSocket(base.getHost(),base.getPort())) {
+            for (var socket : List.of(first,second)) {
+                var ssl = socket.getSSLParameters();
+                ssl.setEndpointIdentificationAlgorithm("HTTPS");
+                socket.setSSLParameters(ssl);
+                socket.setSoTimeout(3500);
+                socket.startHandshake();
+            }
+            var search = base.resolve("search");
+            var message = ("POST "+search.getPath()+" HTTP/1.1\r\nHost: "+base.getAuthority()
+                    +"\r\nAuthorization: Bearer "+bearer+"\r\nContent-Type: application/json"
+                    +"\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{")
+                    .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            for (var socket : List.of(first,second)) {
+                socket.getOutputStream().write(message);
+                socket.getOutputStream().flush();
+            }
+            boolean limited = false;
+            for (int attempt=0;attempt<5 && !limited;attempt++) {
+                Thread.sleep(75);
+                var response = providerRequest(client,search,bearer,"{}");
+                if (response.statusCode()==429) { providerReply(response,429); limited = true; }
+                else providerReply(response,200);
+            }
+            if (!limited) throw new AssertionError("Shared Registry workload admits a third concurrent request");
+            for (var socket : List.of(first,second)) {
+                if (socket.getInputStream().read()!=-1) throw new AssertionError("Stalled request was not cancelled");
+            }
+            providerReply(providerRequest(client,search,bearer,"{}"),200);
+        }
+    }
+
+    private static void checkProvidersWithdrawal(HttpClient client,URI base,String administrator,JsonObject refresh,
+            WithdrawalFixture withdrawal,String reader) throws Exception {
+        var uri = base.resolve("/api/v1/registry/registrations/"+withdrawal.registration()+"/withdraw");
+        var request = HttpRequest.newBuilder(uri).header("Authorization","Bearer "+administrator)
+                .header("Withdrawal-Base",withdrawal.snapshot().toString())
+                .header("Withdrawal-Members",String.join(",",new TreeSet<>(withdrawal.members())))
+                .header("Withdrawal-Reason","Disposable Providers fixture")
+                .POST(HttpRequest.BodyPublishers.noBody()).build();
+        providerReply(client.send(request,HttpResponse.BodyHandlers.ofString()),200);
+        providerReply(providerRequest(client,base.resolve("lease-status"),reader,refresh.toString()),409);
+        providerReply(providerRequest(client,base.resolve("api"),reader,null),404);
+        var withdrawn = providerReply(providerRequest(client,base.resolve("search"),reader,
+                "{\"visibility\":\"WITHDRAWN\",\"origin\":\"OPENAPI\"}"),200);
+        var rows = withdrawn.getAsJsonArray("items");
+        if (rows.size()!=1 || !rows.get(0).getAsJsonObject().get("providerId").getAsString().equals("api")
+                || !rows.get(0).getAsJsonObject().get("leaseStatus").getAsString().equals("UNKNOWN")
+                || !withdrawn.get("leaseRefreshToken").isJsonNull())
+            throw new AssertionError("Unexpected withdrawn provider projection");
+        var detail = HttpRequest.newBuilder(base.resolve("api")).header("Authorization","Bearer "+reader)
+                .header("Provider-Visibility","WITHDRAWN").GET().build();
+        var sections = providerReply(client.send(detail,HttpResponse.BodyHandlers.ofString()),200)
+                .getAsJsonArray("availableSections");
+        if (!sections.asList().stream().map(JsonElement::getAsString).toList().equals(List.of("history")))
+            throw new AssertionError("Withdrawn provider exposed current sections");
+        var history = providerReply(providerRequest(client,base.resolve("api/history/search"),reader,
+                "{\"visibility\":\"WITHDRAWN\",\"pageSize\":1}"),200);
+        if (history.getAsJsonArray("items").size()!=1 || history.get("nextCursor").isJsonNull()
+                || !history.getAsJsonArray("items").get(0).getAsJsonObject().get("type").getAsString().equals("WITHDRAWAL"))
+            throw new AssertionError("Withdrawn provider history omitted the latest committed effect");
+        System.out.println("R13B_PROVIDERS_WITHDRAWAL visibility=PASS history=PASS pageConflict=PASS");
+    }
+
+    private static void protectFixtureDirectory(Path directory) throws Exception {
+        var posix = Files.getFileAttributeView(directory,java.nio.file.attribute.PosixFileAttributeView.class);
+        if (posix != null) {
+            Files.setPosixFilePermissions(directory,java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"));
+        } else {
+            var acl = Files.getFileAttributeView(directory,java.nio.file.attribute.AclFileAttributeView.class);
+            var entry = java.nio.file.attribute.AclEntry.newBuilder().setType(java.nio.file.attribute.AclEntryType.ALLOW)
+                    .setPrincipal(acl.getOwner()).setPermissions(java.nio.file.attribute.AclEntryPermission.values()).build();
+            acl.setAcl(List.of(entry));
+        }
+    }
+
+    private static void awaitSeconds(long started,int seconds) throws InterruptedException {
+        long remaining = started + java.time.Duration.ofSeconds(seconds).toNanos() - System.nanoTime();
+        if (remaining > 0) Thread.sleep(java.time.Duration.ofNanos(remaining));
+    }
+
+    private static HttpResponse<String> providerRequest(HttpClient client,URI route,String bearer,String json) throws Exception {
+        var request = HttpRequest.newBuilder(route).timeout(java.time.Duration.ofSeconds(10))
+                .header("Authorization","Bearer "+bearer);
+        if (json == null) request.GET();
+        else request.header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(json));
+        return client.send(request.build(),HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static JsonObject providerReply(HttpResponse<String> response,int expected) {
+        if (response.statusCode()!=expected || !response.headers().firstValue("Cache-Control").orElse("").equals("no-store"))
+            throw new AssertionError("Unexpected Providers HTTP status "+response.statusCode()+" expected "+expected+": "+response.body());
+        return JsonParser.parseString(response.body()).getAsJsonObject();
+    }
+
     public static void main(String[] args) throws Exception {
         Path dir = Path.of(args[1]);
+        if (args[0].equals("providers-rest")) { providersRest(dir); return; }
         if (args[0].equals("cp8-populate")) { checkpoint8Populate(dir,Integer.parseInt(args[2]),Integer.parseInt(args[3])); return; }
         if (args[0].equals("cp8-measure")) { checkpoint8Measure(dir,Integer.parseInt(args[2])); return; }
         if (args[0].equals("cp8-race")) { checkpoint8SnapshotRace(dir); return; }

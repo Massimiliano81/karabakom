@@ -14,7 +14,7 @@ public class PackagedA2aProvider {
         fields.add("source",source);
         fields.addProperty("attempt",UUID.randomUUID().toString());
         fields.addProperty("revision","7");
-        fields.addProperty("key","packaged");
+        fields.addProperty("key","1".equals(System.getenv("R13B_MULTI")) ? "packaged-a2a" : "packaged");
         if (args.length < 5 || !"acquire".equals(args[4]))
             fields.addProperty("documentBase64",Base64.getEncoder().encodeToString(Files.readAllBytes(Path.of(args[2]))));
         var request = HttpRequest.newBuilder(URI.create(args[0]))

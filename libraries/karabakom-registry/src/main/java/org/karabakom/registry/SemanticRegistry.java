@@ -114,16 +114,22 @@ public final class SemanticRegistry implements RegistrationService.Management, E
      * URI pattern alone is not publication provenance; authorization also requires
      * a subject in trusted compiler evidence or the published source index. */
     public static String ownerOf(Map<String,String> assignments, String resource) {
+        return ownerOf(assignments, resource, null);
+    }
+
+    /** Resolve an exact or generated owner with the Providers work allowance. */
+    public static String ownerOf(Map<String,String> assignments, String resource, ProviderReadBudget budget) {
+        if (budget != null) budget.examine();
         String exact = assignments.get(resource);
         if (exact != null) return exact;
-        String owner = null;
-        int longest = -1;
-        for (var entry : assignments.entrySet())
-            if (resource.startsWith(entry.getKey() + ":published:") && entry.getKey().length() > longest) {
-                owner = entry.getValue();
-                longest = entry.getKey().length();
-            }
-        return owner;
+        // Check the longest generated source prefix first, without walking unrelated assignments.
+        for (int separator = resource.lastIndexOf(":published:"); separator >= 0;
+                separator = resource.lastIndexOf(":published:",separator - 1)) {
+            if (budget != null) budget.examine();
+            String owner = assignments.get(resource.substring(0,separator));
+            if (owner != null) return owner;
+        }
+        return null;
     }
 
     private void requirePublicationOwnership(RegistrationInbox.Envelope admitted, Model assertions) {
@@ -160,7 +166,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         return Map.copyOf(generated);
     }
 
-    private static String nativeReferenceSource(String iri, boolean includeNativeMembers) {
+    static String nativeReferenceSource(String iri, boolean includeNativeMembers) {
         if (iri == null) return null;
         String marker = ":published:meaning";
         int suffix = iri.lastIndexOf(marker);
@@ -1570,13 +1576,42 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     private boolean nativePublicationEligibleRead(String offering,UUID indexedRegistration,UUID snapshot,long deadline) {
+            return nativePublicationEligibleRead(offering,indexedRegistration,snapshot,deadline,null);
+    }
+
+    Map<String,Boolean> providerPublicationEligibility(Set<String> offerings,UUID snapshot,ProviderReadBudget budget) {
+        var result = new HashMap<String,Boolean>();
+        for (String offering : offerings) {
+            budget.examine();
+            try {
+                result.put(offering,nativePublicationEligibleRead(offering,null,snapshot,budget.deadline(),budget));
+            } catch (SecurityException denied) {
+                if (!"RESOURCE_DENIED".equals(denied.getMessage())) throw denied;
+                result.put(offering,false);
+            } catch (IllegalStateException unavailable) {
+                if (!Set.of("QUALIFICATION_STALE","STALE_IMPORT_CONTEXT","INVALID_TECHNICAL_REGISTRATION")
+                        .contains(Objects.toString(unavailable.getMessage(),""))) throw unavailable;
+                result.put(offering,false);
+            }
+        }
+        return Map.copyOf(result);
+    }
+
+    private boolean nativePublicationEligibleRead(String offering,UUID indexedRegistration,UUID snapshot,long deadline,
+            ProviderReadBudget budget) {
             if (System.nanoTime() >= deadline) return false;
+            if (budget != null) budget.examine();
             var registration = indexedRegistration == null ? journal.nativeOfferingRegistration(offering)
                     : Optional.of(indexedRegistration);
             if (registration.isEmpty()) return System.nanoTime() < deadline;
             if (!store.currentHead().equals(snapshot)) return false;
             var admitted = inbox.envelope(registration.get()).orElseThrow();
-            var affected = registrationResources(admitted);
+            var affected = registrationResources(admitted,budget);
+                if (budget != null) {
+                    budget.examine();
+                    budget.examine();
+                    budget.examine();
+                }
                 var q = journal.qualification(registration.get()).orElseThrow();
                 var confirmed = journal.confirmation(registration.get()).orElseThrow();
                 var publication = journal.latest(registration.get()).orElseThrow();
@@ -1584,15 +1619,20 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         || !publication.evidence().equals(confirmed.id().toString())
                         || !confirmed.qualification().equals(q.id())) return false;
                 QualificationEvidence qualified;
-                var current = discoverySnapshot(snapshot);
-                var publishedVocabulary = store.activeVocabularyGraphs(publication.snapshot());
+                var bounded = budget == null ? null : (Tdb2KnowledgeStore)store;
+                var current = bounded == null ? discoverySnapshot(snapshot) : null;
+                var publishedVocabulary = bounded == null ? store.activeVocabularyGraphs(publication.snapshot())
+                        : bounded.providerVocabularyGraphs(publication.snapshot(),budget);
+                var currentVocabulary = bounded == null ? EnterpriseSemanticCatalog.activeVocabulary(current)
+                        : bounded.providerVocabularyGraphs(snapshot,budget);
+                var composition = bounded == null ? current.metadata().composition() : bounded.providerComposition(snapshot,budget);
                 // English-3 visits active catalog packets only. Offering publications and
                 // historical references cannot change its candidates or their revisions.
-                if (EnterpriseSemanticCatalog.activeVocabulary(current).equals(publishedVocabulary)) {
+                if (currentVocabulary.equals(publishedVocabulary)) {
                     if (!q.state().equals("PENDING_CONFIRMATION")
                             || !q.packetDigest().equals(admitted.digest())
                             || !currentPolicy(admitted, q.policy())
-                            || !admitted.composition().equals(current.metadata().composition())) return false;
+                            || !admitted.composition().equals(composition)) return false;
                     if (legacyPosition(JsonParser.parseString(q.evidence()))) return false;
                     qualified = new com.google.gson.Gson().fromJson(q.evidence(), QualificationEvidence.class);
                     if (qualified == null || qualified.identity() == null
@@ -1611,6 +1651,14 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                             || !qualified.identity().evaluatedHead().equals(q.base())
                             || !digest(new com.google.gson.Gson().toJson(qualified.identity())
                                     .getBytes(StandardCharsets.UTF_8)).equals(qualified.digest())) return false;
+                    if (budget != null) {
+                        qualified.publication().triples().lines().forEach(ignored -> budget.examine());
+                        for (var target : qualified.identity().targets()) {
+                            budget.examine();
+                            for (String ignored : target.selector()) budget.examine();
+                        }
+                        for (String ignored : affected) budget.examine();
+                    }
                     if (admitted.origin().equals("NATIVE")
                             && retainedContainsGovernance(qualified.publication().triples())) return false;
                     security.requireSubmitter(admitted.issuer(), admitted.client(), admitted.provider(), affected);
@@ -1618,15 +1666,21 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         return false;
                     var assessor = security.applicationAssessor();
                     security.govern(assessor, Operation.VALIDATE, affected, UUID.randomUUID());
-                    for (String grant : qualified.identity().scope())
+                    for (String grant : qualified.identity().scope()) {
+                        if (budget != null) budget.examine();
                         security.govern(assessor, Operation.READ, Set.of(grant), UUID.randomUUID());
+                    }
                     if (qualified.identity().contracts().size() != qualified.assessments().size()) return false;
                     for (var pin : qualified.identity().contracts()) {
+                        if (budget != null) budget.examine();
                         var retained = qualified.assessments().get(pin.binding());
                         if (retained == null || !currentContract(admitted, pin, affected,
                                 retained.contract()).equals(retained.contract())) return false;
                     }
-                } else qualified = currentQualification(q, admitted, affected, snapshot, UUID.randomUUID(), deadline);
+                } else {
+                    if (budget != null) throw new IllegalStateException("PROVIDER_RUNTIME_UNAVAILABLE");
+                    qualified = currentQualification(q, admitted, affected, snapshot, UUID.randomUUID(), deadline);
+                }
                 if (indexedRegistration != null && !publicationContainsOffering(
                         admitted,qualified.publication().triples(),offering))
                     return false;
@@ -2004,6 +2058,11 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     private Set<String> registrationResources(RegistrationInbox.Envelope envelope) {
+        return registrationResources(envelope,null);
+    }
+
+    private Set<String> registrationResources(RegistrationInbox.Envelope envelope,ProviderReadBudget budget) {
+        if (budget != null) budget.examine();
         if (!envelope.origin().equals("NATIVE")) {
             var technical = inbox.technical(envelope.id()).orElseThrow().registration();
             if (!envelope.provider().equals(owners.get(technical.resource()))) throw new NoSuchElementException();
@@ -2011,7 +2070,15 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }
         var packet = inbox.pending(envelope.id()).orElseThrow().packet();
         var model = ModelFactory.createDefaultModel();
-        try { return grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), model); }
+        try {
+            var resources = grammar.parse(Base64.getDecoder().decode(packet.payloadBase64()), model);
+            if (budget != null) {
+                var statements = model.getGraph().find();
+                try { while (statements.hasNext()) { budget.examine(); statements.next(); } }
+                finally { statements.close(); }
+            }
+            return resources;
+        }
         finally { model.close(); }
     }
 
@@ -2413,7 +2480,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     static String graphFor(String iri) {
-        return "urn:karabakom:enterprise:assertions:r-" + digest(iri.getBytes(StandardCharsets.UTF_8));
+        return Tdb2KnowledgeStore.definitionGraph(iri);
     }
 
     // Exactly four statements and two distinct subjects. No unclassified assertion can accompany the addition.
