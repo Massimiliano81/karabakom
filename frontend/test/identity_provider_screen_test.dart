@@ -193,7 +193,12 @@ void main() {
       await tester.enterText(find.byType(TextField).last, '{"keys":[]}');
       await tester.tap(find.text('Import'));
       await tester.pumpAndSettle();
-      expect(jsonDecode(requests.last.body), {'publicJwks': '{"keys":[]}'});
+      expect(
+        jsonDecode(
+          requests.firstWhere((r) => r.url.path.endsWith('/keys')).body,
+        ),
+        {'publicJwks': '{"keys":[]}', 'revision': 'a' * 64},
+      );
       expect(find.textContaining('key-1'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       service.dispose();

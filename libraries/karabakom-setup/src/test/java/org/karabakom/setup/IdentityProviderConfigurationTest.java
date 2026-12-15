@@ -78,6 +78,16 @@ class IdentityProviderConfigurationTest {
         assertThrows(ConcurrentModificationException.class, editor::activate);
     }
 
+    @Test void pendingEditRequiresFreshRevision() throws Exception {
+        Files.writeString(directory.resolve("karabakom.yaml"), BOOTSTRAP);
+        var editor = new IdentityProviderConfiguration(directory);
+        String original = editor.read().revision();
+        var first = editor.save(original, candidate());
+        assertNotEquals(original, first.revision());
+        assertThrows(ConcurrentModificationException.class, () -> editor.save(original, candidate()));
+        assertEquals(first.revision(), editor.save(first.revision(), candidate()).revision());
+    }
+
     @Test void rejectsInvalidCandidateWithoutChangingYaml() throws Exception {
         Files.writeString(directory.resolve("karabakom.yaml"), BOOTSTRAP);
         var editor = new IdentityProviderConfiguration(directory);

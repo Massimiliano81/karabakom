@@ -324,9 +324,12 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
     try {
       final result = await _request('POST', '$_route/keys', {
         'publicJwks': jwks,
+        'revision': _state?['revision'],
       });
+      final state = await _request('GET', _route);
       if (!mounted || epoch != _epoch) return;
       setState(() {
+        _state = state;
         _candidateVersion++;
         _importedKeys = result;
         _test = null;
@@ -442,33 +445,36 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
   Widget _configuration(
     BuildContext context,
   ) => _section(context, AppLocalizations.of(context)!.idpConfigTitle, [
-    Form(
-      key: _form,
-      child: Column(
-        children: [
-          for (var i = 0; i < _fields.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: TextFormField(
-                controller: _fields[i],
-                readOnly:
-                    _readOnly ||
-                    _saving ||
-                    (_lockedIdentity && (i == 1 || i == 2)),
-                keyboardType: i == 1 ? TextInputType.url : TextInputType.text,
-                decoration: InputDecoration(
-                  labelText: _label(context, i),
-                  border: const OutlineInputBorder(),
-                  helperText: i == 5
-                      ? AppLocalizations.of(context)!.idpScopesHint
-                      : i == 6
-                      ? AppLocalizations.of(context)!.idpKeysHint
-                      : null,
+    ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 640),
+      child: Form(
+        key: _form,
+        child: Column(
+          children: [
+            for (var i = 0; i < _fields.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: TextFormField(
+                  controller: _fields[i],
+                  readOnly:
+                      _readOnly ||
+                      _saving ||
+                      (_lockedIdentity && (i == 1 || i == 2)),
+                  keyboardType: i == 1 ? TextInputType.url : TextInputType.text,
+                  decoration: InputDecoration(
+                    labelText: _label(context, i),
+                    border: const OutlineInputBorder(),
+                    helperText: i == 5
+                        ? AppLocalizations.of(context)!.idpScopesHint
+                        : i == 6
+                        ? AppLocalizations.of(context)!.idpKeysHint
+                        : null,
+                  ),
+                  validator: (value) => _validate(i, value),
                 ),
-                validator: (value) => _validate(i, value),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     ),
     if (_lockedIdentity)
@@ -570,21 +576,24 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
           : AppLocalizations.of(context)!.idpSavingGuidance,
     ),
     const SizedBox(height: 12),
-    Text(AppLocalizations.of(context)!.idpOperatorSteps),
-    const SizedBox(height: 12),
-    Text(AppLocalizations.of(context)!.idpActivationEntry),
-    const SelectableText(
-      "docker compose run --rm --no-deps --entrypoint java karabakom -cp '/opt/karabakom/lib/*' org.karabakom.registration.IdentityProviderActivation /var/lib/karabakom",
+    ExpansionTile(
+      title: Text(AppLocalizations.of(context)!.idpOperatorSteps),
+      children: [
+        Text(AppLocalizations.of(context)!.idpActivationEntry),
+        const SelectableText(
+          "docker compose run --rm --no-deps --entrypoint java karabakom -cp '/opt/karabakom/lib/*' org.karabakom.registration.IdentityProviderActivation /var/lib/karabakom",
+        ),
+        const SizedBox(height: 8),
+        const SelectableText(
+          'docker compose run --rm --no-deps --entrypoint sh karabakom -c \'umask 077; exec java -cp "/opt/karabakom/lib/*" org.karabakom.persistence.StoreInitialization /var/lib/karabakom\'',
+        ),
+        if (_state?['cleanupRequired'] == true)
+          Padding(
+            padding: EdgeInsets.only(top: 12),
+            child: Text(AppLocalizations.of(context)!.idpCleanup),
+          ),
+      ],
     ),
-    const SizedBox(height: 8),
-    const SelectableText(
-      'docker compose run --rm --no-deps --entrypoint sh karabakom -c \'umask 077; exec java -cp "/opt/karabakom/lib/*" org.karabakom.persistence.StoreInitialization /var/lib/karabakom\'',
-    ),
-    if (_state?['cleanupRequired'] == true)
-      Padding(
-        padding: EdgeInsets.only(top: 12),
-        child: Text(AppLocalizations.of(context)!.idpCleanup),
-      ),
   ]);
 
   @override

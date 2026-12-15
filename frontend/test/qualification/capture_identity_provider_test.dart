@@ -101,7 +101,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../docs/analysis/evidence/r1-10-a-2/identity-provider-wide.png',
+        '../../../docs/analysis/evidence/r1-10-a-3/identity-provider-wide.png',
       ),
     );
     await render(const Size(650, 1000));
@@ -109,7 +109,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../../docs/analysis/evidence/r1-10-a-2/identity-provider-narrow.png',
+        '../../../docs/analysis/evidence/r1-10-a-3/identity-provider-narrow.png',
       ),
     );
     await tester.pumpWidget(const SizedBox.shrink());

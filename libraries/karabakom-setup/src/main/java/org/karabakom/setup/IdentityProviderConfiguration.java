@@ -59,7 +59,7 @@ public final class IdentityProviderConfiguration {
                     staged = Intent.configuration(pending).security().map(IdentityProviderConfiguration::fields).orElse(null);
             } catch (IOException | RuntimeException invalid) { conflict = true; }
         }
-        return new Snapshot(digest(source), active, staged, config.administration().map(AdminPolicy::bootstrap).orElse(false),
+        return new Snapshot(revision(source), active, staged, config.administration().map(AdminPolicy::bootstrap).orElse(false),
                 !Files.isWritable(yaml) || !Files.isWritable(directory), conflict, cleanupRequired);
     }
 
@@ -72,8 +72,9 @@ public final class IdentityProviderConfiguration {
 
     /** Stage a version-bound candidate. A conflicting external edit is rejected. */
     public synchronized Snapshot save(String revision, Fields fields) throws IOException {
+        if (read().conflict()) throw new ConcurrentModificationException("Pending configuration conflicts with authoritative YAML");
         byte[] source = readYaml(yaml);
-        if (!digest(source).equals(revision)) throw new ConcurrentModificationException("Configuration changed");
+        if (!revision(source).equals(revision)) throw new ConcurrentModificationException("Configuration changed");
         if (!Files.isWritable(yaml) || !Files.isWritable(directory))
             throw new AccessDeniedException("Installation configuration is read-only");
         var current = Intent.configuration(yaml).security();
@@ -83,13 +84,13 @@ public final class IdentityProviderConfiguration {
         if (current.isPresent() && !current.get().audience().equals(fields.audience()))
             throw new IllegalArgumentException("Existing audience replacement requires governance requalification");
         validate(fields);
-        String candidate = "# base-sha256: " + revision + "\n" + render(source, fields);
+        String candidate = "# base-sha256: " + digest(source) + "\n" + render(source, fields);
         Path temp = Files.createTempFile(directory, "karabakom-idp-", ".tmp");
         try {
             protect(temp);
             Files.writeString(temp, candidate, StandardCharsets.UTF_8);
             Intent.configuration(temp);
-            if (!digest(readYaml(yaml)).equals(revision))
+            if (!revision(readYaml(yaml)).equals(revision))
                 throw new ConcurrentModificationException("Configuration changed");
             Files.move(temp, pending, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally { Files.deleteIfExists(temp); }
@@ -98,6 +99,19 @@ public final class IdentityProviderConfiguration {
 
     /** Activate only with the server stopped; roll back the YAML if setup apply fails. */
     public synchronized void activate() throws IOException {
+        try (var guard = claimRuntime()) { activateWithLock(guard); }
+    }
+
+    /** Claim exclusive offline ownership before inspecting or moving activation material. */
+    public LocalAdministrator.RuntimeGuard claimRuntime() throws IOException {
+        var current = Intent.configuration(yaml);
+        return new LocalAdministrator(directory, current.administration()
+                .orElseThrow(() -> new IOException("Missing administration policy"))).claimRuntime();
+    }
+
+    /** Activate while the caller retains exclusive offline ownership. */
+    public synchronized void activateWithLock(LocalAdministrator.RuntimeGuard guard) throws IOException {
+        if (guard == null || !guard.lock().isValid()) throw new IOException("Missing offline ownership lock");
         if (!Files.isRegularFile(pending, LinkOption.NOFOLLOW_LINKS) || Files.size(pending) > 262144)
             throw new IOException("No valid pending configuration");
         byte[] source = readYaml(yaml);
@@ -105,9 +119,7 @@ public final class IdentityProviderConfiguration {
         if (!candidate.startsWith("# base-sha256: " + digest(source) + "\n"))
             throw new ConcurrentModificationException("Pending configuration conflicts with authoritative YAML");
         var current = Intent.configuration(yaml);
-        var credential = new LocalAdministrator(directory, current.administration()
-                .orElseThrow(() -> new IOException("Missing administration policy")));
-        try (var guard = credential.claimRuntime()) {
+        {
             Path replacement = Files.createTempFile(directory, "karabakom-activation-", ".tmp");
             Path backup = Files.createTempFile(directory, "karabakom-previous-", ".yaml");
             boolean retainBackup = false;
@@ -246,6 +258,14 @@ public final class IdentityProviderConfiguration {
     private static String digest(byte[] bytes) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); }
         catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
+    private String revision(byte[] source) throws IOException {
+        String result = digest(source);
+        for (Path path : List.of(pending, directory.resolve("karabakom.pending-jwks.json"))) {
+            if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) result += "." + digest(readYaml(path));
+        }
+        return result;
     }
 
     private static void protect(Path path) throws IOException {

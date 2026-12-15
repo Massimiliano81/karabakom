@@ -47,12 +47,18 @@ class AdministrativeHttpTest {
             var key = new RSAKeyGenerator(2048).keyID("first").algorithm(JWSAlgorithm.RS256)
                     .keyUse(KeyUse.SIGNATURE).generate();
             var importBody = new com.google.gson.JsonObject();
+            importBody.addProperty("revision", revision);
+            importBody.addProperty("publicJwks", new JWKSet(key).toString(false));
+            assertEquals(400, callJson(handler, "POST", "/api/v1/admin/identity-provider/keys",
+                    importBody.toString(), token).code);
             importBody.addProperty("publicJwks", new JWKSet(key.toPublicJWK()).toString());
             assertEquals(200, callJson(handler, "POST", "/api/v1/admin/identity-provider/keys",
                     importBody.toString(), token).code);
             importBody.addProperty("publicJwks", new JWKSet(key).toString(false));
-            assertEquals(400, callJson(handler, "POST", "/api/v1/admin/identity-provider/keys",
+            assertEquals(409, callJson(handler, "POST", "/api/v1/admin/identity-provider/keys",
                     importBody.toString(), token).code);
+            revision = JsonParser.parseString(call(handler, "GET", "/api/v1/admin/identity-provider", null, token).body())
+                    .getAsJsonObject().get("revision").getAsString();
             var candidate = new com.google.gson.JsonObject();
             candidate.addProperty("providerName", "");
             candidate.addProperty("issuer", "https://idp.example.test/realm");
@@ -75,6 +81,9 @@ class AdministrativeHttpTest {
             assertEquals(409, callJson(handler, "POST", "/api/v1/admin/identity-provider/save",
                     request.toString().replace(revision, "0".repeat(64)), token).code);
             assertTrue(Files.exists(directory.resolve("karabakom.pending.yaml")));
+            assertFalse(Files.exists(directory.resolve("public-keys.json")));
+            assertThrows(IOException.class, () -> IdentityProviderActivation.main(new String[]{directory.toString()}));
+            assertTrue(Files.exists(directory.resolve("karabakom.pending-jwks.json")));
             assertFalse(Files.exists(directory.resolve("public-keys.json")));
         }
         IdentityProviderActivation.main(new String[]{directory.toString()});

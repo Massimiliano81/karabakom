@@ -120,19 +120,23 @@ final class IdentityProviderAdministration {
         return result;
     }
 
-    JsonObject save(JsonObject input) throws IOException {
+    synchronized JsonObject save(JsonObject input) throws IOException {
         Fields fields = fields(candidate(input));
         String revision = string(input, "revision");
-        if (!revision.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("Invalid revision");
+        if (!revision.matches("[0-9a-f]{64}(\\.[0-9a-f]{64}){0,2}")) throw new IllegalArgumentException("Invalid revision");
         try { ResourceServer.inspectVerificationKeys(keyPath(fields)); }
         catch (IOException rejected) { throw new IllegalArgumentException("Invalid trusted public keys"); }
         configuration.save(revision, fields);
         return inspect();
     }
 
-    JsonObject importKeys(JsonObject input) throws IOException {
-        if (!configuration.read().bootstrap() || configuration.read().readOnly())
+    synchronized JsonObject importKeys(JsonObject input) throws IOException {
+        var state = configuration.read();
+        if (!state.bootstrap() || state.readOnly())
             throw new AccessDeniedException("Key import is available only during writable bootstrap");
+        if (!state.revision().equals(string(input, "revision")) || state.pending() != null || state.conflict()
+                || Files.exists(stagedKeys, LinkOption.NOFOLLOW_LINKS))
+            throw new ConcurrentModificationException("Refresh before staging public keys");
         String jwks = string(input, "publicJwks");
         byte[] bytes = jwks.getBytes(StandardCharsets.UTF_8);
         if (bytes.length > 65536) throw new IllegalArgumentException("Oversized public JWKS");
@@ -143,7 +147,9 @@ final class IdentityProviderAdministration {
             Set<String> ids;
             try { ids = ResourceServer.inspectVerificationKeys(temp); }
             catch (IOException rejected) { throw new IllegalArgumentException("Invalid public JWKS"); }
-            Files.move(temp, stagedKeys, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            if (!configuration.read().revision().equals(state.revision()))
+                throw new ConcurrentModificationException("Configuration changed");
+            Files.move(temp, stagedKeys, StandardCopyOption.ATOMIC_MOVE);
             JsonObject response = check("passed", "Public verification keys staged for offline activation");
             JsonArray array = new JsonArray();
             ids.stream().sorted().forEach(array::add);
