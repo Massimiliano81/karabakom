@@ -248,7 +248,11 @@ void main() {
         expect(request.method, 'POST');
         expect(request.headers['authorization'], 'Bearer test-session');
         expect(request.path, endsWith('/fixture-provider/$route/search'));
-        expect(request.body, {'visibility': 'CURRENT', 'pageSize': 16});
+        expect(request.body, {
+          'visibility': 'CURRENT',
+          'language': 'en',
+          'pageSize': 16,
+        });
         request.reply(
           _section([
             row,
@@ -265,6 +269,39 @@ void main() {
       await workspace.close();
     },
   );
+
+  testWidgets('descriptive source text remains selectable literal text', (
+    tester,
+  ) async {
+    const untrusted = '<img src="https://example.invalid/x" onerror="run()">';
+    final workspace = await _Workspace.open(tester);
+    workspace.searches.single.reply(_page('List name'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('List name'));
+    await tester.pump();
+    workspace.details.single.reply(_detail());
+    await tester.pump();
+    workspace.details.last.reply(
+      _section([
+        {
+          'capabilityIri': 'urn:fixture:capability',
+          'offeringIri': 'urn:fixture:offering',
+          'offeringRevisionIri': 'urn:fixture:offering:r1',
+          'assetRevisionIri': 'urn:fixture:asset:r1',
+          'canonicalLabel': {
+            'value': untrusted,
+            'role': 'rdfs:label',
+            'source': 'urn:fixture:graph',
+            'sourceRevision': 'urn:fixture:edition',
+          },
+        },
+      ]),
+    );
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(SelectableText, untrusted), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await workspace.close();
+  });
 
   testWidgets(
     'detail cursor recovery and Back retain the Providers page and focus',

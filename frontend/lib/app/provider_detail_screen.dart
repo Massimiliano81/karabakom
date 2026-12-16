@@ -117,7 +117,12 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
     try {
       final response = await widget.authenticationService.registryRequest(
         '/api/v1/registry/providers/${widget.providerId}/${selected.route}/search',
-        {'visibility': visibility, 'pageSize': pageSize, 'cursor': ?cursor},
+        {
+          'visibility': visibility,
+          'language': 'en',
+          'pageSize': pageSize,
+          'cursor': ?cursor,
+        },
       );
       if (_active(request)) {
         if (response.statusCode == 404) {
@@ -404,17 +409,25 @@ String _time(AppLocalizations s, DateTime value) => s.detailUtcTime(
 
 String _fieldLabel(AppLocalizations s, DetailField field) => switch (field) {
   DetailField.capability => s.detailCapability,
+  DetailField.canonicalDefinition => s.detailCanonicalDefinition,
+  DetailField.meaning => s.detailMeaning,
+  DetailField.description => s.detailDescription,
+  DetailField.providerDescription => s.detailProviderDescription,
+  DetailField.version => s.detailVersion,
   DetailField.capabilityRevision => s.detailCapabilityRevision,
   DetailField.offering => s.detailOffering,
   DetailField.offeringRevision => s.detailOfferingRevision,
   DetailField.assetRevision => s.detailAssetRevision,
   DetailField.contract => s.detailContract,
+  DetailField.agent => s.detailAgent,
+  DetailField.technicalName => s.detailTechnicalName,
   DetailField.contractRevision => s.detailContractRevision,
   DetailField.origin => s.columnOrigin,
   DetailField.sourceId => s.detailSourceId,
   DetailField.sourceRevision => s.detailSourceRevision,
   DetailField.bindingRevision => s.detailBindingRevision,
   DetailField.target => s.detailTarget,
+  DetailField.ontology => s.detailOntology,
   DetailField.edition => s.detailEdition,
   DetailField.category => s.detailCategory,
   DetailField.evidence => s.detailEvidence,
@@ -455,7 +468,11 @@ class _SectionTableState extends State<_SectionTable> {
     final fields = sectionColumns(widget.section);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final minimum = fields.length == 4 ? 780.0 : 660.0;
+        final minimum = fields.length == 5
+            ? 1020.0
+            : fields.length == 4
+            ? 780.0
+            : 660.0;
         final scrolls = constraints.maxWidth < minimum;
         final width = scrolls ? minimum : constraints.maxWidth;
         final table = SizedBox(
@@ -479,21 +496,26 @@ class _SectionTableState extends State<_SectionTable> {
                 Semantics(
                   button: true,
                   expanded: expanded.contains(index),
+                  label: row.cells.whereType<String>().join(', '),
                   child: InkWell(
-                    onTap: () => setState(() {
-                      if (!expanded.remove(index)) {
-                        expanded.add(index);
-                        if (horizontal.hasClients) horizontal.jumpTo(0);
-                      }
-                    }),
+                    onTap: () => _toggle(index),
                     child: _cells(
                       [
                         for (final (i, field) in fields.indexed)
-                          _cellValue(s, field, row.cells[i]),
+                          _cellValue(
+                            s,
+                            field,
+                            row.cells[i],
+                            secondary: row.secondary.length > i
+                                ? row.secondary[i]
+                                : null,
+                            meaningIsDefinition: row.meaningIsDefinition,
+                          ),
                       ],
                       arrow: expanded.contains(index)
                           ? Icons.expand_less
                           : Icons.expand_more,
+                      onToggle: () => _toggle(index),
                     ),
                   ),
                 ),
@@ -502,7 +524,10 @@ class _SectionTableState extends State<_SectionTable> {
                     alignment: AlignmentDirectional.centerStart,
                     child: SizedBox(
                       width: constraints.maxWidth,
-                      child: _References(references: row.references),
+                      child: _References(
+                        references: row.references,
+                        metadata: row.metadata,
+                      ),
                     ),
                   ),
                 const Divider(height: 1),
@@ -526,9 +551,31 @@ class _SectionTableState extends State<_SectionTable> {
     );
   }
 
-  Widget _cells(List<Widget> children, {IconData? arrow}) => Row(
+  void _toggle(int index) => setState(() {
+    if (!expanded.remove(index)) {
+      expanded.add(index);
+      if (horizontal.hasClients) horizontal.jumpTo(0);
+    }
+  });
+
+  Widget _cells(
+    List<Widget> children, {
+    IconData? arrow,
+    VoidCallback? onToggle,
+  }) => Row(
     children: [
-      SizedBox(width: 36, child: arrow == null ? null : Icon(arrow)),
+      SizedBox(
+        width: 36,
+        child: arrow == null
+            ? null
+            : IconButton(
+                onPressed: onToggle,
+                tooltip: arrow == Icons.expand_more
+                    ? AppLocalizations.of(context)!.detailShowTechnicalDetails
+                    : AppLocalizations.of(context)!.detailHideTechnicalDetails,
+                icon: Icon(arrow, size: 18),
+              ),
+      ),
       for (final child in children)
         Expanded(
           child: Padding(
@@ -540,8 +587,44 @@ class _SectionTableState extends State<_SectionTable> {
   );
 }
 
-Widget _cellValue(AppLocalizations s, DetailField field, String? value) {
-  if (value == null) return const SizedBox.shrink();
+Widget _cellValue(
+  AppLocalizations s,
+  DetailField field,
+  String? value, {
+  String? secondary,
+  bool meaningIsDefinition = false,
+}) {
+  if (value == null) {
+    return field == DetailField.ontology
+        ? Text(s.detailOntologyNotDeclared)
+        : const SizedBox.shrink();
+  }
+  if (field == DetailField.meaning) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          meaningIsDefinition ? s.detailDefinition : s.detailDescription,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        SelectableText(value),
+      ],
+    );
+  }
+  if (secondary != null) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SelectableText(value),
+        const SizedBox(height: 6),
+        SelectableText(
+          secondary,
+          style: const TextStyle(color: Color(0xFF52606D)),
+        ),
+      ],
+    );
+  }
   switch (field) {
     case DetailField.origin:
       return Align(
@@ -559,6 +642,20 @@ Widget _cellValue(AppLocalizations s, DetailField field, String? value) {
         'WITHDRAWAL' => s.detailEventWithdrawal,
         _ => value,
       });
+    case DetailField.capability ||
+        DetailField.canonicalDefinition ||
+        DetailField.offering ||
+        DetailField.agent ||
+        DetailField.contract ||
+        DetailField.target ||
+        DetailField.description ||
+        DetailField.providerDescription ||
+        DetailField.ontology ||
+        DetailField.version ||
+        DetailField.affectedResource ||
+        DetailField.category ||
+        DetailField.edition:
+      return SelectableText(value);
     default:
       return Tooltip(
         message: value,
@@ -587,8 +684,9 @@ String _compactReference(String value) {
 }
 
 class _References extends StatelessWidget {
-  const _References({required this.references});
+  const _References({required this.references, required this.metadata});
   final List<(DetailField, String)> references;
+  final Map<String, Map<String, String>> metadata;
 
   @override
   Widget build(BuildContext context) {
@@ -596,42 +694,118 @@ class _References extends StatelessWidget {
     return ColoredBox(
       color: const Color(0xFFF4F7F9),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final (field, value) in references)
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _fieldLabel(s, field),
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                        SelectableText(value),
-                      ],
+            for (final (index, reference) in references.indexed)
+              Builder(
+                builder: (context) {
+                  final (field, value) = reference;
+                  final startsAffectedResource =
+                      field == DetailField.affectedResource;
+                  final nextIsRevision =
+                      index + 1 < references.length &&
+                      references[index + 1].$1 == DetailField.affectedRevision;
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      top: startsAffectedResource ? 16 : 8,
+                      bottom: nextIsRevision ? 0 : 8,
                     ),
-                  ),
-                  IconButton(
-                    tooltip: s.copyTechnicalReference(_fieldLabel(s, field)),
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: value));
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(s.technicalReferenceCopied)),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.copy, size: 18),
-                  ),
-                ],
+                    child: _referenceValue(context, s, field, value),
+                  );
+                },
               ),
+            for (final entry in metadata.entries) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 18, bottom: 4),
+                child: Text(
+                  _metadataTitle(s, entry.key),
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              for (final fact in entry.value.entries)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: _referenceValue(
+                    context,
+                    s,
+                    null,
+                    fact.value,
+                    label: _metadataField(s, fact.key),
+                  ),
+                ),
+            ],
           ],
         ),
       ),
     );
   }
+
+  Widget _referenceValue(
+    BuildContext context,
+    AppLocalizations s,
+    DetailField? field,
+    String value, {
+    String? label,
+  }) => Row(
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label ?? _fieldLabel(s, field!),
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+            SelectableText(
+              value,
+              style: const TextStyle(fontFamily: 'monospace'),
+            ),
+          ],
+        ),
+      ),
+      IconButton(
+        tooltip: s.copyTechnicalReference(label ?? _fieldLabel(s, field!)),
+        onPressed: () async {
+          await Clipboard.setData(ClipboardData(text: value));
+          if (context.mounted) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(s.technicalReferenceCopied)));
+          }
+        },
+        icon: const Icon(Icons.copy, size: 18),
+      ),
+    ],
+  );
 }
+
+String _metadataTitle(AppLocalizations s, String key) => switch (key) {
+  'canonicalLabel' => s.detailCapability,
+  'canonicalDescription' => s.detailCanonicalDefinition,
+  'offeringName' => s.detailOffering,
+  'offeringDescription' => s.detailProviderDescription,
+  'technicalName' => s.detailTechnicalName,
+  'title' => s.detailContract,
+  'description' => s.detailDescription,
+  'version' => s.detailVersion,
+  'agentName' => s.detailAgent,
+  'agentDescription' => s.detailAgentDescription,
+  'conceptLabel' => s.detailTarget,
+  'definition' => s.detailDefinition,
+  'conceptDescription' => s.detailDescription,
+  _ => s.detailHistoricalName,
+};
+
+String _metadataField(AppLocalizations s, String key) => switch (key) {
+  'role' => s.detailMetadataRole,
+  'source' => s.detailMetadataSource,
+  'sourceRevision' => s.detailMetadataSourceRevision,
+  'language' => s.detailMetadataLanguage,
+  'predicate' => s.detailMetadataPredicate,
+  'graphIri' => s.detailMetadataGraph,
+  'ontologyIri' => s.detailMetadataOntology,
+  'edition' => s.detailMetadataEdition,
+  _ => key,
+};

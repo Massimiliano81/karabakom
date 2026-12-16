@@ -4045,6 +4045,25 @@ public final class PackagedFourOriginCheck {
                 return;
             }
             JsonObject all = waitForProviders(server,client,base,bearer);
+            if ("1".equals(System.getenv("D36B_DIGEST_ONLY"))) {
+                for (String provider : List.of("api","mcp","a2a")) {
+                    var capability = providerReply(providerRequest(client,base.resolve(provider+"/capabilities/search"),
+                            bearer,"{}"),200).getAsJsonArray("items").get(0).getAsJsonObject();
+                    var contract = providerReply(providerRequest(client,base.resolve(provider+"/contracts/search"),
+                            bearer,"{}"),200).getAsJsonArray("items").get(0).getAsJsonObject();
+                    var history = providerReply(providerRequest(client,base.resolve(provider+"/history/search"),
+                            bearer,"{}"),200).getAsJsonArray("items");
+                    if (capability.has("offeringName") || capability.has("offeringDescription")
+                            || capability.has("technicalName") || contract.has("title")
+                            || contract.has("description") || contract.has("version")
+                            || history.asList().stream().map(JsonElement::getAsJsonObject)
+                                .flatMap(event -> event.getAsJsonArray("revisions").asList().stream())
+                                .map(JsonElement::getAsJsonObject).anyMatch(revision -> revision.has("name")))
+                        throw new AssertionError("Digest-only original evidence donated source text: "+provider);
+                }
+                System.out.println("D36B_DIGEST_ONLY origins=3 sourceText=ABSENT historyText=ABSENT exactRows=PASS");
+                return;
+            }
             if ("1".equals(System.getenv("R13B_MULTI"))) {
                 var items = all.getAsJsonArray("items");
                 if (items.size()!=1) throw new AssertionError("Multiple origins did not aggregate under one provider");
@@ -4057,6 +4076,12 @@ public final class PackagedFourOriginCheck {
                 if (partial.size()!=1 || !partial.get(0).getAsJsonObject().getAsJsonArray("origins").asList()
                         .stream().map(JsonElement::getAsString).toList().equals(List.of("MCP")))
                     throw new AssertionError("The combined row exposed an unauthorized origin");
+                if ("1".equals(System.getenv("D36B_MEASURE"))) {
+                    benchmarkProviderPage(client,base,"native/capabilities/search",bearer,"cold");
+                    benchmarkProviderPage(client,base,"native/capabilities/search",bearer,"warm");
+                    benchmarkProviderPage(client,base,"native/contracts/search",bearer,"cold");
+                    benchmarkProviderPage(client,base,"native/contracts/search",bearer,"warm");
+                }
                 System.out.println("R13B_PROVIDERS_MULTIPROTOCOL origins=4 rows=1 partialVisibility=PASS");
                 return;
             }
@@ -4070,11 +4095,24 @@ public final class PackagedFourOriginCheck {
             }
             if (!origins.equals(Map.of("native","NATIVE","api","OPENAPI","mcp","MCP","a2a","A2A")))
                 throw new AssertionError("Unexpected Providers view "+origins);
+            if ("1".equals(System.getenv("D36B_MEASURE"))) {
+                for (String id : List.of("native","api","mcp","a2a")) {
+                    benchmarkProviderPage(client,base,id+"/capabilities/search",bearer,"cold");
+                    benchmarkProviderPage(client,base,id+"/capabilities/search",bearer,"warm");
+                    benchmarkProviderPage(client,base,id+"/contracts/search",bearer,"cold");
+                    benchmarkProviderPage(client,base,id+"/contracts/search",bearer,"warm");
+                }
+            }
             String limited = human(key,"limited");
             var limitedPage = providerReply(providerRequest(client,base.resolve("search"),limited,"{}"),200);
             var limitedItems = limitedPage.getAsJsonArray("items");
             if (limitedItems.size()!=1 || !limitedItems.get(0).getAsJsonObject().get("providerId").getAsString().equals("mcp"))
                 throw new AssertionError("Unexpected limited Providers jurisdiction");
+            var limitedMcp = providerReply(providerRequest(client,base.resolve("mcp/capabilities/search"),limited,"{}"),200)
+                    .getAsJsonArray("items").get(0).getAsJsonObject();
+            if (!"Coordinate a governed internal work sequence.".equals(displayValue(limitedMcp,"offeringDescription")))
+                throw new AssertionError("Sparse authorized tool text missing: "+limitedMcp);
+            providerReply(providerRequest(client,base.resolve("api/capabilities/search"),limited,"{}"),404);
             var missing = providerReply(providerRequest(client,base.resolve("does-not-exist"),limited,null),404);
             if (!missing.equals(providerReply(providerRequest(client,base.resolve("api"),limited,null),404)))
                 throw new AssertionError("Hidden provider existence differed from absent");
@@ -4118,6 +4156,61 @@ public final class PackagedFourOriginCheck {
                     .getAsJsonArray("items").get(0).getAsJsonObject();
             var contract = providerReply(providerRequest(client,base.resolve("api/contracts/search"),bearer,"{}"),200)
                     .getAsJsonArray("items").get(0).getAsJsonObject();
+            if (!"Orchestrate internal work".equals(displayValue(capability,"offeringName"))
+                    || !"Coordinate a governed internal work sequence.".equals(displayValue(capability,"offeringDescription"))
+                    || !"OrchestrateInternalWork".equals(displayValue(capability,"technicalName"))
+                    || !"Internal Work".equals(displayValue(contract,"title"))
+                    || !"1".equals(displayValue(contract,"version")))
+                throw new AssertionError("Pinned OpenAPI descriptive fields missing: "+capability+" "+contract);
+            var mcpCapability = providerReply(providerRequest(client,base.resolve("mcp/capabilities/search"),bearer,"{}"),200)
+                    .getAsJsonArray("items").get(0).getAsJsonObject();
+            var nativeCapability = providerReply(providerRequest(client,base.resolve("native/capabilities/search"),bearer,"{}"),200)
+                    .getAsJsonArray("items").get(0).getAsJsonObject();
+            var nativeItalian = providerReply(providerRequest(client,base.resolve("native/capabilities/search"),bearer,
+                    "{\"language\":\"it-IT\"}"),200).getAsJsonArray("items").get(0).getAsJsonObject();
+            var nativeContract = providerReply(providerRequest(client,base.resolve("native/contracts/search"),bearer,"{}"),200)
+                    .getAsJsonArray("items").get(0).getAsJsonObject();
+            var a2aCapability = providerReply(providerRequest(client,base.resolve("a2a/capabilities/search"),bearer,"{}"),200)
+                    .getAsJsonArray("items").get(0).getAsJsonObject();
+            var a2aContract = providerReply(providerRequest(client,base.resolve("a2a/contracts/search"),bearer,"{}"),200)
+                    .getAsJsonArray("items").get(0).getAsJsonObject();
+            if (!"Coordinate a governed internal work sequence.".equals(displayValue(mcpCapability,"offeringDescription"))
+                    || !"Coordinate a governed internal work sequence.".equals(displayValue(a2aCapability,"offeringDescription"))
+                    || !"Agent".equals(displayValue(a2aContract,"agentName"))
+                    || !"Coordinate governed work".equals(displayValue(a2aContract,"agentDescription"))
+                    || !"7".equals(displayValue(a2aContract,"version")))
+                throw new AssertionError("Pinned MCP/A2A descriptive fields missing: "+mcpCapability+" "+a2aCapability+" "+a2aContract);
+            var mcpContract = providerReply(providerRequest(client,base.resolve("mcp/contracts/search"),bearer,"{}"),200)
+                    .getAsJsonArray("items").get(0).getAsJsonObject();
+            if (mcpContract.has("version") || mcpContract.has("agentName") || nativeCapability.has("technicalName"))
+                throw new AssertionError("Missing source text was manufactured");
+            if (!"Orchestrate internal work".equals(displayValue(nativeCapability,"canonicalLabel"))
+                    || !"Orchestrate internal work".equals(displayValue(nativeItalian,"canonicalLabel"))
+                    || !"en".equals(nativeItalian.getAsJsonObject("canonicalLabel").get("language").getAsString())
+                    || !nativeCapability.getAsJsonObject("canonicalLabel").get("edition").getAsString()
+                            .equals(nativeItalian.getAsJsonObject("canonicalLabel").get("edition").getAsString())
+                    || !"Internal work offering".equals(displayValue(nativeCapability,"offeringName"))
+                    || !"Internal work contract".equals(displayValue(nativeContract,"title"))
+                    || !"1".equals(displayValue(nativeContract,"version")))
+                throw new AssertionError("Native descriptive fields or language fallback missing: "+nativeCapability
+                        +" "+nativeItalian+" "+nativeContract);
+            var nativeHistory = providerReply(providerRequest(client,base.resolve("native/history/search"),bearer,"{}"),200)
+                    .getAsJsonArray("items");
+            boolean originalName = false;
+            for (var event : nativeHistory) for (var revision : event.getAsJsonObject().getAsJsonArray("revisions")) {
+                var part = revision.getAsJsonObject();
+                if ("Internal work offering".equals(displayValue(part,"name"))) originalName = true;
+            }
+            if (!originalName) throw new AssertionError("Exact Native historical title missing: "+nativeHistory);
+            var apiMappings = providerReply(providerRequest(client,base.resolve("api/semantic-mapping/search"),bearer,"{}"),200)
+                    .getAsJsonArray("items");
+            var capabilityMapping = apiMappings.asList().stream().map(JsonElement::getAsJsonObject)
+                    .filter(item -> "CAPABILITY".equals(item.get("category").getAsString())).findFirst().orElseThrow();
+            if (!"Orchestrate internal work".equals(displayValue(capabilityMapping,"conceptLabel"))
+                    || !"Coordinate a governed internal work sequence.".equals(displayValue(capabilityMapping,"conceptDescription"))
+                    || !capabilityMapping.getAsJsonObject("conceptLabel").get("edition").getAsString()
+                            .equals(capabilityMapping.get("edition").getAsString()))
+                throw new AssertionError("Confirmed concept metadata or edition missing: "+capabilityMapping);
             String providerToken = RegistrationCheck.token(key,"api-client","api","runtime:register");
             String composition = new Installation(dir).verify();
             var pins = new Gson().toJson(Map.of("instanceId","providers-check","composition",composition,
@@ -4144,6 +4237,10 @@ public final class PackagedFourOriginCheck {
             String adminBearer = providerReply(adminLogin,200).get("session").getAsString();
             var adminPage = providerReply(providerRequest(client,base.resolve("search"),adminBearer,"{}"),200);
             if (adminPage.getAsJsonArray("items").size()!=4) throw new AssertionError("Administrator ALL missed published providers");
+            var adminCapability = providerReply(providerRequest(client,base.resolve("native/capabilities/search"),
+                    adminBearer,"{}"),200).getAsJsonArray("items").get(0).getAsJsonObject();
+            if (!"Orchestrate internal work".equals(displayValue(adminCapability,"canonicalLabel")))
+                throw new AssertionError("Administrator ALL missed authorized canonical metadata");
             var cookieLogin = client.send(HttpRequest.newBuilder(base.resolve("/api/v1/admin/login"))
                     .header("Content-Type","text/plain").header("Origin",origin)
                     .POST(HttpRequest.BodyPublishers.ofString(secret)).build(),HttpResponse.BodyHandlers.discarding());
@@ -4229,6 +4326,20 @@ public final class PackagedFourOriginCheck {
         } finally {
             stopProvidersListener(server);
         }
+    }
+
+    private static String displayValue(JsonObject row,String field) {
+        return row.has(field) ? row.getAsJsonObject(field).get("value").getAsString() : null;
+    }
+
+    private static void benchmarkProviderPage(HttpClient client,URI base,String route,String bearer,String temperature)
+            throws Exception {
+        long start = System.nanoTime();
+        var response = providerRequest(client,base.resolve(route),bearer,"{}");
+        var body = providerReply(response,200);
+        System.out.printf("D36B_HTTPS route=%s temperature=%s millis=%.3f bytes=%d rows=%d%n",route,
+                temperature,(System.nanoTime()-start)/1_000_000.0,
+                response.body().getBytes(StandardCharsets.UTF_8).length,body.getAsJsonArray("items").size());
     }
 
     private static Process startProvidersListener(Path dir,int port,String entryPoint) throws Exception {

@@ -4,7 +4,7 @@ The maintainer approved **D35 — Provider Detail Functional and Graphical
 Design**, including all five mockups, on 16 December 2026. Implementation
 started from accepted `main` at `289f9ae5ba5c02b3ff2003011c83333c5a65b87e`.
 Visual acceptance of the implemented workspace is pending maintainer review.
-The maintainer subsequently approved D36, **Human-readable Semantic Presentation**, as a permanent product principle. The current five sections remain technically qualified, but their reference-heavy tables do not yet meet the human-readable-first visual criterion. Maintainer visual acceptance therefore remains pending; D36.B implementation requires separate approval before implementation and review. The earlier technical PASS is unchanged. See the [repository-wide metadata assessment and proposed design](d36-semantic-metadata-assessment.md). R1.3.E has not started.
+The maintainer subsequently approved D36, **Human-readable Semantic Presentation**, as a permanent product principle and approved D37, D38 and D39 for D36.B. The five-section implementation in this record remains technically qualified at its original checkout. Its reference-heavy visual presentation is superseded by the [D36.B implementation qualification](d36-b-implementation-qualification.md); R1.3.D visual acceptance remains pending until the maintainer accepts that improved Provider Detail. The earlier technical PASS is unchanged. See the [repository-wide metadata assessment](d36-semantic-metadata-assessment.md). R1.3.E has not started.
 [Approved design](r1-3-d-provider-detail-assessment.md) ·
 [Approved R1.3.A decisions](r1-3-a-registry-providers-backend-assessment.md) ·
 [Accepted R1.3.C implementation](r1-3-c-registry-providers-studio-qualification.md)

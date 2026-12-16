@@ -214,7 +214,8 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
                 run(provider, "submit", installation)
             run("PackagedFourOriginCheck", "pending", installation, origin, count)
             run("PackagedFourOriginCheck", "confirm", installation, origin, count)
-        retained_run = os.getenv("R13B_RETAINED") == "1"
+        digest_only = os.getenv("D36B_DIGEST_ONLY") == "1"
+        retained_run = os.getenv("R13B_RETAINED") == "1" or digest_only
         fanout_run = os.getenv("R13B_FANOUT") == "1"
         if retained_run or fanout_run:
             transfer = [JAVA, "-Xmx3g", "-cp", compiled,
@@ -230,6 +231,9 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
             rows = archive.read_bytes().splitlines(keepends=True)
             if retained_run:
                 rows = [line for line in rows if line.split(b" ", 2)[1] not in private_effect_predicates]
+            if digest_only:
+                rows = [line for line in rows
+                        if line.split(b" ", 2)[1] != b"<urn:karabakom:storage:originalEvidence>"]
             if fanout_run:
                 # Exercise the actual indexed iterator at the hard work bound without
                 # running an unrelated mass registration and semantic-matching campaign.
@@ -246,6 +250,13 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
             subprocess.run([*transfer, "verify", restored / "db", retained, digest], check=True)
             installation = restored
         run("PackagedFourOriginCheck", "providers-rest", installation)
+        if os.getenv("D36B_KEEP_DIR"):
+            retained = Path(os.environ["D36B_KEEP_DIR"]).resolve()
+            if retained.exists():
+                raise RuntimeError("D36B qualification destination already exists")
+            retained.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(directory, retained)
+            print(f"D36B_RETAINED_FIXTURE {retained}", flush=True)
         sys.exit(0)
     if os.getenv("AR72_BATCH") in ("CP6B", "CP6C", "CP6D", "CP6E", "CP7AC"):
         mcp_document = installation / "mcp.json"

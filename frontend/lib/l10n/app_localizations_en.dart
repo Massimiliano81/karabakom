@@ -764,6 +764,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailCapability => 'Capability';
 
   @override
+  String get detailCanonicalDefinition => 'Canonical meaning';
+
+  @override
+  String get detailMeaning => 'Concept meaning';
+
+  @override
+  String get detailDefinition => 'Definition';
+
+  @override
+  String get detailAgentDescription => 'Agent description';
+
+  @override
+  String get detailHistoricalName => 'Historical resource name';
+
+  @override
+  String get detailMetadataRole => 'Source field or predicate';
+
+  @override
+  String get detailMetadataSource => 'Metadata source';
+
+  @override
+  String get detailMetadataSourceRevision => 'Metadata source revision';
+
+  @override
+  String get detailMetadataLanguage => 'Language';
+
+  @override
+  String get detailMetadataPredicate => 'Annotation predicate';
+
+  @override
+  String get detailMetadataGraph => 'Annotation graph';
+
+  @override
+  String get detailOntologyNotDeclared => 'Ontology identity not declared';
+
+  @override
+  String get detailMetadataOntology => 'Ontology identity';
+
+  @override
+  String get detailMetadataEdition => 'Ontology edition';
+
+  @override
+  String get detailShowTechnicalDetails => 'Show technical details';
+
+  @override
+  String get detailHideTechnicalDetails => 'Hide technical details';
+
+  @override
+  String get detailDescription => 'Description';
+
+  @override
+  String get detailAgent => 'Agent';
+
+  @override
+  String get detailTechnicalName => 'Source operation or tool name';
+
+  @override
+  String get detailProviderDescription => 'Provider description';
+
+  @override
+  String get detailVersion => 'Source version';
+
+  @override
   String get detailCapabilityRevision => 'Capability revision';
 
   @override
@@ -795,6 +858,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detailEdition => 'Edition';
+
+  @override
+  String get detailOntology => 'Ontology';
 
   @override
   String get detailCategory => 'Category';

@@ -46,17 +46,25 @@ class ProviderDetail {
 
 enum DetailField {
   capability,
+  canonicalDefinition,
+  meaning,
+  description,
+  providerDescription,
+  version,
   capabilityRevision,
   offering,
   offeringRevision,
   assetRevision,
   contract,
+  agent,
+  technicalName,
   contractRevision,
   origin,
   sourceId,
   sourceRevision,
   bindingRevision,
   target,
+  ontology,
   edition,
   category,
   evidence,
@@ -76,19 +84,23 @@ List<DetailField> sectionColumns(ProviderSection section) {
   return switch (section) {
     ProviderSection.capabilities => [
       DetailField.capability,
+      DetailField.canonicalDefinition,
       DetailField.offering,
-      DetailField.offeringRevision,
+      DetailField.providerDescription,
     ],
     ProviderSection.contracts => [
       DetailField.contract,
-      DetailField.contractRevision,
+      DetailField.agent,
       DetailField.origin,
+      DetailField.version,
+      DetailField.description,
     ],
     ProviderSection.mapping => [
       DetailField.target,
-      DetailField.edition,
+      DetailField.meaning,
       DetailField.category,
-      DetailField.offeringRevision,
+      DetailField.ontology,
+      DetailField.edition,
     ],
     ProviderSection.instances => [
       DetailField.instance,
@@ -98,22 +110,55 @@ List<DetailField> sectionColumns(ProviderSection section) {
     ProviderSection.history => [
       DetailField.event,
       DetailField.time,
-      DetailField.eventId,
+      DetailField.affectedResource,
     ],
   };
 }
 
 class DetailRow {
-  const DetailRow(this.cells, this.references);
+  const DetailRow(
+    this.cells,
+    this.references, {
+    this.secondary = const [],
+    this.metadata = const {},
+    this.meaningIsDefinition = false,
+  });
 
   final List<String?> cells;
   final List<(DetailField, String)> references;
+  final List<String?> secondary;
+  final Map<String, Map<String, String>> metadata;
+  final bool meaningIsDefinition;
 
   factory DetailRow.parse(ProviderSection section, Map<String, dynamic> json) {
     String required(String key) => json[key] as String;
     String? optional(String key) => json[key] as String?;
+    String? display(String key) =>
+        (json[key] as Map<String, dynamic>?)?['value'] as String?;
+    String readable(String exact) =>
+        'Reference: ${exact.length < 48 ? exact : '${exact.substring(0, 40)}…'}';
     Iterable<String> values(String key) => List<String>.from(json[key] as List);
     final references = <(DetailField, String)>[];
+    final metadata = <String, Map<String, String>>{};
+    void provenance(String key) {
+      final value = json[key];
+      if (value is! Map<String, dynamic>) return;
+      final facts = <String, String>{};
+      for (final field in [
+        'role',
+        'source',
+        'sourceRevision',
+        'language',
+        'predicate',
+        'graphIri',
+        'ontologyIri',
+        'edition',
+      ]) {
+        if (value[field] is String) facts[field] = value[field] as String;
+      }
+      metadata[key] = facts;
+    }
+
     String reference(DetailField field, String key) {
       final value = required(key);
       references.add((field, value));
@@ -125,34 +170,78 @@ class DetailRow {
     }
 
     final List<String?> cells;
+    List<String?> secondary = const [];
+    var meaningIsDefinition = false;
     switch (section) {
       case ProviderSection.capabilities:
+        final capability = reference(DetailField.capability, 'capabilityIri');
+        final offering = reference(DetailField.offering, 'offeringIri');
         cells = [
-          reference(DetailField.capability, 'capabilityIri'),
-          reference(DetailField.offering, 'offeringIri'),
-          reference(DetailField.offeringRevision, 'offeringRevisionIri'),
+          display('canonicalLabel') ?? readable(capability),
+          display('canonicalDescription'),
+          display('offeringName') ?? readable(offering),
+          display('offeringDescription'),
         ];
+        reference(DetailField.offeringRevision, 'offeringRevisionIri');
         add(DetailField.capabilityRevision, optional('capabilityRevisionIri'));
         reference(DetailField.assetRevision, 'assetRevisionIri');
+        add(DetailField.technicalName, display('technicalName'));
+        for (final key in [
+          'canonicalLabel',
+          'canonicalDescription',
+          'offeringName',
+          'offeringDescription',
+          'technicalName',
+        ]) {
+          provenance(key);
+        }
       case ProviderSection.contracts:
+        final contract = reference(DetailField.contract, 'contractIri');
         cells = [
-          reference(DetailField.contract, 'contractIri'),
-          reference(DetailField.contractRevision, 'contractRevisionIri'),
+          display('title') ?? readable(contract),
+          display('agentName'),
           optional('origin'),
+          display('version'),
+          display('description'),
         ];
+        secondary = [null, display('agentDescription'), null, null, null];
+        reference(DetailField.contractRevision, 'contractRevisionIri');
         add(DetailField.sourceId, optional('sourceId'));
         add(DetailField.sourceRevision, optional('sourceRevision'));
         add(DetailField.bindingRevision, optional('bindingRevisionIri'));
+        for (final key in [
+          'title',
+          'description',
+          'version',
+          'agentName',
+          'agentDescription',
+        ]) {
+          provenance(key);
+        }
       case ProviderSection.mapping:
+        final target = reference(DetailField.target, 'targetIri');
+        meaningIsDefinition = display('definition') != null;
         cells = [
-          reference(DetailField.target, 'targetIri'),
-          reference(DetailField.edition, 'edition'),
+          display('conceptLabel') ?? readable(target),
+          display('definition') ?? display('conceptDescription'),
           reference(DetailField.category, 'category'),
-          reference(DetailField.offeringRevision, 'offeringRevisionIri'),
+          optional('ontologyIri') == null
+              ? null
+              : readable(optional('ontologyIri')!),
+          reference(DetailField.edition, 'edition'),
         ];
+        add(DetailField.ontology, optional('ontologyIri'));
+        reference(DetailField.offeringRevision, 'offeringRevisionIri');
         reference(DetailField.evidence, 'evidenceId');
         for (final selector in values('targetSelector')) {
           add(DetailField.selector, selector);
+        }
+        for (final key in [
+          'conceptLabel',
+          'definition',
+          'conceptDescription',
+        ]) {
+          provenance(key);
         }
       case ProviderSection.instances:
         cells = [
@@ -168,18 +257,53 @@ class DetailRow {
           add(DetailField.bindingRevision, value);
         }
       case ProviderSection.history:
+        final revisions = json['revisions'] as List;
+        final affected = [
+          for (final revision in revisions)
+            (revision['name'] as Map<String, dynamic>?)?['value'] as String? ??
+                readable(
+                  (revision['iri'] as String?) ??
+                      revision['revisionIri'] as String,
+                ),
+        ];
         cells = [
           required('type'),
           DateTime.parse(required('at')).toIso8601String(),
-          reference(DetailField.eventId, 'eventId'),
+          affected.isEmpty ? null : affected.join('\n'),
         ];
-        for (final revision in json['revisions'] as List) {
+        reference(DetailField.eventId, 'eventId');
+        for (final revision in revisions) {
           add(DetailField.affectedResource, revision['iri'] as String?);
           add(DetailField.affectedRevision, revision['revisionIri'] as String);
         }
         add(DetailField.registrationId, optional('registrationId'));
+        for (final revision in revisions) {
+          final name = revision['name'];
+          if (name is Map<String, dynamic>) {
+            final facts = <String, String>{};
+            for (final field in [
+              'role',
+              'source',
+              'sourceRevision',
+              'language',
+              'predicate',
+              'graphIri',
+              'ontologyIri',
+              'edition',
+            ]) {
+              if (name[field] is String) facts[field] = name[field] as String;
+            }
+            metadata['history:${revision['revisionIri']}'] = facts;
+          }
+        }
     }
-    return DetailRow(cells, references);
+    return DetailRow(
+      cells,
+      references,
+      secondary: secondary,
+      metadata: metadata,
+      meaningIsDefinition: meaningIsDefinition,
+    );
   }
 }
 

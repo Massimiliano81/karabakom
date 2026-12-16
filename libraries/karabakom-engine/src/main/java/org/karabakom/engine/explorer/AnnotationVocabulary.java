@@ -4,6 +4,7 @@ package org.karabakom.engine.explorer;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 /**
  * Immutable configurable annotation roles and presentation precedence. Standard
@@ -45,5 +46,19 @@ public record AnnotationVocabulary(Map<Role, List<String>> predicates, String de
         copy.putAll(predicates);
         copy.put(role, iris);
         return new AnnotationVocabulary(copy, defaultLanguage);
+    }
+
+    /** Shared preferred-language rank for Explorer and authorized presentations.
+     * The caller orders preferred tags; compatible regional tags follow each exact tag. */
+    public int languageRank(String language,List<String> preferences) {
+        String lang = language.toLowerCase(Locale.ROOT);
+        for (int i = 0; i < preferences.size(); i++) {
+            if (lang.equals(preferences.get(i))) return i * 2;
+            if (lang.startsWith(preferences.get(i) + "-") || preferences.get(i).startsWith(lang + "-"))
+                return i * 2 + 1;
+        }
+        int fallback = preferences.size() * 2;
+        if (lang.equals(defaultLanguage) || lang.startsWith(defaultLanguage + "-")) return fallback;
+        return lang.isEmpty() ? fallback + 1 : fallback + 2;
     }
 }

@@ -1,6 +1,6 @@
 # D36 — Human-readable semantic metadata assessment
 
-**Status:** assessment and D36.B proposal only. The maintainer approved D36 as a permanent product and Studio design principle on 16 December 2026. Baseline: clean `main` at `f9a70892d2ece87ad739fab5e121377a93f01b64`. R1.3.D technical qualification stands; visual acceptance awaits a separately approved implementation. R1.3.E is outside this execution.
+**Status:** independently reviewed baseline assessment, followed by approved D36.B implementation. The maintainer approved D36 as a permanent product and Studio design principle and approved D37, D38 and D39 for D36.B on 16 December 2026. Assessment baseline: clean `main` at `f9a70892d2ece87ad739fab5e121377a93f01b64`; implementation baseline: `42bd61d364407c7eb45056e5e35623901bcff71d`. The inventory and proposed matrix below describe the assessment checkout. The [D36.B contract](../provider-detail-descriptive-contract.md) and [implementation qualification](d36-b-implementation-qualification.md) record current behavior. R1.3.D visual acceptance remains pending; R1.3.E is outside this execution.
 
 Karabakom is a semantic registry, not an RDF browser. Present human-readable functional meaning first and exact machine-readable evidence on demand. This rule applies to Registry, Approvals, Triage, Semantic Editor, Semantic Explorer, Semantic Quality, Discovery Lab and Administration → Ontologies. It never relaxes semantic precision, provenance, authorization or history. [Roadmap](../../ROADMAP.md) · [architecture](../adr/0032-consolidated-semantic-platform-architecture.md) · [Studio](../../frontend/README.md).
 
@@ -21,6 +21,19 @@ The [InstalledConceptIndex](../../libraries/karabakom-engine/src/main/java/org/k
 An enterprise-authored semantic catalog uses governed named graphs and editions rather than a second UI catalog. The [enterprise catalog contract](../enterprise-semantic-catalog.md) and [Engine fixture](../../libraries/karabakom-engine/src/test/resources/integration/insurance-providers.ttl) show enterprise-local labels. Future enterprise-imported ontologies under D34 are **future** work: an imported label must become eligible only after its approved installation, edition and visibility rules are implemented and qualified. D34's local administrator scope and ontology lifecycle are preserved; D36 does not create an import route or authorize Semantic Editor work. Ontology family identity, installed edition, source graph and document provenance must accompany any selected annotation. A family-level graph label must not be described as exact document provenance when that is unavailable; see [OntologyDescriptor](../../libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/OntologyDescriptor.java).
 
 ## Four-origin acquisition and publication trace
+
+**D38 supported MCP metadata result (16 December 2026).** The pinned MCP SDK
+2.2.0 modern `server/discover` `DiscoverResult` defines `supportedVersions`,
+`capabilities`, `instructions`, `ttlMs`, `cacheScope`, `resultType` and `_meta`;
+it does not define a server name, title, description or server version. The
+supported acquired tool listing does define tool `name`, optional `title`,
+`description` and annotation `title`, already retained by the existing
+normalizer. The normalized `serverName` slot is empty because no server name is
+available under this acquisition profile. D38 therefore projects the proven
+tool fields and keeps registered provider identity as the server fallback. It
+does not infer a server title or version, issue another request, or rewrite old
+normalized revisions. A future acquisition profile with demonstrated server
+identity would need its own contract decision and compatibility review.
 
 **Native SDK.** `SemanticDescriptionBuilder.label` writes a bounded label with optional language; `comment` writes an English operation description. Callers supply capability, offering, contract, operation and revision identifiers and may add labels rather than having them synthesized. The graph packet is qualified and published as exact revisioned semantic evidence. A missing caller label is missing **source** metadata. The current Provider Registry emits capability and contract IRIs and revisions, not those graph annotations. [Builder](../../libraries/karabakom-provider-sdk/src/main/java/org/karabakom/provider/SemanticDescriptionBuilder.java) · [banking fixture](../../libraries/karabakom-engine/src/test/resources/capability/banking.ttl).
 
@@ -120,6 +133,17 @@ Within disclosures, place each resource immediately beside its revision, then pr
 1. Approve the exact optional REST display contract and which source fields may be published after exact source-to-offering proof. This assessment does not authorize exposing private normalized documents wholesale.
 2. Decide whether MCP discover supplies an admissible server title/description in Karabakom's supported MCP profile and how to migrate already normalized revisions without rewriting history. Until then use tool titles and the registered provider identity.
 3. Decide whether a historical section should enrich only from already published revision data or allow a pinned owner-authorized source read; if the latter cannot satisfy a viewer's exact grant, show the event and references without descriptive text.
+
+## D36.B disposition (16 December 2026)
+
+The three questions above are
+historical assessment questions, not open D36.B approvals. D37 admits the
+[additive, exact-source descriptive contract](../provider-detail-descriptive-contract.md).
+D38 found no admissible server identity fields in the supported MCP discover
+shape and projects the normalized published tool fields. D39 admits historical
+text only from the original event snapshot and exact original evidence, and
+omits it when those conditions fail. The [D36.B qualification](d36-b-implementation-qualification.md)
+records the implemented behavior and its measured limits.
 
 ## Verification and review record
 

@@ -1486,6 +1486,132 @@ abstract class AppLocalizations {
   /// **'Capability'**
   String get detailCapability;
 
+  /// No description provided for @detailCanonicalDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'Canonical meaning'**
+  String get detailCanonicalDefinition;
+
+  /// No description provided for @detailMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Concept meaning'**
+  String get detailMeaning;
+
+  /// No description provided for @detailDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'Definition'**
+  String get detailDefinition;
+
+  /// No description provided for @detailAgentDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent description'**
+  String get detailAgentDescription;
+
+  /// No description provided for @detailHistoricalName.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical resource name'**
+  String get detailHistoricalName;
+
+  /// No description provided for @detailMetadataRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Source field or predicate'**
+  String get detailMetadataRole;
+
+  /// No description provided for @detailMetadataSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata source'**
+  String get detailMetadataSource;
+
+  /// No description provided for @detailMetadataSourceRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata source revision'**
+  String get detailMetadataSourceRevision;
+
+  /// No description provided for @detailMetadataLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get detailMetadataLanguage;
+
+  /// No description provided for @detailMetadataPredicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Annotation predicate'**
+  String get detailMetadataPredicate;
+
+  /// No description provided for @detailMetadataGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Annotation graph'**
+  String get detailMetadataGraph;
+
+  /// No description provided for @detailOntologyNotDeclared.
+  ///
+  /// In en, this message translates to:
+  /// **'Ontology identity not declared'**
+  String get detailOntologyNotDeclared;
+
+  /// No description provided for @detailMetadataOntology.
+  ///
+  /// In en, this message translates to:
+  /// **'Ontology identity'**
+  String get detailMetadataOntology;
+
+  /// No description provided for @detailMetadataEdition.
+  ///
+  /// In en, this message translates to:
+  /// **'Ontology edition'**
+  String get detailMetadataEdition;
+
+  /// No description provided for @detailShowTechnicalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Show technical details'**
+  String get detailShowTechnicalDetails;
+
+  /// No description provided for @detailHideTechnicalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide technical details'**
+  String get detailHideTechnicalDetails;
+
+  /// No description provided for @detailDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get detailDescription;
+
+  /// No description provided for @detailAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent'**
+  String get detailAgent;
+
+  /// No description provided for @detailTechnicalName.
+  ///
+  /// In en, this message translates to:
+  /// **'Source operation or tool name'**
+  String get detailTechnicalName;
+
+  /// No description provided for @detailProviderDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider description'**
+  String get detailProviderDescription;
+
+  /// No description provided for @detailVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Source version'**
+  String get detailVersion;
+
   /// No description provided for @detailCapabilityRevision.
   ///
   /// In en, this message translates to:
@@ -1551,6 +1677,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edition'**
   String get detailEdition;
+
+  /// No description provided for @detailOntology.
+  ///
+  /// In en, this message translates to:
+  /// **'Ontology'**
+  String get detailOntology;
 
   /// No description provided for @detailCategory.
   ///

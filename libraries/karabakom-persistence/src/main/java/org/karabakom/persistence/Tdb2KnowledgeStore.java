@@ -1883,6 +1883,22 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         },budget.deadline());
     }
 
+    /** Exact immutable named graphs changed by this publication event. */
+    public Set<String> journalEffectGraphs(UUID event,ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            budget.examine();
+            var result = new TreeSet<String>();
+            var rows = event(event).listProperties(field("effectGraph"));
+            try {
+                while (rows.hasNext()) {
+                    budget.examine();
+                    result.add(rows.next().getResource().getURI());
+                }
+            } finally { rows.close(); }
+            return Collections.unmodifiableSet(result);
+        },budget.deadline());
+    }
+
     /** Subjects of affected immutable graphs, including unversioned assertions
      * that must be authorized before exposing a joint history event. */
     public Set<String> journalEffectSubjects(UUID event,ProviderReadBudget budget) {
@@ -2023,6 +2039,58 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             } finally { org.apache.jena.atlas.iterator.Iter.close(rows); }
             result.replaceAll((key,values) -> Set.copyOf(values));
             return Map.copyOf(result);
+        },budget.deadline());
+    }
+
+    /** A literal annotation in one graph active at the exact published snapshot.
+     * The caller must separately establish resource and graph authorization. */
+    public record ProviderAnnotation(String predicate, String value, String language, String graphIri) {}
+
+    /** Read admitted plain-text annotations without losing language or graph provenance.
+     * Every examined quad and membership decision consumes the caller's deadline and work budget. */
+    public List<ProviderAnnotation> providerAnnotations(UUID snapshot, String subject,
+            Set<String> predicates, ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            var result = new ArrayList<ProviderAnnotation>();
+            var any = org.apache.jena.graph.Node.ANY;
+            var membership = index().getResource(INTERNAL + snapshot);
+            var rows = dataset.asDatasetGraph().find(any,org.apache.jena.graph.NodeFactory.createURI(subject),any,any);
+            try {
+                while (rows.hasNext()) {
+                    budget.examine();
+                    var row = rows.next();
+                    if (!row.getPredicate().isURI() || !predicates.contains(row.getPredicate().getURI())
+                            || !row.getObject().isLiteral() || !row.getGraph().isURI()) continue;
+                    budget.examine();
+                    if (membership.hasProperty(field("active"),row.getGraph().getURI())) {
+                        var literal = row.getObject();
+                        result.add(new ProviderAnnotation(row.getPredicate().getURI(),
+                                literal.getLiteralLexicalForm(),literal.getLiteralLanguage(),row.getGraph().getURI()));
+                    }
+                }
+            } finally { org.apache.jena.atlas.iterator.Iter.close(rows); }
+            return List.copyOf(result);
+        },budget.deadline());
+    }
+
+    /** Active named graphs containing an exact subject at a published snapshot. */
+    public Set<String> providerSubjectGraphs(UUID snapshot,String subject,ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            var result = new TreeSet<String>();
+            var any = org.apache.jena.graph.Node.ANY;
+            var membership = index().getResource(INTERNAL + snapshot);
+            var rows = dataset.asDatasetGraph().find(any,org.apache.jena.graph.NodeFactory.createURI(subject),any,any);
+            try {
+                while (rows.hasNext()) {
+                    budget.examine();
+                    var row = rows.next();
+                    if (!row.getGraph().isURI()) continue;
+                    budget.examine();
+                    if (membership.hasProperty(field("active"),row.getGraph().getURI()))
+                        result.add(row.getGraph().getURI());
+                }
+            } finally { org.apache.jena.atlas.iterator.Iter.close(rows); }
+            return Collections.unmodifiableSet(result);
         },budget.deadline());
     }
 

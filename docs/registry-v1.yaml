@@ -107,7 +107,7 @@ paths:
   /api/v1/registry/providers/{providerId}/{section}/search:
     post:
       operationId: searchProviderSection
-      description: Pages a single authorized section. Instances also return the observation time and availability.
+      description: Pages a single authorized section. Optional plain-text descriptions are selected only for this page from exact published source and edition evidence, then revalidated before release. Instances also return the observation time and availability.
       security: [{machineBearer: []}, {adminSession: []}, {adminCookie: [], csrf: []}]
       parameters:
         - {name: providerId, in: path, required: true, schema: {$ref: '#/components/schemas/ProviderId'}}
@@ -121,6 +121,7 @@ paths:
               additionalProperties: false
               properties:
                 visibility: {$ref: '#/components/schemas/ProviderVisibility'}
+                language: {type: string, maxLength: 64, default: en, description: Preferred BCP 47 annotation language; English is the distributed Studio default.}
                 pageSize: {type: integer, minimum: 1, maximum: 64, default: 16}
                 cursor: {type: string}
       responses:
@@ -451,6 +452,20 @@ components:
         domains: {type: array, items: {$ref: '#/components/schemas/InstalledSector'}}
         leaseStatus: {$ref: '#/components/schemas/LeaseStatus'}
         lastUpdated: {type: [string, 'null'], format: date-time}
+    ProviderDisplayText:
+      type: object
+      description: Admitted untrusted plain text. Optional fields are omitted when unavailable; source and sourceRevision identify the original evidence, not the current provider state.
+      required: [value, role, source, sourceRevision]
+      properties:
+        value: {type: string}
+        role: {type: string, description: Exact source field path or annotation predicate.}
+        source: {type: string, description: Exact source ID or annotation graph.}
+        sourceRevision: {type: string, description: Exact source digest, published resource revision or ontology edition.}
+        language: {type: string}
+        predicate: {type: string, format: uri}
+        ontologyIri: {type: string, format: uri}
+        edition: {type: string}
+        graphIri: {type: string, format: uri}
     ProviderCapability:
       type: object
       required: [offeringIri, offeringRevisionIri, capabilityIri, assetRevisionIri]
@@ -460,6 +475,11 @@ components:
         capabilityIri: {type: string}
         capabilityRevisionIri: {type: [string, 'null']}
         assetRevisionIri: {type: string}
+        canonicalLabel: {$ref: '#/components/schemas/ProviderDisplayText'}
+        canonicalDescription: {$ref: '#/components/schemas/ProviderDisplayText'}
+        offeringName: {$ref: '#/components/schemas/ProviderDisplayText'}
+        offeringDescription: {$ref: '#/components/schemas/ProviderDisplayText'}
+        technicalName: {$ref: '#/components/schemas/ProviderDisplayText'}
     ProviderContract:
       type: object
       required: [contractIri, contractRevisionIri]
@@ -470,6 +490,11 @@ components:
         sourceId: {type: [string, 'null']}
         sourceRevision: {type: [string, 'null']}
         bindingRevisionIri: {type: [string, 'null']}
+        title: {$ref: '#/components/schemas/ProviderDisplayText'}
+        description: {$ref: '#/components/schemas/ProviderDisplayText'}
+        version: {$ref: '#/components/schemas/ProviderDisplayText'}
+        agentName: {$ref: '#/components/schemas/ProviderDisplayText'}
+        agentDescription: {$ref: '#/components/schemas/ProviderDisplayText'}
     ProviderMapping:
       type: object
       required: [offeringRevisionIri, evidenceId, targetIri, edition, category, targetSelector]
@@ -480,6 +505,10 @@ components:
         edition: {type: string}
         category: {type: string}
         targetSelector: {type: array, items: {type: string}}
+        conceptLabel: {$ref: '#/components/schemas/ProviderDisplayText'}
+        definition: {$ref: '#/components/schemas/ProviderDisplayText'}
+        conceptDescription: {$ref: '#/components/schemas/ProviderDisplayText'}
+        ontologyIri: {type: string, format: uri}
     ProviderInstance:
       type: object
       required: [instanceId, assetRevisionIri, offeringRevisionIris, bindingRevisionIris, leaseStatus, expiresAt]
@@ -506,6 +535,7 @@ components:
             properties:
               iri: {type: [string, 'null']}
               revisionIri: {type: string}
+              name: {$ref: '#/components/schemas/ProviderDisplayText'}
     Decision:
       type: object
       properties:

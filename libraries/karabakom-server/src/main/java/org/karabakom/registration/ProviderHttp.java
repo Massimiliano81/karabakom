@@ -36,7 +36,7 @@ final class ProviderHttp {
     private static final String KEY_PATTERN = "[A-Za-z0-9_-]{1,128}";
     private static final List<String> SECTIONS = List.of("capabilities","contracts","semantic-mapping","instances","history");
     private static final Set<String> SEARCH = Set.of("query","origin","domain","leaseStatus","visibility","pageSize","cursor");
-    private static final Set<String> DETAIL = Set.of("visibility","pageSize","cursor");
+    private static final Set<String> DETAIL = Set.of("visibility","pageSize","cursor","language");
     private final ProviderRegistry registry;
     private final SecureRandom random = new SecureRandom();
     private final SecretKeySpec key;
@@ -129,14 +129,18 @@ final class ProviderHttp {
             UUID correlation,ProviderReadBudget budget) {
         var visibility = visibility(fields);
         int size = pageSize(fields);
-        var filters = Map.of("visibility",visibility.name());
+        String language = fields.getOrDefault("language","en").toLowerCase(Locale.ROOT);
+        if (language.length() > 64) throw bad("MALFORMED_REQUEST");
+        try { new Locale.Builder().setLanguageTag(language).build(); }
+        catch (IllformedLocaleException invalid) { throw bad("MALFORMED_REQUEST"); }
+        var filters = Map.of("visibility",visibility.name(),"language",language);
         String route = id+"/"+section;
         List<String> after = after(fields,route,filters,size,caller);
-        var view = registry.read(principal,id,Optional.empty(),section.equals("history"),section.equals("instances"),
-                correlation,budget);
-        var provider = selected(view,id,visibility);
-        if (visibility == Visibility.WITHDRAWN && !section.equals("history")) throw new NoSuchElementException();
-        Page<?> page = switch (section) {
+        return registry.projectDetail(principal,id,section.equals("history"),section.equals("instances"),
+                language,correlation,budget,(view,metadata) -> {
+            var provider = selected(view,id,visibility);
+            if (visibility == Visibility.WITHDRAWN && !section.equals("history")) throw new NoSuchElementException();
+            Page<?> page = switch (section) {
             case "capabilities" -> page(provider.capabilities(),item -> List.of(item.offeringIri(),item.offeringRevisionIri()),
                     after,size,route,filters,caller,budget);
             case "contracts" -> page(provider.contracts(),item -> keys(item.contractIri(),item.contractRevisionIri(),
@@ -150,16 +154,52 @@ final class ProviderHttp {
             case "history" -> page(provider.history(),item -> keys(item.at(),item.eventId()),
                     after,size,route,filters,caller,budget);
             default -> throw new NoSuchElementException();
-        };
-        if (section.equals("instances")) {
-            var list = page.items().stream().map(value -> {
-                var lease = (RuntimeRegistry.ProviderLease)value;
-                return new Instance(lease.instanceId(),lease.assetRevisionIri(),new TreeSet<>(lease.offeringRevisionIris()),
-                        new TreeSet<>(lease.bindingRevisionIris()),lease.leaseStatus(),lease.expiresAt());
-            }).toList();
-            return new InstancesResponse(id,list,page.next(),view.observedAt(),view.observed() ? "OBSERVED" : "UNAVAILABLE");
+            };
+            if (section.equals("instances")) {
+                var list = page.items().stream().map(value -> {
+                    var lease = (RuntimeRegistry.ProviderLease)value;
+                    return new Instance(lease.instanceId(),lease.assetRevisionIri(),new TreeSet<>(lease.offeringRevisionIris()),
+                            new TreeSet<>(lease.bindingRevisionIris()),lease.leaseStatus(),lease.expiresAt());
+                }).toList();
+                return new InstancesResponse(id,list,page.next(),view.observedAt(),view.observed() ? "OBSERVED" : "UNAVAILABLE");
+            }
+            List<?> visible = switch (section) {
+                case "capabilities" -> page.items().stream()
+                        .map(item -> metadata.capability((ProviderRegistry.Capability)item)).toList();
+                case "contracts" -> page.items().stream()
+                        .map(item -> metadata.contract((ProviderRegistry.Contract)item)).toList();
+                case "semantic-mapping" -> page.items().stream()
+                        .map(item -> metadata.mapping((ProviderRegistry.Mapping)item)).toList();
+                case "history" -> page.items().stream()
+                        .map(item -> metadata.history((ProviderRegistry.History)item)).toList();
+                default -> page.items();
+            };
+            return new SectionResponse(id,visible.stream().map(ProviderHttp::detailItem).toList(),page.next());
+        });
+    }
+
+    private static JsonObject detailItem(Object value) {
+        var object = JSON.toJsonTree(value).getAsJsonObject();
+        for (String field : List.of("canonicalLabel","canonicalDescription","offeringName",
+                "offeringDescription","technicalName","title","description","version","agentName",
+                "agentDescription","conceptLabel","definition","conceptDescription","ontologyIri","name")) {
+            if (!object.has(field)) continue;
+            if (object.get(field).isJsonNull()) object.remove(field);
+            else if (object.get(field).isJsonObject()) optionalText(object.getAsJsonObject(field));
         }
-        return new SectionResponse(id,page.items(),page.next());
+        if (object.has("revisions")) for (var revision : object.getAsJsonArray("revisions")) {
+            var part = revision.getAsJsonObject();
+            if (part.has("name")) {
+                if (part.get("name").isJsonNull()) part.remove("name");
+                else optionalText(part.getAsJsonObject("name"));
+            }
+        }
+        return object;
+    }
+
+    private static void optionalText(JsonObject value) {
+        for (String field : List.of("language","predicate","ontologyIri","edition","graphIri"))
+            if (value.has(field) && value.get(field).isJsonNull()) value.remove(field);
     }
 
     private RefreshResponse refresh(Map<String,String> fields,Caller caller,Principal principal,UUID correlation,

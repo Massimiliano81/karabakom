@@ -407,14 +407,7 @@ public final class ConceptExplorer {
     }
 
     private int languageRank(String language, List<String> preferences) {
-        String lang = language.toLowerCase(java.util.Locale.ROOT);
-        for (int i = 0; i < preferences.size(); i++) {
-            if (lang.equals(preferences.get(i))) { return i * 2; }
-            if (lang.startsWith(preferences.get(i) + "-") || preferences.get(i).startsWith(lang + "-")) { return i * 2 + 1; }
-        }
-        int fallback = preferences.size() * 2;
-        if (lang.equals(vocabulary.defaultLanguage()) || lang.startsWith(vocabulary.defaultLanguage() + "-")) { return fallback; }
-        return lang.isEmpty() ? fallback + 1 : fallback + 2;
+          return vocabulary.languageRank(language,preferences);
     }
 
     /** Return directly asserted outgoing named equivalent classes, without symmetry or inference. */
