@@ -54,6 +54,11 @@ public interface ImportStorage {
         throw new UnsupportedOperationException("MAPPING_UNAVAILABLE");
     }
 
+    /** Verified document metadata for exact installed term provenance, when supported. */
+    default org.karabakom.engine.graph.OntologyDocumentIndex ontologyDocuments() {
+        throw new UnsupportedOperationException("MAPPING_UNAVAILABLE");
+    }
+
     /** One current authorized-vocabulary projection. The snapshot identifies exact active
      * enterprise packet membership; a null snapshot denotes an installed-only implementation. */
     record MatchingVocabulary(String composition, UUID snapshot) {}

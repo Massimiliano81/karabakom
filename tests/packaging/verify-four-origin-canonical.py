@@ -28,13 +28,16 @@ dependencies = [Path(p) for p in tested.split(os.pathsep)
                 if Path(p).suffix == ".jar" and not Path(p).name.startswith("karabakom-")]
 artifacts = library_artifacts(ROOT)
 artifacts.append(next((ROOT / "ontology/karabakom-ontology/target").glob("karabakom-ontology-*.jar")))
+banking_module = os.getenv("R13B_BANKING_MODULE") == "1"
+if banking_module:
+    os.environ["R13B_COMBINED"] = "1"
 sector_fixture = os.getenv("R13B_RETAINED_SECTOR")
 combined = os.getenv("R13B_COMBINED") == "1"
-if os.getenv("R13B_SECTORS") == "1" or sector_fixture or combined:
+if os.getenv("R13B_SECTORS") == "1" or sector_fixture or combined or banking_module:
     for distribution in ("insurance", "fibo", "iof", "saref", "ssn", "bfo", "omg"):
         target = ROOT / "ontology" / f"karabakom-ontology-{distribution}" / "target"
         artifacts.append(next(target.glob(f"karabakom-ontology-{distribution}-*.jar")))
-if combined:
+if combined or banking_module:
     for distribution in ("bian","banking-alignments"):
         target = ROOT / "ontology" / f"karabakom-ontology-{distribution}" / "target"
         artifacts.append(next(target.glob(f"karabakom-ontology-{distribution}-*.jar")))
@@ -154,9 +157,9 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
             print(f"R13B_EDITION original={old_identity} installed={new_identity} archiveSha256={digest}",flush=True)
             run("PackagedFourOriginCheck","retained-sector-rest",upgraded,sector+"-historical")
         sys.exit(0)
-    if combined:
+    if combined or banking_module:
         installation.mkdir()
-        sectors = ("insurance",)
+        sectors = ("banking",) if banking_module else ("insurance",)
         intent = (ROOT / "config/banking.yaml").read_text()
         intent = intent.replace("    alignments:", """      insurance: {entry: iro-core, release: "0.1.0"}
       sector-insurance-fixture: {}
@@ -188,7 +191,8 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
             out.write("\n  runtime: {version: 1, enabled: true}\n")
         run("org.karabakom.setup.Setup","apply","--config-dir",installation)
         os.environ["AR72_BATCH"] = "R13B"
-        run("PackagedFourOriginCheck","retained-sector-rest",installation,"combined")
+        run("PackagedFourOriginCheck","retained-sector-rest",installation,
+            "banking-module" if banking_module else "combined")
         sys.exit(0)
     if not benchmark_dir or not (installation / "karabakom.yaml").exists():
         run("PackagedFourOriginCheck", "prepare", installation)

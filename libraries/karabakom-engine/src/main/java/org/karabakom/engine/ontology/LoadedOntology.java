@@ -23,16 +23,23 @@ import java.util.Objects;
  * @param ontologyIris declared named ontology identities
  * @param versionIris declared version identifiers of ontology headers
  * @param directImports distinct absolute import targets
+ * @param definedTerms exact named semantic terms declared in this document
  * @param tripleCount number of distinct triples in this document
  */
 public record LoadedOntology(ResolvedOntologyResource resource, List<String> ontologyIris,
-        List<String> versionIris, List<String> directImports, long tripleCount) {
+        List<String> versionIris, List<String> directImports, List<String> definedTerms, long tripleCount) {
+    /** Retains the earlier metadata constructor for callers without term indexing. */
+    public LoadedOntology(ResolvedOntologyResource resource, List<String> ontologyIris,
+            List<String> versionIris, List<String> directImports, long tripleCount) {
+        this(resource,ontologyIris,versionIris,directImports,List.of(),tripleCount);
+    }
     /** Creates a snapshot with defensive list copies and no model ownership. */
     public LoadedOntology {
         Objects.requireNonNull(resource, "Resolution metadata must not be null");
         ontologyIris = List.copyOf(ontologyIris);
         versionIris = List.copyOf(versionIris);
         directImports = List.copyOf(directImports);
+        definedTerms = List.copyOf(definedTerms);
         if (tripleCount < 0) {
             throw new IllegalArgumentException("Triple count must not be negative");
         }

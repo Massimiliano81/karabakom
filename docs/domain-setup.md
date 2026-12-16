@@ -70,6 +70,14 @@ Each JAR publishes a UTF-8 `META-INF/karabakom/distributions` index containing o
 
 The existing catalog loader resolves local aliases. The engine traverses direct and transitive OWL imports and classifies reached documents. Supplementary data follows its reached family. The setup service checks declared document identities, manifest checksums where present, cited terms and source editions, and records the actual SHA-256 of every selected document. License references identify supplied metadata. Legal review remains an installation responsibility.
 
+For Providers attribution, the loader also retains exact typed-term declarations
+per parsed document in its existing immutable document index. This runtime
+metadata preserves the source document before family-graph merge; it adds no
+field to the lock or persistent catalog. A sector witness must lie in the
+selected root's import closure, belong to that root's verified distribution
+artifact, and identify one ontology declaration in the term's source document.
+Shared dependencies and terms with ambiguous provenance supply no sector.
+
 ## JSON lock format 1
 
 | Field | Contents |

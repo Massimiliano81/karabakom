@@ -175,6 +175,13 @@ class RegistrationCheck {
                 model.getResource("urn:fixture:factory:panelRead").addLiteral(model.getProperty(iface+"httpMethod"),"GET")
                         .addLiteral(model.getProperty(iface+"routeTemplate"),"/temperature");
             }
+            if (sectorContracts && domain.equals("banking")) {
+                model.getResource("urn:fixture:banking:read")
+                        .addLiteral(model.getProperty(iface+"httpMethod"),"GET")
+                        .addLiteral(model.getProperty(iface+"routeTemplate"),"/principal")
+                        .addLiteral(org.apache.jena.vocabulary.RDFS.comment,
+                                "Retrieve a business scenario for a selected loan.");
+            }
             if (sectorContracts && Set.of("insurance","manufacturing").contains(domain)) {
                 String prefix="urn:fixture:"+domain+":";
                 var names=domain.equals("insurance") ? List.of("policy","coverage","claimStatus","undertaking") : List.of("machine","batch");
@@ -228,7 +235,7 @@ class RegistrationCheck {
                     var properties = Set.of("PATH", "QUERY", "ARGUMENT", "MESSAGE_INPUT").stream()
                             .anyMatch(kind -> place.equals(iface + kind)) ? inputProperties : outputProperties;
                     var definition = new JsonObject();
-                    boolean sector=sectorContracts && Set.of("insurance","manufacturing").contains(domain);
+                    boolean sector=sectorContracts && Set.of("banking","insurance","manufacturing").contains(domain);
                     if (sector && properties==inputProperties) {
                         definition.addProperty("type","string");
                         definition.addProperty("title",domain.equals("manufacturing")
@@ -242,6 +249,16 @@ class RegistrationCheck {
                                     "https://example.org/karabakom/fixtures/sector-insurance/identifierTextValue"));
                             definition.add("annotationDigests",digests);
                         }
+                    } else if (sector && domain.equals("banking")) {
+                        definition.addProperty("type","object");
+                        definition.addProperty("additionalProperties",false);
+                        definition.addProperty("title","business scenario");
+                        definition.addProperty("description",
+                                "Illustrative sequence of domain interactions in response to a business event.");
+                        var digests=new JsonArray();
+                        digests.add(org.karabakom.engine.matching.SemanticDigest.digest(
+                                "https://example.org/independent-banking/vocab/BusinessScenario"));
+                        definition.add("annotationDigests",digests);
                     } else if (sector && domain.equals("manufacturing")) {
                         definition.addProperty("type","object");
                         definition.addProperty("additionalProperties",false);

@@ -31,6 +31,9 @@ class QualificationStore {
                 String contractSector=args[1].startsWith("sector-catalog:") ? args[1].substring("sector-catalog:".length()) : null;
                 String namespace="urn:fixture:"+contractSector+":qualification:";
                 var definitions = contractSector!=null ? switch (contractSector) {
+                    case "banking" -> List.of(new EnterpriseSemanticCatalog.Definition(namespace,"read-principal",
+                            EnterpriseSemanticCatalog.Kind.CAPABILITY,"read principal",
+                            "Retrieve a business scenario for a selected loan.",null,null));
                     case "manufacturing" -> List.of(
                         new EnterpriseSemanticCatalog.Definition(namespace,"read-machine",
                                 EnterpriseSemanticCatalog.Kind.CAPABILITY,"read machine",

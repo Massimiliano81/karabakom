@@ -469,9 +469,15 @@ public final class ProviderRegistry {
                 if (link.vocabulary() != null && !link.vocabulary().equals(target.edition())) continue;
                 mappings.add(new Mapping(revision,link.reference(),target.canonical(),target.edition(),
                         target.category(),target.selector()));
-                for (var sector : sectorRoots.entrySet()) {
-                    if (matchingComposition && link.ontology() != null
-                            && target.edition().equals(sector.getValue().get(link.ontology()))) domains.add(sector.getKey());
+                if (matchingComposition && link.ontology() != null) {
+                    Sector owner = null;
+                    boolean ambiguous = false;
+                    for (var sector : sectorRoots.entrySet()) {
+                        if (!target.edition().equals(sector.getValue().get(link.ontology()))) continue;
+                        if (owner != null) ambiguous = true;
+                        owner = sector.getKey();
+                    }
+                    if (!ambiguous && owner != null) domains.add(owner);
                 }
             }
             return new Offering(cap,List.copyOf(contracts),List.copyOf(mappings),domains,assets,bindings,

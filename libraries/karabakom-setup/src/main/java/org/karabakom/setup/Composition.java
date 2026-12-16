@@ -80,12 +80,25 @@ final class Composition {
 
     static Map<String,String> sectorRoots(JsonObject lock, Map<String,String> entries) {
         var result = new HashMap<String,String>();
+        var documents = lock.getAsJsonObject("documents");
         entries.forEach((id,entry) -> {
             if (!hasSelectedRoot(lock,id,entry)) return;
             var descriptor = JSON.fromJson(lock.getAsJsonObject("distributions").get(id),Distribution.class);
             var root = descriptor.entries().get(entry);
-            var document = lock.getAsJsonObject("documents").getAsJsonObject(root.root());
-            result.put(root.ontologyIri(),document.get("graph").getAsString());
+            var pending = new ArrayDeque<String>();
+            var visited = new HashSet<String>();
+            pending.add(root.root());
+            while (!pending.isEmpty()) {
+                String iri = pending.removeFirst();
+                if (!visited.add(iri)) continue;
+                var document = documents.getAsJsonObject(iri);
+                if (document == null) continue;
+                for (var imported : document.getAsJsonArray("imports")) pending.add(imported.getAsString());
+                if (!descriptor.artifact().equals(document.get("artifact").getAsString())) continue;
+                var identities = document.getAsJsonArray("ontologyIris");
+                if (identities.size() == 1)
+                    result.put(identities.get(0).getAsString(),document.get("graph").getAsString());
+            }
         });
         return Map.copyOf(result);
     }

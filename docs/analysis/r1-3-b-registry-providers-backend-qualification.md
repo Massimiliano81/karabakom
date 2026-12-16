@@ -1,6 +1,6 @@
 # R1.3.B — Registry and Providers backend qualification
 
-**Disposition: Implemented. Residual Level 2 qualification and maintainer decisions are recorded below.** The maintainer formally accepted R1.3.A and D01–D25 on
+**Disposition: Accepted within the approved R1.3.B scope and documented D28–D30 exceptions; see the final D27–D30 addendum below.** The maintainer formally accepted R1.3.A and D01–D25 on
 2026-12-15 and authorized the backend increment from clean `main` at
 `f23f9c3bd818831b1f78d2e19fcb1bc9eb72ffdd`. D26 authorizes indexed committed
 effect references and bounded compatibility backfill in the existing journal.
@@ -346,8 +346,8 @@ also format 1. The analysis ZIP contains Markdown reports.
 compatibility results, the D26 predicate-stripped four-origin backfill,
 and the packaged OpenAPI current and withdrawn HTTPS checks on the restored
 R1.3.B fixture. None establishes D26 backfill, attribution or HTTPS
-behavior on the original format-2 OpenAPI artifact. The maintainer must
-decide whether to accept that missing compatibility boundary.
+behavior on the original format-2 OpenAPI artifact. D28 below records the
+maintainer's acceptance of that missing historical compatibility boundary.
 
 ### Packaged response-size workload
 
@@ -399,17 +399,107 @@ hash error and a fixture assertion that could hide loss of the authorized
 provider row. Both were corrected. The reviewer independently compared the
 transferred witness DTO and publication event against the original.
 
-### Remaining limitations and disposition
+### Pre-D27 limitations and disposition
 
-The final Level 2 disposition is **incomplete**. Positive Banking publication,
+At the original qualification baseline, the Level 2 disposition was **incomplete**. Positive Banking publication,
 original format-2 OpenAPI recovery, a separately published successor sector
 edition and a near-ceiling serialized HTTPS body remain unqualified. The
 response workload reached the work guard before the byte guard. The original
 OpenAPI archive is the specific historical
-compatibility exception for maintainer decision. The architecture and
+compatibility exception for the later D28 maintainer decision. The architecture and
 REST contracts remain those approved for R1.3.B.
 
 **Original implementation push.** Baseline `f23f9c3bd818831b1f78d2e19fcb1bc9eb72ffdd`.
 Implementation commit `a97bce9eeed3d29ce14af1cf79a81b2584a1f1d6` was pushed to
 `origin/main` on 2026-12-15. The remote branch resolved to that SHA immediately
 after the push.
+
+## D27–D30 maintainer decisions (2026-12-16)
+
+The maintainer approved D27–D30 from clean `main` at
+`49e6044d5293cf2f99e1cc3a3d1e308aaef41591`. D27 confines the remaining
+implementation and Level 2 qualification to domain-agnostic modular ontology
+attribution. Verified document identities, exact typed-term declarations before
+graph merge, selected-root import closure and distribution ownership can identify
+a uniquely sourced imported module. A shared dependency, conflicting source or
+unavailable provenance contributes no sector. Exact confirmed associations,
+edition identity, composition and catalog authorization remain required.
+
+**D28 — accepted historical compatibility limitation.** The authentic original
+format-2 OpenAPI archive is unavailable. Its recovery remains **NOT_RUN**, with
+no historical PASS claim. Retained format-1 compatibility, D26 backfill on the
+retained four-origin fixture, and current and withdrawn OpenAPI Providers HTTPS
+behavior retain their separately qualified scopes. No replacement archive is
+treated as original evidence.
+
+**D29 — deferred to R3 final release qualification.** An independently
+published successor in a different sector edition remains **NOT_RUN** here.
+The qualified historical edition transfer, immutable exact references and
+withdrawal history remain valid for their original inputs.
+
+**D30 — accepted response-size limitation.** The exact 256 KiB serialized UTF-8
+limit passed at the transport component boundary. The packaged HTTPS response
+contained 32 complete rows and 100,840 bytes. The approved 10,000-work guard
+rejected higher load before serialization with HTTP 413, no partial rows or
+continuation cursor, and a subsequent authorized request succeeded. A
+near-ceiling serialized HTTPS body was **NOT_RUN** independently. The approved
+work, response-size, page-size and deadline limits remain unchanged.
+
+### Final D27 targeted qualification and review
+
+**PASS — modular source and negative provenance.** The focused
+`SemanticOntologySourceTest` ran three tests on the final source: an exact
+`BusinessScenario` declaration in the imported BIAN scenarios document, an
+unavailable term, and conflicting exact declarations from two verified
+document entries. The original asserted `rdfs:isDefinedBy` cases remain in
+the same test class. The selected root reaches the scenarios module and
+excludes shared FIBO from Banking witnesses. The 18 `InstallationTest` cases
+and `ProviderHttpTest` passed. Command (Temurin 27, offline):
+`mvn -o -B -pl libraries/karabakom-server -am '-Dtest=SemanticOntologySourceTest,InstallationTest,ProviderHttpTest' '-Dsurefire.failIfNoSpecifiedTests=false' package`.
+The final ambiguity test then ran as three passing tests with
+`mvn -o -B -pl libraries/karabakom-registry -am '-Dtest=SemanticOntologySourceTest' '-Dsurefire.failIfNoSpecifiedTests=false' test`.
+
+**PASS — positive Banking through the packaged HTTPS listener.** Command:
+`R13B_BANKING_MODULE=1 python -X utf8 -B tests/packaging/verify-four-origin-canonical.py`
+with Temurin 27. The fixture selected verified Banking and Insurance sectors,
+created the enterprise capability through the governed catalog, qualified a
+Native packet with the exact BIAN `BusinessScenario` output in
+`urn:bian:available-1:vocabulary`, and obtained separate human confirmation
+and publication at snapshot `8d7a2e85-21c1-4896-b054-b7111711c200`.
+The production Providers HTTPS projection returned the Banking provider with
+`BANKING`; Semantic Mapping retained the exact term and edition. The Banking
+filter returned the row, `UNCLASSIFIED` did not, and a reader without the
+standard catalog grant saw the provider as unclassified and received no
+Banking-filtered row. The original packet, exact qualification targets and
+independent confirmation remain in the packaged run.
+
+**PASS — affected sector regressions.** Copied retained AR.7.2
+`insurance-published` and `manufacturing-published` installations still
+returned `INSURANCE` and `MANUFACTURING` with their original exact offerings
+and editions through HTTPS. A fresh combined Banking/Insurance fixture
+published Insurance and returned only `INSURANCE`, never Banking through shared
+FIBO; its Banking, Insurance and unclassified filters and signed catalog
+reader boundary passed. These were run with `R13B_RETAINED_SECTOR` set to each
+retained directory, and separately with `R13B_COMBINED=1`, using the same
+packaged driver. The existing additive edition transfer, immutable references,
+withdrawal history, format-1 compatibility, D26 backfill, current and withdrawn
+OpenAPI behavior, and response-size observations are **REUSED** only for their
+original unchanged inputs and scopes. No full reactor or unrelated campaign
+was repeated.
+
+The run logs under `tests/packaging/target/` have SHA-256 values:
+Banking `b4f5db88d01027fd9e6f0c6cb4dcf0c89290ee77245325f515f2f31e5e1c648b`,
+combined `ea7c49adb28de4e449f9ce9b2f1f928d8393ac7e779e8b021ef971981191dd10`,
+Insurance `5f8b04074930321b82b6c6e093f57defacae305c1f9b4c390e8078007d00df2c`,
+and Manufacturing `2d2caff390d331a03b59857a16570b01ba2de8b74a35585b1ec065ace33cd01b`.
+The independent critical reviewer inspected source document provenance,
+root-import and artifact ownership, shared dependency isolation, edition
+identity, authorization and fixture assertions. The review found and prompted
+correction of a missing named-individual term kind, an incomplete Banking
+HTTPS fixture branch and an untested ambiguous-source case. Re-review found
+no remaining material implementation defect. `git diff --check` passed.
+
+**Final disposition.** R1.3.B is accepted within D27–D30 and the documented
+exceptions. This is a targeted Level 2 result with explicit accepted
+historical and response-size limits and an R3 successor-sector scenario;
+it is not an unconditional Level 2 PASS.

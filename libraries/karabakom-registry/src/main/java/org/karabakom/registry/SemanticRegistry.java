@@ -817,16 +817,22 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             var sources = new TreeSet<String>();
             ((ImportStorage) store).visitOntology((edition, graph) -> {
                 if (!edition.equals(meaning.edition())) return;
-                sources.add(ontologySource(graph,meaning.canonical()));
+                sources.add(ontologySource(graph,meaning.canonical(),edition,((ImportStorage) store).ontologyDocuments()));
             });
             if (sources.size() != 1) throw new IllegalStateException("UNRESOLVED_SEMANTIC_SOURCE");
             uri(model, reference, root + "referencedOntologyIRI", sources.first());
         }
     }
 
-    /** A combined edition can declare several ontologies. Its asserted defining source
-     * must name exactly one ontology declaration in that same selected graph. */
+    /** A combined edition can declare several ontologies. An asserted defining source
+     * must name one declaration; otherwise one verified source document must declare
+     * the exact typed term and one ontology in the selected graph. */
     static String ontologySource(org.karabakom.engine.graph.OntologyGraphView graph, String concept) {
+        return ontologySource(graph,concept,null,null);
+    }
+
+    static String ontologySource(org.karabakom.engine.graph.OntologyGraphView graph, String concept,
+            String edition, org.karabakom.engine.graph.OntologyDocumentIndex documents) {
         var declarations=new TreeSet<String>();
         graph.forEach(org.apache.jena.graph.Node.ANY,org.apache.jena.vocabulary.RDF.type.asNode(),
                 org.apache.jena.vocabulary.OWL.Ontology.asNode(), triple -> {
@@ -841,6 +847,17 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 });
         if (definedBy.size()==1 && declarations.contains(definedBy.first())) return definedBy.first();
         if (definedBy.isEmpty() && declarations.size()==1) return declarations.first();
+        if (definedBy.isEmpty() && documents != null) {
+            var sources = new TreeSet<String>();
+            for (var entry : documents.entries().values()) {
+                if (!entry.graph().graphIri().equals(edition)
+                        || !entry.document().definedTerms().contains(concept)) continue;
+                if (entry.document().ontologyIris().size() != 1)
+                    throw new IllegalStateException("UNRESOLVED_SEMANTIC_SOURCE");
+                sources.add(entry.document().ontologyIris().getFirst());
+            }
+            if (sources.size() == 1 && declarations.contains(sources.first())) return sources.first();
+        }
         throw new IllegalStateException("UNRESOLVED_SEMANTIC_SOURCE");
     }
 

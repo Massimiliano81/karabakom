@@ -3992,7 +3992,7 @@ public final class PackagedFourOriginCheck {
         var config = dir.resolve("karabakom.yaml");
         String yaml = Files.readString(config);
         RSAKey limitedKey = null;
-        if ("combined".equals(retainedSector)) {
+        if ("combined".equals(retainedSector) || "banking-module".equals(retainedSector)) {
             limitedKey = new com.nimbusds.jose.jwk.gen.RSAKeyGenerator(2048).keyID("sector-reader")
                     .algorithm(JWSAlgorithm.RS256).keyUse(com.nimbusds.jose.jwk.KeyUse.SIGNATURE).generate();
             Files.writeString(dir.resolve("public-keys.json"),new JWKSet(limitedKey.toPublicJWK()).toString());
@@ -4258,6 +4258,37 @@ public final class PackagedFourOriginCheck {
             RSAKey limitedKey,WithdrawalFixture withdrawal) throws Exception {
         String bearer = providersAdministrator(server,client,base,secret);
         var all = waitForProviders(server,client,base,bearer);
+        if ("banking-module".equals(sector)) {
+            var rows=all.getAsJsonArray("items");
+            if (!all.getAsJsonObject("composition").get("installedSectors")
+                    .equals(new Gson().toJsonTree(List.of("BANKING","INSURANCE"))) || rows.size()!=1)
+                throw new AssertionError("Missing Banking provider or verified composition");
+            var row=rows.get(0).getAsJsonObject();
+            if (!"banking".equals(row.get("providerId").getAsString())
+                    || !row.get("domains").equals(new Gson().toJsonTree(List.of("BANKING"))))
+                throw new AssertionError("Missing positive Banking domain: "+row);
+            var mappings=providerReply(providerRequest(client,base.resolve("banking/semantic-mapping/search"),
+                    bearer,"{}"),200).getAsJsonArray("items");
+            if (mappings.asList().stream().map(JsonElement::getAsJsonObject)
+                    .filter(item -> "https://example.org/independent-banking/vocab/BusinessScenario".equals(
+                            item.get("targetIri").getAsString()) && "urn:bian:available-1:vocabulary".equals(
+                            item.get("edition").getAsString())).count()!=1)
+                throw new AssertionError("Missing exact BIAN module mapping");
+            for (var filter:Map.of("BANKING",1,"UNCLASSIFIED",0).entrySet())
+                if (providerReply(providerRequest(client,base.resolve("search"),bearer,
+                        new Gson().toJson(Map.of("domain",filter.getKey()))),200)
+                        .getAsJsonArray("items").size()!=filter.getValue())
+                    throw new AssertionError("Incorrect Banking filter: "+filter.getKey());
+            String limited=human(limitedKey,"limited");
+            var hidden=providerReply(providerRequest(client,base.resolve("search"),limited,
+                    "{\"domain\":\"UNCLASSIFIED\"}"),200).getAsJsonArray("items");
+            if (hidden.size()!=1 || !hidden.get(0).getAsJsonObject().getAsJsonArray("domains").isEmpty()
+                    || !providerReply(providerRequest(client,base.resolve("search"),limited,
+                            "{\"domain\":\"BANKING\"}"),200).getAsJsonArray("items").isEmpty())
+                throw new AssertionError("Banking domain disclosed without catalog authority");
+            System.out.println("R13B_BANKING_MODULE HTTPS attribution=PASS filters=PASS deniedCatalogEvidence=PASS");
+            return;
+        }
         if ("combined".equals(sector)) {
             var actual = new TreeMap<String,List<String>>();
             for (var item : all.getAsJsonArray("items")) {

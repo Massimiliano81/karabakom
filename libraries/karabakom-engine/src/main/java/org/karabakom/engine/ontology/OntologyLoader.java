@@ -269,8 +269,24 @@ public final class OntologyLoader {
                 } finally { values.close(); }
             }
         } finally { headers.close(); }
+        var terms = new TreeSet<String>();
+        var types = model.listStatements(null, RDF.type, (org.apache.jena.rdf.model.RDFNode) null);
+        try {
+            while (types.hasNext()) {
+                var statement = types.next();
+                if (!statement.getSubject().isURIResource() || !statement.getObject().isURIResource()) continue;
+                String type = statement.getResource().getURI();
+                if (type.equals(OWL.Class.getURI()) || type.equals(OWL.NamedIndividual.getURI())
+                        || type.equals(OWL.ObjectProperty.getURI())
+                        || type.equals(OWL.DatatypeProperty.getURI()) || type.equals(OWL.AnnotationProperty.getURI())
+                        || type.equals("http://www.w3.org/2004/02/skos/core#Concept")
+                        || type.equals("http://www.w3.org/2000/01/rdf-schema#Datatype")
+                        || type.equals("https://karabakom.org/karabakom/ontology/capability/Capability"))
+                    terms.add(statement.getSubject().getURI());
+            }
+        } finally { types.close(); }
         return new LoadedOntology(resource, List.copyOf(identities), List.copyOf(versions),
-                List.copyOf(imports), model.size());
+                List.copyOf(imports), List.copyOf(terms), model.size());
     }
 
     /** Standardizes blank nodes apart per document, retaining repeated nodes within it. */

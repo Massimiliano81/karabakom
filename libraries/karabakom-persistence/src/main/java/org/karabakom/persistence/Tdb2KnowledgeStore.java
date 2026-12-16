@@ -1830,6 +1830,10 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return configuration.ontology().sectorOntologyRoots();
     }
 
+    @Override public OntologyDocumentIndex ontologyDocuments() {
+        return configuration.ontology().engine().sparql().documents();
+    }
+
     /** Composition at the selected snapshot, without materializing its membership. */
     public String providerComposition(UUID snapshot, ProviderReadBudget budget) {
         return transaction(false, () -> {

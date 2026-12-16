@@ -12,7 +12,8 @@ import org.karabakom.engine.ontology.LoadedOntology;
 /**
  * Immutable lookup of requested document identifiers and their family provenance.
  * Reuses the loader's complete metadata without retaining document models or
- * indexing individual triples. Aliases remain separate entries even when they
+ * individual triples. Exact typed-term declarations retain document provenance.
+ * Aliases remain separate entries even when they
  * share a physical path. A checksum, when present, comes from the source manifest
  * and describes original bytes; it is not computed from an RDF serialization.
  * This index is thread safe and remains usable after its graph snapshot closes.

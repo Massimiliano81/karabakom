@@ -56,7 +56,14 @@ class RegistryCheck {
         String catalog="urn:fixture:"+domain+":qualification:";
         var expected=new HashSet<String>();
         var gson=new com.google.gson.Gson();
-        if (domain.equals("manufacturing")) {
+        if (domain.equals("banking")) {
+            if (!actual.removeIf(value -> value.startsWith("CAPABILITY "
+                    +gson.toJson(List.of("operations",root+"binding1"))+" "+catalog+"read-principal "
+                    +"urn:karabakom:enterprise:vocabulary:v-")))
+                throw new AssertionError("Missing exact Banking capability target");
+            expected.add("OUTPUT "+gson.toJson(List.of("operations",root+"binding1","outputSchema","properties","principal"))
+                    +" https://example.org/independent-banking/vocab/BusinessScenario urn:bian:available-1:vocabulary");
+        } else if (domain.equals("manufacturing")) {
             var capabilityEditions=Map.of(
                     "machine", "urn:karabakom:enterprise:vocabulary:v-8b99f362801353f01227eaf091eb49c448c77a925d8126627c8de30416dfd45c",
                     "batch", "urn:karabakom:enterprise:vocabulary:v-2b2eea1b79417e0b5645194722a253740319722e7d47a4005303a85556efa305");
@@ -99,7 +106,7 @@ class RegistryCheck {
                         });
             }
         } else throw new IllegalArgumentException("Missing independent sector oracle: "+domain);
-        if (targets.size()!=expected.size() || !actual.equals(expected))
+        if (targets.size()!=expected.size()+(domain.equals("banking")?1:0) || !actual.equals(expected))
             throw new AssertionError("Sector qualification differs from pinned meaning: "+actual);
     }
 
@@ -165,6 +172,14 @@ class RegistryCheck {
         var permissions = "registry:read registry:validate registry:approve registry:publish registry:reject registry:declaration registry:withdraw";
         if (args[1].equals("sector-publish")) {
             var resources=new TreeSet<>(installation.registrationAssignments().keySet());
+            if (ids.containsKey("banking")) try (var sourceStore=Tdb2KnowledgeStore.open(installation)) {
+                var packet=((RegistrationInbox)sourceStore).pending(ids.get("banking")).orElseThrow().packet();
+                var asserted=org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
+                try {
+                    resources.addAll(new org.karabakom.registration.SubmissionPolicy().parse(
+                            Base64.getDecoder().decode(packet.payloadBase64()),asserted));
+                } finally { asserted.close(); }
+            }
             String domain=ids.keySet().iterator().next();
             resources.add(EnterpriseSemanticCatalog.namespaceGrant("urn:fixture:"+domain+":qualification:"));
             resources.add("urn:karabakom:catalog:standard-read");
