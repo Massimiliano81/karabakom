@@ -3,7 +3,9 @@
 **State: representative implementation qualified; two post-successor reads failed (16 December 2026).**
 Baseline: clean `main` at `02b075d6f03e1a1704c292c9806ff9ab5cc074ff`.
 The recorded read limit remains a failed first-release scenario requiring
-maintainer acceptance. This record does not grant R1.3.D visual acceptance.
+maintainer acceptance. The maintainer granted D40 and R1.3.D visual acceptance
+on 16 December 2026. Final technical acceptance remains pending; R1.3.E is
+not authorized.
 
 ## Trace and decision
 

@@ -1,11 +1,14 @@
 # R1.3.D Provider Detail implementation qualification
 
+**Maintainer decision (16 December 2026):** D40 and R1.3.D visual acceptance is
+granted. Final technical acceptance remains pending. R1.3.E is not authorized.
+
 **D40 continuation (16 December 2026):** The approved functional-first Registry
 replaces the reference-heavy Contracts reading flow qualified below. Its
 selected-contract REST projection, four-origin governed industrial fixture,
 functional Studio view, release evidence and known collection/detail limits are tracked
 in the [D40 qualification record](d40-implementation-qualification.md). The
-maintainer retains R1.3.D final visual acceptance. The post-successor
+maintainer has granted R1.3.D visual acceptance. The post-successor
 `PROVIDER_READ_LIMIT` case remains a failed first-release scenario pending
 explicit release impact acceptance; the earlier R1.3.D PASS below applies to
 its stated checkout and fixture only.
