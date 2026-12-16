@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../auth/auth_service.dart';
 import '../l10n/app_localizations.dart';
+import 'provider_detail_screen.dart';
 import 'registry_models.dart';
+import 'registry_presentation.dart';
 
 class RegistryScreen extends StatefulWidget {
   const RegistryScreen({super.key, required this.authenticationService});
@@ -16,8 +18,13 @@ class RegistryScreen extends StatefulWidget {
 
 class _RegistryScreenState extends State<RegistryScreen> {
   final search = TextEditingController();
+  final scroll = ScrollController();
+  final returnFocus = FocusNode();
+  String? returnProviderId;
+  bool restoreProviderFocus = false;
   Timer? debounce, poll;
   ProviderPage? page;
+  InstallationComposition? composition;
   String? origin, domain, lease;
   PublicationVisibility visibility = PublicationVisibility.current;
   int pageSize = 16, pageIndex = 0, cursorBase = 0, epoch = 0, tab = 0;
@@ -35,15 +42,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
     });
   }
 
-  bool get authorized =>
-      widget.authenticationService.authenticated &&
-      (widget.authenticationService.administrator
-          ? !widget.authenticationService.administratorBootstrap &&
-                widget.authenticationService.administratorNavigation.contains(
-                  'registry',
-                )
-          : widget.authenticationService.accountState == 'ACTIVE' &&
-                widget.authenticationService.registryRead);
+  bool get authorized => widget.authenticationService.canReadRegistry;
 
   void _sessionChanged() {
     if (!authorized && mounted) _discardPage('unauthorized');
@@ -51,10 +50,13 @@ class _RegistryScreenState extends State<RegistryScreen> {
 
   void _discardPage(String reason, {bool refreshRequired = false}) {
     epoch++;
+    returnProviderId = null;
+    restoreProviderFocus = false;
     debounce?.cancel();
     poll?.cancel();
     setState(() {
       page = null;
+      composition = null;
       selectedProvider = null;
       cursors
         ..clear()
@@ -75,6 +77,17 @@ class _RegistryScreenState extends State<RegistryScreen> {
       ..add(null);
     pageIndex = 0;
     cursorBase = 0;
+    _load();
+  }
+
+  void _backToProviders() {
+    if (scroll.hasClients) scroll.jumpTo(0);
+    setState(() {
+      returnProviderId = selectedProvider!.providerId;
+      restoreProviderFocus = true;
+      selectedProvider = null;
+      page = null;
+    });
     _load();
   }
 
@@ -128,9 +141,20 @@ class _RegistryScreenState extends State<RegistryScreen> {
       final result = ProviderPage.parse(response.body);
       setState(() {
         page = result;
+        composition = result.composition;
         loading = false;
         if (!result.composition.showsDomains) domain = null;
       });
+      if (restoreProviderFocus) {
+        restoreProviderFocus = false;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || requestEpoch != epoch) return;
+          if (returnFocus.context != null) {
+            returnFocus.requestFocus();
+            Scrollable.ensureVisible(returnFocus.context!);
+          }
+        });
+      }
       if (result.leaseRefreshToken != null) {
         poll = Timer.periodic(
           const Duration(seconds: 30),
@@ -224,41 +248,6 @@ class _RegistryScreenState extends State<RegistryScreen> {
     _ => s.registryUnavailable,
   };
 
-  String _leaseLabel(AppLocalizations s, LeaseStatus value) => switch (value) {
-    LeaseStatus.active => s.leaseActive,
-    LeaseStatus.expiring => s.leaseExpiring,
-    LeaseStatus.expired => s.leaseExpired,
-    LeaseStatus.unknown => s.leaseUnknown,
-  };
-  Color _leaseColor(LeaseStatus value) => switch (value) {
-    LeaseStatus.active => Colors.green.shade700,
-    LeaseStatus.expiring => Colors.orange.shade700,
-    LeaseStatus.expired => Colors.red.shade700,
-    LeaseStatus.unknown => Colors.grey.shade600,
-  };
-  String _origin(AppLocalizations s, String value) => switch (value) {
-    'NATIVE' => s.originNative,
-    'OPENAPI' => s.originOpenApi,
-    'MCP' => s.originMcp,
-    'A2A' => s.originA2a,
-    _ => value,
-  };
-  String _domain(AppLocalizations s, String value) => switch (value) {
-    'BANKING' => s.domainBanking,
-    'INSURANCE' => s.domainInsurance,
-    'MANUFACTURING' => s.domainManufacturing,
-    _ => s.domainUnclassified,
-  };
-
-  Widget _badge(String label) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-    decoration: BoxDecoration(
-      color: const Color(0xFFE7F3F4),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Text(label, style: const TextStyle(fontSize: 12)),
-  );
-
   Widget _choice(
     String label,
     String? value,
@@ -289,7 +278,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
-    final composition = page?.composition;
+    final composition = this.composition;
     final showDomain = composition?.showsDomains == true;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -317,6 +306,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
         return DefaultTabController(
           length: 3,
           child: SingleChildScrollView(
+            controller: scroll,
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -331,8 +321,11 @@ class _RegistryScreenState extends State<RegistryScreen> {
                     isScrollable: true,
                     tabAlignment: TabAlignment.start,
                     onTap: (value) {
+                      if (tab == value) return;
                       setState(() {
                         tab = value;
+                        returnProviderId = null;
+                        restoreProviderFocus = false;
                         selectedProvider = null;
                       });
                       if (value == 0) {
@@ -352,23 +345,16 @@ class _RegistryScreenState extends State<RegistryScreen> {
                   if (tab != 0)
                     Text(s.destinationPending)
                   else if (selectedProvider != null)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextButton.icon(
-                          onPressed: () {
-                            setState(() => selectedProvider = null);
-                            _load();
-                          },
-                          icon: const Icon(Icons.arrow_back),
-                          label: Text(s.providers),
-                        ),
-                        Text(
-                          selectedProvider!.providerId,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(s.providerDetailsPending),
-                      ],
+                    ProviderDetailScreen(
+                      key: ValueKey(selectedProvider!.providerId),
+                      authenticationService: widget.authenticationService,
+                      providerId: selectedProvider!.providerId,
+                      visibility: visibility,
+                      showDomains: showDomain,
+                      onBack: _backToProviders,
+                      onDenied: () {
+                        if (mounted) _discardPage('unauthorized');
+                      },
                     )
                   else ...[
                     Wrap(
@@ -426,7 +412,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
                             [
                               (null, s.allDomains),
                               ...composition!.installedSectors.map(
-                                (e) => (e, _domain(s, e)),
+                                (e) => (e, domainLabel(s, e)),
                               ),
                               ('UNCLASSIFIED', s.domainUnclassified),
                             ],
@@ -441,7 +427,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
                           [
                             (null, s.allStatuses),
                             ...LeaseStatus.values.map(
-                              (e) => (e.name.toUpperCase(), _leaseLabel(s, e)),
+                              (e) => (e.name.toUpperCase(), leaseLabel(s, e)),
                             ),
                           ],
                           (v) {
@@ -526,11 +512,25 @@ class _RegistryScreenState extends State<RegistryScreen> {
                               ),
                               for (final provider in page!.items)
                                 InkWell(
-                                  onTap: loading || error != null
+                                  focusNode:
+                                      provider.providerId == returnProviderId
+                                      ? returnFocus
+                                      : null,
+                                  onTap:
+                                      loading ||
+                                          error != null ||
+                                          debounce?.isActive == true
                                       ? null
                                       : () {
+                                          if (debounce?.isActive == true) {
+                                            return;
+                                          }
                                           epoch++;
                                           poll?.cancel();
+                                          debounce?.cancel();
+                                          if (scroll.hasClients) {
+                                            scroll.jumpTo(0);
+                                          }
                                           setState(
                                             () => selectedProvider = provider,
                                           );
@@ -542,31 +542,9 @@ class _RegistryScreenState extends State<RegistryScreen> {
                                       children: [
                                         cell(
                                           0,
-                                          Tooltip(
-                                            message: _leaseLabel(
-                                              s,
-                                              provider.leaseStatus,
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  Icons.circle,
-                                                  size: 12,
-                                                  color: _leaseColor(
-                                                    provider.leaseStatus,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Flexible(
-                                                  child: Text(
-                                                    _leaseLabel(
-                                                      s,
-                                                      provider.leaseStatus,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
+                                          leaseIndicator(
+                                            s,
+                                            provider.leaseStatus,
                                           ),
                                         ),
                                         cell(
@@ -587,7 +565,9 @@ class _RegistryScreenState extends State<RegistryScreen> {
                                             runSpacing: 4,
                                             children: provider.origins
                                                 .map(
-                                                  (e) => _badge(_origin(s, e)),
+                                                  (e) => registryBadge(
+                                                    originLabel(s, e),
+                                                  ),
                                                 )
                                                 .toList(),
                                           ),
@@ -603,8 +583,8 @@ class _RegistryScreenState extends State<RegistryScreen> {
                                                           ? ['UNCLASSIFIED']
                                                           : provider.domains)
                                                       .map(
-                                                        (e) => _badge(
-                                                          _domain(s, e),
+                                                        (e) => registryBadge(
+                                                          domainLabel(s, e),
                                                         ),
                                                       )
                                                       .toList(),
@@ -712,6 +692,8 @@ class _RegistryScreenState extends State<RegistryScreen> {
     debounce?.cancel();
     poll?.cancel();
     search.dispose();
+    scroll.dispose();
+    returnFocus.dispose();
     widget.authenticationService.removeListener(_sessionChanged);
     super.dispose();
   }

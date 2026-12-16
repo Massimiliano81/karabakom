@@ -247,7 +247,99 @@
   "providers": "Providers",
   "approvals": "Approvals",
   "triage": "Triage",
-  "providerDetailsPending": "Provider details are not available yet.",
+  "backToProviders": "Back to Providers",
+  "publicationCurrent": "Current",
+  "publicationWithdrawn": "Withdrawn",
+  "detailCapabilities": "Capabilities",
+  "detailContracts": "Contracts",
+  "detailSemanticMapping": "Semantic Mapping",
+  "detailInstances": "Instances",
+  "detailHistory": "History",
+  "detailCapability": "Capability",
+  "detailCapabilityRevision": "Capability revision",
+  "detailOffering": "Offering",
+  "detailOfferingRevision": "Offering revision",
+  "detailAssetRevision": "Asset revision",
+  "detailContract": "Contract",
+  "detailContractRevision": "Contract revision",
+  "detailSourceId": "Source ID",
+  "detailSourceRevision": "Source revision",
+  "detailBindingRevision": "Binding revision",
+  "detailTarget": "Target",
+  "detailEdition": "Edition",
+  "detailCategory": "Category",
+  "detailEvidence": "Evidence ID",
+  "detailSelector": "Target selector",
+  "detailInstance": "Instance",
+  "detailExpiration": "Expires at",
+  "detailEvent": "Event",
+  "detailTime": "Time",
+  "detailEventId": "Event ID",
+  "detailAffectedResource": "Affected resource",
+  "detailAffectedRevision": "Affected revision",
+  "detailRegistrationId": "Registration ID",
+  "detailEventPublication": "Publication",
+  "detailEventRevision": "Revision",
+  "detailEventWithdrawal": "Withdrawal",
+  "loadingProviderDetail": "Loading provider details",
+  "providerUnavailableInView": "Provider unavailable in this view.",
+  "providerDetailLoadFailed": "Unable to load provider details. Use Refresh to try again.",
+  "noProviderSections": "No provider sections are available in this view.",
+  "noProviderCapabilities": "No visible capabilities in this view.",
+  "noProviderContracts": "No visible contracts in this view.",
+  "noProviderMappings": "No published semantic mapping evidence in this view.",
+  "noVisibleInstances": "No visible instances observed.",
+  "runtimeObservationUnavailable": "Runtime observation unavailable.",
+  "noProviderHistory": "No visible publication history in this view.",
+  "technicalReferenceCopied": "Technical reference copied.",
+  "providerLastUpdated": "Last updated {time}",
+  "@providerLastUpdated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "runtimeObservedAt": "Observed {time}",
+  "@runtimeObservedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "runtimeObservationAttempted": "Observation attempted {time}",
+  "@runtimeObservationAttempted": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "detailUtcTime": "{time} UTC",
+  "@detailUtcTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "detailCorrelationId": "Correlation ID: {id}",
+  "@detailCorrelationId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "copyTechnicalReference": "Copy {field}",
+  "@copyTechnicalReference": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
   "searchProviders": "Search providers",
   "allOrigins": "All origins",
   "allDomains": "All domains",

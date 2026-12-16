@@ -596,25 +596,62 @@ class AuthenticationService extends ChangeNotifier {
     return response;
   }
 
-  /// Performs the two approved Registry page operations in the current session.
+  static const _providers = '/api/v1/registry/providers';
+  static final _providerKey = RegExp(r'^[A-Za-z0-9_-]{1,128}$');
+  static final _providerSectionPath = RegExp(
+    '^$_providers/[A-Za-z0-9_-]{1,128}/'
+    r'(capabilities|contracts|semantic-mapping|instances|history)/search$',
+  );
+
+  bool get canReadRegistry =>
+      authenticated &&
+      (administrator
+          ? !administratorBootstrap &&
+                administratorNavigation.contains('registry')
+          : accountState == 'ACTIVE' && registryRead);
+
+  /// Reads the exact provider in the requested publication view.
+  Future<http.Response> readProvider(
+    String providerId,
+    String visibility,
+  ) async {
+    if (_providerKey.matchAsPrefix(providerId)?.end != providerId.length ||
+        (visibility != 'CURRENT' && visibility != 'WITHDRAWN')) {
+      throw const AuthenticationException(AuthFailure.forbidden);
+    }
+    return _registryRead(
+      'GET',
+      '$_providers/$providerId',
+      visibility: visibility,
+    );
+  }
+
+  /// Searches the approved collection and section routes or refreshes leases.
   Future<http.Response> registryRequest(
     String path,
     Map<String, dynamic> body,
   ) async {
-    if (_server == null ||
-        !authenticated ||
-        !(path == '/api/v1/registry/providers/search' ||
-            path == '/api/v1/registry/providers/lease-status') ||
-        !(administrator
-            ? !administratorBootstrap &&
-                  administratorNavigation.contains('registry')
-            : accountState == 'ACTIVE' && registryRead)) {
+    if (path != '$_providers/search' &&
+        path != '$_providers/lease-status' &&
+        _providerSectionPath.matchAsPrefix(path)?.end != path.length) {
+      throw const AuthenticationException(AuthFailure.forbidden);
+    }
+    return _registryRead('POST', path, body: body);
+  }
+
+  Future<http.Response> _registryRead(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+    String? visibility,
+  }) async {
+    if (_server == null || !canReadRegistry) {
       throw const AuthenticationException(AuthFailure.forbidden);
     }
     final generation = _sessionGeneration;
     final cancellation = Completer<void>();
     final request = http.AbortableRequest(
-      'POST',
+      method,
       _server!.resolve(path),
       abortTrigger: cancellation.future,
     );
@@ -622,12 +659,17 @@ class AuthenticationService extends ChangeNotifier {
       if (_adminSession != null) {
         request.headers['Authorization'] = 'Bearer $_adminSession';
       }
-      if (_csrf != null) request.headers['X-CSRF-Token'] = _csrf!;
+      if (body != null && _csrf != null) {
+        request.headers['X-CSRF-Token'] = _csrf!;
+      }
     } else {
       request.headers['Authorization'] = 'Bearer $_accessToken';
     }
-    request.headers['Content-Type'] = 'application/json';
-    request.body = jsonEncode(body);
+    if (visibility != null) request.headers['Provider-Visibility'] = visibility;
+    if (body != null) {
+      request.headers['Content-Type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
     _registryRequests.add(cancellation);
     final http.Response response;
     try {
@@ -643,6 +685,9 @@ class AuthenticationService extends ChangeNotifier {
       throw const AuthenticationException(AuthFailure.expired);
     }
     if (response.statusCode == 403) unawaited(_recheckRegistrySession());
+    if (!canReadRegistry) {
+      throw const AuthenticationException(AuthFailure.forbidden);
+    }
     return response;
   }
 

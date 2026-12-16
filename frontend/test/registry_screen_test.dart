@@ -120,16 +120,294 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Same display name'));
+      await tester.pump();
+      final summary = workspace.details.single;
+      expect(summary.method, 'GET');
+      expect(summary.path, '/api/v1/registry/providers/withdrawn-id');
+      expect(summary.headers['provider-visibility'], 'WITHDRAWN');
+      summary.reply(_detail(id: 'withdrawn-id', publication: 'WITHDRAWN'));
+      await tester.pump();
+      final history = workspace.details.last;
+      expect(history.path, endsWith('/history/search'));
+      expect(history.body['visibility'], 'WITHDRAWN');
+      history.reply(_section([], id: 'withdrawn-id'));
       await tester.pumpAndSettle();
       expect(find.text('withdrawn-id'), findsOneWidget);
       expect(find.text('fixture-provider'), findsNothing);
-      await tester.tap(find.widgetWithText(TextButton, 'Providers'));
+      expect(find.text('Withdrawn'), findsOneWidget);
+      expect(find.text('Capabilities'), findsNothing);
+      expect(find.text('Lease'), findsNothing);
+      await tester.tap(find.text('Back to Providers'));
       await tester.pump();
       expect(workspace.searches.last.body['visibility'], 'WITHDRAWN');
       workspace.searches.last.reply(
         _page('Withdrawn', publication: 'WITHDRAWN'),
       );
       await tester.pumpAndSettle();
+      await workspace.close();
+    },
+  );
+
+  testWidgets(
+    'loads each section on selection and displays exact authorized references',
+    (tester) async {
+      final workspace = await _Workspace.open(tester);
+      workspace.searches.single.reply(_page('List name'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('List name'));
+      await tester.pump();
+      workspace.details.single.reply(_detail());
+      await tester.pump();
+      expect(find.text('Authorized provider'), findsOneWidget);
+      for (final origin in ['Native', 'OpenAPI', 'MCP', 'A2A']) {
+        expect(find.text(origin), findsOneWidget);
+      }
+
+      final fixtures = [
+        (
+          'Capabilities',
+          'capabilities',
+          {
+            'capabilityIri':
+                'https://fixture.example/capability/process-payment',
+            'capabilityRevisionIri': 'urn:fixture:capability:r2',
+            'offeringIri': 'urn:fixture:offering:payments',
+            'offeringRevisionIri': 'urn:fixture:offering:r3',
+            'assetRevisionIri': 'urn:fixture:asset:r4',
+          },
+          'urn:fixture:capability:r2',
+        ),
+        (
+          'Contracts',
+          'contracts',
+          {
+            'contractIri': 'urn:fixture:contract',
+            'contractRevisionIri': 'urn:fixture:contract:r1',
+            'origin': 'A2A',
+            'sourceId': 'urn:fixture:source',
+            'sourceRevision': 'urn:fixture:source:r6',
+            'bindingRevisionIri': 'urn:fixture:binding:r5',
+          },
+          'urn:fixture:source:r6',
+        ),
+        (
+          'Semantic Mapping',
+          'semantic-mapping',
+          {
+            'targetIri': 'urn:fixture:confirmed-target',
+            'edition': 'urn:fixture:edition:r7',
+            'category': 'OPERATION',
+            'offeringRevisionIri': 'urn:fixture:offering:r3',
+            'evidenceId': 'urn:fixture:confirmed-evidence',
+            'targetSelector': ['exact', 'inputs/value'],
+            'privateReview': 'private detail',
+          },
+          'inputs/value',
+        ),
+        (
+          'Instances',
+          'instances',
+          {
+            'instanceId': 'instance-01',
+            'leaseStatus': 'EXPIRING',
+            'expiresAt': '2026-12-16T08:03:00Z',
+            'assetRevisionIri': 'urn:fixture:asset:r4',
+            'offeringRevisionIris': ['urn:fixture:offering:r3'],
+            'bindingRevisionIris': ['urn:fixture:binding:r5'],
+            'endpoint': 'private detail',
+          },
+          'urn:fixture:binding:r5',
+        ),
+        (
+          'History',
+          'history',
+          {
+            'eventId': '10000000-0000-0000-0000-000000000001',
+            'type': 'REVISION',
+            'at': '2026-12-16T08:01:00Z',
+            'registrationId': '10000000-0000-0000-0000-000000000002',
+            'revisions': [
+              {
+                'iri': 'urn:fixture:offering:payments',
+                'revisionIri': 'urn:fixture:offering:r1',
+              },
+            ],
+            'actor': 'private detail',
+          },
+          'urn:fixture:offering:r1',
+        ),
+      ];
+      for (final (index, fixture) in fixtures.indexed) {
+        final (label, route, row, exact) = fixture;
+        if (index > 0) {
+          await tester.tap(find.text(label));
+          await tester.pump();
+        }
+        expect(workspace.details, hasLength(index + 2));
+        final request = workspace.details.last;
+        expect(request.method, 'POST');
+        expect(request.headers['authorization'], 'Bearer test-session');
+        expect(request.path, endsWith('/fixture-provider/$route/search'));
+        expect(request.body, {'visibility': 'CURRENT', 'pageSize': 16});
+        request.reply(
+          _section([
+            row,
+          ], observation: route == 'instances' ? 'OBSERVED' : null),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(exact), findsNothing);
+        await tester.tap(find.byIcon(Icons.expand_more).last);
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(SelectableText, exact), findsOneWidget);
+        expect(find.text('private detail'), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+      await workspace.close();
+    },
+  );
+
+  testWidgets(
+    'detail cursor recovery and Back retain the Providers page and focus',
+    (tester) async {
+      final workspace = await _Workspace.open(tester);
+      workspace.searches.single.reply(_page('First', cursor: 'list-next'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next page'));
+      await tester.pump();
+      workspace.searches.last.reply(_page('Second'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Second'));
+      await tester.pump();
+      workspace.details.last.reply(_detail());
+      await tester.pump();
+      workspace.details.last.reply(_section([], cursor: 'detail-next'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next page'));
+      await tester.pump();
+      expect(workspace.details.last.body['cursor'], 'detail-next');
+      workspace.details.last.reply(_section([]));
+      await tester.pumpAndSettle();
+      expect(find.text('Page 2'), findsOneWidget);
+      await tester.tap(find.text('Previous page'));
+      await tester.pump();
+      expect(workspace.details.last.body['cursor'], isNull);
+      workspace.details.last.reply(_section([], cursor: 'new-detail-next'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next page'));
+      await tester.pump();
+      expect(workspace.details.last.body['cursor'], 'new-detail-next');
+      workspace.details.last.reply(http.Response('', 422));
+      await tester.pump();
+      expect(workspace.details.last.body['cursor'], isNull);
+      workspace.details.last.reply(_section([]));
+      await tester.pumpAndSettle();
+      expect(find.text('Page 1'), findsOneWidget);
+      await tester.tap(find.text('Back to Providers'));
+      await tester.pump();
+      expect(workspace.searches.last.body['cursor'], 'list-next');
+      expect(find.text('Second'), findsNothing);
+      workspace.searches.last.reply(_page('Second'));
+      await tester.pumpAndSettle();
+      expect(find.text('Page 2'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(workspace.details.last.method, 'GET');
+      workspace.details.last.reply(http.Response('', 404));
+      await tester.pumpAndSettle();
+      await workspace.close();
+    },
+  );
+
+  testWidgets(
+    'Instances distinguishes observed empty from unavailable during Refresh',
+    (tester) async {
+      final workspace = await _Workspace.open(tester);
+      workspace.searches.single.reply(_page('List name'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('List name'));
+      await tester.pump();
+      workspace.details.last.reply(_detail(sections: ['instances']));
+      await tester.pump();
+      expect(find.text('Capabilities'), findsNothing);
+      workspace.details.last.reply(_section([], observation: 'OBSERVED'));
+      await tester.pumpAndSettle();
+      expect(find.text('No visible instances observed.'), findsOneWidget);
+      expect(find.textContaining('Observed Dec'), findsOneWidget);
+      await tester.tap(find.text('Refresh'));
+      await tester.pump();
+      expect(find.text('No visible instances observed.'), findsNothing);
+      workspace.details.last.reply(_detail(sections: ['instances']));
+      await tester.pump();
+      expect(workspace.details.last.path, endsWith('/instances/search'));
+      workspace.details.last.reply(_section([], observation: 'UNAVAILABLE'));
+      await tester.pumpAndSettle();
+      expect(find.text('Runtime observation unavailable.'), findsOneWidget);
+      expect(find.text('No visible instances observed.'), findsNothing);
+      await workspace.close();
+    },
+  );
+
+  testWidgets(
+    'late sections stay hidden and a denial clears all Registry data',
+    (tester) async {
+      final workspace = await _Workspace.open(tester);
+      workspace.searches.single.reply(_page('List name'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('List name'));
+      await tester.pump();
+      workspace.details.last.reply(_detail());
+      await tester.pump();
+      final delayed = workspace.details.last;
+      await tester.tap(find.text('Contracts'));
+      await tester.pump();
+      workspace.details.last.reply(_section([]));
+      await tester.pumpAndSettle();
+      delayed.reply(
+        _section([
+          {
+            'capabilityIri': 'stale capability',
+            'offeringIri': 'stale offering',
+            'offeringRevisionIri': 'stale offering revision',
+            'assetRevisionIri': 'stale asset revision',
+          },
+        ]),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('stale capability'), findsNothing);
+      await tester.tap(find.text('History'));
+      await tester.pump();
+      final denied = workspace.details.last;
+      await tester.tap(find.text('Back to Providers'));
+      await tester.pump();
+      denied.reply(http.Response('', 403));
+      workspace.searches.last.reply(_page('Old protected list'));
+      await tester.pumpAndSettle();
+      expect(find.text('Old protected list'), findsNothing);
+      expect(find.text('Authorized provider'), findsNothing);
+      expect(
+        find.textContaining('Registry access is unavailable'),
+        findsOneWidget,
+      );
+      await workspace.close();
+    },
+  );
+
+  testWidgets(
+    'logout aborts outstanding detail and rejects its late response',
+    (tester) async {
+      final workspace = await _Workspace.open(tester);
+      workspace.searches.single.reply(_page('List name'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('List name'));
+      await tester.pump();
+      final pending = workspace.details.last;
+      await workspace.service.logout();
+      await tester.pumpAndSettle();
+      expect(pending.aborted, isTrue);
+      pending.reply(_detail());
+      await tester.pumpAndSettle();
+      expect(find.text('Authorized provider'), findsNothing);
+      expect(workspace.details, hasLength(1));
       await workspace.close();
     },
   );
@@ -416,9 +694,56 @@ http.Response get _active => http.Response(
   200,
 );
 
+http.Response _detail({
+  String id = 'fixture-provider',
+  String publication = 'CURRENT',
+  List<String> sections = const [
+    'capabilities',
+    'contracts',
+    'semantic-mapping',
+    'instances',
+    'history',
+  ],
+}) => http.Response(
+  jsonEncode({
+    'provider': {
+      'providerId': id,
+      'displayName': 'Authorized provider',
+      'publicationState': publication,
+      'origins': ['NATIVE', 'OPENAPI', 'MCP', 'A2A'],
+      'domains': ['BANKING'],
+      'leaseStatus': 'UNKNOWN',
+      'lastUpdated': '2026-12-16T08:00:00Z',
+    },
+    'availableSections': sections,
+  }),
+  200,
+);
+
+http.Response _section(
+  List<Map<String, Object?>> rows, {
+  String id = 'fixture-provider',
+  String? cursor,
+  String? observation,
+}) => http.Response(
+  jsonEncode({
+    'providerId': id,
+    'items': rows,
+    'nextCursor': cursor,
+    'observation': ?observation,
+    if (observation != null) 'observedAt': '2026-12-16T08:00:00Z',
+  }),
+  200,
+);
+
 class _Pending {
   _Pending(http.Request request)
-    : body = jsonDecode(request.body) as Map<String, dynamic> {
+    : method = request.method,
+      path = request.url.path,
+      headers = request.headers,
+      body = request.body.isEmpty
+          ? const {}
+          : jsonDecode(request.body) as Map<String, dynamic> {
     unawaited(
       (request as http.AbortableRequest).abortTrigger!.then((_) {
         aborted = true;
@@ -427,6 +752,8 @@ class _Pending {
   }
 
   final Map<String, dynamic> body;
+  final Map<String, String> headers;
+  final String method, path;
   final response = Completer<http.Response>();
   bool aborted = false;
 
@@ -439,6 +766,7 @@ class _Workspace {
   final WidgetTester tester;
   final searches = <_Pending>[];
   final leases = <_Pending>[];
+  final details = <_Pending>[];
   late final AuthenticationService service;
 
   static Future<_Workspace> open(
@@ -503,6 +831,11 @@ class _Workspace {
         leases.add(call);
         return call.response.future;
       default:
+        if (request.url.path.startsWith('/api/v1/registry/providers/')) {
+          final call = _Pending(request);
+          details.add(call);
+          return call.response.future;
+        }
         throw StateError('Unexpected route: ${request.url.path}');
     }
   }

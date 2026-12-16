@@ -1432,11 +1432,311 @@ abstract class AppLocalizations {
   /// **'Triage'**
   String get triage;
 
-  /// No description provided for @providerDetailsPending.
+  /// No description provided for @backToProviders.
   ///
   /// In en, this message translates to:
-  /// **'Provider details are not available yet.'**
-  String get providerDetailsPending;
+  /// **'Back to Providers'**
+  String get backToProviders;
+
+  /// No description provided for @publicationCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get publicationCurrent;
+
+  /// No description provided for @publicationWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn'**
+  String get publicationWithdrawn;
+
+  /// No description provided for @detailCapabilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Capabilities'**
+  String get detailCapabilities;
+
+  /// No description provided for @detailContracts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contracts'**
+  String get detailContracts;
+
+  /// No description provided for @detailSemanticMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic Mapping'**
+  String get detailSemanticMapping;
+
+  /// No description provided for @detailInstances.
+  ///
+  /// In en, this message translates to:
+  /// **'Instances'**
+  String get detailInstances;
+
+  /// No description provided for @detailHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get detailHistory;
+
+  /// No description provided for @detailCapability.
+  ///
+  /// In en, this message translates to:
+  /// **'Capability'**
+  String get detailCapability;
+
+  /// No description provided for @detailCapabilityRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Capability revision'**
+  String get detailCapabilityRevision;
+
+  /// No description provided for @detailOffering.
+  ///
+  /// In en, this message translates to:
+  /// **'Offering'**
+  String get detailOffering;
+
+  /// No description provided for @detailOfferingRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Offering revision'**
+  String get detailOfferingRevision;
+
+  /// No description provided for @detailAssetRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset revision'**
+  String get detailAssetRevision;
+
+  /// No description provided for @detailContract.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract'**
+  String get detailContract;
+
+  /// No description provided for @detailContractRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract revision'**
+  String get detailContractRevision;
+
+  /// No description provided for @detailSourceId.
+  ///
+  /// In en, this message translates to:
+  /// **'Source ID'**
+  String get detailSourceId;
+
+  /// No description provided for @detailSourceRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Source revision'**
+  String get detailSourceRevision;
+
+  /// No description provided for @detailBindingRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Binding revision'**
+  String get detailBindingRevision;
+
+  /// No description provided for @detailTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get detailTarget;
+
+  /// No description provided for @detailEdition.
+  ///
+  /// In en, this message translates to:
+  /// **'Edition'**
+  String get detailEdition;
+
+  /// No description provided for @detailCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get detailCategory;
+
+  /// No description provided for @detailEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Evidence ID'**
+  String get detailEvidence;
+
+  /// No description provided for @detailSelector.
+  ///
+  /// In en, this message translates to:
+  /// **'Target selector'**
+  String get detailSelector;
+
+  /// No description provided for @detailInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance'**
+  String get detailInstance;
+
+  /// No description provided for @detailExpiration.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires at'**
+  String get detailExpiration;
+
+  /// No description provided for @detailEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get detailEvent;
+
+  /// No description provided for @detailTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get detailTime;
+
+  /// No description provided for @detailEventId.
+  ///
+  /// In en, this message translates to:
+  /// **'Event ID'**
+  String get detailEventId;
+
+  /// No description provided for @detailAffectedResource.
+  ///
+  /// In en, this message translates to:
+  /// **'Affected resource'**
+  String get detailAffectedResource;
+
+  /// No description provided for @detailAffectedRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Affected revision'**
+  String get detailAffectedRevision;
+
+  /// No description provided for @detailRegistrationId.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration ID'**
+  String get detailRegistrationId;
+
+  /// No description provided for @detailEventPublication.
+  ///
+  /// In en, this message translates to:
+  /// **'Publication'**
+  String get detailEventPublication;
+
+  /// No description provided for @detailEventRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Revision'**
+  String get detailEventRevision;
+
+  /// No description provided for @detailEventWithdrawal.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal'**
+  String get detailEventWithdrawal;
+
+  /// No description provided for @loadingProviderDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading provider details'**
+  String get loadingProviderDetail;
+
+  /// No description provided for @providerUnavailableInView.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider unavailable in this view.'**
+  String get providerUnavailableInView;
+
+  /// No description provided for @providerDetailLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load provider details. Use Refresh to try again.'**
+  String get providerDetailLoadFailed;
+
+  /// No description provided for @noProviderSections.
+  ///
+  /// In en, this message translates to:
+  /// **'No provider sections are available in this view.'**
+  String get noProviderSections;
+
+  /// No description provided for @noProviderCapabilities.
+  ///
+  /// In en, this message translates to:
+  /// **'No visible capabilities in this view.'**
+  String get noProviderCapabilities;
+
+  /// No description provided for @noProviderContracts.
+  ///
+  /// In en, this message translates to:
+  /// **'No visible contracts in this view.'**
+  String get noProviderContracts;
+
+  /// No description provided for @noProviderMappings.
+  ///
+  /// In en, this message translates to:
+  /// **'No published semantic mapping evidence in this view.'**
+  String get noProviderMappings;
+
+  /// No description provided for @noVisibleInstances.
+  ///
+  /// In en, this message translates to:
+  /// **'No visible instances observed.'**
+  String get noVisibleInstances;
+
+  /// No description provided for @runtimeObservationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime observation unavailable.'**
+  String get runtimeObservationUnavailable;
+
+  /// No description provided for @noProviderHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No visible publication history in this view.'**
+  String get noProviderHistory;
+
+  /// No description provided for @technicalReferenceCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical reference copied.'**
+  String get technicalReferenceCopied;
+
+  /// No description provided for @providerLastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated {time}'**
+  String providerLastUpdated(String time);
+
+  /// No description provided for @runtimeObservedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Observed {time}'**
+  String runtimeObservedAt(String time);
+
+  /// No description provided for @runtimeObservationAttempted.
+  ///
+  /// In en, this message translates to:
+  /// **'Observation attempted {time}'**
+  String runtimeObservationAttempted(String time);
+
+  /// No description provided for @detailUtcTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} UTC'**
+  String detailUtcTime(String time);
+
+  /// No description provided for @detailCorrelationId.
+  ///
+  /// In en, this message translates to:
+  /// **'Correlation ID: {id}'**
+  String detailCorrelationId(String id);
+
+  /// No description provided for @copyTechnicalReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy {field}'**
+  String copyTechnicalReference(String field);
 
   /// No description provided for @searchProviders.
   ///

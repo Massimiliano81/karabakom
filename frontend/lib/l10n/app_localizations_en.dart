@@ -737,8 +737,174 @@ class AppLocalizationsEn extends AppLocalizations {
   String get triage => 'Triage';
 
   @override
-  String get providerDetailsPending =>
-      'Provider details are not available yet.';
+  String get backToProviders => 'Back to Providers';
+
+  @override
+  String get publicationCurrent => 'Current';
+
+  @override
+  String get publicationWithdrawn => 'Withdrawn';
+
+  @override
+  String get detailCapabilities => 'Capabilities';
+
+  @override
+  String get detailContracts => 'Contracts';
+
+  @override
+  String get detailSemanticMapping => 'Semantic Mapping';
+
+  @override
+  String get detailInstances => 'Instances';
+
+  @override
+  String get detailHistory => 'History';
+
+  @override
+  String get detailCapability => 'Capability';
+
+  @override
+  String get detailCapabilityRevision => 'Capability revision';
+
+  @override
+  String get detailOffering => 'Offering';
+
+  @override
+  String get detailOfferingRevision => 'Offering revision';
+
+  @override
+  String get detailAssetRevision => 'Asset revision';
+
+  @override
+  String get detailContract => 'Contract';
+
+  @override
+  String get detailContractRevision => 'Contract revision';
+
+  @override
+  String get detailSourceId => 'Source ID';
+
+  @override
+  String get detailSourceRevision => 'Source revision';
+
+  @override
+  String get detailBindingRevision => 'Binding revision';
+
+  @override
+  String get detailTarget => 'Target';
+
+  @override
+  String get detailEdition => 'Edition';
+
+  @override
+  String get detailCategory => 'Category';
+
+  @override
+  String get detailEvidence => 'Evidence ID';
+
+  @override
+  String get detailSelector => 'Target selector';
+
+  @override
+  String get detailInstance => 'Instance';
+
+  @override
+  String get detailExpiration => 'Expires at';
+
+  @override
+  String get detailEvent => 'Event';
+
+  @override
+  String get detailTime => 'Time';
+
+  @override
+  String get detailEventId => 'Event ID';
+
+  @override
+  String get detailAffectedResource => 'Affected resource';
+
+  @override
+  String get detailAffectedRevision => 'Affected revision';
+
+  @override
+  String get detailRegistrationId => 'Registration ID';
+
+  @override
+  String get detailEventPublication => 'Publication';
+
+  @override
+  String get detailEventRevision => 'Revision';
+
+  @override
+  String get detailEventWithdrawal => 'Withdrawal';
+
+  @override
+  String get loadingProviderDetail => 'Loading provider details';
+
+  @override
+  String get providerUnavailableInView => 'Provider unavailable in this view.';
+
+  @override
+  String get providerDetailLoadFailed =>
+      'Unable to load provider details. Use Refresh to try again.';
+
+  @override
+  String get noProviderSections =>
+      'No provider sections are available in this view.';
+
+  @override
+  String get noProviderCapabilities => 'No visible capabilities in this view.';
+
+  @override
+  String get noProviderContracts => 'No visible contracts in this view.';
+
+  @override
+  String get noProviderMappings =>
+      'No published semantic mapping evidence in this view.';
+
+  @override
+  String get noVisibleInstances => 'No visible instances observed.';
+
+  @override
+  String get runtimeObservationUnavailable =>
+      'Runtime observation unavailable.';
+
+  @override
+  String get noProviderHistory =>
+      'No visible publication history in this view.';
+
+  @override
+  String get technicalReferenceCopied => 'Technical reference copied.';
+
+  @override
+  String providerLastUpdated(String time) {
+    return 'Last updated $time';
+  }
+
+  @override
+  String runtimeObservedAt(String time) {
+    return 'Observed $time';
+  }
+
+  @override
+  String runtimeObservationAttempted(String time) {
+    return 'Observation attempted $time';
+  }
+
+  @override
+  String detailUtcTime(String time) {
+    return '$time UTC';
+  }
+
+  @override
+  String detailCorrelationId(String id) {
+    return 'Correlation ID: $id';
+  }
+
+  @override
+  String copyTechnicalReference(String field) {
+    return 'Copy $field';
+  }
 
   @override
   String get searchProviders => 'Search providers';

@@ -1,8 +1,9 @@
 # R1.3.D Provider Detail design assessment
 
-**Proposed for maintainer functional and graphical approval.** Assessed at the
+**D35 — Provider Detail Functional and Graphical Design approved by the
+maintainer on 16 December 2026.** Assessed at the
 accepted R1.3.C technical baseline `6b4911c9abfabae7a73c5fa9893646f87be88913`.
-The proposal uses the existing Provider Detail API and keeps this increment
+The design uses the existing Provider Detail API and keeps this increment
 read only. [Roadmap](../../ROADMAP.md#proposed-r1-execution-and-approval-boundary) ·
 [Approved R1.3.A decisions](r1-3-a-registry-providers-backend-assessment.md#1-approved-functional-and-graphical-decisions) ·
 [R1.3.C acceptance](r1-3-c-registry-providers-studio-qualification.md#formal-maintainer-acceptance)
@@ -31,7 +32,7 @@ Back restores the Providers query, filters, visibility and page size. Re-read
 the list with its saved page cursor and restore focus to the selected row when
 it is still present. An expired cursor falls back to page one with the same
 criteria. Leaving Providers discards the detail selection. The accepted
-Registry already has a selection placeholder and return path.
+Registry owns the saved list state and return path.
 [Registry screen](../../frontend/lib/app/registry_screen.dart)
 
 ## Graphical design
@@ -165,9 +166,8 @@ instance or history event is withheld when its required scope is inseparable
 from hidden evidence. Bootstrap, provider intake credentials and lease
 credentials have no Studio detail access.
 
-After approval, extend the Studio Registry transport narrowly for the exact
-GET and five section POST shapes. Today it permits only the two Providers
-collection POSTs. Reuse its session generation, request cancellation and
+Studio extends the Registry transport narrowly for the exact
+GET and five section POST shapes. It reuses session generation, request cancellation and
 role loss handling, same-origin Web cookie and applicable Host, Origin and
 CSRF checks, and authorized desktop bearer paths. Tag each response with
 the active selection, section and request generation locally. Sign-out,
@@ -181,9 +181,8 @@ covers Native and OpenAPI capability and contract references, visible runtime
 pins, exact sector and edition evidence, restricted mapping visibility and
 withdrawn OpenAPI history. R1.3.C D33 optimizes collection search separately.
 It establishes no equivalent performance envelope for large detail sections.
-Missing functionality for this proposal is in Studio: authenticated route
-consumption, detail models, responsive presentation, and section navigation
-and paging. The proposal requires no new backend functionality. Rich labels,
+This increment adds authenticated route consumption, detail models, responsive
+presentation, section navigation and paging in Studio. Rich labels,
 document previews, editable mappings, endpoint health, instance controls and
 workflows for historical reinspection would each need separately scoped
 authority and backend support if requested later.
@@ -192,17 +191,13 @@ authority and backend support if requested later.
 
 ## Approval and verification
 
-The open decision is approval of the proposed in-place layout, including
-opening Current on Capabilities, expanding rows to show references, and
-refreshing Instances on demand. History alone in Withdrawn follows the
-accepted API. The existing contracts cover the proposed data and access rules.
+The maintainer approved the in-place workspace and all five graphical
+mockups, including opening Current on Capabilities, expanding rows to show
+references, and refreshing Instances on demand. Withdrawn exposes History
+only. Approved functional requirements, exact API projections and the
+accepted Studio shell govern where a mockup uses illustrative content.
+Implementation was authorized from `289f9ae5ba5c02b3ff2003011c83333c5a65b87e`.
 
-Level 1 documentation review compares this assessment with the accepted
-roadmap, frontend, schemas, server code and recorded packaged evidence.
-Executable qualification is **NOT_APPLICABLE** to this assessment.
-Following approval and implementation, target both visibility views,
-representative origin and mixed-scope cases, exact revisions, cross-section
-cursor rejection, late-response suppression on navigation and revocation,
-unavailable versus empty runtime observations, and wide and narrow keyboard
-and table layouts. R1.3.E qualifies the integrated Web and desktop Registry
-workflow. Those future checks are **NOT_RUN**.
+The [implementation qualification](r1-3-d-provider-detail-qualification.md)
+records the checks, graphical evidence and maintainer visual walkthrough.
+R1.3.E remains a separate integrated qualification.
