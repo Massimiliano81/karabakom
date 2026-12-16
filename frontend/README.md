@@ -1,5 +1,9 @@
 # Karabakom Studio
 
+## Semantic presentation principle (D36)
+
+Studio presents functional meaning and authoritative human-readable labels and descriptions first. Exact identifiers, semantic evidence, revision pins and provenance remain available in expandable technical details. Provider-supplied descriptions are identified as provider claims and never presented as ontology definitions; an abbreviation derived from an identifier is only a fallback reference. Descriptive text is untrusted plain text. This permanent rule applies to every Studio workspace. [Assessment and proposed Provider Detail design](../docs/analysis/d36-semantic-metadata-assessment.md) require separate approval before implementation; the current Provider Detail remains technically qualified with visual acceptance pending.
+
 Studio is an Apache-2.0 Flutter application under `frontend/`. R1.1.E Login is accepted within its demonstrated scope. R1.2 adds a shared authenticated Application Shell. Product destination contents require separate approval.
 
 ## Toolchain and structure
