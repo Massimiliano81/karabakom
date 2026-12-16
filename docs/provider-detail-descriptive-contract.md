@@ -74,3 +74,58 @@ Studio displays a readable reference or explicit unnamed-resource fallback
 when a descriptive field is absent. Exact references remain selectable and
 copyable in keyboard-accessible disclosures. This contract does not authorize
 enrichment of the global Providers collection or D34 ontology administration.
+
+## D40 functional contract detail boundary
+
+D40 retains this summary DTO as a backward-compatible collection projection.
+Its `title`, `description`, `origin` and `version` fields support the primary
+Contracts table; `agentName` is A2A-specific and is not a common column. The
+summary does **not** contain operations, tools, skills or exchanged fields.
+Studio must not infer them from contract titles, source IDs or semantic mappings.
+
+The immutable normalized technical contract already holds origin, operations,
+direction evidence, field selectors, data types, cardinality and protocol
+attributes. It is private admission evidence, not an authorized REST response.
+An on-demand functional detail projection must select a single published
+contract and its exact operation evidence inside the existing Registry capture,
+page or bound the selected content, then perform the same final grant, head and
+publication eligibility revalidation. Descriptions and nested schema facts
+require exact retained source evidence. Do not equate the normalized boolean
+`required == false` with source-declared optionality when source requiredness is
+missing. Keep OpenAPI parameter/body/response alternatives, MCP declared schema
+directions and A2A descriptive skills distinct. The existing 2,000 ms,
+10,000-work-unit and 256 KiB limits apply without truncation.
+
+### Selected functional projection
+
+`POST /api/v1/registry/providers/{providerId}/contracts/functional-search`
+uses the existing detail search fields (`visibility`, `language`, `pageSize`,
+`cursor`) and returns the same bounded section envelope as `contracts/search`.
+It groups Native rows by the exact contract revision and imported rows by the
+exact acquired source identity, source revision and origin. Imported adapters
+may publish one semantic contract revision per operation; the source revision
+is the functional document boundary. The older binding-level route remains
+available. A grouped row has no single `bindingRevisionIri`.
+
+`POST /api/v1/registry/providers/{providerId}/contracts/describe` takes
+`contractRevisionIri`, optional `bindingRevisionIri`, `visibility` and
+`language`. It selects only an authorized current published contract and
+returns `{contract, members}`. A missing binding selects all published members
+of that Native contract or imported source revision; a supplied binding narrows
+to that exact binding. Each member
+has `identity`, `name`, optional `description`, `kind` (`OPERATION`, `TOOL`,
+`SKILL`), a safe `protocol` fact map, `inputState`, `input`, `outputState`, and
+`output`. Direction states use the normalized completeness vocabulary. Each
+field carries name, type, nullable requiredness, cardinality, optional
+description and format, source group, declared enum values and a bounded
+structure projection. `required: null` means the admitted evidence did not
+establish requiredness; clients must not render it as optional. OpenAPI source
+groups distinguish parameters, request bodies and response status/media
+alternatives. Source descriptions are admitted only through the exact
+publication and source revision proof. Native operation names and descriptions
+come from the published graph when asserted. No endpoint location, credentials,
+authorization headers, full source document or raw graph is returned.
+
+Both routes use the existing `ProviderRegistry.projectDetail` capture, budget,
+final authorization and publication recheck. They create no persistent index or
+catalog. A response exceeding the established bound fails atomically.

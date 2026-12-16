@@ -168,8 +168,11 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
     static MatchingInput catalogInput(EnterpriseSemanticCatalog.Definition definition, String label) {
         String key = "catalog#/components/schemas/" + definition.localName();
         boolean capability = definition.kind() == EnterpriseSemanticCatalog.Kind.CAPABILITY;
+        boolean property = definition.kind() == EnterpriseSemanticCatalog.Kind.DATATYPE_PROPERTY
+                || definition.kind() == EnterpriseSemanticCatalog.Kind.OBJECT_PROPERTY;
         return new MatchingInput(capability ? MatchingInput.Category.CAPABILITY
-                : MatchingInput.Category.SCHEMA, List.of(capability ? "operations" : "schemas", key),
+                : property ? MatchingInput.Category.PROPERTY : MatchingInput.Category.SCHEMA,
+                List.of(capability ? "operations" : property ? "properties" : "schemas", key),
                 new TechnicalEvidence(LexicalNormalization.normalize(capability ? label : definition.localName()),
                         LexicalNormalization.normalize(label), LexicalNormalization.normalize(
                                 definition.description().length() > 512 ? "" : definition.description()),
@@ -183,6 +186,8 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
                 .findFirst().orElseThrow(() -> new IllegalStateException("MATCHER_CANDIDATE_UNAVAILABLE"));
         String kind = term.types().contains("CAPABILITY") ? "CAPABILITY"
                 : term.types().contains("SKOS_CONCEPT") ? "SKOS_CONCEPT"
+                : term.types().contains("DATATYPE_PROPERTY") ? "DATATYPE_PROPERTY"
+                : term.types().contains("OBJECT_PROPERTY") ? "OBJECT_PROPERTY"
                 : term.types().contains("OWL_CLASS") || term.types().contains("RDFS_CLASS")
                         ? "OWL_CLASS" : "STANDARD_TERM";
         String definition = term.words().stream().filter(word -> word.role().equals("DEFINITION")

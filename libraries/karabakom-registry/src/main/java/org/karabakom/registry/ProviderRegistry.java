@@ -88,6 +88,16 @@ public final class ProviderRegistry {
                     null,null,null,null,null);
         }
     }
+    /** Bounded functional facts for one selected, published contract. Missing directions remain explicit. */
+    public record ContractDetail(Contract contract, List<Member> members) {}
+    /** One published source member; descriptive skills do not imply an executable contract. */
+    public record Member(String identity, String name, String description, String kind,
+            Map<String,String> protocol, String inputState, List<Field> input,
+            String outputState, List<Field> output) {}
+    /** One declared position. Null requiredness means the source did not establish it. */
+    public record Field(String name, String dataType, Boolean required, String cardinality,
+            String description, String format, String sourceGroup, List<String> enumValues,
+            boolean nullable, String structure) {}
     /** Visible published association evidence, independent of private review records. */
     public record Mapping(String offeringRevisionIri, String evidenceId, String targetIri,
             String edition, String category, List<String> targetSelector,DisplayText conceptLabel,
@@ -182,7 +192,7 @@ public final class ProviderRegistry {
                     return new Projected<>(view.snapshot(),projection.apply(view.view(),
                             new DetailMetadata(read,view.snapshot(),language)));
                 });
-        return store.readPublishedRegistration(budget.deadline(),() -> {
+        T released = store.readPublishedRegistration(budget.deadline(),() -> {
             read.authorize(new Grant(Set.of(),Map.of()));
             if (search && read.unrestrictedAdministrator) {
                 for (var grant : read.allowed) {
@@ -200,6 +210,12 @@ public final class ProviderRegistry {
             budget.checkpoint();
             return captured.value();
         });
+        // A concurrent writer may commit while the final read transaction is open.
+        // Compare once more after it closes so its snapshot cannot mask that commit.
+        if (!captured.snapshot().equals(store.currentHead(budget.deadline())))
+            throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+        budget.checkpoint();
+        return released;
     }
 
     private record Captured(UUID snapshot, View view) {}
@@ -365,6 +381,247 @@ public final class ProviderRegistry {
                     "sha256:"+intake.technical().digest(),null,null,null,null,null);
         }
 
+        /** Read only members proved by the selected published contract's offering bindings. */
+        public ContractDetail contractDetail(List<Contract> published) {
+            if (published.isEmpty()) throw new IllegalArgumentException("published contracts required");
+            var item = published.getFirst();
+            var members = new TreeMap<String,Member>();
+            for (var publishedItem : published) for (String offeringRevision :
+                    read.contractOffering.getOrDefault(publishedItem.contractRevisionIri(),Set.of())) {
+                read.budget.examine();
+                if (item.origin() == Origin.NATIVE) {
+                    nativeMembers(publishedItem,offeringRevision,members);
+                    continue;
+                }
+                var selected = sourceOperation(offeringRevision);
+                if (selected == null || !selected.intake().origin().equals(item.origin())) continue;
+                if (!Objects.equals(publishedItem.sourceId(),selected.intake().envelope().source())
+                        || !Objects.equals(publishedItem.sourceRevision(),selected.intake().envelope().revision())) continue;
+                if (publishedItem.bindingRevisionIri() != null && !read.offeringBindings
+                        .getOrDefault(offeringRevision,List.of()).contains(publishedItem.bindingRevisionIri())) continue;
+                for (var entry : selected.intake().assessments().entrySet()) {
+                    read.budget.examine();
+                    JsonObject assessment = entry.getValue().getAsJsonObject();
+                    JsonObject contract = assessment.getAsJsonObject("contract");
+                    if (contract == null || !contract.has("documentDigest")
+                            || !selected.intake().technical().digest().equals(contract.get("documentDigest").getAsString())) continue;
+                    chargeText(contract.toString());
+                    var normalized = new Gson().fromJson(contract,NormalizedTechnicalContract.class);
+                    if (!selected.intake().envelope().revision().equals(normalized.revision())) continue;
+                    for (var operation : normalized.operations()) {
+                        read.budget.examine();
+                        if (!operation.identity().equals(selected.identity())) continue;
+                        Member member = member(selected,operation);
+                        Member previous = members.putIfAbsent(member.identity(),member);
+                        if (previous != null && !previous.equals(member))
+                            throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+                    }
+                }
+            }
+            return new ContractDetail(functionalContract(item),List.copyOf(members.values()));
+        }
+
+        /** A source listing is the contract boundary for imported tools and skills. */
+        public Contract functionalContract(Contract item) {
+            var described = contract(item);
+            if (item.origin() == Origin.MCP)
+                return new Contract(described.contractIri(),described.contractRevisionIri(),described.origin(),
+                        described.sourceId(),described.sourceRevision(),described.bindingRevisionIri(),
+                        null,null,described.version(),null,null);
+            if (item.origin() == Origin.A2A)
+                return new Contract(described.contractIri(),described.contractRevisionIri(),described.origin(),
+                        described.sourceId(),described.sourceRevision(),described.bindingRevisionIri(),
+                        described.agentName(),described.agentDescription(),described.version(),
+                        described.agentName(),described.agentDescription());
+            return described;
+        }
+
+        private void nativeMembers(Contract item,String offeringRevision,Map<String,Member> members) {
+            var intake = read.currentIntakes.get(offeringRevision);
+            if (intake == null || intake.assessments() == null) return;
+            var bindings = read.offeringBindings.getOrDefault(offeringRevision,List.of());
+            for (var entry : intake.assessments().entrySet()) {
+                read.budget.examine();
+                JsonObject contract = entry.getValue().getAsJsonObject().getAsJsonObject("contract");
+                if (contract == null || !contract.has("documentDigest")
+                        || !intake.envelope().digest().equals(contract.get("documentDigest").getAsString())) continue;
+                chargeText(contract.toString());
+                var normalized = new Gson().fromJson(contract,NormalizedTechnicalContract.class);
+                if (!bindings.contains(normalized.revision())
+                        || item.bindingRevisionIri() != null
+                        && !item.bindingRevisionIri().equals(normalized.revision())) continue;
+                chargeText(normalized.technical().contractJson());
+                JsonObject document = JsonParser.parseString(normalized.technical().contractJson()).getAsJsonObject();
+                for (var operation : normalized.operations()) {
+                    read.budget.examine();
+                    String operationIri = operation.attributes().get("operation");
+                    if (operationIri == null) continue;
+                    var graphs = nativeGraphs(read.currentEvents.get(offeringRevision),snapshot,operationIri);
+                    if (graphs.size() != 1) continue;
+                    String graph = graphs.iterator().next();
+                    JsonObject source = document.getAsJsonObject("operations").getAsJsonObject(operation.identity());
+                    if (source == null) continue;
+                    var selected = new SourceOperation(document,source,operation.identity(),intake);
+                    var base = member(selected,operation);
+                    var title = select(snapshot,operationIri,graph,offeringRevision,Role.LABEL);
+                    var description = select(snapshot,operationIri,graph,offeringRevision,Role.COMMENT);
+                    var named = new Member(base.identity(),title == null ? base.name() : title.value(),
+                            description == null ? base.description() : description.value(),base.kind(),
+                            base.protocol(),base.inputState(),base.input(),base.outputState(),base.output());
+                    Member previous = members.putIfAbsent(named.identity(),named);
+                    if (previous != null && !previous.equals(named))
+                        throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+                }
+            }
+        }
+
+        private Member member(SourceOperation selected,NormalizedTechnicalContract.Operation operation) {
+            String kind = switch (selected.intake().origin()) {
+                case MCP -> "TOOL"; case A2A -> "SKILL"; default -> "OPERATION";
+            };
+            var protocol = new TreeMap<String,String>();
+            for (String key : switch (selected.intake().origin()) {
+                case NATIVE -> List.of("protocol","protocolVersion","interactionMode","transport");
+                case OPENAPI -> List.of("method","path","operationId");
+                case MCP -> List.of("name","protocolVersion");
+                case A2A -> List.of("advertisedSkillId","agentVersion");
+            }) {
+                read.budget.examine();
+                String value = operation.attributes().get(key);
+                if (value != null && !value.isBlank()) protocol.put(key,value);
+            }
+            if (selected.intake().origin() == Origin.A2A) {
+                for (String key : List.of("defaultInputModes","defaultOutputModes")) {
+                    var modes = selected.document().getAsJsonArray(key);
+                    if (modes == null) continue;
+                    var values = new ArrayList<String>();
+                    for (var mode : modes) {
+                        read.budget.examine();
+                        if (mode.isJsonPrimitive() && mode.getAsJsonPrimitive().isString())
+                            values.add(mode.getAsString());
+                    }
+                    if (!values.isEmpty()) protocol.put(key,String.join(", ",values));
+                }
+            }
+            DisplayText title = selected.intake().origin() == Origin.NATIVE ? null : sourceName(selected);
+            DisplayText description = selected.intake().origin() == Origin.NATIVE ? null
+                    : sourceText(selected,selected.operation(),"description","description");
+            return new Member(operation.identity(),title == null
+                    ? operation.attributes().getOrDefault("name",operation.identity()) : title.value(),
+                    description == null ? null : description.value(),kind,Map.copyOf(protocol),
+                    operation.input().completeness().name(),fields(selected,operation.input()),
+                    operation.output().completeness().name(),fields(selected,operation.output()));
+        }
+
+        private List<Field> fields(SourceOperation selected,NormalizedTechnicalContract.DirectionEvidence evidence) {
+            var fields = new ArrayList<Field>();
+            for (var position : evidence.positions()) {
+                read.budget.examine();
+                JsonObject schema = fieldSchema(selected.document(),position.selectorPath());
+                String description = schema == null ? null : string(schema,"description");
+                if (description == null && position.selectorPath().contains("parameters"))
+                    description = string(fieldParent(selected.document(),position.selectorPath()),"description");
+                Boolean required = evidence.completeness() == NormalizedTechnicalContract.Completeness.COMPLETE
+                        ? position.required() : null;
+                var values = new ArrayList<String>();
+                if (schema != null && schema.has("enum") && schema.get("enum").isJsonArray())
+                    for (var value : schema.getAsJsonArray("enum")) {
+                        read.budget.examine();
+                        if (value.isJsonPrimitive()) values.add(value.getAsString());
+                    }
+                List<String> path = position.selectorPath();
+                String group = path.contains("parameters") ? "PARAMETER:"
+                        + (schema == null ? "UNKNOWN" : Optional.ofNullable(string(
+                                fieldParent(selected.document(),path),"in")).orElse("UNKNOWN"))
+                        : path.contains("requestBody") ? "REQUEST_BODY:"
+                            + following(path,"content")
+                        : path.contains("responses") ? "RESPONSE_BODY:"
+                            + following(path,"responses") + ":"
+                            + following(path,"content") : "SCHEMA";
+                fields.add(new Field(position.identity(),position.dataType(),required,position.cardinality(),
+                        description,position.format(),group,List.copyOf(values),
+                        schema != null && schema.has("nullable") && schema.get("nullable").getAsBoolean(),
+                        schema != null && (schema.has("properties") || schema.has("items"))
+                                ? publicSchema(selected.document(),schema,0).toString() : null));
+            }
+            return List.copyOf(fields);
+        }
+
+        private String following(List<String> path,String marker) {
+            int index = path.indexOf(marker);
+            return index < 0 || index+1 >= path.size() ? "UNKNOWN" : path.get(index+1);
+        }
+
+        private JsonObject fieldSchema(JsonObject document,List<String> path) {
+            JsonObject current = document;
+            for (String part : path) {
+                read.budget.examine();
+                if (!current.has(part) || !current.get(part).isJsonObject()) return null;
+                current = current.getAsJsonObject(part);
+            }
+            if (current.has("$ref")) {
+                String reference = string(current,"$ref");
+                JsonObject schemas = document.getAsJsonObject("schemas");
+                if (schemas != null && schemas.has(reference) && schemas.get(reference).isJsonObject())
+                    return schemas.getAsJsonObject(reference);
+            }
+            return current;
+        }
+
+        private JsonObject fieldParent(JsonObject document,List<String> path) {
+            if (path.isEmpty()) return null;
+            return fieldSchema(document,path.subList(0,path.size()-1));
+        }
+
+        private String string(JsonObject object,String key) {
+            if (object == null || !object.has(key) || !object.get(key).isJsonPrimitive()
+                    || !object.getAsJsonPrimitive(key).isString()) return null;
+            String value = object.get(key).getAsString();
+            read.budget.examine();
+            return value.isBlank() ? null : value;
+        }
+
+        private JsonObject publicSchema(JsonObject document,JsonObject source,int depth) {
+            if (depth > 8) throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+            chargeText(source.toString());
+            if (source.has("$ref")) {
+                String reference = string(source,"$ref");
+                JsonObject schemas = document.getAsJsonObject("schemas");
+                if (reference == null || schemas == null || !schemas.has(reference)
+                        || !schemas.get(reference).isJsonObject())
+                    throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+                return publicSchema(document,schemas.getAsJsonObject(reference),depth+1);
+            }
+            var result = new JsonObject();
+            for (String key : List.of("type","title","description","format","nullable")) {
+                read.budget.examine();
+                if (source.has(key) && source.get(key).isJsonPrimitive())
+                    result.add(key,source.get(key).deepCopy());
+            }
+            if (source.has("required") && source.get("required").isJsonArray())
+                result.add("required",source.get("required").deepCopy());
+            if (source.has("enum") && source.get("enum").isJsonArray())
+                result.add("enum",source.get("enum").deepCopy());
+            if (source.has("properties") && source.get("properties").isJsonObject()) {
+                var properties = new JsonObject();
+                for (var entry : source.getAsJsonObject("properties").entrySet()) {
+                    read.budget.examine();
+                    if (entry.getValue().isJsonObject())
+                        properties.add(entry.getKey(),publicSchema(document,
+                                entry.getValue().getAsJsonObject(),depth+1));
+                }
+                result.add("properties",properties);
+            }
+            if (source.has("items") && source.get("items").isJsonObject())
+                result.add("items",publicSchema(document,source.getAsJsonObject("items"),depth+1));
+            return result;
+        }
+
+        private void chargeText(String value) {
+            if (value == null) return;
+            for (int i = 0; i < value.length(); i += 32) read.budget.examine();
+        }
+
         private DisplayText canonical(Capability item,boolean definition) {
             var matches = read.offeringMappings.getOrDefault(item.offeringRevisionIri(),List.of()).stream()
                     .filter(mapping -> mapping.category().equals("CAPABILITY")
@@ -507,15 +764,25 @@ public final class ProviderRegistry {
                         item.origin() == Origin.A2A ? sourceText(selected,selected.document(),"name","name") : null,
                         item.origin() == Origin.A2A ? sourceText(selected,selected.document(),"description","description") : null);
             }
-            if (offerings.size() != 1) return item;
-            String offeringRevision = offerings.iterator().next();
-            var graphs = nativeGraphs(read.currentEvents.get(offeringRevision),snapshot,item.contractRevisionIri());
-            if (graphs.size() != 1) return item;
-            String graph = graphs.iterator().next();
+            String graph = null;
+            for (String offeringRevision : offerings) {
+                read.budget.examine();
+                var graphs = nativeGraphs(read.currentEvents.get(offeringRevision),snapshot,
+                        item.contractRevisionIri());
+                if (graphs.size() != 1) return item;
+                String candidate = graphs.iterator().next();
+                if (graph != null && !graph.equals(candidate)) return item;
+                graph = candidate;
+            }
+            if (graph == null) return item;
+            var description = select(snapshot,item.contractRevisionIri(),graph,
+                    item.contractRevisionIri(),Role.DESCRIPTION);
+            if (description == null) description = select(snapshot,item.contractRevisionIri(),graph,
+                    item.contractRevisionIri(),Role.COMMENT);
             return new Contract(item.contractIri(),item.contractRevisionIri(),item.origin(),item.sourceId(),
                     item.sourceRevision(),item.bindingRevisionIri(),
                     select(snapshot,item.contractRevisionIri(),graph,item.contractRevisionIri(),Role.LABEL),
-                    select(snapshot,item.contractRevisionIri(),graph,item.contractRevisionIri(),Role.DESCRIPTION),
+                    description,
                     explicitVersion(item.contractRevisionIri(),graph),null,null);
         }
 
@@ -612,6 +879,7 @@ public final class ProviderRegistry {
         final Set<Grant> denied = new HashSet<>();
         final Map<UUID,Intake> receipts = new HashMap<>();
         final Map<FactKey,Map<String,Set<String>>> facts = new HashMap<>();
+        final Map<FactKey,Map<String,String>> selectorCache = new HashMap<>();
         final Map<String,Intake> currentIntakes = new HashMap<>();
         final Map<String,UUID> currentEvents = new HashMap<>();
         final Map<String,Set<String>> contractOffering = new HashMap<>();
@@ -1057,7 +1325,13 @@ public final class ProviderRegistry {
             for (var target : targets) {
                 budget.examine();
                 var candidates = links.getOrDefault(target.canonical(),Set.of());
-                if (counts.get(target.canonical()) != 1 || candidates.size() != 1
+                if (!search) {
+                    var owners = associationOwners(snapshot,revision,bindings,witnesses,intake,target);
+                    candidates = candidates.stream().filter(link -> owners.stream().anyMatch(owner ->
+                            facts(snapshot,owner).getOrDefault(ROOT+"core/hasSemanticReference",Set.of())
+                                    .contains(link.reference()))).collect(java.util.stream.Collectors.toSet());
+                }
+                if ((search && counts.get(target.canonical()) != 1) || candidates.size() != 1
                         || !authorizedTarget(snapshot,target.canonical(),intake,currentComposition)) continue;
                 var link = candidates.iterator().next();
                 if (link.vocabulary() != null && !link.vocabulary().equals(target.edition())) continue;
@@ -1076,6 +1350,88 @@ public final class ProviderRegistry {
             }
             return new Offering(pins,List.copyOf(mappings),domains,assets,bindings,
                     intake.origin());
+        }
+
+        /** Resolve a field to its published reference owner before describing a reused concept. */
+        private Set<String> associationOwners(UUID snapshot,String offering,Set<String> bindings,
+                Set<String> witnesses,Intake intake,Target target) {
+            if (target.category().equals("CAPABILITY")) return Set.of(offering);
+            if (intake.origin() == Origin.NATIVE)
+                return nativeAssociationOwners(snapshot,bindings,witnesses,intake,target.selector());
+            String pointer = target.selector().stream()
+                    .map(part -> part.replace("~","~0").replace("/","~1"))
+                    .collect(java.util.stream.Collectors.joining("/","/",""));
+            var owners = new HashSet<String>();
+            for (String binding : bindings)
+                for (String field : facts(snapshot,binding).getOrDefault(ROOT+"interface/hasCorrespondence",Set.of())) {
+                    budget.examine();
+                    if (!witnesses.contains(field)) continue;
+                    var fieldFacts = facts(snapshot,field);
+                    if (!pointer.equals(selector(snapshot,field,ROOT+"interface/selector"))) continue;
+                    String slot = exact(fieldFacts,ROOT+"interface/contractSlot");
+                    if (slot == null || !witnesses.contains(slot)
+                            || !permits(grant(Set.of(slot),intake))) continue;
+                    String direction = exact(facts(snapshot,slot),ROOT+"capability/direction");
+                    if ((target.category().equals("OUTPUT") ? ROOT+"capability/OUTPUT"
+                            : ROOT+"capability/INPUT").equals(direction)) owners.add(slot);
+                }
+            return Set.copyOf(owners);
+        }
+
+        private Set<String> nativeAssociationOwners(UUID snapshot,Set<String> bindings,
+                Set<String> witnesses,Intake intake,List<String> selector) {
+            if (selector.size() < 5 || !bindings.contains(selector.get(1))) return Set.of();
+            String binding = selector.get(1);
+            var model = ModelFactory.createDefaultModel();
+            try {
+                var subjects = new HashSet<String>();
+                subjects.add(binding);
+                var bindingFacts = facts(snapshot,binding);
+                for (String edge : List.of("hasCorrespondence","hasContainer"))
+                    for (String child : bindingFacts.getOrDefault(ROOT+"interface/"+edge,Set.of()))
+                        if (witnesses.contains(child)) subjects.add(child);
+                for (String subject : List.copyOf(subjects)) {
+                    budget.examine();
+                    for (String slot : facts(snapshot,subject).getOrDefault(ROOT+"interface/contractSlot",Set.of()))
+                        if (witnesses.contains(slot) && permits(grant(Set.of(slot),intake))) subjects.add(slot);
+                }
+                for (String subject : subjects) {
+                    var resource = model.createResource(subject);
+                    for (String predicate : List.of("hasCorrespondence","hasContainer","contractSlot",
+                            "withinContainer","location")) {
+                        String iri = ROOT+"interface/"+predicate;
+                        for (String value : facts(snapshot,subject).getOrDefault(iri,Set.of())) {
+                            budget.examine();
+                            if (Set.of("hasCorrespondence","hasContainer","contractSlot","withinContainer")
+                                    .contains(predicate) && !subjects.contains(value)) continue;
+                            resource.addProperty(model.createProperty(iri),model.createResource(value));
+                        }
+                    }
+                    for (String predicate : List.of("selector","technicalInputSchema","technicalOutputSchema")) {
+                        String value = selector(snapshot,subject,ROOT+"interface/"+predicate);
+                        if (value != null) resource.addLiteral(model.createProperty(ROOT+"interface/"+predicate),value);
+                    }
+                }
+                return Set.of(SemanticRegistry.nativeAssociationOwner(model,model.getResource(binding),selector).getURI());
+            } catch (IllegalStateException unresolved) {
+                return Set.of();
+            } finally { model.close(); }
+        }
+
+        private String selector(UUID snapshot,String subject,String predicate) {
+            var values = selectorCache.computeIfAbsent(new FactKey(snapshot,subject),key -> {
+                var result = new HashMap<String,String>();
+                var allowed = Set.of(ROOT+"interface/selector",ROOT+"interface/technicalInputSchema",
+                        ROOT+"interface/technicalOutputSchema");
+                var annotations = store.providerAnnotations(key.snapshot(),key.subject(),allowed,budget);
+                for (String field : allowed) {
+                    var literals = annotations.stream().filter(row -> field.equals(row.predicate()))
+                            .map(Tdb2KnowledgeStore.ProviderAnnotation::value).distinct().toList();
+                    if (literals.size() == 1) result.put(field,literals.getFirst());
+                }
+                return Map.copyOf(result);
+            });
+            return values.get(predicate);
         }
 
         RuntimeRegistry.ProviderObservation observe(UUID snapshot,String composition,Map<String,Group> groups) {

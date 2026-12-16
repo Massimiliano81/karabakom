@@ -767,7 +767,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailCanonicalDefinition => 'Canonical meaning';
 
   @override
-  String get detailMeaning => 'Concept meaning';
+  String get detailMeaning => 'Meaning';
 
   @override
   String get detailDefinition => 'Definition';
@@ -824,7 +824,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailProviderDescription => 'Provider description';
 
   @override
-  String get detailVersion => 'Source version';
+  String get detailVersion => 'Version';
 
   @override
   String get detailCapabilityRevision => 'Capability revision';
@@ -845,6 +845,112 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailContractRevision => 'Contract revision';
 
   @override
+  String get detailTechnicalReferencesAndProvenance =>
+      'Technical references and provenance';
+
+  @override
+  String get contractMembersUnavailable =>
+      'No published contract members are available.';
+
+  @override
+  String get contractOperations => 'Operations';
+
+  @override
+  String get contractTools => 'Tools';
+
+  @override
+  String get contractSkills => 'Skills';
+
+  @override
+  String get contractInput => 'Input';
+
+  @override
+  String get contractOutput => 'Output';
+
+  @override
+  String get contractMetadata => 'Metadata';
+
+  @override
+  String get contractMethod => 'Method';
+
+  @override
+  String get contractPath => 'API path';
+
+  @override
+  String get contractOperationId => 'Operation ID';
+
+  @override
+  String get contractToolName => 'Tool name';
+
+  @override
+  String get contractSkillId => 'Skill identifier';
+
+  @override
+  String get contractAgentVersion => 'Agent version';
+
+  @override
+  String get contractProtocolVersion => 'Protocol version';
+
+  @override
+  String get contractInteractionMode => 'Interaction mode';
+
+  @override
+  String get contractTransport => 'Transport';
+
+  @override
+  String get contractInputModes => 'Input modes';
+
+  @override
+  String get contractOutputModes => 'Output modes';
+
+  @override
+  String get contractProtocol => 'Protocol';
+
+  @override
+  String get contractNoFields => 'No fields declared.';
+
+  @override
+  String get contractSchemaUnavailable =>
+      'Structured fields are not declared or available from this source.';
+
+  @override
+  String get contractPartialSchema =>
+      'Only supported declared fields are shown.';
+
+  @override
+  String get contractFieldName => 'Name';
+
+  @override
+  String get contractDataType => 'Data type';
+
+  @override
+  String get contractRequired => 'Required';
+
+  @override
+  String get contractUnknown => 'Unknown';
+
+  @override
+  String get contractYes => 'Yes';
+
+  @override
+  String get contractNo => 'No';
+
+  @override
+  String get contractAllowedValues => 'Allowed values';
+
+  @override
+  String get contractParameter => 'Parameter';
+
+  @override
+  String get contractRequestBody => 'Request body';
+
+  @override
+  String get contractResponseBody => 'Response body';
+
+  @override
+  String get contractDeclaredSchema => 'Declared schema';
+
+  @override
   String get detailSourceId => 'Source ID';
 
   @override
@@ -854,7 +960,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailBindingRevision => 'Binding revision';
 
   @override
-  String get detailTarget => 'Target';
+  String get detailTarget => 'Business concept';
+
+  @override
+  String get detailProviderField => 'Provider field or capability';
+
+  @override
+  String get detailBusinessSource => 'Business source';
+
+  @override
+  String get detailEnterpriseCatalog => 'Enterprise Catalog';
+
+  @override
+  String get detailKarabakomNative => 'Karabakom Native';
+
+  @override
+  String get detailSourceUnavailable => 'Source unavailable';
+
+  @override
+  String get detailUnnamedResource => 'Unnamed resource';
 
   @override
   String get detailEdition => 'Edition';
@@ -960,6 +1084,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String detailUtcTime(String time) {
     return '$time UTC';
+  }
+
+  @override
+  String detailLocalTime(String time, String zone) {
+    return '$time $zone';
   }
 
   @override

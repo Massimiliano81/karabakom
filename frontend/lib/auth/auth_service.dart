@@ -600,7 +600,7 @@ class AuthenticationService extends ChangeNotifier {
   static final _providerKey = RegExp(r'^[A-Za-z0-9_-]{1,128}$');
   static final _providerSectionPath = RegExp(
     '^$_providers/[A-Za-z0-9_-]{1,128}/'
-    r'(capabilities|contracts|semantic-mapping|instances|history)/search$',
+    r'(?:(?:capabilities|contracts|semantic-mapping|instances|history)/search|contracts/(?:functional-search|describe))$',
   );
 
   bool get canReadRegistry =>

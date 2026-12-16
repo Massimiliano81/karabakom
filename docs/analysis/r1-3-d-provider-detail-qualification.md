@@ -1,5 +1,15 @@
 # R1.3.D Provider Detail implementation qualification
 
+**D40 continuation (16 December 2026):** The approved functional-first Registry
+replaces the reference-heavy Contracts reading flow qualified below. Its
+selected-contract REST projection, four-origin governed industrial fixture,
+functional Studio view, release evidence and known collection/detail limits are tracked
+in the [D40 qualification record](d40-implementation-qualification.md). The
+maintainer retains R1.3.D final visual acceptance. The post-successor
+`PROVIDER_READ_LIMIT` case remains a failed first-release scenario pending
+explicit release impact acceptance; the earlier R1.3.D PASS below applies to
+its stated checkout and fixture only.
+
 The maintainer approved **D35 — Provider Detail Functional and Graphical
 Design**, including all five mockups, on 16 December 2026. Implementation
 started from accepted `main` at `289f9ae5ba5c02b3ff2003011c83333c5a65b87e`.

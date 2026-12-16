@@ -37,6 +37,7 @@ final class ProviderHttp {
     private static final List<String> SECTIONS = List.of("capabilities","contracts","semantic-mapping","instances","history");
     private static final Set<String> SEARCH = Set.of("query","origin","domain","leaseStatus","visibility","pageSize","cursor");
     private static final Set<String> DETAIL = Set.of("visibility","pageSize","cursor","language");
+    private static final Set<String> CONTRACT_DETAIL = Set.of("visibility","language","contractRevisionIri","bindingRevisionIri");
     private final ProviderRegistry registry;
     private final SecureRandom random = new SecureRandom();
     private final SecretKeySpec key;
@@ -88,9 +89,13 @@ final class ProviderHttp {
         } else {
             var parts = route.split("/",-1);
             if (parts.length != 3 || !parts[0].matches(KEY_PATTERN) || !SECTIONS.contains(parts[1])
-                    || !parts[2].equals("search")) throw new NoSuchElementException();
+                    || !(parts[2].equals("search") || parts[1].equals("contracts")
+                        && Set.of("describe","functional-search").contains(parts[2]))) throw new NoSuchElementException();
             requireMethod(exchange,"POST");
-            result = section(parts[0],parts[1],body(exchange,DETAIL,budget),caller,principal,correlation,budget);
+            result = parts[2].equals("describe")
+                    ? contractDetail(parts[0],body(exchange,CONTRACT_DETAIL,budget),principal,correlation,budget)
+                    : section(parts[0],parts[2].equals("functional-search") ? "contracts-functional" : parts[1],
+                            body(exchange,DETAIL,budget),caller,principal,correlation,budget);
         }
         budget.checkpoint();
         return encodeResponse(result,budget);
@@ -125,6 +130,44 @@ final class ProviderHttp {
                 page.items().stream().map(Provider::summary).toList(),page.next(),status);
     }
 
+    private ContractDetail contractDetail(String id,Map<String,String> fields,Principal principal,
+            UUID correlation,ProviderReadBudget budget) {
+        String revision = fields.get("contractRevisionIri");
+        if (revision == null || revision.isBlank() || revision.length() > 1024) throw bad("MALFORMED_REQUEST");
+        String binding = fields.get("bindingRevisionIri");
+        if (binding != null && (binding.isBlank() || binding.length() > 1024)) throw bad("MALFORMED_REQUEST");
+        var visibility = visibility(fields);
+        if (visibility != Visibility.CURRENT) throw new NoSuchElementException();
+        String language = fields.getOrDefault("language","en");
+        if (language.length() > 64) throw bad("MALFORMED_REQUEST");
+        try { new Locale.Builder().setLanguageTag(language).build(); }
+        catch (IllformedLocaleException invalid) { throw bad("MALFORMED_REQUEST"); }
+        return registry.projectDetail(principal,id,false,false,language,correlation,budget,(view,metadata) -> {
+            var provider = selected(view,id,visibility);
+            var selected = provider.contracts().stream().filter(item -> {
+                budget.examine();
+                return revision.equals(item.contractRevisionIri())
+                        && (binding == null || Objects.equals(binding,item.bindingRevisionIri()));
+            }).toList();
+            if (selected.isEmpty()) throw new NoSuchElementException();
+            var first = selected.getFirst();
+            if (selected.stream().anyMatch(item -> !item.contractIri().equals(first.contractIri())
+                    || item.origin() != first.origin() || !Objects.equals(item.sourceId(),first.sourceId())
+                    || !Objects.equals(item.sourceRevision(),first.sourceRevision())))
+                throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+            var published = provider.contracts().stream().filter(item -> {
+                budget.examine();
+                return first.origin() == item.origin()
+                        && (first.origin() == ProviderRegistry.Origin.NATIVE
+                        ? first.contractRevisionIri().equals(item.contractRevisionIri())
+                        : Objects.equals(first.sourceId(),item.sourceId())
+                            && Objects.equals(first.sourceRevision(),item.sourceRevision()))
+                        && (binding == null || Objects.equals(binding,item.bindingRevisionIri()));
+            }).toList();
+            return metadata.contractDetail(published);
+        });
+    }
+
     private Object section(String id,String section,Map<String,String> fields,Caller caller,Principal principal,
             UUID correlation,ProviderReadBudget budget) {
         var visibility = visibility(fields);
@@ -146,6 +189,9 @@ final class ProviderHttp {
             case "contracts" -> page(provider.contracts(),item -> keys(item.contractIri(),item.contractRevisionIri(),
                             item.bindingRevisionIri(),item.origin(),item.sourceId(),item.sourceRevision()),
                     after,size,route,filters,caller,budget);
+            case "contracts-functional" -> page(contractSummaries(provider.contracts(),budget),
+                    item -> keys(item.contractIri(),item.contractRevisionIri(),item.origin(),item.sourceId(),
+                            item.sourceRevision()),after,size,route,filters,caller,budget);
             case "semantic-mapping" -> page(provider.semanticMapping(),item -> keys(item.offeringRevisionIri(),
                             item.evidenceId(),item.category(),JSON.toJson(item.targetSelector()),item.targetIri(),item.edition()),
                     after,size,route,filters,caller,budget);
@@ -168,6 +214,8 @@ final class ProviderHttp {
                         .map(item -> metadata.capability((ProviderRegistry.Capability)item)).toList();
                 case "contracts" -> page.items().stream()
                         .map(item -> metadata.contract((ProviderRegistry.Contract)item)).toList();
+                case "contracts-functional" -> page.items().stream()
+                        .map(item -> metadata.functionalContract((ProviderRegistry.Contract)item)).toList();
                 case "semantic-mapping" -> page.items().stream()
                         .map(item -> metadata.mapping((ProviderRegistry.Mapping)item)).toList();
                 case "history" -> page.items().stream()
@@ -176,6 +224,19 @@ final class ProviderHttp {
             };
             return new SectionResponse(id,visible.stream().map(ProviderHttp::detailItem).toList(),page.next());
         });
+    }
+
+    private static List<Contract> contractSummaries(List<Contract> contracts,ProviderReadBudget budget) {
+        var grouped = new LinkedHashMap<List<String>,Contract>();
+        for (var item : contracts) {
+            budget.examine();
+            var key = item.origin() == ProviderRegistry.Origin.NATIVE
+                    ? keys(item.contractIri(),item.contractRevisionIri(),item.origin())
+                    : keys(item.origin(),item.sourceId(),item.sourceRevision());
+            grouped.putIfAbsent(key,new Contract(item.contractIri(),item.contractRevisionIri(),
+                    item.origin(),item.sourceId(),item.sourceRevision(),null));
+        }
+        return List.copyOf(grouped.values());
     }
 
     private static JsonObject detailItem(Object value) {

@@ -748,6 +748,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 if (value.equals(org.apache.jena.vocabulary.OWL.Class.getURI())) categories.add("OWL_CLASS");
                 else if (value.equals("http://www.w3.org/2004/02/skos/core#Concept")) categories.add("SKOS_CONCEPT");
                 else if (value.equals("https://karabakom.org/karabakom/ontology/capability/Capability")) categories.add("CAPABILITY");
+                else if (value.equals(org.apache.jena.vocabulary.OWL.DatatypeProperty.getURI())) categories.add("DATATYPE_PROPERTY");
+                else if (value.equals(org.apache.jena.vocabulary.OWL.ObjectProperty.getURI())) categories.add("OBJECT_PROPERTY");
             }
             var concepts = categories.isEmpty() ? List.<org.karabakom.engine.explorer.OntologyLookup.Concept>of()
                     : List.of(new org.karabakom.engine.explorer.OntologyLookup.Concept(
@@ -1531,15 +1533,20 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     private Optional<Qualification> qualificationInTransaction(UUID registration) {
         var link = workflow(registration).getProperty(field("qualification"));
-        return link == null ? Optional.empty() : Optional.of(JSON.fromJson(
-                link.getResource().getRequiredProperty(field("record")).getString(), Qualification.class));
+        if (link == null) return Optional.empty();
+        var stored = JSON.fromJson(link.getResource().getRequiredProperty(field("record")).getString(),
+                Qualification.class);
+        return Optional.of(new Qualification(stored.id(),stored.registration(),stored.packetDigest(),
+                stored.base(),stored.policy(),stored.state(),
+                QualificationEvidenceCodec.decode(stored.evidence()),stored.time()));
     }
 
     @Override public Qualification recordQualification(UUID registration, String packetDigest, UUID base,
             String policy, String state, String evidence, Runnable authorize) {
         if (!Set.of("PENDING_CONFIRMATION", "EXCEPTION_TRIAGE").contains(state)
-                || evidence == null || evidence.length() > 131072)
+                || evidence == null)
             throw new IllegalArgumentException("INVALID_QUALIFICATION");
+        String storedEvidence = QualificationEvidenceCodec.encode(evidence);
         return transaction(true, () -> {
             var pending = readPending(registration);
             var technical = readTechnical(registration);
@@ -1562,7 +1569,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             var result = new Qualification(UUID.randomUUID(), registration, packetDigest, base, policy,
                     state, evidence, Instant.now().toString());
             var row = inbox().getResource(INBOX + ":qualification:" + result.id());
-            row.addProperty(field("record"), JSON.toJson(result));
+            row.addProperty(field("record"), JSON.toJson(new Qualification(result.id(),result.registration(),
+                    result.packetDigest(),result.base(),result.policy(),result.state(),storedEvidence,result.time())));
             workflow(registration).removeAll(field("qualification")).addProperty(field("qualification"), row);
             authorize.run();
             return result;

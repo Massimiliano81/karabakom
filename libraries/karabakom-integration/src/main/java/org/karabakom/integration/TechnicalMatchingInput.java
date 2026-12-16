@@ -16,6 +16,10 @@ final class TechnicalMatchingInput {
             var path=selector.path();
             String key=path.getLast();
             var root=contract.getAsJsonObject().getAsJsonObject(path.getFirst()).getAsJsonObject(path.get(1));
+            JsonObject parameter = path.size()==5 && path.get(2).equals("parameters")
+                    && path.getLast().equals("schema") && root.has("parameters")
+                    && root.getAsJsonObject("parameters").has(path.get(3))
+                    ? root.getAsJsonObject("parameters").getAsJsonObject(path.get(3)) : null;
             String schemaName=path.get(1);
             int start=schemaName.indexOf("#/components/schemas/");
             if (start>=0) schemaName=schemaName.substring(start+"#/components/schemas/".length());
@@ -23,11 +27,15 @@ final class TechnicalMatchingInput {
                 case PROPERTY -> key;
                 case SCHEMA -> path.size()==2?schemaName:field(node,"title");
                 case CAPABILITY -> node.has("name") ? field(node,"name") : field(node,"operationId");
-                case PARAMETER -> node.has("name") ? field(node,"name") : key;
+                case PARAMETER -> parameter != null ? field(parameter,"name")
+                        : node.has("name") ? field(node,"name") : key;
                 case OUTPUT -> node.has("title") ? field(node,"title") : key;
                 default -> field(node,"title");
             });
-            String title=org.karabakom.engine.matching.LexicalNormalization.normalize(field(node,"title")); String description=org.karabakom.engine.matching.LexicalNormalization.normalize(field(node,"description"));
+            String title=org.karabakom.engine.matching.LexicalNormalization.normalize(field(node,"title"));
+            String description=org.karabakom.engine.matching.LexicalNormalization.normalize(
+                    field(node,"description").isBlank() && parameter != null
+                            ? field(parameter,"description") : field(node,"description"));
             String summary=org.karabakom.engine.matching.LexicalNormalization.normalize(field(node,"summary"));
             String parentName=path.size()==4 && path.getFirst().equals("schemas") && path.get(2).equals("properties")
                     ?org.karabakom.engine.matching.LexicalNormalization.normalize(schemaName):"";
@@ -66,7 +74,9 @@ final class TechnicalMatchingInput {
                     .forEach(r -> { if (r.isJsonPrimitive() && r.getAsJsonPrimitive().isString()) refs.add(r.getAsString()); });
             List<String> references=List.copyOf(refs);
             boolean scalarOutputProperty=selector.target()==Target.OUTPUT && path.size()>=5
-                    && path.get(2).equals("outputSchema") && path.get(path.size()-2).equals("properties");
+                    && path.get(path.size()-2).equals("properties")
+                    && (path.contains("outputSchema") || path.contains("responses"))
+                    && !type.isBlank() && !type.equals("object") && !type.equals("array");
             return new MatchingInput(MatchingInput.Category.valueOf(selector.target().name()),path,
                     new TechnicalEvidence(name,title,description,summary,parentName,parentDescription,
                             parentContext,type,format,shapePath,properties,references,hasReferences,unsupported),

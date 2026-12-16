@@ -43,7 +43,7 @@ public final class EnterpriseSemanticCatalog {
     private final CatalogSemanticAssessment assessment;
 
     /** Supported authoring kinds with distinct RDF interpretations. */
-    public enum Kind { OWL_CLASS, SKOS_CONCEPT, CAPABILITY, STANDARD_TERM }
+    public enum Kind { OWL_CLASS, SKOS_CONCEPT, CAPABILITY, DATATYPE_PROPERTY, OBJECT_PROPERTY, STANDARD_TERM }
     /** One type-correct formal relationship. */
     public enum Relation { SUBCLASS, SKOS_BROADER }
     public record Relationship(Relation relation, String target) {}
@@ -103,7 +103,7 @@ public final class EnterpriseSemanticCatalog {
      * can produce an identity or active revision; the remaining states abstain. */
     public enum MeaningDecision { ESTABLISHED_EQUIVALENCE, POTENTIAL_EQUIVALENCE,
         COMPATIBLE_ENRICHMENT, FORMAL_SPECIALIZATION, RELATED_DISTINCT,
-        ESTABLISHED_NEW_MEANING, UNRESOLVED, CONTRADICTORY }
+        ESTABLISHED_NEW_MEANING, ESTABLISHED_RELATED_DISTINCT, UNRESOLVED, CONTRADICTORY }
     /** Steward-authored, type-appropriate meaning facts. These are human assertions bound to
      * a trusted comparison, not a machine proof or durable audit record. */
     public record NoveltyEvidence(UUID snapshot, Definition definition,
@@ -208,8 +208,14 @@ public final class EnterpriseSemanticCatalog {
                         store.current().id(), actor.issuer(), actor.subject(), actor.client(),
                         proposal.namespace(), resolution.decision().name(), resolution.canonicalIri(),
                         resolution.graph(), decisionJson(actor, store.snapshot(expected), proposal, successor, resolution)),
-                () -> security.govern(actor, Operation.DECLARATION,
-                        Set.of(namespaceGrant(proposal.namespace())), correlation));
+                () -> {
+                    security.govern(actor, Operation.DECLARATION,
+                            Set.of(namespaceGrant(proposal.namespace())), correlation);
+                    if (adjudication.decision() == MeaningDecision.ESTABLISHED_RELATED_DISTINCT
+                            && adjudication.candidateIri() != null)
+                        security.govern(actor, Operation.READ,
+                                Set.of(candidateReadGrant(expected,adjudication.candidateIri())),correlation);
+                });
     }
 
     /** Read one recorded decision under its original namespace's current read policy. */
@@ -446,7 +452,8 @@ public final class EnterpriseSemanticCatalog {
                 .contains(adjudication.decision()))
             throw new IllegalStateException("CONTRADICTORY_SEMANTIC_EVIDENCE");
         if (Set.of(MeaningDecision.ESTABLISHED_EQUIVALENCE, MeaningDecision.COMPATIBLE_ENRICHMENT,
-                MeaningDecision.FORMAL_SPECIALIZATION, MeaningDecision.ESTABLISHED_NEW_MEANING)
+                MeaningDecision.FORMAL_SPECIALIZATION, MeaningDecision.ESTABLISHED_NEW_MEANING,
+                MeaningDecision.ESTABLISHED_RELATED_DISTINCT)
                 .contains(adjudication.decision()) && (compared.comparisons().size() != compared.proposedLabels()
                 || compared.comparisons().stream().anyMatch(c -> c.evaluationLimited()
                         || c.omittedAlternatives() > 0 || c.omittedContradictory() > 0)))
@@ -455,7 +462,8 @@ public final class EnterpriseSemanticCatalog {
                 MeaningDecision.UNRESOLVED, MeaningDecision.CONTRADICTORY).contains(adjudication.decision()))
             return new Resolution(adjudication.decision(), null, null, expected, null,
                     adjudication, compared, null);
-        if (selected != null && !selected.kind().equals(proposal.kind().name()))
+        if (selected != null && adjudication.decision() != MeaningDecision.ESTABLISHED_RELATED_DISTINCT
+                && !selected.kind().equals(proposal.kind().name()))
             throw new IllegalStateException("SEMANTIC_KIND_MISMATCH");
         switch (adjudication.decision()) {
             case ESTABLISHED_EQUIVALENCE -> {
@@ -541,13 +549,15 @@ public final class EnterpriseSemanticCatalog {
                         activeGraph(commit.snapshot(), selected.iri()).orElseThrow(), commit.snapshot().id(),
                         commit, adjudication, compared, enrichedAssessment);
             }
-            case FORMAL_SPECIALIZATION, ESTABLISHED_NEW_MEANING -> {
+            case FORMAL_SPECIALIZATION, ESTABLISHED_NEW_MEANING, ESTABLISHED_RELATED_DISTINCT -> {
                 if (successor != null
                         || adjudication.decision() == MeaningDecision.FORMAL_SPECIALIZATION
                                 && (proposal.relation() == null
                                         || !proposal.target().equals(adjudication.candidateIri()))
                         || adjudication.decision() == MeaningDecision.ESTABLISHED_NEW_MEANING
-                                && !noveltySupported(proposal, adjudication, compared, selected))
+                                && !noveltySupported(proposal, adjudication, compared, selected)
+                        || adjudication.decision() == MeaningDecision.ESTABLISHED_RELATED_DISTINCT
+                                && !relatedDistinctSupported(proposal,adjudication,compared,selected))
                     throw new IllegalStateException("AFFIRMATIVE_SEMANTIC_EVIDENCE_REQUIRED");
                 if (proposal.relation() != null) {
                     String targetGraph = activeGraph(base, proposal.target()).orElse(null);
@@ -560,12 +570,16 @@ public final class EnterpriseSemanticCatalog {
                     if (!targetGraph.equals(adjudication.candidateRevision()))
                         throw new IllegalStateException("STALE_CANDIDATE");
                 }
-                if (selected != null && adjudication.decision() == MeaningDecision.ESTABLISHED_NEW_MEANING)
+                if (selected != null && Set.of(MeaningDecision.ESTABLISHED_NEW_MEANING,
+                        MeaningDecision.ESTABLISHED_RELATED_DISTINCT).contains(adjudication.decision()))
                     verifyCandidate(actor, base, selected, correlation);
+                String relatedGrant = adjudication.decision() == MeaningDecision.ESTABLISHED_RELATED_DISTINCT
+                        ? candidateReadGrant(expected,selected.iri()) : null;
                 var commit = authorInternal(actor, expected, proposal, correlation, compared,
                         adjudication.decision() == MeaningDecision.FORMAL_SPECIALIZATION || selected != null
                                 || proposal.kind() == Kind.CAPABILITY
-                                        && compared.outcome() == CatalogSemanticAssessment.Outcome.COMPETING);
+                                        && compared.outcome() == CatalogSemanticAssessment.Outcome.COMPETING,
+                        relatedGrant);
                 return new Resolution(adjudication.decision(), proposal.iri(),
                         activeGraph(commit.snapshot(), proposal.iri()).orElseThrow(), commit.snapshot().id(),
                         commit, adjudication, compared, null);
@@ -607,9 +621,36 @@ public final class EnterpriseSemanticCatalog {
                                 && "POSITIVE_EVIDENCE".equals(observation.status())));
     }
 
+    /** Admit a distinct meaning only after one exact, visible, non-contradictory candidate
+     * was considered and the steward supplied affirmative contextual differentiation. */
+    private static boolean relatedDistinctSupported(Definition proposal, Adjudication adjudication,
+            CatalogSemanticAssessment.Result compared, CatalogSemanticAssessment.Candidate selected) {
+        var evidence = adjudication.novelty();
+        if (selected == null || evidence == null || proposal.relation() != null
+                || !compared.snapshot().equals(evidence.snapshot()) || !proposal.equals(evidence.definition())
+                || !substantive(evidence.context()) || !substantive(evidence.distinguishingCharacteristics())
+                || !substantive(evidence.purpose()) || !substantive(evidence.expectedOutcome())
+                || !substantive(selected.description())
+                || proposal.description().equals(selected.description())
+                || compared.outcome() != CatalogSemanticAssessment.Outcome.COMPETING
+                || adjudication.supportCodes().isEmpty()
+                || compared.comparisons().stream().anyMatch(c -> c.evaluationLimited()
+                        || c.omittedAlternatives() > 0 || c.omittedContradictory() > 0
+                        || !c.contradictory().isEmpty() || c.candidates().size() != 1
+                        || !c.candidates().getFirst().equals(selected))) return false;
+        return adjudication.supportCodes().stream().allMatch(code -> selected.evidence().stream()
+                .anyMatch(observation -> code.equals(observation.code())
+                        && "POSITIVE_EVIDENCE".equals(observation.status())));
+    }
+
     private static boolean substantive(String value) {
         return value != null && value.strip().length() >= 12 && value.length() <= 1024
                 && value.chars().noneMatch(Character::isISOControl);
+    }
+
+    private String candidateReadGrant(UUID snapshot,String iri) {
+        return activeGraph(store.snapshot(snapshot),iri).isPresent()
+                ? namespaceGrant(namespace(iri)) : STANDARD_READ;
     }
 
     private void verifyCandidate(ResourceServer.Principal actor, EnterpriseKnowledgeStore.Snapshot base,
@@ -628,7 +669,7 @@ public final class EnterpriseSemanticCatalog {
 
     private EnterpriseKnowledgeStore.Commit authorInternal(ResourceServer.Principal actor, UUID expected,
             Definition definition, UUID correlation, CatalogSemanticAssessment.Result result,
-            boolean specialization) {
+            boolean specialization,String relatedGrant) {
         Objects.requireNonNull(definition);
         security.govern(actor, Operation.DECLARATION, Set.of(namespaceGrant(definition.namespace())), correlation);
         var base = store.current();
@@ -654,8 +695,12 @@ public final class EnterpriseSemanticCatalog {
             var active = new TreeSet<>(base.active());
             active.add(graph);
             return store.commit(expected, Map.of(graph, model), active, base.references(),
-                    () -> security.govern(actor, Operation.DECLARATION,
-                            Set.of(namespaceGrant(definition.namespace())), correlation));
+                    () -> {
+                        security.govern(actor, Operation.DECLARATION,
+                                Set.of(namespaceGrant(definition.namespace())), correlation);
+                        if (relatedGrant != null)
+                            security.govern(actor,Operation.READ,Set.of(relatedGrant),correlation);
+                    });
         } finally { model.close(); }
     }
 
@@ -690,6 +735,8 @@ public final class EnterpriseSemanticCatalog {
             case OWL_CLASS -> OWL.Class.getURI();
             case SKOS_CONCEPT -> "http://www.w3.org/2004/02/skos/core#Concept";
             case CAPABILITY -> CAPABILITY;
+            case DATATYPE_PROPERTY -> OWL.DatatypeProperty.getURI();
+            case OBJECT_PROPERTY -> OWL.ObjectProperty.getURI();
             case STANDARD_TERM -> throw new IllegalArgumentException("READ_ONLY_STANDARD_TERM");
         }));
         subject.addProperty(RDFS.label, model.createLiteral(definition.label(), "en"));
@@ -725,6 +772,8 @@ public final class EnterpriseSemanticCatalog {
                         case OWL_CLASS -> OWL.Class.getURI();
                         case SKOS_CONCEPT -> "http://www.w3.org/2004/02/skos/core#Concept";
                         case CAPABILITY -> CAPABILITY;
+                        case DATATYPE_PROPERTY -> OWL.DatatypeProperty.getURI();
+                        case OBJECT_PROPERTY -> OWL.ObjectProperty.getURI();
                         case STANDARD_TERM -> throw new IllegalArgumentException("READ_ONLY_STANDARD_TERM");
                     }))) throw new IllegalArgumentException("INCOMPATIBLE_REVISION_KIND");
             for (String predicate : List.of(RDFS.subClassOf.getURI(),
@@ -813,6 +862,10 @@ public final class EnterpriseSemanticCatalog {
         if (description.types().stream().map(Node::getURI).anyMatch(
                 "http://www.w3.org/2004/02/skos/core#Concept"::equals)) return Kind.SKOS_CONCEPT;
         if (description.types().stream().map(Node::getURI).anyMatch(CAPABILITY::equals)) return Kind.CAPABILITY;
+        if (description.types().stream().map(Node::getURI).anyMatch(OWL.DatatypeProperty.getURI()::equals))
+            return Kind.DATATYPE_PROPERTY;
+        if (description.types().stream().map(Node::getURI).anyMatch(OWL.ObjectProperty.getURI()::equals))
+            return Kind.OBJECT_PROPERTY;
         throw new IllegalStateException("INVALID_CATALOG_DEFINITION");
     }
 
@@ -820,6 +873,10 @@ public final class EnterpriseSemanticCatalog {
         if (description.types().stream().map(Node::getURI).anyMatch(OWL.Class.getURI()::equals)) return Kind.OWL_CLASS;
         if (description.types().stream().map(Node::getURI).anyMatch(
                 "http://www.w3.org/2004/02/skos/core#Concept"::equals)) return Kind.SKOS_CONCEPT;
+        if (description.types().stream().map(Node::getURI).anyMatch(OWL.DatatypeProperty.getURI()::equals))
+            return Kind.DATATYPE_PROPERTY;
+        if (description.types().stream().map(Node::getURI).anyMatch(OWL.ObjectProperty.getURI()::equals))
+            return Kind.OBJECT_PROPERTY;
         return Kind.STANDARD_TERM;
     }
 

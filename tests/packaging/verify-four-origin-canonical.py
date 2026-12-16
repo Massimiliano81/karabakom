@@ -54,7 +54,10 @@ sdk = next((ROOT / "libraries/karabakom-provider-sdk/target").glob("karabakom-pr
 duration = next((ROOT / "libraries/karabakom-duration/target").glob("karabakom-duration-*.jar"))
 
 benchmark_dir = os.getenv("AR72_CP8_DIR") if os.getenv("AR72_BATCH") == "CP8AREMEDIATION" else None
-with (nullcontext(benchmark_dir) if benchmark_dir else
+industrial_dir = os.getenv("D40_INDUSTRIAL_DIR") if os.getenv("D40_INDUSTRIAL_CHECK") == "1" else None
+if industrial_dir and Path(industrial_dir).exists():
+    raise RuntimeError("D40 disposable destination already exists")
+with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industrial_dir else
       tempfile.TemporaryDirectory(prefix="karabakom-four-origin-")) as temporary:
     directory = Path(temporary)
     directory.mkdir(parents=True, exist_ok=True)
@@ -69,7 +72,9 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
                         "PackagedNativeCheck.java", "PackagedOpenApiCheck.java",
                         "PackagedMcpCheck.java", "PackagedA2aCheck.java",
                         "PackagedFourOriginCheck.java", "PackagedAcquisitionEvidenceCheck.java",
-                        "PackagedAcquisitionFailureCheck.java", "PackagedGrantPinCheck.java")]], cwd=ROOT, check=True)
+                        "PackagedAcquisitionFailureCheck.java", "PackagedGrantPinCheck.java",
+                        "D40ContractSourceCheck.java", "D40IndustrialCatalog.java",
+                        "D40IndustrialFixture.java", "D40NativeFixture.java")]], cwd=ROOT, check=True)
     subprocess.run([JAVA.with_name("javac"), "-cp", str(gson), "-d", providers,
                     *[HERE / name for name in ("PackagedOpenApiProvider.java",
                         "PackagedMcpProvider.java", "PackagedA2aProvider.java",
@@ -129,6 +134,75 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
             print(f"CP8_PHASE main={main} action={args[0] if args else ''} "
                   f"origin={args[2] if len(args) > 2 else ''} "
                   f"wallMs={(time.perf_counter() - phase_start) * 1000:.3f}", flush=True)
+
+    if os.getenv("D40_SOURCE_CHECK") == "1":
+        run("D40ContractSourceCheck", HERE / "d40-industrial")
+        sys.exit(0)
+    if os.getenv("D40_MEASURE_INSTALLATION"):
+        run("D40IndustrialFixture", os.getenv("D40_MEASURE_ACTION", "measure-collection"),
+            os.environ["D40_MEASURE_INSTALLATION"])
+        sys.exit(0)
+    if os.getenv("D40_CATALOG_CHECK") == "1":
+        run("PackagedNativeCheck", "prepare", installation)
+        run("D40IndustrialCatalog", installation)
+        sys.exit(0)
+    if os.getenv("D40_INDUSTRIAL_CHECK") == "1":
+        run("PackagedNativeCheck", "prepare", installation)
+        run("D40IndustrialCatalog", installation)
+        run("D40IndustrialFixture", "prepare", installation, HERE / "d40-industrial")
+        run("D40NativeFixture", "publish", installation)
+        run("D40IndustrialFixture", "publish-imported", installation, HERE / "d40-industrial")
+        os.environ["AR72_BATCH"] = "R13B"
+        os.environ["D40_INDUSTRIAL_REST"] = "1"
+        run("PackagedFourOriginCheck", "providers-rest", installation)
+        if os.getenv("D40_INDUSTRIAL_SKIP_SUCCESSOR") == "1":
+            print("D40_INDUSTRIAL_CAPTURE_FIXTURE publishedOrigins=4 successor=deferred", flush=True)
+            sys.exit(0)
+        run("D40IndustrialFixture", "publish-successor", installation, HERE / "d40-industrial")
+        limit_probe = subprocess.run([JAVA, "-Xmx3g", "-cp", compiled,
+                                      "D40IndustrialFixture", "measure-collection", installation],
+                                     cwd=ROOT, capture_output=True, text=True)
+        if limit_probe.returncode == 0 or "PROVIDER_READ_LIMIT" not in (
+                limit_probe.stdout + limit_probe.stderr):
+            raise AssertionError("Expected documented successor collection limit changed: "
+                                 + limit_probe.stdout + limit_probe.stderr)
+        print("D40_SUCCESSOR_COLLECTION_LIMIT work=10000 result=PROVIDER_READ_LIMIT", flush=True)
+        detail_probe = subprocess.run([JAVA, "-Xmx3g", "-cp", compiled,
+                                       "D40IndustrialFixture", "measure-detail", installation],
+                                      cwd=ROOT, capture_output=True, text=True)
+        if detail_probe.returncode == 0 or "PROVIDER_READ_LIMIT" not in (
+                detail_probe.stdout + detail_probe.stderr):
+            raise AssertionError("Expected documented successor detail limit changed: "
+                                 + detail_probe.stdout + detail_probe.stderr)
+        print("D40_SUCCESSOR_DETAIL_LIMIT work=10000 result=PROVIDER_READ_LIMIT", flush=True)
+        evidence_command = [JAVA, "-Xmx3g", "-cp", compiled,
+                            "D40IndustrialFixture", "verify-evidence"]
+        def evidence_lines(path):
+            output = subprocess.check_output([*evidence_command, path], cwd=ROOT, text=True)
+            return sorted(line for line in output.splitlines() if line.startswith("D40_EVIDENCE_INTEGRITY"))
+        before = evidence_lines(installation)
+        transfer = [JAVA, "-Xmx3g", "-cp", compiled,
+                    ROOT / "tools/storage/org/karabakom/tools/StoreTransfer.java"]
+        archive = directory / "d40-industrial.nq"
+        digest = subprocess.check_output([*transfer, "export", installation / "db", archive],
+                                         cwd=ROOT, text=True).strip()
+        encoded_rows = [line for line in archive.read_text(encoding="utf-8").splitlines()
+                        if "gzip+base64:v1:" in line]
+        if len(encoded_rows) < 3 or any(len(row) > 132000 for row in encoded_rows):
+            raise AssertionError("Expected bounded compressed qualification records for imported origins")
+        print(f"D40_EVIDENCE_STORAGE compressedRows={len(encoded_rows)} "
+              f"largestRowChars={max(map(len, encoded_rows))}", flush=True)
+        subprocess.run([*transfer, "verify", installation / "db", archive, digest], cwd=ROOT, check=True)
+        restored = directory / "d40-restored"
+        shutil.copytree(installation, restored, ignore=shutil.ignore_patterns("db"))
+        subprocess.run([*transfer, "restore", restored / "db", archive, digest], cwd=ROOT, check=True)
+        subprocess.run([*transfer, "verify", restored / "db", archive, digest], cwd=ROOT, check=True)
+        after = evidence_lines(restored)
+        if before != after or len(before) != 5:
+            raise AssertionError("Industrial qualification evidence changed across cold restore")
+        print("\n".join(before), flush=True)
+        print("D40_EVIDENCE_RESTORE revisions=5 exactText=PASS dataset=PASS", flush=True)
+        sys.exit(0)
 
     if sector_fixture:
         shutil.copytree(sector_fixture,installation)
@@ -250,6 +324,9 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
             subprocess.run([*transfer, "verify", restored / "db", retained, digest], check=True)
             installation = restored
         run("PackagedFourOriginCheck", "providers-rest", installation)
+        if os.getenv("D40_RACE_CHECK") == "1":
+            run("PackagedFourOriginCheck", "d40-projection-revocation", installation)
+            run("PackagedFourOriginCheck", "d40-projection-publication-change", installation)
         if os.getenv("D36B_KEEP_DIR"):
             retained = Path(os.environ["D36B_KEEP_DIR"]).resolve()
             if retained.exists():

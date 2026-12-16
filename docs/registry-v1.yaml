@@ -148,6 +148,55 @@ paths:
                   observedAt: {type: string, format: date-time}
                   observation: {enum: [OBSERVED, UNAVAILABLE]}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/providers/{providerId}/contracts/functional-search:
+    post:
+      operationId: searchFunctionalProviderContracts
+      description: Pages authorized functional contract summaries. Native rows group by published contract revision; imported rows group by exact source revision and origin. Details are retrieved separately. The existing read deadline, work and response limits apply.
+      security: [{machineBearer: []}, {adminSession: []}, {adminCookie: [], csrf: []}]
+      parameters:
+        - {name: providerId, in: path, required: true, schema: {$ref: '#/components/schemas/ProviderId'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                visibility: {$ref: '#/components/schemas/ProviderVisibility'}
+                language: {type: string, maxLength: 64, default: en}
+                pageSize: {type: integer, minimum: 1, maximum: 64, default: 16}
+                cursor: {type: string}
+      responses:
+        '200':
+          description: Bounded authorized contract page with the same envelope as section search.
+          content: {application/json: {schema: {type: object}}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/providers/{providerId}/contracts/describe:
+    post:
+      operationId: describeFunctionalProviderContract
+      description: Selects one authorized published contract and its exact source members on demand. Nullable requiredness means unknown. Nested structures, direction completeness and protocol-specific groups remain explicit. No raw source document or private endpoint is returned. The existing read limits and final authorization and publication rechecks apply.
+      security: [{machineBearer: []}, {adminSession: []}, {adminCookie: [], csrf: []}]
+      parameters:
+        - {name: providerId, in: path, required: true, schema: {$ref: '#/components/schemas/ProviderId'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [contractRevisionIri]
+              properties:
+                contractRevisionIri: {type: string}
+                bindingRevisionIri: {type: string}
+                visibility: {$ref: '#/components/schemas/ProviderVisibility'}
+                language: {type: string, maxLength: 64, default: en}
+      responses:
+        '200':
+          description: Selected contract and its published operations, tools or skills.
+          content: {application/json: {schema: {type: object, required: [contract, members], properties: {contract: {$ref: '#/components/schemas/ProviderContract'}, members: {type: array, items: {type: object}}}}}}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/registry/registrations:
     get:
       operationId: listRegistrations

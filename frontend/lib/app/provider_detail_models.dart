@@ -64,6 +64,8 @@ enum DetailField {
   sourceRevision,
   bindingRevision,
   target,
+  providerField,
+  businessSource,
   ontology,
   edition,
   category,
@@ -90,17 +92,16 @@ List<DetailField> sectionColumns(ProviderSection section) {
     ],
     ProviderSection.contracts => [
       DetailField.contract,
-      DetailField.agent,
+      DetailField.description,
       DetailField.origin,
       DetailField.version,
-      DetailField.description,
     ],
     ProviderSection.mapping => [
+      DetailField.providerField,
       DetailField.target,
       DetailField.meaning,
       DetailField.category,
-      DetailField.ontology,
-      DetailField.edition,
+      DetailField.businessSource,
     ],
     ProviderSection.instances => [
       DetailField.instance,
@@ -129,6 +130,13 @@ class DetailRow {
   final List<String?> secondary;
   final Map<String, Map<String, String>> metadata;
   final bool meaningIsDefinition;
+
+  String? referenceFor(DetailField field) {
+    for (final reference in references) {
+      if (reference.$1 == field) return reference.$2;
+    }
+    return null;
+  }
 
   factory DetailRow.parse(ProviderSection section, Map<String, dynamic> json) {
     String required(String key) => json[key] as String;
@@ -196,15 +204,15 @@ class DetailRow {
           provenance(key);
         }
       case ProviderSection.contracts:
-        final contract = reference(DetailField.contract, 'contractIri');
+        reference(DetailField.contract, 'contractIri');
         cells = [
-          display('title') ?? readable(contract),
-          display('agentName'),
+          display('title'),
+          display('description'),
           optional('origin'),
           display('version'),
-          display('description'),
         ];
-        secondary = [null, display('agentDescription'), null, null, null];
+        add(DetailField.agent, display('agentName'));
+        add(DetailField.agent, display('agentDescription'));
         reference(DetailField.contractRevision, 'contractRevisionIri');
         add(DetailField.sourceId, optional('sourceId'));
         add(DetailField.sourceRevision, optional('sourceRevision'));
@@ -220,21 +228,32 @@ class DetailRow {
         }
       case ProviderSection.mapping:
         final target = reference(DetailField.target, 'targetIri');
+        final selector = values('targetSelector').toList();
+        final sourceField = selector.isEmpty ? null : selector.last;
+        final edition = required('edition');
         meaningIsDefinition = display('definition') != null;
         cells = [
+          sourceField == null || Uri.tryParse(sourceField)?.hasScheme == true
+              ? (required('category') == 'CAPABILITY' ? 'CAPABILITY' : null)
+              : sourceField,
           display('conceptLabel') ?? readable(target),
           display('definition') ?? display('conceptDescription'),
           reference(DetailField.category, 'category'),
-          optional('ontologyIri') == null
-              ? null
-              : readable(optional('ontologyIri')!),
-          reference(DetailField.edition, 'edition'),
+          edition.startsWith('urn:karabakom:enterprise:vocabulary:v-')
+              ? 'ENTERPRISE'
+              : optional('ontologyIri')?.startsWith(
+                      'https://karabakom.org/karabakom/ontology/native/',
+                    ) ==
+                    true
+              ? 'NATIVE'
+              : null,
         ];
         add(DetailField.ontology, optional('ontologyIri'));
+        reference(DetailField.edition, 'edition');
         reference(DetailField.offeringRevision, 'offeringRevisionIri');
         reference(DetailField.evidence, 'evidenceId');
-        for (final selector in values('targetSelector')) {
-          add(DetailField.selector, selector);
+        for (final part in selector) {
+          add(DetailField.selector, part);
         }
         for (final key in [
           'conceptLabel',
@@ -244,11 +263,13 @@ class DetailRow {
           provenance(key);
         }
       case ProviderSection.instances:
+        final expiration = required('expiresAt');
         cells = [
           reference(DetailField.instance, 'instanceId'),
           LeaseStatus.values.byName(required('leaseStatus').toLowerCase()).name,
-          DateTime.parse(required('expiresAt')).toIso8601String(),
+          DateTime.parse(expiration).toIso8601String(),
         ];
+        add(DetailField.expiration, expiration);
         reference(DetailField.assetRevision, 'assetRevisionIri');
         for (final value in values('offeringRevisionIris')) {
           add(DetailField.offeringRevision, value);
@@ -257,6 +278,7 @@ class DetailRow {
           add(DetailField.bindingRevision, value);
         }
       case ProviderSection.history:
+        final at = required('at');
         final revisions = json['revisions'] as List;
         final affected = [
           for (final revision in revisions)
@@ -268,9 +290,10 @@ class DetailRow {
         ];
         cells = [
           required('type'),
-          DateTime.parse(required('at')).toIso8601String(),
+          DateTime.parse(at).toIso8601String(),
           affected.isEmpty ? null : affected.join('\n'),
         ];
+        add(DetailField.time, at);
         reference(DetailField.eventId, 'eventId');
         for (final revision in revisions) {
           add(DetailField.affectedResource, revision['iri'] as String?);

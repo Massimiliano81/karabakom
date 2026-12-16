@@ -1,0 +1,132 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "tools": [
+      {
+        "name": "analyzeEquipmentCondition",
+        "title": "Analyze equipment condition",
+        "description": "Evaluates equipment condition using available diagnostic measurements.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "equipmentId": {
+              "type": "string",
+              "description": "A unique identifier assigned to an industrial equipment asset."
+            },
+            "vibration": {
+              "type": "number",
+              "description": "A measured vibration value associated with industrial equipment, in mm/s."
+            },
+            "bearingTemperature": {
+              "type": "number",
+              "description": "The measured temperature of an equipment bearing, in degrees Celsius."
+            }
+          },
+          "required": [
+            "equipmentId",
+            "vibration",
+            "bearingTemperature"
+          ]
+        },
+        "outputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "equipmentCondition": {
+              "type": "string",
+              "description": "The assessed physical or operational condition of industrial equipment."
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "Low",
+                "Medium",
+                "High"
+              ],
+              "description": "The assessed seriousness of an identified equipment condition."
+            },
+            "diagnosticDescription": {
+              "type": "string",
+              "description": "A written explanation of the industrial equipment diagnosis."
+            },
+            "recommendedAction": {
+              "type": "string",
+              "description": "A proposed maintenance action intended to preserve or restore equipment functionality."
+            }
+          },
+          "required": [
+            "equipmentCondition",
+            "severity",
+            "diagnosticDescription",
+            "recommendedAction"
+          ]
+        }
+      },
+      {
+        "name": "recommendMaintenanceAction",
+        "title": "Recommend maintenance action",
+        "description": "Determines an appropriate maintenance recommendation from a diagnostic assessment.",
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "equipmentId": {
+              "type": "string",
+              "description": "A unique identifier assigned to an industrial equipment asset."
+            },
+            "diagnosticAssessment": {
+              "type": "string",
+              "description": "An evaluation of industrial equipment condition based on diagnostic measurements."
+            },
+            "diagnosticSeverity": {
+              "type": "string",
+              "enum": [
+                "Low",
+                "Medium",
+                "High"
+              ],
+              "description": "The assessed seriousness of an identified equipment condition."
+            }
+          },
+          "required": [
+            "equipmentId",
+            "diagnosticAssessment",
+            "diagnosticSeverity"
+          ]
+        },
+        "outputSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "maintenanceRecommendation": {
+              "type": "string",
+              "description": "A proposed maintenance action intended to preserve or restore equipment functionality."
+            },
+            "maintenancePriority": {
+              "type": "string",
+              "enum": [
+                "Low",
+                "Medium",
+                "High"
+              ],
+              "description": "The relative urgency assigned to a maintenance activity."
+            },
+            "estimatedDurationMinutes": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The expected time required to complete a maintenance activity, in minutes."
+            }
+          },
+          "required": [
+            "maintenanceRecommendation",
+            "maintenancePriority"
+          ]
+        }
+      }
+    ],
+    "ttlMs": 0,
+    "cacheScope": "private"
+  }
+}

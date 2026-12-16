@@ -24,24 +24,35 @@ class NativeAssociationOwnerTest {
             var scalar = model.createResource("urn:test:scalar");
             binding.addProperty(model.getProperty(ns + "hasCorrespondence"), scalar);
             scalar.addProperty(model.getProperty(ns + "selector"), "/value")
+                    .addProperty(model.getProperty(ns + "location"), model.getResource(ns + "RESULT"))
                     .addProperty(model.getProperty(ns + "contractSlot"), slot);
+            var inputSlot = model.createResource("urn:test:inputSlot");
+            var input = model.createResource("urn:test:input");
+            binding.addProperty(model.getProperty(ns + "hasCorrespondence"), input);
+            input.addProperty(model.getProperty(ns + "selector"), "/value")
+                    .addProperty(model.getProperty(ns + "location"), model.getResource(ns + "ARGUMENT"))
+                    .addProperty(model.getProperty(ns + "contractSlot"), inputSlot);
             var left = model.createResource("urn:test:left");
             var right = model.createResource("urn:test:right");
             for (var group : List.of(left, right)) {
                 binding.addProperty(model.getProperty(ns + "hasContainer"), group);
                 group.addProperty(model.getProperty(ns + "selector"),
-                        group.equals(left) ? "/left" : "/right");
+                        group.equals(left) ? "/left" : "/right")
+                        .addProperty(model.getProperty(ns + "location"), model.getResource(ns + "RESULT"));
             }
             var leftMember = model.createResource("urn:test:leftMember");
             var rightMember = model.createResource("urn:test:rightMember");
             for (var member : List.of(leftMember, rightMember)) {
                 binding.addProperty(model.getProperty(ns + "hasCorrespondence"), member);
                 member.addProperty(model.getProperty(ns + "selector"), "/record/value")
+                        .addProperty(model.getProperty(ns + "location"), model.getResource(ns + "RESULT"))
                         .addProperty(model.getProperty(ns + "withinContainer"),
                                 member.equals(leftMember) ? left : right);
             }
             assertEquals(slot, SemanticRegistry.nativeAssociationOwner(model, binding,
                     List.of("operations", binding.getURI(), "outputSchema", "properties", "value")));
+            assertEquals(inputSlot, SemanticRegistry.nativeAssociationOwner(model, binding,
+                    List.of("operations", binding.getURI(), "inputSchema", "properties", "value")));
             assertEquals(left, SemanticRegistry.nativeAssociationOwner(model, binding,
                     List.of("operations", binding.getURI(), "outputSchema", "properties", "left")));
             assertEquals(left, SemanticRegistry.nativeAssociationOwner(model, binding,

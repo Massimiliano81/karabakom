@@ -654,10 +654,16 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             throw new IllegalStateException(missing);
         var selector = model.getProperty(base + "selector");
         var within = model.getProperty(base + "withinContainer");
+        var location = model.getProperty(base + "location");
+        var directions = path.get(2).equals("inputSchema")
+                ? Set.of("PATH", "QUERY", "ARGUMENT", "MESSAGE_INPUT")
+                : Set.of("RESULT", "MESSAGE_OUTPUT");
+        java.util.function.Predicate<Resource> inDirection = row -> directions.stream()
+                .anyMatch(kind -> row.hasProperty(location, model.getResource(base + kind)));
         var correspondences = binding.listProperties(model.getProperty(base + "hasCorrespondence"))
-                .toList().stream().map(Statement::getResource).toList();
+                .toList().stream().map(Statement::getResource).filter(inDirection).toList();
         var containers = binding.listProperties(model.getProperty(base + "hasContainer"))
-                .toList().stream().map(Statement::getResource).toList();
+                .toList().stream().map(Statement::getResource).filter(inDirection).toList();
         Resource container = null;
         if (path.size() > 5) {
             if (path.size() < 8 || !path.get(5).equals("items") || !path.get(6).equals("properties"))
@@ -1132,10 +1138,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                 "target", diagnosticTarget, "bindings", bindings));
             } else retained = new com.google.gson.Gson().toJson(Map.of("diagnostic", diagnostic,
                     "target", diagnosticTarget, "bindings", bindings));
-            if (retained.length() > 131072) {
+            if (retained.length() > 1048576) {
                 state = "EXCEPTION_TRIAGE";
                 retained = new com.google.gson.Gson().toJson(Map.of("diagnostic", "EVIDENCE_LIMIT",
-                        "bindings", bindings));
+                        "bindings", bindings,"requiredChars",retained.length(),"maxChars",1048576));
             }
             authorize.run();
             journal.recordQualification(receipt, originalDigest, base, qualificationPolicy,

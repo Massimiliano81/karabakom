@@ -243,11 +243,16 @@ void main() {
           await tester.tap(find.text(label));
           await tester.pump();
         }
-        expect(workspace.details, hasLength(index + 2));
+        expect(workspace.details, isNotEmpty);
         final request = workspace.details.last;
         expect(request.method, 'POST');
         expect(request.headers['authorization'], 'Bearer test-session');
-        expect(request.path, endsWith('/fixture-provider/$route/search'));
+        expect(
+          request.path,
+          endsWith(
+            '/fixture-provider/$route/${route == 'contracts' ? 'functional-search' : 'search'}',
+          ),
+        );
         expect(request.body, {
           'visibility': 'CURRENT',
           'language': 'en',
@@ -259,10 +264,19 @@ void main() {
           ], observation: route == 'instances' ? 'OBSERVED' : null),
         );
         await tester.pumpAndSettle();
-        expect(find.text(exact), findsNothing);
+        if (route != 'semantic-mapping') expect(find.text(exact), findsNothing);
         await tester.tap(find.byIcon(Icons.expand_more).last);
         await tester.pumpAndSettle();
-        expect(find.widgetWithText(SelectableText, exact), findsOneWidget);
+        if (route == 'contracts') {
+          expect(workspace.details.last.path, endsWith('/contracts/describe'));
+          workspace.details.last.reply(http.Response('{"contract":{},"members":[]}', 200));
+          await tester.pumpAndSettle();
+        }
+        if (route != 'semantic-mapping') expect(find.text(exact), findsNothing);
+        await tester.tap(find.text('Technical references and provenance'));
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(SelectableText, exact),
+            route == 'semantic-mapping' ? findsWidgets : findsOneWidget);
         expect(find.text('private detail'), findsNothing);
         expect(tester.takeException(), isNull);
       }

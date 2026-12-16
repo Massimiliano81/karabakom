@@ -1,5 +1,22 @@
 # D36.B human-readable Provider Detail implementation qualification
 
+## D40 residual qualification addendum (16 December 2026)
+
+A deterministic packaged R13B fixture selected an OpenAPI contract inside the
+Registry projection, then changed the human assignment before release. The
+final authorization check denied disclosure:
+`D36B_PROJECTION_REVOKED selected=contract finalDisclosure=DENIED`.
+Another run selected the same contract, then committed a governed withdrawal
+before release. The final publication check denied the stale projection:
+`D36B_PROJECTION_PUBLICATION_CHANGED selected=contract finalDisclosure=DENIED`.
+The first publication race run exposed that the final head check inside a read
+transaction could see its earlier snapshot; `ProviderRegistry` now repeats the
+head comparison after that read transaction closes. The corrected race run
+passed without changing authorization or read limits. The distinct OpenAPI
+successor and the post-successor collection/detail limits are recorded in the
+[D40 qualification](d40-implementation-qualification.md); R1.3.D final
+acceptance remains with the maintainer.
+
 **Decision and status (16 December 2026).** The maintainer approved D36.B and
 D37, D38 and D39. This increment starts from clean `main` at `42bd61d` and the
 [independently reviewed assessment](d36-semantic-metadata-assessment.md). The

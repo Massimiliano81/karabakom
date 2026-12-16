@@ -104,6 +104,8 @@ final class EnterpriseReferences {
                     packet.getResource("http://www.w3.org/2004/02/skos/core#Concept"));
             case CORE + "CAPABILITY" -> subject.hasProperty(RDF.type,
                     packet.getResource("https://karabakom.org/karabakom/ontology/capability/Capability"));
+            case CORE + "DATATYPE_PROPERTY" -> subject.hasProperty(RDF.type,OWL.DatatypeProperty);
+            case CORE + "OBJECT_PROPERTY" -> subject.hasProperty(RDF.type,OWL.ObjectProperty);
             default -> false;
         };
         if (!correct) throw new IllegalArgumentException("Wrong enterprise citation kind " + reference);

@@ -17,6 +17,7 @@ import org.karabakom.integration.ContractSource;
 import org.karabakom.persistence.*;
 import org.karabakom.registry.EnterpriseSemanticCatalog;
 import org.karabakom.registry.EnglishCatalogAssessment;
+import org.karabakom.registry.ProviderRegistry;
 import org.karabakom.registry.SemanticRegistry;
 import org.karabakom.registration.RegistrationService;
 import org.karabakom.runtime.RuntimeRegistry;
@@ -42,7 +43,7 @@ public final class PackagedFourOriginCheck {
 
     private static String human(RSAKey key, String client) throws Exception {
         var now = Instant.now();
-        boolean providers = "R13B".equals(System.getenv("AR72_BATCH"));
+        boolean providers = Set.of("R13B","F").contains(System.getenv("AR72_BATCH"));
         String subject = client.equals("limited") ? "independent-limited" : "independent-reviewer";
         if (providers) client = "studio-review";
         var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
@@ -166,6 +167,14 @@ public final class PackagedFourOriginCheck {
             yaml = yaml.replace("jwks-file: public-keys.json}", "jwks-file: public-keys.json, desktop-public-client-id: studio-review, required-scopes: [openid]}")
                     .replace("      consumers:\n","      human-operators:\n"+reviewer+"\n"+limited+"\n      consumers:\n");
         }
+        if ("F".equals(System.getenv("AR72_BATCH"))) {
+            // This campaign's reviewer token is a human authorization-code token.
+            // Give that exact identity the fixture's existing reviewer scope.
+            yaml = yaml.replace("jwks-file: public-keys.json}",
+                            "jwks-file: public-keys.json, desktop-public-client-id: studio-review, required-scopes: [openid]}")
+                    .replace("      consumers:\n","      human-operators:\n"
+                    + reviewerLine.replace("reviewer:","independent-reviewer:") + "\n      consumers:\n");
+        }
         if ("CP5A".equals(System.getenv("AR72_BATCH")))
             yaml = yaml.replace(reviewerLine + "\n", reviewerLine + "\n"
                     + reviewerLine.replace("reviewer:", "reviewer-other:") + "\n");
@@ -270,7 +279,7 @@ public final class PackagedFourOriginCheck {
                     .anyMatch(target -> !OUTPUT.equals(target.get("canonical").getAsString())))
                 throw new AssertionError(origin+" canonical associations "+targets);
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
-            if ("R13B".equals(System.getenv("AR72_BATCH")))
+            if (Set.of("R13B","F").contains(System.getenv("AR72_BATCH")))
                 org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
@@ -1816,11 +1825,28 @@ public final class PackagedFourOriginCheck {
             if (!qualification.state().equals("PENDING_CONFIRMATION") || !evidence.has("digest"))
                 throw new AssertionError("Multi-offering qualification " + qualification.state() + " " + evidence);
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var reviewer = security.authenticate(human(key),UUID.randomUUID());
             var published = (RegistryJournal.Decision)registry.confirmNative(reviewer,original,qualification.id(),
                     evidence.get("digest").getAsString(),UUID.randomUUID());
             if (!published.state().equals("PUBLISHED")) throw new AssertionError("Multi-offering publication failed");
+            var detail = new ProviderRegistry(store,registry,security,installation.registrationAssignments(),null)
+                    .projectDetail(reviewer,"api",false,false,"en",UUID.randomUUID(),new ProviderReadBudget(),
+                            (view,metadata) -> {
+                                var contracts = view.providers().get("api").contracts();
+                                var contract = contracts.getFirst();
+                                var related = contracts.stream().filter(item -> item.origin() == contract.origin()
+                                        && java.util.Objects.equals(item.sourceId(),contract.sourceId())
+                                        && java.util.Objects.equals(item.sourceRevision(),contract.sourceRevision())).toList();
+                                return metadata.contractDetail(related);
+                            });
+            if (detail.members().size() != 2)
+                throw new AssertionError("Multi-operation published contract was split: "+detail.members().size());
+            if ("1".equals(System.getenv("D40_GROUP_ONLY"))) {
+                System.out.println("D40_MULTI_OPERATION published=2 projected="+detail.members().size());
+                return;
+            }
             var compiled = org.apache.jena.rdf.model.ModelFactory.createDefaultModel();
             try {
                 org.apache.jena.riot.RDFDataMgr.read(compiled,new java.io.ByteArrayInputStream(evidence
@@ -1838,7 +1864,7 @@ public final class PackagedFourOriginCheck {
             } finally { compiled.close(); }
         }
         var publishedOfferings = visibleOfferings(dir);
-        if (publishedOfferings.size() != 3) throw new AssertionError("Multi-offering discovery missing sibling");
+        if (publishedOfferings.size() != 3) throw new AssertionError("Multi-offering discovery missing sibling: "+publishedOfferings);
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
@@ -1858,6 +1884,107 @@ public final class PackagedFourOriginCheck {
             throw new AssertionError("Multi-offering withdrawal changed unrelated Native publication");
         System.out.println("FOUR-ORIGIN MULTI-OFFERING origin=OPENAPI registration="+original+
                 " members="+members.size()+" withdrawn=2");
+    }
+
+    /** Recheck a live human assignment after selected contract metadata has been read. */
+    private static void d40ProjectionRevocation(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var resources = security.installationPolicy().humanOperators()
+                    .get("independent-reviewer").resources();
+            var enabled = new ResourceServer.HumanGrant(false,Set.of(),Set.of("registry:read"),
+                    resources,Set.of(),Map.of(),false,null,null,Set.of());
+            var revoked = new java.util.concurrent.atomic.AtomicBoolean(false);
+            security.installHumanLookup(subject -> subject.equals("independent-reviewer")
+                    ? Optional.of(new ResourceServer.HumanGrant(revoked.get(),enabled.roles(),
+                            enabled.directPermissions(),enabled.registryResources(),enabled.discoveryResources(),
+                            enabled.reviewRevisions(),enabled.allowUnavailable(),enabled.organization(),
+                            enabled.category(),enabled.mappingReviewRevisions())) : Optional.empty());
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            try {
+                new ProviderRegistry(store,registry,security,installation.registrationAssignments(),null)
+                        .projectDetail(reviewer,"api",false,false,"en",UUID.randomUUID(),
+                                new ProviderReadBudget(),(view,metadata) -> {
+                                    var contracts = view.providers().get("api").contracts();
+                                    var detail = metadata.contractDetail(contracts);
+                                    if (detail.members().isEmpty())
+                                        throw new AssertionError("No selected contract metadata before revocation");
+                                    revoked.set(true);
+                                    return detail;
+                                });
+                throw new AssertionError("Revoked contract metadata escaped the final authorization recheck");
+            } catch (SecurityException expected) { /* Final recheck suppressed the selected metadata. */ }
+            System.out.println("D36B_PROJECTION_REVOKED selected=contract finalDisclosure=DENIED");
+        }
+    }
+
+    /** Commit a material publication withdrawal after selection and before the final head check. */
+    private static void d40ProjectionPublicationChange(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var resources = security.installationPolicy().humanOperators()
+                    .get("independent-reviewer").resources();
+            var enabled = new ResourceServer.HumanGrant(false,Set.of(),Set.of("registry:read"),
+                    resources,Set.of(),Map.of(),false,null,null,Set.of());
+            var armed = new java.util.concurrent.atomic.AtomicBoolean(false);
+            var committed = new java.util.concurrent.CountDownLatch(1);
+            var writerFailure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+            security.installHumanLookup(subject -> {
+                if (subject.equals("independent-reviewer") && armed.get()) {
+                    try {
+                        if (!committed.await(1500,java.util.concurrent.TimeUnit.MILLISECONDS))
+                            throw new IllegalStateException("PUBLICATION_RACE_WRITER_TIMEOUT");
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException("PUBLICATION_RACE_INTERRUPTED",interrupted);
+                    }
+                }
+                return subject.equals("independent-reviewer") ? Optional.of(enabled) : Optional.empty();
+            });
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            var withdrawer = security.authenticate(RegistrationCheck.token(key,"withdrawer","withdrawer",
+                    "registry:withdraw"),UUID.randomUUID());
+            var journal = (RegistryJournal)store;
+            var registrations = journal.publishedTechnicalRegistrations(Set.of(SOURCES.get("OPENAPI")),
+                    2,System.nanoTime()+2_000_000_000L);
+            if (registrations.size()!=1) throw new AssertionError("Expected one OpenAPI publication");
+            var original = registrations.getFirst();
+            var base = store.current().id();
+            var members = journal.activePublicationMembers(original,base);
+            if (members.isEmpty()) throw new AssertionError("OpenAPI publication lacks active members");
+            try {
+                new ProviderRegistry(store,registry,security,installation.registrationAssignments(),null)
+                        .projectDetail(reviewer,"api",false,false,"en",UUID.randomUUID(),
+                                new ProviderReadBudget(),(view,metadata) -> {
+                                    var detail = metadata.contractDetail(view.providers().get("api").contracts());
+                                    if (detail.members().isEmpty())
+                                        throw new AssertionError("Selected contract missing before publication change");
+                                    Thread.startVirtualThread(() -> {
+                                        try {
+                                            registry.withdrawImported(withdrawer,original,base,members,
+                                                    "publication race fixture",UUID.randomUUID());
+                                        } catch (Throwable failure) { writerFailure.set(failure); }
+                                        finally { committed.countDown(); }
+                                    });
+                                    armed.set(true);
+                                    return detail;
+                                });
+                throw new AssertionError("Stale selected contract escaped final publication check");
+            } catch (IllegalStateException expected) {
+                if (!"PROVIDER_READ_UNAVAILABLE".equals(expected.getMessage())) throw expected;
+            }
+            if (!committed.await(2,java.util.concurrent.TimeUnit.SECONDS) || writerFailure.get()!=null)
+                throw new AssertionError("Publication race fixture did not commit",writerFailure.get());
+            if (store.current().id().equals(base) || !journal.activePublicationMembers(original,store.current().id()).isEmpty())
+                throw new AssertionError("Publication race did not change active head");
+            System.out.println("D36B_PROJECTION_PUBLICATION_CHANGED selected=contract finalDisclosure=DENIED");
+        }
     }
 
     private static void batchAggregate(Path dir,String origin) throws Exception {
@@ -4045,6 +4172,72 @@ public final class PackagedFourOriginCheck {
                 return;
             }
             JsonObject all = waitForProviders(server,client,base,bearer);
+            if ("1".equals(System.getenv("D40_INDUSTRIAL_REST"))) {
+                var ids = all.getAsJsonArray("items").asList().stream()
+                        .map(row -> row.getAsJsonObject().get("providerId").getAsString()).sorted().toList();
+                if (!ids.equals(List.of("equipment-diagnostics", "industrial-asset-service",
+                        "maintenance-management-api", "maintenance-planning-agent")))
+                    throw new AssertionError("Industrial provider identity "+ids);
+                for (String id : ids) {
+                    var contracts = providerReply(providerRequest(client,base.resolve(id+"/contracts/functional-search"),
+                            bearer,"{}"),200).getAsJsonArray("items");
+                    if (contracts.size()!=1) throw new AssertionError("Industrial contract grouping "+id+" "+contracts);
+                    var selection = new JsonObject();
+                    selection.add("contractRevisionIri",contracts.get(0).getAsJsonObject().get("contractRevisionIri"));
+                    var described = providerReply(providerRequest(client,base.resolve(id+"/contracts/describe"),
+                            bearer,selection.toString()),200);
+                    if (described.getAsJsonArray("members").size()!=2)
+                        throw new AssertionError("Industrial member count "+id+" "+described);
+                    String serialized = described.toString();
+                    String expectedKind = id.equals("equipment-diagnostics") ? "TOOL"
+                            : id.equals("maintenance-planning-agent") ? "SKILL" : "OPERATION";
+                    String protocolKey = switch (id) {
+                        case "maintenance-management-api" -> "method";
+                        case "equipment-diagnostics" -> "name";
+                        case "maintenance-planning-agent" -> "advertisedSkillId";
+                        default -> "protocol";
+                    };
+                    for (var element : described.getAsJsonArray("members")) {
+                        var member = element.getAsJsonObject();
+                        if (!expectedKind.equals(member.get("kind").getAsString())
+                                || !member.getAsJsonObject("protocol").has(protocolKey)
+                                || member.getAsJsonArray("input").isEmpty()
+                                || member.getAsJsonArray("output").isEmpty())
+                            throw new AssertionError("Industrial functional member incomplete "+id+" "+member);
+                    }
+                    for (String field : switch (id) {
+                        case "maintenance-management-api" -> List.of("equipmentId","workOrderId","REQUEST_BODY:","RESPONSE_BODY:","PARAMETER:path");
+                        case "equipment-diagnostics" -> List.of("equipmentId","vibration","bearingTemperature","severity","recommendedAction");
+                        case "maintenance-planning-agent" -> List.of("equipmentId","maintenanceWindow","maintenancePlanDescription");
+                        default -> List.of("equipmentId","equipmentRecords","productionLineId","array");
+                    }) if (!serialized.contains(field))
+                        throw new AssertionError("Industrial field or structure missing "+id+" "+field);
+                    if (serialized.contains("example.invalid") || serialized.contains("Authorization"))
+                        throw new AssertionError("Private source metadata entered functional contract "+id);
+                    System.out.println("D40_INDUSTRIAL_REST provider="+id+" contract="
+                            +contracts.get(0)+" members="+described.getAsJsonArray("members").size());
+                    for (String section : List.of("capabilities","contracts","semantic-mapping","instances","history")) {
+                        var page = providerReply(providerRequest(client,base.resolve(id+"/"+section+"/search"),
+                                bearer,"{}"),200);
+                        if (!Set.of("instances").contains(section) && page.getAsJsonArray("items").isEmpty())
+                            throw new AssertionError("Industrial section empty "+id+" "+section);
+                        if (section.equals("semantic-mapping")) {
+                            boolean shared = page.toString().contains("EquipmentIdentifier");
+                            for (int p = 0; !shared && p < 4 && page.has("nextCursor")
+                                    && !page.get("nextCursor").isJsonNull(); p++) {
+                                var next = new JsonObject();
+                                next.add("cursor",page.get("nextCursor"));
+                                page = providerReply(providerRequest(client,base.resolve(id+"/semantic-mapping/search"),
+                                        bearer,next.toString()),200);
+                                shared = page.toString().contains("EquipmentIdentifier");
+                            }
+                            if (!shared) throw new AssertionError("Shared equipment identifier meaning missing "+id);
+                        }
+                    }
+                }
+                System.out.println("D40_INDUSTRIAL_REST origins=4 contractMembers=8 views=PASS");
+                return;
+            }
             if ("1".equals(System.getenv("D36B_DIGEST_ONLY"))) {
                 for (String provider : List.of("api","mcp","a2a")) {
                     var capability = providerReply(providerRequest(client,base.resolve(provider+"/capabilities/search"),
@@ -4156,6 +4349,11 @@ public final class PackagedFourOriginCheck {
                     .getAsJsonArray("items").get(0).getAsJsonObject();
             var contract = providerReply(providerRequest(client,base.resolve("api/contracts/search"),bearer,"{}"),200)
                     .getAsJsonArray("items").get(0).getAsJsonObject();
+            var functionalContracts = providerReply(providerRequest(client,
+                    base.resolve("api/contracts/functional-search"),bearer,"{}"),200).getAsJsonArray("items");
+            if (functionalContracts.size() != 1 || !functionalContracts.get(0).getAsJsonObject()
+                    .get("bindingRevisionIri").isJsonNull())
+                throw new AssertionError("Functional contract rows were not grouped by published contract");
             if (!"Orchestrate internal work".equals(displayValue(capability,"offeringName"))
                     || !"Coordinate a governed internal work sequence.".equals(displayValue(capability,"offeringDescription"))
                     || !"OrchestrateInternalWork".equals(displayValue(capability,"technicalName"))
@@ -4182,6 +4380,33 @@ public final class PackagedFourOriginCheck {
                 throw new AssertionError("Pinned MCP/A2A descriptive fields missing: "+mcpCapability+" "+a2aCapability+" "+a2aContract);
             var mcpContract = providerReply(providerRequest(client,base.resolve("mcp/contracts/search"),bearer,"{}"),200)
                     .getAsJsonArray("items").get(0).getAsJsonObject();
+            var mcpFunctional = providerReply(providerRequest(client,
+                    base.resolve("mcp/contracts/functional-search"),bearer,"{}"),200)
+                    .getAsJsonArray("items").get(0).getAsJsonObject();
+            var a2aFunctional = providerReply(providerRequest(client,
+                    base.resolve("a2a/contracts/functional-search"),bearer,"{}"),200)
+                    .getAsJsonArray("items").get(0).getAsJsonObject();
+            if (mcpFunctional.has("title") || !"Agent".equals(displayValue(a2aFunctional,"title")))
+                throw new AssertionError("Imported functional contract titles misattribute member text: "
+                        +mcpFunctional+" "+a2aFunctional);
+            for (var entry : Map.of("native",nativeContract,"api",contract,"mcp",mcpContract,
+                    "a2a",a2aContract).entrySet()) {
+                var selection = new JsonObject();
+                selection.add("contractRevisionIri",entry.getValue().get("contractRevisionIri"));
+                if (entry.getValue().has("bindingRevisionIri") && !entry.getValue().get("bindingRevisionIri").isJsonNull())
+                    selection.add("bindingRevisionIri",entry.getValue().get("bindingRevisionIri"));
+                var detail = providerReply(providerRequest(client,
+                        base.resolve(entry.getKey()+"/contracts/describe"),bearer,selection.toString()),200);
+                if (detail.getAsJsonArray("members").isEmpty())
+                    throw new AssertionError("Missing published functional contract members: "+entry.getKey());
+                if (detail.toString().contains("https://provider.example") || detail.toString().contains("Authorization"))
+                    throw new AssertionError("Private endpoint or credential metadata escaped functional detail");
+            }
+            var wholeApi = new JsonObject();
+            wholeApi.add("contractRevisionIri",contract.get("contractRevisionIri"));
+            if (providerReply(providerRequest(client,base.resolve("api/contracts/describe"),bearer,
+                    wholeApi.toString()),200).getAsJsonArray("members").isEmpty())
+                throw new AssertionError("Whole published API contract lost its operation");
             if (mcpContract.has("version") || mcpContract.has("agentName") || nativeCapability.has("technicalName"))
                 throw new AssertionError("Missing source text was manufactured");
             if (!"Orchestrate internal work".equals(displayValue(nativeCapability,"canonicalLabel"))
@@ -4692,6 +4917,8 @@ public final class PackagedFourOriginCheck {
         if (args[0].equals("batch-e-one")) { batchE(dir,List.of(args[2])); return; }
         if (args[0].equals("batch-h")) { batchH(dir,args[2]); return; }
         if (args[0].equals("batch-f")) { batchF(dir); return; }
+        if (args[0].equals("d40-projection-revocation")) { d40ProjectionRevocation(dir); return; }
+        if (args[0].equals("d40-projection-publication-change")) { d40ProjectionPublicationChange(dir); return; }
         if (args[0].equals("batch-aggregate")) { batchAggregate(dir,args[2]); return; }
         if (args[0].equals("batch-g")) { batchG(dir); return; }
         if (args[0].equals("batch-l")) { batchL(dir); return; }

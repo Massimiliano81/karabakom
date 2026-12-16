@@ -1495,7 +1495,7 @@ abstract class AppLocalizations {
   /// No description provided for @detailMeaning.
   ///
   /// In en, this message translates to:
-  /// **'Concept meaning'**
+  /// **'Meaning'**
   String get detailMeaning;
 
   /// No description provided for @detailDefinition.
@@ -1609,7 +1609,7 @@ abstract class AppLocalizations {
   /// No description provided for @detailVersion.
   ///
   /// In en, this message translates to:
-  /// **'Source version'**
+  /// **'Version'**
   String get detailVersion;
 
   /// No description provided for @detailCapabilityRevision.
@@ -1648,6 +1648,210 @@ abstract class AppLocalizations {
   /// **'Contract revision'**
   String get detailContractRevision;
 
+  /// No description provided for @detailTechnicalReferencesAndProvenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical references and provenance'**
+  String get detailTechnicalReferencesAndProvenance;
+
+  /// No description provided for @contractMembersUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No published contract members are available.'**
+  String get contractMembersUnavailable;
+
+  /// No description provided for @contractOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations'**
+  String get contractOperations;
+
+  /// No description provided for @contractTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get contractTools;
+
+  /// No description provided for @contractSkills.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills'**
+  String get contractSkills;
+
+  /// No description provided for @contractInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Input'**
+  String get contractInput;
+
+  /// No description provided for @contractOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get contractOutput;
+
+  /// No description provided for @contractMetadata.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata'**
+  String get contractMetadata;
+
+  /// No description provided for @contractMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get contractMethod;
+
+  /// No description provided for @contractPath.
+  ///
+  /// In en, this message translates to:
+  /// **'API path'**
+  String get contractPath;
+
+  /// No description provided for @contractOperationId.
+  ///
+  /// In en, this message translates to:
+  /// **'Operation ID'**
+  String get contractOperationId;
+
+  /// No description provided for @contractToolName.
+  ///
+  /// In en, this message translates to:
+  /// **'Tool name'**
+  String get contractToolName;
+
+  /// No description provided for @contractSkillId.
+  ///
+  /// In en, this message translates to:
+  /// **'Skill identifier'**
+  String get contractSkillId;
+
+  /// No description provided for @contractAgentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent version'**
+  String get contractAgentVersion;
+
+  /// No description provided for @contractProtocolVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Protocol version'**
+  String get contractProtocolVersion;
+
+  /// No description provided for @contractInteractionMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Interaction mode'**
+  String get contractInteractionMode;
+
+  /// No description provided for @contractTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get contractTransport;
+
+  /// No description provided for @contractInputModes.
+  ///
+  /// In en, this message translates to:
+  /// **'Input modes'**
+  String get contractInputModes;
+
+  /// No description provided for @contractOutputModes.
+  ///
+  /// In en, this message translates to:
+  /// **'Output modes'**
+  String get contractOutputModes;
+
+  /// No description provided for @contractProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'Protocol'**
+  String get contractProtocol;
+
+  /// No description provided for @contractNoFields.
+  ///
+  /// In en, this message translates to:
+  /// **'No fields declared.'**
+  String get contractNoFields;
+
+  /// No description provided for @contractSchemaUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Structured fields are not declared or available from this source.'**
+  String get contractSchemaUnavailable;
+
+  /// No description provided for @contractPartialSchema.
+  ///
+  /// In en, this message translates to:
+  /// **'Only supported declared fields are shown.'**
+  String get contractPartialSchema;
+
+  /// No description provided for @contractFieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get contractFieldName;
+
+  /// No description provided for @contractDataType.
+  ///
+  /// In en, this message translates to:
+  /// **'Data type'**
+  String get contractDataType;
+
+  /// No description provided for @contractRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get contractRequired;
+
+  /// No description provided for @contractUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get contractUnknown;
+
+  /// No description provided for @contractYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get contractYes;
+
+  /// No description provided for @contractNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get contractNo;
+
+  /// No description provided for @contractAllowedValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed values'**
+  String get contractAllowedValues;
+
+  /// No description provided for @contractParameter.
+  ///
+  /// In en, this message translates to:
+  /// **'Parameter'**
+  String get contractParameter;
+
+  /// No description provided for @contractRequestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Request body'**
+  String get contractRequestBody;
+
+  /// No description provided for @contractResponseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Response body'**
+  String get contractResponseBody;
+
+  /// No description provided for @contractDeclaredSchema.
+  ///
+  /// In en, this message translates to:
+  /// **'Declared schema'**
+  String get contractDeclaredSchema;
+
   /// No description provided for @detailSourceId.
   ///
   /// In en, this message translates to:
@@ -1669,8 +1873,44 @@ abstract class AppLocalizations {
   /// No description provided for @detailTarget.
   ///
   /// In en, this message translates to:
-  /// **'Target'**
+  /// **'Business concept'**
   String get detailTarget;
+
+  /// No description provided for @detailProviderField.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider field or capability'**
+  String get detailProviderField;
+
+  /// No description provided for @detailBusinessSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Business source'**
+  String get detailBusinessSource;
+
+  /// No description provided for @detailEnterpriseCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Enterprise Catalog'**
+  String get detailEnterpriseCatalog;
+
+  /// No description provided for @detailKarabakomNative.
+  ///
+  /// In en, this message translates to:
+  /// **'Karabakom Native'**
+  String get detailKarabakomNative;
+
+  /// No description provided for @detailSourceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Source unavailable'**
+  String get detailSourceUnavailable;
+
+  /// No description provided for @detailUnnamedResource.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed resource'**
+  String get detailUnnamedResource;
 
   /// No description provided for @detailEdition.
   ///
@@ -1857,6 +2097,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{time} UTC'**
   String detailUtcTime(String time);
+
+  /// No description provided for @detailLocalTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} {zone}'**
+  String detailLocalTime(String time, String zone);
 
   /// No description provided for @detailCorrelationId.
   ///

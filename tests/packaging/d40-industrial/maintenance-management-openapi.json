@@ -1,0 +1,283 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Maintenance Work Order API",
+    "description": "Creates, retrieves and manages industrial maintenance work orders.",
+    "version": "2.1.0"
+  },
+  "servers": [
+    {
+      "url": "https://maintenance.example.invalid"
+    }
+  ],
+  "paths": {
+    "/maintenance/work-orders": {
+      "post": {
+        "operationId": "createMaintenanceWorkOrder",
+        "summary": "Create maintenance work order",
+        "description": "Creates an authorized maintenance work order for industrial equipment.",
+        "requestBody": {
+          "required": true,
+          "description": "Proposed maintenance work.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "equipmentId": {
+                    "type": "string",
+                    "description": "Equipment identifier uniquely assigned to the industrial equipment requiring maintenance.",
+                    "x-karabakom": [
+                      "urn:fixture:work:EquipmentIdentifier"
+                    ]
+                  },
+                  "maintenanceDescription": {
+                    "type": "string",
+                    "description": "Description of the required maintenance work.",
+                    "x-karabakom": [
+                      "urn:fixture:work:MaintenanceDescription"
+                    ]
+                  },
+                  "priority": {
+                    "type": "string",
+                    "enum": [
+                      "Low",
+                      "Medium",
+                      "High"
+                    ],
+                    "description": "Urgency of the maintenance activity.",
+                    "x-karabakom": [
+                      "urn:fixture:work:MaintenancePriority"
+                    ]
+                  },
+                  "plannedStart": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Proposed maintenance start time.",
+                    "x-karabakom": [
+                      "urn:fixture:work:PlannedMaintenanceStart"
+                    ]
+                  },
+                  "estimatedDurationMinutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Estimated maintenance duration in minutes.",
+                    "x-karabakom": [
+                      "urn:fixture:work:EstimatedMaintenanceDuration"
+                    ]
+                  }
+                },
+                "required": [
+                  "equipmentId",
+                  "maintenanceDescription",
+                  "priority"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Work order created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "workOrderId": {
+                      "type": "string",
+                      "description": "Identifier of the created maintenance work order.",
+                      "x-karabakom": [
+                        "urn:fixture:work:MaintenanceWorkOrderIdentifier"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "Open",
+                        "Scheduled",
+                        "Cancelled"
+                      ],
+                      "description": "Current work order status.",
+                      "x-karabakom": [
+                        "urn:fixture:work:MaintenanceWorkOrderStatus"
+                      ],
+                      "title": "Work order status"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Work order creation timestamp.",
+                      "x-karabakom": [
+                        "urn:fixture:work:MaintenanceWorkOrderCreatedAt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "workOrderId",
+                    "status",
+                    "createdAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid work order request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Validation error.",
+                      "x-karabakom": [
+                        "urn:fixture:work:MaintenanceValidationError"
+                      ],
+                      "title": "Maintenance validation error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maintenance/work-orders/{workOrderId}": {
+      "get": {
+        "operationId": "getMaintenanceWorkOrder",
+        "summary": "Get maintenance work order",
+        "description": "Retrieves a maintenance work order by its identifier.",
+        "parameters": [
+          {
+            "name": "workOrderId",
+            "in": "path",
+            "required": true,
+            "description": "Unique maintenance work order identifier.",
+            "schema": {
+              "type": "string",
+              "x-karabakom": [
+                "urn:fixture:work:MaintenanceWorkOrderIdentifier"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Work order found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "workOrderId": {
+                      "type": "string",
+                      "description": "Maintenance work order identifier.",
+                      "x-karabakom": [
+                        "urn:fixture:work:MaintenanceWorkOrderIdentifier"
+                      ]
+                    },
+                    "equipmentId": {
+                      "type": "string",
+                      "description": "Equipment identifier uniquely assigned to the industrial equipment requiring maintenance.",
+                      "x-karabakom": [
+                        "urn:fixture:work:EquipmentIdentifier"
+                      ]
+                    },
+                    "maintenanceDescription": {
+                      "type": "string",
+                      "description": "Required maintenance work.",
+                      "x-karabakom": [
+                        "urn:fixture:work:MaintenanceDescription"
+                      ]
+                    },
+                    "priority": {
+                      "type": "string",
+                      "enum": [
+                        "Low",
+                        "Medium",
+                        "High"
+                      ],
+                      "description": "Maintenance urgency.",
+                      "x-karabakom": [
+                        "urn:fixture:work:MaintenancePriority"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "Open",
+                        "Scheduled",
+                        "Cancelled"
+                      ],
+                      "description": "Current work order status.",
+                      "x-karabakom": [
+                        "urn:fixture:work:MaintenanceWorkOrderStatus"
+                      ],
+                      "title": "Work order status"
+                    },
+                    "plannedStart": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Proposed maintenance start time.",
+                      "x-karabakom": [
+                        "urn:fixture:work:PlannedMaintenanceStart"
+                      ]
+                    },
+                    "estimatedDurationMinutes": {
+                      "type": "integer",
+                      "description": "Estimated duration in minutes.",
+                      "x-karabakom": [
+                        "urn:fixture:work:EstimatedMaintenanceDuration"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "workOrderId",
+                    "equipmentId",
+                    "maintenanceDescription",
+                    "priority",
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Work order not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "description": "Lookup error.",
+                      "x-karabakom": [
+                        "urn:fixture:work:MaintenanceValidationError"
+                      ],
+                      "title": "Maintenance validation error"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

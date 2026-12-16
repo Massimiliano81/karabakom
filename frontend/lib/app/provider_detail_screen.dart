@@ -9,6 +9,8 @@ import '../l10n/app_localizations.dart';
 import 'provider_detail_models.dart';
 import 'registry_models.dart';
 import 'registry_presentation.dart';
+import 'contract_functional_models.dart';
+import 'contract_functional_view.dart';
 
 class ProviderDetailScreen extends StatefulWidget {
   const ProviderDetailScreen({
@@ -40,6 +42,11 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
   bool loading = true;
   int? errorStatus;
   String? correlationId;
+  ContractFunctional? functionalContract;
+  DetailRow? selectedContract;
+  bool loadingContract = false;
+  int? contractErrorStatus;
+  int contractGeneration = 0;
   late final VoidCallback _onDenied;
 
   String get visibility => widget.visibility.name.toUpperCase();
@@ -57,6 +64,11 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
       widget.authenticationService.canReadRegistry;
 
   void _start(bool resetPaging) {
+    contractGeneration++;
+    functionalContract = null;
+    selectedContract = null;
+    loadingContract = false;
+    contractErrorStatus = null;
     loading = true;
     page = null;
     errorStatus = null;
@@ -116,7 +128,7 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
     final cursor = cursors.last;
     try {
       final response = await widget.authenticationService.registryRequest(
-        '/api/v1/registry/providers/${widget.providerId}/${selected.route}/search',
+        '/api/v1/registry/providers/${widget.providerId}/${selected.route}/${selected == ProviderSection.contracts ? 'functional-search' : 'search'}',
         {
           'visibility': visibility,
           'language': 'en',
@@ -184,6 +196,54 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
     if (selected == section) return;
     section = selected;
     _loadSection(resetPaging: true);
+  }
+
+  Future<void> _selectContract(DetailRow row) async {
+    final revision = row.referenceFor(DetailField.contractRevision);
+    if (revision == null) return;
+    final request = ++contractGeneration;
+    setState(() {
+      selectedContract = row;
+      functionalContract = null;
+      loadingContract = true;
+      contractErrorStatus = null;
+    });
+    try {
+      final response = await widget.authenticationService.registryRequest(
+        '/api/v1/registry/providers/${widget.providerId}/contracts/describe',
+        {
+          'visibility': visibility,
+          'language': 'en',
+          'contractRevisionIri': revision,
+          'bindingRevisionIri': ?row.referenceFor(DetailField.bindingRevision),
+        },
+      );
+      if (response.statusCode == 403) {
+        widget.onDenied();
+        return;
+      }
+      if (!mounted ||
+          request != contractGeneration ||
+          !widget.authenticationService.canReadRegistry) {
+        return;
+      }
+      setState(() {
+        loadingContract = false;
+        contractErrorStatus = response.statusCode == 200
+            ? null
+            : response.statusCode;
+        if (response.statusCode == 200) {
+          functionalContract = ContractFunctional.parse(response.body);
+        }
+      });
+    } catch (_) {
+      if (mounted && request == contractGeneration) {
+        setState(() {
+          loadingContract = false;
+          contractErrorStatus = 503;
+        });
+      }
+    }
   }
 
   @override
@@ -334,6 +394,20 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
               key: ValueKey(generation),
               section: section!,
               rows: result.items,
+              onContractSelected: _selectContract,
+            ),
+          if (section == ProviderSection.contracts && selectedContract != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: loadingContract
+                  ? const Center(child: CircularProgressIndicator())
+                  : functionalContract == null
+                  ? Text(
+                      contractErrorStatus == 413 || contractErrorStatus == 429
+                          ? s.registryLimited
+                          : s.providerDetailLoadFailed,
+                    )
+                  : ContractFunctionalView(contract: functionalContract!),
             ),
         ],
         if (section != null && detail != null) ...[
@@ -403,9 +477,19 @@ String _sectionLabel(AppLocalizations s, ProviderSection section) =>
       ProviderSection.history => s.detailHistory,
     };
 
-String _time(AppLocalizations s, DateTime value) => s.detailUtcTime(
-  DateFormat.yMMMd(s.localeName).add_Hms().format(value.toUtc()),
-);
+String _time(AppLocalizations s, DateTime value) {
+  final local = value.toLocal();
+  final offset = local.timeZoneOffset;
+  final minutes = offset.inMinutes.abs();
+  final zone =
+      'UTC${offset.isNegative ? '-' : '+'}'
+      '${(minutes ~/ 60).toString().padLeft(2, '0')}:'
+      '${(minutes % 60).toString().padLeft(2, '0')}';
+  return s.detailLocalTime(
+    DateFormat.yMMMd(s.localeName).add_Hms().format(local),
+    zone,
+  );
+}
 
 String _fieldLabel(AppLocalizations s, DetailField field) => switch (field) {
   DetailField.capability => s.detailCapability,
@@ -427,6 +511,8 @@ String _fieldLabel(AppLocalizations s, DetailField field) => switch (field) {
   DetailField.sourceRevision => s.detailSourceRevision,
   DetailField.bindingRevision => s.detailBindingRevision,
   DetailField.target => s.detailTarget,
+  DetailField.providerField => s.detailProviderField,
+  DetailField.businessSource => s.detailBusinessSource,
   DetailField.ontology => s.detailOntology,
   DetailField.edition => s.detailEdition,
   DetailField.category => s.detailCategory,
@@ -444,9 +530,15 @@ String _fieldLabel(AppLocalizations s, DetailField field) => switch (field) {
 };
 
 class _SectionTable extends StatefulWidget {
-  const _SectionTable({super.key, required this.section, required this.rows});
+  const _SectionTable({
+    super.key,
+    required this.section,
+    required this.rows,
+    required this.onContractSelected,
+  });
   final ProviderSection section;
   final List<DetailRow> rows;
+  final ValueChanged<DetailRow> onContractSelected;
 
   @override
   State<_SectionTable> createState() => _SectionTableState();
@@ -510,6 +602,8 @@ class _SectionTableState extends State<_SectionTable> {
                                 ? row.secondary[i]
                                 : null,
                             meaningIsDefinition: row.meaningIsDefinition,
+                            contractOrigin: widget.section == ProviderSection.contracts
+                                ? row.cells[2] : null,
                           ),
                       ],
                       arrow: expanded.contains(index)
@@ -524,9 +618,16 @@ class _SectionTableState extends State<_SectionTable> {
                     alignment: AlignmentDirectional.centerStart,
                     child: SizedBox(
                       width: constraints.maxWidth,
-                      child: _References(
-                        references: row.references,
-                        metadata: row.metadata,
+                      child: Material(
+                        child: ExpansionTile(
+                          title: Text(s.detailTechnicalReferencesAndProvenance),
+                          children: [
+                            _References(
+                              references: row.references,
+                              metadata: row.metadata,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -555,6 +656,9 @@ class _SectionTableState extends State<_SectionTable> {
     if (!expanded.remove(index)) {
       expanded.add(index);
       if (horizontal.hasClients) horizontal.jumpTo(0);
+      if (widget.section == ProviderSection.contracts) {
+        widget.onContractSelected(widget.rows[index]);
+      }
     }
   });
 
@@ -593,24 +697,29 @@ Widget _cellValue(
   String? value, {
   String? secondary,
   bool meaningIsDefinition = false,
+  String? contractOrigin,
 }) {
   if (value == null) {
+    if (field == DetailField.contract) {
+      return Text(switch (contractOrigin) {
+        'MCP' => s.contractTools,
+        'A2A' => s.contractSkills,
+        _ => s.detailUnnamedResource,
+      });
+    }
+    if (field == DetailField.businessSource) {
+      return Text(s.detailSourceUnavailable);
+    }
     return field == DetailField.ontology
         ? Text(s.detailOntologyNotDeclared)
         : const SizedBox.shrink();
   }
+  if (value.startsWith('Reference: ')) return Text(s.detailUnnamedResource);
+  if (field == DetailField.providerField && value == 'CAPABILITY') {
+    return Text(s.detailCapability);
+  }
   if (field == DetailField.meaning) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          meaningIsDefinition ? s.detailDefinition : s.detailDescription,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 4),
-        SelectableText(value),
-      ],
-    );
+    return SelectableText(value);
   }
   if (secondary != null) {
     return Column(
@@ -642,7 +751,32 @@ Widget _cellValue(
         'WITHDRAWAL' => s.detailEventWithdrawal,
         _ => value,
       });
+    case DetailField.businessSource:
+      return Text(switch (value) {
+        'ENTERPRISE' => s.detailEnterpriseCatalog,
+        'NATIVE' => s.detailKarabakomNative,
+        _ => s.detailSourceUnavailable,
+      });
+    case DetailField.category:
+      return Text(switch (value) {
+        'CAPABILITY' => s.detailCapability,
+        'PARAMETER' => s.contractInput,
+        'OUTPUT' => s.contractOutput,
+        _ => value,
+      });
+    case DetailField.affectedResource:
+      return SelectableText(
+        value
+            .split('\n')
+            .map(
+              (part) => part.startsWith('Reference: ')
+                  ? s.detailUnnamedResource
+                  : part,
+            )
+            .join('\n'),
+      );
     case DetailField.capability ||
+        DetailField.providerField ||
         DetailField.canonicalDefinition ||
         DetailField.offering ||
         DetailField.agent ||
@@ -652,8 +786,6 @@ Widget _cellValue(
         DetailField.providerDescription ||
         DetailField.ontology ||
         DetailField.version ||
-        DetailField.affectedResource ||
-        DetailField.category ||
         DetailField.edition:
       return SelectableText(value);
     default:
