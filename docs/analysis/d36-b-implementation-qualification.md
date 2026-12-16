@@ -61,6 +61,13 @@ initial Native confirmation: its reviewer token and fixture operator policy do
 not agree (`RESOURCE_DENIED`/authentication denial), before any revision
 projection is reached. This is recorded as **UNAVAILABLE** evidence for the
 distinct-text revision case, not a D36.B application failure or a pass.
+A separate disposable R13B successor attempt also stopped at the retained
+reviewer check before successor publication. Adding the successor's exact
+qualification scope and published subjects to that fixture's policy did not
+establish a retained operator for the new confirmation. The experimental
+policy edits and diagnostic logging were removed; production authorization
+was not relaxed. Thus the distinct-text successor projection remains
+unqualified in this record.
 
 The independent read-only critical review inspected semantic authority,
 provenance, exact revision binding, source privacy, history, authorization,
