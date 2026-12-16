@@ -398,6 +398,18 @@ class RegistrationCheck {
                     int end=configured.indexOf('\n',existing);
                     configured=configured.substring(0,end+1)+operators+configured.substring(end+1);
                 } else configured=configured.replace("      providers:","      operators:\n"+operators+"      providers:");
+                if (sectorContracts && "1".equals(System.getenv("R13B_COMBINED"))) {
+                    var limited = new ArrayList<>(assessorResources);
+                    limited.remove("urn:karabakom:catalog:standard-read");
+                    configured=configured.replace("\r\n","\n").replace("      jwks-file: public-keys.json\n",
+                            "      jwks-file: public-keys.json\n      desktop-public-client-id: studio-review\n"
+                                    + "      required-scopes: [openid]\n")
+                            .replace("      providers:\n","      human-operators:\n"
+                                    + "        independent-reviewer: {permissions: ['registry:read','registry:approve'], resources: "
+                                    + scope + "}\n"
+                                    + "        independent-limited: {permissions: ['registry:read'], resources: "
+                                    + new com.google.gson.Gson().toJson(limited) + "}\n      providers:\n");
+                }
                 Files.writeString(config,configured);
             } else {
                 String policy = Files.readString(config);

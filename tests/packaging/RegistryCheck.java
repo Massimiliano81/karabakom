@@ -29,10 +29,13 @@ class RegistryCheck {
 
     private static String human(RSAKey key) throws Exception {
         var now=java.time.Instant.now();
+        boolean combined = "1".equals(System.getenv("R13B_COMBINED"));
+        String client = combined ? "studio-review" : "reviewer";
         var claims=new JWTClaimsSet.Builder().issuer("https://identity.example.org/machines")
                 .audience("karabakom").subject("independent-reviewer")
-                .claim("client_id","reviewer").claim("azp","reviewer")
-                .claim("gty","authorization_code").claim("scope","registry:read registry:approve")
+                .claim("client_id",client).claim("azp",client)
+                .claim("gty","authorization_code").claim("scope",
+                        combined ? "openid registry:read registry:approve" : "registry:read registry:approve")
                 .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build();
         var jwt=new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
                 .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),claims);
@@ -161,8 +164,8 @@ class RegistryCheck {
         var config = dir.resolve("karabakom.yaml");
         var permissions = "registry:read registry:validate registry:approve registry:publish registry:reject registry:declaration registry:withdraw";
         if (args[1].equals("sector-publish")) {
-            String domain=ids.keySet().iterator().next();
             var resources=new TreeSet<>(installation.registrationAssignments().keySet());
+            String domain=ids.keySet().iterator().next();
             resources.add(EnterpriseSemanticCatalog.namespaceGrant("urn:fixture:"+domain+":qualification:"));
             resources.add("urn:karabakom:catalog:standard-read");
             var grants="        reviewer: {permissions: ['registry:read','registry:approve'], resources: "

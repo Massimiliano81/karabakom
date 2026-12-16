@@ -251,10 +251,12 @@ public final class PackagedFourOriginCheck {
             var journal = (RegistryJournal)store;
             UUID id = registration(journal,(RegistrationInbox)store,origin);
             var q = journal.qualification(id).orElseThrow();
-            if (!q.state().equals("PENDING_CONFIRMATION")) throw new AssertionError(origin+" "+q.state());
             var evidence = JsonParser.parseString(q.evidence()).getAsJsonObject();
+            if (!q.state().equals("PENDING_CONFIRMATION"))
+                throw new AssertionError(origin+" "+q.state()+" "+evidence.get("diagnostic"));
             var targets = evidence.getAsJsonObject("identity").getAsJsonArray("targets");
-            if (targets.size()!=3 || !targets.asList().stream().map(JsonElement::getAsJsonObject)
+            boolean sizeProbe = "1".equals(System.getenv("R13B_RESPONSE_SIZE"));
+            if (targets.size()!=(sizeProbe ? 12 : 3) || !targets.asList().stream().map(JsonElement::getAsJsonObject)
                     .map(target -> target.get("category").getAsString()).collect(java.util.stream.Collectors.toSet())
                     .equals(Set.of("CAPABILITY","PARAMETER","OUTPUT"))
                     || targets.asList().stream().map(JsonElement::getAsJsonObject)
@@ -272,6 +274,15 @@ public final class PackagedFourOriginCheck {
                 org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+            if (sizeProbe) {
+                var reviewer = security.authenticate(human(key),UUID.randomUUID());
+                var decision = (RegistryJournal.Decision)registry.confirmNative(reviewer,id,q.id(),
+                        evidence.get("digest").getAsString(),UUID.randomUUID());
+                if (!"PUBLISHED".equals(decision.state())) throw new AssertionError(decision.state());
+                System.out.printf("R13B_RESPONSE_PUBLICATION receipt=%s effect=%s targets=%d%n",
+                        id,decision.id(),targets.size());
+                return;
+            }
             var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
                     "discovery:read describe:read"),UUID.randomUUID());
             try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
@@ -2166,6 +2177,8 @@ public final class PackagedFourOriginCheck {
             if (!"PENDING_CONFIRMATION".equals(q.state()) || journal.confirmation(id).isPresent())
                 throw new AssertionError("Dependent Native publication inherited confirmation");
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            if ("R13B".equals(System.getenv("AR72_BATCH")))
+                org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
             var reviewer = security.authenticate(human(key),UUID.randomUUID());
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var published = (RegistryJournal.Decision)registry.confirmNative(reviewer,id,q.id(),
@@ -3787,11 +3800,170 @@ public final class PackagedFourOriginCheck {
 
     private record WithdrawalFixture(UUID registration,UUID snapshot,Set<String> members) {}
 
+    private static void prepareResponseSize(Path dir) throws Exception {
+        var config = dir.resolve("karabakom.yaml");
+        var nativePacket = dir.resolve("native.nq");
+        String yaml = Files.readString(config).replace("registrations-per-minute: 30, heartbeats-per-minute: 60",
+                "lease-seconds: 600, registrations-per-minute: 75, heartbeats-per-minute: 15");
+        String packet = Files.readString(nativePacket);
+        // Replicas repeat the same exact authorized deployment pins in the response.
+        String namespace = "urn:fixture:native:" + "operations:regional:coordination:audit:".repeat(12);
+        String bindingNamespace = "urn:fixture:native:" + "regional:coordination:".repeat(4);
+        var bindingStatements = packet.lines().filter(line -> List.of("offer","offer1","binding","binding1",
+                "inputSelector","outputSelector").stream().anyMatch(name ->
+                line.startsWith("<urn:fixture:native:"+name+">"))).toList();
+        String secondPacket = packet.lines().filter(line -> !bindingStatements.contains(line))
+                .collect(java.util.stream.Collectors.joining("\n","","\n"));
+        for (int binding=2;binding<=8;binding++) {
+            String clone = String.join("\n",bindingStatements);
+            for (String name : List.of("offer","offer1","binding","binding1","inputSelector","outputSelector")) {
+                String original = "urn:fixture:native:"+name;
+                String prefix = name.equals("offer1") ? namespace : name.equals("binding1") ? bindingNamespace
+                        : "urn:fixture:native:";
+                String revision = prefix+name+"-"+binding;
+                clone = clone.replace("<"+original+">","<"+revision+">");
+                yaml = yaml.replace("    assignments:\n","    assignments:\n      '"+revision+"': native\n");
+                for (String actor : List.of("application-assessor","application-publisher","independent-reviewer"))
+                    yaml = addResources(yaml,actor,List.of(revision));
+            }
+            if (binding<=4) packet += "\n"+clone+"\n";
+            else secondPacket += "\n"+clone+"\n";
+        }
+        for (String name : List.of("contract","contract1","cap","in","out","iface","iface1","op","endpoint","spec","spec1")) {
+            String original = "urn:fixture:native:"+name;
+            String revision = original+"-regional";
+            secondPacket = secondPacket.replace("<"+original+">","<"+revision+">");
+            yaml = yaml.replace("    assignments:\n","    assignments:\n      '"+revision+"': native\n");
+            for (String actor : List.of("application-assessor","application-publisher","independent-reviewer"))
+                yaml = addResources(yaml,actor,List.of(revision));
+        }
+        for (String name : List.of("asset1","offer1","binding1")) {
+            String original = "urn:fixture:native:" + name;
+            String revision = (name.equals("binding1") ? bindingNamespace : namespace)+name;
+            packet = packet.replace("<"+original+">","<"+revision+">");
+            secondPacket = secondPacket.replace("<"+original+">","<"+revision+">");
+            yaml = yaml.replace("'"+original+"'","'"+revision+"'")
+                    .replace("\""+original+"\"","\""+revision+"\"");
+        }
+        Files.writeString(config,yaml);
+        Files.writeString(nativePacket,packet);
+        Files.writeString(dir.resolve("native-second.nq"),secondPacket);
+    }
+
+    private static void publishResponseSize(Path dir) throws Exception {
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var id = publishDependentNative(dir,Files.readAllBytes(dir.resolve("native-second.nq")),"response-size",
+                key,new Installation(dir).verify());
+        System.out.println("R13B_RESPONSE_SECOND receipt="+id);
+    }
+
+    private static void checkProviderResponseSize(Path dir,HttpClient client,URI base,String reader,RSAKey key)
+            throws Exception {
+        var capabilities = providerReply(providerRequest(client,base.resolve("native/capabilities/search"),reader,"{}"),200)
+                .getAsJsonArray("items").asList();
+        if (capabilities.size()!=8) throw new AssertionError("Expected eight published offerings");
+        var contracts = providerReply(providerRequest(client,base.resolve("native/contracts/search"),reader,"{}"),200)
+                .getAsJsonArray("items").asList().stream().map(row ->
+                        row.getAsJsonObject().get("bindingRevisionIri").getAsString()).toList();
+        if (contracts.size()!=8) throw new AssertionError("Expected eight published bindings");
+        String token = RegistrationCheck.token(key,"native-client","native","runtime:register");
+        String composition = new Installation(dir).verify();
+        var gson = new Gson();
+        var pins = gson.toJsonTree(Map.of("composition",composition,
+                "asset",capabilities.getFirst().getAsJsonObject().get("assetRevisionIri").getAsString(),
+                "offerings",capabilities.stream().map(row ->
+                        row.getAsJsonObject().get("offeringRevisionIri").getAsString()).toList(),
+                "bindings",contracts)).getAsJsonObject();
+        // Start with a deployment using only the independently confirmed first
+        // receipt. Later replicas expose both receipts' complete exact pin sets.
+        var narrowPins = pins.deepCopy();
+        narrowPins.add("offerings",gson.toJsonTree(capabilities.subList(0,4).stream().map(row ->
+                row.getAsJsonObject().get("offeringRevisionIri").getAsString()).toList()));
+        narrowPins.add("bindings",gson.toJsonTree(contracts.subList(0,4)));
+        URI route = base.resolve("native/instances/search");
+        int limit = 256 * 1024;
+        int rowBytes = 0;
+        int boundedSize = 0;
+        int largestBytes = 0;
+        int largestRows = 0;
+        for (int replica=0;replica<65;replica++) {
+            var deployedPins = replica<32 ? narrowPins : pins;
+            deployedPins.addProperty("instanceId",String.format(Locale.ROOT,"regional-deployment-replica-%02d",replica));
+            providerReply(providerRequest(client,base.resolve("/api/v1/runtime/instances"),token,deployedPins.toString()),200);
+            int count = replica+1;
+            if (count==1) {
+                var sample = providerReply(providerRequest(client,route,reader,"{\"pageSize\":1}"),200);
+                var narrow = sample.getAsJsonArray("items").get(0).getAsJsonObject();
+                var full = narrow.deepCopy();
+                full.add("offeringRevisionIris",pins.get("offerings"));
+                full.add("bindingRevisionIris",pins.get("bindings"));
+                rowBytes = narrow.toString().getBytes(StandardCharsets.UTF_8).length
+                        + full.toString().getBytes(StandardCharsets.UTF_8).length;
+                if (rowBytes*32 <= limit) throw new AssertionError("Fixture cannot exceed the serialized response limit");
+                int narrowBytes = narrow.toString().getBytes(StandardCharsets.UTF_8).length+1;
+                boundedSize = Math.min(63,32+(limit-512-32*narrowBytes)/(rowBytes+2-narrowBytes));
+            }
+            if (count != 8 && count != 16 && count != 24 && count != 32 && count != boundedSize) continue;
+            var bounded = providerRequest(client,route,reader,"{\"pageSize\":"+Math.min(count,boundedSize)+"}");
+            if (bounded.statusCode()==413) continue;
+            var page = providerReply(bounded,200);
+            largestBytes = bounded.body().getBytes(StandardCharsets.UTF_8).length;
+            largestRows = page.getAsJsonArray("items").size();
+            if (largestBytes>limit || largestRows!=Math.min(count,boundedSize))
+                throw new AssertionError("Expected complete bounded page: "+largestBytes+" bytes, "+largestRows+" rows");
+        }
+        // A one-row page still constructs the same entire provider view, but
+        // cannot reach the response ceiling. Its rejection identifies the work cap.
+        var single = providerRequest(client,route,reader,"{\"pageSize\":1}");
+        boolean workLimit = single.statusCode()==413;
+        if (workLimit) assertProviderReadLimit(single);
+        else {
+            providerReply(single,200);
+            var bounded = providerRequest(client,route,reader,"{\"pageSize\":"+boundedSize+"}");
+            var page = providerReply(bounded,200);
+            largestBytes = bounded.body().getBytes(StandardCharsets.UTF_8).length;
+            largestRows = page.getAsJsonArray("items").size();
+            if (largestBytes < limit-rowBytes-1024 || largestBytes>limit || largestRows!=boundedSize
+                    || page.get("nextCursor").isJsonNull())
+                throw new AssertionError("Expected a complete page near the serialization ceiling");
+        }
+        if (largestRows<8) throw new AssertionError("No substantial bounded detail response");
+        for (int attempt=0;attempt<3;attempt++) {
+            assertProviderReadLimit(providerRequest(client,route,reader,"{\"pageSize\":64}"));
+        }
+        var recovered = providerReply(providerRequest(client,base.resolve("native/capabilities/search"),reader,"{}"),200);
+        if (!recovered.getAsJsonArray("items").asList().equals(capabilities))
+            throw new AssertionError("Rejected responses changed later authorized detail");
+        System.out.printf("R13B_RESPONSE_SIZE bytes=%d rows=%d fullPageRowBytes=%d guard=%s repeatedRejection=413 recovery=200%n",
+                largestBytes,largestRows,rowBytes*32,workLimit ? "work" : "serialization");
+    }
+
+    private static void assertProviderReadLimit(HttpResponse<String> reply) {
+        var rejected = providerReply(reply,413);
+        if (!"PROVIDER_READ_LIMIT".equals(rejected.get("code").getAsString())
+                || rejected.has("items") || rejected.has("nextCursor"))
+            throw new AssertionError("Rejected page changed diagnostics or leaked data or a continuation");
+    }
+
     private static void providersRest(Path dir) throws Exception {
+        providersRest(dir,null);
+    }
+
+    private static void providersRest(Path dir,String retainedSector) throws Exception {
+        String retainedComposition = retainedSector == null ? null : new Installation(dir).verify();
         WithdrawalFixture withdrawal = null;
         if ("1".equals(System.getenv("R13B_WITHDRAW"))) {
             try (var store = Tdb2KnowledgeStore.openOwned(new Installation(dir))) {
                 UUID registration = registration(store,store,"OPENAPI");
+                UUID snapshot = store.currentHead();
+                withdrawal = new WithdrawalFixture(registration,snapshot,store.activePublicationMembers(registration,snapshot));
+            }
+        }
+        if (retainedSector != null && retainedSector.endsWith("-historical")) {
+            try (var store = Tdb2KnowledgeStore.openOwned(new Installation(dir))) {
+                String sector = retainedSector.replace("-historical","");
+                UUID registration = ((RegistrationInbox)store)
+                        .retry("https://identity.example.org/machines",sector,"packaged").orElseThrow().id();
                 UUID snapshot = store.currentHead();
                 withdrawal = new WithdrawalFixture(registration,snapshot,store.activePublicationMembers(registration,snapshot));
             }
@@ -3818,19 +3990,40 @@ public final class PackagedFourOriginCheck {
         if ("1".equals(System.getenv("R13B_LIMITS"))) verifyProvidersBootstrap(administrator,port);
         Files.move(administrator.resolve("admin-verifier.json"),dir.resolve("admin-verifier.json"));
         var config = dir.resolve("karabakom.yaml");
-        Files.writeString(config,Files.readString(config) + "\n  administration: {version: 1, bootstrap: false, "
+        String yaml = Files.readString(config);
+        RSAKey limitedKey = null;
+        if ("combined".equals(retainedSector)) {
+            limitedKey = new com.nimbusds.jose.jwk.gen.RSAKeyGenerator(2048).keyID("sector-reader")
+                    .algorithm(JWSAlgorithm.RS256).keyUse(com.nimbusds.jose.jwk.KeyUse.SIGNATURE).generate();
+            Files.writeString(dir.resolve("public-keys.json"),new JWKSet(limitedKey.toPublicJWK()).toString());
+        }
+        Files.writeString(config,yaml + "\n  administration: {version: 1, bootstrap: false, "
                 + "verifier-file: admin-verifier.json, web-origin: '" + origin + "'}\n");
         new Installation(dir).apply();
+        if (retainedComposition != null && !retainedComposition.equals(new Installation(dir).verify()))
+            throw new AssertionError("HTTPS setup changed retained semantic composition");
         var server = startProvidersListener(dir,port,"org.karabakom.runtime.RuntimeHttp");
         try {
             var client = HttpClient.newHttpClient();
             var base = URI.create("https://127.0.0.1:"+port+"/api/v1/registry/providers/");
+            if (retainedSector != null) {
+                checkRetainedProviderSector(server,client,base,secret,retainedSector,limitedKey,withdrawal);
+                return;
+            }
             if ("1".equals(System.getenv("R13B_SECTORS"))) {
                 checkProvidersSectorContext(server,client,base,secret);
                 return;
             }
             var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
             String bearer = human(key);
+            if ("1".equals(System.getenv("R13B_RESPONSE_SIZE"))) {
+                var rows = waitForProviders(server,client,base,bearer).getAsJsonArray("items");
+                if (rows.size()!=1 || !"native".equals(rows.get(0).getAsJsonObject().get("providerId").getAsString())
+                        || !rows.get(0).getAsJsonObject().getAsJsonArray("domains").isEmpty())
+                    throw new AssertionError("Generic Native publication must remain unclassified");
+                checkProviderResponseSize(dir,client,base,bearer,key);
+                return;
+            }
             if ("1".equals(System.getenv("R13B_EVICTION"))) {
                 checkProvidersEviction(server,client,base,human(key,"limited"));
                 return;
@@ -4049,7 +4242,7 @@ public final class PackagedFourOriginCheck {
         if (!server.waitFor(20,java.util.concurrent.TimeUnit.SECONDS)) server.destroyForcibly();
     }
 
-    private static void checkProvidersSectorContext(Process server,HttpClient client,URI base,String secret) throws Exception {
+    private static String providersAdministrator(Process server,HttpClient client,URI base,String secret) throws Exception {
         var login = HttpRequest.newBuilder(base.resolve("/api/v1/admin/login")).header("Content-Type","text/plain")
                 .POST(HttpRequest.BodyPublishers.ofString(secret)).build();
         HttpResponse<String> reply = null;
@@ -4057,8 +4250,100 @@ public final class PackagedFourOriginCheck {
             try { reply = client.send(login,HttpResponse.BodyHandlers.ofString()); }
             catch (java.io.IOException starting) { Thread.sleep(100); }
         }
-        if (reply == null) throw new AssertionError("Combined-sector listener not available");
-        String bearer = providerReply(reply,200).get("session").getAsString();
+        if (reply == null) throw new AssertionError("Providers listener not available");
+        return providerReply(reply,200).get("session").getAsString();
+    }
+
+    private static void checkRetainedProviderSector(Process server,HttpClient client,URI base,String secret,String sector,
+            RSAKey limitedKey,WithdrawalFixture withdrawal) throws Exception {
+        String bearer = providersAdministrator(server,client,base,secret);
+        var all = waitForProviders(server,client,base,bearer);
+        if ("combined".equals(sector)) {
+            var actual = new TreeMap<String,List<String>>();
+            for (var item : all.getAsJsonArray("items")) {
+                var row = item.getAsJsonObject();
+                actual.put(row.get("providerId").getAsString(),
+                        row.getAsJsonArray("domains").asList().stream().map(JsonElement::getAsString).toList());
+            }
+            if (!actual.equals(Map.of("insurance",List.of("INSURANCE")))
+                    || !all.getAsJsonObject("composition").get("installedSectors").equals(
+                            new Gson().toJsonTree(List.of("BANKING","INSURANCE"))))
+                throw new AssertionError("Unexpected combined-sector attribution: "+actual);
+            for (var filter : Map.of("BANKING",List.<String>of(),"INSURANCE",List.of("insurance"),
+                    "UNCLASSIFIED",List.<String>of()).entrySet()) {
+                var filtered = providerReply(providerRequest(client,base.resolve("search"),bearer,
+                        new Gson().toJson(Map.of("domain",filter.getKey()))),200).getAsJsonArray("items");
+                var ids = filtered.asList().stream().map(row -> row.getAsJsonObject().get("providerId").getAsString()).toList();
+                if (!ids.equals(filter.getValue())) throw new AssertionError("Incorrect domain filter "+filter.getKey());
+            }
+            String limited = human(limitedKey,"limited");
+            var unclassified = providerReply(providerRequest(client,base.resolve("search"),limited,
+                    "{\"domain\":\"UNCLASSIFIED\"}"),200).getAsJsonArray("items");
+            if (unclassified.size()!=1 || !"insurance".equals(
+                    unclassified.get(0).getAsJsonObject().get("providerId").getAsString()))
+                throw new AssertionError("Reader lost access to the authorized Insurance offering");
+            if (!providerReply(providerRequest(client,base.resolve("search"),limited,
+                    "{\"domain\":\"INSURANCE\"}"),200).getAsJsonArray("items").isEmpty())
+                throw new AssertionError("Reader without catalog authority received an Insurance classification");
+            var limitedMappings = providerReply(providerRequest(client,base.resolve("insurance/semantic-mapping/search"),
+                    limited,"{}"),200).getAsJsonArray("items");
+            if (limitedMappings.asList().stream().map(JsonElement::getAsJsonObject).anyMatch(item ->
+                    item.get("edition").getAsString().startsWith("urn:karabakom:graph:ontology:")))
+                throw new AssertionError("Reader without catalog authority received an installed reference");
+            var reviewerRows = providerReply(providerRequest(client,base.resolve("search"),human(limitedKey),
+                    "{\"domain\":\"INSURANCE\"}"),200).getAsJsonArray("items");
+            if (reviewerRows.size()!=1) throw new AssertionError("Granted catalog reader lost the confirmed Insurance domain");
+            System.out.println("R13B_COMBINED "+actual+" filters=PASS signedCatalogRead=PASS deniedCatalogEvidence=PASS");
+            return;
+        }
+        boolean historical = sector.endsWith("-historical");
+        sector = sector.replace("-historical","");
+        var expected = new Gson().toJsonTree(List.of(sector.toUpperCase(Locale.ROOT)));
+        var rows = all.getAsJsonArray("items");
+        if (!all.getAsJsonObject("composition").get("installedSectors").equals(expected)
+                || rows.size()!=1 || !sector.equals(rows.get(0).getAsJsonObject().get("providerId").getAsString()))
+            throw new AssertionError("Missing retained sector publication: "+rows);
+        var mappings = providerReply(providerRequest(client,base.resolve(sector+"/semantic-mapping/search"),bearer,"{}"),200)
+                .getAsJsonArray("items");
+        String term = sector.equals("insurance") ? "https://gov.tesseract.academy/def/insurance#InsuranceUndertaking"
+                : "https://saref.etsi.org/saref4inma/ProductionEquipment";
+        String edition = "urn:karabakom:graph:ontology:"+(sector.equals("insurance") ? "insurance" : "saref4inma");
+        var witnesses = mappings.asList().stream().map(JsonElement::getAsJsonObject)
+                .filter(row -> term.equals(row.get("targetIri").getAsString())
+                        && edition.equals(row.get("edition").getAsString())).toList();
+        var row = rows.get(0).getAsJsonObject();
+        if (!row.get("domains").equals(historical ? new JsonArray() : expected) || witnesses.size()!=1)
+            throw new AssertionError("Unexpected domain or edition evidence: "+row+" mappings="+mappings);
+        var witness = witnesses.getFirst();
+        var history = providerReply(providerRequest(client,base.resolve(sector+"/history/search"),bearer,"{}"),200)
+                .getAsJsonArray("items");
+        if (history.size()!=1 || !"PUBLICATION".equals(history.get(0).getAsJsonObject().get("type").getAsString())
+                || !history.get(0).getAsJsonObject().getAsJsonArray("revisions").asList().stream()
+                        .anyMatch(entry -> entry.getAsJsonObject().get("revisionIri").equals(witness.get("offeringRevisionIri"))))
+            throw new AssertionError("Provider history lost the exact published revision");
+        System.out.println("R13B_RETAINED_SECTOR sector="+sector+" historicalComposition="+historical+
+                " domains="+row.get("domains")+" witness="+witness+" event="+
+                history.get(0).getAsJsonObject().get("eventId"));
+        if (historical) {
+            withdrawProviderFixture(client,base,bearer,withdrawal);
+            providerReply(providerRequest(client,base.resolve(sector),bearer,null),404);
+            var withdrawn = providerReply(providerRequest(client,base.resolve("search"),bearer,
+                    "{\"visibility\":\"WITHDRAWN\"}"),200).getAsJsonArray("items");
+            if (withdrawn.size()!=1 || !withdrawn.get(0).getAsJsonObject().getAsJsonArray("domains").isEmpty())
+                throw new AssertionError("Historical-only publication contributed a domain");
+            var events = providerReply(providerRequest(client,base.resolve(sector+"/history/search"),bearer,
+                    "{\"visibility\":\"WITHDRAWN\"}"),200).getAsJsonArray("items");
+            if (events.size()!=2 || !events.asList().contains(history.get(0))
+                    || !"WITHDRAWAL".equals(events.get(0).getAsJsonObject().get("type").getAsString()))
+                throw new AssertionError("Withdrawal replaced the original publication history");
+            providerReply(providerRequest(client,base.resolve(sector+"/semantic-mapping/search"),bearer,
+                    "{\"visibility\":\"WITHDRAWN\"}"),404);
+            System.out.println("R13B_EDITION_WITHDRAWAL historicalOnly=unclassified current=404 originalEvent=preserved");
+        }
+    }
+
+    private static void checkProvidersSectorContext(Process server,HttpClient client,URI base,String secret) throws Exception {
+        String bearer = providersAdministrator(server,client,base,secret);
         var all = waitForProviders(server,client,base,bearer);
         var sectors = all.getAsJsonObject("composition").getAsJsonArray("installedSectors").asList()
                 .stream().map(JsonElement::getAsString).toList();
@@ -4175,8 +4460,8 @@ public final class PackagedFourOriginCheck {
         }
     }
 
-    private static void checkProvidersWithdrawal(HttpClient client,URI base,String administrator,JsonObject refresh,
-            WithdrawalFixture withdrawal,String reader) throws Exception {
+    private static void withdrawProviderFixture(HttpClient client,URI base,String administrator,
+            WithdrawalFixture withdrawal) throws Exception {
         var uri = base.resolve("/api/v1/registry/registrations/"+withdrawal.registration()+"/withdraw");
         var request = HttpRequest.newBuilder(uri).header("Authorization","Bearer "+administrator)
                 .header("Withdrawal-Base",withdrawal.snapshot().toString())
@@ -4184,6 +4469,11 @@ public final class PackagedFourOriginCheck {
                 .header("Withdrawal-Reason","Disposable Providers fixture")
                 .POST(HttpRequest.BodyPublishers.noBody()).build();
         providerReply(client.send(request,HttpResponse.BodyHandlers.ofString()),200);
+    }
+
+    private static void checkProvidersWithdrawal(HttpClient client,URI base,String administrator,JsonObject refresh,
+            WithdrawalFixture withdrawal,String reader) throws Exception {
+        withdrawProviderFixture(client,base,administrator,withdrawal);
         providerReply(providerRequest(client,base.resolve("lease-status"),reader,refresh.toString()),409);
         providerReply(providerRequest(client,base.resolve("api"),reader,null),404);
         var withdrawn = providerReply(providerRequest(client,base.resolve("search"),reader,
@@ -4241,6 +4531,9 @@ public final class PackagedFourOriginCheck {
     public static void main(String[] args) throws Exception {
         Path dir = Path.of(args[1]);
         if (args[0].equals("providers-rest")) { providersRest(dir); return; }
+        if (args[0].equals("retained-sector-rest")) { providersRest(dir,args[2]); return; }
+        if (args[0].equals("prepare-response-size")) { prepareResponseSize(dir); return; }
+        if (args[0].equals("publish-response-size")) { publishResponseSize(dir); return; }
         if (args[0].equals("cp8-populate")) { checkpoint8Populate(dir,Integer.parseInt(args[2]),Integer.parseInt(args[3])); return; }
         if (args[0].equals("cp8-measure")) { checkpoint8Measure(dir,Integer.parseInt(args[2])); return; }
         if (args[0].equals("cp8-race")) { checkpoint8SnapshotRace(dir); return; }

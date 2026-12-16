@@ -28,10 +28,23 @@ dependencies = [Path(p) for p in tested.split(os.pathsep)
                 if Path(p).suffix == ".jar" and not Path(p).name.startswith("karabakom-")]
 artifacts = library_artifacts(ROOT)
 artifacts.append(next((ROOT / "ontology/karabakom-ontology/target").glob("karabakom-ontology-*.jar")))
-if os.getenv("R13B_SECTORS") == "1":
+sector_fixture = os.getenv("R13B_RETAINED_SECTOR")
+combined = os.getenv("R13B_COMBINED") == "1"
+if os.getenv("R13B_SECTORS") == "1" or sector_fixture or combined:
     for distribution in ("insurance", "fibo", "iof", "saref", "ssn", "bfo", "omg"):
         target = ROOT / "ontology" / f"karabakom-ontology-{distribution}" / "target"
         artifacts.append(next(target.glob(f"karabakom-ontology-{distribution}-*.jar")))
+if combined:
+    for distribution in ("bian","banking-alignments"):
+        target = ROOT / "ontology" / f"karabakom-ontology-{distribution}" / "target"
+        artifacts.append(next(target.glob(f"karabakom-ontology-{distribution}-*.jar")))
+if sector_fixture or combined:
+    sys.path.insert(0,str(HERE / "discovery"))
+    from qualify import banking_fixture_distribution, duration_classpath, fixture_edition_transition
+if sector_fixture:
+    sector_fixture = Path(sector_fixture).resolve(strict=True)
+    if sector_fixture.name not in ("insurance-published", "manufacturing-published"):
+        raise ValueError("Expected the retained AR.7.2 published sector installation")
 cp = os.pathsep.join(map(str, [*artifacts, *dependencies]))
 gson = next(p for p in dependencies if p.name.startswith("gson-"))
 sdk = next((ROOT / "libraries/karabakom-provider-sdk/target").glob("karabakom-provider-sdk-*.jar"))
@@ -42,6 +55,8 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
       tempfile.TemporaryDirectory(prefix="karabakom-four-origin-")) as temporary:
     directory = Path(temporary)
     directory.mkdir(parents=True, exist_ok=True)
+    if combined or sector_fixture and sector_fixture.name == "insurance-published":
+        cp += os.pathsep + str(banking_fixture_distribution(directory,"sector-insurance"))
     classes = directory / "classes"
     classes.mkdir(exist_ok=True)
     providers = directory / "providers"
@@ -112,9 +127,79 @@ with (nullcontext(benchmark_dir) if benchmark_dir else
                   f"origin={args[2] if len(args) > 2 else ''} "
                   f"wallMs={(time.perf_counter() - phase_start) * 1000:.3f}", flush=True)
 
+    if sector_fixture:
+        shutil.copytree(sector_fixture,installation)
+        sector = sector_fixture.name.split("-")[0]
+        run("PackagedFourOriginCheck","retained-sector-rest",installation,sector)
+        if os.getenv("R13B_EDITION") == "1":
+            transfer = ROOT / "tools/storage/org/karabakom/tools/StoreTransfer.java"
+            archive = directory / "original.nq"
+            digest = subprocess.check_output([JAVA,"-cp",compiled,transfer,"export",
+                                              installation / "db",archive],text=True).strip()
+            upgraded = directory / "upgraded"
+            shutil.copytree(sector_fixture,upgraded,ignore=shutil.ignore_patterns("db","karabakom.lock.json"))
+            config = upgraded / "karabakom.yaml"
+            config.write_text(config.read_text().replace('vocabulary-version: "0.1','vocabulary-version: "0.2'))
+            compiled = duration_classpath(compiled)
+            setup = [JAVA,"-cp",compiled,"org.karabakom.setup.Setup"]
+            subprocess.run([*setup,"apply","--config-dir",upgraded],check=True)
+            old_identity = json.loads((installation / "karabakom.lock.json").read_bytes())["compositionIdentity"]
+            new_identity = subprocess.check_output([*setup,"verify","--config-dir",upgraded],text=True).strip()
+            transition = fixture_edition_transition(directory,old_identity,new_identity)
+            subprocess.run([JAVA,"-cp",str(transition)+os.pathsep+compiled,
+                            transfer.with_name("DurationEditionTransfer.java"),upgraded,archive,digest],check=True)
+            after = directory / "upgraded.nq"
+            subprocess.run([JAVA,"-cp",compiled,transfer,"export",upgraded / "db",after],check=True)
+            subprocess.run([JAVA,"-cp",compiled,HERE / "DurationEditionCheck.java",archive,after],check=True)
+            print(f"R13B_EDITION original={old_identity} installed={new_identity} archiveSha256={digest}",flush=True)
+            run("PackagedFourOriginCheck","retained-sector-rest",upgraded,sector+"-historical")
+        sys.exit(0)
+    if combined:
+        installation.mkdir()
+        sectors = ("insurance",)
+        intent = (ROOT / "config/banking.yaml").read_text()
+        intent = intent.replace("    alignments:", """      insurance: {entry: iro-core, release: "0.1.0"}
+      sector-insurance-fixture: {}
+    alignments:""")
+        grants = ["urn:karabakom:catalog:standard-read"] + [
+            "urn:karabakom:catalog:namespace:" + hashlib.sha256(f"urn:fixture:{s}:qualification:".encode()).hexdigest()
+            for s in sectors]
+        security = (ROOT / "config/security.example.yaml").read_text().split("  security:",1)[1]
+        header, provider = security.split("        native:",1)
+        provider = provider.split("      # Human grants",1)[0].replace('"registration:context:read"',
+                                                                      '"registration:context:read", "runtime:register"')
+        config = installation / "karabakom.yaml"
+        config.write_text(intent + "  persistence: {version: 1, type: tdb2, directory: db}\n"
+            + "  security:" + header.replace("      providers:",
+                "      operators:\n        steward: {permissions: ['registry:read','registry:declaration'], resources: "
+                + json.dumps(grants) + "}\n      providers:")
+            + "".join("        " + s + ":" + provider.replace("native",s) for s in sectors))
+        store = HERE / "discovery/QualificationStore.java"
+        run(store,installation)
+        credential = subprocess.check_output([JAVA,"-Dqualification.issuer=https://identity.example.org/machines",
+            "-Dqualification.audience=karabakom","-cp",compiled,HERE / "discovery/ProofCredentials.java",
+            installation / "public-keys.json","steward","registry:read registry:declaration"],text=True)
+        for sector in sectors:
+            subprocess.run([JAVA,"-Xmx3g","-cp",compiled,store,installation,"sector-catalog:"+sector],
+                           input=credential,text=True,check=True)
+        run("RegistrationCheck","--sector-contracts",installation,*sectors)
+        run("RegistryCheck",installation,"sector-publish",*sectors)
+        with config.open("a") as out:
+            out.write("\n  runtime: {version: 1, enabled: true}\n")
+        run("org.karabakom.setup.Setup","apply","--config-dir",installation)
+        os.environ["AR72_BATCH"] = "R13B"
+        run("PackagedFourOriginCheck","retained-sector-rest",installation,"combined")
+        sys.exit(0)
     if not benchmark_dir or not (installation / "karabakom.yaml").exists():
         run("PackagedFourOriginCheck", "prepare", installation)
     if os.getenv("AR72_BATCH") == "R13B":
+        if os.getenv("R13B_RESPONSE_SIZE") == "1":
+            run("PackagedFourOriginCheck", "prepare-response-size", installation)
+            run("RegistrationCheck", "--native-packaged", installation, "native")
+            run("PackagedFourOriginCheck", "confirm", installation, "NATIVE", 0)
+            run("PackagedFourOriginCheck", "publish-response-size", installation)
+            run("PackagedFourOriginCheck", "providers-rest", installation)
+            sys.exit(0)
         if os.getenv("R13B_SECTORS") == "1":
             run("PackagedFourOriginCheck", "providers-rest", installation)
             sys.exit(0)

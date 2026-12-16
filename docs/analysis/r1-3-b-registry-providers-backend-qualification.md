@@ -1,6 +1,6 @@
 # R1.3.B — Registry and Providers backend qualification
 
-**Disposition: Implemented. Level 2 results are scoped to the executed checks below.** The maintainer formally accepted R1.3.A and D01–D25 on
+**Disposition: Implemented. Residual Level 2 qualification and maintainer decisions are recorded below.** The maintainer formally accepted R1.3.A and D01–D25 on
 2026-12-15 and authorized the backend increment from clean `main` at
 `f23f9c3bd818831b1f78d2e19fcb1bc9eb72ffdd`. D26 authorizes indexed committed
 effect references and bounded compatibility backfill in the existing journal.
@@ -49,8 +49,8 @@ Insurance and Manufacturing composition. Shared FIBO in the Insurance fixture
 does not install Banking. The original verified lock and Native baseline are
 preserved. Domain attribution uses visible exact confirmed references and their
 verified ontology and edition. Unverified or ambiguous witnesses contribute no
-sector. Positive provider attribution on a packaged combined-sector installation
-and historical edition contrast remain **NOT_RUN**.
+sector. The residual qualification below records the additional packaged
+attribution and edition checks.
 
 ## Runtime observation
 
@@ -178,7 +178,7 @@ effects reference that successor.
 | Restricted bootstrap isolation | **PASS** | `R13B_LIMITS=1` verifies that the active bootstrap listener rejects all four Providers route forms. |
 | Listener rate limit and 256-anchor eviction | **PASS** | `R13B_EVICTION=1` crosses the listener's real rate windows. The renewed anchor becomes unavailable before its TTL elapses after issuing 256 newer anchors. The newest token still refreshes. |
 | Execution bounds for high fan-out and sparse authorization | **PASS** for the indexed workload | `R13B_FANOUT=1` samples 10,001 synthetic indexed edges on top of the restored four-origin installation. |
-| Serialized response size | **PASS** at the transport writer | `ProviderHttpTest#responseLimitChargesSerializedUtf8`. A packaged workload producing a 256 KiB response is **NOT_RUN**. |
+| Serialized response size | **PASS** at the transport writer | `ProviderHttpTest#responseLimitChargesSerializedUtf8`. See the separate packaged workload result below. |
 | New ontology, reasoning or SHACL campaign | **NOT_APPLICABLE** | The change contains no ontology, shape, reasoner or matching rule changes. |
 
 Ten selected tests passed on 2026-12-15 on Temurin 27 using Maven 3.9.11 and
@@ -221,22 +221,195 @@ the caller who can inspect the successor's attributable publication. Fixture set
 before the passing runs involved an unconfigured interactive reviewer, inherited
 Windows ACLs, and reused intake keys in the shared-provider fixture.
 
-## Remaining qualification boundaries
+## Residual Level 2 qualification
 
-Positive provider sector attribution on a combined-sector packaged installation,
-cross-edition presentation of historical associations, a physically retained
-format-2 OpenAPI archive, and a packaged response-size workload remain
-**NOT_RUN**. The report also distinguishes the synthetic fan-out probe from a
-mass publication workload, and the Registry withdrawal fixtures from a packaged
-complete withdrawal. The packaged idle result covers the unchanged normal
-refresh path. The final package re-exercised the changed early error authorization
-with the disabled reader's own expired anchor and another caller's token.
-Combined-sector publication attempts reached Exception Triage before a publication
-could be confirmed. They supply no evidence of a positive attribution through
-Providers. The packaged combined-sector context and empty filter checks are
-separately qualified.
+The residual run started from clean `main` at
+`33c6cdf479c220e18d8e14c9e82b6b8e5907ff22` on Windows with Temurin
+27.0.1.0.2. The targeted package command was
+`mvn -o -B -pl libraries/karabakom-registry -am -DskipTests package`.
+The HTTPS harness used the packaged reactor JARs and
+`python -X utf8 -B tests/packaging/verify-four-origin-canonical.py`.
+Each retained installation was copied before opening its store or changing
+listener settings.
 
-**Commit and push.** Baseline `f23f9c3bd818831b1f78d2e19fcb1bc9eb72ffdd`.
+### Positive sector attribution
+
+**PASS** for Insurance and Manufacturing on the retained AR.7.2 sector
+installations. Set `R13B_RETAINED_SECTOR` to the corresponding
+`insurance-published` or `manufacturing-published` directory under
+`tests/packaging/target/ar72-sector-stores-v18`. The current publication
+heads are `29e2edf6-b225-47e6-9c97-422315a3f63b` and
+`5d1d1969-be80-4091-8372-7ef6b338b635`, respectively. The HTTPS detail
+identifies IRO `InsuranceUndertaking` in
+`urn:karabakom:graph:ontology:insurance` on the exact undertaking offering
+and SAREF4INMA `ProductionEquipment` in
+`urn:karabakom:graph:ontology:saref4inma` on the exact machine offering.
+Their original independently confirmed publication evidence is recorded in
+the [AR.7.2 sector log](evidence/ar-7-2/ar72-final-sector-contracts.log).
+
+Both positive publications initially returned empty domains while their
+qualification and compiled RDF retained the exact confirmed targets. Their
+provider-authored citations and compiler-generated references cited the same
+terms. Providers counted both references as competing evidence. The correction
+restricts Native projection to compiler-generated references owned by the
+published witness, excludes submitted reference IDs, and scopes qualification
+targets to visible bindings of the exact offering. Ambiguous remaining
+associations still contribute no domain. Installed Native targets use the
+live standard catalog grant for their confirmed composition. The retained
+extra qualification scope describes enterprise namespaces. The correction
+is confined to the Providers read and preserves qualification, independent
+confirmation and the ontology artifacts.
+
+A fresh Banking, Insurance and Manufacturing fixture returned
+`UNRESOLVED_SEMANTIC_TARGET` on the `claimStatusBinding1` and
+`batchBinding1` input `textValue` selectors before confirmation.
+The same sector oracles pass in their original single-sector
+installations. The larger combination did not establish sufficiently
+distinguishing input meaning with those packet and catalog fixtures.
+This occurred before the Providers read and did not demonstrate a matcher
+defect. The unavailable original failure logs cannot establish that all
+earlier Triage attempts had the same cause.
+
+**PASS** for the Banking and Insurance composition with shared FIBO
+(`R13B_COMBINED=1`). The original Insurance fixture oracles identified
+the four exact qualified offerings. The fixture's independent signer
+confirmed the publication at snapshot `943ee094-ae6f-4c92-a76f-a8da4aac13a7`.
+HTTPS returned the Insurance provider with the exact `INSURANCE` domain,
+and `BANKING` and `UNCLASSIFIED` returned no rows for the administrator.
+A signed reviewer with the catalog grant also saw the Insurance domain.
+A signed reader with the receipt and enterprise namespace grants but
+without standard catalog access still saw Insurance as `UNCLASSIFIED`.
+Its Insurance filter returned no rows and Semantic Mapping exposed none
+of the installed references. The originally attempted composition of all
+three sectors has no positive publication result.
+
+**NOT_RUN** for a positive Banking Providers row. The retained Banking
+fixtures use a qualified scenario vocabulary or shared FIBO evidence. Neither
+proves that an exact, confirmed, Banking-exclusive term belongs to the BIAN
+edition. The installed BIAN entry document imports term-bearing modules, and
+the BIAN vocabulary graph has multiple ontology declarations. The inspected
+modules do not supply a unique asserted `rdfs:isDefinedBy` for the
+qualification to use as an authoritative source. Providers currently enumerates
+the selected BIAN root as its Banking witness. A supported Banking witness and
+qualification through the existing authority requirements remain open. No
+domain is inferred from shared FIBO.
+
+### Historical edition isolation
+
+**PASS** for the exercised additive Native edition transfer and subsequent
+withdrawal of the retained Insurance publication. The retained fixture run
+with `R13B_EDITION=1` uses the AR.7.2 transition inventory, cold export
+and verified transfer. The verified composition changed from
+`7a7c2e6297dd26f99600afcaaccee7a68af5fbf93657cc852d45228d1d86d3fa` to
+`2f0ee5a48ab7300f34b51a210c66e2edf3e200f789add9f525f63343c2e315fb`.
+The source archive SHA-256 was
+`eb78b502ab8767329144ac6bcaabb3996741d0a9a1f16d10caf0832e53d478ff`.
+The transfer comparison checked isomorphism of all original graphs after
+accounting for the documented index changes and identical active and
+reference memberships. The Providers witness DTO and publication event
+`c270ca60-bf99-45a3-826f-e7a042d374ed` match exactly before and after the
+transition. The current row then has no domain classification in the new
+composition. The production withdrawal makes current detail return 404,
+keeps the original and new withdrawal events in History, and returns a
+withdrawn row with no domains. Current Semantic Mapping stays unavailable
+in the withdrawn view.
+
+The existing exact supersession and predecessor-only authority results are
+**REUSED** for their qualified membership scope. An independently published
+successor in a different sector edition remains **NOT_RUN**.
+
+### Original format-2 OpenAPI archive
+
+**NOT_RUN.** The original Step 24.6 format-2 OpenAPI installation containing
+an attributable governed Banking publication and withdrawal could not be
+recovered. The [Step 24.6 record](governed-import-publication-acceptance-continuation.md)
+records a format-1 binary rejecting the just-withdrawn copy as unsupported.
+The historical driver used a disposable `karabakom-import-parity-*`
+installation and none of those directories survives in the local temporary
+directory.
+
+The search covered the AR.5/AR.7.2/AR.8 compatibility records, the Step 18.3
+and Step 24.6/24.8.11 records, the local retained compatibility directory,
+the historical worktrees, the packaging target and temporary directory
+N-Quads inventories, the tracked analysis archive and tracked archival
+candidates across local Git refs. All 326 files in the manifest at
+`C:/Users/fazzini/karabakom-compatibility/ar5-from-ar4-3241a70` still
+match (manifest SHA-256
+`e30b34aedcc60caa9ede95c157e8eb87ce4e5fcb3d75e0ab45df19847a100695`).
+The five final archives and three provisional variants are format 1
+with no attributable OpenAPI publication in their private records. The
+Banking archive's public interface description contains an OpenAPI label.
+The other portable archive candidates with recorded storage format are
+also format 1. The analysis ZIP contains Markdown reports.
+
+**REUSED** for their original scope are the five-profile retained format-1
+compatibility results, the D26 predicate-stripped four-origin backfill,
+and the packaged OpenAPI current and withdrawn HTTPS checks on the restored
+R1.3.B fixture. None establishes D26 backfill, attribution or HTTPS
+behavior on the original format-2 OpenAPI artifact. The maintainer must
+decide whether to accept that missing compatibility boundary.
+
+### Packaged response-size workload
+
+The packaged test uses `AR72_BATCH=R13B` with `R13B_RESPONSE_SIZE=1`.
+Two independently confirmed Native receipts supply eight real offerings
+and exact binding revisions. Runtime replicas register through HTTPS with
+the supported pin sets. The page size, work, deadline and response byte
+limits use the production defaults.
+
+**PASS** for bounded detail and for the earlier work guard on this workload.
+The installed endpoint returned 32 complete rows in 100,840 UTF-8 bytes.
+With 65 leased replicas, of which 33 pinned all eight offerings, the
+estimated 64-row sum was 280,512 bytes before the response envelope. Both
+the single-row request and three 64-row requests returned HTTP 413 with
+`PROVIDER_READ_LIMIT`, without rows or a continuation cursor. A one-row
+transport response for this pin set fits under 256 KiB. Providers evaluates
+the entire authorized runtime view before pagination, so the 10,000-work
+allowance rejected this request before byte serialization. The subsequent
+authorized Capabilities request returned the same eight rows. The
+publication receipts for this run were
+`c16506e7-157c-4f9c-85e2-5bc0d96fc405` and
+`0dbca5bb-836b-47d1-a248-6e4931bd2054`. The current generic Native
+provider in this fixture has an empty domain array.
+
+**NOT_RUN** for a near-ceiling successful body or an HTTPS rejection
+attributed to the serialization guard itself. The 256 KiB byte guard
+continues to have the original component evidence. The packaged work
+guard observation applies to this workload.
+
+### Reused evidence and independent review
+
+The D26 journal lookup and backfill probes, four-origin lifecycle evidence,
+real administrator idle expiration, lease refresh, earlier pagination and
+authorization, and the transport writer's exact 256 KiB check are
+**REUSED** for the unchanged paths and stated fixture scope. The Native
+semantic association projection is **AFFECTED** and received fresh packaged
+evidence. The earlier sector inventories establish installed context only.
+The changed assertions use the original verified locks, publication
+records and qualified semantic references as inputs. A complete reactor,
+Flutter, deployment and separate ontology or reasoning campaigns were
+**NOT_APPLICABLE** to this targeted scope.
+
+The independent reviewer checked original archive provenance and manifest
+integrity, Native reference ownership and binding scope, the retained
+sector witness results, live standard catalog authority and the original and
+transferred edition observations. The review found no remaining material
+static defect in the scoped correction. It identified a transcribed archive
+hash error and a fixture assertion that could hide loss of the authorized
+provider row. Both were corrected. The reviewer independently compared the
+transferred witness DTO and publication event against the original.
+
+### Remaining limitations and disposition
+
+The final Level 2 disposition is **incomplete**. Positive Banking publication,
+original format-2 OpenAPI recovery, a separately published successor sector
+edition and a near-ceiling serialized HTTPS body remain unqualified. The
+response workload reached the work guard before the byte guard. The original
+OpenAPI archive is the specific historical
+compatibility exception for maintainer decision. The architecture and
+REST contracts remain those approved for R1.3.B.
+
+**Original implementation push.** Baseline `f23f9c3bd818831b1f78d2e19fcb1bc9eb72ffdd`.
 Implementation commit `a97bce9eeed3d29ce14af1cf79a81b2584a1f1d6` was pushed to
 `origin/main` on 2026-12-15. The remote branch resolved to that SHA immediately
 after the push.
