@@ -115,17 +115,9 @@ final class ProviderHttp {
         filters.put("query",query);
         filters.put("visibility",visibility.name());
         List<String> after = after(fields,"search",filters,size,caller);
-        var inventory = registry.read(principal,null,Optional.empty(),false,visibility == Visibility.CURRENT,correlation,budget);
-        var rows = new ArrayList<Provider>();
-        for (var item : inventory.providers().values()) {
-            budget.examine();
-            var row = item.summary();
-            if (row.publicationState() != visibility || !row.providerId().toLowerCase(Locale.ROOT).contains(query)
-                    || origin != null && !row.origins().contains(origin) || lease != null && lease != row.leaseStatus()
-                    || domain != null && !(domain.equals("UNCLASSIFIED") ? row.domains().isEmpty()
-                            : row.domains().stream().anyMatch(value -> domain.equals(value.name())))) continue;
-            rows.add(item);
-        }
+        var inventory = registry.search(principal,new ProviderRegistry.SearchCriteria(query,visibility,origin,lease,
+                domain,after.isEmpty() ? null : after.getFirst(),size),correlation,budget);
+        var rows = new ArrayList<>(inventory.providers().values());
         var page = page(rows,item -> List.of(item.summary().providerId()),after,size,"search",filters,caller,budget);
         String status = inventory.observed() && visibility == Visibility.CURRENT && !page.items().isEmpty()
                 ? pin(page.items(),caller,budget) : null;
@@ -196,7 +188,7 @@ final class ProviderHttp {
                 revisions.add(revision);
             }
         }
-        var refreshed = registry.read(principal,null,Optional.of(revisions),false,true,correlation,budget);
+        var refreshed = registry.search(principal,Optional.of(revisions),true,correlation,budget);
         if (!savedPins.equals(pagePins(new ArrayList<>(refreshed.providers().values()),budget)))
             throw bad("REFRESH_REQUIRED");
         synchronized (pages) {

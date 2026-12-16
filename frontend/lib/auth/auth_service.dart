@@ -97,6 +97,7 @@ class AuthenticationService extends ChangeNotifier {
   Uri? _pendingCallback;
   Timer? _sessionCheck;
   int _sessionGeneration = 0;
+  final _registryRequests = <Completer<void>>{};
   bool sessionExpired = false;
   bool busy = false;
   bool administrator = false;
@@ -498,6 +499,10 @@ class AuthenticationService extends ChangeNotifier {
 
   void _clearSession() {
     _sessionGeneration++;
+    for (final request in _registryRequests) {
+      request.complete();
+    }
+    _registryRequests.clear();
     _sessionCheck?.cancel();
     _sessionCheck = null;
     _accessToken = null;
@@ -589,6 +594,68 @@ class AuthenticationService extends ChangeNotifier {
       }
     }
     return response;
+  }
+
+  /// Performs the two approved Registry page operations in the current session.
+  Future<http.Response> registryRequest(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    if (_server == null ||
+        !authenticated ||
+        !(path == '/api/v1/registry/providers/search' ||
+            path == '/api/v1/registry/providers/lease-status') ||
+        !(administrator
+            ? !administratorBootstrap &&
+                  administratorNavigation.contains('registry')
+            : accountState == 'ACTIVE' && registryRead)) {
+      throw const AuthenticationException(AuthFailure.forbidden);
+    }
+    final generation = _sessionGeneration;
+    final cancellation = Completer<void>();
+    final request = http.AbortableRequest(
+      'POST',
+      _server!.resolve(path),
+      abortTrigger: cancellation.future,
+    );
+    if (administrator) {
+      if (_adminSession != null) {
+        request.headers['Authorization'] = 'Bearer $_adminSession';
+      }
+      if (_csrf != null) request.headers['X-CSRF-Token'] = _csrf!;
+    } else {
+      request.headers['Authorization'] = 'Bearer $_accessToken';
+    }
+    request.headers['Content-Type'] = 'application/json';
+    request.body = jsonEncode(body);
+    _registryRequests.add(cancellation);
+    final http.Response response;
+    try {
+      response = await _send(request);
+    } finally {
+      _registryRequests.remove(cancellation);
+    }
+    if (generation != _sessionGeneration || !authenticated) {
+      throw const AuthenticationException(AuthFailure.cancelled);
+    }
+    if (response.statusCode == 401) {
+      _expire();
+      throw const AuthenticationException(AuthFailure.expired);
+    }
+    if (response.statusCode == 403) unawaited(_recheckRegistrySession());
+    return response;
+  }
+
+  Future<void> _recheckRegistrySession() async {
+    try {
+      if (administrator) {
+        await checkAdministrator();
+      } else {
+        await refreshOrdinarySession();
+      }
+    } catch (_) {
+      // The denied Registry response clears the workspace independently.
+    }
   }
 
   Future<void> refreshAdministratorStatus() async {

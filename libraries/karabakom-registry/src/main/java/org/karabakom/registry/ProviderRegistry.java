@@ -79,6 +79,10 @@ public final class ProviderRegistry {
     /** One authorized response view with a shared runtime observation. */
     public record View(Map<String,Provider> providers, Instant observedAt, boolean observed) {}
 
+    /** Search predicates and keyset boundary established by the transport. */
+    public record SearchCriteria(String query,Visibility visibility,Origin origin,
+            RuntimeRegistry.LeaseStatus lease,String domain,String after,int size) {}
+
     /** Verify live service entry when transport cannot proceed to a projection read. */
     public void requireRead(Principal caller,UUID correlation,ProviderReadBudget budget) {
         store.readPublishedRegistration(budget.deadline(),() -> {
@@ -92,12 +96,42 @@ public final class ProviderRegistry {
      * Rechecks contributing authority in a fresh storage transaction before return. */
     public View read(Principal caller, String provider, Optional<Set<String>> exactRevisions,
             boolean includeHistory, boolean observeRuntime, UUID correlation, ProviderReadBudget budget) {
+        return read(caller,provider,exactRevisions,includeHistory,observeRuntime,false,null,correlation,budget);
+    }
+
+    /** Search projection retains exact page refresh pins without building mapping, history or instance sections. */
+    public View search(Principal caller, boolean observeRuntime, UUID correlation, ProviderReadBudget budget) {
+        return search(caller,Optional.empty(),observeRuntime,correlation,budget);
+    }
+
+    /** Filter and select the authorized keyset before completing page pin material. */
+    public View search(Principal caller, SearchCriteria criteria, UUID correlation, ProviderReadBudget budget) {
+        return read(caller,null,Optional.empty(),false,criteria.visibility() == Visibility.CURRENT,
+                true,criteria,correlation,budget);
+    }
+
+    /** Recheck only revisions saved with a visible page for passive lease refresh. */
+    public View search(Principal caller, Optional<Set<String>> exactRevisions, boolean observeRuntime,
+            UUID correlation, ProviderReadBudget budget) {
+        return read(caller,null,exactRevisions,false,observeRuntime,true,null,correlation,budget);
+    }
+
+    private View read(Principal caller, String provider, Optional<Set<String>> exactRevisions,
+            boolean includeHistory, boolean observeRuntime, boolean search, SearchCriteria criteria,
+            UUID correlation, ProviderReadBudget budget) {
         var read = new Read(caller,correlation,budget);
         var captured = store.readPublishedRegistration(budget.deadline(),
-                () -> read.capture(provider,exactRevisions,includeHistory,observeRuntime));
+                () -> read.capture(provider,exactRevisions,includeHistory,observeRuntime,search,criteria));
         return store.readPublishedRegistration(budget.deadline(),() -> {
             read.authorize(new Grant(Set.of(),Map.of()));
-            for (var grant : read.allowed) read.authorize(grant);
+            if (search && read.unrestrictedAdministrator) {
+                for (var grant : read.allowed) {
+                    budget.examine();
+                    for (String ignored : grant.resources()) budget.examine();
+                }
+                security.governAdministratorProjection(caller,Operation.READ,
+                        read.allowed.stream().map(Grant::resources).toList(),correlation);
+            } else for (var grant : read.allowed) read.authorize(grant);
             if (!captured.snapshot().equals(store.currentHead(budget.deadline())))
                 throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
             if (!read.runtimeEligibility.isEmpty() && !read.runtimeEligibility.equals(
@@ -114,8 +148,24 @@ public final class ProviderRegistry {
     private record Intake(RegistrationInbox.Envelope envelope, Set<String> resources, String source, Origin origin,
             List<Target> targets,Set<String> compiledSubjects) {}
     private record Target(String category,List<String> selector,String canonical,String edition) {}
-    private record Offering(Capability capability, List<Contract> contracts,List<Mapping> mappings,Set<Sector> domains,
-            Set<String> assets,Set<String> bindings,Origin origin) {}
+    private record PinParts(String offeringIri,String revisionIri,String capabilityIri,String capabilityRevisionIri,
+            String assetRevisionIri,String contractIri,String contractRevisionIri,Origin origin,String sourceId,
+            String sourceRevision,List<String> bindingRevisions) {
+        Capability capability() {
+            return new Capability(offeringIri,revisionIri,capabilityIri,capabilityRevisionIri,assetRevisionIri);
+        }
+        List<Contract> contracts() {
+            if (bindingRevisions.isEmpty()) return List.of(new Contract(contractIri,contractRevisionIri,origin,
+                    sourceId,sourceRevision,null));
+            return bindingRevisions.stream().map(binding -> new Contract(contractIri,contractRevisionIri,origin,
+                    sourceId,sourceRevision,binding)).toList();
+        }
+    }
+    private record Offering(PinParts pins,List<Mapping> mappings,Set<Sector> domains,
+            Set<String> assets,Set<String> bindings,Origin origin) {
+        Capability capability() { return pins.capability(); }
+        List<Contract> contracts() { return pins.contracts(); }
+    }
     private record Link(String reference,String ontology,String vocabulary) {}
 
     private final class Read {
@@ -128,6 +178,8 @@ public final class ProviderRegistry {
         final Map<FactKey,Map<String,Set<String>>> facts = new HashMap<>();
         final Map<RegistryJournal.Decision,Optional<List<Revision>>> historyScopes = new HashMap<>();
         Map<String,Boolean> runtimeEligibility = Map.of();
+        boolean unrestrictedAdministrator;
+        boolean searchProjection;
 
         Read(Principal caller,UUID correlation,ProviderReadBudget budget) {
             this.caller = caller;
@@ -135,9 +187,12 @@ public final class ProviderRegistry {
             this.budget = budget;
         }
 
-        Captured capture(String provider,Optional<Set<String>> exactRevisions,boolean includeHistory,boolean observeRuntime) {
+        Captured capture(String provider,Optional<Set<String>> exactRevisions,boolean includeHistory,
+                boolean observeRuntime,boolean search,SearchCriteria criteria) {
             budget.examine();
             var jurisdiction = security.registryReadResources(caller,correlation);
+            unrestrictedAdministrator = jurisdiction.isEmpty();
+            searchProjection = search;
             UUID snapshot = store.currentHead(budget.deadline());
             String composition = store.providerComposition(snapshot,budget);
             var groups = new TreeMap<String,Group>();
@@ -168,18 +223,25 @@ public final class ProviderRegistry {
                         .toList();
                 var group = groups.computeIfAbsent(owner,Group::new);
                 Offering introduction = null;
+                boolean introduced = false;
                 boolean allRemoved = false;
+                boolean currentPublication = !events.getLast().state().equals("WITHDRAWN");
                 for (var effect : events) {
                     budget.examine();
+                    if (search && currentPublication && effect != events.getLast()) continue;
                     var intake = readIntake(effect.registration());
                     boolean withdrawal = effect.state().equals("WITHDRAWN");
                     if (!owner.equals(intake.envelope().provider()) || !permits(new Grant(intake.resources(),Map.of()))) {
-                        if (!withdrawal) introduction = null;
+                        if (!withdrawal) { introduction = null; introduced = false; }
                         allRemoved = false;
                         continue;
                     }
-                    var historical = offering(withdrawal ? effect.base() : effect.snapshot(),revision,intake,composition);
-                    if (!withdrawal) introduction = historical;
+                    if (search && currentPublication) {
+                        introduced = publicationProof(effect.snapshot(),revision,intake,composition);
+                        continue;
+                    }
+                    var historical = offering(withdrawal ? effect.base() : effect.snapshot(),revision,intake,composition,search);
+                    if (!withdrawal) { introduction = historical; introduced = historical != null; }
                     allRemoved = withdrawal && historical != null && introduction != null;
                     if (historical != null && (!withdrawal || introduction != null)) {
                         if (withdrawal) group.removedUpdated = later(group.removedUpdated,Instant.parse(effect.time()));
@@ -191,11 +253,11 @@ public final class ProviderRegistry {
                         if (allRemoved) group.removed.add(historical);
                     }
                 }
-                if (introduction == null) continue;
+                if (!introduced) continue;
                 var last = events.getLast();
                 if (!last.state().equals("WITHDRAWN")) {
-                    var current = offering(snapshot,revision,readIntake(last.registration()),composition);
-                    if (current != null && !superseded(snapshot,owner,current.capability(),composition)) {
+                    var current = offering(snapshot,revision,readIntake(last.registration()),composition,search);
+                    if (current != null && !superseded(snapshot,owner,current.pins(),composition)) {
                         group.active.add(current);
                         group.anchors.put(revision,last.id());
                         group.runtimePins.add(revision);
@@ -218,9 +280,10 @@ public final class ProviderRegistry {
             var byProvider = new HashMap<String,List<RuntimeRegistry.ProviderLease>>();
             for (var instance : instances.items()) {
                 budget.examine();
-                byProvider.computeIfAbsent(instance.providerId(),ignored -> new ArrayList<>()).add(instance);
+                if (!search) byProvider.computeIfAbsent(instance.providerId(),ignored -> new ArrayList<>()).add(instance);
             }
             var rows = new TreeMap<String,Provider>();
+            int selected = 0;
             for (var group : groups.values()) {
                 budget.examine();
                 if (group.active.isEmpty() && (group.removed.isEmpty() || group.incompleteWithdrawal)) continue;
@@ -237,19 +300,57 @@ public final class ProviderRegistry {
                 var row = new Summary(group.id,group.id,current ? Visibility.CURRENT : Visibility.WITHDRAWN,
                         List.copyOf(origins),List.copyOf(domains),status.getOrDefault(group.id,RuntimeRegistry.LeaseStatus.UNKNOWN),
                         updated == null ? null : updated.toString());
-                var leases = List.copyOf(byProvider.getOrDefault(group.id,List.of()));
+                if (criteria != null) {
+                    if (row.publicationState() != criteria.visibility()
+                            || !row.providerId().toLowerCase(Locale.ROOT).contains(criteria.query())
+                            || criteria.origin() != null && !row.origins().contains(criteria.origin())
+                            || criteria.lease() != null && row.leaseStatus() != criteria.lease()
+                            || criteria.domain() != null && !(criteria.domain().equals("UNCLASSIFIED")
+                                ? row.domains().isEmpty()
+                                : row.domains().stream().anyMatch(value -> criteria.domain().equals(value.name())))
+                            || criteria.after() != null && row.providerId().compareTo(criteria.after()) <= 0) continue;
+                    if (selected++ > criteria.size()) continue;
+                }
+                var leases = search ? List.<RuntimeRegistry.ProviderLease>of()
+                        : List.copyOf(byProvider.getOrDefault(group.id,List.of()));
                 rows.put(group.id,new Provider(row,group.active.stream().map(Offering::capability).distinct().toList(),
                         group.active.stream().flatMap(offering -> offering.contracts().stream()).distinct().toList(),
                         group.active.stream().flatMap(offering -> offering.mappings().stream()).distinct().toList(),
-                        leases,group.history(),Map.copyOf(group.anchors),Set.copyOf(group.runtimePins)));
+                        leases,search ? List.of() : group.history(),Map.copyOf(group.anchors),Set.copyOf(group.runtimePins)));
             }
             return new Captured(snapshot,new View(Collections.unmodifiableMap(rows),
                     instances.observedAt(),observed));
         }
 
-        private boolean superseded(UUID snapshot,String owner,Capability offering,String composition) {
+        /** Minimal historical admission proof for a current search row. Detailed
+         * associations are evaluated at the current snapshot for its summary. */
+        private boolean publicationProof(UUID snapshot,String revision,Intake intake,String composition) {
+            var values = facts(snapshot,revision);
+            String offering = exact(values,ROOT+"core/isVersionOf");
+            String role = exact(values,ROOT+"capability/providerDeclaration");
+            String capability = exact(values,ROOT+"capability/realizesCapability");
+            String contract = exact(values,ROOT+"capability/commitsToContractRevision");
+            if (offering == null || role == null || capability == null || contract == null
+                    || !values.getOrDefault(TYPE,Set.of()).contains(ROOT+"core/ResourceVersion")
+                    || !facts(snapshot,offering).getOrDefault(TYPE,Set.of()).contains(ROOT+"capability/CapabilityOffering")
+                    || !facts(snapshot,role).getOrDefault(TYPE,Set.of()).contains(ROOT+"asset/ProviderRole")) return false;
+            String contractIri = exact(facts(snapshot,contract),ROOT+"core/isVersionOf");
+            if (contractIri == null || !authorizedTarget(snapshot,capability,intake,composition)) return false;
+            var required = new HashSet<>(List.of(revision,offering,role,contract,contractIri));
+            String capabilityStable = exact(facts(snapshot,capability),ROOT+"core/isVersionOf");
+            if (capabilityStable != null) required.add(capabilityStable);
+            if (!permits(grant(required,intake))) return false;
+            for (String asset : store.providerSubjects(snapshot,ROOT+"asset/hasProviderRole",role,budget)) {
+                String stable = exact(facts(snapshot,asset),ROOT+"core/isVersionOf");
+                if (stable != null && intake.envelope().provider().equals(SemanticRegistry.ownerOf(owners,asset,budget))
+                        && permits(grant(Set.of(asset,stable),intake))) return true;
+            }
+            return false;
+        }
+
+        private boolean superseded(UUID snapshot,String owner,PinParts offering,String composition) {
             for (String successor : store.providerSubjects(snapshot,ROOT+"core/supersedesVersion",
-                    offering.offeringRevisionIri(),budget)) {
+                    offering.revisionIri(),budget)) {
                 var member = facts(snapshot,successor);
                 if (!offering.offeringIri().equals(exact(member,ROOT+"core/isVersionOf"))
                         || !member.getOrDefault(TYPE,Set.of()).contains(ROOT+"core/ResourceVersion")
@@ -266,7 +367,7 @@ public final class ProviderRegistry {
                 if (!latest.state().equals("PUBLISHED")) continue;
                 var intake = readIntake(latest.registration());
                 if (owner.equals(intake.envelope().provider()) && permits(new Grant(intake.resources(),Map.of()))
-                        && offering(snapshot,successor,intake,composition) != null) return true;
+                        && offering(snapshot,successor,intake,composition,false) != null) return true;
             }
             return false;
         }
@@ -332,14 +433,18 @@ public final class ProviderRegistry {
                     byte[] bytes = publication.get("triples").getAsString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
                     if (!publication.get("digest").getAsString().equals(sha256(bytes)))
                         throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
-                    org.apache.jena.riot.RDFParser.source(new java.io.ByteArrayInputStream(bytes))
-                            .lang(org.apache.jena.riot.Lang.NTRIPLES)
-                            .parse(new org.apache.jena.riot.system.StreamRDFBase() {
-                                @Override public void triple(org.apache.jena.graph.Triple triple) {
-                                    budget.examine();
-                                    if (triple.getSubject().isURI()) compiled.add(triple.getSubject().getURI());
-                                }
-                            });
+                    // With no semantic targets, an unrestricted administrator's
+                    // search needs no generated-subject provenance to decide a
+                    // resource grant. The signed publication digest is still checked.
+                    if (!searchProjection || !unrestrictedAdministrator || !targets.isEmpty())
+                        org.apache.jena.riot.RDFParser.source(new java.io.ByteArrayInputStream(bytes))
+                                .lang(org.apache.jena.riot.Lang.NTRIPLES)
+                                .parse(new org.apache.jena.riot.system.StreamRDFBase() {
+                                    @Override public void triple(org.apache.jena.graph.Triple triple) {
+                                        budget.examine();
+                                        if (triple.getSubject().isURI()) compiled.add(triple.getSubject().getURI());
+                                    }
+                                });
                 }
                 return new Intake(envelope,Set.copyOf(resources),source,origin,List.copyOf(targets),Set.copyOf(compiled));
             });
@@ -381,7 +486,7 @@ public final class ProviderRegistry {
             });
         }
 
-        Offering offering(UUID snapshot,String revision,Intake intake,String currentComposition) {
+        Offering offering(UUID snapshot,String revision,Intake intake,String currentComposition,boolean search) {
             var values = facts(snapshot,revision);
             String offering = exact(values,ROOT+"core/isVersionOf");
             String role = exact(values,ROOT+"capability/providerDeclaration");
@@ -414,11 +519,12 @@ public final class ProviderRegistry {
                 if (stable != null && contract.equals(exact(bindingFacts,ROOT+"interface/implementsContractRevision"))
                         && permits(grant(Set.of(binding,stable),intake))) bindings.add(binding);
             }
-            var cap = new Capability(offering,revision,capabilityStable == null ? capability : capabilityStable,
-                    capabilityStable == null ? null : capability,assets.first());
-            var contracts = new ArrayList<Contract>();
-            if (bindings.isEmpty()) contracts.add(contract(intake,contractIri,contract,null));
-            else for (String binding : bindings) contracts.add(contract(intake,contractIri,contract,binding));
+            var pins = new PinParts(offering,revision,capabilityStable == null ? capability : capabilityStable,
+                    capabilityStable == null ? null : capability,assets.first(),contractIri,contract,intake.origin(),
+                    intake.source() == null ? null : intake.envelope().source(),
+                    intake.source() == null ? null : intake.envelope().revision(),List.copyOf(bindings));
+            if (search && intake.targets().isEmpty())
+                return new Offering(pins,List.of(),Set.of(),assets,bindings,intake.origin());
             var witnesses = new LinkedHashSet<>(required);
             witnesses.addAll(bindings);
             for (String binding : bindings)
@@ -467,7 +573,7 @@ public final class ProviderRegistry {
                         || !authorizedTarget(snapshot,target.canonical(),intake,currentComposition)) continue;
                 var link = candidates.iterator().next();
                 if (link.vocabulary() != null && !link.vocabulary().equals(target.edition())) continue;
-                mappings.add(new Mapping(revision,link.reference(),target.canonical(),target.edition(),
+                if (!search) mappings.add(new Mapping(revision,link.reference(),target.canonical(),target.edition(),
                         target.category(),target.selector()));
                 if (matchingComposition && link.ontology() != null) {
                     Sector owner = null;
@@ -480,7 +586,7 @@ public final class ProviderRegistry {
                     if (!ambiguous && owner != null) domains.add(owner);
                 }
             }
-            return new Offering(cap,List.copyOf(contracts),List.copyOf(mappings),domains,assets,bindings,
+            return new Offering(pins,List.copyOf(mappings),domains,assets,bindings,
                     intake.origin());
         }
 
@@ -562,6 +668,10 @@ public final class ProviderRegistry {
             budget.examine();
             if (allowed.contains(grant)) return true;
             if (denied.contains(grant)) return false;
+            if (searchProjection && unrestrictedAdministrator) {
+                allowed.add(grant);
+                return true;
+            }
             try { authorize(grant); }
             catch (SecurityException unavailable) {
                 if (!"RESOURCE_DENIED".equals(unavailable.getMessage())) throw unavailable;
@@ -577,11 +687,6 @@ public final class ProviderRegistry {
             for (String ignored : grant.resources()) budget.examine();
             security.govern(caller,Operation.READ,grant.resources(),grant.generated(),correlation);
         }
-    }
-
-    private static Contract contract(Intake intake,String iri,String revision,String binding) {
-        return new Contract(iri,revision,intake.origin(),intake.source() == null ? null : intake.envelope().source(),
-                intake.source() == null ? null : intake.envelope().revision(),binding);
     }
 
     private static String exact(Map<String,Set<String>> facts,String predicate) {

@@ -33,6 +33,7 @@ migrate_working_dir/
 /build/
 /coverage/
 /test/qualification/failures/
+/test/failures/*.png
 
 # Symbolication related
 app.*.symbols

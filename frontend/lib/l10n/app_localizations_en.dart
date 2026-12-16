@@ -151,6 +151,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get semanticQuality => 'Semantic Quality';
 
   @override
+  String get playground => 'Playground';
+
+  @override
   String get discoveryLab => 'Discovery Lab';
 
   @override
@@ -722,5 +725,130 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String versionLabel(String version) {
     return 'Version $version';
+  }
+
+  @override
+  String get providers => 'Providers';
+
+  @override
+  String get approvals => 'Approvals';
+
+  @override
+  String get triage => 'Triage';
+
+  @override
+  String get providerDetailsPending =>
+      'Provider details are not available yet.';
+
+  @override
+  String get searchProviders => 'Search providers';
+
+  @override
+  String get allOrigins => 'All origins';
+
+  @override
+  String get allDomains => 'All domains';
+
+  @override
+  String get allStatuses => 'All statuses';
+
+  @override
+  String get visibility => 'Visibility';
+
+  @override
+  String get currentProviders => 'Current providers';
+
+  @override
+  String get withdrawnProviders => 'Withdrawn providers';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get columnLease => 'Lease';
+
+  @override
+  String get columnProvider => 'Provider';
+
+  @override
+  String get columnOrigin => 'Origin';
+
+  @override
+  String get columnDomain => 'Domain';
+
+  @override
+  String get columnLastUpdated => 'Last updated';
+
+  @override
+  String get originNative => 'Native';
+
+  @override
+  String get originOpenApi => 'OpenAPI';
+
+  @override
+  String get originMcp => 'MCP';
+
+  @override
+  String get originA2a => 'A2A';
+
+  @override
+  String get domainBanking => 'Banking';
+
+  @override
+  String get domainInsurance => 'Insurance';
+
+  @override
+  String get domainManufacturing => 'Manufacturing';
+
+  @override
+  String get domainUnclassified => 'Unclassified';
+
+  @override
+  String get leaseActive => 'Active';
+
+  @override
+  String get leaseExpiring => 'Expiring';
+
+  @override
+  String get leaseExpired => 'Expired';
+
+  @override
+  String get leaseUnknown => 'Unknown';
+
+  @override
+  String get registryUnauthorized =>
+      'Registry access is unavailable. Check access or contact your administrator.';
+
+  @override
+  String get registryLimited => 'Request limit reached. Try again shortly.';
+
+  @override
+  String get registryUnavailable =>
+      'Unable to load providers. Check the connection and refresh.';
+
+  @override
+  String get leaseRefreshUnavailable =>
+      'Lease status could not be refreshed. Use Refresh to reload the page.';
+
+  @override
+  String get emptyProviders => 'No current providers are published.';
+
+  @override
+  String get noMatchingProviders => 'No providers match these filters.';
+
+  @override
+  String get loadingProviders => 'Loading providers';
+
+  @override
+  String get pageSize => 'Page size';
+
+  @override
+  String pageNumber(int number) {
+    return 'Page $number';
+  }
+
+  @override
+  String openProvider(String name) {
+    return 'Open provider $name';
   }
 }

@@ -2443,6 +2443,16 @@ class RegistryTest {
                             correlation,new org.karabakom.persistence.ProviderReadBudget()).providers().get("four");
                     assertEquals(List.of(nextOffering),superseded.capabilities().stream()
                             .map(ProviderRegistry.Capability::offeringRevisionIri).toList());
+                    var search = providersView.search(providerReader,
+                            new ProviderRegistry.SearchCriteria("four",ProviderRegistry.Visibility.CURRENT,
+                                    null,null,null,null,16),correlation,
+                            new org.karabakom.persistence.ProviderReadBudget()).providers().get("four");
+                    assertEquals(superseded.summary(),search.summary());
+                    assertEquals(superseded.anchors(),search.anchors());
+                    assertEquals(superseded.runtimePins(),search.runtimePins());
+                    assertTrue(search.semanticMapping().isEmpty());
+                    assertTrue(search.history().isEmpty());
+                    assertTrue(search.instances().isEmpty());
                     assertEquals(List.of("urn:fixture:four:contract2"),superseded.contracts().stream()
                             .map(ProviderRegistry.Contract::contractRevisionIri).toList());
                     assertFalse(providersView.read(providerReader,null,Optional.of(Set.of(firstOffering)),false,false,
@@ -2511,6 +2521,14 @@ class RegistryTest {
                     var retired = providersView.read(providerReader,"four",Optional.empty(),true,false,
                             correlation,new org.karabakom.persistence.ProviderReadBudget()).providers().get("four");
                     assertEquals(ProviderRegistry.Visibility.WITHDRAWN,retired.summary().publicationState());
+                    assertFalse(providersView.search(providerReader,
+                            new ProviderRegistry.SearchCriteria("",ProviderRegistry.Visibility.CURRENT,
+                                    null,null,null,null,16),correlation,
+                            new org.karabakom.persistence.ProviderReadBudget()).providers().containsKey("four"));
+                    assertEquals(retired.summary(),providersView.search(providerReader,
+                            new ProviderRegistry.SearchCriteria("",ProviderRegistry.Visibility.WITHDRAWN,
+                                    null,null,null,null,16),correlation,
+                            new org.karabakom.persistence.ProviderReadBudget()).providers().get("four").summary());
                     assertEquals(removed.time(),retired.summary().lastUpdated());
                     assertTrue(retired.capabilities().isEmpty());
                     assertEquals(2,retired.history().stream().filter(event -> event.type().equals("WITHDRAWAL")).count());

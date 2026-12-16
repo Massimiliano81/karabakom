@@ -221,13 +221,26 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
     await tester.tap(find.byIcon(Icons.menu).first);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Semantic Explorer'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Semantic Editor')).dy,
+      lessThan(tester.getTopLeft(find.text('Semantic Explorer')).dy),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Playground'),
+      200,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(find.text('Playground'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     expect(FocusManager.instance.primaryFocus, isNotNull);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);

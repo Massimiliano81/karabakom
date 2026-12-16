@@ -5,6 +5,7 @@ import 'package:karabakom_studio/l10n/app_localizations.dart';
 import '../auth/auth_service.dart';
 import 'identity_provider_screen.dart';
 import 'users_roles_screen.dart';
+import 'registry_screen.dart';
 
 /// Authenticated layout. Destination contents remain separately approved work.
 class ApplicationShell extends StatefulWidget {
@@ -24,7 +25,7 @@ class ApplicationShell extends StatefulWidget {
 class _ApplicationShellState extends State<ApplicationShell> {
   bool expanded = true;
   final Set<String> collapsedGroups = {};
-  bool usersSelected = false;
+  String selected = 'registry';
 
   @override
   Widget build(BuildContext context) {
@@ -39,9 +40,15 @@ class _ApplicationShellState extends State<ApplicationShell> {
     final usersAvailable =
         admin && !bootstrap && adminNavigation.contains('administration');
     final narrow = MediaQuery.sizeOf(context).width < 700;
-    final destination = admin
-        ? (usersSelected ? s.usersAndRoles : s.identityProvider)
-        : registryRead
+    final canRegistry = admin
+        ? !bootstrap && adminNavigation.contains('registry')
+        : widget.authenticationService.accountState == 'ACTIVE' && registryRead;
+    final usersSelected = selected == 'users';
+    final destination = selected == 'identity'
+        ? s.identityProvider
+        : selected == 'users'
+        ? s.usersAndRoles
+        : canRegistry
         ? s.registry
         : s.noAvailableDestinations;
     final identity = admin
@@ -100,7 +107,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
                   contentPadding: compact ? EdgeInsets.zero : null,
                   minLeadingWidth: compact ? 24 : null,
                   horizontalTitleGap: compact ? 0 : null,
-                  selected: admin && compact && label == s.administration,
+                  selected: false,
                   selectedTileColor: const Color(0xFFD9F0F2),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -138,46 +145,45 @@ class _ApplicationShellState extends State<ApplicationShell> {
 
       return SafeArea(
         child: ListView(
-          children: admin
-              ? [
-                  group(s.administration, Icons.admin_panel_settings_outlined, [
-                    item(
-                      s.identityProvider,
-                      Icons.vpn_key_outlined,
-                      selected: !usersSelected,
-                      onSelected: () => setState(() => usersSelected = false),
-                    ),
-                    if (usersAvailable)
-                      item(
-                        s.usersAndRoles,
-                        Icons.group_outlined,
-                        selected: usersSelected,
-                        onSelected: () => setState(() => usersSelected = true),
-                      ),
-                  ]),
-                  if (!bootstrap && adminNavigation.contains('registry'))
-                    item(s.registry, Icons.inventory_2_outlined),
-                ]
-              : widget.authenticationService.accountState == 'ACTIVE' &&
-                    registryRead
-              ? [
+          children: [
+            if (canRegistry)
+              item(
+                s.registry,
+                Icons.inventory_2_outlined,
+                selected: selected == 'registry',
+                onSelected: () => setState(() => selected = 'registry'),
+              ),
+            group(s.tools, Icons.build_outlined, [
+              item(s.semanticEditor, Icons.edit_outlined),
+              item(s.semanticExplorer, Icons.account_tree_outlined),
+              item(s.validation, Icons.verified_outlined),
+              item(s.semanticQuality, Icons.assessment_outlined),
+            ]),
+            group(s.playground, Icons.science_outlined, [
+              item(s.discoveryLab, Icons.science_outlined),
+              item(s.sparqlConsole, Icons.terminal_outlined),
+            ]),
+            item(s.systemHealth, Icons.monitor_heart_outlined),
+            if (admin) ...[
+              group(s.administration, Icons.admin_panel_settings_outlined, [
+                item(
+                  s.identityProvider,
+                  Icons.vpn_key_outlined,
+                  selected: selected == 'identity',
+                  onSelected: () => setState(() => selected = 'identity'),
+                ),
+                if (usersAvailable)
                   item(
-                    s.registry,
-                    Icons.inventory_2_outlined,
-                    selected: true,
-                    onSelected: () {},
+                    s.usersAndRoles,
+                    Icons.group_outlined,
+                    selected: usersSelected,
+                    onSelected: () => setState(() => selected = 'users'),
                   ),
-                  group(s.tools, Icons.build_outlined, [
-                    item(s.semanticExplorer, Icons.account_tree_outlined),
-                    item(s.semanticEditor, Icons.edit_outlined),
-                    item(s.validation, Icons.verified_outlined),
-                    item(s.semanticQuality, Icons.assessment_outlined),
-                    item(s.discoveryLab, Icons.science_outlined),
-                    item(s.sparqlConsole, Icons.terminal_outlined),
-                  ]),
-                  item(s.systemHealth, Icons.monitor_heart_outlined),
-                ]
-              : [],
+                item(s.policies, Icons.policy_outlined),
+                item(s.auditTrail, Icons.history_outlined),
+              ]),
+            ],
+          ],
         ),
       );
     }
@@ -254,7 +260,11 @@ class _ApplicationShellState extends State<ApplicationShell> {
           Expanded(
             child: ColoredBox(
               color: Colors.white,
-              child: admin
+              child: canRegistry && selected == 'registry'
+                  ? RegistryScreen(
+                      authenticationService: widget.authenticationService,
+                    )
+                  : admin
                   ? SingleChildScrollView(
                       padding: const EdgeInsets.all(32),
                       child: Column(

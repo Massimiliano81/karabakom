@@ -50,10 +50,22 @@ class InstalledSectorsTest {
                 assertEquals(Set.of("https://gov.tesseract.academy/def/insurance"),
                         witnesses.get(Sector.INSURANCE).keySet());
             if (expected.contains(Sector.BANKING))
-                assertEquals(Set.of("https://example.org/independent-banking/ontology/bian"),
+                assertEquals(Set.of(
+                        "https://example.org/independent-banking/ontology/bian",
+                        "https://example.org/independent-banking/ontology/information",
+                        "https://example.org/independent-banking/ontology/provenance",
+                        "https://example.org/independent-banking/ontology/core",
+                        "https://example.org/independent-banking/ontology/landscape",
+                        "https://example.org/independent-banking/ontology/design",
+                        "https://example.org/independent-banking/ontology/interfaces",
+                        "https://example.org/independent-banking/ontology/scenarios"),
                         witnesses.get(Sector.BANKING).keySet());
             if (expected.contains(Sector.MANUFACTURING))
                 assertEquals(Set.of("https://spec.industrialontologies.org/ontology/supplychain/SupplyChain/",
+                        "https://spec.industrialontologies.org/ontology/core/Core/",
+                        "https://spec.industrialontologies.org/ontology/core/meta/AnnotationVocabulary/",
+                        "https://saref.etsi.org/core/",
+                        "https://saref.etsi.org/saref4bldg/",
                         "https://saref.etsi.org/saref4inma/"),witnesses.get(Sector.MANUFACTURING).keySet());
         }
     }

@@ -39,7 +39,7 @@ See [R1.1.E qualification](../docs/analysis/r1-1-e-login-qualification.md) for t
 
 Successful authentication opens the shared shell. The Local Administrator sees an Identity Provider administration entry and disabled future administration entries. An external human sees the Registry entry only when the authenticated session REST response includes `registryRead: true`, derived from signed scope and current persistent permission with a resource jurisdiction. Missing permission information fails closed. Machine identities are rejected by the server's session check. Menu visibility is only a navigation hint; each future operation must enforce authorization on the server. A dedicated pending-account display remains part of the future Users & Roles graphical checkpoint.
 
-The initial Registry workspace remains unavailable. Registry is one selected sidebar item; Providers, Capabilities, Approvals and Triage have no sidebar entries and will be designed within Registry later. Tools keeps Semantic Explorer and Semantic Editor separate. Future Tools, System Health and administration entries are disabled. The sidebar collapses to icons on wide windows; narrow windows use a Material drawer. The header shows the verified subject or the Local Administrator label and offers sign out. No domain selectors, language picker, data tables or other product actions are implemented. The shell shares the Login theme, localization, assets and authentication service and adds no dependencies. Authentication expiry, logout and Desktop server switching discard the shell state.
+R1.2 originally left Registry unavailable. R1.3.C adds the Providers projection described below. The shell retains its collapsible sidebar, narrow drawer, authenticated user menu and session teardown.
 
 ## R1.10.A.2 Identity Provider administration
 
@@ -51,11 +51,19 @@ Future screens must obtain installed ontology composition from an authorized bac
 
 ## R1.10.B.2 Users & Roles
 
-The initialized Local Administrator sees Administration → Users & Roles when `/api/v1/admin/status` includes administrative navigation. Restricted bootstrap keeps the destination unavailable. The shell represents the reserved ALL role and server-reported application permissions; Registry remains a single unavailable destination until its screen is approved. Ordinary pending and disabled accounts receive dedicated access messages. Pending and active accounts can use Check access to refresh `/api/v1/auth/session` without another sign-in.
+The initialized Local Administrator sees Administration → Users & Roles when `/api/v1/admin/status` includes administrative navigation. Restricted bootstrap keeps the destination unavailable. The shell represents the reserved ALL role and server-reported application permissions; Registry is available when backend navigation includes it. Ordinary pending and disabled accounts receive dedicated access messages. Pending and active accounts can use Check access to refresh `/api/v1/auth/session` without another sign-in.
 
 The workspace pages `/api/v1/admin/users` with server search and state filtering. Selecting an account loads its details; managed roles and exact resource jurisdictions remain drafts until Save sends a versioned PATCH. Migrated direct permissions are displayed separately and can only be revoked after confirmation. The reserved Local Administrator and fixed role catalog are read only. A 409 preserves the visible draft and requires loading the current account before another edit. No new packages or backend endpoints were added. See [R1.10.B.2 qualification](../docs/analysis/r1-10-b-2-users-roles-studio-qualification.md) for visual evidence, checks and live integration limits.
 
 The R1.10.B.3 [integrated qualification record](../docs/analysis/r1-10-b-3-users-roles-integrated-qualification.md) identifies the updated Web image and Windows bundle, observed first-login and role-level access changes, maintainer visual acceptance and the remaining technical gates. The running demonstration is available at `https://localhost:8443/studio/`; the Windows executable is `build/windows/x64/runner/Release/karabakom_studio.exe` and requires its adjacent `data/` and DLL files.
+
+## R1.3.C Registry and Providers
+
+Registry is the initial destination when backend authorization grants access. The sidebar lists Registry first, then Tools (Semantic Editor before Semantic Explorer), Playground (Discovery Lab and SPARQL Console), System Health and Administration. Registry has Providers, Approvals and Triage tabs. Providers is the functional tab. Selecting a provider carries its exact backend ID and publication visibility into the unavailable details view.
+
+Providers sends literal search criteria and opaque cursors through the authenticated REST client. Backend composition controls whether the Domain filter and column appear. Search is debounced, cursor history is bounded to 32 page anchors, and the footer shows the current page. The visible page's opaque lease anchor drives a passive status refresh every 30 seconds. Navigation and page replacement invalidate pending results. Logout cancels Registry requests, and a denied response clears the protected page. An invalid or conflicting lease anchor clears the page and requires explicit Refresh.
+
+The table measures its parent width and uses horizontal scrolling below its readable minimum width. Filter controls wrap with 16 logical pixel spacing. The Web artifact is `build/web/` and the Windows bundle is under `build/windows/x64/runner/Release/`. See the [R1.3.C qualification record](../docs/analysis/r1-3-c-registry-providers-studio-qualification.md) for the disposable HTTPS installation, access instructions and qualification results.
 
 ## Table and filter layout convention
 

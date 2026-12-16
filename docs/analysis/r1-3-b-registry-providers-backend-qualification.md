@@ -1,5 +1,7 @@
 # R1.3.B — Registry and Providers backend qualification
 
+**Later D33 correction:** The accepted R1.3.B result remains scoped to its recorded checkout and fixtures. The subsequent governed 17-provider R1.3.C fixture exposed a packaged HTTPS deadline failure and, after a focused administrator-session validation correction, the unchanged 10,000-work limit. The approved D33 bounded search projection in the current R1.3.C working tree subsequently returned successful 16+1 packaged pages. An R1.3.C reactor run also exposed stale test expectations for single Banking and Manufacturing roots after the approved modular ontology attribution; the test now asserts the verified imported roots without changing their production semantics. The original failures and corrected targeted measurements are recorded in [R1.3.C qualification](r1-3-c-registry-providers-studio-qualification.md#d33-continuation-2026-12-16).
+
 **Disposition: Accepted within the approved R1.3.B scope and documented D28–D30 exceptions; see the final D27–D30 addendum below.** The maintainer formally accepted R1.3.A and D01–D25 on
 2026-12-15 and authorized the backend increment from clean `main` at
 `f23f9c3bd818831b1f78d2e19fcb1bc9eb72ffdd`. D26 authorizes indexed committed

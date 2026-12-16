@@ -44,6 +44,7 @@
   "semanticEditor": "Semantic Editor",
   "validation": "Validation",
   "semanticQuality": "Semantic Quality",
+  "playground": "Playground",
   "discoveryLab": "Discovery Lab",
   "sparqlConsole": "SPARQL Console",
   "systemHealth": "System Health",
@@ -138,7 +139,13 @@
   "usersAllStates": "All states",
   "usersRefresh": "Refresh users",
   "usersTotal": "{count} matching users",
-  "@usersTotal": {"placeholders": {"count": {"type": "String"}}},
+  "@usersTotal": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "usersUnavailable": "—",
   "usersUnavailableService": "The user service is unavailable. Try again later.",
   "usersRequestFailed": "Unable to load or update user information. Try again.",
@@ -186,7 +193,16 @@
   "usersConsumerDescription": "Discovery and capability inspection within assigned resources.",
   "usersAuditorDescription": "Audit read is not implemented; this is a reserved future capability.",
   "usersAdminStatus": "{roles} · Application permissions: {permissions}",
-  "@usersAdminStatus": {"placeholders": {"roles": {"type": "String"}, "permissions": {"type": "String"}}},
+  "@usersAdminStatus": {
+    "placeholders": {
+      "roles": {
+        "type": "String"
+      },
+      "permissions": {
+        "type": "String"
+      }
+    }
+  },
   "usersResourceAccess": "Resource access",
   "usersResourceHint": "Exact managed jurisdictions. Role assignment does not grant all resources.",
   "usersRegistryResources": "Registry resources",
@@ -221,5 +237,64 @@
   "policies": "Policies",
   "auditTrail": "Audit Trail",
   "versionLabel": "Version {version}",
-  "@versionLabel": {"placeholders": {"version": {"type": "String"}}}
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "providers": "Providers",
+  "approvals": "Approvals",
+  "triage": "Triage",
+  "providerDetailsPending": "Provider details are not available yet.",
+  "searchProviders": "Search providers",
+  "allOrigins": "All origins",
+  "allDomains": "All domains",
+  "allStatuses": "All statuses",
+  "visibility": "Visibility",
+  "currentProviders": "Current providers",
+  "withdrawnProviders": "Withdrawn providers",
+  "refresh": "Refresh",
+  "columnLease": "Lease",
+  "columnProvider": "Provider",
+  "columnOrigin": "Origin",
+  "columnDomain": "Domain",
+  "columnLastUpdated": "Last updated",
+  "originNative": "Native",
+  "originOpenApi": "OpenAPI",
+  "originMcp": "MCP",
+  "originA2a": "A2A",
+  "domainBanking": "Banking",
+  "domainInsurance": "Insurance",
+  "domainManufacturing": "Manufacturing",
+  "domainUnclassified": "Unclassified",
+  "leaseActive": "Active",
+  "leaseExpiring": "Expiring",
+  "leaseExpired": "Expired",
+  "leaseUnknown": "Unknown",
+  "registryUnauthorized": "Registry access is unavailable. Check access or contact your administrator.",
+  "registryLimited": "Request limit reached. Try again shortly.",
+  "registryUnavailable": "Unable to load providers. Check the connection and refresh.",
+  "leaseRefreshUnavailable": "Lease status could not be refreshed. Use Refresh to reload the page.",
+  "emptyProviders": "No current providers are published.",
+  "noMatchingProviders": "No providers match these filters.",
+  "loadingProviders": "Loading providers",
+  "pageSize": "Page size",
+  "pageNumber": "Page {number}",
+  "openProvider": "Open provider {name}",
+  "@pageNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@openProvider": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

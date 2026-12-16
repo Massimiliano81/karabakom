@@ -99,6 +99,46 @@ class ResourceServerTest {
         assertThrows(SecurityException.class, () -> server.discoveryResources(admin, REQUEST));
     }
 
+    @Test void concurrentAdministratorSessionInvalidationDeniesTheNextResourceDecision() throws Exception {
+        var live = new java.util.concurrent.atomic.AtomicBoolean(true);
+        var entered = new java.util.concurrent.CountDownLatch(1);
+        var resume = new java.util.concurrent.CountDownLatch(1);
+        var checks = new java.util.concurrent.atomic.AtomicInteger();
+        server.installAdministratorSessions(secret -> {
+            if (!secret.equals("verified-session")) return false;
+            if (checks.incrementAndGet() == 2) {
+                entered.countDown();
+                try { resume.await(); }
+                catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); return false; }
+            }
+            return live.get();
+        }, Set.of(ID));
+        var admin = server.authenticateAdministrator("verified-session", REQUEST);
+        try (var pool = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            var decision = pool.submit(() -> assertThrows(SecurityException.class,
+                    () -> server.govern(admin, READ, Set.of(ID), REQUEST)));
+            try {
+                assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS));
+                live.set(false);
+            } finally { resume.countDown(); }
+            assertEquals("RESOURCE_DENIED", decision.get(5, java.util.concurrent.TimeUnit.SECONDS).getMessage());
+        }
+        assertEquals("RESOURCE_DENIED", events.getLast().code());
+    }
+
+    @Test void administratorProjectionBatchRevalidatesAndAuditsEachResource() throws Exception {
+        var live = new java.util.concurrent.atomic.AtomicBoolean(true);
+        server.installAdministratorSessions(secret -> secret.equals("verified-session") && live.get(),Set.of(ID));
+        var admin = server.authenticateAdministrator("verified-session",REQUEST);
+        server.govern(admin,READ,Set.of(),REQUEST);
+        server.governAdministratorProjection(admin,READ,List.of(Set.of(ID),Set.of("urn:fixture:other")),REQUEST);
+        assertEquals("AUTHORIZED",events.getLast().code());
+        live.set(false);
+        assertThrows(SecurityException.class,() -> server.governAdministratorProjection(admin,READ,
+                List.of(Set.of(ID)),REQUEST));
+        assertEquals("RESOURCE_DENIED",events.getLast().code());
+    }
+
     @ParameterizedTest @ValueSource(strings={"iss","aud","iat","exp","client_id","sub","gty"})
     void mandatory(String name) throws Exception {
         var c = claims(); c.remove(name); rejected(token(first,c));

@@ -76,6 +76,17 @@ is available through authorized historical evidence and supports existing
 references to the exact revision.
 [Provider operations](registry-v1.yaml) · [Qualification](analysis/r1-3-b-registry-providers-backend-qualification.md)
 
+Providers search uses a request-local bounded projection. It establishes exact
+authorized publication identity, current or withdrawn visibility, origin,
+semantic domain attribution and lease status before applying filters and the
+provider-ID keyset. Only selected page rows and one continuation lookahead
+complete the capability and contract pin material needed for passive lease
+refresh. Search does not build mapping, history or instance detail sections;
+their dedicated endpoints retain the full projection. A final storage read
+rechecks the publication head, runtime eligibility, live authorization and
+session validity before returning any row or cursor. The 2,000 ms deadline,
+10,000-work allowance, 16/64 page limits and 256 KiB response bound are unchanged.
+
 The collection returns at most sixteen authorized UUIDs in Java UUID comparison order. Pass the last returned UUID in `After-Registration` for the next page. Each request reads one snapshot of the inbox. Concurrent insertions ordered before an existing cursor require a fresh listing. Scanning stops with a rate-limit diagnostic at ten thousand receipts or a cooperative two-second budget. The UUID detail route exposes the bounded submitted description and recent history to scoped reviewers. [Registry OpenAPI](registry-v1.yaml)
 
 Keep CPU, heap, native memory and disk limits, monitoring, a redacted audit sink and cold backups in place. The SHACL budgets, maximum 512 submitted quads, maximum 1024 prior revisions checked per stable resource and shared semaphore bound individual phases. Cooperative deadlines do not terminate arbitrary JVM work. The workflow serializes management calls within one assembly. The security audit sink receives denial events. The journal separately retains denied requests by verified callers without looking up their target or modifying its workflow. Successfully authorized workflow decisions and scoped transition failures are stored in the inbox graph.

@@ -204,7 +204,9 @@ void main() {
       await tester.pumpWidget(StudioApp(authenticationService: service));
       await tester.pumpAndSettle();
       expect(find.text('Users & Roles'), findsOneWidget);
-      expect(find.text('Registry'), findsOneWidget);
+      expect(find.text('Registry'), findsWidgets);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Users & Roles'));
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
@@ -216,7 +218,7 @@ void main() {
       await tester.pumpAndSettle();
       Future<void> capture(String name) => expectLater(
         find.byType(MaterialApp),
-        matchesGoldenFile('../../docs/analysis/evidence/r1-10-b-3/$name.png'),
+        matchesGoldenFile('../../docs/analysis/evidence/r1-3-c/$name-d32.png'),
       );
       double width(Finder finder) => tester.getSize(finder).width;
       void expectTableFillsParent() {
@@ -532,6 +534,8 @@ void main() {
     await service.connect(Uri.parse('https://server.example'));
     await service.signInAsAdministrator('secret');
     await tester.pumpWidget(StudioApp(authenticationService: service));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Users & Roles'));
     await tester.pumpAndSettle();

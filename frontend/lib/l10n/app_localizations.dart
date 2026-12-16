@@ -358,6 +358,12 @@ abstract class AppLocalizations {
   /// **'Semantic Quality'**
   String get semanticQuality;
 
+  /// No description provided for @playground.
+  ///
+  /// In en, this message translates to:
+  /// **'Playground'**
+  String get playground;
+
   /// No description provided for @discoveryLab.
   ///
   /// In en, this message translates to:
@@ -1407,6 +1413,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version {version}'**
   String versionLabel(String version);
+
+  /// No description provided for @providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Providers'**
+  String get providers;
+
+  /// No description provided for @approvals.
+  ///
+  /// In en, this message translates to:
+  /// **'Approvals'**
+  String get approvals;
+
+  /// No description provided for @triage.
+  ///
+  /// In en, this message translates to:
+  /// **'Triage'**
+  String get triage;
+
+  /// No description provided for @providerDetailsPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider details are not available yet.'**
+  String get providerDetailsPending;
+
+  /// No description provided for @searchProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'Search providers'**
+  String get searchProviders;
+
+  /// No description provided for @allOrigins.
+  ///
+  /// In en, this message translates to:
+  /// **'All origins'**
+  String get allOrigins;
+
+  /// No description provided for @allDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'All domains'**
+  String get allDomains;
+
+  /// No description provided for @allStatuses.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get allStatuses;
+
+  /// No description provided for @visibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility'**
+  String get visibility;
+
+  /// No description provided for @currentProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'Current providers'**
+  String get currentProviders;
+
+  /// No description provided for @withdrawnProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn providers'**
+  String get withdrawnProviders;
+
+  /// No description provided for @refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refresh;
+
+  /// No description provided for @columnLease.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease'**
+  String get columnLease;
+
+  /// No description provided for @columnProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get columnProvider;
+
+  /// No description provided for @columnOrigin.
+  ///
+  /// In en, this message translates to:
+  /// **'Origin'**
+  String get columnOrigin;
+
+  /// No description provided for @columnDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain'**
+  String get columnDomain;
+
+  /// No description provided for @columnLastUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Last updated'**
+  String get columnLastUpdated;
+
+  /// No description provided for @originNative.
+  ///
+  /// In en, this message translates to:
+  /// **'Native'**
+  String get originNative;
+
+  /// No description provided for @originOpenApi.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAPI'**
+  String get originOpenApi;
+
+  /// No description provided for @originMcp.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP'**
+  String get originMcp;
+
+  /// No description provided for @originA2a.
+  ///
+  /// In en, this message translates to:
+  /// **'A2A'**
+  String get originA2a;
+
+  /// No description provided for @domainBanking.
+  ///
+  /// In en, this message translates to:
+  /// **'Banking'**
+  String get domainBanking;
+
+  /// No description provided for @domainInsurance.
+  ///
+  /// In en, this message translates to:
+  /// **'Insurance'**
+  String get domainInsurance;
+
+  /// No description provided for @domainManufacturing.
+  ///
+  /// In en, this message translates to:
+  /// **'Manufacturing'**
+  String get domainManufacturing;
+
+  /// No description provided for @domainUnclassified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclassified'**
+  String get domainUnclassified;
+
+  /// No description provided for @leaseActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get leaseActive;
+
+  /// No description provided for @leaseExpiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring'**
+  String get leaseExpiring;
+
+  /// No description provided for @leaseExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get leaseExpired;
+
+  /// No description provided for @leaseUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get leaseUnknown;
+
+  /// No description provided for @registryUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Registry access is unavailable. Check access or contact your administrator.'**
+  String get registryUnauthorized;
+
+  /// No description provided for @registryLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Request limit reached. Try again shortly.'**
+  String get registryLimited;
+
+  /// No description provided for @registryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load providers. Check the connection and refresh.'**
+  String get registryUnavailable;
+
+  /// No description provided for @leaseRefreshUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease status could not be refreshed. Use Refresh to reload the page.'**
+  String get leaseRefreshUnavailable;
+
+  /// No description provided for @emptyProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'No current providers are published.'**
+  String get emptyProviders;
+
+  /// No description provided for @noMatchingProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'No providers match these filters.'**
+  String get noMatchingProviders;
+
+  /// No description provided for @loadingProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading providers'**
+  String get loadingProviders;
+
+  /// No description provided for @pageSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Page size'**
+  String get pageSize;
+
+  /// No description provided for @pageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {number}'**
+  String pageNumber(int number);
+
+  /// No description provided for @openProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Open provider {name}'**
+  String openProvider(String name);
 }
 
 class _AppLocalizationsDelegate

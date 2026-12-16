@@ -619,14 +619,39 @@ public final class ResourceServer {
     public void govern(Principal caller, Operation operation, Set<String> resources,
             Map<String,String> generatedSources, UUID correlation) {
         boolean valid = authenticatedContext(caller);
-        var grant = valid ? operator(caller, operation.permission) : null;
+        // The live administrator session was verified above for this decision.
+        // Rechecking it through operator and administratorPermission would read
+        // the protected verifier twice more for every resource in a Providers view.
+        boolean administrator = valid && caller.administratorSession != null
+                && ApplicationRole.ALL.permissions().contains(operation.permission);
+        var grant = !valid ? null : caller.administratorSession != null
+                ? administrator ? new ProviderPolicy.Operator(ApplicationRole.ALL.permissions(), administratorResources) : null
+                : operator(caller, operation.permission);
         boolean allowed = grant != null && operation.permission.startsWith("registry:")
-                && (administratorPermission(caller, operation.permission)
+                && (administrator
                     || caller.scopes.contains(operation.permission) && grant.permissions().contains(operation.permission)
                     && scopedResources(grant.resources(), resources, generatedSources));
         emit(correlation, allowed ? "AUTHORIZED" : "RESOURCE_DENIED", valid ? caller : null, null, operation,
                 allowed && resources.size() == 1 ? resources.iterator().next() : null);
         if (!allowed) throw new SecurityException("RESOURCE_DENIED");
+    }
+
+    /** Revalidate a request-local administrator projection and audit each exact
+     * contributing resource set. A single live session check covers this batch;
+     * callers must use it only after an initial governed administrator read. */
+    public void governAdministratorProjection(Principal caller, Operation operation,
+            Collection<Set<String>> resourceSets, UUID correlation) {
+        boolean allowed = authenticatedContext(caller) && caller.administratorSession != null
+                && operation.permission.startsWith("registry:")
+                && ApplicationRole.ALL.permissions().contains(operation.permission);
+        if (!allowed) {
+            emit(correlation,"RESOURCE_DENIED",null,null,operation,null);
+            throw new SecurityException("RESOURCE_DENIED");
+        }
+        for (var resources : resourceSets) {
+            emit(correlation,"AUTHORIZED",caller,null,operation,
+                    resources.size() == 1 ? resources.iterator().next() : null);
+        }
     }
 
     /** Recheck a retained business attestation under the issuer and exact local resource grants active now. */
