@@ -1,5 +1,25 @@
 # R1.3.C Registry and Providers Studio qualification
 
+## Formal maintainer acceptance
+
+**Accepted within the documented qualification scope.** The maintainer
+completed visual verification and explicitly accepted the Registry and
+Providers Studio interface at technical baseline
+`6b4911c9abfabae7a73c5fa9893646f87be88913`. The D32 and D33 results below
+remain the technical evidence for that baseline. This closure records the
+maintainer's result and reuses the recorded evidence for unchanged production
+code, configuration, fixtures and artifacts. No completed campaign was
+repeated.
+
+All documented qualification limitations carry forward. The packaged fixture
+qualified 17 providers across 16+1 rows. Its first page used 9,515 of 10,000 work
+units, leaving 485 (4.85%). Larger-inventory scalability remains **NOT_RUN**
+and is a [proposed R3 activity](../../ROADMAP.md#critical-path-and-release-blockers)
+subject to separate maintainer approval. The existing D33 operational limits
+remain in force. The concurrent withdrawal run observed a consistent search
+result followed by withdrawal. A publication change specifically between
+capture and the final publication-head check remains unobserved.
+
 ## D33 continuation (2026-12-16)
 
 The maintainer approved D33: a request-local, bounded Providers search projection that establishes exact authorized visibility, origin, domain, lease status, query match and ordering before keyset pagination, completes only selected-page summaries and pins, and revalidates grants and publication identity before response. The existing detail endpoints remain independent. No database, persistent catalog, cache, dependency or synchronization process is authorized. The 2,000 ms deadline, 10,000 work units, 16/64 page limits and 256 KiB response limit remain fixed. The targeted result below qualifies the implementation on bounded fixtures.
@@ -33,9 +53,9 @@ D32 navigation refinement is implemented in the working tree: Semantic Editor pr
 | Actual release clients | PASS | Flutter Web navigated first, second, previous and next pages, then reset on an MCP filter. Flutter Windows completed ordinary SSO and displayed exactly MCP under the D32 shell. Existing Local Administrator Windows, responsive Web/Windows, four-origin and withdrawal evidence remains valid for unchanged paths. |
 | Independent critical review | PASS | Separate reviewer inspected filter and keyset placement, exact attribution, grants, revocation, session, publication proof, work accounting, performance and detail endpoint isolation. No remaining demonstrated material defect was found. |
 | More than two pages | NOT_RUN | The fixture contains 17 providers and the measured first-page margin is only 485 work units. Governing another full page was not practical under the unchanged budget; this record makes no larger-inventory performance claim. |
-| Maintainer visual acceptance | NOT_RUN | Technical automation and agent-controlled views are complete. The consolidated visual checklist and exact access route appear below. |
+| Maintainer visual acceptance | PASS | Maintainer confirmed completion of visual verification and accepted the Studio interface at the [technical baseline](#formal-maintainer-acceptance). The checklist below is retained as historical procedure. |
 
-**Technical disposition:** The approved D33 and D32 implementation passes the final affected Java reactor, Flutter suite, packaged 17-provider paging, release Web pagination and ordinary Windows SSO within the recorded fixtures. Maintainer visual acceptance remains pending. R1.3.D was not started.
+**Technical disposition:** The approved D33 and D32 implementation passes the final affected Java reactor, Flutter suite, packaged 17-provider paging, release Web pagination and ordinary Windows SSO within the recorded fixtures. See [formal maintainer acceptance](#formal-maintainer-acceptance) for closure. R1.3.D implementation is a separate increment.
 
 The following performance diagnosis preserves the earlier failed observations; its historical NOT_RUN entries do not describe the later D33 runs above.
 
@@ -170,7 +190,7 @@ For Windows, launch `frontend/build/windows/x64/runner/Release/karabakom_studio.
 3. At `https://localhost:23443/studio/`, confirm Domain appears with Banking and Insurance installed. BANKING selects the Banking row; INSURANCE is empty. On the no-sector four-origin fixture at port 21443, Domain is absent. At port 22443, check all four origin badges on the multiprotocol row.
 4. At port 21443, switch to Withdrawn, open the OpenAPI `api` row and return. Confirm the same identity and Withdrawn filter. At port 25443, sign in as `r13c-reader` through SSO and confirm exactly MCP. The Windows executable uses the bare origin `https://localhost:25443` and the same ordinary SSO route.
 
-These are maintainer visual acceptance steps; the automated technical observations are recorded above. The previous visual notes and captures remain valid for their stated fixtures.
+These are the recorded maintainer visual acceptance steps. The [formal acceptance](#formal-maintainer-acceptance) supersedes the pending visual status in the earlier runs. The visual notes and captures remain valid for their stated fixtures.
 
 ### Closure
 
