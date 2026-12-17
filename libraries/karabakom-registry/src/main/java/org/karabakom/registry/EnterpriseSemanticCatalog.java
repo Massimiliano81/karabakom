@@ -50,10 +50,17 @@ public final class EnterpriseSemanticCatalog {
     /** Typed authoring request; the namespace grant, not the label, controls identity. */
     public record Definition(String namespace, String localName, Kind kind, String label,
             String description, Relation relation, String target, Set<String> alternativeLabels,
-            Set<String> synonyms, Set<Relationship> relationships) {
+            Set<String> synonyms, Set<Relationship> relationships, String domain, String range) {
+        public Definition(String namespace, String localName, Kind kind, String label,
+                String description, Relation relation, String target, Set<String> alternativeLabels,
+                Set<String> synonyms, Set<Relationship> relationships) {
+            this(namespace, localName, kind, label, description, relation, target,
+                    alternativeLabels, synonyms, relationships, null, null);
+        }
         public Definition(String namespace, String localName, Kind kind, String label,
                 String description, Relation relation, String target) {
-            this(namespace, localName, kind, label, description, relation, target, Set.of(), Set.of(), Set.of());
+            this(namespace, localName, kind, label, description, relation, target,
+                    Set.of(), Set.of(), Set.of(), null, null);
         }
         /** Reject malformed or incomplete requests before any store operation. */
         public Definition {
@@ -87,14 +94,27 @@ public final class EnterpriseSemanticCatalog {
                         || edge.relation() == Relation.SKOS_BROADER && kind != Kind.SKOS_CONCEPT)
                     throw new IllegalArgumentException("INVALID_RELATIONSHIP");
             }
+            boolean property = kind == Kind.DATATYPE_PROPERTY || kind == Kind.OBJECT_PROPERTY;
+            if ((!property && (domain != null || range != null))
+                    || domain != null && !absoluteReference(domain)
+                    || range != null && !absoluteReference(range))
+                throw new IllegalArgumentException("INVALID_PROPERTY_SIGNATURE");
         }
         /** Stable canonical identity, independent of packet and snapshot identifiers. */
         public String iri() { return namespace + localName; }
+    }
+    private static boolean absoluteReference(String iri) {
+        try { return iri != null && !iri.isBlank() && URI.create(iri).isAbsolute(); }
+        catch (IllegalArgumentException malformed) { return false; }
     }
     private static void checkLexical(String value) {
         if (value == null || value.isBlank() || value.length() > 160
                 || value.chars().anyMatch(Character::isISOControl))
             throw new IllegalArgumentException("INVALID_DEFINITION");
+    }
+    private static byte[] digest(String value) {
+        try { return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)); }
+        catch (NoSuchAlgorithmException unavailable) { throw new IllegalStateException(unavailable); }
     }
     /** Active concept and the exact installation edition that authorized its visibility. */
     public record Entry(String iri, Kind kind, String graph, UUID edition, ConceptDescriptor description) {}
@@ -186,6 +206,8 @@ public final class EnterpriseSemanticCatalog {
             Adjudication adjudication, Definition successor, UUID correlation) {
         Objects.requireNonNull(proposal);
         Objects.requireNonNull(adjudication);
+        if (adjudication.decision() == MeaningDecision.ESTABLISHED_RELATED_DISTINCT && !actor.human())
+            throw new SecurityException("HUMAN_STEWARD_REQUIRED");
         security.govern(actor, Operation.DECLARATION,
                 Set.of(namespaceGrant(proposal.namespace())), correlation);
         String fingerprint = UUID.nameUUIDFromBytes(new com.google.gson.Gson().toJson(
@@ -203,7 +225,7 @@ public final class EnterpriseSemanticCatalog {
                         successor == null ? null : requestIdentity(successor)))
                 .getBytes(StandardCharsets.UTF_8)).toString();
         return store.governedDecision(expected, correlation, fingerprint,
-                () -> resolveChecked(actor, expected, proposal, adjudication, successor, correlation),
+                () -> resolveChecked(actor, expected, proposal, adjudication, successor, correlation, false, null),
                 resolution -> new EnterpriseKnowledgeStore.StewardDecision(correlation, null, expected,
                         store.current().id(), actor.issuer(), actor.subject(), actor.client(),
                         proposal.namespace(), resolution.decision().name(), resolution.canonicalIri(),
@@ -216,6 +238,57 @@ public final class EnterpriseSemanticCatalog {
                         security.govern(actor, Operation.READ,
                                 Set.of(candidateReadGrant(expected,adjudication.candidateIri())),correlation);
                 });
+    }
+
+    /** Independently approve one exact, nonactivating related-distinct steward decision.
+     * The current catalog and semantic evidence are rechecked in the activation writer. */
+    public Resolution approveRelatedDistinct(ResourceServer.Principal approver, String namespace, UUID expected,
+            UUID proposalCorrelation, UUID approvalCorrelation) {
+        Objects.requireNonNull(approver);
+        String grant = namespaceGrant(namespace);
+        Objects.requireNonNull(proposalCorrelation);
+        Objects.requireNonNull(approvalCorrelation);
+        if (!approver.human()) throw new SecurityException("HUMAN_APPROVER_REQUIRED");
+        security.govern(approver, Operation.APPROVE, Set.of(grant), approvalCorrelation);
+        security.govern(approver, Operation.READ, Set.of(grant), approvalCorrelation);
+        var proposals = store.stewardDecisions(proposalCorrelation);
+        if (proposals.size() != 1 || !namespace.equals(proposals.getFirst().namespace()))
+            throw new IllegalArgumentException("UNKNOWN_RELATED_DISTINCT_PROPOSAL");
+        var prior = proposals.getFirst();
+        if (!MeaningDecision.ESTABLISHED_RELATED_DISTINCT.name().equals(prior.outcome())
+                || !expected.equals(prior.base()) || !expected.equals(prior.result()))
+            throw new IllegalStateException("STALE_RELATED_DISTINCT_PROPOSAL");
+        if (approver.issuer().equals(prior.issuer()) && approver.subject().equals(prior.subject()))
+            throw new SecurityException("SELF_APPROVAL");
+        var evidence = com.google.gson.JsonParser.parseString(prior.evidence()).getAsJsonObject();
+        var gson = new com.google.gson.Gson();
+        var proposal = gson.fromJson(evidence.get("proposal"), Definition.class);
+        var adjudication = gson.fromJson(evidence.get("adjudication"), Adjudication.class);
+        if (proposal == null || adjudication == null || adjudication.decision()
+                != MeaningDecision.ESTABLISHED_RELATED_DISTINCT
+                || !proposal.namespace().equals(prior.namespace())
+                || !proposal.iri().equals(prior.canonicalIri()))
+            throw new IllegalStateException("INVALID_RELATED_DISTINCT_PROPOSAL");
+        Runnable authorize = () -> {
+            security.govern(approver, Operation.APPROVE, Set.of(grant), approvalCorrelation);
+            security.govern(approver, Operation.DECLARATION, Set.of(grant), approvalCorrelation);
+            security.govern(approver, Operation.READ,
+                    Set.of(candidateReadGrant(expected, adjudication.candidateIri())), approvalCorrelation);
+        };
+        authorize.run();
+        String fingerprint = UUID.nameUUIDFromBytes((proposalCorrelation + "|" + approvalCorrelation
+                + "|" + approver.issuer() + "|" + approver.subject()).getBytes(StandardCharsets.UTF_8)).toString();
+        return store.governedDecision(expected, approvalCorrelation, fingerprint,
+                () -> resolveChecked(approver, expected, proposal, adjudication, null,
+                        approvalCorrelation, true, evidence.get("trustedComparison")),
+                result -> new EnterpriseKnowledgeStore.StewardDecision(approvalCorrelation, null, expected,
+                        store.current().id(), approver.issuer(), approver.subject(), approver.client(),
+                        proposal.namespace(), "RELATED_DISTINCT_APPROVED", result.canonicalIri(),
+                        result.graph(), gson.toJson(Map.of("proposalCorrelation", proposalCorrelation,
+                                "proposalEvidenceSha256", HexFormat.of().formatHex(digest(prior.evidence())),
+                                "approvalEvidence",
+                                decisionJson(approver, store.snapshot(expected), proposal, null, result)))),
+                authorize);
     }
 
     /** Read one recorded decision under its original namespace's current read policy. */
@@ -301,11 +374,12 @@ public final class EnterpriseSemanticCatalog {
             var targets = compared.comparisons().stream().flatMap(c -> c.candidates().stream())
                     .filter(candidate -> candidate.iri().equals(preferred)
                             && candidate.revision().equals(preferredRevision)).toList();
-            if (targets.stream().anyMatch(candidate -> !candidate.kind().equals(source.kind().name())
+                if (targets.stream().anyMatch(candidate -> !candidate.kind().equals(source.kind().name())
                     || !source.description().equals(candidate.description())
                     || !Set.copyOf(candidate.parents()).equals(edges(source).stream()
                             .map(Relationship::target).collect(java.util.stream.Collectors.toSet()))
-                    || !candidate.domains().isEmpty() || !candidate.ranges().isEmpty()
+                    || !candidate.domains().equals(source.domain() == null ? List.of() : List.of(source.domain()))
+                    || !candidate.ranges().equals(source.range() == null ? List.of() : List.of(source.range()))
                     || !candidate.properties().isEmpty() || !candidate.equivalents().isEmpty()))
                 throw new IllegalStateException("FORMAL_STRUCTURE_MISMATCH");
             if (compared.comparisons().size() != compared.proposedLabels()
@@ -385,7 +459,7 @@ public final class EnterpriseSemanticCatalog {
                 definition.label(), definition.description(), definition.relation(), definition.target(),
                 new TreeSet<>(definition.alternativeLabels()), new TreeSet<>(definition.synonyms()),
                 definition.relationships().stream().map(edge -> edge.relation() + "|" + edge.target())
-                        .sorted().toList());
+                        .sorted().toList(), definition.domain(), definition.range());
     }
 
     private static String decisionJson(ResourceServer.Principal actor,
@@ -418,7 +492,8 @@ public final class EnterpriseSemanticCatalog {
     }
 
     private Resolution resolveChecked(ResourceServer.Principal actor, UUID expected, Definition proposal,
-            Adjudication adjudication, Definition successor, UUID correlation) {
+            Adjudication adjudication, Definition successor, UUID correlation, boolean approved,
+            com.google.gson.JsonElement expectedComparison) {
         Objects.requireNonNull(proposal);
         Objects.requireNonNull(adjudication);
         security.govern(actor, Operation.DECLARATION,
@@ -443,6 +518,18 @@ public final class EnterpriseSemanticCatalog {
         if (compared == null || !expected.equals(compared.snapshot())
                 || !proposal.equals(compared.definition()) || !actor.equals(compared.actor()))
             throw new IllegalStateException("SEMANTIC_ASSESSMENT_INSUFFICIENT");
+        if (expectedComparison != null) {
+            var prior = expectedComparison.getAsJsonObject().deepCopy();
+            var grants = prior.remove("authorizedGrants");
+            if (grants == null || !grants.isJsonArray())
+                throw new IllegalStateException("STALE_SEMANTIC_ASSESSMENT");
+            for (var grant : grants.getAsJsonArray())
+                if (!grant.isJsonPrimitive() || !compared.authorizedGrants().contains(grant.getAsString()))
+                    throw new IllegalStateException("STALE_SEMANTIC_ASSESSMENT");
+            var fresh = new com.google.gson.Gson().toJsonTree(comparisonJson(compared)).getAsJsonObject();
+            fresh.remove("authorizedGrants");
+            if (!prior.equals(fresh)) throw new IllegalStateException("STALE_SEMANTIC_ASSESSMENT");
+        }
         var selected = compared.comparisons().stream().flatMap(c -> c.candidates().stream())
                 .filter(c -> c.iri().equals(adjudication.candidateIri())
                         && c.revision().equals(adjudication.candidateRevision())).findFirst().orElse(null);
@@ -573,6 +660,9 @@ public final class EnterpriseSemanticCatalog {
                 if (selected != null && Set.of(MeaningDecision.ESTABLISHED_NEW_MEANING,
                         MeaningDecision.ESTABLISHED_RELATED_DISTINCT).contains(adjudication.decision()))
                     verifyCandidate(actor, base, selected, correlation);
+                if (adjudication.decision() == MeaningDecision.ESTABLISHED_RELATED_DISTINCT && !approved)
+                    return new Resolution(adjudication.decision(), proposal.iri(), null, expected,
+                            null, adjudication, compared, null);
                 String relatedGrant = adjudication.decision() == MeaningDecision.ESTABLISHED_RELATED_DISTINCT
                         ? candidateReadGrant(expected,selected.iri()) : null;
                 var commit = authorInternal(actor, expected, proposal, correlation, compared,
@@ -698,6 +788,7 @@ public final class EnterpriseSemanticCatalog {
                     () -> {
                         security.govern(actor, Operation.DECLARATION,
                                 Set.of(namespaceGrant(definition.namespace())), correlation);
+                        authorizePropertyTargets(actor, base, definition, correlation);
                         if (relatedGrant != null)
                             security.govern(actor,Operation.READ,Set.of(relatedGrant),correlation);
                     });
@@ -720,6 +811,53 @@ public final class EnterpriseSemanticCatalog {
                         || edge.relation() == Relation.SUBCLASS && RDFS.Class.getURI().equals(type)))
                     throw new IllegalArgumentException("RELATIONSHIP_TYPE_MISMATCH");
         }
+        if (definition.domain() != null)
+            checkClassReference(actor, base, definition.domain(), correlation, view);
+        if (definition.range() != null) {
+            if (definition.kind() == Kind.OBJECT_PROPERTY)
+                checkClassReference(actor, base, definition.range(), correlation, view);
+            else {
+                security.govern(actor, Operation.READ, Set.of(STANDARD_READ), correlation);
+                if (!supportedDatatype(definition.range()))
+                    throw new IllegalArgumentException("PROPERTY_RANGE_TYPE_MISMATCH");
+            }
+        }
+    }
+
+    private void checkClassReference(ResourceServer.Principal actor, EnterpriseKnowledgeStore.Snapshot base,
+            String iri, UUID correlation, org.karabakom.engine.SemanticEngine view) {
+        if (activeGraph(base, iri).isPresent())
+            security.govern(actor, Operation.READ, Set.of(namespaceGrant(namespace(iri))), correlation);
+        else security.govern(actor, Operation.READ, Set.of(STANDARD_READ), correlation);
+        var target = view.concepts().findConcept(iri, ExplorerOptions.defaults()
+                .withScope(catalogScope(view, base))).orElseThrow(() ->
+                        new IllegalArgumentException("UNKNOWN_PROPERTY_TARGET"));
+        if (target.types().stream().map(Node::getURI).noneMatch(type ->
+                OWL.Class.getURI().equals(type) || RDFS.Class.getURI().equals(type)))
+            throw new IllegalArgumentException("PROPERTY_TARGET_TYPE_MISMATCH");
+    }
+
+    private void authorizePropertyTargets(ResourceServer.Principal actor,
+            EnterpriseKnowledgeStore.Snapshot base, Definition definition, UUID correlation) {
+        if (definition.domain() != null)
+            security.govern(actor, Operation.READ, Set.of(propertyTargetGrant(base, definition.domain())), correlation);
+        if (definition.range() != null)
+            security.govern(actor, Operation.READ, Set.of(definition.kind() == Kind.DATATYPE_PROPERTY
+                    ? STANDARD_READ : propertyTargetGrant(base, definition.range())), correlation);
+    }
+
+    private static String propertyTargetGrant(EnterpriseKnowledgeStore.Snapshot base, String iri) {
+        return activeGraph(base, iri).isPresent() ? namespaceGrant(namespace(iri)) : STANDARD_READ;
+    }
+
+    private static boolean supportedDatatype(String iri) {
+        if (!iri.startsWith("http://www.w3.org/2001/XMLSchema#")) return false;
+        return org.apache.jena.datatypes.TypeMapper.getInstance().getTypeByName(iri) != null
+                && Set.of("string", "boolean", "decimal", "integer", "float", "double", "date", "dateTime",
+                "dateTimeStamp", "time", "duration", "anyURI", "base64Binary", "hexBinary", "long", "int",
+                "short", "byte", "nonNegativeInteger", "positiveInteger", "nonPositiveInteger",
+                "negativeInteger", "unsignedLong", "unsignedInt", "unsignedShort", "unsignedByte")
+                .contains(iri.substring("http://www.w3.org/2001/XMLSchema#".length()));
     }
 
     private static List<Relationship> edges(Definition definition) {
@@ -750,6 +888,8 @@ public final class EnterpriseSemanticCatalog {
         for (Relationship edge : edges(definition)) subject.addProperty(model.createProperty(
                 edge.relation() == Relation.SUBCLASS ? RDFS.subClassOf.getURI()
                         : "http://www.w3.org/2004/02/skos/core#broader"), model.createResource(edge.target()));
+        if (definition.domain() != null) subject.addProperty(RDFS.domain, model.createResource(definition.domain()));
+        if (definition.range() != null) subject.addProperty(RDFS.range, model.createResource(definition.range()));
         return model;
     }
 
@@ -776,8 +916,8 @@ public final class EnterpriseSemanticCatalog {
                         case OBJECT_PROPERTY -> OWL.ObjectProperty.getURI();
                         case STANDARD_TERM -> throw new IllegalArgumentException("READ_ONLY_STANDARD_TERM");
                     }))) throw new IllegalArgumentException("INCOMPATIBLE_REVISION_KIND");
-            for (String predicate : List.of(RDFS.subClassOf.getURI(),
-                    "http://www.w3.org/2004/02/skos/core#broader")) {
+            for (String predicate : List.of(RDFS.subClassOf.getURI(), RDFS.domain.getURI(),
+                    RDFS.range.getURI(), "http://www.w3.org/2004/02/skos/core#broader")) {
                 var property = previous.createProperty(predicate);
                 for (var edge : previous.listStatements(null, property, (org.apache.jena.rdf.model.RDFNode)null).toList())
                     if (!proposed.contains(proposed.createResource(definition.iri()), property, edge.getObject()))
@@ -788,10 +928,16 @@ public final class EnterpriseSemanticCatalog {
             }
             if (previous.isIsomorphicWith(proposed))
                 return store.reaffirm(expected,
-                        () -> security.govern(actor, Operation.DECLARATION, Set.of(grant), correlation));
+                        () -> {
+                            security.govern(actor, Operation.DECLARATION, Set.of(grant), correlation);
+                            authorizePropertyTargets(actor, base, definition, correlation);
+                        });
             String successor = graph(definition.iri()) + "-r-" + UUID.randomUUID();
             return store.revise(expected, predecessor, successor, proposed,
-                    () -> security.govern(actor, Operation.DECLARATION, Set.of(grant), correlation));
+                    () -> {
+                        security.govern(actor, Operation.DECLARATION, Set.of(grant), correlation);
+                        authorizePropertyTargets(actor, base, definition, correlation);
+                    });
         } finally { previous.close(); proposed.close(); }
     }
 

@@ -520,6 +520,8 @@ String _fieldLabel(AppLocalizations s, DetailField field) => switch (field) {
   DetailField.selector => s.detailSelector,
   DetailField.instance => s.detailInstance,
   DetailField.lease => s.columnLease,
+  DetailField.authorizedCapabilities => s.detailAuthorizedCapabilities,
+  DetailField.lastHeartbeat => s.detailLastHeartbeat,
   DetailField.expiration => s.detailExpiration,
   DetailField.event => s.detailEvent,
   DetailField.time => s.detailTime,
@@ -742,13 +744,14 @@ Widget _cellValue(
       );
     case DetailField.lease:
       return leaseIndicator(s, LeaseStatus.values.byName(value));
-    case DetailField.time || DetailField.expiration:
+    case DetailField.time || DetailField.lastHeartbeat || DetailField.expiration:
       return Text(_time(s, DateTime.parse(value)));
     case DetailField.event:
       return Text(switch (value) {
         'PUBLICATION' => s.detailEventPublication,
         'REVISION' => s.detailEventRevision,
         'WITHDRAWAL' => s.detailEventWithdrawal,
+        'SUPERSESSION' => s.detailEventSupersession,
         _ => value,
       });
     case DetailField.businessSource:
@@ -776,6 +779,8 @@ Widget _cellValue(
             .join('\n'),
       );
     case DetailField.capability ||
+        DetailField.instance ||
+        DetailField.authorizedCapabilities ||
         DetailField.providerField ||
         DetailField.canonicalDefinition ||
         DetailField.offering ||

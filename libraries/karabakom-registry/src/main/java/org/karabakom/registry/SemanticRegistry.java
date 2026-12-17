@@ -1410,11 +1410,32 @@ public final class SemanticRegistry implements RegistrationService.Management, E
      * confirmation is committed first and remains recoverable if publication is interrupted. */
     @Override public synchronized Object confirmNative(ResourceServer.Principal reviewer, UUID registration,
             UUID qualificationRevision, String associationDigest, UUID correlation) {
+        return confirmReplacing(reviewer, registration, qualificationRevision, associationDigest,
+                null, null, correlation);
+    }
+
+    @Override public synchronized Object confirmReplacing(ResourceServer.Principal reviewer, UUID registration,
+            UUID qualificationRevision, String associationDigest, UUID predecessorRegistration,
+            UUID predecessorPublication, UUID correlation) {
+        if (!reviewer.human()) throw new SecurityException("HUMAN_CONFIRMATION_REQUIRED");
         var admitted = inbox.envelope(registration).orElseThrow();
         var affected = registrationResources(admitted);
-            if (!reviewer.human()) throw new SecurityException("HUMAN_CONFIRMATION_REQUIRED");
-            requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), admitted,
-                    affected, List.of(), correlation, reviewer);
+        requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), admitted,
+                affected, List.of(), correlation, reviewer);
+        RegistrationInbox.Envelope prior = null;
+        Set<String> priorAffected = Set.of();
+        if (predecessorRegistration != null) {
+            try {
+                prior = inbox.envelope(predecessorRegistration).orElseThrow();
+                priorAffected = registrationResources(prior);
+                requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), prior,
+                        priorAffected, List.of(), correlation, reviewer);
+            } catch (RuntimeException denied) {
+                throw new SecurityException("APPROVAL_DENIED");
+            }
+        }
+        final var predecessorEnvelope = prior;
+        final var predecessorAffected = priorAffected;
             var q = journal.qualification(registration).orElseThrow();
             if (!q.id().equals(qualificationRevision)) throw new IllegalStateException("QUALIFICATION_STALE");
             for (int attempt = 0; attempt < 3; attempt++) {
@@ -1434,10 +1455,18 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                     admitted, affected, qualified.identity().scope(), correlation, reviewer);
                             requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(),
                                     admitted, generated.keySet(), generated, correlation, reviewer);
+                            if (predecessorEnvelope != null) requireReviewer(reviewer.issuer(), reviewer.client(),
+                                    reviewer.subject(), predecessorEnvelope, predecessorAffected, List.of(),
+                                    correlation, reviewer);
                         };
-                        var confirmed = journal.confirmNative(registration, q.id(), qualified.digest(), admitted.digest(),
-                                admitted.composition(), q.policy(), evaluationHead, reviewer.issuer(), reviewer.client(),
-                                reviewer.subject(), publication.assertions(), publication.definitions(), authorize);
+                        var confirmed = predecessorRegistration == null
+                                ? journal.confirmNative(registration, q.id(), qualified.digest(), admitted.digest(),
+                                        admitted.composition(), q.policy(), evaluationHead, reviewer.issuer(), reviewer.client(),
+                                        reviewer.subject(), publication.assertions(), publication.definitions(), authorize)
+                                : journal.confirmReplacing(registration, q.id(), qualified.digest(), admitted.digest(),
+                                        admitted.composition(), q.policy(), evaluationHead, reviewer.issuer(), reviewer.client(),
+                                        reviewer.subject(), predecessorRegistration, predecessorPublication,
+                                        publication.assertions(), publication.definitions(), authorize);
                         return publishNative(admitted, q, qualified, confirmed, affected, correlation);
                     }
                 } catch (IllegalStateException raced) {
@@ -1498,6 +1527,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 + admitted.composition()).getBytes(StandardCharsets.UTF_8));
         try (var publication = publication(admitted, qualified)) {
             var generated = generatedSources(admitted, publication.assertions());
+            var predecessorEnvelope = confirmed.replacesRegistration() == null ? null
+                    : inbox.envelope(confirmed.replacesRegistration()).orElseThrow();
+            var predecessorAffected = predecessorEnvelope == null ? Set.<String>of()
+                    : registrationResources(predecessorEnvelope);
             for (int attempt = 0; attempt < 3; attempt++) {
                 try {
                     UUID evaluationHead = store.current().id();
@@ -1511,6 +1544,12 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                 admitted, affected, qualified.identity().scope(), correlation, null);
                         requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(), confirmed.reviewerSubject(),
                                 admitted, generated.keySet(), generated, correlation, null);
+                        if (predecessorEnvelope != null) {
+                            requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(),
+                                    confirmed.reviewerSubject(), predecessorEnvelope, predecessorAffected,
+                                    List.of(), correlation, null);
+                            security.govern(publisher, Operation.PUBLISH, predecessorAffected, correlation);
+                        }
                         security.govern(publisher, Operation.PUBLISH, affected, correlation);
                         security.govern(publisher, Operation.PUBLISH, generated.keySet(), generated, correlation);
                     };
@@ -1638,7 +1677,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 var q = journal.qualification(registration.get()).orElseThrow();
                 var confirmed = journal.confirmation(registration.get()).orElseThrow();
                 var publication = journal.latest(registration.get()).orElseThrow();
-                if (!publication.state().equals("PUBLISHED")
+                if (journal.superseded(registration.get(),deadline) || !publication.state().equals("PUBLISHED")
                         || !publication.evidence().equals(confirmed.id().toString())
                         || !confirmed.qualification().equals(q.id())) return false;
                 QualificationEvidence qualified;

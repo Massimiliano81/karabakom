@@ -14,7 +14,7 @@ try {
         try {
             & $flutter pub get --enforce-lockfile
             if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency resolution failed.' }
-            & $flutter build web --release --base-href /studio/ --no-web-resources-cdn
+            & $flutter build web --release --no-pub --base-href /studio/ --no-web-resources-cdn
             if ($LASTEXITCODE -ne 0) { throw 'Flutter Web build failed.' }
         } finally { Pop-Location }
     }

@@ -141,7 +141,7 @@ public final class MemoryRuntimeStore implements RuntimeStore {
             var status = remaining <= 0 ? RuntimeRegistry.LeaseStatus.EXPIRED
                     : remaining <= heartbeat ? RuntimeRegistry.LeaseStatus.EXPIRING : RuntimeRegistry.LeaseStatus.ACTIVE;
             items.add(new RuntimeRegistry.ProviderLease(candidate.provider(),pins.instanceId(),pins.asset(),
-                    pins.offerings(),pins.bindings(),status,entry.lease.expires()));
+                    pins.offerings(),pins.bindings(),status,entry.lease.heartbeat(),entry.lease.expires()));
         }
         return new RuntimeRegistry.ProviderObservation(observedAt,items);
     }

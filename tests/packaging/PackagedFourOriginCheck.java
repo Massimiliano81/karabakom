@@ -44,7 +44,9 @@ public final class PackagedFourOriginCheck {
     private static String human(RSAKey key, String client) throws Exception {
         var now = Instant.now();
         boolean providers = Set.of("R13B","F").contains(System.getenv("AR72_BATCH"));
-        String subject = client.equals("limited") ? "independent-limited" : "independent-reviewer";
+        String subject = client.equals("limited") ? "independent-limited"
+                : client.equals("d40-mcp") ? "d40-mcp-reader"
+                : client.equals("d40-foreign") ? "d40-foreign-reader" : "independent-reviewer";
         if (providers) client = "studio-review";
         var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
                 .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),
@@ -103,7 +105,9 @@ public final class PackagedFourOriginCheck {
                         "allowed-resource-namespaces: ['urn:fixture:native:','urn:fixture:openapi:',"
                                 + "'urn:fixture:mcp:','urn:fixture:a2a:']");
         yaml = yaml.replace("        native: {principal:",providers + "        native: {principal:");
-        if ("N".equals(System.getenv("AR72_BATCH")) || "L".equals(System.getenv("AR72_BATCH"))
+        if ("N".equals(System.getenv("AR72_BATCH"))
+                || "native".equals(System.getenv("D40_SUPERSESSION_ONLY"))
+                || "L".equals(System.getenv("AR72_BATCH"))
                 || "H".equals(System.getenv("AR72_BATCH"))
                 || "I".equals(System.getenv("AR72_BATCH"))) {
             var revisionResources = new TreeSet<String>();
@@ -619,17 +623,21 @@ public final class PackagedFourOriginCheck {
         var installation = new Installation(dir);
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
             var search = security.authenticate(RegistrationCheck.token(key,"search","search",
                     "discovery:read describe:read"),UUID.randomUUID());
             try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
-                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60),registry)) {
                 var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
                         installation.discoveryPolicy().orElseThrow(),registry);
                 var request = new DiscoveryService.Request(store.current().metadata().composition(),
                         capability,16,List.of(),List.of(),Set.of(),true,null);
-                return discovery.search(search,request,UUID.randomUUID()).conditional();
+                var response = discovery.search(search,request,UUID.randomUUID());
+                var visible = new java.util.ArrayList<DiscoveryService.Candidate>(response.compatible());
+                visible.addAll(response.conditional());
+                return List.copyOf(visible);
             }
         }
     }
@@ -974,12 +982,16 @@ public final class PackagedFourOriginCheck {
     }
 
     private static void nativeSuccessors(Path dir) throws Exception {
+        boolean supersession = "1".equals(System.getenv("D40_SUPERSESSION_CHECK"));
         var installation = new Installation(dir);
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         UUID original;
         byte[] packet;
         UUID originalQualification;
         String originalDigest;
+        String originalEvidence;
+        Set<String> originalGraphs;
+        Set<String> originalMembers;
         UUID originalConfirmation;
         UUID originalPublication;
         String composition;
@@ -993,6 +1005,9 @@ public final class PackagedFourOriginCheck {
             originalQualification = qualification.id();
             originalDigest = JsonParser.parseString(qualification.evidence()).getAsJsonObject()
                     .get("digest").getAsString();
+            originalEvidence = qualification.evidence();
+            originalGraphs = Set.copyOf(store.current().active());
+            originalMembers = Set.copyOf(journal.activePublicationMembers(original,store.current().id()));
             originalConfirmation = journal.confirmation(original).orElseThrow().id();
             originalPublication = journal.latest(original).orElseThrow().id();
             composition = store.current().metadata().composition();
@@ -1074,6 +1089,7 @@ public final class PackagedFourOriginCheck {
                         || journal.confirmation(successor).isPresent())
                     throw new AssertionError("Native successor reused previous evidence");
                 var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+                org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
                 var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
                 var reviewer = security.authenticate(human(key),UUID.randomUUID());
                 try {
@@ -1082,8 +1098,10 @@ public final class PackagedFourOriginCheck {
                 } catch (IllegalArgumentException | IllegalStateException rejected) {
                     System.out.println("NATIVE SUCCESSOR OLD-CONFIRMATION-REJECTED revision="+suffix);
                 }
-                var published = (RegistryJournal.Decision)registry.confirmNative(reviewer,successor,
-                        qualification.id(),digest,UUID.randomUUID());
+                var published = (RegistryJournal.Decision)(supersession
+                        ? registry.confirmReplacing(reviewer,successor,qualification.id(),digest,
+                                original,originalPublication,UUID.randomUUID())
+                        : registry.confirmNative(reviewer,successor,qualification.id(),digest,UUID.randomUUID()));
                 if (!"PUBLISHED".equals(published.state())
                         || journal.confirmation(successor).orElseThrow().id().equals(previousConfirmation)
                         || !journal.confirmation(original).orElseThrow().id().equals(originalConfirmation)
@@ -1099,6 +1117,25 @@ public final class PackagedFourOriginCheck {
             }
             var after = visibleOfferings(dir);
             var archiveAfter = visibleOfferings(dir,"urn:fixture:work:ArchiveInternalWork");
+            if (supersession) {
+                if (after.size()!=before.size() || after.equals(before) || archiveAfter.size()!=archiveBefore.size())
+                    throw new AssertionError("Native supersession discovery eligibility "+after);
+                try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                    var journal = (RegistryJournal)store;
+                    var oldOfferings = new java.util.HashSet<>(before);
+                    oldOfferings.retainAll(originalMembers);
+                    if (oldOfferings.isEmpty() || !java.util.Collections.disjoint(oldOfferings,after)
+                            || !store.current().active().containsAll(originalGraphs)
+                            || !originalEvidence.equals(journal.qualification(original).orElseThrow().evidence())
+                            || !journal.confirmation(original).orElseThrow().id().equals(originalConfirmation)
+                            || !journal.latest(original).orElseThrow().id().equals(originalPublication)
+                            || !journal.superseded(original)
+                            || !journal.activePublicationMembers(original,store.current().id()).isEmpty())
+                        throw new AssertionError("Native predecessor remained current");
+                }
+                System.out.println("D40_SUPERSESSION origin=NATIVE discovery=PASS predecessor=INELIGIBLE history=RETAINED");
+                return;
+            }
             if (distinct ? !after.equals(before) || archiveAfter.size()!=archiveBefore.size()+1
                     || !archiveAfter.containsAll(archiveBefore) || catalogCount(installation)!=3
                     : after.size()!=before.size()+1 || !after.containsAll(before)
@@ -1115,28 +1152,38 @@ public final class PackagedFourOriginCheck {
             System.out.println("NATIVE SUCCESSOR revision="+suffix+" meaning="+
                     (distinct ? "ArchiveInternalWork" : "OrchestrateInternalWork")+
                     " before="+before+" after="+after+" archive="+archiveAfter);
+            if ("1".equals(System.getenv("D40_CONCURRENT_CHECK"))) return;
         }
     }
 
     private static void batchB(Path dir) throws Exception {
+        boolean supersession = "1".equals(System.getenv("D40_SUPERSESSION_CHECK"));
         var installation = new Installation(dir);
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         for (String origin : List.of("OPENAPI","MCP","A2A")) {
             String providerName = PROVIDERS.get(origin);
             Set<String> before = visibleOfferings(dir);
             UUID oldId;
+            UUID oldPublication;
             UUID oldQualification;
             String oldDigest;
+            String oldEvidence;
+            Set<String> oldGraphs;
+            Set<String> oldMembers;
             RegistrationInbox.TechnicalRegistration old;
             try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
                 var journal = (RegistryJournal)store;
                 var pending = ((RegistrationInbox)store).technicalRetry(
                         "https://identity.example.org/machines",providerName,"packaged").orElseThrow();
                 oldId = pending.id();
+                oldPublication = journal.latest(oldId).orElseThrow().id();
                 old = pending.registration();
                 var q = journal.qualification(oldId).orElseThrow();
                 oldQualification = q.id();
                 oldDigest = JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+                oldEvidence = q.evidence();
+                oldGraphs = Set.copyOf(store.current().active());
+                oldMembers = Set.copyOf(journal.activePublicationMembers(oldId,store.current().id()));
             }
             var source = new Gson().fromJson(old.configuration(),ContractSource.class);
             String document = Files.readString(dir.resolve(origin.toLowerCase(Locale.ROOT)+".json"));
@@ -1181,6 +1228,7 @@ public final class PackagedFourOriginCheck {
                         || journal.confirmation(successor).isPresent())
                     throw new AssertionError(origin+" material revision reused obsolete confirmation");
                 var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+                org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
                 var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
                 var reviewer = security.authenticate(human(key),UUID.randomUUID());
                 try {
@@ -1189,8 +1237,10 @@ public final class PackagedFourOriginCheck {
                 } catch (IllegalArgumentException | IllegalStateException rejected) {
                     System.out.println("FOUR-ORIGIN REVISION-REJECTED-OLD origin="+origin);
                 }
-                var result = (RegistryJournal.Decision)registry.confirmNative(reviewer,successor,
-                        newQualification,newDigest,UUID.randomUUID());
+                var result = (RegistryJournal.Decision)(supersession
+                        ? registry.confirmReplacing(reviewer,successor,newQualification,newDigest,
+                                oldId,oldPublication,UUID.randomUUID())
+                        : registry.confirmNative(reviewer,successor,newQualification,newDigest,UUID.randomUUID()));
                 if (!"PUBLISHED".equals(result.state())) throw new AssertionError(origin+" revision not published");
                 System.out.println("FOUR-ORIGIN REVISION origin="+origin+" old="+oldId+
                         " oldQualification="+oldQualification+" oldDigest="+oldDigest+
@@ -1199,11 +1249,30 @@ public final class PackagedFourOriginCheck {
                         " publication="+result.id());
             }
             Set<String> after = visibleOfferings(dir);
+            if (supersession) {
+                if (after.size()!=before.size() || after.equals(before))
+                    throw new AssertionError(origin+" supersession discovery eligibility before="+before+" after="+after);
+                try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                    var journal = (RegistryJournal)store;
+                    var oldOfferings = new java.util.HashSet<>(before);
+                    oldOfferings.retainAll(oldMembers);
+                    if (oldOfferings.isEmpty() || !java.util.Collections.disjoint(oldOfferings,after)
+                            || !store.current().active().containsAll(oldGraphs)
+                            || !oldEvidence.equals(journal.qualification(oldId).orElseThrow().evidence())
+                            || !journal.latest(oldId).orElseThrow().id().equals(oldPublication)
+                            || !journal.superseded(oldId)
+                            || !journal.activePublicationMembers(oldId,store.current().id()).isEmpty())
+                        throw new AssertionError(origin+" predecessor remained current");
+                }
+                System.out.println("D40_SUPERSESSION origin="+origin+" discovery=PASS predecessor=INELIGIBLE history=RETAINED");
+                continue;
+            }
             if (after.size()!=before.size()+1 || !after.containsAll(before))
                 throw new AssertionError(origin+" successor did not preserve existing offerings: "+after);
             System.out.println("FOUR-ORIGIN TECHNICAL-SUCCESSOR origin="+origin+
                     " predecessorActive=true before="+before+" after="+after);
         }
+        if (supersession || "1".equals(System.getenv("D40_CONCURRENT_CHECK"))) return;
         String archive = "urn:fixture:work:ArchiveInternalWork";
         Set<String> before = visibleOfferings(dir);
         var distinct = new EnterpriseSemanticCatalog.Definition("urn:fixture:work:","ArchiveInternalWork",
@@ -4111,6 +4180,12 @@ public final class PackagedFourOriginCheck {
                 """);
         org.karabakom.setup.LocalAdministrator.initialize(administrator);
         String secret = org.karabakom.setup.LocalAdministrator.takeSecret(administrator).strip();
+        if ("1".equals(System.getenv("D40_STUDIO_DEMO"))) {
+            var secretFile = dir.resolve("d40-studio-secret");
+            Files.createFile(secretFile);
+            protectFixtureDirectory(secretFile);
+            Files.writeString(secretFile,secret,java.nio.file.StandardOpenOption.TRUNCATE_EXISTING);
+        }
         System.setProperty("javax.net.ssl.trustStore",System.getenv("SDK_CHECK_TRUST"));
         System.setProperty("javax.net.ssl.trustStorePassword",Files.readString(
                 Path.of(System.getenv("KARABAKOM_TLS_PASSWORD_FILE"))));
@@ -4172,16 +4247,26 @@ public final class PackagedFourOriginCheck {
                 return;
             }
             JsonObject all = waitForProviders(server,client,base,bearer);
+            if ("1".equals(System.getenv("D40_NATIVE_DEMO"))) {
+                var ids = all.getAsJsonArray("items").asList().stream()
+                        .map(row -> row.getAsJsonObject().get("providerId").getAsString()).toList();
+                if (!ids.equals(List.of("industrial-asset-service")))
+                    throw new AssertionError("Native Web demo provider identity "+ids);
+                System.out.println("D40_NATIVE_WEB_REST provider=industrial-asset-service");
+                return;
+            }
             if ("1".equals(System.getenv("D40_INDUSTRIAL_REST"))) {
                 var ids = all.getAsJsonArray("items").asList().stream()
                         .map(row -> row.getAsJsonObject().get("providerId").getAsString()).sorted().toList();
                 if (!ids.equals(List.of("equipment-diagnostics", "industrial-asset-service",
                         "maintenance-management-api", "maintenance-planning-agent")))
                     throw new AssertionError("Industrial provider identity "+ids);
+                var revisions = new HashMap<String,String>();
                 for (String id : ids) {
                     var contracts = providerReply(providerRequest(client,base.resolve(id+"/contracts/functional-search"),
                             bearer,"{}"),200).getAsJsonArray("items");
                     if (contracts.size()!=1) throw new AssertionError("Industrial contract grouping "+id+" "+contracts);
+                    revisions.put(id,contracts.get(0).getAsJsonObject().get("contractRevisionIri").getAsString());
                     var selection = new JsonObject();
                     selection.add("contractRevisionIri",contracts.get(0).getAsJsonObject().get("contractRevisionIri"));
                     var described = providerReply(providerRequest(client,base.resolve(id+"/contracts/describe"),
@@ -4236,6 +4321,46 @@ public final class PackagedFourOriginCheck {
                     }
                 }
                 System.out.println("D40_INDUSTRIAL_REST origins=4 contractMembers=8 views=PASS");
+                if ("1".equals(System.getenv("D40_OWNER_HTTP"))) {
+                    String mcpReader = human(key,"d40-mcp");
+                    var mcpContracts = providerReply(providerRequest(client,
+                            base.resolve("equipment-diagnostics/contracts/functional-search"),mcpReader,"{}"),200)
+                            .getAsJsonArray("items");
+                    if (mcpContracts.size()!=1) throw new AssertionError("MCP reader lost its authorized contract");
+                    var selected = new JsonObject();
+                    selected.add("contractRevisionIri",mcpContracts.get(0).getAsJsonObject().get("contractRevisionIri"));
+                    if (providerReply(providerRequest(client,base.resolve("equipment-diagnostics/contracts/describe"),
+                            mcpReader,selected.toString()),200).getAsJsonArray("members").size()!=2)
+                        throw new AssertionError("MCP reader lost authorized selected detail");
+                    for (String id : List.of("industrial-asset-service","maintenance-management-api",
+                            "maintenance-planning-agent")) {
+                        var denied = providerRequest(client,base.resolve(id+"/contracts/functional-search"),mcpReader,"{}");
+                        if (!Set.of(200,403,404).contains(denied.statusCode())
+                                || denied.statusCode()==200 && JsonParser.parseString(denied.body()).getAsJsonObject()
+                                .getAsJsonArray("items").size()!=0 || denied.body().contains("equipmentId"))
+                            throw new AssertionError("Cross-provider detail disclosed to MCP reader: "+id);
+                        selected.addProperty("contractRevisionIri",revisions.get(id));
+                        var direct = providerRequest(client,base.resolve(id+"/contracts/describe"),
+                                mcpReader,selected.toString());
+                        if (!Set.of(403,404).contains(direct.statusCode()) || direct.body().contains("equipmentId"))
+                            throw new AssertionError("Cross-provider selected detail disclosed: "+id);
+                    }
+                    String foreignReader = human(key,"d40-foreign");
+                    for (String id : ids) {
+                        var denied = providerRequest(client,base.resolve(id+"/contracts/functional-search"),
+                                foreignReader,"{}");
+                        if (!Set.of(200,403,404).contains(denied.statusCode())
+                                || denied.statusCode()==200 && JsonParser.parseString(denied.body()).getAsJsonObject()
+                                .getAsJsonArray("items").size()!=0 || denied.body().contains("equipmentId"))
+                            throw new AssertionError("Cross-namespace detail disclosed: "+id);
+                        selected.addProperty("contractRevisionIri",revisions.get(id));
+                        var direct = providerRequest(client,base.resolve(id+"/contracts/describe"),
+                                foreignReader,selected.toString());
+                        if (!Set.of(403,404).contains(direct.statusCode()) || direct.body().contains("equipmentId"))
+                            throw new AssertionError("Cross-namespace selected detail disclosed: "+id);
+                    }
+                    System.out.println("D40_OWNER_HTTP mcpAuthorized=true crossProviderDenied=3 crossNamespaceDenied=4");
+                }
                 return;
             }
             if ("1".equals(System.getenv("D36B_DIGEST_ONLY"))) {
@@ -4867,7 +4992,8 @@ public final class PackagedFourOriginCheck {
     private static void protectFixtureDirectory(Path directory) throws Exception {
         var posix = Files.getFileAttributeView(directory,java.nio.file.attribute.PosixFileAttributeView.class);
         if (posix != null) {
-            Files.setPosixFilePermissions(directory,java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"));
+            Files.setPosixFilePermissions(directory,java.nio.file.attribute.PosixFilePermissions.fromString(
+                    Files.isDirectory(directory) ? "rwx------" : "rw-------"));
         } else {
             var acl = Files.getFileAttributeView(directory,java.nio.file.attribute.AclFileAttributeView.class);
             var entry = java.nio.file.attribute.AclEntry.newBuilder().setType(java.nio.file.attribute.AclEntryType.ALLOW)

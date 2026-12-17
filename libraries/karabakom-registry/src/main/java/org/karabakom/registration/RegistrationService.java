@@ -251,6 +251,12 @@ public final class RegistrationService implements AutoCloseable {
                 UUID qualification, String associationDigest, UUID correlation) {
             throw new java.util.NoSuchElementException();
         }
+        /** Confirm an explicit predecessor together with the successor association. */
+        default Object confirmReplacing(ResourceServer.Principal reviewer, UUID registration,
+                UUID qualification, String associationDigest, UUID predecessorRegistration,
+                UUID predecessorPublication, UUID correlation) {
+            throw new java.util.NoSuchElementException();
+        }
         /** Dispatch authenticated semantic review requests when installed by the registry. */
         default Object review(ResourceServer.Principal principal, String action, Map<String,String> request, UUID correlation) {
             throw new java.util.NoSuchElementException();

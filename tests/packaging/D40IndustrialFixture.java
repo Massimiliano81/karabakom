@@ -28,6 +28,8 @@ import org.karabakom.persistence.Tdb2KnowledgeStore;
 import org.karabakom.registration.HumanAuthorizationBinding;
 import org.karabakom.registration.RegistrationService;
 import org.karabakom.registry.SemanticRegistry;
+import org.karabakom.discovery.DiscoveryService;
+import org.karabakom.runtime.RuntimeRegistry;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.setup.Installation;
 
@@ -68,11 +70,29 @@ public final class D40IndustrialFixture {
                 +line.substring(right+1)+yaml.substring(end);
     }
 
+    private static String removeResource(String yaml,String client,String denied) {
+        String marker = "        "+client+": {";
+        int start = yaml.indexOf(marker);
+        if (start < 0) throw new IllegalStateException("Missing fixture grant "+client);
+        int end = yaml.indexOf('\n',start);
+        String line = yaml.substring(start,end);
+        int left = line.indexOf('[',line.indexOf("resources:"));
+        int right = line.indexOf(']',left);
+        var resources = new TreeSet<>(List.of(new Gson().fromJson(line.substring(left,right+1),String[].class)));
+        if (!resources.remove(denied)) throw new IllegalStateException("Missing exact field owner grant");
+        return yaml.substring(0,start)+line.substring(0,left)+new Gson().toJson(resources)
+                +line.substring(right+1)+yaml.substring(end);
+    }
+
     private static void prepare(Path dir,Path sources) throws Exception {
         String yaml = Files.readString(dir.resolve("karabakom.yaml"));
         yaml = yaml.replace("native: {principal: native-client",
                 "industrial-asset-service: {principal: industrial-asset-service-client")
                 .replace(": native\n",": industrial-asset-service\n")
+                .replace("'registration:context:read'], allowed-resource-namespaces: ['urn:fixture:native:']",
+                        "'registration:context:read','runtime:register','runtime:heartbeat','runtime:deregister','runtime:read'], allowed-resource-namespaces: ['urn:fixture:native:']")
+                .replace("runtime: {version: 1, enabled: true, registrations-per-minute: 30, heartbeats-per-minute: 60}",
+                        "runtime: {version: 1, enabled: true, lease-seconds: 600, heartbeat-seconds: 120, registrations-per-minute: 30, heartbeats-per-minute: 60}")
                 .replace("jwks-file: public-keys.json}",
                         "jwks-file: public-keys.json, desktop-public-client-id: studio-review, required-scopes: [openid]}");
         var sourceIds = ORIGINS.stream().map(SOURCES::get).toList();
@@ -84,6 +104,13 @@ public final class D40IndustrialFixture {
         yaml = yaml.replace("      consumers:\n","      human-operators:\n"
                 +reviewer.replace("reviewer:","independent-reviewer:")+"\n      consumers:\n");
         yaml = addResources(yaml,"independent-reviewer",D40NativeFixture.resourceIds());
+        if ("1".equals(System.getenv("D40_OWNER_HTTP"))) {
+            String common = org.karabakom.registry.EnterpriseSemanticCatalog.namespaceGrant("urn:fixture:work:");
+            yaml = yaml.replace("      consumers:\n", "        d40-mcp-reader: {permissions: ['registry:read'], resources: "
+                    +new Gson().toJson(List.of(SOURCES.get("mcp"),common,"urn:karabakom:catalog:standard-read"))
+                    +"}\n        d40-foreign-reader: {permissions: ['registry:read'], resources: "
+                    +new Gson().toJson(List.of("urn:fixture:foreign:slot"))+"}\n      consumers:\n");
+        }
         var sourceMap = new StringBuilder("    import-sources: {");
         var pins = new StringBuilder("    import-configurations: {");
         var assignments = new StringBuilder();
@@ -267,13 +294,182 @@ public final class D40IndustrialFixture {
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
             HumanAuthorizationBinding.bind(security,store);
             var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
-            var result = (RegistryJournal.Decision)SemanticRegistry.fromStorage(security,store,
-                    installation.registrationAssignments()).confirmNative(reviewer,registration,
-                    qualification.id(),evidence.get("digest").getAsString(),UUID.randomUUID());
+            var predecessorRegistration = UUID.fromString(Files.readString(
+                    dir.resolve("d40-openapi-registration")));
+            var predecessorPublication = ((RegistryJournal)store).latest(predecessorRegistration)
+                    .orElseThrow().id();
+            var registry = SemanticRegistry.fromStorage(security,store,
+                    installation.registrationAssignments());
+            try {
+                registry.confirmReplacing(reviewer,registration,qualification.id(),
+                        evidence.get("digest").getAsString(),predecessorRegistration,UUID.randomUUID(),UUID.randomUUID());
+                throw new AssertionError("Stale predecessor publication was confirmed");
+            } catch (IllegalStateException expected) {
+                if (!"STALE_PREDECESSOR_PUBLICATION".equals(expected.getMessage())) throw expected;
+            }
+            try {
+                registry.confirmReplacing(reviewer,registration,qualification.id(),
+                        evidence.get("digest").getAsString(),registration,predecessorPublication,UUID.randomUUID());
+                throw new AssertionError("Self supersession was confirmed");
+            } catch (IllegalArgumentException expected) {
+                if (!"SELF_SUPERSESSION".equals(expected.getMessage())) throw expected;
+            }
+            var unauthorized = security.authenticate(RegistrationCheck.token(key,
+                    "maintenance-management-api-client","maintenance-management-api",
+                    "registration:submit registration:read integration:write integration:read"),UUID.randomUUID());
+            try {
+                registry.confirmReplacing(unauthorized,registration,qualification.id(),
+                        evidence.get("digest").getAsString(),predecessorRegistration,
+                        predecessorPublication,UUID.randomUUID());
+                throw new AssertionError("Provider supersession confirmation was authorized");
+            } catch (SecurityException expected) {
+                if (!"HUMAN_CONFIRMATION_REQUIRED".equals(expected.getMessage())) throw expected;
+            }
+            if (((RegistryJournal)store).confirmation(registration).isPresent()
+                    || ((RegistryJournal)store).superseded(predecessorRegistration))
+                throw new AssertionError("Rejected supersession changed publication state");
+            System.out.println("D40_SUPERSESSION_NEGATIVE stale=PASS self=PASS unauthorized=PASS atomic=PASS");
+            var result = (RegistryJournal.Decision)registry.confirmReplacing(reviewer,registration,
+                    qualification.id(),evidence.get("digest").getAsString(), predecessorRegistration,
+                    predecessorPublication, UUID.randomUUID());
             if (!"PUBLISHED".equals(result.state())) throw new AssertionError("OpenAPI successor "+result.state());
+            if (!((RegistryJournal)store).superseded(predecessorRegistration))
+                throw new AssertionError("OpenAPI predecessor remained eligible");
         }
         Files.writeString(dir.resolve("d40-openapi-successor-registration"),registration.toString());
         System.out.println("D40_INDUSTRIAL_SUCCESSOR origin=openapi version=2.2.0 registration="+registration);
+    }
+
+    private static void verifyDiscovery(Path dir, boolean successor) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            HumanAuthorizationBinding.bind(security,store);
+            var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
+                    "discovery:read describe:read"),UUID.randomUUID());
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60),registry)) {
+                var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
+                        installation.discoveryPolicy().orElseThrow(),registry);
+                String composition = store.current().metadata().composition();
+                String capability = "urn:fixture:work:CreateMaintenanceWorkOrder";
+                var response = discovery.search(consumer,new DiscoveryService.Request(composition,capability,
+                        16,List.of(),List.of(),Set.of(),true,null),UUID.randomUUID());
+                var matches = new java.util.ArrayList<DiscoveryService.Candidate>();
+                matches.addAll(response.compatible());
+                matches.addAll(response.conditional());
+                var openapi = matches.stream().filter(row -> "maintenance-management-api".equals(row.provider()))
+                        .map(DiscoveryService.Candidate::offering).collect(java.util.stream.Collectors.toSet());
+                Path pin = dir.resolve("d40-openapi-discovery-before.json");
+                if (!successor) {
+                    if (openapi.isEmpty()) throw new AssertionError("OpenAPI predecessor absent from agent discovery");
+                    Files.writeString(pin,new Gson().toJson(openapi));
+                } else {
+                    var before = Set.of(new Gson().fromJson(Files.readString(pin),String[].class));
+                    if (openapi.isEmpty() || !java.util.Collections.disjoint(before,openapi))
+                        throw new AssertionError("Supersession did not replace agent discovery eligibility: "+openapi);
+                }
+                System.out.println("D40_AGENT_DISCOVERY phase="+(successor ? "superseded" : "concurrent")
+                        +" openapiOfferings="+openapi.size()+" rejected="+response.rejected().size());
+            }
+        }
+    }
+
+    private static void verifyFieldOwnerDenial(Path dir) throws Exception {
+        String slot = "urn:fixture:native:slot2equipmentId";
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var installation = new Installation(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var fullSecurity = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            var fullCaller = fullSecurity.authenticate(RegistrationCheck.token(key,"reviewer","reviewer",
+                    "registry:read"),UUID.randomUUID());
+            var fullRegistry = SemanticRegistry.fromStorage(fullSecurity,store,installation.registrationAssignments());
+            var fullReader = new org.karabakom.registry.ProviderRegistry(store,fullRegistry,fullSecurity,
+                    installation.registrationAssignments(),null);
+            var full = fullReader.read(fullCaller,"industrial-asset-service",java.util.Optional.empty(),false,false,
+                    UUID.randomUUID(),new org.karabakom.persistence.ProviderReadBudget());
+            var contracts = full.providers().get("industrial-asset-service").contracts().stream()
+                    .filter(item -> item.origin()==org.karabakom.registry.ProviderRegistry.Origin.NATIVE)
+                    .toList();
+            if (contracts.size()!=2) throw new AssertionError("Expected two Native contract bindings");
+            var detail = fullReader.projectDetail(fullCaller,"industrial-asset-service",false,false,"en",
+                    UUID.randomUUID(),new org.karabakom.persistence.ProviderReadBudget(),
+                    (visible,metadata) -> metadata.contractDetail(contracts));
+            if (detail.members().size()!=2)
+                throw new AssertionError("Authorized selected Native contract detail is unavailable");
+            for (String owner : List.of("urn:fixture:native:selector2equipmentId",
+                    "urn:fixture:native:container2")) {
+                String yaml = removeResource(Files.readString(dir.resolve("karabakom.yaml")),"reviewer",owner);
+                if (!yaml.lines().filter(line -> line.startsWith("        reviewer: {")).findFirst().orElseThrow()
+                        .contains(slot)) throw new AssertionError("Semantic slot grant was removed");
+                Path restricted = dir.resolve("d40-field-owner-negative.yaml");
+                Files.writeString(restricted,yaml);
+                var security = ResourceServer.open(restricted);
+                var caller = security.authenticate(RegistrationCheck.token(key,"reviewer","reviewer",
+                        "registry:read"),UUID.randomUUID());
+                security.govern(caller,ResourceServer.Operation.READ,Set.of(slot),UUID.randomUUID());
+                try {
+                    security.govern(caller,ResourceServer.Operation.READ,Set.of(owner),UUID.randomUUID());
+                    throw new AssertionError("Restricted caller retained exact field-owner READ");
+                } catch (SecurityException denied) {
+                    if (!"RESOURCE_DENIED".equals(denied.getMessage())) throw denied;
+                }
+                var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+                var reader = new org.karabakom.registry.ProviderRegistry(store,registry,security,
+                        installation.registrationAssignments(),null);
+                var view = reader.read(caller,"industrial-asset-service",java.util.Optional.empty(),false,false,
+                        UUID.randomUUID(),new org.karabakom.persistence.ProviderReadBudget());
+                if (new Gson().toJson(view).contains(owner))
+                    throw new AssertionError("Protected Native field owner entered Registry projection");
+                try {
+                    var restrictedDetail = reader.projectDetail(caller,"industrial-asset-service",false,false,"en",UUID.randomUUID(),
+                            new org.karabakom.persistence.ProviderReadBudget(),
+                            (visible,metadata) -> metadata.contractDetail(contracts));
+                    if (!restrictedDetail.members().isEmpty()
+                            || new Gson().toJson(restrictedDetail).contains(owner))
+                        throw new AssertionError("Protected field metadata entered selected contract projection");
+                } catch (SecurityException denied) {
+                    if (!"RESOURCE_DENIED".equals(denied.getMessage())) throw denied;
+                }
+                System.out.println("D40_FIELD_OWNER_DENIAL slotGranted=true denied="+owner+" metadata=false");
+            }
+        }
+    }
+
+    private static void writeRuntimePins(Path dir) throws Exception {
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var installation = new Installation(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            HumanAuthorizationBinding.bind(security,store);
+            var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reader = new org.karabakom.registry.ProviderRegistry(store,registry,security,
+                    installation.registrationAssignments(),null);
+            var provider = reader.read(reviewer,"industrial-asset-service",java.util.Optional.empty(),false,false,
+                    UUID.randomUUID(),new org.karabakom.persistence.ProviderReadBudget()).providers()
+                    .get("industrial-asset-service");
+            if (provider == null || provider.capabilities().size()!=2)
+                throw new AssertionError("Expected two published Native capabilities for runtime demo");
+            var assets = provider.capabilities().stream().map(
+                    org.karabakom.registry.ProviderRegistry.Capability::assetRevisionIri).distinct().toList();
+            if (assets.size()!=1) throw new AssertionError("Runtime demo capabilities lack one asset");
+            var pins = Map.of("composition",store.current().metadata().composition(),"asset",assets.getFirst(),
+                    "offerings",provider.capabilities().stream().map(
+                            org.karabakom.registry.ProviderRegistry.Capability::offeringRevisionIri).sorted().toList());
+            Files.writeString(dir.getParent().resolve("runtime-pins.json"),new Gson().toJson(pins));
+            System.out.println("D40_RUNTIME_PINS provider=industrial-asset-service capabilities=2");
+        }
+    }
+
+    private static void prepareRuntimeDemo(Path dir) throws Exception {
+        String config = Files.readString(dir.resolve("karabakom.yaml"));
+        if (!config.contains("'runtime:register','runtime:heartbeat','runtime:deregister','runtime:read'")
+                || !config.contains("lease-seconds: 600"))
+            throw new IllegalStateException("Runtime demo policy must precede governed publication");
+        writeRuntimePins(dir);
     }
 
 
@@ -412,6 +608,11 @@ public final class D40IndustrialFixture {
         else if (args[0].equals("publish-imported")) publishImported(dir,sources);
         else if (args[0].equals("verify-evidence")) verifyEvidence(dir);
         else if (args[0].equals("publish-successor")) publishOpenApiSuccessor(dir,sources);
+        else if (args[0].equals("verify-discovery-before")) verifyDiscovery(dir,false);
+        else if (args[0].equals("verify-discovery-after")) verifyDiscovery(dir,true);
+        else if (args[0].equals("verify-field-owner-denial")) verifyFieldOwnerDenial(dir);
+        else if (args[0].equals("write-runtime-pins")) writeRuntimePins(dir);
+        else if (args[0].equals("prepare-runtime-demo")) prepareRuntimeDemo(dir);
         else if (args[0].equals("measure-collection")) measureCollection(dir,false);
         else if (args[0].equals("measure-detail")) measureCollection(dir,true);
         else if (args[0].equals("verify-successor-text")) verifySuccessorText(dir);

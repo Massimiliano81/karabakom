@@ -2441,8 +2441,8 @@ class RegistryTest {
                             runtimeSecurity,installation.registrationAssignments(),null);
                     var superseded = providersView.read(providerReader,"four",Optional.empty(),true,false,
                             correlation,new org.karabakom.persistence.ProviderReadBudget()).providers().get("four");
-                    assertEquals(List.of(nextOffering),superseded.capabilities().stream()
-                            .map(ProviderRegistry.Capability::offeringRevisionIri).toList());
+                    assertEquals(Set.of(firstOffering,nextOffering),superseded.capabilities().stream()
+                            .map(ProviderRegistry.Capability::offeringRevisionIri).collect(java.util.stream.Collectors.toSet()));
                     var search = providersView.search(providerReader,
                             new ProviderRegistry.SearchCriteria("four",ProviderRegistry.Visibility.CURRENT,
                                     null,null,null,null,16),correlation,
@@ -2453,9 +2453,9 @@ class RegistryTest {
                     assertTrue(search.semanticMapping().isEmpty());
                     assertTrue(search.history().isEmpty());
                     assertTrue(search.instances().isEmpty());
-                    assertEquals(List.of("urn:fixture:four:contract2"),superseded.contracts().stream()
-                            .map(ProviderRegistry.Contract::contractRevisionIri).toList());
-                    assertFalse(providersView.read(providerReader,null,Optional.of(Set.of(firstOffering)),false,false,
+                    assertEquals(Set.of("urn:fixture:four:contract1","urn:fixture:four:contract2"),superseded.contracts().stream()
+                            .map(ProviderRegistry.Contract::contractRevisionIri).collect(java.util.stream.Collectors.toSet()));
+                    assertTrue(providersView.read(providerReader,null,Optional.of(Set.of(firstOffering)),false,false,
                             correlation,new org.karabakom.persistence.ProviderReadBudget()).providers().containsKey("four"));
                     var predecessorReader = runtimeSecurity.authenticate(issue(key,"predecessor","registry:read"),correlation);
                     var predecessor = providersView.read(predecessorReader,"four",Optional.empty(),false,false,
@@ -2480,12 +2480,13 @@ class RegistryTest {
                         var runtimeProviders = new ProviderRegistry(storage,
                                 SemanticRegistry.fromStorage(runtimeSecurity,storage,installation.registrationAssignments()),
                                 runtimeSecurity,installation.registrationAssignments(),runtime);
-                        for (var reader : List.of(providerReader,predecessorReader)) {
-                            var observed = runtimeProviders.read(reader,"four",Optional.empty(),false,true,correlation,
-                                    new org.karabakom.persistence.ProviderReadBudget()).providers().get("four");
-                            assertTrue(observed.instances().isEmpty());
-                            assertEquals(org.karabakom.runtime.RuntimeRegistry.LeaseStatus.UNKNOWN,observed.summary().leaseStatus());
-                        }
+                        var observed = runtimeProviders.read(providerReader,"four",Optional.empty(),false,true,correlation,
+                                new org.karabakom.persistence.ProviderReadBudget()).providers().get("four");
+                        assertEquals(1,observed.instances().size());
+                        assertEquals(org.karabakom.runtime.RuntimeRegistry.LeaseStatus.ACTIVE,observed.summary().leaseStatus());
+                        var restrictedObservation = runtimeProviders.read(predecessorReader,"four",Optional.empty(),false,true,
+                                correlation,new org.karabakom.persistence.ProviderReadBudget()).providers().get("four");
+                        assertTrue(restrictedObservation.instances().isEmpty());
                     }
                     UUID beforeRejection = activeStore.get().current().id();
                     var activeDefinitions = Set.copyOf(activeStore.get().current().active());

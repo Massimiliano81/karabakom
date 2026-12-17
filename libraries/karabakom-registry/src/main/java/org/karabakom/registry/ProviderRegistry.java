@@ -389,6 +389,12 @@ public final class ProviderRegistry {
             for (var publishedItem : published) for (String offeringRevision :
                     read.contractOffering.getOrDefault(publishedItem.contractRevisionIri(),Set.of())) {
                 read.budget.examine();
+                if (publishedItem.bindingRevisionIri() != null && !read.offeringBindings
+                        .getOrDefault(offeringRevision,List.of()).contains(publishedItem.bindingRevisionIri()))
+                    continue;
+                var intake = read.currentIntakes.get(offeringRevision);
+                if (intake == null || !authorizedMemberOwners(publishedItem,offeringRevision,intake))
+                    throw new SecurityException("RESOURCE_DENIED");
                 if (item.origin() == Origin.NATIVE) {
                     nativeMembers(publishedItem,offeringRevision,members);
                     continue;
@@ -419,6 +425,33 @@ public final class ProviderRegistry {
                 }
             }
             return new ContractDetail(functionalContract(item),List.copyOf(members.values()));
+        }
+
+        private boolean authorizedMemberOwners(Contract contract,String offeringRevision,Intake intake) {
+            var resources = new HashSet<String>();
+            for (String binding : read.offeringBindings.getOrDefault(offeringRevision,List.of())) {
+                read.budget.examine();
+                if (contract.bindingRevisionIri() != null
+                        && !contract.bindingRevisionIri().equals(binding)) continue;
+                resources.add(binding);
+                var facts = read.facts(snapshot,binding);
+                resources.addAll(facts.getOrDefault(ROOT+"core/isVersionOf",Set.of()));
+                resources.addAll(facts.getOrDefault(ROOT+"interface/usesOperation",Set.of()));
+                for (String edge : List.of("hasCorrespondence","hasContainer"))
+                    for (String owner : facts.getOrDefault(ROOT+"interface/"+edge,Set.of())) {
+                        read.budget.examine();
+                        resources.add(owner);
+                        var owned = read.facts(snapshot,owner);
+                        resources.addAll(owned.getOrDefault(ROOT+"interface/contractSlot",Set.of()));
+                        resources.addAll(owned.getOrDefault(ROOT+"interface/withinContainer",Set.of()));
+                    }
+            }
+            if (resources.isEmpty()) return false;
+            for (String resource : resources) {
+                read.budget.examine();
+                if (!read.permits(read.grant(Set.of(resource),intake))) return false;
+            }
+            return true;
         }
 
         /** A source listing is the contract boundary for imported tools and skills. */
@@ -887,6 +920,7 @@ public final class ProviderRegistry {
         final Map<String,List<Mapping>> offeringMappings = new HashMap<>();
         final Map<UUID,UUID> historySnapshots = new HashMap<>();
         final Map<UUID,Map<String,Offering>> historyOfferings = new HashMap<>();
+        final Map<UUID,Boolean> supersessions = new HashMap<>();
         final Map<RegistryJournal.Decision,Optional<List<Revision>>> historyScopes = new HashMap<>();
         Map<String,Boolean> runtimeEligibility = Map.of();
         String composition;
@@ -938,12 +972,14 @@ public final class ProviderRegistry {
                 Offering introduction = null;
                 boolean introduced = false;
                 boolean allRemoved = false;
-                boolean currentPublication = !events.getLast().state().equals("WITHDRAWN");
+                boolean currentPublication = !events.getLast().state().equals("WITHDRAWN")
+                        && !superseded(events.getLast().registration());
                 for (var effect : events) {
                     budget.examine();
                     if (search && currentPublication && effect != events.getLast()) continue;
                     var intake = readIntake(effect.registration());
-                    boolean withdrawal = effect.state().equals("WITHDRAWN");
+                    boolean withdrawal = effect.state().equals("WITHDRAWN")
+                            || effect.state().equals("SUPERSEDED");
                     if (!owner.equals(intake.envelope().provider()) || !permits(new Grant(intake.resources(),Map.of()))) {
                         if (!withdrawal) { introduction = null; introduced = false; }
                         allRemoved = false;
@@ -973,9 +1009,9 @@ public final class ProviderRegistry {
                 }
                 if (!introduced) continue;
                 var last = events.getLast();
-                if (!last.state().equals("WITHDRAWN")) {
+                if (!last.state().equals("WITHDRAWN") && !superseded(last.registration())) {
                     var current = offering(snapshot,revision,readIntake(last.registration()),composition,search);
-                    if (current != null && !superseded(snapshot,owner,current.pins(),composition)) {
+                    if (current != null) {
                         group.active.add(current);
                         currentIntakes.put(revision,readIntake(last.registration()));
                         currentEvents.put(revision,last.id());
@@ -1046,6 +1082,10 @@ public final class ProviderRegistry {
                     instances.observedAt(),observed));
         }
 
+        private boolean superseded(UUID registration) {
+            return supersessions.computeIfAbsent(registration, id -> store.superseded(id,budget));
+        }
+
         /** Minimal historical admission proof for a current search row. Detailed
          * associations are evaluated at the current snapshot for its summary. */
         private boolean publicationProof(UUID snapshot,String revision,Intake intake,String composition) {
@@ -1068,30 +1108,6 @@ public final class ProviderRegistry {
                 String stable = exact(facts(snapshot,asset),ROOT+"core/isVersionOf");
                 if (stable != null && intake.envelope().provider().equals(SemanticRegistry.ownerOf(owners,asset,budget))
                         && permits(grant(Set.of(asset,stable),intake))) return true;
-            }
-            return false;
-        }
-
-        private boolean superseded(UUID snapshot,String owner,PinParts offering,String composition) {
-            for (String successor : store.providerSubjects(snapshot,ROOT+"core/supersedesVersion",
-                    offering.revisionIri(),budget)) {
-                var member = facts(snapshot,successor);
-                if (!offering.offeringIri().equals(exact(member,ROOT+"core/isVersionOf"))
-                        || !member.getOrDefault(TYPE,Set.of()).contains(ROOT+"core/ResourceVersion")
-                        || !owner.equals(SemanticRegistry.ownerOf(owners,successor,budget))) continue;
-                var events = store.journalOfferingEffects(Optional.of(Set.of(successor)),budget).get(successor);
-                if (events == null) continue;
-                var latest = events.getFirst();
-                if (events.size() > 1) {
-                    var snapshots = new HashSet<UUID>();
-                    for (var event : events) { budget.examine(); snapshots.add(event.snapshot()); }
-                    var order = store.orderJournalEffects(snapshot,snapshots,budget);
-                    latest = events.stream().min(Comparator.comparingInt(event -> order.get(event.snapshot()))).orElseThrow();
-                }
-                if (!latest.state().equals("PUBLISHED")) continue;
-                var intake = readIntake(latest.registration());
-                if (owner.equals(intake.envelope().provider()) && permits(new Grant(intake.resources(),Map.of()))
-                        && offering(snapshot,successor,intake,composition,false) != null) return true;
             }
             return false;
         }
@@ -1563,13 +1579,14 @@ public final class ProviderRegistry {
 
         void addHistory(RegistryJournal.Decision effect,Optional<List<Revision>> scope,boolean revision) {
             scope.ifPresent(revisions -> events.computeIfAbsent(effect,ignored -> new LinkedHashSet<>()).addAll(revisions));
-            if (!effect.state().equals("WITHDRAWN") && revision) revised.add(effect.id());
+            if (effect.state().equals("PUBLISHED") && revision) revised.add(effect.id());
         }
 
         List<History> history() {
             return events.entrySet().stream().map(entry -> {
                 var event = entry.getKey();
-                String type = event.state().equals("WITHDRAWN") ? "WITHDRAWAL"
+                String type = event.state().equals("SUPERSEDED") ? "SUPERSESSION"
+                        : event.state().equals("WITHDRAWN") ? "WITHDRAWAL"
                         : revised.contains(event.id()) ? "REVISION" : "PUBLICATION";
                 return new History(event.id(),event.registration(),type,
                         event.time(),List.copyOf(entry.getValue()));

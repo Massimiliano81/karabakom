@@ -1779,7 +1779,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 var event = JSON.fromJson(value(row, "decision"), Decision.class);
                 if (!registration.equals(event.registration()))
                     throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
-                if ("WITHDRAWN".equals(event.state()))
+                if ("WITHDRAWN".equals(event.state()) || "SUPERSEDED".equals(event.state()))
                     return introductions.isEmpty() ? List.of(event) : List.of(event,published);
             }
         }, budget.deadline());
@@ -2153,13 +2153,38 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     private static boolean isJournalEffect(Decision decision) {
-        return decision.snapshot() != null && !decision.snapshot().equals(decision.base())
+        return decision.snapshot() != null && ("SUPERSEDED".equals(decision.state())
+                || !decision.snapshot().equals(decision.base()))
                 && ("WITHDRAWN".equals(decision.state()) || "PUBLISHED".equals(decision.state())
-                        && !"REUSED_CONFIRMATION".equals(decision.actor()));
+                        && !"REUSED_CONFIRMATION".equals(decision.actor())
+                        || "SUPERSEDED".equals(decision.state()));
     }
 
     private void recordEffectReferences(Decision decision, Resource row, ProviderReadBudget budget, boolean retained) {
         if (!isJournalEffect(decision)) return;
+        if ("SUPERSEDED".equals(decision.state())) {
+            if (!supersededInTransaction(decision.registration()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var successor = workflow(decision.registration()).getRequiredProperty(field("supersededBy"))
+                    .getResource();
+            if (!decision.evidence().equals(JSON.fromJson(value(successor,"decision"),Decision.class).id().toString()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var original = event(UUID.fromString(decision.plan()));
+            var revisions = original.listProperties(field("effectOfferingRevision"));
+            int count = 0;
+            try {
+                while (revisions.hasNext()) {
+                    budget.examine();
+                    row.addProperty(field("effectOfferingRevision"),revisions.next().getResource());
+                    count++;
+                }
+            } finally { revisions.close(); }
+            if (count == 0) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var source = original.getProperty(field("effectSource"));
+            if (source != null) row.addProperty(field("effectSource"),source.getResource());
+            row.addLiteral(field("effectSnapshot"),decision.snapshot().toString());
+            return;
+        }
         var base = effectMembership(decision.base(),budget);
         var committed = effectMembership(decision.snapshot(),budget);
         var parent = index().getResource(INTERNAL + decision.snapshot());
@@ -2575,6 +2600,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     private boolean publicationNotWithdrawn(UUID registration, Decision published) {
+        if (supersededInTransaction(registration)) return false;
         var link = workflow(registration).getProperty(field("lastEvent"));
         for (int inspected = 0; link != null && inspected < 1024; inspected++) {
             var event = link.getResource();
@@ -2584,6 +2610,71 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             link = event.getProperty(field("previous"));
         }
         return false;
+    }
+
+    private static Set<String> contractIdentities(Qualification qualification) {
+        var evidence = com.google.gson.JsonParser.parseString(qualification.evidence()).getAsJsonObject();
+        var publication = evidence.getAsJsonObject("publication");
+        if (publication == null || !publication.has("triples") || !publication.has("digest"))
+            throw new IllegalStateException("QUALIFICATION_STALE");
+        var triples = publication.get("triples").getAsString();
+        if (!publication.get("digest").getAsString().equals(technicalDigest(
+                triples.getBytes(java.nio.charset.StandardCharsets.UTF_8))))
+            throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+        var model = ModelFactory.createDefaultModel();
+        try {
+            org.apache.jena.riot.RDFDataMgr.read(model, new java.io.ByteArrayInputStream(
+                    triples.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                    org.apache.jena.riot.Lang.NTRIPLES);
+            var commits = model.getProperty("https://karabakom.org/karabakom/ontology/capability/commitsToContractRevision");
+            var versionOf = model.getProperty("https://karabakom.org/karabakom/ontology/core/isVersionOf");
+            var identities = new TreeSet<String>();
+            for (var revision : model.listObjectsOfProperty(commits).toList()) {
+                if (!revision.isURIResource()) throw new IllegalStateException("QUALIFICATION_STALE");
+                var stable = model.listObjectsOfProperty(revision.asResource(), versionOf).toList();
+                if (stable.size() != 1 || !stable.getFirst().isURIResource())
+                    throw new IllegalStateException("QUALIFICATION_STALE");
+                identities.add(stable.getFirst().asResource().getURI());
+            }
+            if (identities.isEmpty()) throw new IllegalStateException("QUALIFICATION_STALE");
+            return Set.copyOf(identities);
+        } finally { model.close(); }
+    }
+
+    private boolean supersededInTransaction(UUID registration) {
+        var link = workflow(registration).getProperty(field("supersededBy"));
+        if (link == null) return false;
+        var successor = JSON.fromJson(value(link.getResource(), "decision"), Decision.class);
+        var confirmed = confirmationInTransaction(successor.registration()).orElseThrow(() ->
+                new IllegalStateException("SUPERSESSION_INCONSISTENT"));
+        var predecessor = decision(registration).orElseThrow(() ->
+                new IllegalStateException("SUPERSESSION_INCONSISTENT"));
+        if (!"PUBLISHED".equals(successor.state())
+                || !successor.evidence().equals(confirmed.id().toString())
+                || !registration.equals(confirmed.replacesRegistration())
+                || !predecessor.id().equals(confirmed.replacesPublication()))
+            throw new IllegalStateException("SUPERSESSION_INCONSISTENT");
+        return true;
+    }
+
+    private boolean hasOfferingEffect(Decision publication) {
+        if (!"PUBLISHED".equals(publication.state()) || "REUSED_CONFIRMATION".equals(publication.actor())
+                || publication.snapshot() == null || publication.snapshot().equals(publication.base())) return false;
+        return event(publication.id()).hasProperty(field("effectOfferingRevision"));
+    }
+
+    @Override public boolean superseded(UUID registration) {
+        return transaction(false, () -> supersededInTransaction(registration));
+    }
+
+    @Override public boolean superseded(UUID registration, long deadline) {
+        return transaction(false, () -> supersededInTransaction(registration), deadline);
+    }
+
+    /** Bounded Providers projection check against the same immutable successor marker. */
+    public boolean superseded(UUID registration, ProviderReadBudget budget) {
+        budget.examine();
+        return superseded(registration, budget.deadline());
     }
 
     private boolean publicationEffectActive(Qualification qualification, Decision published, Snapshot snapshot) {
@@ -2770,7 +2861,19 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             String packetDigest, String composition, String policy, UUID expectedHead,
             String reviewerIssuer, String reviewerClient, String reviewerSubject,
             Model assertions, Map<String,Model> definitions, Runnable authorize) {
+        return confirmReplacing(registration, qualification, associationDigest, packetDigest, composition,
+                policy, expectedHead, reviewerIssuer, reviewerClient, reviewerSubject,
+                null, null, assertions, definitions, authorize);
+    }
+
+    @Override public Confirmation confirmReplacing(UUID registration, UUID qualification, String associationDigest,
+            String packetDigest, String composition, String policy, UUID expectedHead,
+            String reviewerIssuer, String reviewerClient, String reviewerSubject,
+            UUID predecessorRegistration, UUID predecessorPublication,
+            Model assertions, Map<String,Model> definitions, Runnable authorize) {
         if (!associationDigest.matches("[0-9a-f]{64}")) throw new IllegalArgumentException("INVALID_ASSOCIATION");
+        if ((predecessorRegistration == null) != (predecessorPublication == null))
+            throw new IllegalArgumentException("INVALID_SUPERSESSION_INTENT");
         var inputs = Map.copyOf(definitions);
         return transaction(true, () -> {
             var admitted = envelopeInTransaction(registration).orElseThrow();
@@ -2782,10 +2885,36 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             var previous = confirmationInTransaction(registration);
             if (previous.isPresent() && previous.get().qualification().equals(qualification)
                     && previous.get().associationDigest().equals(associationDigest)) {
+                if (!Objects.equals(previous.get().replacesRegistration(), predecessorRegistration)
+                        || !Objects.equals(previous.get().replacesPublication(), predecessorPublication))
+                    throw new IllegalStateException("CONFIRMATION_CONFLICT");
                 authorize.run();
                 return previous.get();
             }
             requireBase(expectedHead);
+            if (predecessorRegistration != null) {
+                if (registration.equals(predecessorRegistration))
+                    throw new IllegalArgumentException("SELF_SUPERSESSION");
+                var predecessor = decision(predecessorRegistration).orElseThrow(() ->
+                        new IllegalStateException("STALE_PREDECESSOR_PUBLICATION"));
+                var predecessorEnvelope = envelopeInTransaction(predecessorRegistration).orElseThrow(() ->
+                        new IllegalStateException("STALE_PREDECESSOR_PUBLICATION"));
+                if (!predecessor.id().equals(predecessorPublication)
+                        || !"PUBLISHED".equals(predecessor.state())
+                        || !publicationNotWithdrawn(predecessorRegistration, predecessor)
+                        || !hasOfferingEffect(predecessor)
+                        || !admitted.provider().equals(predecessorEnvelope.provider())
+                        || !admitted.origin().equals(predecessorEnvelope.origin()))
+                    throw new IllegalStateException("STALE_PREDECESSOR_PUBLICATION");
+                var incoming = readTechnical(registration);
+                var retained = readTechnical(predecessorRegistration);
+                if (incoming.isPresent() != retained.isPresent()
+                        || incoming.isPresent() && !incoming.get().registration().resource()
+                                .equals(retained.orElseThrow().registration().resource())
+                        || !contractIdentities(q).equals(contractIdentities(
+                                qualificationInTransaction(predecessorRegistration).orElseThrow())))
+                    throw new IllegalStateException("SUPERSESSION_SOURCE_MISMATCH");
+            }
             readPending(registration).ifPresent(nativeEntry ->
                     checkAdmissionKind(nativeEntry.packet(), definitionScope(assertions)));
             readTechnical(registration).ifPresent(technical -> checkGeneratedPublication(technical.registration(), assertions, definitions));
@@ -2796,7 +2925,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             validateCandidate(assertions, union(snapshot.active(), pins));
             var result = new Confirmation(UUID.randomUUID(), registration, qualification, associationDigest,
                     packetDigest, composition, policy, effectDigest(inputs), expectedHead,
-                    reviewerIssuer, reviewerClient, reviewerSubject, Instant.now().toString());
+                    reviewerIssuer, reviewerClient, reviewerSubject, Instant.now().toString(),
+                    predecessorRegistration, predecessorPublication);
             var row = inbox().getResource(INBOX + ":confirmation:" + result.id());
             row.addProperty(field("record"), JSON.toJson(result));
             workflow(registration).removeAll(field("confirmation")).addProperty(field("confirmation"), row);
@@ -2821,6 +2951,22 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     || !human.composition().equals(admitted.composition())
                     || !human.publicationDigest().equals(effectDigest(inputs)))
                 throw new IllegalStateException("CONFIRMATION_STALE");
+            if (human.replacesRegistration() != null) {
+                var predecessor = decision(human.replacesRegistration()).orElseThrow(() ->
+                        new IllegalStateException("STALE_PREDECESSOR_PUBLICATION"));
+                var predecessorEnvelope = envelopeInTransaction(human.replacesRegistration()).orElseThrow(() ->
+                        new IllegalStateException("STALE_PREDECESSOR_PUBLICATION"));
+                if (!predecessor.id().equals(human.replacesPublication())
+                        || !"PUBLISHED".equals(predecessor.state())
+                        || !publicationNotWithdrawn(human.replacesRegistration(), predecessor)
+                        || !hasOfferingEffect(predecessor)
+                        || !admitted.provider().equals(predecessorEnvelope.provider())
+                        || !admitted.origin().equals(predecessorEnvelope.origin()))
+                    throw new IllegalStateException("STALE_PREDECESSOR_PUBLICATION");
+                if (!contractIdentities(q).equals(contractIdentities(
+                        qualificationInTransaction(human.replacesRegistration()).orElseThrow())))
+                    throw new IllegalStateException("SUPERSESSION_SOURCE_MISMATCH");
+            }
             var previous = decision(registration);
             if (previous.isPresent() && previous.get().state().equals("PUBLISHED")) {
                 authorize.run();
@@ -2883,8 +3029,21 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 row.removeAll(field("sourceResource")).addProperty(field("sourceResource"), source);
                 row.addLiteral(field("registration"), registration.toString());
             });
-            return append(registration, "PUBLISHED", expectedHead, committed.id(), retryIdentity,
+            var published = append(registration, "PUBLISHED", expectedHead, committed.id(), retryIdentity,
                     actor, policy, confirmation.toString(), authorize);
+            if (human.replacesRegistration() != null) {
+                var predecessor = workflow(human.replacesRegistration());
+                if (predecessor.hasProperty(field("supersededBy")))
+                    throw new IllegalStateException("STALE_PREDECESSOR_PUBLICATION");
+                predecessor.addProperty(field("supersededBy"), event(published.id()));
+                var supersession = new Decision(UUID.randomUUID(), human.replacesRegistration(),
+                        "SUPERSEDED", expectedHead, committed.id(), human.replacesPublication().toString(),
+                        actor, policy, published.id().toString(), Instant.now().toString());
+                var row = link(supersession);
+                recordEffectReferences(supersession,row,new ProviderReadBudget(1_000_000,Duration.ofSeconds(15)),false);
+                authorize.run();
+            }
+            return published;
         });
     }
 

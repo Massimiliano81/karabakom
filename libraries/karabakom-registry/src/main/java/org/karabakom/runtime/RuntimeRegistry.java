@@ -93,7 +93,8 @@ public final class RuntimeRegistry implements AutoCloseable {
 
     /** Exact visible runtime pins and lease observation, without secrets or transport metadata. */
     public record ProviderLease(String providerId, String instanceId, String assetRevisionIri,
-            Set<String> offeringRevisionIris, Set<String> bindingRevisionIris, LeaseStatus leaseStatus, Instant expiresAt) {}
+            Set<String> offeringRevisionIris, Set<String> bindingRevisionIris, LeaseStatus leaseStatus,
+            Instant lastHeartbeatAt, Instant expiresAt) {}
 
     /** A single observation of verified instance pins. An absent provider has unknown lease evidence. */
     public record ProviderObservation(Instant observedAt, List<ProviderLease> items) {

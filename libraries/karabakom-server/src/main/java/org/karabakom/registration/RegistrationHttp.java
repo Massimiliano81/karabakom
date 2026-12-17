@@ -362,12 +362,30 @@ public final class RegistrationHttp {
                     if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
                     try {
                         var fields = reviewFields(exchange.getRequestBody().readNBytes(4097));
-                        if (fields.size() != 2 || !fields.keySet().equals(Set.of("qualificationRevision","associationDigest"))
+                        if (!(fields.keySet().equals(Set.of("qualificationRevision","associationDigest"))
+                                || fields.keySet().equals(Set.of("qualificationRevision","associationDigest",
+                                        "predecessorRegistration","predecessorPublication")))
                                 || !fields.get("associationDigest").matches("[0-9a-f]{64}"))
                             throw new IllegalArgumentException("MALFORMED_REQUEST");
                         var id = UUID.fromString(path.split("/")[5]);
-                        var result = management.confirmNative(principal, id,
-                                UUID.fromString(fields.get("qualificationRevision")),
+                        UUID qualificationRevision;
+                        UUID predecessorRegistration = null;
+                        UUID predecessorPublication = null;
+                        try {
+                            qualificationRevision = UUID.fromString(fields.get("qualificationRevision"));
+                            if (fields.containsKey("predecessorRegistration")) {
+                                predecessorRegistration = UUID.fromString(fields.get("predecessorRegistration"));
+                                predecessorPublication = UUID.fromString(fields.get("predecessorPublication"));
+                            }
+                        } catch (IllegalArgumentException malformed) {
+                            throw new IllegalArgumentException("MALFORMED_REQUEST");
+                        }
+                        var result = fields.containsKey("predecessorRegistration")
+                                ? management.confirmReplacing(principal, id,
+                                        qualificationRevision,fields.get("associationDigest"),
+                                        predecessorRegistration,predecessorPublication, correlation)
+                                : management.confirmNative(principal, id,
+                                qualificationRevision,
                                 fields.get("associationDigest"), correlation);
                         reply(exchange, 200, result, correlation, "NATIVE_CONFIRMATION", id);
                     } finally { admission.release(); }
@@ -546,11 +564,11 @@ public final class RegistrationHttp {
                             code = "PROVIDER_READ_UNAVAILABLE";
                         yield 503;
                     }
-                    case "STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT","SOURCE_CONFLICT","ATTEMPT_USED","ASSOCIATION_CONFIRMATION_REQUIRED","QUALIFICATION_STALE","ASSOCIATION_CHANGED","CONFIRMATION_STALE","STEWARDSHIP_REQUIRED" -> 409;
+                    case "STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT","SOURCE_CONFLICT","ATTEMPT_USED","ASSOCIATION_CONFIRMATION_REQUIRED","QUALIFICATION_STALE","ASSOCIATION_CHANGED","CONFIRMATION_STALE","STEWARDSHIP_REQUIRED","STALE_PREDECESSOR_PUBLICATION","SUPERSESSION_SOURCE_MISMATCH","CONFIRMATION_CONFLICT" -> 409;
                     case "RATE_LIMITED" -> 429;
                     case "RUNTIME_CAPACITY" -> 507;
                     case "STALE_GENERATION","INSTANCE_CONFLICT","EXPIRED_LEASE" -> 409;
-                    case "INVALID_INSTANCE","INVALID_REFERENCE","INVALID_METADATA","INVALID_GENERATION","ENDPOINT_OVERRIDE","RUNTIME_LIMIT","INVALID_REVISION" -> 400;
+                    case "INVALID_INSTANCE","INVALID_REFERENCE","INVALID_METADATA","INVALID_GENERATION","ENDPOINT_OVERRIDE","RUNTIME_LIMIT","INVALID_REVISION","INVALID_SUPERSESSION_INTENT","SELF_SUPERSESSION" -> 400;
                     case "UNPUBLISHED_ASSET","UNPUBLISHED_OFFERING","UNSUPPORTED_BINDING","UNPUBLISHED_REVISION","NORMALIZATION_REJECTED","UNSUPPORTED_FORMAT","UNSUPPORTED_PROTOCOL","INVALID_CATALOG","INCOMPLETE_CATALOG","INVALID_SELECTOR","UNSUPPORTED_IMPORT_CONTRACT","INVALID_MANIFEST","INVALID_SEMANTIC_ASSERTION","SIGNATURE_REQUIRED","INVALID_RESPONSE","ENCODING_DENIED","FRAMING_DENIED","TRUNCATED_RESPONSE","INVALID_CURSOR" -> 422;
                     case "DNS_DENIED","REDIRECT_DENIED","METHOD_DENIED" -> 403;
                     case "DISCOVERY_TIMEOUT","DISCOVERY_UNAVAILABLE","PROVIDER_READ_UNAVAILABLE","SERVICE_SHUTDOWN","TLS_FAILURE","DNS_FAILURE","TIMEOUT","BUSY","CANCELLED","UPSTREAM_STATUS","CREDENTIAL_MISSING","CREDENTIAL_INVALID","ACQUISITION_FAILED","AUDIT_UNAVAILABLE" -> 503;

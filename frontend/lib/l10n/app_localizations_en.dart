@@ -999,6 +999,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailInstance => 'Instance';
 
   @override
+  String get detailAuthorizedCapabilities => 'Authorized capabilities';
+
+  @override
+  String get detailLastHeartbeat => 'Last heartbeat';
+
+  @override
+  String get detailEventSupersession => 'Supersession';
+
+  @override
   String get detailExpiration => 'Expires at';
 
   @override

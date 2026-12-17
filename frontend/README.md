@@ -15,7 +15,7 @@ Flutter SDK, Dart SDK, Git and a browser are needed for web development. Run fro
 ```text
 flutter pub get --enforce-lockfile
 flutter gen-l10n
-flutter build web --release --base-href /studio/ --no-web-resources-cdn
+flutter build web --release --no-pub --base-href /studio/ --no-web-resources-cdn
 dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test

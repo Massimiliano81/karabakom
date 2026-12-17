@@ -1,5 +1,7 @@
 # D40 implementation and qualification record
 
+**Subsequent decision record:** D43–D46 were approved for targeted consolidation after this recorded run. See [D40 consolidation qualification](d40-consolidation-qualification.md) for the later baseline, implementation status and outstanding checks. This record retains its original results, including the failed post-successor reads.
+
 **State: representative implementation qualified; two post-successor reads failed (16 December 2026).**
 Baseline: clean `main` at `02b075d6f03e1a1704c292c9806ff9ab5cc074ff`.
 The recorded read limit remains a failed first-release scenario requiring
@@ -145,3 +147,7 @@ successor text is visible in Studio for this installation. Nor can it claim
 that the 2.2.0 description is the sole current contract description. These
 are separate first-release acceptance limitations for a descriptive successor
 under the current lifecycle.
+
+## Subsequent D40 consolidation status
+
+This record preserves the result for its stated checkout. The later D45 implementation now distinguishes independently confirmed exact supersession from intentional concurrent versions; fresh Native, OpenAPI, MCP and A2A discovery and historical-evidence results are in [D40 consolidation qualification](d40-consolidation-qualification.md). The maintainer accepted `PROVIDER_READ_LIMIT` only as a temporary D40 closure exception. It remains a D46 first-release blocker and is not accepted for production or public release.

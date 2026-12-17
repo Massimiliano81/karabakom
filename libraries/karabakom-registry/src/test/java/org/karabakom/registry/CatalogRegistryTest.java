@@ -430,4 +430,126 @@ class CatalogRegistryTest {
         }
     }
 
+    @Test void propertySignaturesUseTypedAuthorizedReferencesAndImmutableRevisions() throws Exception {
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256).keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(directory.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
+        String namespace = "https://example.org/enterprise/";
+        String otherNamespace = "https://example.org/insurance/";
+        String grant = EnterpriseSemanticCatalog.namespaceGrant(namespace);
+        String otherGrant = EnterpriseSemanticCatalog.namespaceGrant(otherNamespace);
+        String standard = "urn:karabakom:catalog:standard-read";
+        Files.writeString(directory.resolve("karabakom.yaml"), YAML.replace("      operators:\n",
+                "      operators:\n"
+                + "        steward: {permissions: ['registry:read','registry:declaration'], resources: ['"
+                + grant + "','" + standard + "']}\n"
+                + "        insurance: {permissions: ['registry:read','registry:declaration'], resources: ['"
+                + otherGrant + "','" + standard + "']}\n"
+                + "        cross: {permissions: ['registry:read','registry:declaration'], resources: ['"
+                + grant + "','" + otherGrant + "','" + standard + "']}\n"));
+        var installation = new Installation(directory);
+        installation.apply();
+        var security = ResourceServer.open(directory.resolve("karabakom.yaml"));
+        var request = UUID.randomUUID();
+        var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),request);
+        var insurance = security.authenticate(issue(key,"insurance","registry:read registry:declaration"),request);
+        var cross = security.authenticate(issue(key,"cross","registry:read registry:declaration"),request);
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            var catalog = new EnterpriseSemanticCatalog(store,security);
+            var bank = new EnterpriseSemanticCatalog.Definition(namespace,"LoanAccount",
+                    EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Loan account",
+                    "An enterprise account that records a customer's loan balance.",null,null);
+            var factory = new EnterpriseSemanticCatalog.Definition(namespace,"FactoryMachine",
+                    EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Factory machine",
+                    "A manufacturing machine tracked by the enterprise catalog.",null,null);
+            var claim = new EnterpriseSemanticCatalog.Definition(otherNamespace,"InsuranceClaim",
+                    EnterpriseSemanticCatalog.Kind.OWL_CLASS,"Insurance claim",
+                    "A submitted claim requiring assessment by an insurer.",null,null);
+            var head = author(catalog,steward,store.current().id(),bank,UUID.randomUUID()).snapshot().id();
+            head = author(catalog,steward,head,factory,UUID.randomUUID()).snapshot().id();
+            head = author(catalog,insurance,head,claim,UUID.randomUUID()).snapshot().id();
+            var amount = new EnterpriseSemanticCatalog.Definition(namespace,"LoanBalanceAmount",
+                    EnterpriseSemanticCatalog.Kind.DATATYPE_PROPERTY,"Loan balance amount",
+                    "A numeric balance amount for a loan account.",null,null,
+                    Set.of(),Set.of(),Set.of(),bank.iri(),"http://www.w3.org/2001/XMLSchema#decimal");
+            var amountCommit = author(catalog,steward,head,amount,UUID.randomUUID());
+            head = amountCommit.snapshot().id();
+            var originalGraph = catalog.find(steward,head,amount.iri(),request).orElseThrow().graph();
+            var original = store.definition(originalGraph);
+            try {
+                assertTrue(original.contains(original.createResource(amount.iri()),
+                        org.apache.jena.vocabulary.RDFS.domain,original.createResource(bank.iri())));
+                assertTrue(original.contains(original.createResource(amount.iri()),
+                        org.apache.jena.vocabulary.RDFS.range,
+                        original.createResource("http://www.w3.org/2001/XMLSchema#decimal")));
+            } finally { original.close(); }
+            var optional = new EnterpriseSemanticCatalog.Definition(namespace,"MachineCode",
+                    EnterpriseSemanticCatalog.Kind.DATATYPE_PROPERTY,"Machine code",
+                    "A locally assigned code for a manufacturing machine.",null,null);
+            var optionalCommit = author(catalog,steward,head,optional,UUID.randomUUID());
+            head = optionalCommit.snapshot().id();
+            var model = store.definition(catalog.find(steward,head,optional.iri(),request).orElseThrow().graph());
+            try {
+                assertFalse(model.contains(model.createResource(optional.iri()),
+                        org.apache.jena.vocabulary.RDFS.domain));
+                assertFalse(model.contains(model.createResource(optional.iri()),
+                        org.apache.jena.vocabulary.RDFS.range));
+            } finally { model.close(); }
+            var crossDomain = new EnterpriseSemanticCatalog.Definition(namespace,"MachineClaim",
+                    EnterpriseSemanticCatalog.Kind.OBJECT_PROPERTY,"Machine claim",
+                    "An insurance claim associated with a factory machine.",null,null,
+                    Set.of(),Set.of(),Set.of(),factory.iri(),claim.iri());
+            UUID beforeDenied = head;
+            assertThrows(SecurityException.class, () -> author(catalog,steward,beforeDenied,crossDomain,UUID.randomUUID()));
+            head = author(catalog,cross,head,crossDomain,UUID.randomUUID()).snapshot().id();
+            var standardDomain = new EnterpriseSemanticCatalog.Definition(namespace,"ApplicationCode",
+                    EnterpriseSemanticCatalog.Kind.DATATYPE_PROPERTY,"Application code",
+                    "A code identifying an installed enterprise application.",null,null,
+                    Set.of(),Set.of(),Set.of(),ROOT + "asset/Application",
+                    "http://www.w3.org/2001/XMLSchema#string");
+            head = author(catalog,steward,head,standardDomain,UUID.randomUUID()).snapshot().id();
+            var authorizedObject = new EnterpriseSemanticCatalog.Definition(namespace,"MachineLoanAccount",
+                    EnterpriseSemanticCatalog.Kind.OBJECT_PROPERTY,"Machine loan account",
+                    "A loan account associated with a factory machine.",null,null,
+                    Set.of(),Set.of(),Set.of(),factory.iri(),bank.iri());
+            head = author(catalog,steward,head,authorizedObject,UUID.randomUUID()).snapshot().id();
+            var objectGraph = catalog.find(steward,head,authorizedObject.iri(),request).orElseThrow().graph();
+            var objectModel = store.definition(objectGraph);
+            try {
+                assertTrue(objectModel.contains(objectModel.createResource(authorizedObject.iri()),
+                        org.apache.jena.vocabulary.RDFS.range,objectModel.createResource(bank.iri())));
+            } finally { objectModel.close(); }
+            var invalidKind = new EnterpriseSemanticCatalog.Definition(namespace,"InvalidKind",
+                    EnterpriseSemanticCatalog.Kind.OBJECT_PROPERTY,"Invalid kind",
+                    "An incorrectly typed object relationship.",null,null,
+                    Set.of(),Set.of(),Set.of(),factory.iri(),"http://www.w3.org/2001/XMLSchema#string");
+            UUID afterObject = head;
+            assertThrows(IllegalArgumentException.class, () -> author(catalog,steward,afterObject,invalidKind,UUID.randomUUID()));
+            var invalidDatatype = new EnterpriseSemanticCatalog.Definition(namespace,"InvalidDatatype",
+                    EnterpriseSemanticCatalog.Kind.DATATYPE_PROPERTY,"Invalid datatype",
+                    "A datatype property with an incompatible class range.",null,null,
+                    Set.of(),Set.of(),Set.of(),bank.iri(),factory.iri());
+            assertThrows(IllegalArgumentException.class, () -> author(catalog,steward,afterObject,
+                    invalidDatatype,UUID.randomUUID()));
+            var unknown = new EnterpriseSemanticCatalog.Definition(namespace,"UnknownTarget",
+                    EnterpriseSemanticCatalog.Kind.OBJECT_PROPERTY,"Unknown target",
+                    "A relationship to an unknown enterprise class.",null,null,
+                    Set.of(),Set.of(),Set.of(),factory.iri(),namespace + "MissingClass");
+            assertThrows(RuntimeException.class, () -> author(catalog,steward,afterObject,unknown,UUID.randomUUID()));
+            var revised = new EnterpriseSemanticCatalog.Definition(namespace,"LoanBalanceAmount",
+                    EnterpriseSemanticCatalog.Kind.DATATYPE_PROPERTY,"Loan balance amount",
+                    "A numeric balance amount for a loan account.",null,null,
+                    Set.of("Outstanding loan amount"),Set.of(),Set.of(),bank.iri(),
+                    "http://www.w3.org/2001/XMLSchema#decimal");
+            var changedRange = new EnterpriseSemanticCatalog.Definition(namespace,"LoanBalanceAmount",
+                    EnterpriseSemanticCatalog.Kind.DATATYPE_PROPERTY,"Loan balance amount",
+                    "A numeric balance amount for a loan account.",null,null,
+                    Set.of(),Set.of(),Set.of(),bank.iri(),"http://www.w3.org/2001/XMLSchema#integer");
+            UUID beforeRevision = head;
+            assertThrows(IllegalArgumentException.class, () -> catalog.revise(steward,beforeRevision,
+                    originalGraph,changedRange,UUID.randomUUID()));
+            var next = catalog.revise(steward,head,originalGraph,revised,UUID.randomUUID()).snapshot().id();
+            assertEquals(originalGraph,catalog.find(steward,head,amount.iri(),request).orElseThrow().graph());
+            assertNotEquals(originalGraph,catalog.find(steward,next,amount.iri(),request).orElseThrow().graph());
+        }
+    }
 }

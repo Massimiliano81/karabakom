@@ -30,9 +30,21 @@ public interface RegistryJournal {
     /** Independent human decision on the complete exact association and its canonical packet. */
     record Confirmation(UUID id, UUID registration, UUID qualification, String associationDigest,
             String packetDigest, String composition, String policy, String publicationDigest, UUID base,
-            String reviewerIssuer, String reviewerClient, String reviewerSubject, String time) {}
+            String reviewerIssuer, String reviewerClient, String reviewerSubject, String time,
+            UUID replacesRegistration, UUID replacesPublication) {
+        public Confirmation(UUID id, UUID registration, UUID qualification, String associationDigest,
+                String packetDigest, String composition, String policy, String publicationDigest, UUID base,
+                String reviewerIssuer, String reviewerClient, String reviewerSubject, String time) {
+            this(id, registration, qualification, associationDigest, packetDigest, composition, policy,
+                    publicationDigest, base, reviewerIssuer, reviewerClient, reviewerSubject, time, null, null);
+        }
+    }
 
     Optional<Confirmation> confirmation(UUID registration);
+
+    /** Whether an exact publication was explicitly superseded by a committed successor. */
+    default boolean superseded(UUID registration) { return false; }
+    default boolean superseded(UUID registration, long deadline) { return superseded(registration); }
 
     /** Registration responsible for a governed Native offering, when one exists. */
     Optional<UUID> nativeOfferingRegistration(String offering);
@@ -62,6 +74,15 @@ public interface RegistryJournal {
             String packetDigest, String composition, String policy, UUID expectedHead,
             String reviewerIssuer, String reviewerClient, String reviewerSubject,
             Model assertions, Map<String,Model> definitions, Runnable authorize);
+
+    /** Confirm exact replacement intent with the same independent publication evidence. */
+    default Confirmation confirmReplacing(UUID registration, UUID qualification, String associationDigest,
+            String packetDigest, String composition, String policy, UUID expectedHead,
+            String reviewerIssuer, String reviewerClient, String reviewerSubject,
+            UUID predecessorRegistration, UUID predecessorPublication,
+            Model assertions, Map<String,Model> definitions, Runnable authorize) {
+        throw new UnsupportedOperationException("SUPERSESSION_UNAVAILABLE");
+    }
 
     /** Commit the canonical packet, membership and publication receipt in one writer transaction. */
     Decision publishConfirmedNative(UUID registration, UUID confirmation, UUID expectedHead,

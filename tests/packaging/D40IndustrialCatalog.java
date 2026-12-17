@@ -7,6 +7,13 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.jwk.KeyUse;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+import java.time.Instant;
+import java.util.Date;
 import org.karabakom.persistence.Tdb2KnowledgeStore;
 import org.karabakom.registry.EnterpriseSemanticCatalog;
 import org.karabakom.security.ResourceServer;
@@ -26,6 +33,18 @@ public final class D40IndustrialCatalog {
             "DiagnosticAssessmentText",Set.of("Diagnostic assessment"),
             "AllocatedMaintenanceWindow",Set.of("Maintenance window"));
     private record Related(String candidate,String difference) {}
+    private static String humanToken(com.nimbusds.jose.jwk.RSAKey key, String subject) throws Exception {
+        var now = Instant.now();
+        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
+                .type(new JOSEObjectType("at+jwt")).keyID(key.getKeyID()).build(),
+                new JWTClaimsSet.Builder().issuer("https://identity.example.org/machines").audience("karabakom")
+                        .subject(subject).claim("client_id", "studio-review").claim("azp", "studio-review")
+                        .claim("gty", "authorization_code")
+                        .claim("scope", "openid registry:read registry:declaration registry:approve")
+                        .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
+        jwt.sign(new RSASSASigner(key));
+        return jwt.serialize();
+    }
     private static final java.util.Map<String,Related> RELATED = java.util.Map.ofEntries(
             java.util.Map.entry("EquipmentRecords",new Related("IndustrialEquipment",
                     "Equipment records are a collection of master data entries, whereas industrial equipment is a physical asset.")),
@@ -182,12 +201,24 @@ public final class D40IndustrialCatalog {
             java.nio.file.Files.writeString(Path.of(args[0],"public-keys.json"),
                     new JWKSet(generated.toPublicJWK()).toString());
         }
+        var configuration = Path.of(args[0],"karabakom.yaml");
+        var yaml = java.nio.file.Files.readString(configuration);
+        yaml = yaml.replace("jwks-file: public-keys.json}",
+                "jwks-file: public-keys.json, desktop-public-client-id: studio-review, required-scopes: [openid]}");
+        java.nio.file.Files.writeString(configuration,yaml);
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
             var security = ResourceServer.open(Path.of(args[0],"karabakom.yaml"));
             var key = JWKSet.parse(java.nio.file.Files.readString(keyFile))
                     .getKeys().getFirst().toRSAKey();
             var steward = security.authenticate(RegistrationCheck.token(key,"steward","steward",
                     "registry:read registry:declaration"),UUID.randomUUID());
+            var namespaceGrant = EnterpriseSemanticCatalog.namespaceGrant(NAMESPACE);
+            security.installHumanLookup(subject -> java.util.Optional.of(new ResourceServer.HumanGrant(
+                    false, Set.of(), Set.of("registry:read","registry:declaration","registry:approve"),
+                    Set.of(namespaceGrant,"urn:karabakom:catalog:standard-read"), Set.of(),
+                    java.util.Map.of(), false, null, null, Set.of())));
+            var humanSteward = security.authenticate(humanToken(key,"catalog-steward"),UUID.randomUUID());
+            var humanApprover = security.authenticate(humanToken(key,"catalog-approver"),UUID.randomUUID());
             var catalog = new EnterpriseSemanticCatalog(store,security);
             for (var concept : CONCEPTS) {
                 System.out.println("D40_ENTERPRISE_CATALOG assessing="+concept.local());
@@ -223,7 +254,7 @@ public final class D40IndustrialCatalog {
                         .collect(java.util.stream.Collectors.toSet());
                 if (related) {
                     try {
-                        catalog.resolve(steward,base,definition,new EnterpriseSemanticCatalog.Adjudication(
+                        catalog.resolve(humanSteward,base,definition,new EnterpriseSemanticCatalog.Adjudication(
                                 EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_RELATED_DISTINCT,
                                 null,null,support,"Unpinned candidate must not authorize activation.",
                                 new EnterpriseSemanticCatalog.NoveltyEvidence(base,definition,
@@ -238,7 +269,9 @@ public final class D40IndustrialCatalog {
                     if (!base.equals(store.current().id()))
                         throw new AssertionError("Denied related decision changed catalog head");
                 }
-                catalog.resolve(steward,base,definition,new EnterpriseSemanticCatalog.Adjudication(
+                var proposalId = UUID.randomUUID();
+                var decided = catalog.resolve(related ? humanSteward : steward,base,definition,
+                        new EnterpriseSemanticCatalog.Adjudication(
                         related ? EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_RELATED_DISTINCT
                                 : EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,
                         candidate == null ? null : candidate.iri(),
@@ -248,7 +281,12 @@ public final class D40IndustrialCatalog {
                                 concept.definition(),"Use in the fictional industrial maintenance scenario.",
                                 "Manufacturing maintenance business context.",
                                         difference,
-                                Set.of(),Set.of(),Set.of())),null,UUID.randomUUID());
+                                Set.of(),Set.of(),Set.of())),null,proposalId);
+                if (related) {
+                    if (decided.commit() != null || !base.equals(store.current().id()))
+                        throw new AssertionError("Related proposal activated before independent approval");
+                    catalog.approveRelatedDistinct(humanApprover,NAMESPACE,base,proposalId,UUID.randomUUID());
+                }
             }
             System.out.println("D40_ENTERPRISE_CATALOG activated="+CONCEPTS.size());
         }

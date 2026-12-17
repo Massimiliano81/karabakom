@@ -73,6 +73,8 @@ enum DetailField {
   selector,
   instance,
   lease,
+  authorizedCapabilities,
+  lastHeartbeat,
   expiration,
   event,
   time,
@@ -106,6 +108,8 @@ List<DetailField> sectionColumns(ProviderSection section) {
     ProviderSection.instances => [
       DetailField.instance,
       DetailField.lease,
+      DetailField.authorizedCapabilities,
+      DetailField.lastHeartbeat,
       DetailField.expiration,
     ],
     ProviderSection.history => [
@@ -264,9 +268,15 @@ class DetailRow {
         }
       case ProviderSection.instances:
         final expiration = required('expiresAt');
+        final heartbeat = optional('lastHeartbeatAt');
+        final names = json['capabilityNames'] is List
+            ? values('capabilityNames').toList()
+            : <String>[];
         cells = [
           reference(DetailField.instance, 'instanceId'),
           LeaseStatus.values.byName(required('leaseStatus').toLowerCase()).name,
+          names.isEmpty ? null : names.join(', '),
+          heartbeat,
           DateTime.parse(expiration).toIso8601String(),
         ];
         add(DetailField.expiration, expiration);

@@ -54,7 +54,8 @@ final class ProviderHttp {
     private record SectionResponse(String providerId,List<?> items,String nextCursor) {}
     private record InstancesResponse(String providerId,List<?> items,String nextCursor,Instant observedAt,String observation) {}
     private record Instance(String instanceId,String assetRevisionIri,Set<String> offeringRevisionIris,
-            Set<String> bindingRevisionIris,RuntimeRegistry.LeaseStatus leaseStatus,Instant expiresAt) {}
+            Set<String> bindingRevisionIris,RuntimeRegistry.LeaseStatus leaseStatus,
+            List<String> capabilityNames,Instant lastHeartbeatAt,Instant expiresAt) {}
     private record Badge(String providerId,RuntimeRegistry.LeaseStatus leaseStatus) {}
     private record RefreshResponse(Instant observedAt,List<Badge> items) {}
 
@@ -204,8 +205,19 @@ final class ProviderHttp {
             if (section.equals("instances")) {
                 var list = page.items().stream().map(value -> {
                     var lease = (RuntimeRegistry.ProviderLease)value;
+                    var names = new TreeSet<String>();
+                    for (var capability : provider.capabilities()) {
+                        budget.examine();
+                        if (!lease.offeringRevisionIris().contains(capability.offeringRevisionIri())) continue;
+                        var described = metadata.capability(capability);
+                        var label = described.canonicalLabel() != null ? described.canonicalLabel()
+                                : described.offeringName() != null ? described.offeringName()
+                                : described.technicalName();
+                        if (label != null && !label.value().isBlank()) names.add(label.value());
+                    }
                     return new Instance(lease.instanceId(),lease.assetRevisionIri(),new TreeSet<>(lease.offeringRevisionIris()),
-                            new TreeSet<>(lease.bindingRevisionIris()),lease.leaseStatus(),lease.expiresAt());
+                            new TreeSet<>(lease.bindingRevisionIris()),lease.leaseStatus(),List.copyOf(names),
+                            lease.lastHeartbeatAt(),lease.expiresAt());
                 }).toList();
                 return new InstancesResponse(id,list,page.next(),view.observedAt(),view.observed() ? "OBSERVED" : "UNAVAILABLE");
             }

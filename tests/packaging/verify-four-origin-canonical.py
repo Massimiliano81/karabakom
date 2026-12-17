@@ -54,7 +54,8 @@ sdk = next((ROOT / "libraries/karabakom-provider-sdk/target").glob("karabakom-pr
 duration = next((ROOT / "libraries/karabakom-duration/target").glob("karabakom-duration-*.jar"))
 
 benchmark_dir = os.getenv("AR72_CP8_DIR") if os.getenv("AR72_BATCH") == "CP8AREMEDIATION" else None
-industrial_dir = os.getenv("D40_INDUSTRIAL_DIR") if os.getenv("D40_INDUSTRIAL_CHECK") == "1" else None
+industrial_dir = os.getenv("D40_INDUSTRIAL_DIR") if (os.getenv("D40_INDUSTRIAL_CHECK") == "1"
+                                                   or os.getenv("D40_NATIVE_DEMO") == "1") else None
 if industrial_dir and Path(industrial_dir).exists():
     raise RuntimeError("D40 disposable destination already exists")
 with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industrial_dir else
@@ -74,7 +75,7 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
                         "PackagedFourOriginCheck.java", "PackagedAcquisitionEvidenceCheck.java",
                         "PackagedAcquisitionFailureCheck.java", "PackagedGrantPinCheck.java",
                         "D40ContractSourceCheck.java", "D40IndustrialCatalog.java",
-                        "D40IndustrialFixture.java", "D40NativeFixture.java")]], cwd=ROOT, check=True)
+                        "D40IndustrialFixture.java", "D40NativeFixture.java", "D40RuntimeControl.java")]], cwd=ROOT, check=True)
     subprocess.run([JAVA.with_name("javac"), "-cp", str(gson), "-d", providers,
                     *[HERE / name for name in ("PackagedOpenApiProvider.java",
                         "PackagedMcpProvider.java", "PackagedA2aProvider.java",
@@ -139,12 +140,30 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
         run("D40ContractSourceCheck", HERE / "d40-industrial")
         sys.exit(0)
     if os.getenv("D40_MEASURE_INSTALLATION"):
-        run("D40IndustrialFixture", os.getenv("D40_MEASURE_ACTION", "measure-collection"),
-            os.environ["D40_MEASURE_INSTALLATION"])
+        action = os.getenv("D40_MEASURE_ACTION", "measure-collection")
+        if action == "providers-rest":
+            os.environ["AR72_BATCH"] = "R13B"
+            os.environ["D40_INDUSTRIAL_REST"] = "1"
+            run("PackagedFourOriginCheck",action,os.environ["D40_MEASURE_INSTALLATION"])
+            sys.exit(0)
+        args = (action, os.environ["D40_MEASURE_INSTALLATION"])
+        if action == "publish-successor":
+            args += (HERE / "d40-industrial",)
+        run("D40RuntimeControl" if action.startswith("runtime-") else "D40IndustrialFixture", *args)
         sys.exit(0)
     if os.getenv("D40_CATALOG_CHECK") == "1":
         run("PackagedNativeCheck", "prepare", installation)
         run("D40IndustrialCatalog", installation)
+        sys.exit(0)
+    if os.getenv("D40_NATIVE_DEMO") == "1":
+        run("PackagedNativeCheck", "prepare", installation)
+        run("D40IndustrialCatalog", installation)
+        run("D40IndustrialFixture", "prepare", installation, HERE / "d40-industrial")
+        run("D40NativeFixture", "publish", installation)
+        os.environ["AR72_BATCH"] = "R13B"
+        run("PackagedFourOriginCheck", "providers-rest", installation)
+        run("D40IndustrialFixture", "prepare-runtime-demo", installation)
+        print("D40_NATIVE_WEB_DEMO publishedProviders=1", flush=True)
         sys.exit(0)
     if os.getenv("D40_INDUSTRIAL_CHECK") == "1":
         run("PackagedNativeCheck", "prepare", installation)
@@ -155,10 +174,13 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
         os.environ["AR72_BATCH"] = "R13B"
         os.environ["D40_INDUSTRIAL_REST"] = "1"
         run("PackagedFourOriginCheck", "providers-rest", installation)
+        run("D40IndustrialFixture", "verify-field-owner-denial", installation)
+        run("D40IndustrialFixture", "verify-discovery-before", installation)
         if os.getenv("D40_INDUSTRIAL_SKIP_SUCCESSOR") == "1":
             print("D40_INDUSTRIAL_CAPTURE_FIXTURE publishedOrigins=4 successor=deferred", flush=True)
             sys.exit(0)
         run("D40IndustrialFixture", "publish-successor", installation, HERE / "d40-industrial")
+        run("D40IndustrialFixture", "verify-discovery-after", installation)
         limit_probe = subprocess.run([JAVA, "-Xmx3g", "-cp", compiled,
                                       "D40IndustrialFixture", "measure-collection", installation],
                                      cwd=ROOT, capture_output=True, text=True)
@@ -288,6 +310,12 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
                 run(provider, "submit", installation)
             run("PackagedFourOriginCheck", "pending", installation, origin, count)
             run("PackagedFourOriginCheck", "confirm", installation, origin, count)
+        if os.getenv("D40_SUPERSESSION_ONLY"):
+            if os.getenv("D40_SUPERSESSION_ONLY") == "native":
+                run("PackagedFourOriginCheck", "native-successors", installation)
+            else:
+                run("PackagedFourOriginCheck", "batch-b", installation)
+            sys.exit(0)
         digest_only = os.getenv("D36B_DIGEST_ONLY") == "1"
         retained_run = os.getenv("R13B_RETAINED") == "1" or digest_only
         fanout_run = os.getenv("R13B_FANOUT") == "1"
@@ -625,6 +653,12 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
             size_file.write_text("4", encoding="ascii")
     if hashlib.sha256((installation / "karabakom.yaml").read_bytes()).hexdigest() != policy_digest:
         raise AssertionError("Governed lifecycle changed authorization configuration")
+    if os.getenv("D40_SUPERSESSION_ONLY"):
+        if os.getenv("D40_SUPERSESSION_ONLY") == "native":
+            run("PackagedFourOriginCheck", "native-successors", installation)
+        else:
+            run("PackagedFourOriginCheck", "batch-b", installation)
+        sys.exit(0)
     if benchmark_dir and os.getenv("AR72_CP8_RACE"):
         run("PackagedFourOriginCheck", "cp8-race", installation)
         sys.exit(0)

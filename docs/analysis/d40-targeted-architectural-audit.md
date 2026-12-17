@@ -1,5 +1,7 @@
 # D40 targeted architectural audit
 
+**Subsequent decision record:** The maintainer approved D43–D46 for targeted consolidation after this checkout-specific audit. Their implementation and qualification state is tracked in [D40 consolidation qualification](d40-consolidation-qualification.md); the findings below remain evidence for the audited checkout.
+
 **Checkout:** `aa6d3cd24c343585267221f450d4353044b866de` on `main`, compared with `02b075d6f03e1a1704c292c9806ff9ab5cc074ff` (16 December 2026). **Disposition: PASS WITH EXCEPTIONS for architectural direction; final technical acceptance is pending.** This is a source and existing-evidence audit, not a fresh milestone or release qualification. The maintainer has granted D40 and R1.3.D visual acceptance, deferred Registry read optimization until after the first release, and prohibited R1.3.E. This audit grants no release or limitation acceptance.
 
 ## Executive summary and architectural delta
@@ -67,3 +69,7 @@ Under the [testing strategy](../engineering/testing-strategy.md), this documenta
 An independent critical reviewer challenged this audit and found the missing D41 separate approval, missing D42 domain/range, structural shared-resource withdrawal block and uncertain field-owner authorization ([review evidence in the cited source paths above]). These challenges are retained as findings, not waived. The reviewer also cautioned that the industrial fixture cannot establish cross-domain behavior. This audit did not use an independent agent to implement or silently accept a remedy.
 
 **Maintainer decisions required:** disposition of independent related-distinct approval, property domain/range scope, contract replacement semantics, first-release impact of the two failed Registry reads, and the field-owner authorization proof. Reproducible Studio packaging should be qualified before final technical acceptance. Registry read optimization remains **POST-FIRST-RELEASE**. No visual changes, lifecycle remediation, next phase or public release are authorized by this report.
+
+## Subsequent D40 consolidation disposition, 17 December 2026
+
+The paragraph above remains the decision request for the audited `aa6d3cd` checkout. The maintainer subsequently approved D43 independent related-distinct activation, D44 optional property kind/domain/range, D45 exact independently confirmed replacement, and an assessment-only D46 immediately after D40. The maintainer also accepted the observed `PROVIDER_READ_LIMIT` solely as a temporary D40 closure exception; it remains a mandatory first-release blocker, with no production or public-release acceptance. The [consolidation qualification](d40-consolidation-qualification.md) records the current implementation, fresh four-origin successor and concurrent-version checks, HTTP owner isolation, independent review, package results and remaining live Studio evidence. This dated audit is not a substitute for that final qualification.

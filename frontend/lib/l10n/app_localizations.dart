@@ -1948,6 +1948,24 @@ abstract class AppLocalizations {
   /// **'Instance'**
   String get detailInstance;
 
+  /// No description provided for @detailAuthorizedCapabilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorized capabilities'**
+  String get detailAuthorizedCapabilities;
+
+  /// No description provided for @detailLastHeartbeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Last heartbeat'**
+  String get detailLastHeartbeat;
+
+  /// No description provided for @detailEventSupersession.
+  ///
+  /// In en, this message translates to:
+  /// **'Supersession'**
+  String get detailEventSupersession;
+
   /// No description provided for @detailExpiration.
   ///
   /// In en, this message translates to:
