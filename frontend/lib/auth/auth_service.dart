@@ -600,7 +600,7 @@ class AuthenticationService extends ChangeNotifier {
   static final _providerKey = RegExp(r'^[A-Za-z0-9_-]{1,128}$');
   static final _providerSectionPath = RegExp(
     '^$_providers/[A-Za-z0-9_-]{1,128}/'
-    r'(?:(?:capabilities|contracts|semantic-mapping|instances|history)/search|contracts/(?:functional-search|describe))$',
+    r'(?:(?:capabilities|contracts|semantic-mapping|instances|history|capabilities-light|contracts-light|semantic-mapping-light|instances-light|history-light|history-events-light)/(?:search|describe)|contracts/functional-search)$',
   );
 
   bool get canReadRegistry =>
@@ -626,17 +626,36 @@ class AuthenticationService extends ChangeNotifier {
     );
   }
 
+  Future<http.Response> readProviderLight(
+    String providerId, {
+    String visibility = 'CURRENT',
+    String? ifMatch,
+  }) {
+    if (_providerKey.matchAsPrefix(providerId)?.end != providerId.length ||
+        (visibility != 'CURRENT' && visibility != 'WITHDRAWN')) {
+      throw const AuthenticationException(AuthFailure.forbidden);
+    }
+    return _registryRead(
+      'GET',
+      '$_providers/$providerId/summary-light',
+      visibility: visibility,
+      ifMatch: ifMatch,
+    );
+  }
+
   /// Searches the approved collection and section routes or refreshes leases.
   Future<http.Response> registryRequest(
     String path,
-    Map<String, dynamic> body,
-  ) async {
+    Map<String, dynamic> body, {
+    String? ifMatch,
+  }) async {
     if (path != '$_providers/search' &&
+        path != '$_providers/search-light' &&
         path != '$_providers/lease-status' &&
         _providerSectionPath.matchAsPrefix(path)?.end != path.length) {
       throw const AuthenticationException(AuthFailure.forbidden);
     }
-    return _registryRead('POST', path, body: body);
+    return _registryRead('POST', path, body: body, ifMatch: ifMatch);
   }
 
   Future<http.Response> _registryRead(
@@ -644,6 +663,7 @@ class AuthenticationService extends ChangeNotifier {
     String path, {
     Map<String, dynamic>? body,
     String? visibility,
+    String? ifMatch,
   }) async {
     if (_server == null || !canReadRegistry) {
       throw const AuthenticationException(AuthFailure.forbidden);
@@ -666,6 +686,7 @@ class AuthenticationService extends ChangeNotifier {
       request.headers['Authorization'] = 'Bearer $_accessToken';
     }
     if (visibility != null) request.headers['Provider-Visibility'] = visibility;
+    if (ifMatch != null) request.headers['If-Match'] = ifMatch;
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);

@@ -42,6 +42,22 @@ class ProviderDetail {
           section,
     ]);
   }
+
+  factory ProviderDetail.parseLight(String body, String providerId) {
+    final json = jsonDecode(body) as Map<String, dynamic>;
+    if (json['providerId'] != providerId) {
+      throw const FormatException('Unexpected provider view');
+    }
+    final visibility = PublicationVisibility.values.byName(
+      ((json['publicationState'] as String?) ?? 'CURRENT').toLowerCase(),
+    );
+    return ProviderDetail(
+      ProviderSummary.light(providerId, visibility: visibility),
+      visibility == PublicationVisibility.current
+          ? ProviderSection.values
+          : const [ProviderSection.history],
+    );
+  }
 }
 
 enum DetailField {
@@ -127,6 +143,7 @@ class DetailRow {
     this.secondary = const [],
     this.metadata = const {},
     this.meaningIsDefinition = false,
+    this.selectionKey,
   });
 
   final List<String?> cells;
@@ -134,6 +151,7 @@ class DetailRow {
   final List<String?> secondary;
   final Map<String, Map<String, String>> metadata;
   final bool meaningIsDefinition;
+  final String? selectionKey;
 
   String? referenceFor(DetailField field) {
     for (final reference in references) {
@@ -142,7 +160,44 @@ class DetailRow {
     return null;
   }
 
-  factory DetailRow.parse(ProviderSection section, Map<String, dynamic> json) {
+  factory DetailRow.light(ProviderSection section, Map<String, dynamic> json) {
+    String? value(String key) => json[key] as String?;
+    return switch (section) {
+      ProviderSection.capabilities => DetailRow(
+        [value('name'), null, value('offeringIri'), null],
+        [
+          (DetailField.capability, value('capabilityIri')!),
+          (DetailField.offering, value('offeringIri')!),
+          (DetailField.offeringRevision, value('offeringRevisionIri')!),
+        ],
+      ),
+      ProviderSection.contracts => DetailRow(
+        [value('name'), null, null, null],
+        [
+          (DetailField.contract, value('contractIri')!),
+          (DetailField.contractRevision, value('contractRevisionIri')!),
+          if (value('bindingRevisionIri') != null)
+            (DetailField.bindingRevision, value('bindingRevisionIri')!),
+        ],
+        selectionKey: value('selectionKey'),
+      ),
+      ProviderSection.mapping => DetailRow.parse(section, json),
+      ProviderSection.instances => DetailRow(
+        [value('instanceId'), value('leaseStatus'), null, null, null],
+        [(DetailField.instance, value('instanceId')!)],
+      ),
+      ProviderSection.history => DetailRow(
+        [value('type'), value('at'), null],
+        [(DetailField.eventId, value('eventId')!)],
+      ),
+    };
+  }
+
+  factory DetailRow.parse(
+    ProviderSection section,
+    Map<String, dynamic> json, {
+    String? selectionKey,
+  }) {
     String required(String key) => json[key] as String;
     String? optional(String key) => json[key] as String?;
     String? display(String key) =>
@@ -336,6 +391,7 @@ class DetailRow {
       secondary: secondary,
       metadata: metadata,
       meaningIsDefinition: meaningIsDefinition,
+      selectionKey: optional('selectionKey') ?? selectionKey,
     );
   }
 }
@@ -378,5 +434,24 @@ class ProviderSectionPage {
     return observation == RuntimeObservation.unavailable
         ? ProviderSectionPage(const [], null, observation, observedAt)
         : ProviderSectionPage(items, nextCursor, observation, observedAt);
+  }
+
+  factory ProviderSectionPage.parseLight(
+    String body,
+    String providerId,
+    ProviderSection section,
+  ) {
+    final json = jsonDecode(body) as Map<String, dynamic>;
+    if (json['providerId'] != providerId) {
+      throw const FormatException('Unexpected section provider');
+    }
+    return ProviderSectionPage(
+      (json['items'] as List)
+          .map((item) => DetailRow.light(section, item as Map<String, dynamic>))
+          .toList(),
+      json['nextCursor'] as String?,
+      null,
+      null,
+    );
   }
 }

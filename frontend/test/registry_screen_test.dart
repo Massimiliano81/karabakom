@@ -269,14 +269,18 @@ void main() {
         await tester.pumpAndSettle();
         if (route == 'contracts') {
           expect(workspace.details.last.path, endsWith('/contracts/describe'));
-          workspace.details.last.reply(http.Response('{"contract":{},"members":[]}', 200));
+          workspace.details.last.reply(
+            http.Response('{"contract":{},"members":[]}', 200),
+          );
           await tester.pumpAndSettle();
         }
         if (route != 'semantic-mapping') expect(find.text(exact), findsNothing);
         await tester.tap(find.text('Technical references and provenance'));
         await tester.pumpAndSettle();
-        expect(find.widgetWithText(SelectableText, exact),
-            route == 'semantic-mapping' ? findsWidgets : findsOneWidget);
+        expect(
+          find.widgetWithText(SelectableText, exact),
+          route == 'semantic-mapping' ? findsWidgets : findsOneWidget,
+        );
         expect(find.text('private detail'), findsNothing);
         expect(tester.takeException(), isNull);
       }
@@ -710,6 +714,135 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     service.dispose();
   });
+
+  testWidgets('light Registry loads selected detail and preserves revision', (
+    tester,
+  ) async {
+    final workspace = await _Workspace.open(tester, light: true);
+    const revision = '"11111111-1111-1111-1111-111111111111"';
+    expect(
+      workspace.searches.single.path,
+      '/api/v1/registry/providers/search-light',
+    );
+    workspace.searches.single.reply(
+      http.Response(
+        jsonEncode({
+          'composition': {
+            'installedSectors': ['BANKING'],
+          },
+          'items': [
+            {'providerId': 'provider_1'},
+          ],
+          'nextCursor': null,
+        }),
+        200,
+        headers: {'etag': revision},
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('provider_1'));
+    await tester.pump();
+    final summary = workspace.details.single;
+    expect(summary.path, '/api/v1/registry/providers/provider_1/summary-light');
+    expect(summary.headers['if-match'], revision);
+    summary.reply(
+      http.Response(
+        '{"providerId":"provider_1"}',
+        200,
+        headers: {'etag': revision},
+      ),
+    );
+    await tester.pump();
+    final capabilities = workspace.details.last;
+    expect(capabilities.path, endsWith('/capabilities-light/search'));
+    expect(capabilities.headers['if-match'], revision);
+    capabilities.reply(
+      _section(
+        [
+          {
+            'capabilityIri': 'urn:test:capability',
+            'offeringIri': 'urn:test:offering',
+            'offeringRevisionIri': 'urn:test:offering:r1',
+            'name': 'Selected capability',
+          },
+        ],
+        id: 'provider_1',
+        headers: {'etag': revision},
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(workspace.details, hasLength(2));
+    await tester.tap(find.byIcon(Icons.expand_more).first);
+    await tester.pumpAndSettle();
+    final selected = workspace.details.last;
+    expect(selected.path, endsWith('/capabilities-light/describe'));
+    expect(selected.body['offeringRevisionIri'], 'urn:test:offering:r1');
+    expect(selected.headers['if-match'], revision);
+    selected.reply(
+      http.Response(
+        jsonEncode({
+          'capabilityIri': 'urn:test:capability',
+          'offeringIri': 'urn:test:offering',
+          'offeringRevisionIri': 'urn:test:offering:r1',
+          'assetRevisionIri': 'urn:test:asset:r1',
+          'canonicalLabel': {'value': 'Canonical capability'},
+        }),
+        200,
+        headers: {'etag': revision},
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Contracts'));
+    await tester.pump();
+    final contracts = workspace.details.last;
+    expect(contracts.path, endsWith('/contracts-light/search'));
+    expect(contracts.body['offeringRevisionIri'], 'urn:test:offering:r1');
+    expect(contracts.headers['if-match'], revision);
+    contracts.reply(
+      _section([], id: 'provider_1', headers: {'etag': revision}),
+    );
+    await tester.pumpAndSettle();
+    expect(workspace.details, hasLength(4));
+    await tester.tap(find.text('Semantic Mapping'));
+    await tester.pump();
+    final mapping = workspace.details.last;
+    expect(mapping.path, endsWith('/semantic-mapping-light/search'));
+    Map<String, Object?> mapped(String target, String key) => {
+      'targetIri': target,
+      'edition': 'urn:test:edition',
+      'category': 'INPUT',
+      'offeringRevisionIri': 'urn:test:offering:r1',
+      'evidenceId': 'urn:test:shared-evidence',
+      'targetSelector': ['inputs', target],
+      'selectionKey': key,
+    };
+    mapping.reply(_section([
+      mapped('first-field', 'position-first'),
+      mapped('second-field', 'position-second'),
+    ], id: 'provider_1', headers: {'etag': revision}));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.expand_more).last);
+    await tester.pump();
+    final second = workspace.details.last;
+    expect(second.path, endsWith('/semantic-mapping-light/describe'));
+    expect(second.body['selectionKey'], 'position-second');
+    second.reply(http.Response(
+      jsonEncode(mapped('second-field', 'position-second')),
+      200,
+      headers: {'etag': revision},
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.expand_more).first);
+    await tester.pump();
+    expect(workspace.details.last.body['selectionKey'], 'position-first');
+    workspace.details.last.reply(http.Response(
+      jsonEncode(mapped('first-field', 'position-first')),
+      200,
+      headers: {'etag': revision},
+    ));
+    await tester.pumpAndSettle();
+    await workspace.close();
+  });
 }
 
 http.Response _page(
@@ -776,6 +909,7 @@ http.Response _section(
   String id = 'fixture-provider',
   String? cursor,
   String? observation,
+  Map<String, String> headers = const {},
 }) => http.Response(
   jsonEncode({
     'providerId': id,
@@ -785,6 +919,7 @@ http.Response _section(
     if (observation != null) 'observedAt': '2026-12-16T08:00:00Z',
   }),
   200,
+  headers: headers,
 );
 
 class _Pending {
@@ -812,9 +947,10 @@ class _Pending {
 }
 
 class _Workspace {
-  _Workspace(this.tester);
+  _Workspace(this.tester, this.light);
 
   final WidgetTester tester;
+  final bool light;
   final searches = <_Pending>[];
   final leases = <_Pending>[];
   final details = <_Pending>[];
@@ -823,8 +959,9 @@ class _Workspace {
   static Future<_Workspace> open(
     WidgetTester tester, {
     Completer<http.Response>? administratorCheck,
+    bool light = false,
   }) async {
-    final workspace = _Workspace(tester);
+    final workspace = _Workspace(tester, light);
     tester.view.physicalSize = const Size(1600, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -877,11 +1014,19 @@ class _Workspace {
         final call = _Pending(request);
         searches.add(call);
         return call.response.future;
+      case '/api/v1/registry/providers/search-light':
+        if (!light) return http.Response('', 404);
+        final call = _Pending(request);
+        searches.add(call);
+        return call.response.future;
       case '/api/v1/registry/providers/lease-status':
         final call = _Pending(request);
         leases.add(call);
         return call.response.future;
       default:
+        if (request.url.path.endsWith('/summary-light')) {
+          if (!light) return http.Response('', 404);
+        }
         if (request.url.path.startsWith('/api/v1/registry/providers/')) {
           final call = _Pending(request);
           details.add(call);

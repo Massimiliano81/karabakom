@@ -136,14 +136,64 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
                   f"origin={args[2] if len(args) > 2 else ''} "
                   f"wallMs={(time.perf_counter() - phase_start) * 1000:.3f}", flush=True)
 
+    if os.getenv("D46_WITNESS_TAMPER_SOURCE"):
+        source = Path(os.environ["D46_WITNESS_TAMPER_SOURCE"]).resolve(strict=True)
+        archive = source.parent / "d40-industrial.nq"
+        original = archive.read_text(encoding="utf-8").splitlines(keepends=True)
+        fields = ("effectSubject", "effectSubjectDigest", "effectProvider", "effectCompiledDigest",
+                  "effectCompiledOnly", "effectGraphOnly", "effectPublicationPins",
+                  "effectPublicationPinsDigest")
+        transfer = ROOT / "tools/storage/org/karabakom/tools/StoreTransfer.java"
+        for mode, predicate in (("missing-pins", "effectPublicationPinsDigest"),
+                                ("altered-pins", "effectPublicationPinsDigest"),
+                                ("missing-compiled", "effectCompiledOnly"),
+                                ("missing-provider", "effectProvider"), ("old-store", None)):
+            rows = original.copy()
+            if predicate:
+                victim = next(i for i, line in enumerate(rows)
+                              if f"<urn:karabakom:storage:{predicate}>" in line)
+                if mode == "altered-pins":
+                    quote = rows[victim].index('"') + 1
+                    rows[victim] = (rows[victim][:quote]
+                                    + ("0" if rows[victim][quote] != "0" else "1")
+                                    + rows[victim][quote + 1:])
+                else:
+                    rows.pop(victim)
+            else:
+                rows = [line for line in rows if not (
+                    any(f"<urn:karabakom:storage:{field}>" in line for field in fields)
+                    or "registration-inbox:effect-witness-v3>" in line)]
+            destination = directory / mode
+            shutil.copytree(source, destination, ignore=shutil.ignore_patterns("db"))
+            changed = directory / f"{mode}.nq"
+            changed.write_text("".join(rows), encoding="utf-8")
+            digest = hashlib.sha256(changed.read_bytes()).hexdigest()
+            subprocess.run([JAVA, "-Xmx3g", "-cp", compiled, transfer, "restore",
+                            destination / "db", changed, digest], cwd=ROOT, check=True)
+            result = subprocess.run([JAVA, "-Xmx3g", "-cp", compiled, "D40IndustrialFixture",
+                                     "backfill-effects", destination], cwd=ROOT,
+                                    capture_output=True, text=True)
+            if mode == "old-store":
+                if result.returncode or "D46_EFFECT_SUBJECT_BACKFILL" not in result.stdout:
+                    raise AssertionError("Old store witness reconstruction failed: "
+                                         + result.stdout + result.stderr)
+            elif result.returncode == 0 or not any(marker in result.stderr for marker in (
+                    "JOURNAL_EFFECT_INCONSISTENT", "Invalid stored effect")):
+                raise AssertionError(f"Witness tamper {mode} did not fail closed: "
+                                     + result.stdout + result.stderr)
+            print(f"D46_WITNESS_RESTORE mode={mode} result="
+                  f"{'REBUILT' if mode == 'old-store' else 'FAIL_CLOSED'}", flush=True)
+        sys.exit(0)
+
     if os.getenv("D40_SOURCE_CHECK") == "1":
         run("D40ContractSourceCheck", HERE / "d40-industrial")
         sys.exit(0)
     if os.getenv("D40_MEASURE_INSTALLATION"):
         action = os.getenv("D40_MEASURE_ACTION", "measure-collection")
-        if action == "providers-rest":
+        if action in ("providers-rest", "d46-successor-rest", "cp8-providers"):
             os.environ["AR72_BATCH"] = "R13B"
-            os.environ["D40_INDUSTRIAL_REST"] = "1"
+            if action == "providers-rest":
+                os.environ["D40_INDUSTRIAL_REST"] = "1"
             run("PackagedFourOriginCheck",action,os.environ["D40_MEASURE_INSTALLATION"])
             sys.exit(0)
         args = (action, os.environ["D40_MEASURE_INSTALLATION"])
@@ -181,22 +231,28 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
             sys.exit(0)
         run("D40IndustrialFixture", "publish-successor", installation, HERE / "d40-industrial")
         run("D40IndustrialFixture", "verify-discovery-after", installation)
-        limit_probe = subprocess.run([JAVA, "-Xmx3g", "-cp", compiled,
+        collection_probe = subprocess.run([JAVA, "-Xmx3g", "-cp", compiled,
                                       "D40IndustrialFixture", "measure-collection", installation],
                                      cwd=ROOT, capture_output=True, text=True)
-        if limit_probe.returncode == 0 or "PROVIDER_READ_LIMIT" not in (
-                limit_probe.stdout + limit_probe.stderr):
-            raise AssertionError("Expected documented successor collection limit changed: "
-                                 + limit_probe.stdout + limit_probe.stderr)
-        print("D40_SUCCESSOR_COLLECTION_LIMIT work=10000 result=PROVIDER_READ_LIMIT", flush=True)
+        if collection_probe.returncode != 0 or "D40_COLLECTION_MEASURE rows=4" not in collection_probe.stdout:
+            raise AssertionError("Successor collection failed: "
+                                 + collection_probe.stdout + collection_probe.stderr)
+        print(next(line for line in collection_probe.stdout.splitlines()
+                   if line.startswith("D40_COLLECTION_MEASURE rows=")), flush=True)
+        detail_env = dict(os.environ, D46_SUMMARY="true")
         detail_probe = subprocess.run([JAVA, "-Xmx3g", "-cp", compiled,
                                        "D40IndustrialFixture", "measure-detail", installation],
-                                      cwd=ROOT, capture_output=True, text=True)
-        if detail_probe.returncode == 0 or "PROVIDER_READ_LIMIT" not in (
-                detail_probe.stdout + detail_probe.stderr):
-            raise AssertionError("Expected documented successor detail limit changed: "
+                                      cwd=ROOT, env=detail_env, capture_output=True, text=True)
+        if detail_probe.returncode != 0 or "D40_COLLECTION_MEASURE rows=1 detail=true" not in detail_probe.stdout:
+            raise AssertionError("Successor detail header failed: "
                                  + detail_probe.stdout + detail_probe.stderr)
-        print("D40_SUCCESSOR_DETAIL_LIMIT work=10000 result=PROVIDER_READ_LIMIT", flush=True)
+        print(next(line for line in detail_probe.stdout.splitlines()
+                   if line.startswith("D40_COLLECTION_MEASURE rows=")), flush=True)
+        run("D40IndustrialFixture", "measure-history", installation)
+        run("D40IndustrialFixture", "measure-mapping", installation)
+        for section in ("capabilities", "contracts", "contracts-functional", "instances"):
+            run("D40IndustrialFixture", "measure-core-section", installation, section)
+        run("PackagedFourOriginCheck", "d46-successor-rest", installation)
         evidence_command = [JAVA, "-Xmx3g", "-cp", compiled,
                             "D40IndustrialFixture", "verify-evidence"]
         def evidence_lines(path):
@@ -662,12 +718,17 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
     if benchmark_dir and os.getenv("AR72_CP8_RACE"):
         run("PackagedFourOriginCheck", "cp8-race", installation)
         sys.exit(0)
+    if benchmark_dir and os.getenv("AR72_CP8_PROVIDER_ONLY"):
+        run("PackagedFourOriginCheck", "cp8-providers", installation)
+        sys.exit(0)
     if os.getenv("AR72_BATCH") in ("CP8A", "CP8A10", "CP8A50", "CP8AREMEDIATION"):
         previous = int(size_file.read_text(encoding="ascii")) if benchmark_dir else 4
         measured_file = installation / "cp8-measured-size"
         measured = int(measured_file.read_text(encoding="ascii")) if benchmark_dir and measured_file.exists() else 0
         sizes = ((10,) if os.getenv("AR72_BATCH") == "CP8A10" else
                  (10, 50, 100, 250) if os.getenv("AR72_BATCH") == "CP8AREMEDIATION" else (10, 50))
+        if os.getenv("D46_CP8_SIZES"):
+            sizes = tuple(int(value) for value in os.environ["D46_CP8_SIZES"].split(","))
         for size in sizes:
             if size < previous:
                 continue
@@ -681,7 +742,10 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
             if size <= measured and os.getenv("AR72_CP8_SKIP_MEASURED"):
                 previous = size
                 continue
-            run("PackagedFourOriginCheck", "cp8-measure", installation, size)
+            if os.getenv("D46_CP8_PROVIDER_CHARACTERIZE"):
+                run("PackagedFourOriginCheck", "cp8-providers", installation)
+            if not os.getenv("D46_CP8_SKIP_DISCOVERY"):
+                run("PackagedFourOriginCheck", "cp8-measure", installation, size)
             if benchmark_dir and not os.getenv("AR72_CP8_ONESHOT"):
                 measured_file.write_text(str(size), encoding="ascii")
             if os.getenv("AR72_CP8_STOP_AFTER") == str(size):

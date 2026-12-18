@@ -23,13 +23,15 @@ class ProviderSummary {
     this.origins,
     this.domains,
     this.leaseStatus,
-    this.lastUpdated,
-  );
+    this.lastUpdated, {
+    this.lightweight = false,
+  });
   final String providerId, displayName;
   final PublicationVisibility publicationState;
   final List<String> origins, domains;
   final LeaseStatus leaseStatus;
   final DateTime? lastUpdated;
+  final bool lightweight;
   ProviderSummary withLease(LeaseStatus value) => ProviderSummary(
     providerId,
     displayName,
@@ -38,6 +40,20 @@ class ProviderSummary {
     domains,
     value,
     lastUpdated,
+    lightweight: lightweight,
+  );
+  factory ProviderSummary.light(
+    String id, {
+    PublicationVisibility visibility = PublicationVisibility.current,
+  }) => ProviderSummary(
+    id,
+    id,
+    visibility,
+    const [],
+    const [],
+    LeaseStatus.unknown,
+    null,
+    lightweight: true,
   );
   factory ProviderSummary.parse(Map<String, dynamic> json) => ProviderSummary(
     json['providerId'] as String,
@@ -75,6 +91,28 @@ class ProviderPage {
           .toList(),
       json['nextCursor'] as String?,
       json['leaseRefreshToken'] as String?,
+    );
+  }
+
+  factory ProviderPage.parseLight(String body) {
+    final json = jsonDecode(body) as Map<String, dynamic>;
+    return ProviderPage(
+      InstallationComposition.parse(
+        json['composition'] as Map<String, dynamic>,
+      ),
+      (json['items'] as List)
+          .map(
+            (item) => ProviderSummary.light(
+              (item as Map<String, dynamic>)['providerId'] as String,
+              visibility: PublicationVisibility.values.byName(
+                ((item['publicationState'] as String?) ?? 'CURRENT')
+                    .toLowerCase(),
+              ),
+            ),
+          )
+          .toList(),
+      json['nextCursor'] as String?,
+      null,
     );
   }
 }

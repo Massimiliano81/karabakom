@@ -15,11 +15,13 @@ import org.karabakom.setup.RuntimePolicy;
 public final class MemoryRuntimeStore implements RuntimeStore {
     private record Key(String provider,String id) {}
     private record Entry(Lease lease,long deadline) {}
-    private final Map<Key,Entry> entries = new HashMap<>();
+    private final NavigableMap<Key,Entry> entries = new TreeMap<>(Comparator
+            .comparing(Key::provider).thenComparing(Key::id));
     private final RuntimePolicy policy;
     private final Clock clock;
     private final LongSupplier ticker;
     private final BiConsumer<RuntimeEvent,String> audit;
+    private long mutationEpoch;
     private boolean closed;
 
     /** Use server wall time for diagnostics and monotonic elapsed time for enforcement. */
@@ -54,6 +56,7 @@ public final class MemoryRuntimeStore implements RuntimeStore {
             var checked = new Lease(provider,instance,lease.generation(),lease.registered(),lease.heartbeat(),lease.expires(),snapshot);
             audit.accept(RuntimeEvent.REPLAYED,provider);
             entries.put(key,new Entry(checked,previous.deadline));
+            mutationEpoch++;
             return checked;
         }
         if (entries.size() >= policy.capacity() || entries.keySet().stream().filter(k -> k.provider.equals(provider)).count()
@@ -68,6 +71,7 @@ public final class MemoryRuntimeStore implements RuntimeStore {
 
     private Lease put(Key key,Lease lease) {
         entries.put(key,new Entry(lease,ticker.getAsLong() + Duration.ofSeconds(policy.leaseSeconds()).toNanos()));
+        mutationEpoch++;
         return lease;
     }
 
@@ -79,6 +83,7 @@ public final class MemoryRuntimeStore implements RuntimeStore {
         if (ticker.getAsLong() - entry.deadline >= 0) {
             audit.accept(RuntimeEvent.EXPIRED,provider);
             entries.remove(key);
+            mutationEpoch++;
             throw new IllegalStateException("EXPIRED_LEASE");
         }
         return entry.lease;
@@ -100,6 +105,7 @@ public final class MemoryRuntimeStore implements RuntimeStore {
             fence(existing.lease,generation);
             audit.accept(RuntimeEvent.DEREGISTERED,provider);
             entries.remove(key);
+            mutationEpoch++;
         }
     }
 
@@ -116,12 +122,51 @@ public final class MemoryRuntimeStore implements RuntimeStore {
         checkOpen();
         var candidates = new ArrayList<Lease>();
         if (providers.isEmpty()) return candidates;
-        for (var entry : entries.values()) {
-            budget.examine();
-            if (providers.contains(entry.lease.provider())) candidates.add(entry.lease);
+        for (var provider : new TreeSet<>(providers)) {
+            for (var row : entries.tailMap(new Key(provider,""),true).entrySet()) {
+                if (!row.getKey().provider().equals(provider)) break;
+                budget.examine();
+                candidates.add(row.getValue().lease);
+            }
         }
         return candidates;
     }
+
+    record CandidatePage(List<Lease> items,String next,long epoch) {}
+
+    /** One ordered provider/offering range; denied rows are refilled by Registry admission. */
+    synchronized CandidatePage retainedPage(String provider,String offering,String after,int size,Long expectedEpoch,
+            ProviderReadBudget budget) {
+        checkOpen();
+        if (size<1 || size>64 || expectedEpoch!=null && expectedEpoch!=mutationEpoch)
+            throw new IllegalStateException("PROVIDER_RUNTIME_CHANGED");
+        var matches=new ArrayList<Lease>();
+        var range=entries.tailMap(new Key(provider,after==null?"":after),after==null);
+        for (var row:range.entrySet()) {
+            if (!row.getKey().provider().equals(provider)) break;
+            budget.examine();
+            if (!row.getValue().lease.instance().offerings().contains(offering)) continue;
+            matches.add(row.getValue().lease);
+            if (matches.size()>size) break;
+        }
+        boolean more=matches.size()>size;
+        if (more) matches.removeLast();
+        return new CandidatePage(List.copyOf(matches),more?matches.getLast().instance().instanceId():null,
+                mutationEpoch);
+    }
+
+    synchronized List<Lease> retainedExact(String provider,Set<String> ids,ProviderReadBudget budget) {
+        checkOpen();
+        var selected=new ArrayList<Lease>();
+        for (var id:new TreeSet<>(ids)) {
+            budget.examine();
+            var row=entries.get(new Key(provider,id));
+            if (row!=null) selected.add(row.lease);
+        }
+        return List.copyOf(selected);
+    }
+
+    synchronized long candidateEpoch() { checkOpen(); return mutationEpoch; }
 
     /** Observe already verified candidates at one tick. Renewal of the same
      * generation retains the verified pins and uses the new expiry. */
@@ -167,6 +212,7 @@ public final class MemoryRuntimeStore implements RuntimeStore {
         int before = entries.size();
         entries.values().removeIf(entry -> now - entry.deadline >= 0);
         if (before != entries.size()) audit.accept(RuntimeEvent.EXPIRED,null);
+        if (before != entries.size()) mutationEpoch++;
         return before - entries.size();
     }
 

@@ -1207,6 +1207,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noMatchingProviders => 'No providers match these filters.';
 
   @override
+  String get selectCapabilityForSection =>
+      'Select a capability to view this section.';
+
+  @override
   String get loadingProviders => 'Loading providers';
 
   @override

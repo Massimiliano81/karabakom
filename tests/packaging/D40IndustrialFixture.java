@@ -4,6 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Date;
 import java.util.HexFormat;
@@ -329,9 +330,11 @@ public final class D40IndustrialFixture {
                     || ((RegistryJournal)store).superseded(predecessorRegistration))
                 throw new AssertionError("Rejected supersession changed publication state");
             System.out.println("D40_SUPERSESSION_NEGATIVE stale=PASS self=PASS unauthorized=PASS atomic=PASS");
+            long publishStarted = System.nanoTime();
             var result = (RegistryJournal.Decision)registry.confirmReplacing(reviewer,registration,
                     qualification.id(),evidence.get("digest").getAsString(), predecessorRegistration,
                     predecessorPublication, UUID.randomUUID());
+            System.out.println("D46_SUCCESSOR_WRITE millis="+(System.nanoTime()-publishStarted)/1_000_000);
             if (!"PUBLISHED".equals(result.state())) throw new AssertionError("OpenAPI successor "+result.state());
             if (!((RegistryJournal)store).superseded(predecessorRegistration))
                 throw new AssertionError("OpenAPI predecessor remained eligible");
@@ -382,6 +385,7 @@ public final class D40IndustrialFixture {
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         var installation = new Installation(dir);
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            while (!store.backfillJournalEffects(256)) { /* bounded startup verification */ }
             var fullSecurity = ResourceServer.open(dir.resolve("karabakom.yaml"));
             var fullCaller = fullSecurity.authenticate(RegistrationCheck.token(key,"reviewer","reviewer",
                     "registry:read"),UUID.randomUUID());
@@ -423,6 +427,28 @@ public final class D40IndustrialFixture {
                         UUID.randomUUID(),new org.karabakom.persistence.ProviderReadBudget());
                 if (new Gson().toJson(view).contains(owner))
                     throw new AssertionError("Protected Native field owner entered Registry projection");
+                String selected="urn:fixture:native:offer12";
+                var visibleProvider=view.providers().get("industrial-asset-service");
+                var expectedMappings=visibleProvider==null ? List.<String>of()
+                        : visibleProvider.semanticMapping().stream()
+                                .filter(item -> selected.equals(item.offeringRevisionIri()))
+                                .map(item -> new Gson().toJson(item)).sorted().toList();
+                var selectedMappings=new ArrayList<String>();
+                String after=null;
+                try {
+                    do {
+                        var page=reader.lightSectionPage(caller,"industrial-asset-service",selected,"MAPPING",
+                                after,1,null,"en",UUID.randomUUID(),
+                                new org.karabakom.persistence.ProviderReadBudget());
+                        for (var item:page.items()) selectedMappings.add(new Gson().toJson(item.item()));
+                        after=page.next();
+                    } while (after!=null);
+                } catch (SecurityException | java.util.NoSuchElementException denied) {
+                    if (visibleProvider!=null) throw denied;
+                }
+                selectedMappings.sort(String::compareTo);
+                if (!expectedMappings.equals(selectedMappings))
+                    throw new AssertionError("Selective mapping page differs from authorized projection");
                 try {
                     var restrictedDetail = reader.projectDetail(caller,"industrial-asset-service",false,false,"en",UUID.randomUUID(),
                             new org.karabakom.persistence.ProviderReadBudget(),
@@ -442,6 +468,7 @@ public final class D40IndustrialFixture {
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         var installation = new Installation(dir);
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            while (!store.backfillJournalEffects(256)) { /* bounded startup verification */ }
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
             HumanAuthorizationBinding.bind(security,store);
             var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
@@ -477,6 +504,13 @@ public final class D40IndustrialFixture {
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         var installation = new Installation(dir);
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            long verificationStart = System.nanoTime();
+            int verificationBatches = 0;
+            while (!store.backfillJournalEffects(256)) {
+                if (++verificationBatches > 1_000) throw new AssertionError("Effect verification did not complete");
+            }
+            System.out.println("D46_EFFECT_RESTART_VERIFY batches="+(verificationBatches+1)
+                    +" millis="+(System.nanoTime()-verificationStart)/1_000_000);
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
             HumanAuthorizationBinding.bind(security,store);
             var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
@@ -486,23 +520,35 @@ public final class D40IndustrialFixture {
             try {
                 var reader = new org.karabakom.registry.ProviderRegistry(store,registry,security,
                         installation.registrationAssignments(),null);
-                var result = detail ? reader.read(reviewer,"maintenance-management-api",
-                        java.util.Optional.empty(),true,false,UUID.randomUUID(),budget)
+                boolean history = !"false".equals(System.getenv("D46_HISTORY"));
+                var result = detail ? "true".equals(System.getenv("D46_SUMMARY"))
+                        ? reader.summary(reviewer,"maintenance-management-api",false,UUID.randomUUID(),budget)
+                        : "true".equals(System.getenv("D46_CORE"))
+                            ? reader.projectCoreDetail(reviewer,"maintenance-management-api",false,"en",
+                                    UUID.randomUUID(),budget,(view,metadata) -> view)
+                        : reader.read(reviewer,"maintenance-management-api",
+                                java.util.Optional.empty(),history,false,UUID.randomUUID(),budget)
                         : reader.search(reviewer,
-                        new org.karabakom.registry.ProviderRegistry.SearchCriteria("",
+                        new org.karabakom.registry.ProviderRegistry.SearchCriteria(
+                                System.getenv().getOrDefault("D46_QUERY",""),
                                 org.karabakom.registry.ProviderRegistry.Visibility.CURRENT,
-                                null,null,null,null,16),UUID.randomUUID(),budget);
+                                null,null,null,System.getenv("D46_AFTER"),16),UUID.randomUUID(),budget);
                 System.out.println("D40_COLLECTION_MEASURE rows="+result.providers().size()
                         +" detail="+detail+" work="+budget.examined()
-                        +" millis="+(System.nanoTime()-start)/1_000_000);
+                        +" millis="+(System.nanoTime()-start)/1_000_000
+                        +" sectorRoots="+store.sectorOntologyRoots().size()
+                        +" providerIds="+result.providers().keySet());
                 if (detail) {
+                    boolean projected = "true".equals(System.getenv("D46_SUMMARY"))
+                            || "true".equals(System.getenv("D46_CORE"));
                     var provider = result.providers().get("maintenance-management-api");
                     var revisions = provider == null ? Set.<String>of()
                             : provider.contracts().stream().map(row -> row.sourceRevision())
                                     .collect(java.util.stream.Collectors.toSet());
-                    if (provider == null || !Set.of(Set.of("2.1.0"),Set.of("2.1.0","2.2.0"))
-                            .contains(revisions) || provider.contracts().size()!=2*revisions.size()
-                            || provider.history().size()!=revisions.size())
+                    if (provider == null || !(projected ? Set.of("2.2.0").equals(revisions)
+                            : Set.of(Set.of("2.1.0"),Set.of("2.1.0","2.2.0")).contains(revisions))
+                            || provider.contracts().size()!=2*revisions.size()
+                            || provider.history().size()!=(!projected && history ? revisions.size() : 0))
                         throw new AssertionError("Current and history boundary "+provider);
                     System.out.println("D40_DETAIL_REVISIONS current="+provider.contracts().stream()
                             .map(row -> row.sourceRevision()+":"+(row.description()==null
@@ -517,18 +563,203 @@ public final class D40IndustrialFixture {
         }
     }
 
+    private static void measureHistory(Path dir) throws Exception {
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var installation = new Installation(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            while (!store.backfillJournalEffects(256)) { /* bounded startup verification */ }
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            HumanAuthorizationBinding.bind(security,store);
+            var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reader = new org.karabakom.registry.ProviderRegistry(store,registry,security,
+                    installation.registrationAssignments(),null);
+            var budget = new org.karabakom.persistence.ProviderReadBudget();
+            long start = System.nanoTime();
+            try {
+                var result = reader.projectHistory(reviewer,"maintenance-management-api","en",UUID.randomUUID(),
+                        budget,(view,metadata) -> view.providers().get("maintenance-management-api")
+                                .history().stream().limit(16).map(metadata::history).toList());
+                System.out.println("D46_HISTORY_MEASURE events="+result.size()+" work="+budget.examined()
+                        +" millis="+(System.nanoTime()-start)/1_000_000);
+            } catch (RuntimeException failure) {
+                System.out.println("D46_HISTORY_MEASURE failure="+failure+" work="+budget.examined()
+                        +" millis="+(System.nanoTime()-start)/1_000_000);
+                throw failure;
+            }
+        }
+    }
+
+    private static void measureMapping(Path dir) throws Exception {
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var installation = new Installation(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            while (!store.backfillJournalEffects(256)) { /* bounded startup verification */ }
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            HumanAuthorizationBinding.bind(security,store);
+            var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reader = new org.karabakom.registry.ProviderRegistry(store,registry,security,
+                    installation.registrationAssignments(),null);
+            var budget = new org.karabakom.persistence.ProviderReadBudget();
+            long start = System.nanoTime();
+            try {
+                var result = reader.projectDetail(reviewer,"maintenance-management-api",false,false,"en",
+                        UUID.randomUUID(),budget,(view,metadata) -> view.providers()
+                                .get("maintenance-management-api").semanticMapping().stream()
+                                .limit(16).map(metadata::mapping).toList());
+                System.out.println("D46_MAPPING_MEASURE items="+result.size()+" work="+budget.examined()
+                        +" millis="+(System.nanoTime()-start)/1_000_000);
+            } catch (RuntimeException failure) {
+                System.out.println("D46_MAPPING_MEASURE failure="+failure+" work="+budget.examined()
+                        +" millis="+(System.nanoTime()-start)/1_000_000);
+                throw failure;
+            }
+        }
+    }
+
+    private static void verifySectionMappings(Path dir) throws Exception {
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var installation = new Installation(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            while (!store.backfillJournalEffects(256)) { /* verified cold migration */ }
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            HumanAuthorizationBinding.bind(security,store);
+            var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reader = new org.karabakom.registry.ProviderRegistry(store,registry,security,
+                    installation.registrationAssignments(),null);
+            for (String provider : List.of("api","a2a")) {
+                var full = reader.read(reviewer,provider,java.util.Optional.empty(),false,false,
+                        UUID.randomUUID(),new org.karabakom.persistence.ProviderReadBudget())
+                        .providers().get(provider);
+                if (full == null || full.capabilities().isEmpty())
+                    throw new AssertionError("No authorized imported offering for "+provider);
+                var current = reader.lightCapabilityPage(reviewer,provider,null,16,null,
+                        UUID.randomUUID(),new org.karabakom.persistence.ProviderReadBudget());
+                if (current.next()!=null) throw new AssertionError("Oracle needs another capability page: "+provider);
+                int compared = 0;
+                for (var capability : current.items()) {
+                    String revision = capability.offeringRevisionIri();
+                    var expected = full.semanticMapping().stream().filter(item ->
+                            revision.equals(item.offeringRevisionIri()))
+                            .map(item -> new Gson().toJson(item)).sorted().toList();
+                    var actual = new ArrayList<String>();
+                    var work = new ArrayList<Integer>();
+                    String after = null;
+                    do {
+                        var budget = new org.karabakom.persistence.ProviderReadBudget();
+                        var page = reader.lightSectionPage(reviewer,provider,revision,"MAPPING",after,1,
+                                null,"en",UUID.randomUUID(),budget);
+                        work.add(budget.examined());
+                        for (var row : page.items()) actual.add(new Gson().toJson(row.item()));
+                        after = page.next();
+                    } while (after != null);
+                    actual.sort(String::compareTo);
+                    if (!expected.equals(actual))
+                        throw new AssertionError("Imported section differs from qualified projection: "+provider
+                                +" expected="+expected.size()+" actual="+actual.size());
+                    compared += actual.size();
+                    System.out.println("D46_IMPORTED_MAPPING_ORACLE provider="+provider
+                            +" rows="+actual.size()+" pages="+work.size()+" work="+work);
+                }
+                if (compared == 0) throw new AssertionError("Imported mapping oracle is empty: "+provider);
+            }
+        }
+    }
+
+    private static void measureSectionMappingPages(Path dir) throws Exception {
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var installation = new Installation(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            while (!store.backfillJournalEffects(256)) { /* verified cold migration */ }
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            HumanAuthorizationBinding.bind(security,store);
+            var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reader = new org.karabakom.registry.ProviderRegistry(store,registry,security,
+                    installation.registrationAssignments(),null);
+            var capabilities = reader.lightCapabilityPage(reviewer,"mcp",null,1,null,UUID.randomUUID(),
+                    new org.karabakom.persistence.ProviderReadBudget());
+            String revision = capabilities.items().getFirst().offeringRevisionIri();
+            var keys = new java.util.HashSet<String>();
+            var work = new ArrayList<Integer>();
+            String after = null;
+            do {
+                var budget = new org.karabakom.persistence.ProviderReadBudget();
+                var page = reader.lightSectionPage(reviewer,"mcp",revision,"MAPPING",after,1,null,"en",
+                        UUID.randomUUID(),budget);
+                work.add(budget.examined());
+                for (var row : page.items())
+                    if (!keys.add(new Gson().toJson(row.item())))
+                        throw new AssertionError("Duplicate selected mapping row");
+                after = page.next();
+            } while (after != null);
+            if (keys.size() <= 16 || work.size() != keys.size())
+                throw new AssertionError("MCP section did not traverse beyond one default page");
+            System.out.println("D46_MCP_MAPPING_PAGES rows="+keys.size()+" pages="+work.size()
+                    +" firstWork="+work.getFirst()+" middleWork="+work.get(work.size()/2)
+                    +" finalWork="+work.getLast());
+        }
+    }
+
+    private static void measureCoreSection(Path dir,String section) throws Exception {
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var installation = new Installation(dir);
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            while (!store.backfillJournalEffects(256)) { /* bounded startup verification */ }
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            HumanAuthorizationBinding.bind(security,store);
+            var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reader = new org.karabakom.registry.ProviderRegistry(store,registry,security,
+                    installation.registrationAssignments(),null);
+            var budget = new org.karabakom.persistence.ProviderReadBudget();
+            long start = System.nanoTime();
+            try {
+                java.util.function.BiFunction<org.karabakom.registry.ProviderRegistry.View,
+                        org.karabakom.registry.ProviderRegistry.DetailMetadata,List<?>> projection = (view,metadata) -> {
+                            var provider = view.providers().get("maintenance-management-api");
+                            return switch (section) {
+                                case "capabilities" -> provider.capabilities().stream().limit(16)
+                                        .map(metadata::capability).toList();
+                                case "contracts" -> provider.contracts().stream().limit(16)
+                                        .map(metadata::contract).toList();
+                                case "contracts-functional" -> provider.contracts().stream().limit(16)
+                                        .map(metadata::functionalContract).toList();
+                                case "instances" -> provider.instances().stream().limit(16).toList();
+                                default -> throw new IllegalArgumentException(section);
+                            };
+                        };
+                var result = section.equals("capabilities") || section.equals("instances")
+                        ? reader.projectDetail(reviewer,"maintenance-management-api",false,
+                                section.equals("instances"),"en",UUID.randomUUID(),budget,projection)
+                        : reader.projectCoreDetail(reviewer,"maintenance-management-api",false,"en",
+                                UUID.randomUUID(),budget,projection);
+                System.out.println("D46_CORE_SECTION section="+section+" items="+result.size()
+                        +" work="+budget.examined()+" millis="+(System.nanoTime()-start)/1_000_000);
+            } catch (RuntimeException failure) {
+                System.out.println("D46_CORE_SECTION section="+section+" failure="+failure
+                        +" work="+budget.examined()+" millis="+(System.nanoTime()-start)/1_000_000);
+                throw failure;
+            }
+        }
+    }
+
     private static void verifySuccessorText(Path dir) throws Exception {
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         var installation = new Installation(dir);
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            while (!store.backfillJournalEffects(256)) { /* bounded startup verification */ }
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
             HumanAuthorizationBinding.bind(security,store);
             var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var budget = new org.karabakom.persistence.ProviderReadBudget();
-            new org.karabakom.registry.ProviderRegistry(store,registry,security,
-                    installation.registrationAssignments(),null).projectDetail(reviewer,
-                    "maintenance-management-api",true,false,"en",UUID.randomUUID(),budget,(view,metadata) -> {
+            var reader = new org.karabakom.registry.ProviderRegistry(store,registry,security,
+                    installation.registrationAssignments(),null);
+            reader.projectCoreDetail(reviewer,
+                    "maintenance-management-api",false,"en",UUID.randomUUID(),budget,(view,metadata) -> {
                         var provider = view.providers().get("maintenance-management-api");
                         var sourceRevisions = new java.util.TreeMap<String,String>();
                         for (var contract : provider.contracts()) {
@@ -538,16 +769,23 @@ public final class D40IndustrialFixture {
                             sourceRevisions.put(enriched.sourceRevision(),enriched.description().value());
                         }
                         if (!sourceRevisions.equals(Map.of(
-                                "2.1.0","Creates, retrieves and manages industrial maintenance work orders.",
                                 "2.2.0","Creates and retrieves industrial maintenance work orders with clarified planned scheduling information.")))
                             throw new AssertionError("Successor descriptions lost exact source binding "+sourceRevisions);
-                        if (provider.history().size()!=2 || provider.history().stream()
+                        return null;
+                    });
+            var historyBudget = new org.karabakom.persistence.ProviderReadBudget();
+            reader.projectHistory(reviewer,"maintenance-management-api","en",UUID.randomUUID(),historyBudget,
+                    (view,metadata) -> {
+                        var history = view.providers().get("maintenance-management-api").history();
+                        if (history.size()<2 || history.stream()
                                 .map(org.karabakom.registry.ProviderRegistry.History::registrationId)
                                 .distinct().count()!=2)
                             throw new AssertionError("Original or successor history event missing");
-                        System.out.println("D40_SUCCESSOR_TEXT descriptions=2 distinctHistory=2 work="+budget.examined());
+                        for (var event : history) metadata.history(event);
                         return null;
                     });
+            System.out.println("D40_SUCCESSOR_TEXT currentDescriptions=1 distinctHistory=2 coreWork="+budget.examined()
+                    +" historyWork="+historyBudget.examined());
         }
     }
 
@@ -555,6 +793,7 @@ public final class D40IndustrialFixture {
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         var installation = new Installation(dir);
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            while (!store.backfillJournalEffects(256)) { /* bounded startup verification */ }
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
             HumanAuthorizationBinding.bind(security,store);
             var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
@@ -615,6 +854,78 @@ public final class D40IndustrialFixture {
         else if (args[0].equals("prepare-runtime-demo")) prepareRuntimeDemo(dir);
         else if (args[0].equals("measure-collection")) measureCollection(dir,false);
         else if (args[0].equals("measure-detail")) measureCollection(dir,true);
+        else if (args[0].equals("measure-history")) measureHistory(dir);
+        else if (args[0].equals("measure-mapping")) measureMapping(dir);
+        else if (args[0].equals("verify-section-mapping")) verifySectionMappings(dir);
+        else if (args[0].equals("measure-section-mapping-pages")) measureSectionMappingPages(dir);
+        else if (args[0].equals("measure-core-section")) measureCoreSection(dir,args[2]);
+        else if (args[0].equals("backfill-effects")) {
+            var installation = new Installation(dir);
+            long openedAt = System.nanoTime();
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                long verifiedAt = System.nanoTime();
+                int batches = 0;
+                while (!store.backfillJournalEffects(256)) {
+                    if (++batches > 1_000) throw new AssertionError("Effect backfill did not complete");
+                }
+                System.out.println("D46_EFFECT_SUBJECT_BACKFILL batches="+(batches+1)
+                        +" openMillis="+(verifiedAt-openedAt)/1_000_000
+                        +" verifyMillis="+(System.nanoTime()-verifiedAt)/1_000_000);
+            }
+        }
+        else if (args[0].equals("measure-witness-input")) {
+            try (var store = Tdb2KnowledgeStore.openOwned(new Installation(dir))) {
+                while (!store.backfillJournalEffects(256)) { /* bounded startup verification */ }
+                var journal = (RegistryJournal)store;
+                long evidenceBytes = 0;
+                int registrations = 0;
+                int publicationSubjects = 0;
+                int scopeSubjects = 0;
+                int commonSubjects = 0;
+                java.util.Optional<UUID> cursor = java.util.Optional.empty();
+                while (true) {
+                    var page = journal.list(cursor,ignored -> true);
+                    for (var id : page) {
+                        var qualification = journal.qualification(id);
+                        if (qualification.isEmpty()) continue;
+                        registrations++;
+                        String evidence = qualification.get().evidence();
+                        evidenceBytes += evidence.getBytes(StandardCharsets.UTF_8).length;
+                        var source = com.google.gson.JsonParser.parseString(evidence).getAsJsonObject();
+                        if (!source.has("publication") || source.get("publication").isJsonNull()) continue;
+                        String triples = source.getAsJsonObject("publication").get("triples").getAsString();
+                        var subjects = new java.util.HashSet<String>();
+                        org.apache.jena.riot.RDFParser.fromString(triples,org.apache.jena.riot.Lang.NTRIPLES)
+                                .parse(new org.apache.jena.riot.system.StreamRDFBase() {
+                                    @Override public void triple(org.apache.jena.graph.Triple triple) {
+                                        if (triple.getSubject().isURI()) subjects.add(triple.getSubject().getURI());
+                                    }
+                                });
+                        publicationSubjects += subjects.size();
+                        int registrationScope = 0;
+                        int registrationCommon = 0;
+                        for (var event : store.providerPublicationEvents(id,new org.karabakom.persistence.ProviderReadBudget())) {
+                            var scope = store.journalEffectSubjects(event.id(),
+                                    new org.karabakom.persistence.ProviderReadBudget());
+                            scopeSubjects += scope.size();
+                            registrationScope += scope.size();
+                            for (String subject : subjects) if (scope.contains(subject)) {
+                                commonSubjects++;
+                                registrationCommon++;
+                            }
+                        }
+                        System.out.println("D46_WITNESS_INPUT_REG origin="+store.envelope(id).orElseThrow().origin()
+                                +" compiled="+subjects.size()+" effectScope="+registrationScope
+                                +" common="+registrationCommon);
+                    }
+                    if (page.size() < 16) break;
+                    cursor = java.util.Optional.of(page.getLast());
+                }
+                System.out.println("D46_WITNESS_INPUT registrations="+registrations
+                        +" evidenceBytes="+evidenceBytes+" publicationSubjects="+publicationSubjects
+                        +" effectScopeSubjects="+scopeSubjects+" commonSubjects="+commonSubjects);
+            }
+        }
         else if (args[0].equals("verify-successor-text")) verifySuccessorText(dir);
         else if (args[0].equals("inspect-mapping")) inspectMappings(dir);
         else if (args[0].equals("inspect-matcher")) inspectMatcher(dir,sources);

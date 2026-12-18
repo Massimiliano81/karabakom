@@ -111,6 +111,51 @@ public final class RuntimeRegistry implements AutoCloseable {
         }
     }
 
+    /** Untrusted candidate pins for Registry admission of a selected offering.
+     * The Registry must authorize every peer before any lease can be returned. */
+    public Set<String> candidateOfferingPeers(String provider,String offering,ProviderReadBudget budget) {
+        var peers = new TreeSet<String>();
+        peers.add(offering);
+        for (var candidate : store.retainedCandidates(Set.of(provider),budget)) {
+            budget.examine();
+            if (!candidate.instance().offerings().contains(offering)) continue;
+            for (var peer : candidate.instance().offerings()) {
+                budget.examine();
+                peers.add(peer);
+            }
+        }
+        return Set.copyOf(peers);
+    }
+
+    /** Untrusted ordered lease candidates; Registry admits exact pins before returning rows. */
+    public record CandidatePage(List<RuntimeStore.Lease> items,String next,long epoch) {}
+
+    public CandidatePage candidateInstancePage(String provider,String offering,String after,int size,Long epoch,
+            ProviderReadBudget budget) {
+        var page=store.retainedPage(provider,offering,after,size,epoch,budget);
+        return new CandidatePage(page.items(),page.next(),page.epoch());
+    }
+
+    public List<RuntimeStore.Lease> candidateInstancesExact(String provider,Set<String> ids,
+            ProviderReadBudget budget) {
+        return store.retainedExact(provider,ids,budget);
+    }
+
+    public long candidateEpoch() { return store.candidateEpoch(); }
+
+    /** Untrusted provider lease candidates for one bounded Registry status projection. */
+    public Set<String> candidateProviderOfferings(String provider,ProviderReadBudget budget) {
+        var offerings=new TreeSet<String>();
+        for (var candidate:store.retainedCandidates(Set.of(provider),budget)) {
+            budget.examine();
+            for (var offering:candidate.instance().offerings()) {
+                budget.examine();
+                offerings.add(offering);
+            }
+        }
+        return Set.copyOf(offerings);
+    }
+
     /** Observe the existing lease table over exact authorized pins. The trusted Registry
      * caller supplies both scoped publication facts and eligibility for the same read.
      * It must revalidate current authority and publication before releasing the observation. */
@@ -122,7 +167,15 @@ public final class RuntimeRegistry implements AutoCloseable {
     /** Evaluate publication eligibility only for retained, wholly visible candidate instances. */
     public ProviderObservation observeProviderPins(PublishedFacts facts, Map<String,Set<String>> authorizedPins,
             java.util.function.Function<Set<String>,Map<String,Boolean>> eligibility, ProviderReadBudget budget) {
-        var candidates = store.retainedCandidates(authorizedPins.keySet(),budget);
+        return observeProviderPins(facts,authorizedPins,eligibility,budget,null);
+    }
+
+    public ProviderObservation observeProviderPins(PublishedFacts facts, Map<String,Set<String>> authorizedPins,
+            java.util.function.Function<Set<String>,Map<String,Boolean>> eligibility, ProviderReadBudget budget,
+            Set<String> instanceIds) {
+        var candidates = instanceIds==null ? store.retainedCandidates(authorizedPins.keySet(),budget)
+                : authorizedPins.keySet().stream().flatMap(provider ->
+                        store.retainedExact(provider,instanceIds,budget).stream()).toList();
         var visible = new ArrayList<RuntimeStore.Lease>();
         var offerings = new HashSet<String>();
         var verified = new ArrayList<RuntimeStore.Lease>();

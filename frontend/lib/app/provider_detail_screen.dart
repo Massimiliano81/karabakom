@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -17,6 +18,7 @@ class ProviderDetailScreen extends StatefulWidget {
     super.key,
     required this.authenticationService,
     required this.providerId,
+    this.initialRevision,
     required this.visibility,
     required this.showDomains,
     required this.onBack,
@@ -25,6 +27,7 @@ class ProviderDetailScreen extends StatefulWidget {
 
   final AuthenticationService authenticationService;
   final String providerId;
+  final String? initialRevision;
   final PublicationVisibility visibility;
   final bool showDomains;
   final VoidCallback onBack, onDenied;
@@ -47,6 +50,11 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
   bool loadingContract = false;
   int? contractErrorStatus;
   int contractGeneration = 0;
+  int rowGeneration = 0;
+  String? revisionTag, selectedOfferingRevision;
+  bool usingLightweight = false;
+  final loadedRows = <String>{};
+  final loadingRows = <String>{};
   late final VoidCallback _onDenied;
 
   String get visibility => widget.visibility.name.toUpperCase();
@@ -55,7 +63,7 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
   void initState() {
     super.initState();
     _onDenied = widget.onDenied;
-    _refresh();
+    _refresh(initial: true);
   }
 
   bool _active(int request) =>
@@ -65,6 +73,9 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
 
   void _start(bool resetPaging) {
     contractGeneration++;
+    rowGeneration++;
+    loadingRows.clear();
+    loadedRows.clear();
     functionalContract = null;
     selectedContract = null;
     loadingContract = false;
@@ -81,29 +92,52 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
     }
   }
 
-  Future<void> _refresh({http.Response? missingResponse}) async {
+  Future<void> _refresh({
+    http.Response? missingResponse,
+    bool initial = false,
+  }) async {
     final missing = missingResponse == null ? null : section;
     final request = ++generation;
     setState(() {
       detail = null;
+      selectedOfferingRevision = null;
+      revisionTag = null;
+      loadedRows.clear();
       _start(true);
     });
     try {
-      final response = await widget.authenticationService.readProvider(
+      var lightweight = true;
+      var response = await widget.authenticationService.readProviderLight(
         widget.providerId,
-        visibility,
+        visibility: visibility,
+        ifMatch: initial ? widget.initialRevision : null,
       );
+      if (lightweight && response.statusCode == 404 && _active(request)) {
+        lightweight = false;
+        response = await widget.authenticationService.readProvider(
+          widget.providerId,
+          visibility,
+        );
+      }
+      if (initial && response.statusCode == 409 && _active(request)) {
+        await _refresh();
+        return;
+      }
       if (!_accept(request, response)) return;
-      final summary = ProviderDetail.parse(
-        response.body,
-        widget.providerId,
-        widget.visibility,
-      );
+      final summary = lightweight
+          ? ProviderDetail.parseLight(response.body, widget.providerId)
+          : ProviderDetail.parse(
+              response.body,
+              widget.providerId,
+              widget.visibility,
+            );
       final selected = summary.sections.contains(section)
           ? section
           : summary.sections.firstOrNull;
       setState(() {
         detail = summary;
+        usingLightweight = lightweight;
+        revisionTag = response.headers['etag'];
         section = selected;
         loading = false;
       });
@@ -125,35 +159,71 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
     final selected = section!;
     final request = ++generation;
     setState(() => _start(resetPaging));
+    final lightweight = usingLightweight;
+    final providerHistory =
+        lightweight &&
+        selected == ProviderSection.history &&
+        widget.visibility == PublicationVisibility.withdrawn;
+    if (lightweight &&
+        selected != ProviderSection.capabilities &&
+        !providerHistory &&
+        selectedOfferingRevision == null) {
+      setState(() => loading = false);
+      return;
+    }
     final cursor = cursors.last;
     try {
+      final route = providerHistory
+          ? 'history-events-light'
+          : lightweight
+          ? '${selected.route}-light'
+          : selected.route;
       final response = await widget.authenticationService.registryRequest(
-        '/api/v1/registry/providers/${widget.providerId}/${selected.route}/${selected == ProviderSection.contracts ? 'functional-search' : 'search'}',
-        {
-          'visibility': visibility,
-          'language': 'en',
-          'pageSize': pageSize,
-          'cursor': ?cursor,
-        },
+        '/api/v1/registry/providers/${widget.providerId}/$route/${lightweight
+            ? 'search'
+            : selected == ProviderSection.contracts
+            ? 'functional-search'
+            : 'search'}',
+        providerHistory
+            ? {'pageSize': pageSize, 'cursor': ?cursor}
+            : {
+                'visibility': visibility,
+                'language': 'en',
+                'pageSize': pageSize,
+                if (lightweight && selected != ProviderSection.capabilities)
+                  'offeringRevisionIri': selectedOfferingRevision,
+                'cursor': ?cursor,
+              },
+        ifMatch: revisionTag,
       );
       if (_active(request)) {
-        if (response.statusCode == 404) {
-          await _refresh(missingResponse: response);
+        if (response.statusCode == 404 || response.statusCode == 409) {
+          await _refresh(
+            missingResponse: response.statusCode == 404 ? response : null,
+          );
           return;
         }
-        if (!recovering &&
-            (response.statusCode == 409 ||
-                (response.statusCode == 422 && cursor != null))) {
+        if (!recovering && response.statusCode == 422 && cursor != null) {
           await _loadSection(resetPaging: true, recovering: true);
           return;
         }
       }
       if (!_accept(request, response)) return;
-      final result = ProviderSectionPage.parse(
-        response.body,
-        widget.providerId,
-        selected,
-      );
+      if (revisionTag != null && response.headers['etag'] != revisionTag) {
+        await _refresh();
+        return;
+      }
+      final result = lightweight
+          ? ProviderSectionPage.parseLight(
+              response.body,
+              widget.providerId,
+              selected,
+            )
+          : ProviderSectionPage.parse(
+              response.body,
+              widget.providerId,
+              selected,
+            );
       setState(() {
         page = result;
         loading = false;
@@ -198,6 +268,161 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
     _loadSection(resetPaging: true);
   }
 
+  void _selectRow(DetailRow row) {
+    if (!usingLightweight) {
+      if (section == ProviderSection.contracts) _selectContract(row);
+      return;
+    }
+    if (section == ProviderSection.capabilities) {
+      _selectCapability(row);
+    } else if (section == ProviderSection.contracts) {
+      _selectContract(row);
+    } else {
+      _selectDetailRow(row);
+    }
+  }
+
+  Future<void> _selectCapability(DetailRow row) async {
+    final offering = row.referenceFor(DetailField.offeringRevision);
+    if (offering == null) return;
+    final key = 'capability:$offering';
+    if (loadedRows.contains(key) || !loadingRows.add(key)) return;
+    final request = rowGeneration;
+    try {
+      final response = await widget.authenticationService.registryRequest(
+        '/api/v1/registry/providers/${widget.providerId}/capabilities-light/describe',
+        {
+          'visibility': 'CURRENT',
+          'language': 'en',
+          'offeringRevisionIri': offering,
+        },
+        ifMatch: revisionTag,
+      );
+      if (response.statusCode == 403) {
+        widget.onDenied();
+        return;
+      }
+      if (!_active(generation) || request != rowGeneration) return;
+      if (response.statusCode == 409 ||
+          response.statusCode == 404 ||
+          response.headers['etag'] != revisionTag) {
+        await _refresh();
+        return;
+      }
+      if (response.statusCode != 200) {
+        _fail(response.statusCode);
+        return;
+      }
+      final detail = DetailRow.parse(
+        ProviderSection.capabilities,
+        jsonDecode(response.body) as Map<String, dynamic>,
+      );
+      _replaceRow(DetailField.offeringRevision, offering, detail);
+      setState(() => selectedOfferingRevision = offering);
+      loadedRows.add(key);
+    } catch (_) {
+      if (_active(generation) && request == rowGeneration) _fail(503);
+    } finally {
+      loadingRows.remove(key);
+    }
+  }
+
+  Future<void> _selectDetailRow(DetailRow row) async {
+    final selected = section!;
+    final field = switch (selected) {
+      ProviderSection.mapping => DetailField.evidence,
+      ProviderSection.instances => DetailField.instance,
+      ProviderSection.history => DetailField.eventId,
+      _ => null,
+    };
+    final providerHistory =
+        selected == ProviderSection.history &&
+        widget.visibility == PublicationVisibility.withdrawn;
+    if (field == null || selectedOfferingRevision == null && !providerHistory) {
+      return;
+    }
+    final id = row.referenceFor(field);
+    if (id == null) return;
+    final key = '${selected.route}:${row.selectionKey ?? id}';
+    if (loadedRows.contains(key) || !loadingRows.add(key)) return;
+    final request = rowGeneration;
+    final parameter = switch (selected) {
+      ProviderSection.mapping => 'evidenceId',
+      ProviderSection.instances => 'instanceId',
+      ProviderSection.history => 'eventId',
+      _ => throw StateError('Unsupported section'),
+    };
+    try {
+      final response = await widget.authenticationService.registryRequest(
+        '/api/v1/registry/providers/${widget.providerId}/${providerHistory ? 'history-events-light' : '${selected.route}-light'}/describe',
+        providerHistory
+            ? {parameter: id}
+            : {
+                'visibility': 'CURRENT',
+                'language': 'en',
+                'offeringRevisionIri': selectedOfferingRevision,
+                parameter: id,
+                if (row.selectionKey != null) 'selectionKey': row.selectionKey,
+              },
+        ifMatch: revisionTag,
+      );
+      if (response.statusCode == 403) {
+        widget.onDenied();
+        return;
+      }
+      if (!_active(generation) ||
+          request != rowGeneration ||
+          section != selected) {
+        return;
+      }
+      if (response.statusCode == 409 ||
+          response.statusCode == 404 ||
+          response.headers['etag'] != revisionTag) {
+        await _refresh();
+        return;
+      }
+      if (response.statusCode != 200) {
+        _fail(response.statusCode);
+        return;
+      }
+      final detail = DetailRow.parse(
+        selected,
+        jsonDecode(response.body) as Map<String, dynamic>,
+        selectionKey: row.selectionKey,
+      );
+      _replaceRow(field, id, detail, selectionKey: row.selectionKey);
+      loadedRows.add(key);
+    } catch (_) {
+      if (_active(generation) && request == rowGeneration) _fail(503);
+    } finally {
+      loadingRows.remove(key);
+    }
+  }
+
+  void _replaceRow(
+    DetailField field,
+    String id,
+    DetailRow detail, {
+    String? selectionKey,
+  }) {
+    final old = page;
+    if (old == null) return;
+    final rows = [...old.items];
+    final index = rows.indexWhere((item) => selectionKey != null
+        ? item.selectionKey == selectionKey
+        : item.referenceFor(field) == id);
+    if (index < 0) return;
+    rows[index] = detail;
+    setState(
+      () => page = ProviderSectionPage(
+        rows,
+        old.nextCursor,
+        old.observation,
+        old.observedAt,
+      ),
+    );
+  }
+
   Future<void> _selectContract(DetailRow row) async {
     final revision = row.referenceFor(DetailField.contractRevision);
     if (revision == null) return;
@@ -209,14 +434,19 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
       contractErrorStatus = null;
     });
     try {
+      final lightweight = usingLightweight;
       final response = await widget.authenticationService.registryRequest(
-        '/api/v1/registry/providers/${widget.providerId}/contracts/describe',
+        '/api/v1/registry/providers/${widget.providerId}/${lightweight ? 'contracts-light' : 'contracts'}/describe',
         {
           'visibility': visibility,
           'language': 'en',
+          if (lightweight) 'offeringRevisionIri': selectedOfferingRevision,
           'contractRevisionIri': revision,
           'bindingRevisionIri': ?row.referenceFor(DetailField.bindingRevision),
+          if (lightweight && row.selectionKey != null)
+            'selectionKey': row.selectionKey,
         },
+        ifMatch: revisionTag,
       );
       if (response.statusCode == 403) {
         widget.onDenied();
@@ -225,6 +455,11 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
       if (!mounted ||
           request != contractGeneration ||
           !widget.authenticationService.canReadRegistry) {
+        return;
+      }
+      if (response.statusCode == 409 ||
+          response.headers['etag'] != revisionTag) {
+        await _refresh();
         return;
       }
       setState(() {
@@ -307,7 +542,7 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
               ),
               for (final origin in summary.origins)
                 registryBadge(originLabel(s, origin)),
-              if (widget.showDomains)
+              if (widget.showDomains && !summary.lightweight)
                 for (final domain
                     in summary.domains.isEmpty
                         ? ['UNCLASSIFIED']
@@ -363,6 +598,10 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
             SelectableText(s.detailCorrelationId(correlationId!)),
         ] else if (section == null)
           Text(s.noProviderSections)
+        else if (usingLightweight &&
+            section != ProviderSection.capabilities &&
+            selectedOfferingRevision == null)
+          Text(s.selectCapabilityForSection)
         else if (result != null) ...[
           if (result.observedAt != null)
             Padding(
@@ -394,7 +633,7 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
               key: ValueKey(generation),
               section: section!,
               rows: result.items,
-              onContractSelected: _selectContract,
+              onSelected: _selectRow,
             ),
           if (section == ProviderSection.contracts && selectedContract != null)
             Padding(
@@ -423,7 +662,7 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
                 child: DropdownButton<int>(
                   value: pageSize,
                   items: [
-                    for (final size in [16, 32, 64])
+                    for (final size in usingLightweight ? [16] : [16, 32, 64])
                       DropdownMenuItem(value: size, child: Text('$size')),
                   ],
                   onChanged: loading
@@ -536,11 +775,11 @@ class _SectionTable extends StatefulWidget {
     super.key,
     required this.section,
     required this.rows,
-    required this.onContractSelected,
+    required this.onSelected,
   });
   final ProviderSection section;
   final List<DetailRow> rows;
-  final ValueChanged<DetailRow> onContractSelected;
+  final ValueChanged<DetailRow> onSelected;
 
   @override
   State<_SectionTable> createState() => _SectionTableState();
@@ -604,8 +843,10 @@ class _SectionTableState extends State<_SectionTable> {
                                 ? row.secondary[i]
                                 : null,
                             meaningIsDefinition: row.meaningIsDefinition,
-                            contractOrigin: widget.section == ProviderSection.contracts
-                                ? row.cells[2] : null,
+                            contractOrigin:
+                                widget.section == ProviderSection.contracts
+                                ? row.cells[2]
+                                : null,
                           ),
                       ],
                       arrow: expanded.contains(index)
@@ -658,9 +899,7 @@ class _SectionTableState extends State<_SectionTable> {
     if (!expanded.remove(index)) {
       expanded.add(index);
       if (horizontal.hasClients) horizontal.jumpTo(0);
-      if (widget.section == ProviderSection.contracts) {
-        widget.onContractSelected(widget.rows[index]);
-      }
+      widget.onSelected(widget.rows[index]);
     }
   });
 
@@ -744,7 +983,9 @@ Widget _cellValue(
       );
     case DetailField.lease:
       return leaseIndicator(s, LeaseStatus.values.byName(value));
-    case DetailField.time || DetailField.lastHeartbeat || DetailField.expiration:
+    case DetailField.time ||
+        DetailField.lastHeartbeat ||
+        DetailField.expiration:
       return Text(_time(s, DateTime.parse(value)));
     case DetailField.event:
       return Text(switch (value) {

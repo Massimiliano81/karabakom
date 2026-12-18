@@ -2320,6 +2320,12 @@ abstract class AppLocalizations {
   /// **'No providers match these filters.'**
   String get noMatchingProviders;
 
+  /// No description provided for @selectCapabilityForSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a capability to view this section.'**
+  String get selectCapabilityForSection;
+
   /// No description provided for @loadingProviders.
   ///
   /// In en, this message translates to:

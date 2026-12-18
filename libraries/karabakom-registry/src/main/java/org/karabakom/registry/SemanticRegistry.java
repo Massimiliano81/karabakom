@@ -357,7 +357,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 assertions = published;
                 String root = "https://karabakom.org/karabakom/ontology/";
                 var realization = assertions.getProperty(root + "capability/realizesCapability");
-                var offeringTargets = new TreeMap<String,String>();
+                var offeringTargets = new TreeMap<String,AssociationTarget>();
                 var localConcepts = new TreeSet<String>();
                 for (var target : qualified.identity().targets()) {
                     if (!target.category().equals("CAPABILITY")) continue;
@@ -365,10 +365,14 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         throw new IllegalStateException("INVALID_ASSOCIATION");
                     var binding = assertions.getResource(target.selector().get(1));
                     var offering = nativeResource(binding, root + "interface/exposesOfferingRevision");
+                    var existingTarget=offeringTargets.putIfAbsent(offering.getURI(),target);
+                    if (existingTarget!=null) {
+                        if (!existingTarget.canonical().equals(target.canonical())
+                                || !existingTarget.edition().equals(target.edition()))
+                            throw new IllegalStateException("AMBIGUOUS_CANONICAL_ASSOCIATION");
+                        continue;
+                    }
                     var local = nativeResource(offering, realization.getURI());
-                    if (offeringTargets.putIfAbsent(offering.getURI(), target.canonical()) != null
-                            && !offeringTargets.get(offering.getURI()).equals(target.canonical()))
-                        throw new IllegalStateException("AMBIGUOUS_CANONICAL_ASSOCIATION");
                     localConcepts.add(local.getURI());
                     assertions.remove(offering, realization, local);
                     assertions.add(offering, realization, assertions.getResource(target.canonical()));

@@ -43,6 +43,18 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private static final String INTERNAL = "urn:karabakom:storage:";
     private static final String INBOX = INTERNAL + "registration-inbox";
     private static final String EFFECT_BACKFILL = INBOX + ":effect-references-v1";
+    private static final String EFFECT_WITNESS_BACKFILL = INBOX + ":effect-witness-v3";
+    private static final String EFFECT_ORDER_BACKFILL = INBOX + ":provider-order-v1";
+    private static final String EFFECT_HISTORY_ORDER_BACKFILL = INBOX + ":provider-history-order-v1";
+    private static final String EFFECT_SECTION_ORDER_BACKFILL = INBOX + ":offering-section-order-v8";
+    private static final String EFFECT_SECTION_ORDER_BACKFILL_V7 = INBOX + ":offering-section-order-v7";
+    private static final String EFFECT_SECTION_ORDER_BACKFILL_V6 = INBOX + ":offering-section-order-v6";
+    private static final String EFFECT_SECTION_ORDER_BACKFILL_V5 = INBOX + ":offering-section-order-v5";
+    private static final String EFFECT_SECTION_ORDER_BACKFILL_V4 = INBOX + ":offering-section-order-v4";
+    private static final String EFFECT_SECTION_ORDER_BACKFILL_V3 = INBOX + ":offering-section-order-v3";
+    private static final String EFFECT_SECTION_ORDER_BACKFILL_V2 = INBOX + ":offering-section-order-v2";
+    private static final String EFFECT_SECTION_ORDER_BACKFILL_V1 = INBOX + ":offering-section-order-v1";
+    private static final String EFFECT_NAME_BACKFILL = INBOX + ":effect-summary-v3";
     private static final String WORKSPACE = INTERNAL + "import-v1";
     private static final String STEWARD = INTERNAL + "steward-decisions";
     private static final String SEMANTIC_PROPOSALS = INTERNAL + "semantic-proposals";
@@ -51,6 +63,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private static final String HUMAN_MIGRATION = HUMAN_USERS + ":migration-v1";
     private static final String HUMAN_AUDIT = INTERNAL + "human-authorization-audit";
     private static final String GRAPH = "urn:karabakom:enterprise:";
+    private static final String ONTOLOGY = "https://karabakom.org/karabakom/ontology/";
     private static final String ROOT = INTERNAL + "store";
     private static final String MARKER = "Karabakom TDB2 store 1\n";
     private final Dataset dataset;
@@ -58,6 +71,48 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private final FileChannel owner;
     private final PersistenceExecution execution;
     private final AcquisitionRecords acquisition;
+    // A persisted completion marker is insufficient after a portable restore. Each opened
+    // store verifies the derived subjects against immutable effect graphs before reads use them.
+    private volatile boolean effectSubjectsVerified;
+    private String effectSubjectsGeneration;
+    private String effectSubjectsBookmark;
+    private final Map<String,SortedMap<OfferingOrderKey,String>> expectedProviderOrder = new HashMap<>();
+    private final Map<String,SortedMap<HistoryOrderKey,UUID>> expectedHistoryOrder = new HashMap<>();
+    private final Map<SectionScope,SortedMap<SectionOrderKey,String>> expectedSectionOrder = new HashMap<>();
+    private record SectionScope(String provider,String offeringRevision,String kind) {}
+    private record SectionTarget(String category,String selector,String canonical,String edition) {}
+    private record OfferingOrderKey(String offering,String revision) implements Comparable<OfferingOrderKey> {
+        @Override public int compareTo(OfferingOrderKey other) {
+            int first = offering.compareTo(other.offering);
+            return first != 0 ? first : revision.compareTo(other.revision);
+        }
+    }
+    private record HistoryOrderKey(String at,String id) implements Comparable<HistoryOrderKey> {
+        @Override public int compareTo(HistoryOrderKey other) {
+            int first = java.time.Instant.parse(other.at).compareTo(java.time.Instant.parse(at));
+            return first != 0 ? first : id.compareTo(other.id);
+        }
+    }
+    private record SectionOrderKey(String kind,String offeringRevision,String contractIri,
+            String contractRevision,String bindingRevision,String evidenceId,String category,
+            String selector,String target,String edition) implements Comparable<SectionOrderKey> {
+        private static int compare(String left,String right) {
+            return (left == null ? "" : left).compareTo(right == null ? "" : right);
+        }
+        @Override public int compareTo(SectionOrderKey other) {
+            int result = compare(kind,other.kind);
+            if (result != 0) return result;
+            result = compare(offeringRevision,other.offeringRevision);
+            if (result != 0) return result;
+            for (int value : new int[]{compare(contractIri,other.contractIri),
+                    compare(contractRevision,other.contractRevision),
+                    compare(bindingRevision,other.bindingRevision),compare(evidenceId,other.evidenceId),
+                    compare(category,other.category),compare(selector,other.selector),
+                    compare(target,other.target),compare(edition,other.edition)})
+                if (value != 0) return value;
+            return 0;
+        }
+    }
     private final Map<UUID,Set<String>> verifiedVocabulary = Collections.synchronizedMap(
             new LinkedHashMap<UUID,Set<String>>(512,0.75f,true) {
                 @Override protected boolean removeEldestEntry(Map.Entry<UUID,Set<String>> eldest) {
@@ -267,6 +322,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 store.initialize();
                 return null;
             }));
+            if (create) store.effectSubjectsVerified = true;
             openingExecution.callUninterruptibly(() -> store.executeTransaction(false, () -> {
                 store.checkInventory(store.history());
                 return null;
@@ -467,6 +523,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 .addProperty(field("composition"), configuration.ontology().identity());
         publish(null, Set.of(), Set.of());
         inbox().getResource(EFFECT_BACKFILL).addLiteral(field("effectComplete"),true);
+        inbox().getResource(EFFECT_WITNESS_BACKFILL).addLiteral(field("effectComplete"),true);
+        inbox().getResource(EFFECT_ORDER_BACKFILL).addLiteral(field("effectComplete"),true);
+        inbox().getResource(EFFECT_HISTORY_ORDER_BACKFILL).addLiteral(field("effectComplete"),true);
+        inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL).addLiteral(field("effectComplete"),true);
+        inbox().getResource(EFFECT_NAME_BACKFILL).addLiteral(field("effectComplete"),true);
     }
 
     String value(Resource r, String key) {
@@ -1791,9 +1852,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         if (maximumDecisions < 1 || maximumDecisions > 256)
             throw new IllegalArgumentException("Invalid journal effect batch size");
         var budget = new ProviderReadBudget(1_000_000,Duration.ofSeconds(15));
-        return transaction(true, () -> {
+        try {
+        boolean complete = transaction(true, () -> {
             var checkpoint = inbox().getResource(EFFECT_BACKFILL);
-            if (checkpoint.hasProperty(field("effectComplete"))) return true;
+            if (checkpoint.hasProperty(field("effectComplete")))
+                return backfillEffectSubjects(maximumDecisions,budget);
             var generation = JournalDecisionRange.generation(dataset);
             String bookmark = checkpoint.hasLiteral(field("effectGeneration"),generation)
                     && checkpoint.hasProperty(field("effectBookmark")) ? value(checkpoint,"effectBookmark") : null;
@@ -1815,8 +1878,128 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             else checkpoint.addLiteral(field("effectGeneration"),generation)
                     .addLiteral(field("effectBookmark"),batch.bookmark());
             budget.checkpoint();
-            return batch.complete();
+            return batch.complete() && backfillEffectSubjects(maximumDecisions,budget);
         },budget.deadline());
+        if (complete) effectSubjectsVerified = true;
+        return complete;
+        } catch (RuntimeException | Error failure) {
+            effectSubjectsBookmark = null;
+            effectSubjectsGeneration = null;
+            throw failure;
+        }
+    }
+
+    private boolean backfillEffectSubjects(int maximumDecisions,ProviderReadBudget budget) {
+        var checkpoint = inbox().getResource(EFFECT_WITNESS_BACKFILL);
+        if (effectSubjectsVerified) return true;
+        var historyOrderCheckpoint = inbox().getResource(EFFECT_HISTORY_ORDER_BACKFILL);
+        if (historyOrderCheckpoint.hasLiteral(field("effectComplete"),true)
+                && !historyOrderCheckpoint.hasLiteral(field("historyOrderVersion"),"2")) {
+            // Version 1 linked old events first. Rebuild only this derived index from
+            // immutable decisions, in bounded cleanup batches before serving reads.
+            var stale = new ArrayList<Resource>();
+            var rows = inbox().listResourcesWithProperty(field("historyOrderProvider"));
+            try {
+                while (rows.hasNext() && stale.size()<maximumDecisions) {
+                    budget.examine();
+                    stale.add(rows.next());
+                }
+            } finally { rows.close(); }
+            for (var row : stale) {
+                budget.examine();
+                row.removeProperties();
+            }
+            if (!stale.isEmpty()) return false;
+            historyOrderCheckpoint.removeAll(field("effectComplete"))
+                    .addLiteral(field("historyOrderVersion"),"2");
+            effectSubjectsBookmark = null;
+            expectedHistoryOrder.clear();
+        }
+        // A stopped cold backfill has no trusted section marker. Rebuild its
+        // derived links from immutable effects; a completed chain is verified
+        // instead and is never silently repaired.
+        if (effectSubjectsBookmark == null && !inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL)
+                .hasLiteral(field("effectComplete"),true)) {
+            var stale = new ArrayList<Resource>();
+            var rows = inbox().listResourcesWithProperty(field("sectionOrderScope"));
+            try {
+                while (rows.hasNext() && stale.size()<Math.min(4096,maximumDecisions*64)) {
+                    budget.examine();
+                    stale.add(rows.next());
+                }
+            } finally { rows.close(); }
+            for (var row : stale) {
+                budget.examine();
+                row.removeProperties();
+            }
+            if (!stale.isEmpty()) return false;
+            expectedSectionOrder.clear();
+        }
+        var generation = JournalDecisionRange.generation(dataset);
+        if (!generation.equals(effectSubjectsGeneration)) {
+            effectSubjectsGeneration = generation;
+            effectSubjectsBookmark = null;
+            expectedProviderOrder.clear();
+            expectedHistoryOrder.clear();
+            expectedSectionOrder.clear();
+        }
+        var batch = JournalDecisionRange.batch(dataset,inbox().getResource(INBOX).asNode(),
+                field("decision").asNode(),effectSubjectsBookmark,maximumDecisions);
+        var pendingOrder = new TreeMap<String,NavigableMap<OfferingOrderKey,String>>();
+        var pendingHistory = new TreeMap<String,NavigableMap<HistoryOrderKey,UUID>>();
+        for (var item : batch.rows()) {
+            budget.examine();
+            if (!item.subject().isURI() || !item.decision().isLiteral())
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var stored = JSON.fromJson(item.decision().getLiteralLexicalForm(),Decision.class);
+            var row = event(stored.id());
+            if (!item.subject().equals(row.asNode()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            if (isJournalEffect(stored) && row.hasProperty(field("effectSnapshot"))) {
+                if (checkpoint.hasLiteral(field("effectComplete"),true)
+                        && (!row.hasProperty(field("effectSubjectDigest"))
+                                || !row.hasProperty(field("effectProvider"))))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                indexEffectWitness(row,stored,budget,true);
+                collectOrderCandidates(row,budget,true,pendingOrder);
+                collectHistoryOrderCandidate(row,stored,budget,true,pendingHistory);
+                indexSectionCandidates(row,stored,budget,true);
+            }
+        }
+        for (var entry : pendingOrder.entrySet())
+            insertOrderCandidates(entry.getKey(),entry.getValue().keySet(),budget);
+        for (var entry : pendingHistory.entrySet())
+            insertHistoryOrderCandidates(entry.getKey(),entry.getValue().keySet(),budget);
+        // The bookmark is deliberately request-independent but process-local: every cold open
+        // repeats authoritative verification, including after a copied or restored database.
+        effectSubjectsBookmark = batch.bookmark();
+        if (batch.complete()) {
+            verifyProviderOrder(budget);
+            verifyProviderHistoryOrder(budget);
+            verifySectionOrder(budget);
+            if (!inbox().getResource(EFFECT_ORDER_BACKFILL).hasLiteral(field("effectComplete"),true))
+                inbox().getResource(EFFECT_ORDER_BACKFILL).addLiteral(field("effectComplete"),true);
+            if (!inbox().getResource(EFFECT_HISTORY_ORDER_BACKFILL).hasLiteral(field("effectComplete"),true))
+                inbox().getResource(EFFECT_HISTORY_ORDER_BACKFILL).addLiteral(field("effectComplete"),true);
+            if (!inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL).hasLiteral(field("effectComplete"),true))
+                inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL).addLiteral(field("effectComplete"),true);
+            inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL_V1).removeProperties();
+            inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL_V2).removeProperties();
+            inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL_V3).removeProperties();
+            inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL_V4).removeProperties();
+            inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL_V5).removeProperties();
+            inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL_V6).removeProperties();
+            inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL_V7).removeProperties();
+            if (!inbox().getResource(EFFECT_HISTORY_ORDER_BACKFILL).hasLiteral(field("historyOrderVersion"),"2"))
+                inbox().getResource(EFFECT_HISTORY_ORDER_BACKFILL).addLiteral(field("historyOrderVersion"),"2");
+            if (!inbox().getResource(EFFECT_NAME_BACKFILL).hasLiteral(field("effectComplete"),true))
+                inbox().getResource(EFFECT_NAME_BACKFILL).addLiteral(field("effectComplete"),true);
+            checkpoint.removeAll(field("effectGeneration")).removeAll(field("effectBookmark"));
+            if (!checkpoint.hasLiteral(field("effectComplete"),true))
+                checkpoint.addLiteral(field("effectComplete"),true);
+        }
+        budget.checkpoint();
+        return batch.complete();
     }
 
     /** Find immutable committed effects associated with this exact revision, in event order.
@@ -1911,25 +2094,177 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
      * that must be authorized before exposing a joint history event. */
     public Set<String> journalEffectSubjects(UUID event,ProviderReadBudget budget) {
         return transaction(false, () -> {
-            var subjects = new TreeSet<String>();
             budget.examine();
-            var affected = event(event).listProperties(field("effectGraph"));
+        if (!effectSubjectsVerified || !inbox().getResource(EFFECT_WITNESS_BACKFILL).hasLiteral(field("effectComplete"),true))
+                throw new IllegalStateException("JOURNAL_EFFECT_BACKFILL_PENDING");
+            var row = event(event);
+            if (!row.hasProperty(field("effectSnapshot")) || !row.hasProperty(field("effectSubjectDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var subjects = new TreeSet<String>();
+            var indexed = row.listProperties(field("effectSubject"));
             try {
-                while (affected.hasNext()) {
+                while (indexed.hasNext()) {
                     budget.examine();
-                    var graph = dataset.getNamedModel(affected.next().getResource().getURI());
-                    var rows = graph.getGraph().find();
-                    try {
-                        while (rows.hasNext()) {
-                            budget.examine();
-                            var subject = rows.next().getSubject();
-                            if (!subject.isURI()) throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
-                            subjects.add(subject.getURI());
-                        }
-                    } finally { rows.close(); }
+                    var subject = indexed.next().getObject();
+                    if (!subject.isURIResource() || !subjects.add(subject.asResource().getURI()))
+                        throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
                 }
-            } finally { affected.close(); }
-            return subjects;
+            } finally { indexed.close(); }
+            for (String ignored : subjects) budget.examine();
+            if (!subjectDigest(subjects).equals(value(row,"effectSubjectDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            return Collections.unmodifiableSet(subjects);
+        },budget.deadline());
+    }
+
+    /** Exact generated/publication subject membership for one confirmed publication.
+     * The caller still validates the original qualification and evaluates its own grants. */
+    public record PublicationEdge(String subject,String value) {}
+    public record PublicationPins(List<PublicationEdge> operations,List<PublicationEdge> offerings,
+            List<PublicationEdge> identifiers) {}
+    public record CompiledPublication(Set<String> subjects,PublicationPins pins) {}
+
+    /** Probe the cold-verified compiled-subject witness for one exact event.
+     * A positive candidate still requires Registry authorization and publication proof. */
+    public boolean journalCompiledContainsEvent(UUID eventId,String subject,ProviderReadBudget budget) {
+        return transaction(false,() -> {
+            budget.examine();
+            if (!effectSubjectsVerified || !inbox().getResource(EFFECT_WITNESS_BACKFILL)
+                    .hasLiteral(field("effectComplete"),true))
+                throw new IllegalStateException("JOURNAL_EFFECT_BACKFILL_PENDING");
+            var row = event(eventId);
+            readJournalEffect(row,budget);
+            if (!row.hasProperty(field("effectCompiledDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var resource = inbox().getResource(subject);
+            budget.examine();
+            return row.hasProperty(field("effectCompiledOnly"),resource)
+                    || row.hasProperty(field("effectSubject"),resource)
+                    && !row.hasProperty(field("effectGraphOnly"),resource);
+        },budget.deadline());
+    }
+
+    /** Read only verified operation and binding pins for selected name retrieval.
+     * The immutable qualification remains the source of semantic truth. */
+    public Optional<PublicationPins> journalPublicationPins(UUID registration,ProviderReadBudget budget) {
+        return transaction(false,() -> {
+            budget.examine();
+            if (!effectSubjectsVerified || !inbox().getResource(EFFECT_WITNESS_BACKFILL)
+                    .hasLiteral(field("effectComplete"),true))
+                throw new IllegalStateException("JOURNAL_EFFECT_BACKFILL_PENDING");
+            var publication = decision(registration).filter(effect -> "PUBLISHED".equals(effect.state())
+                    && effect.snapshot() != null && !effect.snapshot().equals(effect.base()));
+            if (publication.isEmpty()) return Optional.empty();
+            var row = event(publication.get().id());
+            readJournalEffect(row,budget);
+            if (!row.hasProperty(field("effectPublicationPins"))) return Optional.empty();
+            String pins = value(row,"effectPublicationPins");
+            for (int i=0;i<pins.length();i+=32) budget.examine();
+            if (!sha256Bytes(pins.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                    .equals(value(row,"effectPublicationPinsDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            PublicationPins selected = JSON.fromJson(pins,PublicationPins.class);
+            if (selected == null || selected.operations() == null || selected.offerings() == null
+                    || selected.identifiers() == null)
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            return Optional.of(selected);
+        },budget.deadline());
+    }
+
+    /** Selected technical display name from the verified, reconstructible effect witness. */
+    public Optional<String> journalEffectDisplayName(UUID registration,String revision,ProviderReadBudget budget) {
+        return transaction(false,() -> {
+            budget.examine();
+            if (!effectSubjectsVerified || !inbox().getResource(EFFECT_NAME_BACKFILL)
+                    .hasLiteral(field("effectComplete"),true))
+                throw new IllegalStateException("JOURNAL_EFFECT_BACKFILL_PENDING");
+            var publication = decision(registration).filter(effect -> "PUBLISHED".equals(effect.state())
+                    && effect.snapshot() != null && !effect.snapshot().equals(effect.base()));
+            if (publication.isEmpty()) return Optional.empty();
+            var row = event(publication.get().id());
+            readJournalEffect(row,budget);
+            if (!row.hasProperty(field("effectOfferingRevision"),inbox().getResource(revision)))
+                return Optional.empty();
+            var candidate = orderCandidate(revision);
+            if (!revision.equals(value(candidate,"orderRevision")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            if (!candidate.hasProperty(field("effectTechnicalName"))) return Optional.empty();
+            String name = value(candidate,"effectTechnicalName");
+            for (int i=0;i<name.length();i+=32) budget.examine();
+            if (!sha256Bytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                    .equals(value(candidate,"effectTechnicalNameDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            return Optional.of(name);
+        },budget.deadline());
+    }
+
+    /** One exact qualified capability target from the cold-verified effect witness. */
+    public record QualifiedCapabilityTarget(String canonical,String edition) {}
+
+    public Optional<QualifiedCapabilityTarget> journalEffectTarget(UUID registration,String revision,
+            ProviderReadBudget budget) {
+        return transaction(false,() -> {
+            budget.examine();
+            if (!effectSubjectsVerified || !inbox().getResource(EFFECT_NAME_BACKFILL)
+                    .hasLiteral(field("effectComplete"),true))
+                throw new IllegalStateException("JOURNAL_EFFECT_BACKFILL_PENDING");
+            var publication = decision(registration).filter(effect -> "PUBLISHED".equals(effect.state())
+                    && effect.snapshot() != null && !effect.snapshot().equals(effect.base()));
+            if (publication.isEmpty()) return Optional.empty();
+            var row = event(publication.get().id());
+            readJournalEffect(row,budget);
+            if (!row.hasProperty(field("effectOfferingRevision"),inbox().getResource(revision)))
+                return Optional.empty();
+            var candidate = orderCandidate(revision);
+            if (!revision.equals(value(candidate,"orderRevision")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            if (!candidate.hasProperty(field("effectCapabilityTarget"))) return Optional.empty();
+            String canonical = value(candidate,"effectCapabilityTarget");
+            String edition = value(candidate,"effectCapabilityEdition");
+            String joined = canonical.length()+":"+canonical+edition.length()+":"+edition;
+            if (!sha256Bytes(joined.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                    .equals(value(candidate,"effectCapabilityTargetDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            return Optional.of(new QualifiedCapabilityTarget(canonical,edition));
+        },budget.deadline());
+    }
+
+    public Optional<CompiledPublication> journalCompiledPublication(UUID registration,ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            budget.examine();
+            if (!effectSubjectsVerified || !inbox().getResource(EFFECT_WITNESS_BACKFILL)
+                    .hasLiteral(field("effectComplete"),true))
+                throw new IllegalStateException("JOURNAL_EFFECT_BACKFILL_PENDING");
+            var publication = decision(registration).filter(effect -> "PUBLISHED".equals(effect.state())
+                    && effect.snapshot() != null && !effect.snapshot().equals(effect.base()));
+            if (publication.isEmpty()) return Optional.empty();
+            var row = event(publication.get().id());
+            if (!row.hasProperty(field("effectCompiledDigest"))) return Optional.empty();
+            readJournalEffect(row,budget);
+            var graph = indexedSubjects(row,"effectSubject",budget);
+            for (String ignored : graph) budget.examine();
+            if (!subjectDigest(graph).equals(value(row,"effectSubjectDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var graphOnly = indexedSubjects(row,"effectGraphOnly",budget);
+            var extra = indexedSubjects(row,"effectCompiledOnly",budget);
+            if (!graph.containsAll(graphOnly) || !Collections.disjoint(graph,extra))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var compiled = new TreeSet<>(graph);
+            compiled.removeAll(graphOnly);
+            compiled.addAll(extra);
+            for (String ignored : compiled) budget.examine();
+            if (!subjectDigest(compiled).equals(value(row,"effectCompiledDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            budget.examine();
+            String pins = value(row,"effectPublicationPins");
+            if (!sha256Bytes(pins.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                    .equals(value(row,"effectPublicationPinsDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            PublicationPins indexed = JSON.fromJson(pins,PublicationPins.class);
+            if (indexed == null || indexed.operations() == null || indexed.offerings() == null
+                    || indexed.identifiers() == null)
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            return Optional.of(new CompiledPublication(Collections.unmodifiableSet(compiled),indexed));
         },budget.deadline());
     }
 
@@ -1993,6 +2328,1183 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         },budget.deadline());
     }
 
+    /** Candidate lookup on the verified derived effect row. The original receipt and
+     * owner policy remain authoritative when Registry admits each revision. */
+    public Map<String,List<Decision>> journalOfferingEffectsForProvider(String provider,ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            requireJournalEffects(budget);
+            budget.examine();
+            if (!effectSubjectsVerified || !inbox().getResource(EFFECT_WITNESS_BACKFILL)
+                    .hasLiteral(field("effectComplete"),true))
+                throw new IllegalStateException("JOURNAL_EFFECT_BACKFILL_PENDING");
+            var result = new TreeMap<String,List<Decision>>();
+            var rows = inbox().listResourcesWithProperty(field("effectProvider"),provider);
+            try {
+                while (rows.hasNext()) {
+                    budget.examine();
+                    var row = rows.next();
+                    var effect = readJournalEffect(row,budget);
+                    budget.examine();
+                    if (!provider.equals(envelopeInTransaction(effect.registration()).orElseThrow(
+                            () -> new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT")).provider()))
+                        throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                    var revisions = row.listProperties(field("effectOfferingRevision"));
+                    try {
+                        while (revisions.hasNext()) {
+                            budget.examine();
+                            var revision = revisions.next().getObject();
+                            if (!revision.isURIResource())
+                                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                            result.computeIfAbsent(revision.asResource().getURI(),ignored -> new ArrayList<>())
+                                    .add(effect);
+                        }
+                    } finally { revisions.close(); }
+                }
+            } finally { rows.close(); }
+            result.replaceAll((revision,events) -> List.copyOf(events));
+            budget.checkpoint();
+            return Collections.unmodifiableMap(result);
+        },budget.deadline());
+    }
+
+    /** A derived logical candidate chain. Its links select exact revisions only;
+     * effect evidence, current membership and caller grants remain authoritative. */
+    public record OrderedOfferingCandidate(String offeringIri,String revisionIri,List<Decision> effects) {}
+    public record SectionCandidate(String position,String kind,String offeringRevision,
+            String contractIri,String contractRevision,String bindingRevision,String evidenceId,
+            String category,String selector,String target,String edition) {}
+
+    /** Exact selected position. Its local links are checked before Registry
+     * re-admits the immutable evidence and caller grants. */
+    public SectionCandidate journalSectionCandidateAt(String provider,String revision,String kind,
+            String position,ProviderReadBudget budget) {
+        if (provider==null || revision==null || !Set.of("CONTRACT","MAPPING").contains(kind)
+                || position==null || !position.startsWith(INBOX+":section-order-candidate:")
+                || position.length()!= (INBOX+":section-order-candidate:").length()+64)
+            throw new IllegalArgumentException("Invalid section position");
+        return transaction(false,() -> {
+            requireJournalEffects(budget);
+            if (!effectSubjectsVerified || !inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL)
+                    .hasLiteral(field("effectComplete"),true))
+                throw new IllegalStateException("JOURNAL_EFFECT_BACKFILL_PENDING");
+            var scope=new SectionScope(provider,revision,kind);
+            var row=inbox().getResource(position);
+            if (!row.hasProperty(field("sectionOrderKey"))) throw new NoSuchElementException();
+            var key=sectionKey(row,budget);
+            if (!kind.equals(key.kind()) || !revision.equals(key.offeringRevision())
+                    || !JSON.toJson(scope).equals(value(row,"sectionOrderScope"))
+                    || !row.equals(sectionCandidate(key)))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var head=sectionHead(scope);
+            Resource prior=null;
+            for (String link : List.of("sectionOrderHead","sectionOrderNext")) {
+                var incoming=inbox().listResourcesWithProperty(field(link),row);
+                try { while (incoming.hasNext()) {
+                    budget.examine();
+                    var source=incoming.next();
+                    if (prior!=null || link.equals("sectionOrderHead") && !source.equals(head)
+                            || link.equals("sectionOrderNext") && (source.equals(head)
+                                    || !JSON.toJson(scope).equals(value(source,"sectionOrderScope"))
+                                    || sectionKey(source,budget).compareTo(key)>=0))
+                        throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                    prior=source;
+                } } finally { incoming.close(); }
+            }
+            if (prior==null) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var next=orderLink(row,"sectionOrderNext",budget);
+            if (next==null) {
+                if (!row.equals(orderLink(head,"sectionOrderTail",budget)))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            } else if (!JSON.toJson(scope).equals(value(next,"sectionOrderScope"))
+                    || key.compareTo(sectionKey(next,budget))>=0)
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            return new SectionCandidate(position,kind,revision,key.contractIri(),key.contractRevision(),
+                    key.bindingRevision(),key.evidenceId(),key.category(),key.selector(),
+                    key.target(),key.edition());
+        },budget.deadline());
+    }
+
+    /** Bounded derived positions for one selected offering section. Registry must admit
+     * each position against current publication, exact immutable evidence and grants. */
+    public List<SectionCandidate> journalSectionCandidates(String provider,String revision,String kind,
+            String after,int maximum,ProviderReadBudget budget) {
+        if (provider == null || provider.isBlank() || revision == null || revision.isBlank()
+                || !Set.of("CONTRACT","MAPPING").contains(kind) || maximum < 1 || maximum > 64)
+            throw new IllegalArgumentException("Invalid section candidate page");
+        return transaction(false,() -> {
+            requireJournalEffects(budget);
+            if (!effectSubjectsVerified || !inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL)
+                    .hasLiteral(field("effectComplete"),true))
+                throw new IllegalStateException("JOURNAL_EFFECT_BACKFILL_PENDING");
+            var scope = new SectionScope(provider,revision,kind);
+            var head = sectionHead(scope);
+            Resource prior = after == null ? head : inbox().getResource(after);
+            if (after != null && (!prior.hasProperty(field("sectionOrderKey"))
+                    || !JSON.toJson(scope).equals(value(prior,"sectionOrderScope"))
+                    || !prior.equals(sectionCandidate(sectionKey(prior,budget)))))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            Resource next = orderLink(prior,after == null ? "sectionOrderHead" : "sectionOrderNext",budget);
+            SectionOrderKey previous = after == null ? null : sectionKey(prior,budget);
+            var result = new ArrayList<SectionCandidate>();
+            while (next != null && result.size() < maximum) {
+                budget.examine();
+                requireUniqueOrderPredecessor(next,prior,head,"sectionOrderNext",budget);
+                var key = sectionKey(next,budget);
+                if (!scope.kind().equals(key.kind()) || !scope.offeringRevision().equals(key.offeringRevision())
+                        || !JSON.toJson(scope).equals(value(next,"sectionOrderScope"))
+                        || !next.equals(sectionCandidate(key))
+                        || previous != null && previous.compareTo(key) >= 0)
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                result.add(new SectionCandidate(next.getURI(),key.kind(),key.offeringRevision(),
+                        key.contractIri(),key.contractRevision(),key.bindingRevision(),key.evidenceId(),
+                        key.category(),key.selector(),key.target(),key.edition()));
+                prior = next;
+                previous = key;
+                next = orderLink(next,"sectionOrderNext",budget);
+            }
+            if (next == null && !Objects.equals(prior.equals(head) ? null : prior,
+                    orderLink(head,"sectionOrderTail",budget)))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            return List.copyOf(result);
+        },budget.deadline());
+    }
+
+    /** Read a bounded logical candidate batch without materializing the provider collection. */
+    public List<OrderedOfferingCandidate> journalProviderOrderedCandidates(String provider,String afterRevision,
+            int maximum,ProviderReadBudget budget) {
+        if (provider == null || provider.isBlank() || maximum < 1 || maximum > 64)
+            throw new IllegalArgumentException("Invalid provider candidate page");
+        return transaction(false,() -> {
+            requireJournalEffects(budget);
+            if (!effectSubjectsVerified || !inbox().getResource(EFFECT_ORDER_BACKFILL)
+                    .hasLiteral(field("effectComplete"),true))
+                throw new IllegalStateException("JOURNAL_EFFECT_BACKFILL_PENDING");
+            var head = providerOrderHead(provider);
+            Resource next;
+            if (afterRevision == null) {
+                next = orderLink(head,"orderHead",budget);
+            } else {
+                var prior = orderCandidate(afterRevision);
+                if (!provider.equals(value(prior,"orderProvider"))
+                        || !afterRevision.equals(value(prior,"orderRevision")))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                next = orderLink(prior,"orderNext",budget);
+            }
+            var result = new ArrayList<OrderedOfferingCandidate>();
+            OfferingOrderKey previous = afterRevision == null ? null
+                    : orderKey(orderCandidate(afterRevision),budget);
+            Resource prior = afterRevision == null ? head : orderCandidate(afterRevision);
+            while (next != null && result.size() < maximum) {
+                budget.examine();
+                requireUniqueOrderPredecessor(next,prior,head,"orderNext",budget);
+                if (!provider.equals(value(next,"orderProvider")))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                var key = orderKey(next,budget);
+                if (previous != null && previous.compareTo(key) >= 0)
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                var rows = inbox().listResourcesWithProperty(field("effectOfferingRevision"),
+                        inbox().getResource(key.revision()));
+                var effects = new ArrayList<Decision>();
+                try {
+                    while (rows.hasNext()) {
+                        budget.examine();
+                        var effect = readJournalEffect(rows.next(),budget);
+                        if (!provider.equals(envelopeInTransaction(effect.registration()).orElseThrow(
+                                () -> new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT")).provider()))
+                            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                        effects.add(effect);
+                    }
+                } finally { rows.close(); }
+                if (effects.isEmpty()) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                result.add(new OrderedOfferingCandidate(key.offering(),key.revision(),List.copyOf(effects)));
+                previous = key;
+                prior = next;
+                next = orderLink(next,"orderNext",budget);
+            }
+            if (next == null) {
+                Resource terminal = result.isEmpty()
+                        ? afterRevision == null ? null : orderCandidate(afterRevision)
+                        : orderCandidate(result.getLast().revisionIri());
+                Resource tail = orderLink(head,"orderTail",budget);
+                if (terminal == null ? tail != null || head.hasProperty(field("orderProvider"))
+                        : !terminal.equals(tail))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            }
+            return List.copyOf(result);
+        },budget.deadline());
+    }
+
+    private Resource providerOrderHead(String provider) {
+        return inbox().getResource(INBOX+":provider-order:"
+                +sha256Bytes(provider.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    private Resource orderCandidate(String revision) {
+        return inbox().getResource(INBOX+":offering-order:"
+                +sha256Bytes(revision.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    private Resource orderLink(Resource row,String predicate,ProviderReadBudget budget) {
+        var links = row.listProperties(field(predicate));
+        try {
+            budget.examine();
+            if (!links.hasNext()) return null;
+            var link = links.next().getObject();
+            if (!link.isURIResource() || links.hasNext())
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            return link.asResource();
+        } finally { links.close(); }
+    }
+
+    private void requireUniqueOrderPredecessor(Resource candidate,Resource prior,Resource head,
+            String predicate,ProviderReadBudget budget) {
+        int seen = 0;
+        var incoming = inbox().listResourcesWithProperty(field(predicate),candidate);
+        try {
+            while (incoming.hasNext()) {
+                budget.examine();
+                if (prior.equals(head) || !prior.equals(incoming.next()) || ++seen != 1)
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            }
+        } finally { incoming.close(); }
+        if (!prior.equals(head) && seen != 1)
+            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+    }
+
+    private OfferingOrderKey orderKey(Resource row,ProviderReadBudget budget) {
+        budget.examine();
+        return new OfferingOrderKey(value(row,"orderOffering"),value(row,"orderRevision"));
+    }
+
+    private String offeringForRevision(Resource effect,String revision,ProviderReadBudget budget) {
+        return effectRelationship(effect,revision,"core/isVersionOf",budget);
+    }
+
+    private String effectRelationship(Resource effect,String revision,String predicate,ProviderReadBudget budget) {
+        var source = effect;
+        if (!source.hasProperty(field("effectGraph"))) {
+            var decision = JSON.fromJson(value(effect,"decision"),Decision.class);
+            if (!"SUPERSEDED".equals(decision.state()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            source = event(UUID.fromString(decision.plan()));
+        }
+        String offering = null;
+        var graphs = source.listProperties(field("effectGraph"));
+        try {
+            while (graphs.hasNext()) {
+                budget.examine();
+                var graph = graphs.next().getObject();
+                if (!graph.isURIResource()) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                var rows = dataset.getNamedModel(graph.asResource().getURI()).getGraph().find(
+                        org.apache.jena.graph.NodeFactory.createURI(revision),
+                        providerNode(predicate),org.apache.jena.graph.Node.ANY);
+                try {
+                    while (rows.hasNext()) {
+                        budget.examine();
+                        var value = rows.next().getObject();
+                        if (!value.isURI() || offering != null && !offering.equals(value.getURI()))
+                            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                        offering = value.getURI();
+                    }
+                } finally { rows.close(); }
+            }
+        } finally { graphs.close(); }
+        if (offering == null) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        return offering;
+    }
+
+    private void indexOrderCandidates(Resource effect,ProviderReadBudget budget,boolean retained) {
+        var pending = new TreeMap<String,NavigableMap<OfferingOrderKey,String>>();
+        collectOrderCandidates(effect,budget,retained,pending);
+        for (var entry : pending.entrySet())
+            insertOrderCandidates(entry.getKey(),entry.getValue().keySet(),budget);
+    }
+
+    private void collectOrderCandidates(Resource effect,ProviderReadBudget budget,boolean retained,
+            Map<String,NavigableMap<OfferingOrderKey,String>> pending) {
+        String provider = value(effect,"effectProvider");
+        var revisions = effect.listProperties(field("effectOfferingRevision"));
+        try {
+            while (revisions.hasNext()) {
+                budget.examine();
+                var object = revisions.next().getObject();
+                if (!object.isURIResource()) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                String revision = object.asResource().getURI();
+                var key = new OfferingOrderKey(offeringForRevision(effect,revision,budget),revision);
+                if (retained) {
+                    var expected = expectedProviderOrder.computeIfAbsent(provider,ignored -> new TreeMap<>());
+                    String previous = expected.putIfAbsent(key,revision);
+                    if (previous != null && !previous.equals(revision))
+                        throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                }
+                if (!retained || !inbox().getResource(EFFECT_ORDER_BACKFILL)
+                        .hasLiteral(field("effectComplete"),true))
+                    pending.computeIfAbsent(provider,ignored -> new TreeMap<>()).put(key,revision);
+            }
+        } finally { revisions.close(); }
+    }
+
+    private void insertOrderCandidates(String provider,Collection<OfferingOrderKey> keys,
+            ProviderReadBudget budget) {
+        var head = providerOrderHead(provider);
+        if (head.hasProperty(field("orderProvider")) && !provider.equals(value(head,"orderProvider")))
+            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        head.addLiteral(field("orderProvider"),provider);
+        Resource prior = head;
+        Resource next = orderLink(prior,"orderHead",budget);
+        for (var key : keys) {
+            budget.examine();
+            while (next != null && orderKey(next,budget).compareTo(key) < 0) {
+                prior = next;
+                next = orderLink(prior,"orderNext",budget);
+            }
+            var candidate = orderCandidate(key.revision());
+            if (next != null && orderKey(next,budget).equals(key)) {
+                if (!next.equals(candidate) || !provider.equals(value(candidate,"orderProvider"))
+                        || !key.equals(orderKey(candidate,budget)))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                prior = next;
+                next = orderLink(prior,"orderNext",budget);
+                continue;
+            }
+            if (candidate.hasProperty(field("orderRevision")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            candidate.addLiteral(field("orderProvider"),provider)
+                    .addLiteral(field("orderOffering"),key.offering())
+                    .addLiteral(field("orderRevision"),key.revision());
+            if (next != null) candidate.addProperty(field("orderNext"),next);
+            String link = prior.equals(head) ? "orderHead" : "orderNext";
+            prior.removeAll(field(link)).addProperty(field(link),candidate);
+            if (next == null) head.removeAll(field("orderTail")).addProperty(field("orderTail"),candidate);
+            prior = candidate;
+        }
+    }
+
+    private void verifyProviderOrder(ProviderReadBudget budget) {
+        var seenRevisions = new HashSet<String>();
+        for (var entry : expectedProviderOrder.entrySet()) {
+            var actual = new TreeMap<OfferingOrderKey,String>();
+            var head = providerOrderHead(entry.getKey());
+            if (!entry.getKey().equals(value(head,"orderProvider")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var next = orderLink(head,"orderHead",budget);
+            OfferingOrderKey previous = null;
+            while (next != null) {
+                budget.examine();
+                if (!entry.getKey().equals(value(next,"orderProvider")))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                var key = orderKey(next,budget);
+                if (previous != null && previous.compareTo(key) >= 0
+                        || !next.equals(orderCandidate(key.revision()))
+                        || actual.putIfAbsent(key,key.revision()) != null
+                        || !seenRevisions.add(key.revision()))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                previous = key;
+                next = orderLink(next,"orderNext",budget);
+            }
+            if (!actual.equals(entry.getValue()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var expectedTail = orderCandidate(entry.getValue().get(entry.getValue().lastKey()));
+            var tail = orderLink(head,"orderTail",budget);
+            if (tail == null) head.addProperty(field("orderTail"),expectedTail);
+            else if (!tail.equals(expectedTail)) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        }
+        var candidates = inbox().listResourcesWithProperty(field("orderRevision"));
+        try {
+            while (candidates.hasNext()) {
+                budget.examine();
+                var row = candidates.next();
+                if (!row.getURI().startsWith(INBOX+":offering-order:")
+                        || !seenRevisions.remove(value(row,"orderRevision")))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            }
+        } finally { candidates.close(); }
+        if (!seenRevisions.isEmpty()) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        // Include empty heads: a dangling provider marker must not evade cold verification.
+        var heads = inbox().listResourcesWithProperty(field("orderProvider"));
+        try {
+            while (heads.hasNext()) {
+                budget.examine();
+                var head = heads.next();
+                if (!head.isURIResource())
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                if (head.getURI().startsWith(INBOX+":offering-order:")) continue;
+                if (!head.getURI().startsWith(INBOX+":provider-order:"))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                if (!head.equals(providerOrderHead(value(head,"orderProvider")))
+                        || !expectedProviderOrder.containsKey(value(head,"orderProvider"))
+                        || !head.hasProperty(field("orderHead")))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            }
+        } finally { heads.close(); }
+    }
+
+    private Resource sectionHead(SectionScope scope) {
+        String identity = JSON.toJson(List.of(scope.provider(),scope.offeringRevision(),scope.kind()));
+        return inbox().getResource(INBOX+":section-order-head:"
+                +sha256Bytes(identity.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    private Resource sectionCandidate(SectionOrderKey key) {
+        return inbox().getResource(INBOX+":section-order-candidate:"
+                +sha256Bytes(JSON.toJson(key).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    private SectionOrderKey sectionKey(Resource row,ProviderReadBudget budget) {
+        budget.examine();
+        var key = JSON.fromJson(value(row,"sectionOrderKey"),SectionOrderKey.class);
+        if (key == null || key.kind() == null || key.offeringRevision() == null)
+            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        return key;
+    }
+
+    private void insertSectionCandidates(SectionScope scope,Collection<SectionOrderKey> keys,
+            ProviderReadBudget budget) {
+        if (keys.isEmpty()) return;
+        var head = sectionHead(scope);
+        String identity = JSON.toJson(scope);
+        if (head.hasProperty(field("sectionOrderScope"))
+                && !identity.equals(value(head,"sectionOrderScope")))
+            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        head.addLiteral(field("sectionOrderScope"),identity);
+        Resource prior = head;
+        Resource next = orderLink(head,"sectionOrderHead",budget);
+        for (var key : keys) {
+            budget.examine();
+            if (!scope.kind().equals(key.kind()) || !scope.offeringRevision().equals(key.offeringRevision()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            while (next != null && sectionKey(next,budget).compareTo(key) < 0) {
+                prior = next;
+                next = orderLink(prior,"sectionOrderNext",budget);
+            }
+            var candidate = sectionCandidate(key);
+            if (next != null && sectionKey(next,budget).equals(key)) {
+                if (!next.equals(candidate) || !identity.equals(value(candidate,"sectionOrderScope")))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                prior = next;
+                next = orderLink(prior,"sectionOrderNext",budget);
+                continue;
+            }
+            if (candidate.hasProperty(field("sectionOrderKey")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            candidate.addLiteral(field("sectionOrderScope"),identity)
+                    .addLiteral(field("sectionOrderKey"),JSON.toJson(key));
+            if (next != null) candidate.addProperty(field("sectionOrderNext"),next);
+            String link = prior.equals(head) ? "sectionOrderHead" : "sectionOrderNext";
+            prior.removeAll(field(link)).addProperty(field(link),candidate);
+            if (next == null) head.removeAll(field("sectionOrderTail"))
+                    .addProperty(field("sectionOrderTail"),candidate);
+            prior = candidate;
+        }
+    }
+
+    private void verifySectionOrder(ProviderReadBudget budget) {
+        var unseen = new HashSet<Resource>();
+        for (var entry : expectedSectionOrder.entrySet()) {
+            var scope = entry.getKey();
+            var head = sectionHead(scope);
+            if (!JSON.toJson(scope).equals(value(head,"sectionOrderScope")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var actual = new TreeMap<SectionOrderKey,String>();
+            var next = orderLink(head,"sectionOrderHead",budget);
+            SectionOrderKey previous = null;
+            Resource last = null;
+            while (next != null) {
+                budget.examine();
+                var key = sectionKey(next,budget);
+                if (previous != null && previous.compareTo(key) >= 0
+                        || !scope.kind().equals(key.kind())
+                        || !scope.offeringRevision().equals(key.offeringRevision())
+                        || !next.equals(sectionCandidate(key))
+                        || !JSON.toJson(scope).equals(value(next,"sectionOrderScope"))
+                        || actual.putIfAbsent(key,next.getURI()) != null
+                        || !unseen.add(next))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                previous = key;
+                last = next;
+                next = orderLink(next,"sectionOrderNext",budget);
+            }
+            if (!actual.equals(entry.getValue()) || !Objects.equals(last,
+                    orderLink(head,"sectionOrderTail",budget)))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        }
+        var rows = inbox().listResourcesWithProperty(field("sectionOrderKey"));
+        try {
+            while (rows.hasNext()) {
+                budget.examine();
+                if (!unseen.remove(rows.next()))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            }
+        } finally { rows.close(); }
+        if (!unseen.isEmpty()) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        var heads = inbox().listResourcesWithProperty(field("sectionOrderHead"));
+        try {
+            while (heads.hasNext()) {
+                budget.examine();
+                var head = heads.next();
+                var scope = JSON.fromJson(value(head,"sectionOrderScope"),SectionScope.class);
+                if (scope == null || !expectedSectionOrder.containsKey(scope)
+                        || !head.equals(sectionHead(scope)))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            }
+        } finally { heads.close(); }
+    }
+
+    private Set<String> sectionPublishedValues(UUID snapshot,String subject,String predicate,
+            ProviderReadBudget budget) {
+        var membership = index().getResource(INTERNAL+snapshot);
+        var rows = dataset.asDatasetGraph().find(org.apache.jena.graph.Node.ANY,
+                org.apache.jena.graph.NodeFactory.createURI(subject),providerNode(predicate),
+                org.apache.jena.graph.Node.ANY);
+        var result = new TreeSet<String>();
+        try {
+            while (rows.hasNext()) {
+                budget.examine();
+                var row = rows.next();
+                if (!row.getGraph().isURI() || !membership.hasProperty(field("active"),
+                        row.getGraph().getURI())) continue;
+                var object = row.getObject();
+                String value = object.isURI() ? object.getURI()
+                        : object.isLiteral() ? object.getLiteralLexicalForm() : null;
+                if (value == null) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                result.add(value);
+            }
+        } finally { org.apache.jena.atlas.iterator.Iter.close(rows); }
+        return result;
+    }
+
+    private String sectionPublishedUri(UUID snapshot,String subject,String predicate,
+            ProviderReadBudget budget) {
+        var values=sectionPublishedValues(snapshot,subject,predicate,budget);
+        if (values.size()>1) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        return values.isEmpty()?null:values.iterator().next();
+    }
+
+    private Set<String> sectionPublishedSubjects(UUID snapshot,String predicate,String object,
+            ProviderReadBudget budget) {
+        var membership=index().getResource(INTERNAL+snapshot);
+        var rows=dataset.asDatasetGraph().find(org.apache.jena.graph.Node.ANY,
+                org.apache.jena.graph.Node.ANY,providerNode(predicate),
+                org.apache.jena.graph.NodeFactory.createURI(object));
+        var result=new TreeSet<String>();
+        try {
+            while (rows.hasNext()) {
+                budget.examine();
+                var row=rows.next();
+                if (row.getGraph().isURI() && membership.hasProperty(field("active"),
+                        row.getGraph().getURI()) && row.getSubject().isURI())
+                    result.add(row.getSubject().getURI());
+            }
+        } finally { org.apache.jena.atlas.iterator.Iter.close(rows); }
+        return result;
+    }
+
+    private static String sectionPointer(String selector) {
+        var parts=com.google.gson.JsonParser.parseString(selector).getAsJsonArray();
+        var pointer=new StringBuilder();
+        for (var part:parts)
+            pointer.append('/').append(part.getAsString().replace("~","~0").replace("/","~1"));
+        return pointer.toString();
+    }
+
+    private String sectionNativeAssociationOwner(UUID snapshot,String selector,
+            ProviderReadBudget budget) {
+        var path=new ArrayList<String>();
+        for (var part:com.google.gson.JsonParser.parseString(selector).getAsJsonArray())
+            path.add(part.getAsString());
+        if (path.size()<5 || !path.getFirst().equals("operations")
+                || !Set.of("inputSchema","outputSchema").contains(path.get(2))
+                || !path.get(3).equals("properties"))
+            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        String binding=path.get(1);
+        var locations=path.get(2).equals("inputSchema")
+                ? Set.of("PATH","QUERY","ARGUMENT","MESSAGE_INPUT")
+                : Set.of("RESULT","MESSAGE_OUTPUT");
+        var correspondences=sectionPublishedValues(snapshot,binding,"interface/hasCorrespondence",budget);
+        var containers=sectionPublishedValues(snapshot,binding,"interface/hasContainer",budget);
+        String container=null;
+        if (path.size()>5) {
+            if (path.size()<8 || !path.get(5).equals("items") || !path.get(6).equals("properties"))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            for (String item:containers)
+                if (locations.stream().anyMatch(location ->
+                        (ONTOLOGY+"interface/"+location).equals(sectionPublishedUri(snapshot,item,
+                                "interface/location",budget)))
+                        && ("/"+path.get(4)).equals(sectionPublishedUri(snapshot,item,
+                                "interface/selector",budget))) {
+                    if (container!=null) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                    container=item;
+                }
+            if (container==null) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        }
+        var pointer=new StringBuilder();
+        if (container==null) pointer.append('/').append(path.getLast());
+        else for (int index=7;index<path.size();index+=2) {
+            if (index>7 && !path.get(index-1).equals("properties"))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            pointer.append('/').append(path.get(index));
+        }
+        String owner=null;
+        for (String item:correspondences)
+            if (locations.stream().anyMatch(location ->
+                    (ONTOLOGY+"interface/"+location).equals(sectionPublishedUri(snapshot,item,
+                            "interface/location",budget)))
+                    && pointer.toString().equals(sectionPublishedUri(snapshot,item,
+                            "interface/selector",budget))
+                    && java.util.Objects.equals(container,sectionPublishedUri(snapshot,item,
+                            "interface/withinContainer",budget))) {
+                if (owner!=null) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                owner=container==null?sectionPublishedUri(snapshot,item,"interface/contractSlot",budget):item;
+            }
+        if (owner!=null) return owner;
+        if (container!=null && path.size()==8) return container;
+        if (container==null)
+            for (String item:containers)
+                if (locations.stream().anyMatch(location ->
+                        (ONTOLOGY+"interface/"+location).equals(sectionPublishedUri(snapshot,item,
+                                "interface/location",budget)))
+                        && pointer.toString().equals(sectionPublishedUri(snapshot,item,
+                                "interface/selector",budget))) {
+                    if (owner!=null) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                    owner=item;
+                }
+        if (owner==null) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        return owner;
+    }
+
+    private Map<SectionScope,NavigableMap<SectionOrderKey,String>> deriveSectionCandidates(
+            Resource effect,Decision decision,ProviderReadBudget budget) {
+        if (!"PUBLISHED".equals(decision.state()) || decision.snapshot() == null
+                || decision.snapshot().equals(decision.base())) return Map.of();
+        String provider = value(effect,"effectProvider");
+        boolean nativeRegistration="NATIVE".equals(envelopeInTransaction(decision.registration())
+                .orElseThrow(() -> new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT")).origin());
+        var result = new HashMap<SectionScope,NavigableMap<SectionOrderKey,String>>();
+        UUID snapshot=decision.snapshot();
+            var targets = new HashMap<String,List<SectionTarget>>();
+            var qualification = qualificationInTransaction(decision.registration());
+            if (qualification.isPresent()) {
+                var evidence = com.google.gson.JsonParser.parseString(qualification.get().evidence())
+                        .getAsJsonObject();
+                var identity = evidence.getAsJsonObject("identity");
+                if (identity == null || !identity.has("targets"))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                for (var item : identity.getAsJsonArray("targets")) {
+                    budget.examine();
+                    var row = item.getAsJsonObject();
+                    var target = new SectionTarget(row.get("category").getAsString(),
+                            JSON.toJson(row.getAsJsonArray("selector")),row.get("canonical").getAsString(),
+                            row.get("edition").getAsString());
+                    targets.computeIfAbsent(target.canonical(),ignored -> new ArrayList<>()).add(target);
+                }
+            }
+            var revisions = effect.listProperties(field("effectOfferingRevision"));
+            try {
+                while (revisions.hasNext()) {
+                    budget.examine();
+                    var object = revisions.next().getObject();
+                    if (!object.isURIResource())
+                        throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                    String revision = object.asResource().getURI();
+                    String contractRevision = sectionPublishedUri(snapshot,revision,
+                            "capability/commitsToContractRevision",budget);
+                    if (contractRevision == null)
+                        throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                    String contractIri = sectionPublishedUri(snapshot,contractRevision,
+                            "core/isVersionOf",budget);
+                    if (contractIri == null)
+                        throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                    var bindings = new TreeSet<String>();
+                    for (String binding : sectionPublishedSubjects(snapshot,
+                            "interface/exposesOfferingRevision",revision,budget)) {
+                        budget.examine();
+                        if (contractRevision.equals(sectionPublishedUri(snapshot,binding,
+                                    "interface/implementsContractRevision",budget)))
+                            bindings.add(binding);
+                    }
+                    var contractScope = new SectionScope(provider,revision,"CONTRACT");
+                    if (bindings.isEmpty()) bindings.add("");
+                    for (String binding : bindings) {
+                        budget.examine();
+                        var key = new SectionOrderKey("CONTRACT",revision,contractIri,contractRevision,
+                                binding,null,null,null,null,null);
+                        result.computeIfAbsent(contractScope,ignored -> new TreeMap<>())
+                                .put(key,sectionCandidate(key).getURI());
+                    }
+                    var mappingScope = new SectionScope(provider,revision,"MAPPING");
+                    var witnesses = new TreeSet<String>();
+                    witnesses.add(revision);
+                    witnesses.add(contractRevision);
+                    witnesses.add(contractIri);
+                    for (String predicate : List.of("core/isVersionOf",
+                            "capability/providerDeclaration","capability/realizesCapability")) {
+                        String linked = sectionPublishedUri(snapshot,revision,predicate,budget);
+                        if (linked != null) witnesses.add(linked);
+                    }
+                    String capability=sectionPublishedUri(snapshot,revision,
+                            "capability/realizesCapability",budget);
+                    if (capability!=null) {
+                        String stable=sectionPublishedUri(snapshot,capability,"core/isVersionOf",budget);
+                        if (stable!=null) witnesses.add(stable);
+                    }
+                    witnesses.addAll(bindings);
+                    for (String binding : bindings) {
+                        if (binding.isEmpty()) continue;
+                        for (String edge : List.of("interface/hasCorrespondence",
+                                "interface/hasContainer"))
+                            witnesses.addAll(sectionPublishedValues(snapshot,binding,edge,budget));
+                    }
+                    if (!nativeRegistration)
+                        for (String binding : bindings) {
+                            if (binding.isEmpty()) continue;
+                            for (String field : sectionPublishedValues(snapshot,binding,
+                                    "interface/hasCorrespondence",budget))
+                                witnesses.addAll(sectionPublishedValues(snapshot,field,
+                                        "interface/contractSlot",budget));
+                        }
+                    witnesses.addAll(sectionPublishedValues(snapshot,contractRevision,
+                            "capability/hasParameter",budget));
+                    var scopedReferences = new TreeSet<String>();
+                    var referenceOwners=new HashMap<String,Set<String>>();
+                    for (String witness : witnesses)
+                        for (String reference:sectionPublishedValues(snapshot,witness,
+                                "core/hasSemanticReference",budget)) {
+                            scopedReferences.add(reference);
+                            referenceOwners.computeIfAbsent(reference,ignored -> new HashSet<>()).add(witness);
+                        }
+                    var associationOwners=new HashMap<String,Set<String>>();
+                    if (!nativeRegistration)
+                        for (String binding:bindings) {
+                            if (binding.isEmpty()) continue;
+                            for (String field:sectionPublishedValues(snapshot,binding,
+                                    "interface/hasCorrespondence",budget)) {
+                                String pointer=sectionPublishedUri(snapshot,field,"interface/selector",budget);
+                                String slot=sectionPublishedUri(snapshot,field,"interface/contractSlot",budget);
+                                if (pointer==null || slot==null) continue;
+                                String direction=sectionPublishedUri(snapshot,slot,"capability/direction",budget);
+                                if (direction!=null)
+                                    associationOwners.computeIfAbsent(pointer+'\u0000'+direction,
+                                            ignored -> new HashSet<>()).add(slot);
+                            }
+                        }
+                    for (var reference : scopedReferences) {
+                        budget.examine();
+                        String term = sectionPublishedUri(snapshot,reference,
+                                "core/referencedTermIRI",budget);
+                        if (term==null || !targets.containsKey(term)) continue;
+                        String vocabulary = sectionPublishedUri(snapshot,reference,
+                                "core/referencedVocabularyGraphIRI",budget);
+                        for (var target : targets.get(term)) {
+                            budget.examine();
+                            if (vocabulary != null && !vocabulary.equals(target.edition())) continue;
+                            var owners=referenceOwners.getOrDefault(reference,Set.of());
+                            if (target.category().equals("CAPABILITY")) {
+                                if (!owners.contains(revision)) continue;
+                            } else if (nativeRegistration) {
+                                if (!owners.contains(sectionNativeAssociationOwner(snapshot,
+                                        target.selector(),budget))) continue;
+                            } else {
+                                String direction=target.category().equals("OUTPUT") ? "OUTPUT" : "INPUT";
+                                var eligible=associationOwners.getOrDefault(sectionPointer(target.selector())
+                                        +'\u0000'+ONTOLOGY+"capability/"+direction,Set.of());
+                                if (java.util.Collections.disjoint(eligible,owners)) continue;
+                            }
+                            var key = new SectionOrderKey("MAPPING",revision,null,null,null,reference,
+                                    target.category(),target.selector(),target.canonical(),target.edition());
+                            result.computeIfAbsent(mappingScope,ignored -> new TreeMap<>())
+                                    .put(key,sectionCandidate(key).getURI());
+                        }
+                    }
+                }
+            } finally { revisions.close(); }
+            return result;
+    }
+
+    private void indexSectionCandidates(Resource effect,Decision decision,ProviderReadBudget budget,
+            boolean retained) {
+        for (var entry : deriveSectionCandidates(effect,decision,budget).entrySet()) {
+            if (retained) {
+                var expected = expectedSectionOrder.computeIfAbsent(entry.getKey(),ignored -> new TreeMap<>());
+                for (var candidate : entry.getValue().entrySet()) {
+                    budget.examine();
+                    String prior = expected.putIfAbsent(candidate.getKey(),candidate.getValue());
+                    if (prior != null && !prior.equals(candidate.getValue()))
+                        throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                }
+            }
+            if (!retained || !inbox().getResource(EFFECT_SECTION_ORDER_BACKFILL)
+                    .hasLiteral(field("effectComplete"),true))
+                insertSectionCandidates(entry.getKey(),entry.getValue().keySet(),budget);
+        }
+    }
+
+    private Resource providerHistoryOrderHead(String provider) {
+        return inbox().getResource(INBOX+":provider-history-order:"
+                +sha256Bytes(provider.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    private Resource historyOrderCandidate(UUID eventId) {
+        return inbox().getResource(INBOX+":history-order:"+eventId);
+    }
+
+    private HistoryOrderKey historyOrderKey(Resource row,ProviderReadBudget budget) {
+        budget.examine();
+        return new HistoryOrderKey(value(row,"historyOrderAt"),value(row,"historyOrderEvent"));
+    }
+
+    private void indexHistoryOrderCandidate(Resource effect,Decision decision,ProviderReadBudget budget,
+            boolean retained) {
+        var pending = new TreeMap<String,NavigableMap<HistoryOrderKey,UUID>>();
+        collectHistoryOrderCandidate(effect,decision,budget,retained,pending);
+        for (var entry : pending.entrySet())
+            insertHistoryOrderCandidates(entry.getKey(),entry.getValue().keySet(),budget);
+    }
+
+    private void collectHistoryOrderCandidate(Resource effect,Decision decision,ProviderReadBudget budget,
+            boolean retained,Map<String,NavigableMap<HistoryOrderKey,UUID>> pending) {
+        budget.examine();
+        String provider = value(effect,"effectProvider");
+        if (!provider.equals(envelopeInTransaction(decision.registration()).orElseThrow(
+                () -> new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT")).provider()))
+            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        var key = new HistoryOrderKey(decision.time(),decision.id().toString());
+        if (retained) {
+            var expected = expectedHistoryOrder.computeIfAbsent(provider,ignored -> new TreeMap<>());
+            UUID previous = expected.putIfAbsent(key,decision.id());
+            if (previous != null && !previous.equals(decision.id()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        }
+        if (!retained || !inbox().getResource(EFFECT_HISTORY_ORDER_BACKFILL)
+                .hasLiteral(field("effectComplete"),true))
+            pending.computeIfAbsent(provider,ignored -> new TreeMap<>()).put(key,decision.id());
+    }
+
+    private void insertHistoryOrderCandidates(String provider,Collection<HistoryOrderKey> keys,
+            ProviderReadBudget budget) {
+        var head = providerHistoryOrderHead(provider);
+        if (head.hasProperty(field("historyOrderProvider"))
+                && !provider.equals(value(head,"historyOrderProvider")))
+            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        head.addLiteral(field("historyOrderProvider"),provider);
+        Resource prior = head;
+        Resource next = orderLink(prior,"historyOrderHead",budget);
+        for (var key : keys) {
+            budget.examine();
+            while (next != null && historyOrderKey(next,budget).compareTo(key) < 0) {
+                prior = next;
+                next = orderLink(prior,"historyOrderNext",budget);
+            }
+            var candidate = historyOrderCandidate(UUID.fromString(key.id()));
+            if (next != null && historyOrderKey(next,budget).equals(key)) {
+                if (!next.equals(candidate) || !provider.equals(value(candidate,"historyOrderProvider")))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                prior = next;
+                next = orderLink(prior,"historyOrderNext",budget);
+                continue;
+            }
+            if (candidate.hasProperty(field("historyOrderEvent")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            candidate.addLiteral(field("historyOrderProvider"),provider)
+                    .addLiteral(field("historyOrderAt"),key.at())
+                    .addLiteral(field("historyOrderEvent"),key.id());
+            if (next != null) candidate.addProperty(field("historyOrderNext"),next);
+            String link = prior.equals(head) ? "historyOrderHead" : "historyOrderNext";
+            prior.removeAll(field(link)).addProperty(field(link),candidate);
+            if (next == null) head.removeAll(field("historyOrderTail"))
+                    .addProperty(field("historyOrderTail"),candidate);
+            prior = candidate;
+        }
+    }
+
+    private void verifyProviderHistoryOrder(ProviderReadBudget budget) {
+        var seen = new HashSet<UUID>();
+        for (var entry : expectedHistoryOrder.entrySet()) {
+            var actual = new TreeMap<HistoryOrderKey,UUID>();
+            var head = providerHistoryOrderHead(entry.getKey());
+            if (!entry.getKey().equals(value(head,"historyOrderProvider")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var next = orderLink(head,"historyOrderHead",budget);
+            HistoryOrderKey previous = null;
+            while (next != null) {
+                budget.examine();
+                var key = historyOrderKey(next,budget);
+                UUID id;
+                try { id = UUID.fromString(key.id()); }
+                catch (RuntimeException invalid) { throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT",invalid); }
+                if (!entry.getKey().equals(value(next,"historyOrderProvider"))
+                        || previous != null && previous.compareTo(key) >= 0
+                        || !next.equals(historyOrderCandidate(id))
+                        || actual.putIfAbsent(key,id) != null || !seen.add(id))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                previous = key;
+                next = orderLink(next,"historyOrderNext",budget);
+            }
+            if (!actual.equals(entry.getValue()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var expectedTail = historyOrderCandidate(entry.getValue().get(entry.getValue().lastKey()));
+            var tail = orderLink(head,"historyOrderTail",budget);
+            if (tail == null) head.addProperty(field("historyOrderTail"),expectedTail);
+            else if (!tail.equals(expectedTail)) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        }
+        var candidates = inbox().listResourcesWithProperty(field("historyOrderEvent"));
+        try {
+            while (candidates.hasNext()) {
+                budget.examine();
+                var row = candidates.next();
+                UUID id;
+                try { id = UUID.fromString(value(row,"historyOrderEvent")); }
+                catch (RuntimeException invalid) { throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT",invalid); }
+                if (!row.equals(historyOrderCandidate(id)) || !seen.remove(id))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            }
+        } finally { candidates.close(); }
+        if (!seen.isEmpty()) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        var rows = inbox().listResourcesWithProperty(field("historyOrderProvider"));
+        try {
+            while (rows.hasNext()) {
+                budget.examine();
+                var row = rows.next();
+                if (!row.isURIResource()) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                if (row.getURI().startsWith(INBOX+":history-order:")) continue;
+                String provider = value(row,"historyOrderProvider");
+                if (!row.equals(providerHistoryOrderHead(provider))
+                        || !expectedHistoryOrder.containsKey(provider)
+                        || !row.hasProperty(field("historyOrderHead")))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            }
+        } finally { rows.close(); }
+    }
+
+    /** Physical effect traversal for provider and history candidate selection. */
+    public record PhysicalEffectPage(List<Decision> decisions,Map<UUID,Set<String>> revisions,
+            Map<UUID,String> positions,
+            String after,int examined) {}
+
+    /** Bounded chronological event candidates; Registry still admits historical evidence and grants. */
+    public record HistoryEffectPage(List<Decision> decisions,Map<UUID,Set<String>> revisions,
+            Map<UUID,String> positions) {}
+
+    public HistoryEffectPage journalProviderHistoryPage(String provider,String after,int size,
+            ProviderReadBudget budget) {
+        if (provider == null || provider.isBlank() || size < 1 || size > 64)
+            throw new IllegalArgumentException("Invalid provider history page");
+        return transaction(false,() -> {
+            requireJournalEffects(budget);
+            if (!effectSubjectsVerified || !inbox().getResource(EFFECT_HISTORY_ORDER_BACKFILL)
+                    .hasLiteral(field("effectComplete"),true))
+                throw new IllegalStateException("JOURNAL_EFFECT_BACKFILL_PENDING");
+            var head = providerHistoryOrderHead(provider);
+            Resource next;
+            HistoryOrderKey previous = null;
+            if (after == null) {
+                next = orderLink(head,"historyOrderHead",budget);
+            } else {
+                UUID id;
+                try { id = UUID.fromString(after); }
+                catch (RuntimeException invalid) { throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT",invalid); }
+                var prior = historyOrderCandidate(id);
+                if (!provider.equals(value(prior,"historyOrderProvider"))
+                        || !after.equals(value(prior,"historyOrderEvent")))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                previous = historyOrderKey(prior,budget);
+                next = orderLink(prior,"historyOrderNext",budget);
+            }
+            var decisions = new ArrayList<Decision>();
+            var revisions = new HashMap<UUID,Set<String>>();
+            var positions = new HashMap<UUID,String>();
+            Resource prior = after == null ? head : historyOrderCandidate(UUID.fromString(after));
+            while (next != null && decisions.size() < size) {
+                budget.examine();
+                requireUniqueOrderPredecessor(next,prior,head,"historyOrderNext",budget);
+                var key = historyOrderKey(next,budget);
+                UUID id;
+                try { id = UUID.fromString(key.id()); }
+                catch (RuntimeException invalid) { throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT",invalid); }
+                if (!provider.equals(value(next,"historyOrderProvider"))
+                        || !next.equals(historyOrderCandidate(id))
+                        || previous != null && previous.compareTo(key) >= 0)
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                var row = event(id);
+                var decision = readJournalEffect(row,budget);
+                if (!key.at().equals(decision.time()) || !id.equals(decision.id())
+                        || !provider.equals(envelopeInTransaction(decision.registration()).orElseThrow(
+                        () -> new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT")).provider()))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                var affected = new HashSet<String>();
+                var links = row.listProperties(field("effectOfferingRevision"));
+                try {
+                    while (links.hasNext()) {
+                        budget.examine();
+                        var object = links.next().getObject();
+                        if (!object.isURIResource())
+                            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                        affected.add(object.asResource().getURI());
+                    }
+                } finally { links.close(); }
+                decisions.add(decision);
+                revisions.put(id,Set.copyOf(affected));
+                positions.put(id,id.toString());
+                previous = key;
+                prior = next;
+                next = orderLink(next,"historyOrderNext",budget);
+            }
+            if (next == null) {
+                Resource terminal = decisions.isEmpty()
+                        ? after == null ? null : historyOrderCandidate(UUID.fromString(after))
+                        : historyOrderCandidate(decisions.getLast().id());
+                Resource tail = orderLink(head,"historyOrderTail",budget);
+                if (terminal == null ? tail != null || head.hasProperty(field("historyOrderProvider"))
+                        : !terminal.equals(tail))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            }
+            return new HistoryEffectPage(List.copyOf(decisions),Map.copyOf(revisions),Map.copyOf(positions));
+        },budget.deadline());
+    }
+
+    /** A coarse immutable-evidence prefilter; Registry still authorizes a matching offering. */
+    public boolean journalProviderMayHaveOrigin(String provider,String origin,ProviderReadBudget budget) {
+        if (provider==null || provider.isBlank() || origin==null || origin.isBlank())
+            throw new IllegalArgumentException("Invalid provider origin filter");
+        return transaction(false,() -> {
+            requireJournalEffects(budget);
+            var rows=inbox().listResourcesWithProperty(field("effectProvider"),provider);
+            try {
+                while (rows.hasNext()) {
+                    budget.examine();
+                    var row=rows.next();
+                    var decision=readJournalEffect(row,budget);
+                    if (!provider.equals(envelopeInTransaction(decision.registration()).orElseThrow(
+                            () -> new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT")).provider()))
+                        throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                    var technical=readTechnical(decision.registration());
+                    var source=row.getProperty(field("effectSource"));
+                    if (technical.isPresent() != (source!=null)
+                            || technical.isPresent() && (!source.getObject().isURIResource()
+                            || !source.getResource().getURI().equals(technical.orElseThrow().registration().resource())))
+                        throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                    // A nontechnical Native packet can carry an authoritative legacy import
+                    // intent. Its origin is resolved during Registry admission, so it remains
+                    // a possible match for any origin at this coarse persistence stage.
+                    if (technical.isEmpty()) return true;
+                    String actual=technical.orElseThrow().registration().origin();
+                    if (origin.equals(actual)) return true;
+                }
+            } finally { rows.close(); }
+            return false;
+        },budget.deadline());
+    }
+
+    public PhysicalEffectPage journalProviderPhysicalPage(String provider,String after,int size,
+            ProviderReadBudget budget) {
+        if (provider == null || provider.isBlank() || size < 1 || size > 64)
+            throw new IllegalArgumentException("Invalid physical effect page");
+        return transaction(false, () -> {
+            requireJournalEffects(budget);
+            var storage = org.apache.jena.tdb2.sys.TDBInternal.getDatasetGraphTDB(dataset);
+            var table = storage.getQuadTable().getNodeTupleTable();
+            var nodes = table.getNodeTable();
+            org.apache.jena.tdb2.store.tupletable.TupleIndexRecord index = null;
+            for (var candidate : table.getTupleTable().getIndexes())
+                if (candidate.getMappingStr().endsWith("GPOS"))
+                    index = (org.apache.jena.tdb2.store.tupletable.TupleIndexRecord)candidate.baseTupleIndex();
+            if (index == null) throw new IllegalStateException("D46_GPOS_UNAVAILABLE");
+            var graph = nodes.getNodeIdForNode(inbox().getResource(INBOX).asNode());
+            var predicate = nodes.getNodeIdForNode(field("effectProvider").asNode());
+            var object = nodes.getNodeIdForNode(inbox().createLiteral(provider).asNode());
+            if (org.apache.jena.tdb2.store.NodeId.isDoesNotExist(object))
+                return new PhysicalEffectPage(List.of(),Map.of(),Map.of(),null,0);
+            byte[] lower = new byte[4*org.apache.jena.tdb2.store.NodeId.SIZE];
+            byte[] upper = new byte[lower.length];
+            org.apache.jena.tdb2.store.NodeIdFactory.set(graph,lower,0);
+            org.apache.jena.tdb2.store.NodeIdFactory.set(predicate,lower,8);
+            org.apache.jena.tdb2.store.NodeIdFactory.set(object,lower,16);
+            org.apache.jena.tdb2.store.NodeIdFactory.set(graph,upper,0);
+            org.apache.jena.tdb2.store.NodeIdFactory.set(predicate,upper,8);
+            org.apache.jena.tdb2.store.NodeIdFactory.setNext(object,upper,16);
+            if (after != null) {
+                var previousRow = inbox().getResource(after);
+                if (!previousRow.hasLiteral(field("effectProvider"),provider)
+                        || !provider.equals(envelopeInTransaction(readJournalEffect(previousRow,budget).registration())
+                                .orElseThrow(() -> new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT")).provider()))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                var previous = nodes.getNodeIdForNode(inbox().getResource(after).asNode());
+                if (org.apache.jena.tdb2.store.NodeId.isDoesNotExist(previous))
+                    throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+                org.apache.jena.tdb2.store.NodeIdFactory.setNext(previous,lower,24);
+            }
+            var found = new ArrayList<Decision>();
+            var revisionsByEvent = new HashMap<UUID,Set<String>>();
+            var positionsByEvent = new HashMap<UUID,String>();
+            String cursor = null;
+            int examined = 0;
+            var records = index.getRangeIndex().iterator(
+                    new org.apache.jena.dboe.base.record.Record(lower,null),
+                    new org.apache.jena.dboe.base.record.Record(upper,null));
+            while (records.hasNext() && found.size() < size) {
+                budget.examine();
+                var tuple = org.apache.jena.tdb2.lib.TupleLib.tuple(records.next(),index.getMapping());
+                var subject = nodes.getNodeForNodeId(tuple.get(1));
+                if (subject == null || !subject.isURI())
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                var row = inbox().getResource(subject.getURI());
+                var effect = readJournalEffect(row,budget);
+                if (!row.hasLiteral(field("effectProvider"),provider)
+                        || !provider.equals(envelopeInTransaction(effect.registration())
+                                .orElseThrow(() -> new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT")).provider()))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                found.add(effect);
+                var revisions = new HashSet<String>();
+                var links = row.listProperties(field("effectOfferingRevision"));
+                try {
+                    while (links.hasNext()) {
+                        budget.examine();
+                        var value = links.next().getObject();
+                        if (!value.isURIResource())
+                            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                        revisions.add(value.asResource().getURI());
+                    }
+                } finally { links.close(); }
+                revisionsByEvent.put(effect.id(),Set.copyOf(revisions));
+                positionsByEvent.put(effect.id(),subject.getURI());
+                cursor = subject.getURI();
+                examined++;
+            }
+            return new PhysicalEffectPage(List.copyOf(found),Map.copyOf(revisionsByEvent),
+                    Map.copyOf(positionsByEvent),cursor,examined);
+        },budget.deadline());
+    }
+
+    /** Exact event lookup for a selected history detail, with the same provider witness. */
+    public PhysicalEffectPage journalProviderPhysicalEvent(String provider,UUID eventId,
+            ProviderReadBudget budget) {
+        if (provider==null || provider.isBlank() || eventId==null)
+            throw new IllegalArgumentException("Invalid history event");
+        return transaction(false,() -> {
+            requireJournalEffects(budget);
+            var row=event(eventId);
+            if (!row.hasLiteral(field("effectProvider"),provider))
+                return new PhysicalEffectPage(List.of(),Map.of(),Map.of(),null,0);
+            budget.examine();
+            var effect=readJournalEffect(row,budget);
+            if (!provider.equals(envelopeInTransaction(effect.registration())
+                    .orElseThrow(() -> new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT")).provider()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var revisions=new HashSet<String>();
+            var links=row.listProperties(field("effectOfferingRevision"));
+            try {
+                while (links.hasNext()) {
+                    budget.examine();
+                    var value=links.next().getObject();
+                    if (!value.isURIResource())
+                        throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                    revisions.add(value.asResource().getURI());
+                }
+            } finally { links.close(); }
+            return new PhysicalEffectPage(List.of(effect),Map.of(eventId,Set.copyOf(revisions)),
+                    Map.of(eventId,row.getURI()),row.getURI(),1);
+        },budget.deadline());
+    }
+
     /** Seed a scoped Providers read from exact authorized revision and assigned
      * source keys. The resulting candidates still require receipt authorization. */
     public Set<String> scopedOfferingRevisions(Set<String> grants, ProviderReadBudget budget) {
@@ -2019,6 +3531,40 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 } finally { receipts.close(); }
             }
             return Set.copyOf(revisions);
+        },budget.deadline());
+    }
+
+    /** Read exact URI relationships in active snapshot graphs. Semantic reference
+     * fields may store an IRI using the xsd:anyURI datatype. */
+    public Map<String,Set<String>> providerFactsSelected(UUID snapshot,String subject,
+            Set<String> predicates,ProviderReadBudget budget) {
+        if (predicates.size() > 64) throw new IllegalArgumentException("Too many selected predicates");
+        return transaction(false,() -> {
+            var result = new HashMap<String,Set<String>>();
+            var membership = index().getResource(INTERNAL + snapshot);
+            var any = org.apache.jena.graph.Node.ANY;
+            var subjectNode = org.apache.jena.graph.NodeFactory.createURI(subject);
+            for (String predicate : predicates) {
+                budget.examine();
+                var rows = dataset.asDatasetGraph().find(any,subjectNode,
+                        org.apache.jena.graph.NodeFactory.createURI(predicate),any);
+                try {
+                    while (rows.hasNext()) {
+                        budget.examine();
+                        var row = rows.next();
+                        var value = row.getObject();
+                        boolean referenceIri = value.isLiteral() && predicate.startsWith(ONTOLOGY+"core/referenced")
+                                && "http://www.w3.org/2001/XMLSchema#anyURI".equals(value.getLiteralDatatypeURI());
+                        if (!(value.isURI() || referenceIri) || !row.getGraph().isURI()) continue;
+                        budget.examine();
+                        if (membership.hasProperty(field("active"),row.getGraph().getURI()))
+                            result.computeIfAbsent(predicate,ignored -> new TreeSet<>())
+                                    .add(referenceIri ? value.getLiteralLexicalForm() : value.getURI());
+                    }
+                } finally { org.apache.jena.atlas.iterator.Iter.close(rows); }
+            }
+            result.replaceAll((key,values) -> Set.copyOf(values));
+            return Map.copyOf(result);
         },budget.deadline());
     }
 
@@ -2183,6 +3729,10 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             var source = original.getProperty(field("effectSource"));
             if (source != null) row.addProperty(field("effectSource"),source.getResource());
             row.addLiteral(field("effectSnapshot"),decision.snapshot().toString());
+            indexEffectWitness(row,decision,budget,retained);
+            indexOrderCandidates(row,budget,retained);
+            indexHistoryOrderCandidate(row,decision,budget,retained);
+            indexSectionCandidates(row,decision,budget,retained);
             return;
         }
         var base = effectMembership(decision.base(),budget);
@@ -2231,6 +3781,339 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         }
         readTechnical(decision.registration()).ifPresent(technical ->
                 row.addProperty(field("effectSource"),inbox().getResource(technical.registration().resource())));
+        indexEffectWitness(row,decision,budget,retained);
+        indexOrderCandidates(row,budget,retained);
+        indexHistoryOrderCandidate(row,decision,budget,retained);
+        indexSectionCandidates(row,decision,budget,retained);
+    }
+
+    private void indexEffectWitness(Resource row,Decision decision,ProviderReadBudget budget,boolean retained) {
+        budget.examine();
+        String provider = envelopeInTransaction(decision.registration()).orElseThrow(
+                () -> new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT")).provider();
+        if (row.hasProperty(field("effectProvider"))) {
+            if (!retained || !provider.equals(value(row,"effectProvider")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        } else row.addLiteral(field("effectProvider"),provider);
+        var subjects = new TreeSet<String>();
+        var graphs = row.listProperties(field("effectGraph"));
+        try {
+            while (graphs.hasNext()) {
+                budget.examine();
+                var graphNode = graphs.next().getObject();
+                if (!graphNode.isURIResource()) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                var rows = dataset.getNamedModel(graphNode.asResource().getURI()).getGraph().find();
+                try {
+                    while (rows.hasNext()) {
+                        budget.examine();
+                        var subject = rows.next().getSubject();
+                        if (!subject.isURI()) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                        subjects.add(subject.getURI());
+                    }
+                } finally { rows.close(); }
+            }
+        } finally { graphs.close(); }
+        String digest = subjectDigest(subjects);
+        if (row.hasProperty(field("effectSubjectDigest"))) {
+            if (!retained || !digest.equals(value(row,"effectSubjectDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            var indexed = new TreeSet<String>();
+            var values = row.listProperties(field("effectSubject"));
+            try {
+                while (values.hasNext()) {
+                    budget.examine();
+                    var value = values.next().getObject();
+                    if (!value.isURIResource() || !indexed.add(value.asResource().getURI()))
+                        throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                }
+            } finally { values.close(); }
+            if (!indexed.equals(subjects)) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            indexPublicationSubjects(row,decision,subjects,budget,retained);
+            return;
+        }
+        for (String subject : subjects) {
+            budget.examine();
+            row.addProperty(field("effectSubject"),inbox().getResource(subject));
+        }
+        row.addLiteral(field("effectSubjectDigest"),digest);
+        indexPublicationSubjects(row,decision,subjects,budget,retained);
+    }
+
+    /** The compiled publication is immutable qualification evidence. Keep only the
+     * difference from graph subjects so the effect scope and admission witness share
+     * one persistent subject representation. Neither set is a caller grant. */
+    private void indexPublicationSubjects(Resource row,Decision decision,Set<String> graphSubjects,
+            ProviderReadBudget budget,boolean retained) {
+        if (!"PUBLISHED".equals(decision.state())) return;
+        var qualified = qualificationInTransaction(decision.registration());
+        var confirmed = confirmationInTransaction(decision.registration());
+        if (qualified.isEmpty() || confirmed.isEmpty()) {
+            if (row.hasProperty(field("effectCompiledDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            return;
+        }
+        var envelope = envelopeInTransaction(decision.registration()).orElseThrow();
+        if (!qualified.get().id().equals(confirmed.get().qualification())
+                || !qualified.get().packetDigest().equals(envelope.digest()))
+            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        com.google.gson.JsonObject evidence;
+        try { evidence = com.google.gson.JsonParser.parseString(qualified.get().evidence()).getAsJsonObject(); }
+        catch (RuntimeException invalid) {
+            if (row.hasProperty(field("effectCompiledDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT",invalid);
+            return; // Legacy low-level journal publication without Registry evidence.
+        }
+        if (!evidence.has("publication") || evidence.get("publication").isJsonNull()) {
+            if (row.hasProperty(field("effectCompiledDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            return;
+        }
+        var publication = evidence.getAsJsonObject("publication");
+        byte[] bytes = publication.get("triples").getAsString()
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        if (!publication.get("digest").getAsString().equals(sha256Bytes(bytes)))
+            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        var compiled = new TreeSet<String>();
+        var operations = new ArrayList<PublicationEdge>();
+        var offerings = new ArrayList<PublicationEdge>();
+        var identifiers = new ArrayList<PublicationEdge>();
+        org.apache.jena.riot.RDFParser.source(new java.io.ByteArrayInputStream(bytes))
+                .lang(org.apache.jena.riot.Lang.NTRIPLES)
+                .parse(new org.apache.jena.riot.system.StreamRDFBase() {
+                    @Override public void triple(org.apache.jena.graph.Triple triple) {
+                        budget.examine();
+                        if (!triple.getSubject().isURI()) return;
+                        String subject = triple.getSubject().getURI();
+                        compiled.add(subject);
+                        if (!triple.getPredicate().isURI()) return;
+                        String predicate = triple.getPredicate().getURI();
+                        if (predicate.equals(ONTOLOGY+"interface/usesOperation")
+                                && triple.getObject().isURI())
+                            operations.add(new PublicationEdge(subject,triple.getObject().getURI()));
+                        else if (predicate.equals(ONTOLOGY+"interface/exposesOfferingRevision")
+                                && triple.getObject().isURI())
+                            offerings.add(new PublicationEdge(subject,triple.getObject().getURI()));
+                        else if (predicate.equals(ONTOLOGY+"interface/operationIdentifier")
+                                && triple.getObject().isLiteral())
+                            identifiers.add(new PublicationEdge(subject,triple.getObject().getLiteralLexicalForm()));
+                    }
+                });
+        var compiledOnly = new TreeSet<>(compiled);
+        compiledOnly.removeAll(graphSubjects);
+        var graphOnly = new TreeSet<>(graphSubjects);
+        graphOnly.removeAll(compiled);
+        String digest = subjectDigest(compiled);
+        String pins = JSON.toJson(new PublicationPins(List.copyOf(operations),List.copyOf(offerings),
+                List.copyOf(identifiers)));
+        String pinsDigest = sha256Bytes(pins.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        indexEffectNames(row,decision,evidence,operations,offerings,identifiers,budget,retained);
+        if (row.hasProperty(field("effectCompiledDigest"))) {
+            if (!retained || !digest.equals(value(row,"effectCompiledDigest"))
+                    || !indexedSubjects(row,"effectCompiledOnly",budget).equals(compiledOnly)
+                    || !indexedSubjects(row,"effectGraphOnly",budget).equals(graphOnly))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            if (!row.hasProperty(field("effectPublicationPins"))) {
+                if (inbox().getResource(EFFECT_WITNESS_BACKFILL)
+                        .hasLiteral(field("effectComplete"),true))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                row.addLiteral(field("effectPublicationPins"),pins);
+                row.addLiteral(field("effectPublicationPinsDigest"),pinsDigest);
+            } else if (!pins.equals(value(row,"effectPublicationPins"))
+                    || !pinsDigest.equals(value(row,"effectPublicationPinsDigest")))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            return;
+        }
+        if (retained && inbox().getResource(EFFECT_WITNESS_BACKFILL)
+                .hasLiteral(field("effectComplete"),true))
+            throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        for (String subject : compiledOnly) {
+            budget.examine();
+            row.addProperty(field("effectCompiledOnly"),inbox().getResource(subject));
+        }
+        for (String subject : graphOnly) {
+            budget.examine();
+            row.addProperty(field("effectGraphOnly"),inbox().getResource(subject));
+        }
+        row.addLiteral(field("effectCompiledDigest"),digest);
+        row.addLiteral(field("effectPublicationPins"),pins);
+        row.addLiteral(field("effectPublicationPinsDigest"),pinsDigest);
+    }
+
+    private void indexEffectNames(Resource row,Decision decision,com.google.gson.JsonObject evidence,
+            List<PublicationEdge> operations,List<PublicationEdge> offerings,List<PublicationEdge> identifiers,
+            ProviderReadBudget budget,boolean retained) {
+        var technical = readTechnical(decision.registration());
+        if (technical.isEmpty()) return;
+        String origin = technical.get().registration().origin();
+        String documentDigest = technical.get().registration().digest();
+        var byIdentity = new HashMap<String,String>();
+        var assessments = evidence.getAsJsonObject("assessments");
+        if (assessments == null) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        for (var entry : assessments.entrySet()) {
+            budget.examine();
+            var contract = entry.getValue().getAsJsonObject().getAsJsonObject("contract");
+            if (contract == null || !contract.has("documentDigest")
+                    || !documentDigest.equals(contract.get("documentDigest").getAsString())) continue;
+            var metadata = contract.getAsJsonObject("technical");
+            if (metadata == null || !metadata.has("contractJson")) continue;
+            String json = metadata.get("contractJson").getAsString();
+            for (int i=0;i<json.length();i+=32) budget.examine();
+            var document = com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+            var entries = document.getAsJsonObject("operations");
+            if (entries == null) continue;
+            for (var operation : entries.entrySet()) {
+                budget.examine();
+                if (!operation.getValue().isJsonObject()) continue;
+                String name = operationName(origin,operation.getValue().getAsJsonObject());
+                if (name == null || name.isBlank()) continue;
+                String previous = byIdentity.putIfAbsent(operation.getKey(),name);
+                if (previous != null && !previous.equals(name))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            }
+        }
+        var identityByOperation = new HashMap<String,String>();
+        for (var edge : identifiers) {
+            budget.examine();
+            String previous = identityByOperation.putIfAbsent(edge.subject(),edge.value());
+            if (previous != null && !previous.equals(edge.value()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        }
+        var operationByBinding = new HashMap<String,String>();
+        for (var edge : operations) {
+            budget.examine();
+            String previous = operationByBinding.putIfAbsent(edge.subject(),edge.value());
+            if (previous != null && !previous.equals(edge.value()))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        }
+        var names = new TreeMap<String,String>();
+        for (var edge : offerings) {
+            budget.examine();
+            if (!row.hasProperty(field("effectOfferingRevision"),inbox().getResource(edge.value())))
+                continue;
+            String operation = operationByBinding.get(edge.subject());
+            String identity = operation == null ? null : identityByOperation.get(operation);
+            String name = identity == null ? null : byIdentity.get(identity);
+            if (name == null) continue;
+            String previous = names.putIfAbsent(edge.value(),name);
+            if (previous != null && !previous.equals(name))
+                throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+        }
+        for (var entry : names.entrySet()) {
+            budget.examine();
+            var candidate = orderCandidate(entry.getKey());
+            String name = entry.getValue();
+            String digest = sha256Bytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            if (candidate.hasProperty(field("effectTechnicalName"))) {
+                if (!retained || !name.equals(value(candidate,"effectTechnicalName"))
+                        || !digest.equals(value(candidate,"effectTechnicalNameDigest")))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            } else {
+                if (retained && inbox().getResource(EFFECT_NAME_BACKFILL)
+                        .hasLiteral(field("effectComplete"),true))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                candidate.addLiteral(field("effectTechnicalName"),name)
+                        .addLiteral(field("effectTechnicalNameDigest"),digest);
+            }
+        }
+        var targetEntries = evidence.getAsJsonObject("identity").getAsJsonArray("targets");
+        var targetRevisions = new TreeSet<String>();
+        var revisionLinks = row.listProperties(field("effectOfferingRevision"));
+        try {
+            while (revisionLinks.hasNext()) {
+                budget.examine();
+                var target = revisionLinks.next().getObject();
+                if (!target.isURIResource()) throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                targetRevisions.add(target.asResource().getURI());
+            }
+        } finally { revisionLinks.close(); }
+        for (var revision : targetRevisions) {
+            budget.examine();
+            String canonical = effectRelationship(row,revision,"capability/realizesCapability",budget);
+            String edition = null;
+            for (var item : targetEntries) {
+                budget.examine();
+                var target = item.getAsJsonObject();
+                if (!"CAPABILITY".equals(target.get("category").getAsString())
+                        || !canonical.equals(target.get("canonical").getAsString())) continue;
+                String found = target.get("edition").getAsString();
+                if (edition != null && !edition.equals(found))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                edition = found;
+            }
+            if (edition == null) continue;
+            var candidate = orderCandidate(revision);
+            String joined = canonical.length()+":"+canonical+edition.length()+":"+edition;
+            String digest = sha256Bytes(joined.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            if (candidate.hasProperty(field("effectCapabilityTarget"))) {
+                if (!retained || !canonical.equals(value(candidate,"effectCapabilityTarget"))
+                        || !edition.equals(value(candidate,"effectCapabilityEdition"))
+                        || !digest.equals(value(candidate,"effectCapabilityTargetDigest")))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            } else {
+                if (retained && inbox().getResource(EFFECT_NAME_BACKFILL)
+                        .hasLiteral(field("effectComplete"),true))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+                candidate.addLiteral(field("effectCapabilityTarget"),canonical)
+                        .addLiteral(field("effectCapabilityEdition"),edition)
+                        .addLiteral(field("effectCapabilityTargetDigest"),digest);
+            }
+        }
+    }
+
+    private static String operationName(String origin,com.google.gson.JsonObject operation) {
+        if ("OPENAPI".equals(origin)) return stringProperty(operation,"summary","operationId");
+        if ("MCP".equals(origin)) {
+            String title = stringProperty(operation,"title");
+            if (title == null && operation.has("annotations") && operation.get("annotations").isJsonObject())
+                title = stringProperty(operation.getAsJsonObject("annotations"),"title");
+            return title == null ? stringProperty(operation,"name") : title;
+        }
+        return "A2A".equals(origin) ? stringProperty(operation,"name") : null;
+    }
+
+    private static String stringProperty(com.google.gson.JsonObject object,String... fields) {
+        for (String field : fields)
+            if (object.has(field) && object.get(field).isJsonPrimitive()
+                    && object.getAsJsonPrimitive(field).isString()) {
+                String value = object.get(field).getAsString();
+                if (!value.isBlank()) return value;
+            }
+        return null;
+    }
+
+    private static String sha256Bytes(byte[] bytes) {
+        try { return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)); }
+        catch (java.security.NoSuchAlgorithmException unavailable) {
+            throw new IllegalStateException("SHA-256 unavailable",unavailable);
+        }
+    }
+
+    private Set<String> indexedSubjects(Resource row,String predicate,ProviderReadBudget budget) {
+        var subjects = new TreeSet<String>();
+        var values = row.listProperties(field(predicate));
+        try {
+            while (values.hasNext()) {
+                budget.examine();
+                var value = values.next().getObject();
+                if (!value.isURIResource() || !subjects.add(value.asResource().getURI()))
+                    throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
+            }
+        } finally { values.close(); }
+        return subjects;
+    }
+
+    private static String subjectDigest(Set<String> subjects) {
+        try {
+            var digest = java.security.MessageDigest.getInstance("SHA-256");
+            for (String subject : subjects) {
+                byte[] bytes = subject.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                digest.update(java.nio.ByteBuffer.allocate(Integer.BYTES).putInt(bytes.length).array());
+                digest.update(bytes);
+            }
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (java.security.NoSuchAlgorithmException unavailable) {
+            throw new IllegalStateException("SHA-256 unavailable",unavailable);
+        }
     }
 
     private Set<String> effectMembership(UUID snapshot, ProviderReadBudget budget) {

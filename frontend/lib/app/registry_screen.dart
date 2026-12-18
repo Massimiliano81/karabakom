@@ -30,6 +30,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
   int pageSize = 16, pageIndex = 0, cursorBase = 0, epoch = 0, tab = 0;
   final cursors = <String?>[null];
   String? error, leaseError;
+  String? pageRevision;
   ProviderSummary? selectedProvider;
   bool loading = true, polling = false;
 
@@ -57,6 +58,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
     setState(() {
       page = null;
       composition = null;
+      pageRevision = null;
       selectedProvider = null;
       cursors
         ..clear()
@@ -101,18 +103,49 @@ class _RegistryScreenState extends State<RegistryScreen> {
       leaseError = null;
     });
     try {
-      final response = await widget.authenticationService.registryRequest(
-        '/api/v1/registry/providers/search',
-        ProviderSearchCriteria(
-          query: search.text.trim(),
-          origin: origin,
-          domain: domain,
-          leaseStatus: lease,
-          visibility: visibility,
-          pageSize: pageSize,
-          cursor: cursors[pageIndex - cursorBase],
-        ).toJson(),
+      var lightweight =
+          visibility == PublicationVisibility.current ||
+          (origin == null && domain == null && lease == null);
+      var response = await widget.authenticationService.registryRequest(
+        lightweight
+            ? '/api/v1/registry/providers/search-light'
+            : '/api/v1/registry/providers/search',
+        lightweight
+            ? {
+                'query': search.text.trim(),
+                if (origin != null) 'origin': origin,
+                if (domain != null) 'domain': domain,
+                if (lease != null) 'leaseStatus': lease,
+                'visibility': visibility.name.toUpperCase(),
+                'pageSize': pageSize,
+                if (cursors[pageIndex - cursorBase] != null)
+                  'cursor': cursors[pageIndex - cursorBase],
+              }
+            : ProviderSearchCriteria(
+                query: search.text.trim(),
+                origin: origin,
+                domain: domain,
+                leaseStatus: lease,
+                visibility: visibility,
+                pageSize: pageSize,
+                cursor: cursors[pageIndex - cursorBase],
+              ).toJson(),
       );
+      if (lightweight && response.statusCode == 404 && requestEpoch == epoch) {
+        lightweight = false;
+        response = await widget.authenticationService.registryRequest(
+          '/api/v1/registry/providers/search',
+          ProviderSearchCriteria(
+            query: search.text.trim(),
+            origin: origin,
+            domain: domain,
+            leaseStatus: lease,
+            visibility: visibility,
+            pageSize: pageSize,
+            cursor: cursors[pageIndex - cursorBase],
+          ).toJson(),
+        );
+      }
       if (!mounted) return;
       if (response.statusCode == 403) {
         _discardPage('unauthorized');
@@ -138,9 +171,12 @@ class _RegistryScreenState extends State<RegistryScreen> {
         });
         return;
       }
-      final result = ProviderPage.parse(response.body);
+      final result = lightweight
+          ? ProviderPage.parseLight(response.body)
+          : ProviderPage.parse(response.body);
       setState(() {
         page = result;
+        pageRevision = response.headers['etag'];
         composition = result.composition;
         loading = false;
         if (!result.composition.showsDomains) domain = null;
@@ -349,6 +385,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
                       key: ValueKey(selectedProvider!.providerId),
                       authenticationService: widget.authenticationService,
                       providerId: selectedProvider!.providerId,
+                      initialRevision: pageRevision,
                       visibility: visibility,
                       showDomains: showDomain,
                       onBack: _backToProviders,
@@ -542,10 +579,12 @@ class _RegistryScreenState extends State<RegistryScreen> {
                                       children: [
                                         cell(
                                           0,
-                                          leaseIndicator(
-                                            s,
-                                            provider.leaseStatus,
-                                          ),
+                                          provider.lightweight
+                                              ? Text(s.usersUnavailable)
+                                              : leaseIndicator(
+                                                  s,
+                                                  provider.leaseStatus,
+                                                ),
                                         ),
                                         cell(
                                           1,
@@ -560,35 +599,48 @@ class _RegistryScreenState extends State<RegistryScreen> {
                                         ),
                                         cell(
                                           2,
-                                          Wrap(
-                                            spacing: 4,
-                                            runSpacing: 4,
-                                            children: provider.origins
-                                                .map(
-                                                  (e) => registryBadge(
-                                                    originLabel(s, e),
-                                                  ),
-                                                )
-                                                .toList(),
-                                          ),
+                                          provider.lightweight
+                                              ? Text(s.usersUnavailable)
+                                              : Wrap(
+                                                  spacing: 4,
+                                                  runSpacing: 4,
+                                                  children: provider.origins
+                                                      .map(
+                                                        (e) => registryBadge(
+                                                          originLabel(s, e),
+                                                        ),
+                                                      )
+                                                      .toList(),
+                                                ),
                                         ),
                                         if (showDomain)
                                           cell(
                                             3,
-                                            Wrap(
-                                              spacing: 4,
-                                              runSpacing: 4,
-                                              children:
-                                                  (provider.domains.isEmpty
-                                                          ? ['UNCLASSIFIED']
-                                                          : provider.domains)
-                                                      .map(
-                                                        (e) => registryBadge(
-                                                          domainLabel(s, e),
-                                                        ),
-                                                      )
-                                                      .toList(),
-                                            ),
+                                            provider.lightweight
+                                                ? Text(s.usersUnavailable)
+                                                : Wrap(
+                                                    spacing: 4,
+                                                    runSpacing: 4,
+                                                    children:
+                                                        (provider
+                                                                    .domains
+                                                                    .isEmpty
+                                                                ? [
+                                                                    'UNCLASSIFIED',
+                                                                  ]
+                                                                : provider
+                                                                      .domains)
+                                                            .map(
+                                                              (e) =>
+                                                                  registryBadge(
+                                                                    domainLabel(
+                                                                      s,
+                                                                      e,
+                                                                    ),
+                                                                  ),
+                                                            )
+                                                            .toList(),
+                                                  ),
                                           ),
                                         cell(
                                           showDomain ? 4 : 3,

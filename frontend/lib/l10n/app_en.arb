@@ -443,6 +443,7 @@
   "leaseRefreshUnavailable": "Lease status could not be refreshed. Use Refresh to reload the page.",
   "emptyProviders": "No current providers are published.",
   "noMatchingProviders": "No providers match these filters.",
+  "selectCapabilityForSection": "Select a capability to view this section.",
   "loadingProviders": "Loading providers",
   "pageSize": "Page size",
   "pageNumber": "Page {number}",

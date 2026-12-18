@@ -43,7 +43,7 @@ public final class PackagedFourOriginCheck {
 
     private static String human(RSAKey key, String client) throws Exception {
         var now = Instant.now();
-        boolean providers = Set.of("R13B","F").contains(System.getenv("AR72_BATCH"));
+        boolean providers = Set.of("R13B","F","CP8AREMEDIATION").contains(System.getenv("AR72_BATCH"));
         String subject = client.equals("limited") ? "independent-limited"
                 : client.equals("d40-mcp") ? "d40-mcp-reader"
                 : client.equals("d40-foreign") ? "d40-foreign-reader" : "independent-reviewer";
@@ -160,7 +160,8 @@ public final class PackagedFourOriginCheck {
         for (String client : List.of("application-assessor","application-publisher","reviewer","search"))
             yaml = addResources(yaml,client,SOURCES.values());
         String reviewerLine = yaml.lines().filter(line -> line.startsWith("        reviewer: {")).findFirst().orElseThrow();
-        if ("R13B".equals(System.getenv("AR72_BATCH"))) {
+        if ("R13B".equals(System.getenv("AR72_BATCH"))
+                || "CP8AREMEDIATION".equals(System.getenv("AR72_BATCH"))) {
             String reviewer = reviewerLine.replace("reviewer:","independent-reviewer:");
             int left = reviewer.indexOf('[',reviewer.indexOf("resources:"));
             int right = reviewer.indexOf(']',left);
@@ -283,7 +284,7 @@ public final class PackagedFourOriginCheck {
                     .anyMatch(target -> !OUTPUT.equals(target.get("canonical").getAsString())))
                 throw new AssertionError(origin+" canonical associations "+targets);
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
-            if (Set.of("R13B","F").contains(System.getenv("AR72_BATCH")))
+            if (Set.of("R13B","F","CP8AREMEDIATION").contains(System.getenv("AR72_BATCH")))
                 org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
@@ -2373,7 +2374,8 @@ public final class PackagedFourOriginCheck {
             if (!"PENDING_CONFIRMATION".equals(q.state()) || journal.confirmation(id).isPresent())
                 throw new AssertionError("Dependent Native publication inherited confirmation");
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
-            if ("R13B".equals(System.getenv("AR72_BATCH")))
+            if ("R13B".equals(System.getenv("AR72_BATCH"))
+                    || "CP8AREMEDIATION".equals(System.getenv("AR72_BATCH")))
                 org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
             var reviewer = security.authenticate(human(key),UUID.randomUUID());
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
@@ -3732,6 +3734,7 @@ public final class PackagedFourOriginCheck {
                 if (journal.confirmation(id).isPresent() || journal.latest(id).isPresent())
                     throw new AssertionError("Unconfirmed benchmark registration published");
                 var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+                org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
                 var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
                 var reviewer = security.authenticate(human(key),UUID.randomUUID());
                 String digest = JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
@@ -3750,6 +3753,7 @@ public final class PackagedFourOriginCheck {
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
                     "discovery:read describe:read"),UUID.randomUUID());
@@ -3873,6 +3877,42 @@ public final class PackagedFourOriginCheck {
                         Set.of(selected.offering()),Map.of(selected.offering(),expectedRegistrations.get(selected.offering())),
                         store.current().id(),System.nanoTime()+2_000_000_000L).get(selected.offering()),
                         Object::toString,"true");
+            }
+        }
+    }
+
+    /** Characterize the Providers read budget on the existing CP8 offering installation. */
+    private static void checkpoint8Providers(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            while (!store.backfillJournalEffects(256)) { /* bounded startup verification */ }
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
+            var reviewer = security.authenticate(human(key),UUID.randomUUID());
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            var reader = new org.karabakom.registry.ProviderRegistry(store,registry,security,
+                    installation.registrationAssignments(),null);
+            for (String mode : List.of("collection","exact","detail","history")) {
+                var budget = new org.karabakom.persistence.ProviderReadBudget();
+                long started = System.nanoTime();
+                try {
+                    var view = mode.equals("detail")
+                            ? reader.summary(reviewer,"api",false,UUID.randomUUID(),budget)
+                            : mode.equals("history")
+                            ? reader.projectHistory(reviewer,"api","en",UUID.randomUUID(),budget,
+                                    (visible,metadata) -> visible)
+                            : reader.search(reviewer,new org.karabakom.registry.ProviderRegistry.SearchCriteria(
+                                    mode.equals("exact") ? "api" : "",
+                                    org.karabakom.registry.ProviderRegistry.Visibility.CURRENT,
+                                    null,null,null,null,16),UUID.randomUUID(),budget);
+                    System.out.println("D46_CP8_PROVIDERS mode="+mode+" rows="+view.providers().size()
+                            +" work="+budget.examined()+" millis="+(System.nanoTime()-started)/1_000_000);
+                } catch (RuntimeException failure) {
+                    System.out.println("D46_CP8_PROVIDERS mode="+mode+" failure="+failure.getClass().getSimpleName()
+                            +":"+failure.getMessage()+" work="+budget.examined()
+                            +" millis="+(System.nanoTime()-started)/1_000_000);
+                }
             }
         }
     }
@@ -4143,6 +4183,58 @@ public final class PackagedFourOriginCheck {
 
     private static void providersRest(Path dir) throws Exception {
         providersRest(dir,null);
+    }
+
+    /** Exercise the packaged HTTPS Providers routes on the governed successor store. */
+    private static void d46SuccessorRest(Path dir) throws Exception {
+        int port;
+        try (var socket = new java.net.ServerSocket(0,1,InetAddress.getLoopbackAddress())) {
+            port = socket.getLocalPort();
+        }
+        System.setProperty("javax.net.ssl.trustStore",System.getenv("SDK_CHECK_TRUST"));
+        System.setProperty("javax.net.ssl.trustStorePassword",Files.readString(
+                Path.of(System.getenv("KARABAKOM_TLS_PASSWORD_FILE"))));
+        var server = startProvidersListener(dir,port,"org.karabakom.runtime.RuntimeHttp");
+        try {
+            var client = HttpClient.newHttpClient();
+            var base = URI.create("https://127.0.0.1:"+port+"/api/v1/registry/providers/");
+            var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+            String bearer = human(key);
+            var all = waitForProviders(server,client,base,bearer);
+            var ids = all.getAsJsonArray("items").asList().stream()
+                    .map(row -> row.getAsJsonObject().get("providerId").getAsString()).toList();
+            if (!ids.equals(List.of("equipment-diagnostics","industrial-asset-service",
+                    "maintenance-management-api","maintenance-planning-agent")))
+                throw new AssertionError("Successor collection order "+ids);
+            var filtered = providerReply(providerRequest(client,base.resolve("search"),bearer,
+                    "{\"query\":\"maintenance\",\"pageSize\":1}"),200);
+            if (filtered.getAsJsonArray("items").size()!=1 || filtered.get("nextCursor").isJsonNull())
+                throw new AssertionError("Successor filtered first page "+filtered);
+            var next = new JsonObject();
+            next.addProperty("query","maintenance");
+            next.addProperty("pageSize",1);
+            next.add("cursor",filtered.get("nextCursor"));
+            var second = providerReply(providerRequest(client,base.resolve("search"),bearer,next.toString()),200);
+            if (second.getAsJsonArray("items").size()!=1 || !second.get("nextCursor").isJsonNull())
+                throw new AssertionError("Successor filtered second page "+second);
+            for (String id : ids) {
+                var header = providerReply(providerRequest(client,base.resolve(id),bearer,null),200);
+                if (!id.equals(header.getAsJsonObject("provider").get("providerId").getAsString()))
+                    throw new AssertionError("Successor detail header "+id);
+                for (String section : List.of("capabilities","contracts","semantic-mapping","instances","history")) {
+                    var page = providerReply(providerRequest(client,base.resolve(id+"/"+section+"/search"),
+                            bearer,"{}"),200);
+                    if (!section.equals("instances") && page.getAsJsonArray("items").isEmpty())
+                        throw new AssertionError("Successor section empty "+id+" "+section);
+                    if (id.equals("maintenance-management-api") && section.equals("capabilities")
+                            && page.getAsJsonArray("items").asList().stream().noneMatch(item -> {
+                                var label = item.getAsJsonObject().get("canonicalLabel");
+                                return label != null && !label.isJsonNull();
+                            })) throw new AssertionError("Successor capability labels lost semantic mapping");
+                }
+            }
+            System.out.println("D46_SUCCESSOR_REST providers=4 filteredPages=2 sections=20 status=PASS");
+        } finally { stopProvidersListener(server); }
     }
 
     private static void providersRest(Path dir,String retainedSector) throws Exception {
@@ -5024,11 +5116,13 @@ public final class PackagedFourOriginCheck {
     public static void main(String[] args) throws Exception {
         Path dir = Path.of(args[1]);
         if (args[0].equals("providers-rest")) { providersRest(dir); return; }
+        if (args[0].equals("d46-successor-rest")) { d46SuccessorRest(dir); return; }
         if (args[0].equals("retained-sector-rest")) { providersRest(dir,args[2]); return; }
         if (args[0].equals("prepare-response-size")) { prepareResponseSize(dir); return; }
         if (args[0].equals("publish-response-size")) { publishResponseSize(dir); return; }
         if (args[0].equals("cp8-populate")) { checkpoint8Populate(dir,Integer.parseInt(args[2]),Integer.parseInt(args[3])); return; }
         if (args[0].equals("cp8-measure")) { checkpoint8Measure(dir,Integer.parseInt(args[2])); return; }
+        if (args[0].equals("cp8-providers")) { checkpoint8Providers(dir); return; }
         if (args[0].equals("cp8-race")) { checkpoint8SnapshotRace(dir); return; }
         if (args[0].equals("prepare")) { prepare(dir); return; }
         if (args[0].equals("verify")) { verify(dir); return; }

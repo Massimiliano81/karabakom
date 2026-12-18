@@ -755,6 +755,23 @@ class StoreTest {
                 var indexed = new ProviderReadBudget();
                 assertEquals(List.of(published,withdrawn),store.journalEffectsForGraph(GRAPH,indexed));
                 assertEquals(3,indexed.examined());
+                assertEquals(Set.of(member),store.journalEffectSubjects(published.id(),new ProviderReadBudget()));
+                store.transaction(true,() -> {
+                    dataset.getNamedModel(PROVIDER_TEST_INBOX)
+                            .getResource(PROVIDER_TEST_INBOX+":decision:"+published.id())
+                            .removeAll(store.field("effectSubject"));
+                    return null;
+                });
+                assertEquals("JOURNAL_EFFECT_INCONSISTENT",assertThrows(IllegalStateException.class,
+                        () -> store.journalEffectSubjects(published.id(),new ProviderReadBudget())).getMessage());
+                store.transaction(true,() -> {
+                    dataset.getNamedModel(PROVIDER_TEST_INBOX)
+                            .getResource(PROVIDER_TEST_INBOX+":decision:"+published.id())
+                            .addProperty(store.field("effectSubject"),
+                                    dataset.getNamedModel(PROVIDER_TEST_INBOX).getResource(member));
+                    return null;
+                });
+                assertEquals(Set.of(member),store.journalEffectSubjects(published.id(),new ProviderReadBudget()));
                 assertTrue(store.journalEffectsForGraph(GRAPH+"-unknown",new ProviderReadBudget()).isEmpty());
                 System.out.printf(Locale.ROOT,
                         "PROVIDER_JOURNAL exactWork=%d indexWork=%d exactNanos=%d legacyMatchRows=%d legacyAbsentRows=%d absentNanos=%d boundedNanos=%d%n",
@@ -763,7 +780,8 @@ class StoreTest {
                 store.transaction(true, () -> {
                     var graph = dataset.getNamedModel(PROVIDER_TEST_INBOX);
                     for (String property : List.of("effectComplete","effectSnapshot","effectGraph","effectRevision",
-                            "effectOfferingRevision")) graph.removeAll(null,store.field(property),null);
+                            "effectOfferingRevision","effectSubject","effectSubjectDigest"))
+                        graph.removeAll(null,store.field(property),null);
                     return null;
                 });
                 assertEquals("JOURNAL_EFFECT_BACKFILL_PENDING",assertThrows(IllegalStateException.class,
@@ -782,11 +800,48 @@ class StoreTest {
                 try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
                     int batches = 1;
                     while (!reopened.backfillJournalEffects(256))
-                        assertTrue(++batches <= 120);
+                        assertTrue(++batches <= 240); // Two bounded passes: effect references and effect subjects.
                     assertEquals(List.of(published,withdrawn),reopened.journalEffectsForGraph(GRAPH,new ProviderReadBudget()));
+                    assertEquals(Set.of(member),reopened.journalEffectSubjects(published.id(),new ProviderReadBudget()));
                     assertTrue(reopened.backfillJournalEffects(16));
                     assertEquals(List.of(published,withdrawn),reopened.journalEffectsForGraph(GRAPH,new ProviderReadBudget()));
                     assertEquals(retained.id(),reopened.currentHead());
+                    var reopenedDataset = (org.apache.jena.query.Dataset) datasetField.get(reopened);
+                    reopened.transaction(true,() -> {
+                        var effect = reopenedDataset.getNamedModel(PROVIDER_TEST_INBOX)
+                                .getResource(PROVIDER_TEST_INBOX+":decision:"+published.id());
+                        effect.removeAll(reopened.field("effectProvider"))
+                                .addLiteral(reopened.field("effectProvider"),"other-provider");
+                        return null;
+                    });
+                    assertEquals("JOURNAL_EFFECT_INCONSISTENT",assertThrows(IllegalStateException.class,
+                            () -> reopened.journalOfferingEffectsForProvider("other-provider",new ProviderReadBudget()))
+                            .getMessage());
+                    reopened.transaction(true,() -> {
+                        var effect = reopenedDataset.getNamedModel(PROVIDER_TEST_INBOX)
+                                .getResource(PROVIDER_TEST_INBOX+":decision:"+published.id());
+                        effect.removeAll(reopened.field("effectProvider"))
+                                .addLiteral(reopened.field("effectProvider"),"provider");
+                        return null;
+                    });
+                    reopened.transaction(true,() -> {
+                        var effect = reopenedDataset.getNamedModel(PROVIDER_TEST_INBOX)
+                                .getResource(PROVIDER_TEST_INBOX+":decision:"+published.id());
+                        var effectGraph = effect.getRequiredProperty(reopened.field("effectGraph"))
+                                .getResource().getURI();
+                        reopenedDataset.getNamedModel(effectGraph).createResource("urn:test:unauthorized-added-subject")
+                                .addProperty(RDFS.label,"tampered");
+                        return null;
+                    });
+                }
+                try (var restored = Tdb2KnowledgeStore.openOwned(installation)) {
+                    assertEquals("JOURNAL_EFFECT_BACKFILL_PENDING",assertThrows(IllegalStateException.class,
+                            () -> restored.journalEffectSubjects(published.id(),new ProviderReadBudget())).getMessage());
+                    assertEquals("JOURNAL_EFFECT_INCONSISTENT",assertThrows(IllegalStateException.class,
+                            () -> {
+                                for (int batch = 0; batch < 240; batch++)
+                                    if (restored.backfillJournalEffects(256)) break;
+                            }).getMessage());
                 }
             } finally { definition.close(); }
         }

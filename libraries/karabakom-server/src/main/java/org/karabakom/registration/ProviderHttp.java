@@ -34,22 +34,29 @@ final class ProviderHttp {
     private static final long ANCHOR_IDLE = Duration.ofMinutes(2).toNanos();
     private static final Duration CURSOR_LIFETIME = Duration.ofMinutes(5);
     private static final String KEY_PATTERN = "[A-Za-z0-9_-]{1,128}";
-    private static final List<String> SECTIONS = List.of("capabilities","contracts","semantic-mapping","instances","history");
+    private static final List<String> SECTIONS = List.of("capabilities","capabilities-light","contracts","contracts-light","semantic-mapping","semantic-mapping-light","instances","instances-light","history","history-light","history-events-light");
     private static final Set<String> SEARCH = Set.of("query","origin","domain","leaseStatus","visibility","pageSize","cursor");
     private static final Set<String> DETAIL = Set.of("visibility","pageSize","cursor","language");
     private static final Set<String> CONTRACT_DETAIL = Set.of("visibility","language","contractRevisionIri","bindingRevisionIri");
+    private static final Set<String> SELECTED_SECTION = Set.of("visibility","language","offeringRevisionIri","pageSize","cursor");
+    private static final Set<String> SELECTED_DESCRIBE = Set.of("visibility","language","offeringRevisionIri","contractRevisionIri","bindingRevisionIri","evidenceId","eventId","instanceId","selectionKey");
     private final ProviderRegistry registry;
     private final SecureRandom random = new SecureRandom();
     private final SecretKeySpec key;
     private final Map<UUID,Anchor> pages = new LinkedHashMap<>();
 
     private record Caller(String issuer,String client,String subject,String session) {}
-    private record Cursor(String route,Map<String,String> filters,int size,List<String> after,long expires) {}
+    private record Cursor(String route,Map<String,String> filters,int size,List<String> after,long expires,
+            UUID snapshot) {}
     private record PagePins(Map<String,Map<String,UUID>> effects,Map<String,String> visiblePins) {}
     private record Anchor(byte[] payload,long touched) {}
     private record Page<T>(List<T> items,String next) {}
     private record SearchResponse(Map<String,List<Sector>> composition,List<Summary> items,String nextCursor,
             String leaseRefreshToken) {}
+    private record LightProvider(String providerId,Visibility publicationState) {}
+    private record LightSearchResponse(Map<String,Object> composition,List<LightProvider> items,String nextCursor) {}
+    private record HistoryIdentity(UUID eventId,String type,String at) {}
+    private record InstanceIdentity(String instanceId,RuntimeRegistry.LeaseStatus leaseStatus) {}
     private record DetailResponse(Summary provider,List<String> availableSections) {}
     private record SectionResponse(String providerId,List<?> items,String nextCursor) {}
     private record InstancesResponse(String providerId,List<?> items,String nextCursor,Instant observedAt,String observation) {}
@@ -75,34 +82,218 @@ final class ProviderHttp {
         var route = path.substring(COLLECTION.length());
         String verb = exchange.getRequestMethod();
         Object result;
-        if ("POST".equals(verb) && route.equals("search")) {
-            result = search(body(exchange,SEARCH,budget),caller,principal,correlation,budget);
+        if ("POST".equals(verb) && route.equals("search-light")) {
+            result = searchLight(exchange,body(exchange,Set.of("query","origin","domain","leaseStatus","visibility","pageSize","cursor"),budget),
+                    caller,principal,correlation,budget);
+        } else if ("POST".equals(verb) && route.equals("search")) {
+            result = search(exchange,body(exchange,SEARCH,budget),caller,principal,correlation,budget);
         } else if ("POST".equals(verb) && route.equals("lease-status")) {
             result = refresh(body(exchange,Set.of("leaseRefreshToken"),budget),caller,principal,correlation,budget);
+        } else if (route.matches(KEY_PATTERN+"/summary-light")) {
+            requireMethod(exchange,"GET");
+            if (exchange.getRequestHeaders().containsKey("Content-Encoding")) throw bad("UNSUPPORTED_MEDIA_TYPE");
+            String id=route.substring(0,route.indexOf('/'));
+            String visibility=RegistrationHttp.header(exchange,"Provider-Visibility");
+            var mode=visibility==null?Visibility.CURRENT:enumValue(Visibility.class,visibility);
+            var snapshot=registry.lightProviderExact(principal,id,mode,null,correlation,budget);
+            requireRevision(exchange,snapshot);
+            revisionResponse(exchange,snapshot);
+            result=new LightProvider(id,mode);
         } else if (route.matches(KEY_PATTERN)) {
             requireMethod(exchange,"GET");
             if (exchange.getRequestHeaders().containsKey("Content-Encoding")) throw bad("UNSUPPORTED_MEDIA_TYPE");
             String visibility = RegistrationHttp.header(exchange,"Provider-Visibility");
             var mode = visibility == null ? Visibility.CURRENT : enumValue(Visibility.class,visibility);
-            var view = registry.read(principal,route,Optional.empty(),false,true,correlation,budget);
+            var view = registry.summary(principal,route,true,correlation,budget);
             var provider = selected(view,route,mode);
+            requireRevision(exchange,view.snapshot());
+            revisionResponse(exchange,view.snapshot());
             result = new DetailResponse(provider.summary(),mode == Visibility.WITHDRAWN ? List.of("history") : SECTIONS);
         } else {
             var parts = route.split("/",-1);
             if (parts.length != 3 || !parts[0].matches(KEY_PATTERN) || !SECTIONS.contains(parts[1])
                     || !(parts[2].equals("search") || parts[1].equals("contracts")
-                        && Set.of("describe","functional-search").contains(parts[2]))) throw new NoSuchElementException();
+                        && Set.of("describe","functional-search").contains(parts[2])
+                        || parts[1].endsWith("-light") && parts[2].equals("describe"))) throw new NoSuchElementException();
             requireMethod(exchange,"POST");
-            result = parts[2].equals("describe")
-                    ? contractDetail(parts[0],body(exchange,CONTRACT_DETAIL,budget),principal,correlation,budget)
+            result = parts[1].equals("history-events-light")
+                    ? historyEvents(parts[0],parts[2],exchange,
+                            body(exchange,parts[2].equals("describe")?Set.of("eventId")
+                                    :Set.of("pageSize","cursor"),budget),caller,principal,correlation,budget)
+                    : parts[1].endsWith("-light") && !parts[1].equals("capabilities-light")
+                    ? selectedSection(parts[0],parts[1],parts[2],exchange,
+                            body(exchange,parts[2].equals("describe")?SELECTED_DESCRIBE:SELECTED_SECTION,budget),
+                            caller,principal,correlation,budget)
+                    : parts[1].equals("capabilities-light") && parts[2].equals("describe")
+                    ? selectedCapability(parts[0],exchange,body(exchange,SELECTED_DESCRIBE,budget),
+                            principal,correlation,budget)
+                    : parts[2].equals("describe")
+                    ? contractDetail(exchange,parts[0],body(exchange,CONTRACT_DETAIL,budget),principal,correlation,budget)
                     : section(parts[0],parts[2].equals("functional-search") ? "contracts-functional" : parts[1],
-                            body(exchange,DETAIL,budget),caller,principal,correlation,budget);
+                            exchange,body(exchange,parts[1].equals("capabilities-light")
+                                    ?Set.of("visibility","pageSize","cursor","language","query")
+                                    :DETAIL,budget),caller,principal,correlation,budget);
         }
         budget.checkpoint();
         return encodeResponse(result,budget);
     }
 
-    private SearchResponse search(Map<String,String> fields,Caller caller,Principal principal,UUID correlation,
+    private Object selectedCapability(String id,HttpExchange exchange,Map<String,String> fields,
+            Principal principal,UUID correlation,ProviderReadBudget budget) {
+        String revision=requiredSelectedRevision(fields);
+        var result=registry.projectLightCapabilityCandidates(principal,id,Set.of(revision),correlation,budget,
+                (view,metadata) -> {
+                    requireRevision(exchange,view.snapshot());
+                    revisionResponse(exchange,view.snapshot());
+                    var provider=selected(view,id,Visibility.CURRENT);
+                    var item=provider.capabilities().stream()
+                            .filter(value -> revision.equals(value.offeringRevisionIri()))
+                            .findFirst().orElseThrow(NoSuchElementException::new);
+                    return metadata.capabilityComplete(item);
+                });
+        return detailItem(result);
+    }
+
+    private Object historyEvents(String id,String action,HttpExchange exchange,Map<String,String> fields,
+            Caller caller,Principal principal,UUID correlation,ProviderReadBudget budget) {
+        if (action.equals("describe")) {
+            UUID event;
+            try { event=UUID.fromString(fields.get("eventId")); }
+            catch (RuntimeException invalid) { throw bad("MALFORMED_REQUEST"); }
+            var detail=registry.lightHistoryDetail(principal,id,event,null,correlation,budget);
+            requireRevision(exchange,detail.snapshot());
+            revisionResponse(exchange,detail.snapshot());
+            return detailItem(detail.item());
+        }
+        int size=pageSize(fields);
+        String route=id+"/history-events-light";
+        var after=after(fields,route,Map.of(),size,caller);
+        if (after.size()>1) throw bad("INVALID_CURSOR");
+        var page=registry.lightHistoryPage(principal,id,after.isEmpty()?null:after.getFirst(),
+                size,cursorSnapshot(fields,caller),correlation,budget);
+        requireRevision(exchange,page.snapshot());
+        requireCursorRevision(fields,caller,page.snapshot());
+        String next=page.next()==null?null:seal(JSON.toJson(new Cursor(route,Map.of(),size,
+                List.of(page.next()),Instant.now().plus(CURSOR_LIFETIME).getEpochSecond(),page.snapshot())),
+                "cursor",caller);
+        revisionResponse(exchange,page.snapshot());
+        return new SectionResponse(id,page.items().stream().map(ProviderHttp::detailItem).toList(),next);
+    }
+
+    private static String requiredSelectedRevision(Map<String,String> fields) {
+        if (visibility(fields)!=Visibility.CURRENT) throw new NoSuchElementException();
+        String revision=fields.get("offeringRevisionIri");
+        if (revision==null || revision.isBlank() || revision.length()>1024)
+            throw bad("MALFORMED_REQUEST");
+        return revision;
+    }
+
+    private Object selectedSection(String id,String section,String action,HttpExchange exchange,
+            Map<String,String> fields,Caller caller,Principal principal,UUID correlation,ProviderReadBudget budget) {
+        String revision=requiredSelectedRevision(fields);
+        String language=fields.getOrDefault("language","en").toLowerCase(Locale.ROOT);
+        if (language.length()>64) throw bad("MALFORMED_REQUEST");
+        try { new Locale.Builder().setLanguageTag(language).build(); }
+        catch (IllformedLocaleException invalid) { throw bad("MALFORMED_REQUEST"); }
+        int size=action.equals("describe")?1:pageSize(fields);
+        String route=id+"/"+section;
+        var filters=Map.of("visibility","CURRENT","language",language,"offeringRevisionIri",revision);
+        var after=action.equals("describe")?List.<String>of():after(fields,route,filters,size,caller);
+        var snapshot=new java.util.concurrent.atomic.AtomicReference<UUID>();
+        Object result=switch (section) {
+            case "contracts-light" -> {
+                if (action.equals("describe")) {
+                    var detail=registry.lightSectionDetail(principal,id,revision,"CONTRACT",
+                            fields.get("contractRevisionIri"),fields.get("bindingRevisionIri"),
+                            fields.get("selectionKey"),language,correlation,budget);
+                    snapshot.set(detail.snapshot());
+                    yield detail.item();
+                }
+                if (after.size()>1) throw bad("INVALID_CURSOR");
+                var page=registry.lightSectionPage(principal,id,revision,"CONTRACT",
+                        after.isEmpty()?null:after.getFirst(),size,cursorSnapshot(fields,caller),language,
+                        correlation,budget);
+                snapshot.set(page.snapshot());
+                String next=page.next()==null?null:seal(JSON.toJson(new Cursor(route,filters,size,
+                        List.of(page.next()),Instant.now().plus(CURSOR_LIFETIME).getEpochSecond(),
+                        page.snapshot())),"cursor",caller);
+                yield new SectionResponse(id,page.items().stream().map(ProviderHttp::sectionItem).toList(),next);
+            }
+            case "semantic-mapping-light" -> {
+                if (action.equals("describe")) {
+                    var detail=registry.lightSectionDetail(principal,id,revision,"MAPPING",
+                            fields.get("evidenceId"),null,fields.get("selectionKey"),language,
+                            correlation,budget);
+                    snapshot.set(detail.snapshot());
+                    yield detailItem(detail.item());
+                }
+                if (after.size()>1) throw bad("INVALID_CURSOR");
+                var page=registry.lightSectionPage(principal,id,revision,"MAPPING",
+                        after.isEmpty()?null:after.getFirst(),size,cursorSnapshot(fields,caller),language,
+                        correlation,budget);
+                snapshot.set(page.snapshot());
+                String next=page.next()==null?null:seal(JSON.toJson(new Cursor(route,filters,size,
+                        List.of(page.next()),Instant.now().plus(CURSOR_LIFETIME).getEpochSecond(),
+                        page.snapshot())),"cursor",caller);
+                yield new SectionResponse(id,page.items().stream().map(ProviderHttp::sectionItem).toList(),next);
+            }
+            case "history-light" -> {
+                if (action.equals("describe")) yield registry.projectSelectedHistory(principal,id,revision,
+                        correlation,budget,(view,metadata) -> {
+                            snapshot.set(view.snapshot());
+                            var provider=selected(view,id,Visibility.CURRENT);
+                            UUID event=UUID.fromString(fields.get("eventId"));
+                            var item=provider.history().stream().filter(value -> value.eventId().equals(event))
+                                    .findFirst().orElseThrow(NoSuchElementException::new);
+                            return detailItem(metadata.history(item));
+                        });
+                if (after.size()>1) throw bad("INVALID_CURSOR");
+                var page=registry.lightHistoryPage(principal,id,revision,after.isEmpty()?null:after.getFirst(),
+                        size,cursorSnapshot(fields,caller),correlation,budget);
+                snapshot.set(page.snapshot());
+                String next=page.next()==null?null:seal(JSON.toJson(new Cursor(route,filters,size,
+                        List.of(page.next()),Instant.now().plus(CURSOR_LIFETIME).getEpochSecond(),page.snapshot())),
+                        "cursor",caller);
+                yield new SectionResponse(id,page.items().stream().map(ProviderHttp::detailItem).toList(),next);
+            }
+            case "instances-light" -> {
+                if (action.equals("describe")) {
+                    String instanceId=fields.get("instanceId");
+                    if (instanceId==null || instanceId.isBlank()) throw bad("MALFORMED_REQUEST");
+                    yield registry.projectSelectedInstances(principal,id,revision,Set.of(instanceId),
+                            correlation,budget,(view,metadata) -> {
+                                snapshot.set(view.snapshot());
+                                var provider=selected(view,id,Visibility.CURRENT);
+                                var item=provider.instances().stream().filter(value ->
+                                        value.instanceId().equals(instanceId)
+                                        && value.offeringRevisionIris().contains(revision))
+                                        .findFirst().orElseThrow(NoSuchElementException::new);
+                                return detailItem(item);
+                            });
+                }
+                if (!after.isEmpty() && after.size()!=2) throw bad("INVALID_CURSOR");
+                Long epoch=null;
+                if (!after.isEmpty()) try { epoch=Long.parseLong(after.get(1)); }
+                catch (RuntimeException invalid) { throw bad("INVALID_CURSOR"); }
+                var page=registry.lightInstancePage(principal,id,revision,
+                        after.isEmpty()?null:after.getFirst(),size,epoch,cursorSnapshot(fields,caller),
+                        correlation,budget);
+                snapshot.set(page.snapshot());
+                String next=page.next()==null?null:seal(JSON.toJson(new Cursor(route,filters,size,
+                        List.of(page.next(),Long.toString(page.epoch())),
+                        Instant.now().plus(CURSOR_LIFETIME).getEpochSecond(),page.snapshot())),"cursor",caller);
+                yield new SectionResponse(id,page.items().stream().map(item ->
+                        detailItem(new InstanceIdentity(item.instanceId(),item.leaseStatus()))).toList(),next);
+            }
+            default -> throw new NoSuchElementException();
+        };
+        requireRevision(exchange,snapshot.get());
+        requireCursorRevision(fields,caller,snapshot.get());
+        revisionResponse(exchange,snapshot.get());
+        return result;
+    }
+
+    private SearchResponse search(HttpExchange exchange,Map<String,String> fields,Caller caller,Principal principal,UUID correlation,
             ProviderReadBudget budget) {
         var visibility = visibility(fields);
         String literal = fields.getOrDefault("query","").strip();
@@ -123,15 +314,53 @@ final class ProviderHttp {
         List<String> after = after(fields,"search",filters,size,caller);
         var inventory = registry.search(principal,new ProviderRegistry.SearchCriteria(query,visibility,origin,lease,
                 domain,after.isEmpty() ? null : after.getFirst(),size),correlation,budget);
+        requireRevision(exchange,inventory.snapshot());
+        requireCursorRevision(fields,caller,inventory.snapshot());
         var rows = new ArrayList<>(inventory.providers().values());
-        var page = page(rows,item -> List.of(item.summary().providerId()),after,size,"search",filters,caller,budget);
+        var page = page(rows,item -> List.of(item.summary().providerId()),after,size,"search",filters,caller,budget,
+                inventory.more(),inventory.snapshot());
+        revisionResponse(exchange,inventory.snapshot());
         String status = inventory.observed() && visibility == Visibility.CURRENT && !page.items().isEmpty()
                 ? pin(page.items(),caller,budget) : null;
         return new SearchResponse(Map.of("installedSectors",sectors),
                 page.items().stream().map(Provider::summary).toList(),page.next(),status);
     }
 
-    private ContractDetail contractDetail(String id,Map<String,String> fields,Principal principal,
+    private LightSearchResponse searchLight(HttpExchange exchange,Map<String,String> fields,Caller caller,
+            Principal principal,UUID correlation,ProviderReadBudget budget) {
+        int size=pageSize(fields);
+        String query=fields.getOrDefault("query","").strip().toLowerCase(Locale.ROOT);
+        if (query.codePointCount(0,query.length())>128) throw bad("MALFORMED_REQUEST");
+        Origin origin=optionalEnum(Origin.class,fields.get("origin"));
+        var lease=optionalEnum(RuntimeRegistry.LeaseStatus.class,fields.get("leaseStatus"));
+        var visibility=visibility(fields);
+        String domain=fields.get("domain");
+        var sectors=registry.installedSectors();
+        if (domain!=null && (sectors.size()<2 || !(domain.equals("UNCLASSIFIED")
+                || sectors.stream().anyMatch(value -> value.name().equals(domain)))))
+            throw bad("INVALID_FILTER");
+        var filters=new TreeMap<String,String>();
+        filters.put("query",query);
+        if (origin!=null) filters.put("origin",origin.name());
+        if (domain!=null) filters.put("domain",domain);
+        if (lease!=null) filters.put("leaseStatus",lease.name());
+        filters.put("visibility",visibility.name());
+        var after=after(fields,"search-light",filters,size,caller);
+        if (after.size()>1) throw bad("INVALID_CURSOR");
+        var page=registry.lightProviderPage(principal,after.isEmpty()?null:after.getFirst(),size,query,
+                origin,domain,lease,visibility,
+                cursorSnapshot(fields,caller),correlation,budget);
+        requireRevision(exchange,page.snapshot());
+        requireCursorRevision(fields,caller,page.snapshot());
+        String next=page.next()==null?null:seal(JSON.toJson(new Cursor("search-light",filters,size,
+                List.of(page.next()),Instant.now().plus(CURSOR_LIFETIME).getEpochSecond(),page.snapshot())),
+                "cursor",caller);
+        revisionResponse(exchange,page.snapshot());
+        return new LightSearchResponse(Map.of("installedSectors",registry.installedSectors()),
+                page.providerIds().stream().map(id -> new LightProvider(id,visibility)).toList(),next);
+    }
+
+    private ContractDetail contractDetail(HttpExchange exchange,String id,Map<String,String> fields,Principal principal,
             UUID correlation,ProviderReadBudget budget) {
         String revision = fields.get("contractRevisionIri");
         if (revision == null || revision.isBlank() || revision.length() > 1024) throw bad("MALFORMED_REQUEST");
@@ -143,8 +372,11 @@ final class ProviderHttp {
         if (language.length() > 64) throw bad("MALFORMED_REQUEST");
         try { new Locale.Builder().setLanguageTag(language).build(); }
         catch (IllformedLocaleException invalid) { throw bad("MALFORMED_REQUEST"); }
-        return registry.projectDetail(principal,id,false,false,language,correlation,budget,(view,metadata) -> {
+        var headRevision = new java.util.concurrent.atomic.AtomicReference<UUID>();
+        var result = registry.projectCoreDetail(principal,id,false,language,correlation,budget,(view,metadata) -> {
             var provider = selected(view,id,visibility);
+            requireRevision(exchange,view.snapshot());
+            headRevision.set(view.snapshot());
             var selected = provider.contracts().stream().filter(item -> {
                 budget.examine();
                 return revision.equals(item.contractRevisionIri())
@@ -167,9 +399,11 @@ final class ProviderHttp {
             }).toList();
             return metadata.contractDetail(published);
         });
+        revisionResponse(exchange,headRevision.get());
+        return result;
     }
 
-    private Object section(String id,String section,Map<String,String> fields,Caller caller,Principal principal,
+    private Object section(String id,String section,HttpExchange exchange,Map<String,String> fields,Caller caller,Principal principal,
             UUID correlation,ProviderReadBudget budget) {
         var visibility = visibility(fields);
         int size = pageSize(fields);
@@ -177,29 +411,57 @@ final class ProviderHttp {
         if (language.length() > 64) throw bad("MALFORMED_REQUEST");
         try { new Locale.Builder().setLanguageTag(language).build(); }
         catch (IllformedLocaleException invalid) { throw bad("MALFORMED_REQUEST"); }
-        var filters = Map.of("visibility",visibility.name(),"language",language);
+        String query=fields.getOrDefault("query","").strip().toLowerCase(Locale.ROOT);
+        if (query.length()>128) throw bad("MALFORMED_REQUEST");
+        var filters = section.equals("capabilities-light")
+                ?Map.of("visibility",visibility.name(),"language",language,"query",query)
+                :Map.of("visibility",visibility.name(),"language",language);
         String route = id+"/"+section;
         List<String> after = after(fields,route,filters,size,caller);
-        return registry.projectDetail(principal,id,section.equals("history"),section.equals("instances"),
-                language,correlation,budget,(view,metadata) -> {
+        if (section.equals("capabilities-light")) {
+            if (visibility != Visibility.CURRENT || !(after.isEmpty() || after.size()==2))
+                throw bad("INVALID_CURSOR");
+            var position=after.isEmpty()?null:new ProviderRegistry.LightCapabilityCursor(
+                    after.get(0).isEmpty()?null:after.get(0),
+                    after.get(1).isEmpty()?null:after.get(1));
+            var light=registry.lightCapabilityPage(principal,id,position,size,query,
+                    cursorSnapshot(fields,caller),correlation,budget);
+            requireRevision(exchange,light.snapshot());
+            requireCursorRevision(fields,caller,light.snapshot());
+            String next=null;
+            if (light.next()!=null) {
+                var tuple=List.of(light.next().beforeEvent()==null?"":light.next().beforeEvent(),
+                        light.next().afterRevision()==null?"":light.next().afterRevision());
+                next=seal(JSON.toJson(new Cursor(route,filters,size,tuple,
+                        Instant.now().plus(CURSOR_LIFETIME).getEpochSecond(),light.snapshot())),"cursor",caller);
+            }
+            revisionResponse(exchange,light.snapshot());
+            return new SectionResponse(id,light.items().stream().map(ProviderHttp::detailItem).toList(),next);
+        }
+        var revision = new java.util.concurrent.atomic.AtomicReference<UUID>();
+        java.util.function.BiFunction<ProviderRegistry.View,ProviderRegistry.DetailMetadata,Object> projection =
+                (view,metadata) -> {
             var provider = selected(view,id,visibility);
             if (visibility == Visibility.WITHDRAWN && !section.equals("history")) throw new NoSuchElementException();
+            requireRevision(exchange,view.snapshot());
+            requireCursorRevision(fields,caller,view.snapshot());
+            revision.set(view.snapshot());
             Page<?> page = switch (section) {
             case "capabilities" -> page(provider.capabilities(),item -> List.of(item.offeringIri(),item.offeringRevisionIri()),
-                    after,size,route,filters,caller,budget);
+                    after,size,route,filters,caller,budget,false,view.snapshot());
             case "contracts" -> page(provider.contracts(),item -> keys(item.contractIri(),item.contractRevisionIri(),
                             item.bindingRevisionIri(),item.origin(),item.sourceId(),item.sourceRevision()),
-                    after,size,route,filters,caller,budget);
+                    after,size,route,filters,caller,budget,false,view.snapshot());
             case "contracts-functional" -> page(contractSummaries(provider.contracts(),budget),
                     item -> keys(item.contractIri(),item.contractRevisionIri(),item.origin(),item.sourceId(),
-                            item.sourceRevision()),after,size,route,filters,caller,budget);
+                            item.sourceRevision()),after,size,route,filters,caller,budget,false,view.snapshot());
             case "semantic-mapping" -> page(provider.semanticMapping(),item -> keys(item.offeringRevisionIri(),
                             item.evidenceId(),item.category(),JSON.toJson(item.targetSelector()),item.targetIri(),item.edition()),
-                    after,size,route,filters,caller,budget);
+                    after,size,route,filters,caller,budget,false,view.snapshot());
             case "instances" -> page(provider.instances(),item -> List.of(item.instanceId()),
-                    after,size,route,filters,caller,budget);
+                    after,size,route,filters,caller,budget,false,view.snapshot());
             case "history" -> page(provider.history(),item -> keys(item.at(),item.eventId()),
-                    after,size,route,filters,caller,budget);
+                    after,size,route,filters,caller,budget,false,view.snapshot());
             default -> throw new NoSuchElementException();
             };
             if (section.equals("instances")) {
@@ -223,7 +485,7 @@ final class ProviderHttp {
             }
             List<?> visible = switch (section) {
                 case "capabilities" -> page.items().stream()
-                        .map(item -> metadata.capability((ProviderRegistry.Capability)item)).toList();
+                        .map(item -> metadata.capabilityComplete((ProviderRegistry.Capability)item)).toList();
                 case "contracts" -> page.items().stream()
                         .map(item -> metadata.contract((ProviderRegistry.Contract)item)).toList();
                 case "contracts-functional" -> page.items().stream()
@@ -235,7 +497,20 @@ final class ProviderHttp {
                 default -> page.items();
             };
             return new SectionResponse(id,visible.stream().map(ProviderHttp::detailItem).toList(),page.next());
-        });
+        };
+        var result = section.equals("history")
+                ? registry.projectHistory(principal,id,language,correlation,budget,projection)
+                : section.equals("capabilities")
+                    ? registry.projectLightCapabilities(principal,id,language,correlation,budget,projection)
+                : section.equals("contracts") || section.equals("contracts-functional")
+                    ? registry.projectLightContracts(principal,id,language,correlation,budget,projection)
+                : section.equals("semantic-mapping") || section.equals("instances")
+                    ? registry.projectDetail(principal,id,false,section.equals("instances"),
+                            language,correlation,budget,projection)
+                    : registry.projectCoreDetail(principal,id,section.equals("instances"),
+                            language,correlation,budget,projection);
+        revisionResponse(exchange,revision.get());
+        return result;
     }
 
     private static List<Contract> contractSummaries(List<Contract> contracts,ProviderReadBudget budget) {
@@ -249,6 +524,12 @@ final class ProviderHttp {
                     item.origin(),item.sourceId(),item.sourceRevision(),null));
         }
         return List.copyOf(grouped.values());
+    }
+
+    private static JsonObject sectionItem(ProviderRegistry.LightSectionItem row) {
+        var object=detailItem(row.item());
+        if (row.position()!=null) object.addProperty("selectionKey",row.position());
+        return object;
     }
 
     private static JsonObject detailItem(Object value) {
@@ -349,6 +630,12 @@ final class ProviderHttp {
 
     private <T> Page<T> page(List<T> items,Function<T,List<String>> keyFor,List<String> after,int size,
             String route,Map<String,String> filters,Caller caller,ProviderReadBudget budget) {
+        return page(items,keyFor,after,size,route,filters,caller,budget,false,null);
+    }
+
+    private <T> Page<T> page(List<T> items,Function<T,List<String>> keyFor,List<String> after,int size,
+            String route,Map<String,String> filters,Caller caller,ProviderReadBudget budget,
+            boolean selectedLookahead,UUID snapshot) {
         Comparator<List<String>> order = route.endsWith("/history") ? (left,right) -> {
             int time = Instant.parse(right.getFirst()).compareTo(Instant.parse(left.getFirst()));
             return time != 0 ? time : left.get(1).compareTo(right.get(1));
@@ -361,7 +648,7 @@ final class ProviderHttp {
         }
         var page = new ArrayList<T>();
         List<String> last = List.of();
-        boolean more = rows.size() > size;
+        boolean more = selectedLookahead || rows.size() > size;
         for (var row : rows.entrySet()) {
             if (page.size() == size) break;
             budget.examine();
@@ -369,7 +656,7 @@ final class ProviderHttp {
             page.add(row.getValue());
         }
         String cursor = more ? seal(JSON.toJson(new Cursor(route,filters,size,last,
-                Instant.now().plus(CURSOR_LIFETIME).getEpochSecond())),"cursor",caller) : null;
+                Instant.now().plus(CURSOR_LIFETIME).getEpochSecond(),snapshot)),"cursor",caller) : null;
         return new Page<>(List.copyOf(page),cursor);
     }
 
@@ -381,6 +668,31 @@ final class ProviderHttp {
                     || cursor.expires() <= Instant.now().getEpochSecond()) throw bad("INVALID_CURSOR");
             return cursor.after();
         } catch (RuntimeException invalid) { throw bad("INVALID_CURSOR"); }
+    }
+
+    /** A cursor is scoped to the exact publication head that produced its page. */
+    private void requireCursorRevision(Map<String,String> fields,Caller caller,UUID snapshot) {
+        if (!fields.containsKey("cursor")) return;
+        var cursor = JSON.fromJson(unseal(fields.get("cursor"),"cursor",caller),Cursor.class);
+        if (cursor.snapshot() == null || !cursor.snapshot().equals(snapshot))
+            throw new IllegalStateException("PROVIDER_REVISION_CHANGED");
+    }
+
+    private UUID cursorSnapshot(Map<String,String> fields,Caller caller) {
+        if (!fields.containsKey("cursor")) return null;
+        var cursor=JSON.fromJson(unseal(fields.get("cursor"),"cursor",caller),Cursor.class);
+        if (cursor.snapshot()==null) throw bad("INVALID_CURSOR");
+        return cursor.snapshot();
+    }
+
+    private static void requireRevision(HttpExchange exchange,UUID snapshot) {
+        String expected = exchange.getRequestHeaders().getFirst("If-Match");
+        if (expected != null && !expected.equals('"'+snapshot.toString()+'"'))
+            throw new IllegalStateException("PROVIDER_REVISION_CHANGED");
+    }
+
+    private static void revisionResponse(HttpExchange exchange,UUID snapshot) {
+        exchange.getResponseHeaders().set("ETag",'"'+snapshot.toString()+'"');
     }
 
     private String seal(String value,String purpose,Caller caller) {

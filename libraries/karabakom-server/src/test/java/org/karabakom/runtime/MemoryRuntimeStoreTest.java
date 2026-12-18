@@ -123,6 +123,27 @@ class MemoryRuntimeStoreTest {
         }
     }
 
+    @Test void orderedRuntimePageAvoidsOtherProviderEntriesAndInvalidatesMutation() {
+        var limits = new RuntimePolicy(true,90,30,1024,1024,2,2,16,4096,10,60);
+        try (var table = new MemoryRuntimeStore(limits,Clock.systemUTC(),elapsed::get)) {
+            for (int i=0;i<512;i++) table.register("other",instance("other-"+i),SNAPSHOT);
+            for (int i=0;i<64;i++) table.register("provider",instance("replica-"+i),SNAPSHOT);
+            var budget = new ProviderReadBudget();
+            var first = table.retainedPage("provider","urn:test:offer1",null,16,null,budget);
+            assertEquals(16,first.items().size());
+            assertTrue(budget.examined()<=17,"Other-provider rows entered the page range");
+            var second = table.retainedPage("provider","urn:test:offer1",first.next(),16,first.epoch(),
+                    new ProviderReadBudget());
+            assertEquals(16,second.items().size());
+            assertTrue(first.items().getLast().instance().instanceId().compareTo(
+                    second.items().getFirst().instance().instanceId())<0);
+            table.register("provider",instance("replica-new"),SNAPSHOT);
+            assertEquals("PROVIDER_RUNTIME_CHANGED",assertThrows(IllegalStateException.class,
+                    () -> table.retainedPage("provider","urn:test:offer1",second.next(),16,first.epoch(),
+                            new ProviderReadBudget())).getMessage());
+        }
+    }
+
     @Test void concurrentExpirationWinsAtExactDeadline() throws Exception {
         var first = store.register("provider",instance("one"),SNAPSHOT);
         elapsed.set(Duration.ofSeconds(90).toNanos());
