@@ -298,6 +298,24 @@ abstract class AppLocalizations {
   /// **'User menu'**
   String get userMenu;
 
+  /// No description provided for @interfaceLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface language'**
+  String get interfaceLanguage;
+
+  /// No description provided for @englishLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get englishLanguage;
+
+  /// No description provided for @detailProviderId.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider ID'**
+  String get detailProviderId;
+
   /// No description provided for @collapseNavigation.
   ///
   /// In en, this message translates to:
@@ -1420,6 +1438,78 @@ abstract class AppLocalizations {
   /// **'Providers'**
   String get providers;
 
+  /// No description provided for @providerNameUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Name unavailable'**
+  String get providerNameUnavailable;
+
+  /// No description provided for @detailCapabilityAssociation.
+  ///
+  /// In en, this message translates to:
+  /// **'Capability association'**
+  String get detailCapabilityAssociation;
+
+  /// No description provided for @detailCanonicalNameUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Canonical name not available in this row'**
+  String get detailCanonicalNameUnavailable;
+
+  /// No description provided for @detailFieldAssociationDirectionUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Field association (direction unavailable)'**
+  String get detailFieldAssociationDirectionUnavailable;
+
+  /// No description provided for @detailInputAssociation.
+  ///
+  /// In en, this message translates to:
+  /// **'Input field association'**
+  String get detailInputAssociation;
+
+  /// No description provided for @detailAssociationRationaleUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Why this association was chosen: not established by this view.'**
+  String get detailAssociationRationaleUnavailable;
+
+  /// No description provided for @detailAssociationCompletenessUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole-capability completeness: not established by this view.'**
+  String get detailAssociationCompletenessUnavailable;
+
+  /// No description provided for @detailAssociationActionUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Required human action: not established by this view.'**
+  String get detailAssociationActionUnavailable;
+
+  /// No description provided for @runtimeLeaseNotHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'A lease indicates registration eligibility observed at a time; it does not report endpoint health.'**
+  String get runtimeLeaseNotHealth;
+
+  /// No description provided for @detailOutputAssociation.
+  ///
+  /// In en, this message translates to:
+  /// **'Output field association'**
+  String get detailOutputAssociation;
+
+  /// No description provided for @providerReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference: {id}'**
+  String providerReference(String id);
+
+  /// No description provided for @columnPublication.
+  ///
+  /// In en, this message translates to:
+  /// **'Publication'**
+  String get columnPublication;
+
   /// No description provided for @approvals.
   ///
   /// In en, this message translates to:
@@ -1576,6 +1666,66 @@ abstract class AppLocalizations {
   /// **'Show technical details'**
   String get detailShowTechnicalDetails;
 
+  /// No description provided for @detailSelectRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a row to inspect its declared meaning.'**
+  String get detailSelectRow;
+
+  /// No description provided for @detailConceptDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'Concept definition'**
+  String get detailConceptDefinition;
+
+  /// No description provided for @detailProviderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider name'**
+  String get detailProviderName;
+
+  /// No description provided for @detailMappingSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'This {level} associates {source} with {target}.'**
+  String detailMappingSentence(String level, String source, String target);
+
+  /// No description provided for @detailCapabilityMappingSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'This capability is associated with {target}.'**
+  String detailCapabilityMappingSentence(String target);
+
+  /// No description provided for @registryIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore published providers and their declared meaning.'**
+  String get registryIntro;
+
+  /// No description provided for @detailCapabilitiesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Canonical capability meaning and the provider offering are shown separately.'**
+  String get detailCapabilitiesIntro;
+
+  /// No description provided for @detailContractsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an interaction contract to inspect declared inputs and outputs.'**
+  String get detailContractsIntro;
+
+  /// No description provided for @detailMappingIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Associations express only the granularity supported by the selected evidence.'**
+  String get detailMappingIntro;
+
+  /// No description provided for @detailHistoryIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Events show only publication changes supported by the historical record.'**
+  String get detailHistoryIntro;
+
   /// No description provided for @detailHideTechnicalDetails.
   ///
   /// In en, this message translates to:
@@ -1605,6 +1755,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Provider description'**
   String get detailProviderDescription;
+
+  /// No description provided for @detailOfferingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider offering description'**
+  String get detailOfferingDescription;
 
   /// No description provided for @detailVersion.
   ///
@@ -1947,6 +2103,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Instance'**
   String get detailInstance;
+
+  /// No description provided for @detailInstanceReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance · ref {reference}'**
+  String detailInstanceReference(String reference);
 
   /// No description provided for @detailAuthorizedCapabilities.
   ///

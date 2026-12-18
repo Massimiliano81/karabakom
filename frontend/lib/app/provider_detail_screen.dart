@@ -408,9 +408,11 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
     final old = page;
     if (old == null) return;
     final rows = [...old.items];
-    final index = rows.indexWhere((item) => selectionKey != null
-        ? item.selectionKey == selectionKey
-        : item.referenceFor(field) == id);
+    final index = rows.indexWhere(
+      (item) => selectionKey != null
+          ? item.selectionKey == selectionKey
+          : item.referenceFor(field) == id,
+    );
     if (index < 0) return;
     rows[index] = detail;
     setState(
@@ -500,6 +502,13 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
           ),
         ),
         const SizedBox(height: 8),
+        if (summary != null && section != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              '${s.registry} › ${summary.displayName == summary.providerId ? s.providerReference(summary.providerId) : summary.displayName} › ${_sectionLabel(s, section!)}',
+            ),
+          ),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -511,11 +520,13 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SelectableText(
-                    summary.displayName,
+                    summary.displayName == summary.providerId
+                        ? s.providerReference(summary.providerId)
+                        : summary.displayName,
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
-                  if (summary.providerId != summary.displayName)
-                    SelectableText(summary.providerId),
+                  if (summary.description != null)
+                    SelectableText(summary.description!),
                 ],
               ),
             OutlinedButton.icon(
@@ -526,6 +537,17 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
           ],
         ),
         if (summary != null) ...[
+          Material(
+            child: ExpansionTile(
+              title: Text(s.detailTechnicalReferencesAndProvenance),
+              children: [
+                _References(
+                  references: [(DetailField.providerId, summary.providerId)],
+                  metadata: summary.provenance,
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 16,
@@ -603,6 +625,16 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
             selectedOfferingRevision == null)
           Text(s.selectCapabilityForSection)
         else if (result != null) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(switch (section!) {
+              ProviderSection.capabilities => s.detailCapabilitiesIntro,
+              ProviderSection.contracts => s.detailContractsIntro,
+              ProviderSection.mapping => s.detailMappingIntro,
+              ProviderSection.instances => s.runtimeLeaseNotHealth,
+              ProviderSection.history => s.detailHistoryIntro,
+            }),
+          ),
           if (result.observedAt != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -634,19 +666,20 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
               section: section!,
               rows: result.items,
               onSelected: _selectRow,
-            ),
-          if (section == ProviderSection.contracts && selectedContract != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: loadingContract
-                  ? const Center(child: CircularProgressIndicator())
-                  : functionalContract == null
-                  ? Text(
-                      contractErrorStatus == 413 || contractErrorStatus == 429
-                          ? s.registryLimited
-                          : s.providerDetailLoadFailed,
-                    )
-                  : ContractFunctionalView(contract: functionalContract!),
+              selectedFooter:
+                  section == ProviderSection.contracts &&
+                      selectedContract != null
+                  ? loadingContract
+                        ? const Center(child: CircularProgressIndicator())
+                        : functionalContract == null
+                        ? Text(
+                            contractErrorStatus == 413 ||
+                                    contractErrorStatus == 429
+                                ? s.registryLimited
+                                : s.providerDetailLoadFailed,
+                          )
+                        : ContractFunctionalView(contract: functionalContract!)
+                  : null,
             ),
         ],
         if (section != null && detail != null) ...[
@@ -716,6 +749,25 @@ String _sectionLabel(AppLocalizations s, ProviderSection section) =>
       ProviderSection.history => s.detailHistory,
     };
 
+String _mappingSentence(AppLocalizations s, DetailRow row) {
+  if (row.cells[3] == 'CAPABILITY') {
+    return s.detailCapabilityMappingSentence(
+      row.cells[1] ?? s.detailUnnamedResource,
+    );
+  }
+  final level = switch (row.cells[3]) {
+    'CAPABILITY' => s.detailCapabilityAssociation,
+    'INPUT' => s.detailInputAssociation,
+    'OUTPUT' => s.detailOutputAssociation,
+    _ => s.detailFieldAssociationDirectionUnavailable,
+  };
+  return s.detailMappingSentence(
+    level.toLowerCase(),
+    row.cells[0] ?? s.detailSourceUnavailable,
+    row.cells[1] ?? s.detailUnnamedResource,
+  );
+}
+
 String _time(AppLocalizations s, DateTime value) {
   final local = value.toLocal();
   final offset = local.timeZoneOffset;
@@ -731,11 +783,12 @@ String _time(AppLocalizations s, DateTime value) {
 }
 
 String _fieldLabel(AppLocalizations s, DetailField field) => switch (field) {
+  DetailField.providerId => s.detailProviderId,
   DetailField.capability => s.detailCapability,
   DetailField.canonicalDefinition => s.detailCanonicalDefinition,
   DetailField.meaning => s.detailMeaning,
   DetailField.description => s.detailDescription,
-  DetailField.providerDescription => s.detailProviderDescription,
+  DetailField.providerDescription => s.detailOfferingDescription,
   DetailField.version => s.detailVersion,
   DetailField.capabilityRevision => s.detailCapabilityRevision,
   DetailField.offering => s.detailOffering,
@@ -776,10 +829,12 @@ class _SectionTable extends StatefulWidget {
     required this.section,
     required this.rows,
     required this.onSelected,
+    this.selectedFooter,
   });
   final ProviderSection section;
   final List<DetailRow> rows;
   final ValueChanged<DetailRow> onSelected;
+  final Widget? selectedFooter;
 
   @override
   State<_SectionTable> createState() => _SectionTableState();
@@ -798,16 +853,28 @@ class _SectionTableState extends State<_SectionTable> {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
-    final fields = sectionColumns(widget.section);
+    final allFields = sectionColumns(widget.section);
+    final visible = switch (widget.section) {
+      ProviderSection.capabilities => [0, 2, 3],
+      ProviderSection.contracts => [0, 3, 1],
+      ProviderSection.mapping => [3, 0, 1],
+      ProviderSection.instances => [0, 1, 3, 4],
+      ProviderSection.history => [0, 1, 2],
+    };
+    final fields = [for (final index in visible) allFields[index]];
     return LayoutBuilder(
       builder: (context, constraints) {
+        final split = constraints.maxWidth >= 1000;
+        final tableSpace = split
+            ? constraints.maxWidth * 0.62
+            : constraints.maxWidth;
         final minimum = fields.length == 5
             ? 1020.0
             : fields.length == 4
-            ? 780.0
+            ? 720.0
             : 660.0;
-        final scrolls = constraints.maxWidth < minimum;
-        final width = scrolls ? minimum : constraints.maxWidth;
+        final scrolls = tableSpace < minimum;
+        final width = scrolls ? minimum : tableSpace;
         final table = SizedBox(
           width: width,
           child: Column(
@@ -829,18 +896,37 @@ class _SectionTableState extends State<_SectionTable> {
                 Semantics(
                   button: true,
                   expanded: expanded.contains(index),
-                  label: row.cells.whereType<String>().join(', '),
+                  label: visible
+                      .map((i) {
+                        final value = row.cells[i];
+                        if (value == null) return '';
+                        if (allFields[i] == DetailField.instance) {
+                          return s.detailInstanceReference(
+                            _compactReference(value),
+                          );
+                        }
+                        if (allFields[i] == DetailField.affectedResource &&
+                            Uri.tryParse(value)?.hasScheme == true) {
+                          return s.providerReference(_compactReference(value));
+                        }
+                        if (value.startsWith('Reference: ')) {
+                          return s.detailUnnamedResource;
+                        }
+                        return value;
+                      })
+                      .where((value) => value.isNotEmpty)
+                      .join(', '),
                   child: InkWell(
                     onTap: () => _toggle(index),
                     child: _cells(
                       [
-                        for (final (i, field) in fields.indexed)
+                        for (final index in visible)
                           _cellValue(
                             s,
-                            field,
-                            row.cells[i],
-                            secondary: row.secondary.length > i
-                                ? row.secondary[i]
+                            allFields[index],
+                            row.cells[index],
+                            secondary: row.secondary.length > index
+                                ? row.secondary[index]
                                 : null,
                             meaningIsDefinition: row.meaningIsDefinition,
                             contractOrigin:
@@ -856,18 +942,87 @@ class _SectionTableState extends State<_SectionTable> {
                     ),
                   ),
                 ),
-                if (expanded.contains(index))
+                if (!split && expanded.contains(index))
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: SizedBox(
                       width: constraints.maxWidth,
                       child: Material(
-                        child: ExpansionTile(
-                          title: Text(s.detailTechnicalReferencesAndProvenance),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _References(
-                              references: row.references,
-                              metadata: row.metadata,
+                            if (widget.section == ProviderSection.mapping)
+                              Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Text(_mappingSentence(s, row)),
+                              ),
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (final (i, field) in allFields.indexed)
+                                    if (row.cells[i] != null) ...[
+                                      Text(
+                                        field == DetailField.meaning &&
+                                                row.meaningIsDefinition
+                                            ? s.detailConceptDefinition
+                                            : _fieldLabel(s, field),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      _cellValue(
+                                        s,
+                                        field,
+                                        row.cells[i],
+                                        secondary: row.secondary.length > i
+                                            ? row.secondary[i]
+                                            : null,
+                                        meaningIsDefinition:
+                                            row.meaningIsDefinition,
+                                        contractOrigin:
+                                            widget.section ==
+                                                ProviderSection.contracts
+                                            ? row.cells[2]
+                                            : null,
+                                      ),
+                                      const SizedBox(height: 12),
+                                    ],
+                                ],
+                              ),
+                            ),
+                            if (widget.section == ProviderSection.mapping)
+                              Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      s.detailAssociationRationaleUnavailable,
+                                    ),
+                                    Text(
+                                      s.detailAssociationCompletenessUnavailable,
+                                    ),
+                                    Text(s.detailAssociationActionUnavailable),
+                                  ],
+                                ),
+                              ),
+                            if (widget.selectedFooter != null)
+                              Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: widget.selectedFooter!,
+                              ),
+                            ExpansionTile(
+                              title: Text(
+                                s.detailTechnicalReferencesAndProvenance,
+                              ),
+                              children: [
+                                _References(
+                                  references: row.references,
+                                  metadata: row.metadata,
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -879,17 +1034,100 @@ class _SectionTableState extends State<_SectionTable> {
             ],
           ),
         );
-        if (!scrolls) return table;
-        return Scrollbar(
-          controller: horizontal,
-          thumbVisibility: true,
-          notificationPredicate: (notification) => notification.depth == 0,
-          child: SingleChildScrollView(
-            controller: horizontal,
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.only(bottom: 10),
-            child: table,
-          ),
+        final tableView = !scrolls
+            ? table
+            : Scrollbar(
+                controller: horizontal,
+                thumbVisibility: true,
+                notificationPredicate: (notification) =>
+                    notification.depth == 0,
+                child: SingleChildScrollView(
+                  controller: horizontal,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: table,
+                ),
+              );
+        if (!split) return tableView;
+        final selected = expanded.isEmpty ? null : expanded.first;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: tableSpace, child: tableView),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Material(
+                color: const Color(0xFFF4F7F9),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: selected == null
+                      ? Text(s.detailSelectRow)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _sectionLabel(s, widget.section),
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 12),
+                            if (widget.section == ProviderSection.mapping)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Text(
+                                  _mappingSentence(s, widget.rows[selected]),
+                                ),
+                              ),
+                            for (final (i, field) in allFields.indexed)
+                              if (widget.rows[selected].cells[i] != null) ...[
+                                Text(
+                                  field == DetailField.meaning &&
+                                          widget
+                                              .rows[selected]
+                                              .meaningIsDefinition
+                                      ? s.detailConceptDefinition
+                                      : _fieldLabel(s, field),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                _cellValue(
+                                  s,
+                                  field,
+                                  widget.rows[selected].cells[i],
+                                  secondary:
+                                      widget.rows[selected].secondary.length > i
+                                      ? widget.rows[selected].secondary[i]
+                                      : null,
+                                  meaningIsDefinition:
+                                      widget.rows[selected].meaningIsDefinition,
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                            if (widget.section == ProviderSection.mapping) ...[
+                              Text(s.detailAssociationRationaleUnavailable),
+                              Text(s.detailAssociationCompletenessUnavailable),
+                              Text(s.detailAssociationActionUnavailable),
+                            ],
+                            if (widget.selectedFooter != null)
+                              widget.selectedFooter!,
+                            ExpansionTile(
+                              title: Text(
+                                s.detailTechnicalReferencesAndProvenance,
+                              ),
+                              children: [
+                                _References(
+                                  references: widget.rows[selected].references,
+                                  metadata: widget.rows[selected].metadata,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -897,6 +1135,7 @@ class _SectionTableState extends State<_SectionTable> {
 
   void _toggle(int index) => setState(() {
     if (!expanded.remove(index)) {
+      expanded.clear();
       expanded.add(index);
       if (horizontal.hasClients) horizontal.jumpTo(0);
       widget.onSelected(widget.rows[index]);
@@ -941,6 +1180,9 @@ Widget _cellValue(
   String? contractOrigin,
 }) {
   if (value == null) {
+    if (field == DetailField.capability) {
+      return Text(s.detailCanonicalNameUnavailable);
+    }
     if (field == DetailField.contract) {
       return Text(switch (contractOrigin) {
         'MCP' => s.contractTools,
@@ -1003,12 +1245,16 @@ Widget _cellValue(
       });
     case DetailField.category:
       return Text(switch (value) {
-        'CAPABILITY' => s.detailCapability,
-        'PARAMETER' => s.contractInput,
-        'OUTPUT' => s.contractOutput,
+        'CAPABILITY' => s.detailCapabilityAssociation,
+        'PARAMETER' => s.detailFieldAssociationDirectionUnavailable,
+        'INPUT' => s.detailInputAssociation,
+        'OUTPUT' => s.detailOutputAssociation,
         _ => value,
       });
     case DetailField.affectedResource:
+      if (Uri.tryParse(value)?.hasScheme == true) {
+        return Text(s.providerReference(_compactReference(value)));
+      }
       return SelectableText(
         value
             .split('\n')
@@ -1019,8 +1265,14 @@ Widget _cellValue(
             )
             .join('\n'),
       );
+    case DetailField.instance:
+      return Tooltip(
+        message: value,
+        child: Text(s.detailInstanceReference(_compactReference(value))),
+      );
+    case DetailField.providerField when value == 'CAPABILITY':
+      return Text(s.detailCapability);
     case DetailField.capability ||
-        DetailField.instance ||
         DetailField.authorizedCapabilities ||
         DetailField.providerField ||
         DetailField.canonicalDefinition ||
@@ -1047,7 +1299,6 @@ Widget _cellValue(
 }
 
 String _compactReference(String value) {
-  if (value.length < 42) return value;
   final uri = Uri.tryParse(value);
   if (uri == null || !uri.hasScheme) return value;
   if (uri.fragment.isNotEmpty) return '…#${uri.fragment}';
@@ -1160,10 +1411,12 @@ class _References extends StatelessWidget {
 }
 
 String _metadataTitle(AppLocalizations s, String key) => switch (key) {
+  'providerName' => s.detailProviderName,
+  'providerDescription' => s.detailProviderDescription,
   'canonicalLabel' => s.detailCapability,
   'canonicalDescription' => s.detailCanonicalDefinition,
   'offeringName' => s.detailOffering,
-  'offeringDescription' => s.detailProviderDescription,
+  'offeringDescription' => s.detailOfferingDescription,
   'technicalName' => s.detailTechnicalName,
   'title' => s.detailContract,
   'description' => s.detailDescription,

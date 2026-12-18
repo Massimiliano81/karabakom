@@ -1,5 +1,16 @@
 # Studio design conventions
 
+## Permanent D47 design principle
+
+**Expose meaning by default. Reveal formalism on demand.** This principle
+governs current and future Studio screens. Show business-readable facts when
+the exact authorized evidence supports them. Keep formal identifiers, revision
+identities and provenance available through an accessible technical disclosure.
+Do not invent a meaning, translate source-authored semantic text, or conceal
+identity when labels collide. A missing authorized fact stays unavailable.
+Collection summaries must remain bounded, permission-checked and revision
+consistent with the selected detail.
+
 ## Registry presentation
 
 D40 establishes a functional-first Registry. An operator should understand what a

@@ -76,29 +76,29 @@ class _ContractFunctionalViewState extends State<ContractFunctionalView> {
         ),
         if (member.protocol.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(
-            s.contractMetadata,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 16,
-            runSpacing: 8,
+          ExpansionTile(
+            title: Text(s.detailTechnicalReferencesAndProvenance),
             children: [
-              for (final fact in member.protocol.entries)
-                SizedBox(
-                  width: 190,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _protocolLabel(s, fact.key),
-                        style: Theme.of(context).textTheme.labelMedium,
+              Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                children: [
+                  for (final fact in member.protocol.entries)
+                    SizedBox(
+                      width: 190,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _protocolLabel(s, fact.key),
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                          SelectableText(fact.value),
+                        ],
                       ),
-                      SelectableText(fact.value),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
+              ),
             ],
           ),
         ],
@@ -177,42 +177,73 @@ class _FieldSection extends StatelessWidget {
                 style: Theme.of(context).textTheme.labelLarge,
               ),
             ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                columns: [
-                  DataColumn(label: Text(s.contractFieldName)),
-                  DataColumn(label: Text(s.contractDataType)),
-                  DataColumn(label: Text(s.contractRequired)),
-                  DataColumn(label: Text(s.detailDescription)),
-                ],
-                rows: [
-                  for (final field in fields.where(
-                    (field) => field.sourceGroup == group,
-                  ))
-                    DataRow(
-                      cells: [
-                        DataCell(SelectableText(field.name.split('/').last)),
-                        DataCell(Text(_type(field))),
-                        DataCell(
-                          Text(
-                            field.required == null
-                                ? s.contractUnknown
-                                : field.required!
-                                ? s.contractYes
-                                : s.contractNo,
-                          ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final groupFields = fields
+                    .where((field) => field.sourceGroup == group)
+                    .toList();
+                if (constraints.maxWidth < 500) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final field in groupFields) ...[
+                        const Divider(),
+                        SelectableText(
+                          field.name.split('/').last,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        DataCell(
-                          SizedBox(
-                            width: 230,
-                            child: SelectableText(field.description ?? ''),
-                          ),
+                        Text('${s.contractDataType}: ${_type(field)}'),
+                        Text(
+                          '${s.contractRequired}: ${field.required == null
+                              ? s.contractUnknown
+                              : field.required!
+                              ? s.contractYes
+                              : s.contractNo}',
                         ),
+                        if (field.description != null)
+                          SelectableText(field.description!),
                       ],
-                    ),
-                ],
-              ),
+                    ],
+                  );
+                }
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: DataTable(
+                    columns: [
+                      DataColumn(label: Text(s.contractFieldName)),
+                      DataColumn(label: Text(s.contractDataType)),
+                      DataColumn(label: Text(s.contractRequired)),
+                      DataColumn(label: Text(s.detailDescription)),
+                    ],
+                    rows: [
+                      for (final field in groupFields)
+                        DataRow(
+                          cells: [
+                            DataCell(
+                              SelectableText(field.name.split('/').last),
+                            ),
+                            DataCell(Text(_type(field))),
+                            DataCell(
+                              Text(
+                                field.required == null
+                                    ? s.contractUnknown
+                                    : field.required!
+                                    ? s.contractYes
+                                    : s.contractNo,
+                              ),
+                            ),
+                            DataCell(
+                              SizedBox(
+                                width: 230,
+                                child: SelectableText(field.description ?? ''),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                );
+              },
             ),
           ],
           for (final field in fields)

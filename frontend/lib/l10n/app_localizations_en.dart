@@ -121,6 +121,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get userMenu => 'User menu';
 
   @override
+  String get interfaceLanguage => 'Interface language';
+
+  @override
+  String get englishLanguage => 'English';
+
+  @override
+  String get detailProviderId => 'Provider ID';
+
+  @override
   String get collapseNavigation => 'Collapse navigation';
 
   @override
@@ -731,6 +740,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get providers => 'Providers';
 
   @override
+  String get providerNameUnavailable => 'Name unavailable';
+
+  @override
+  String get detailCapabilityAssociation => 'Capability association';
+
+  @override
+  String get detailCanonicalNameUnavailable =>
+      'Canonical name not available in this row';
+
+  @override
+  String get detailFieldAssociationDirectionUnavailable =>
+      'Field association (direction unavailable)';
+
+  @override
+  String get detailInputAssociation => 'Input field association';
+
+  @override
+  String get detailAssociationRationaleUnavailable =>
+      'Why this association was chosen: not established by this view.';
+
+  @override
+  String get detailAssociationCompletenessUnavailable =>
+      'Whole-capability completeness: not established by this view.';
+
+  @override
+  String get detailAssociationActionUnavailable =>
+      'Required human action: not established by this view.';
+
+  @override
+  String get runtimeLeaseNotHealth =>
+      'A lease indicates registration eligibility observed at a time; it does not report endpoint health.';
+
+  @override
+  String get detailOutputAssociation => 'Output field association';
+
+  @override
+  String providerReference(String id) {
+    return 'Reference: $id';
+  }
+
+  @override
+  String get columnPublication => 'Publication';
+
+  @override
   String get approvals => 'Approvals';
 
   @override
@@ -809,6 +862,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailShowTechnicalDetails => 'Show technical details';
 
   @override
+  String get detailSelectRow => 'Select a row to inspect its declared meaning.';
+
+  @override
+  String get detailConceptDefinition => 'Concept definition';
+
+  @override
+  String get detailProviderName => 'Provider name';
+
+  @override
+  String detailMappingSentence(String level, String source, String target) {
+    return 'This $level associates $source with $target.';
+  }
+
+  @override
+  String detailCapabilityMappingSentence(String target) {
+    return 'This capability is associated with $target.';
+  }
+
+  @override
+  String get registryIntro =>
+      'Explore published providers and their declared meaning.';
+
+  @override
+  String get detailCapabilitiesIntro =>
+      'Canonical capability meaning and the provider offering are shown separately.';
+
+  @override
+  String get detailContractsIntro =>
+      'Select an interaction contract to inspect declared inputs and outputs.';
+
+  @override
+  String get detailMappingIntro =>
+      'Associations express only the granularity supported by the selected evidence.';
+
+  @override
+  String get detailHistoryIntro =>
+      'Events show only publication changes supported by the historical record.';
+
+  @override
   String get detailHideTechnicalDetails => 'Hide technical details';
 
   @override
@@ -822,6 +914,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detailProviderDescription => 'Provider description';
+
+  @override
+  String get detailOfferingDescription => 'Provider offering description';
 
   @override
   String get detailVersion => 'Version';
@@ -997,6 +1092,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detailInstance => 'Instance';
+
+  @override
+  String detailInstanceReference(String reference) {
+    return 'Instance · ref $reference';
+  }
 
   @override
   String get detailAuthorizedCapabilities => 'Authorized capabilities';

@@ -9,6 +9,20 @@ import 'provider_detail_screen.dart';
 import 'registry_models.dart';
 import 'registry_presentation.dart';
 
+String _registryTime(AppLocalizations s, DateTime value) {
+  final local = value.toLocal();
+  final offset = local.timeZoneOffset;
+  final minutes = offset.inMinutes.abs();
+  final zone = 'UTC${offset.isNegative ? '-' : '+'}'
+      '${(minutes ~/ 60).toString().padLeft(2, '0')}:'
+      '${(minutes % 60).toString().padLeft(2, '0')}';
+  return s.detailLocalTime(
+    '${DateFormat.yMMMd(s.localeName).format(local)}\n'
+    '${DateFormat.Hm(s.localeName).format(local)}',
+    zone,
+  );
+}
+
 class RegistryScreen extends StatefulWidget {
   const RegistryScreen({super.key, required this.authenticationService});
   final AuthenticationService authenticationService;
@@ -91,6 +105,15 @@ class _RegistryScreenState extends State<RegistryScreen> {
       page = null;
     });
     _load();
+  }
+
+  void _openProvider(ProviderSummary provider) {
+    if (loading || error != null || debounce?.isActive == true) return;
+    epoch++;
+    poll?.cancel();
+    debounce?.cancel();
+    if (scroll.hasClients) scroll.jumpTo(0);
+    setState(() => selectedProvider = provider);
   }
 
   Future<void> _load() async {
@@ -319,17 +342,14 @@ class _RegistryScreenState extends State<RegistryScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth - 48;
-        final minTable = showDomain ? 960.0 : 780.0;
+        final minTable = 780.0;
         final tableWidth = width < minTable ? minTable : width;
-        final widths = showDomain
-            ? [0.14, 0.30, 0.22, 0.17, 0.17]
-            : [0.17, 0.35, 0.27, 0.21];
+        final widths = [0.46, 0.18, 0.18, 0.18];
         final contentWidth = tableWidth - 36;
         final headers = [
-          s.columnLease,
           s.columnProvider,
-          s.columnOrigin,
-          if (showDomain) s.columnDomain,
+          s.columnPublication,
+          s.columnLease,
           s.columnLastUpdated,
         ];
         Widget cell(int i, Widget child) => SizedBox(
@@ -352,6 +372,10 @@ class _RegistryScreenState extends State<RegistryScreen> {
                     s.registry,
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
+                  if (selectedProvider == null) ...[
+                    const SizedBox(height: 4),
+                    Text(s.registryIntro),
+                  ],
                   const SizedBox(height: 12),
                   TabBar(
                     isScrollable: true,
@@ -476,8 +500,8 @@ class _RegistryScreenState extends State<RegistryScreen> {
                           s.visibility,
                           visibility.name.toUpperCase(),
                           [
-                            ('CURRENT', s.currentProviders),
-                            ('WITHDRAWN', s.withdrawnProviders),
+                            ('CURRENT', s.publicationCurrent),
+                            ('WITHDRAWN', s.publicationWithdrawn),
                           ],
                           (v) {
                             setState(
@@ -522,7 +546,90 @@ class _RegistryScreenState extends State<RegistryScreen> {
                             ? s.emptyProviders
                             : s.noMatchingProviders,
                       ),
-                    if (page != null && page!.items.isNotEmpty)
+                    if (page != null && page!.items.isNotEmpty && width < 700)
+                      for (final provider in page!.items)
+                        SizedBox(
+                          width: double.infinity,
+                          child: Card(
+                            child: InkWell(
+                              focusNode: provider.providerId == returnProviderId
+                                  ? returnFocus
+                                  : null,
+                              onTap:
+                                  loading ||
+                                      error != null ||
+                                      debounce?.isActive == true
+                                  ? null
+                                  : () => _openProvider(provider),
+                              child: Semantics(
+                                button: true,
+                                label: s.openProvider(
+                                  provider.displayName == provider.providerId
+                                      ? s.providerReference(provider.providerId)
+                                      : provider.displayName,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        provider.displayName ==
+                                                provider.providerId
+                                            ? s.providerReference(
+                                                provider.providerId,
+                                              )
+                                            : provider.displayName,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.titleMedium,
+                                      ),
+                                      if (provider.description != null)
+                                        Text(provider.description!),
+                                      if (provider.origins.isNotEmpty)
+                                        Text(
+                                          provider.origins
+                                              .map(
+                                                (origin) =>
+                                                    originLabel(s, origin),
+                                              )
+                                              .join(' · '),
+                                        ),
+                                      const SizedBox(height: 8),
+                                      Wrap(
+                                        spacing: 16,
+                                        runSpacing: 8,
+                                        children: [
+                                          registryBadge(
+                                            provider.publicationState ==
+                                                    PublicationVisibility
+                                                        .current
+                                                ? s.publicationCurrent
+                                                : s.publicationWithdrawn,
+                                          ),
+                                          provider.lightweight &&
+                                                  provider.leaseStatus ==
+                                                      LeaseStatus.unknown
+                                              ? Text(s.usersUnavailable)
+                                              : leaseIndicator(
+                                                  s,
+                                                  provider.leaseStatus,
+                                                ),
+                                          if (provider.lastUpdated != null)
+                                            Text(
+                                              _registryTime(s, provider.lastUpdated!),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    if (page != null && page!.items.isNotEmpty && width >= 700)
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: SizedBox(
@@ -558,28 +665,73 @@ class _RegistryScreenState extends State<RegistryScreen> {
                                           error != null ||
                                           debounce?.isActive == true
                                       ? null
-                                      : () {
-                                          if (debounce?.isActive == true) {
-                                            return;
-                                          }
-                                          epoch++;
-                                          poll?.cancel();
-                                          debounce?.cancel();
-                                          if (scroll.hasClients) {
-                                            scroll.jumpTo(0);
-                                          }
-                                          setState(
-                                            () => selectedProvider = provider,
-                                          );
-                                        },
+                                      : () => _openProvider(provider),
                                   child: Semantics(
                                     button: true,
-                                    label: s.openProvider(provider.displayName),
+                                    label: s.openProvider(
+                                      provider.displayName ==
+                                              provider.providerId
+                                          ? s.providerReference(
+                                              provider.providerId,
+                                            )
+                                          : provider.displayName,
+                                    ),
                                     child: Row(
                                       children: [
                                         cell(
                                           0,
-                                          provider.lightweight
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                provider.displayName ==
+                                                        provider.providerId
+                                                    ? s.providerReference(
+                                                        provider.providerId,
+                                                      )
+                                                    : provider.displayName,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              if (provider.description != null)
+                                                Text(
+                                                  provider.description!,
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              if (provider.origins.isNotEmpty)
+                                                Text(
+                                                  provider.origins
+                                                      .map(
+                                                        (origin) => originLabel(
+                                                          s,
+                                                          origin,
+                                                        ),
+                                                      )
+                                                      .join(' · '),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                        cell(
+                                          1,
+                                          registryBadge(
+                                            provider.publicationState ==
+                                                    PublicationVisibility
+                                                        .current
+                                                ? s.publicationCurrent
+                                                : s.publicationWithdrawn,
+                                          ),
+                                        ),
+                                        cell(
+                                          2,
+                                          provider.lightweight &&
+                                                  provider.leaseStatus ==
+                                                      LeaseStatus.unknown
                                               ? Text(s.usersUnavailable)
                                               : leaseIndicator(
                                                   s,
@@ -587,78 +739,17 @@ class _RegistryScreenState extends State<RegistryScreen> {
                                                 ),
                                         ),
                                         cell(
-                                          1,
-                                          Tooltip(
-                                            message:
-                                                '${provider.displayName}\n${provider.providerId}',
-                                            child: Text(
-                                              provider.displayName,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        ),
-                                        cell(
-                                          2,
-                                          provider.lightweight
-                                              ? Text(s.usersUnavailable)
-                                              : Wrap(
-                                                  spacing: 4,
-                                                  runSpacing: 4,
-                                                  children: provider.origins
-                                                      .map(
-                                                        (e) => registryBadge(
-                                                          originLabel(s, e),
-                                                        ),
-                                                      )
-                                                      .toList(),
-                                                ),
-                                        ),
-                                        if (showDomain)
-                                          cell(
-                                            3,
-                                            provider.lightweight
-                                                ? Text(s.usersUnavailable)
-                                                : Wrap(
-                                                    spacing: 4,
-                                                    runSpacing: 4,
-                                                    children:
-                                                        (provider
-                                                                    .domains
-                                                                    .isEmpty
-                                                                ? [
-                                                                    'UNCLASSIFIED',
-                                                                  ]
-                                                                : provider
-                                                                      .domains)
-                                                            .map(
-                                                              (e) =>
-                                                                  registryBadge(
-                                                                    domainLabel(
-                                                                      s,
-                                                                      e,
-                                                                    ),
-                                                                  ),
-                                                            )
-                                                            .toList(),
-                                                  ),
-                                          ),
-                                        cell(
-                                          showDomain ? 4 : 3,
+                                          3,
                                           Tooltip(
                                             message:
                                                 provider.lastUpdated
-                                                    ?.toIso8601String() ??
+                                                    ?.toUtc().toIso8601String() ??
                                                 s.usersUnavailable,
                                             child: Text(
                                               provider.lastUpdated == null
                                                   ? s.usersUnavailable
-                                                  : DateFormat.yMMMd()
-                                                        .add_jm()
-                                                        .format(
-                                                          provider.lastUpdated!
-                                                              .toLocal(),
-                                                        ),
-                                              overflow: TextOverflow.ellipsis,
+                                                  : _registryTime(s, provider.lastUpdated!),
+                                              softWrap: true,
                                             ),
                                           ),
                                         ),

@@ -5,6 +5,17 @@ enum PublicationVisibility { current, withdrawn }
 
 enum LeaseStatus { active, expiring, expired, unknown }
 
+Map<String, Map<String, String>> _providerProvenance(
+  Map<String, dynamic> json,
+) {
+  final raw = json['provenance'] as Map<String, dynamic>?;
+  if (raw == null) return const {};
+  return {
+    for (final entry in raw.entries)
+      entry.key: Map<String, String>.from(entry.value as Map),
+  };
+}
+
 class InstallationComposition {
   const InstallationComposition(this.installedSectors);
   final List<String> installedSectors;
@@ -25,6 +36,8 @@ class ProviderSummary {
     this.leaseStatus,
     this.lastUpdated, {
     this.lightweight = false,
+    this.description,
+    this.provenance = const {},
   });
   final String providerId, displayName;
   final PublicationVisibility publicationState;
@@ -32,6 +45,8 @@ class ProviderSummary {
   final LeaseStatus leaseStatus;
   final DateTime? lastUpdated;
   final bool lightweight;
+  final String? description;
+  final Map<String, Map<String, String>> provenance;
   ProviderSummary withLease(LeaseStatus value) => ProviderSummary(
     providerId,
     displayName,
@@ -41,19 +56,29 @@ class ProviderSummary {
     value,
     lastUpdated,
     lightweight: lightweight,
+    description: description,
+    provenance: provenance,
   );
   factory ProviderSummary.light(
     String id, {
     PublicationVisibility visibility = PublicationVisibility.current,
+    String? displayName,
+    String? description,
+    List<String> origins = const [],
+    LeaseStatus leaseStatus = LeaseStatus.unknown,
+    DateTime? lastUpdated,
+    Map<String, Map<String, String>> provenance = const {},
   }) => ProviderSummary(
     id,
-    id,
+    displayName == null || displayName.trim().isEmpty ? id : displayName,
     visibility,
+    origins,
     const [],
-    const [],
-    LeaseStatus.unknown,
-    null,
+    leaseStatus,
+    lastUpdated,
     lightweight: true,
+    description: description,
+    provenance: provenance,
   );
   factory ProviderSummary.parse(Map<String, dynamic> json) => ProviderSummary(
     json['providerId'] as String,
@@ -67,6 +92,8 @@ class ProviderSummary {
     json['lastUpdated'] == null
         ? null
         : DateTime.parse(json['lastUpdated'] as String),
+    description: json['description'] as String?,
+    provenance: _providerProvenance(json),
   );
 }
 
@@ -108,6 +135,16 @@ class ProviderPage {
                 ((item['publicationState'] as String?) ?? 'CURRENT')
                     .toLowerCase(),
               ),
+              displayName: item['displayName'] as String?,
+              description: item['description'] as String?,
+              provenance: _providerProvenance(item),
+              origins: List<String>.from(item['origins'] as List? ?? const []),
+              leaseStatus: LeaseStatus.values.byName(
+                ((item['leaseStatus'] as String?) ?? 'UNKNOWN').toLowerCase(),
+              ),
+              lastUpdated: item['lastUpdated'] == null
+                  ? null
+                  : DateTime.parse(item['lastUpdated'] as String),
             ),
           )
           .toList(),

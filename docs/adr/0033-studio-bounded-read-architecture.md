@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted architectural direction by the maintainer for D46 on 17 December 2026. Production implementation and qualification are authorized; D46 remains open until its mandatory checks pass. The maintainer separately approved the provider-scoped capability [ordering chain](../analysis/d46-logical-order-access-decision.md), chronological [history chain](../analysis/d46-history-order-access-decision.md), and offering-scoped [contract and mapping section chain](../analysis/d46-nested-section-access-decision.md).
+Accepted architectural direction by the maintainer for D46 on 17 December 2026. D46 passed and was accepted at commit `6930e2d` on 18 December 2026. The maintainer separately approved the provider-scoped capability [ordering chain](../analysis/d46-logical-order-access-decision.md), chronological [history chain](../analysis/d46-history-order-access-decision.md), and offering-scoped [contract and mapping section chain](../analysis/d46-nested-section-access-decision.md). D47.A accepted the [visual prototype](../analysis/d47-studio-prototype.html) and authorized a bounded, permission-checked summary projection within this architecture. The existing read budgets and authorization, pagination, lazy-loading and revision rules below remain binding.
 
 ## Context
 

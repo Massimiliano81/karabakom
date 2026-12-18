@@ -2404,16 +2404,23 @@ class RegistryTest {
                             k:supersedesVersion ex:contract1 ; c:hasOperationKind c:READ ; c:hasParameter ex:slot2 .
                         ex:slot2 a c:ContractParameter ; <http://www.w3.org/2000/01/rdf-schema#label> "updated output" ; c:direction c:OUTPUT ; c:minimumCardinality 0 .
                         ex:offer2 a k:ResourceVersion ; k:isVersionOf ex:offer ; k:versionIdentifier "2" ;
-                            k:supersedesVersion ex:offer1 ; c:providerDeclaration ex:role ; c:realizesCapability ex:cap ;
+                            k:supersedesVersion ex:offer1 ;
+                            <http://www.w3.org/2000/01/rdf-schema#label> "Revised offering" ;
+                            c:providerDeclaration ex:role ; c:realizesCapability ex:cap ;
                             c:commitsToContractRevision ex:contract2 .
                         """ : """
                         ex:app a a:Application . ex:role a a:ProviderRole .
-                        ex:app1 a k:ResourceVersion ; k:isVersionOf ex:app ; k:versionIdentifier "1" ; a:hasProviderRole ex:role .
+                        ex:app1 a k:ResourceVersion ; k:isVersionOf ex:app ; k:versionIdentifier "1" ; a:hasProviderRole ex:role ;
+                            <http://www.w3.org/2000/01/rdf-schema#label> "Published provider asset" ;
+                            <http://www.w3.org/2000/01/rdf-schema#comment> "Exact asset description." .
                         ex:cap a c:Capability . ex:contract a c:CapabilityContract . ex:offer a c:CapabilityOffering .
                         ex:contract1 a k:ResourceVersion ; k:isVersionOf ex:contract ; k:versionIdentifier "1" ;
-                            c:hasOperationKind c:READ ; c:hasParameter ex:slot .
+                            c:hasOperationKind c:READ ; c:hasParameter ex:slot ;
+                            <http://www.w3.org/2000/01/rdf-schema#label> "Published interaction" ;
+                            <http://www.w3.org/2000/01/rdf-schema#comment> "Declared exchange description." .
                         ex:slot a c:ContractParameter ; <http://www.w3.org/2000/01/rdf-schema#label> "output" ; c:direction c:OUTPUT ; c:minimumCardinality 0 .
                         ex:offer1 a k:ResourceVersion ; k:isVersionOf ex:offer ; k:versionIdentifier "1" ;
+                            <http://www.w3.org/2000/01/rdf-schema#label> "Published offering" ;
                             c:providerDeclaration ex:role ; c:realizesCapability ex:cap ; c:commitsToContractRevision ex:contract1 .
                         """;
                 var provider = service.authenticate(issue(key,domain,"registration:submit"),correlation);
@@ -2614,6 +2621,28 @@ class RegistryTest {
                     assertTrue(providersView.lightProviderPage(providerReader,null,16,"",
                             ProviderRegistry.Origin.MCP,null,null,correlation,
                             new org.karabakom.persistence.ProviderReadBudget()).providerIds().isEmpty());
+                    var singleProvider=providersView.lightProviderPage(providerReader,null,16,"one",
+                            ProviderRegistry.Origin.NATIVE,null,null,correlation,
+                            new org.karabakom.persistence.ProviderReadBudget()).identities().get("one");
+                    assertEquals("Published provider asset",singleProvider.displayName());
+                    assertEquals("Exact asset description.",singleProvider.description());
+                    assertEquals("http://www.w3.org/2000/01/rdf-schema#comment",
+                            singleProvider.provenance().get("providerDescription").get("role"));
+                    assertEquals("urn:fixture:one:app1",
+                            singleProvider.provenance().get("providerName").get("sourceRevision"));
+                    assertEquals(List.of(ProviderRegistry.Origin.NATIVE),singleProvider.origins());
+                    assertNotNull(singleProvider.lastUpdated());
+                    assertTrue(providersView.lightProviderPage(providerReader,null,16,"published provider asset",
+                            ProviderRegistry.Origin.NATIVE,null,null,correlation,
+                            new org.karabakom.persistence.ProviderReadBudget()).providerIds().contains("one"));
+                    var multiProvider=providersView.lightProviderPage(providerReader,null,16,"four",
+                            ProviderRegistry.Origin.NATIVE,null,null,correlation,
+                            new org.karabakom.persistence.ProviderReadBudget()).identities().get("four");
+                    assertEquals(List.of(ProviderRegistry.Origin.NATIVE),multiProvider.origins());
+                    assertNotNull(multiProvider.lastUpdated());
+                    assertNull(multiProvider.displayName());
+                    var lightCapabilities=providersView.lightCapabilityPage(providerReader,"four",null,16,
+                            storage.current().id(),correlation,new org.karabakom.persistence.ProviderReadBudget());
                     var superseded = providersView.read(providerReader,"four",Optional.empty(),true,false,
                             correlation,new org.karabakom.persistence.ProviderReadBudget()).providers().get("four");
                     assertEquals(Set.of(firstOffering,nextOffering),superseded.capabilities().stream()
@@ -2637,6 +2666,10 @@ class RegistryTest {
                     assertEquals("urn:fixture:four:contract1",
                             ((ProviderRegistry.ContractIdentity)contractPage.items().getFirst().item())
                                     .contractRevisionIri());
+                    var contractIdentity=(ProviderRegistry.ContractIdentity)contractPage.items().getFirst().item();
+                    assertEquals("Published interaction",contractIdentity.name());
+                    assertEquals("Declared exchange description.",contractIdentity.description());
+                    assertEquals("1",contractIdentity.version());
                     var sectionHeadLink=org.apache.jena.rdf.model.ResourceFactory
                             .createProperty("urn:karabakom:storage:sectionOrderHead");
                     String sectionHeadIri;
@@ -2752,6 +2785,8 @@ class RegistryTest {
                                 null,1,null,null,correlation,new org.karabakom.persistence.ProviderReadBudget());
                         assertEquals(List.of("replica"),firstPage.items().stream()
                                 .map(org.karabakom.runtime.RuntimeRegistry.ProviderLease::instanceId).toList());
+                        assertNotNull(firstPage.items().getFirst().lastHeartbeatAt());
+                        assertNotNull(firstPage.items().getFirst().expiresAt());
                         assertEquals("replica",firstPage.next());
                         var secondPage=runtimeProviders.lightInstancePage(providerReader,"four",firstOffering,
                                 firstPage.next(),1,firstPage.epoch(),firstPage.snapshot(),correlation,
@@ -2824,6 +2859,14 @@ class RegistryTest {
                     assertEquals(List.of("four"),providersView.lightProviderPage(providerReader,null,16,"four",
                             null,null,null,ProviderRegistry.Visibility.WITHDRAWN,null,correlation,
                             new org.karabakom.persistence.ProviderReadBudget()).providerIds());
+                    var withdrawnIdentity=providersView.lightProviderPage(providerReader,null,16,"four",
+                            null,null,null,ProviderRegistry.Visibility.WITHDRAWN,null,correlation,
+                            new org.karabakom.persistence.ProviderReadBudget()).identities().get("four");
+                    assertEquals(removed.time(),withdrawnIdentity.lastUpdated());
+                    var withdrawnHistory=providersView.lightHistoryPage(providerReader,"four",null,16,
+                            null,correlation,new org.karabakom.persistence.ProviderReadBudget());
+                    assertTrue(withdrawnHistory.items().stream().anyMatch(item ->
+                            firstOffering.equals(item.affectedReference())));
                     assertFalse(providersView.search(providerReader,
                             new ProviderRegistry.SearchCriteria("",ProviderRegistry.Visibility.CURRENT,
                                     null,null,null,null,16),correlation,

@@ -53,10 +53,21 @@ final class ProviderHttp {
     private record Page<T>(List<T> items,String next) {}
     private record SearchResponse(Map<String,List<Sector>> composition,List<Summary> items,String nextCursor,
             String leaseRefreshToken) {}
-    private record LightProvider(String providerId,Visibility publicationState) {}
+    private record LightProvider(String providerId,Visibility publicationState,String displayName,
+            String description,List<Origin> origins,String lastUpdated,RuntimeRegistry.LeaseStatus leaseStatus,
+            Map<String,Map<String,String>> provenance) {
+        private LightProvider(String providerId,Visibility publicationState) {
+            this(providerId,publicationState,null,null,List.of(),null,RuntimeRegistry.LeaseStatus.UNKNOWN,Map.of());
+        }
+        private LightProvider(ProviderRegistry.LightProviderIdentity identity,Visibility publicationState) {
+            this(identity.providerId(),publicationState,identity.displayName(),identity.description(),
+                    identity.origins(),identity.lastUpdated(),identity.leaseStatus(),identity.provenance());
+        }
+    }
     private record LightSearchResponse(Map<String,Object> composition,List<LightProvider> items,String nextCursor) {}
     private record HistoryIdentity(UUID eventId,String type,String at) {}
-    private record InstanceIdentity(String instanceId,RuntimeRegistry.LeaseStatus leaseStatus) {}
+    private record InstanceIdentity(String instanceId,RuntimeRegistry.LeaseStatus leaseStatus,
+            Instant lastHeartbeatAt,Instant expiresAt) {}
     private record DetailResponse(Summary provider,List<String> availableSections) {}
     private record SectionResponse(String providerId,List<?> items,String nextCursor) {}
     private record InstancesResponse(String providerId,List<?> items,String nextCursor,Instant observedAt,String observation) {}
@@ -95,10 +106,10 @@ final class ProviderHttp {
             String id=route.substring(0,route.indexOf('/'));
             String visibility=RegistrationHttp.header(exchange,"Provider-Visibility");
             var mode=visibility==null?Visibility.CURRENT:enumValue(Visibility.class,visibility);
-            var snapshot=registry.lightProviderExact(principal,id,mode,null,correlation,budget);
-            requireRevision(exchange,snapshot);
-            revisionResponse(exchange,snapshot);
-            result=new LightProvider(id,mode);
+            var exact=registry.lightProviderExactIdentity(principal,id,mode,null,correlation,budget);
+            requireRevision(exchange,exact.snapshot());
+            revisionResponse(exchange,exact.snapshot());
+            result=new LightProvider(exact.identity(),mode);
         } else if (route.matches(KEY_PATTERN)) {
             requireMethod(exchange,"GET");
             if (exchange.getRequestHeaders().containsKey("Content-Encoding")) throw bad("UNSUPPORTED_MEDIA_TYPE");
@@ -283,7 +294,8 @@ final class ProviderHttp {
                         List.of(page.next(),Long.toString(page.epoch())),
                         Instant.now().plus(CURSOR_LIFETIME).getEpochSecond(),page.snapshot())),"cursor",caller);
                 yield new SectionResponse(id,page.items().stream().map(item ->
-                        detailItem(new InstanceIdentity(item.instanceId(),item.leaseStatus()))).toList(),next);
+                        detailItem(new InstanceIdentity(item.instanceId(),item.leaseStatus(),
+                                item.lastHeartbeatAt(),item.expiresAt()))).toList(),next);
             }
             default -> throw new NoSuchElementException();
         };
@@ -357,7 +369,8 @@ final class ProviderHttp {
                 "cursor",caller);
         revisionResponse(exchange,page.snapshot());
         return new LightSearchResponse(Map.of("installedSectors",registry.installedSectors()),
-                page.providerIds().stream().map(id -> new LightProvider(id,visibility)).toList(),next);
+                page.providerIds().stream().map(id -> new LightProvider(page.identities().get(id),visibility))
+                        .toList(),next);
     }
 
     private ContractDetail contractDetail(HttpExchange exchange,String id,Map<String,String> fields,Principal principal,

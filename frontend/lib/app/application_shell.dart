@@ -226,6 +226,24 @@ class _ApplicationShellState extends State<ApplicationShell> {
           ],
         ),
         actions: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: Tooltip(
+              message: s.interfaceLanguage,
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: 'en',
+                  items: [
+                    DropdownMenuItem(
+                      value: 'en',
+                      child: Text(s.englishLanguage),
+                    ),
+                  ],
+                  onChanged: (_) {},
+                ),
+              ),
+            ),
+          ),
           PopupMenuButton<String>(
             tooltip: s.userMenu,
             icon: const Icon(Icons.account_circle_outlined),

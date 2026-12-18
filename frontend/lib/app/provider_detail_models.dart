@@ -52,7 +52,25 @@ class ProviderDetail {
       ((json['publicationState'] as String?) ?? 'CURRENT').toLowerCase(),
     );
     return ProviderDetail(
-      ProviderSummary.light(providerId, visibility: visibility),
+      ProviderSummary.light(
+        providerId,
+        visibility: visibility,
+        displayName: json['displayName'] as String?,
+        description: json['description'] as String?,
+        provenance: {
+          for (final entry
+              in (json['provenance'] as Map<String, dynamic>? ?? const {})
+                  .entries)
+            entry.key: Map<String, String>.from(entry.value as Map),
+        },
+        origins: List<String>.from(json['origins'] as List? ?? const []),
+        leaseStatus: LeaseStatus.values.byName(
+          ((json['leaseStatus'] as String?) ?? 'UNKNOWN').toLowerCase(),
+        ),
+        lastUpdated: json['lastUpdated'] == null
+            ? null
+            : DateTime.parse(json['lastUpdated'] as String),
+      ),
       visibility == PublicationVisibility.current
           ? ProviderSection.values
           : const [ProviderSection.history],
@@ -61,6 +79,7 @@ class ProviderDetail {
 }
 
 enum DetailField {
+  providerId,
   capability,
   canonicalDefinition,
   meaning,
@@ -164,7 +183,7 @@ class DetailRow {
     String? value(String key) => json[key] as String?;
     return switch (section) {
       ProviderSection.capabilities => DetailRow(
-        [value('name'), null, value('offeringIri'), null],
+        [null, null, value('name'), value('description')],
         [
           (DetailField.capability, value('capabilityIri')!),
           (DetailField.offering, value('offeringIri')!),
@@ -172,7 +191,12 @@ class DetailRow {
         ],
       ),
       ProviderSection.contracts => DetailRow(
-        [value('name'), null, null, null],
+        [
+          value('name'),
+          value('description'),
+          value('origin'),
+          value('version'),
+        ],
         [
           (DetailField.contract, value('contractIri')!),
           (DetailField.contractRevision, value('contractRevisionIri')!),
@@ -183,12 +207,22 @@ class DetailRow {
       ),
       ProviderSection.mapping => DetailRow.parse(section, json),
       ProviderSection.instances => DetailRow(
-        [value('instanceId'), value('leaseStatus'), null, null, null],
+        [
+          value('instanceId'),
+          LeaseStatus.values.byName(value('leaseStatus')!.toLowerCase()).name,
+          null,
+          value('lastHeartbeatAt'),
+          value('expiresAt'),
+        ],
         [(DetailField.instance, value('instanceId')!)],
       ),
       ProviderSection.history => DetailRow(
-        [value('type'), value('at'), null],
-        [(DetailField.eventId, value('eventId')!)],
+        [value('type'), value('at'), value('affectedReference')],
+        [
+          (DetailField.eventId, value('eventId')!),
+          if (value('affectedReference') != null)
+            (DetailField.affectedResource, value('affectedReference')!),
+        ],
       ),
     };
   }
@@ -292,8 +326,11 @@ class DetailRow {
         final edition = required('edition');
         meaningIsDefinition = display('definition') != null;
         cells = [
-          sourceField == null || Uri.tryParse(sourceField)?.hasScheme == true
-              ? (required('category') == 'CAPABILITY' ? 'CAPABILITY' : null)
+          required('category') == 'CAPABILITY'
+              ? 'CAPABILITY'
+              : sourceField == null ||
+                    Uri.tryParse(sourceField)?.hasScheme == true
+              ? null
               : sourceField,
           display('conceptLabel') ?? readable(target),
           display('definition') ?? display('conceptDescription'),

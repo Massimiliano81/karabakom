@@ -218,7 +218,7 @@ void main() {
       await tester.pumpAndSettle();
       Future<void> capture(String name) => expectLater(
         find.byType(MaterialApp),
-        matchesGoldenFile('../../docs/analysis/evidence/r1-3-c/$name-d32.png'),
+        matchesGoldenFile('../../docs/analysis/evidence/d47/$name-d47.png'),
       );
       double width(Finder finder) => tester.getSize(finder).width;
       void expectTableFillsParent() {
@@ -466,7 +466,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../docs/analysis/evidence/r1-10-b-2/pending-access-narrow.png',
+        '../../docs/analysis/evidence/d47/pending-access-narrow-d47.png',
       ),
     );
     service.accountState = 'DISABLED';

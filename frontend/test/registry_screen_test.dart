@@ -105,9 +105,9 @@ void main() {
       final workspace = await _Workspace.open(tester);
       workspace.searches.single.reply(_page('Same display name'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Current providers'));
+      await tester.tap(find.byType(DropdownButtonFormField<String?>).last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Withdrawn providers').last);
+      await tester.tap(find.text('Withdrawn').last);
       await tester.pump();
       await tester.tap(find.text('Same display name'));
       expect(find.text('fixture-provider'), findsNothing);
@@ -132,6 +132,10 @@ void main() {
       expect(history.body['visibility'], 'WITHDRAWN');
       history.reply(_section([], id: 'withdrawn-id'));
       await tester.pumpAndSettle();
+      expect(find.text('withdrawn-id'), findsNothing);
+      await tester.tap(find.text('Technical references and provenance'));
+      await tester.pumpAndSettle();
+      expect(find.text('Provider ID'), findsOneWidget);
       expect(find.text('withdrawn-id'), findsOneWidget);
       expect(find.text('fixture-provider'), findsNothing);
       expect(find.text('Withdrawn'), findsOneWidget);
@@ -196,7 +200,7 @@ void main() {
           {
             'targetIri': 'urn:fixture:confirmed-target',
             'edition': 'urn:fixture:edition:r7',
-            'category': 'OPERATION',
+            'category': 'PARAMETER',
             'offeringRevisionIri': 'urn:fixture:offering:r3',
             'evidenceId': 'urn:fixture:confirmed-evidence',
             'targetSelector': ['exact', 'inputs/value'],
@@ -264,9 +268,23 @@ void main() {
           ], observation: route == 'instances' ? 'OBSERVED' : null),
         );
         await tester.pumpAndSettle();
+        if (route == 'semantic-mapping') {
+          expect(
+            find.text('Field association (direction unavailable)'),
+            findsOneWidget,
+          );
+        }
         if (route != 'semantic-mapping') expect(find.text(exact), findsNothing);
         await tester.tap(find.byIcon(Icons.expand_more).last);
         await tester.pumpAndSettle();
+        if (route == 'semantic-mapping') {
+          expect(
+            find.text(
+              'Why this association was chosen: not established by this view.',
+            ),
+            findsOneWidget,
+          );
+        }
         if (route == 'contracts') {
           expect(workspace.details.last.path, endsWith('/contracts/describe'));
           workspace.details.last.reply(
@@ -275,7 +293,9 @@ void main() {
           await tester.pumpAndSettle();
         }
         if (route != 'semantic-mapping') expect(find.text(exact), findsNothing);
-        await tester.tap(find.text('Technical references and provenance'));
+        final technical = find.text('Technical references and provenance').last;
+        await tester.ensureVisible(technical);
+        await tester.tap(technical);
         await tester.pumpAndSettle();
         expect(
           find.widgetWithText(SelectableText, exact),
@@ -386,6 +406,12 @@ void main() {
       expect(find.text('Capabilities'), findsNothing);
       workspace.details.last.reply(_section([], observation: 'OBSERVED'));
       await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'A lease indicates registration eligibility observed at a time; it does not report endpoint health.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('No visible instances observed.'), findsOneWidget);
       expect(find.textContaining('Observed Dec'), findsOneWidget);
       await tester.tap(find.text('Refresh'));
@@ -682,12 +708,12 @@ void main() {
     expect(find.text('Providers'), findsOneWidget);
     expect(find.text('Approvals'), findsOneWidget);
     expect(find.text('Triage'), findsOneWidget);
-    expect(find.text('MCP'), findsOneWidget);
+    expect(find.textContaining('MCP'), findsWidgets);
     expect(find.text('Unknown'), findsOneWidget);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../docs/analysis/evidence/r1-3-c/registry-wide-d32.png',
+        '../../docs/analysis/evidence/d47/registry-wide-d47.png',
       ),
     );
     tester.view.physicalSize = const Size(650, 900);
@@ -697,7 +723,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../docs/analysis/evidence/r1-3-c/registry-narrow-d32.png',
+        '../../docs/analysis/evidence/d47/registry-narrow-d47.png',
       ),
     );
     await tester.pump(const Duration(seconds: 30));
@@ -740,7 +766,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('provider_1'));
+    await tester.tap(find.text('Reference: provider_1'));
     await tester.pump();
     final summary = workspace.details.single;
     expect(summary.path, '/api/v1/registry/providers/provider_1/summary-light');
@@ -764,6 +790,7 @@ void main() {
             'offeringIri': 'urn:test:offering',
             'offeringRevisionIri': 'urn:test:offering:r1',
             'name': 'Selected capability',
+            'description': 'Provider claim text',
           },
         ],
         id: 'provider_1',
@@ -772,7 +799,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(workspace.details, hasLength(2));
-    await tester.tap(find.byIcon(Icons.expand_more).first);
+    expect(find.text('Selected capability'), findsOneWidget);
+    expect(find.text('Provider claim text'), findsOneWidget);
+    expect(
+      find.text('Canonical name not available in this row'),
+      findsOneWidget,
+    );
+    expect(find.text('urn:test:offering'), findsNothing);
+    await tester.tap(find.byTooltip('Show technical details').first);
     await tester.pumpAndSettle();
     final selected = workspace.details.last;
     expect(selected.path, endsWith('/capabilities-light/describe'));
@@ -816,33 +850,235 @@ void main() {
       'targetSelector': ['inputs', target],
       'selectionKey': key,
     };
-    mapping.reply(_section([
-      mapped('first-field', 'position-first'),
-      mapped('second-field', 'position-second'),
-    ], id: 'provider_1', headers: {'etag': revision}));
+    mapping.reply(
+      _section(
+        [
+          mapped('first-field', 'position-first'),
+          mapped('second-field', 'position-second'),
+        ],
+        id: 'provider_1',
+        headers: {'etag': revision},
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.expand_more).last);
     await tester.pump();
     final second = workspace.details.last;
     expect(second.path, endsWith('/semantic-mapping-light/describe'));
     expect(second.body['selectionKey'], 'position-second');
-    second.reply(http.Response(
-      jsonEncode(mapped('second-field', 'position-second')),
-      200,
-      headers: {'etag': revision},
-    ));
+    second.reply(
+      http.Response(
+        jsonEncode(mapped('second-field', 'position-second')),
+        200,
+        headers: {'etag': revision},
+      ),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.expand_more).first);
+    await tester.tap(find.byTooltip('Show technical details').first);
     await tester.pump();
     expect(workspace.details.last.body['selectionKey'], 'position-first');
-    workspace.details.last.reply(http.Response(
-      jsonEncode(mapped('first-field', 'position-first')),
-      200,
-      headers: {'etag': revision},
-    ));
+    workspace.details.last.reply(
+      http.Response(
+        jsonEncode(mapped('first-field', 'position-first')),
+        200,
+        headers: {'etag': revision},
+      ),
+    );
     await tester.pumpAndSettle();
     await workspace.close();
   });
+
+  testWidgets(
+    'light Instances renders active, expiring and expired rows across pages',
+    (tester) async {
+      final workspace = await _openLightCapability(tester);
+      await tester.tap(find.text('Instances'));
+      await tester.pump();
+      expect(workspace.details.last.path, endsWith('/instances-light/search'));
+      expect(
+        workspace.details.last.body['offeringRevisionIri'],
+        'urn:test:offering:r1',
+      );
+      expect(workspace.details.last.headers['if-match'], _lightRevision);
+      workspace.details.last.reply(
+        _section(
+          [
+            _lightInstance('one', 'ACTIVE'),
+            _lightInstance('two', 'ACTIVE'),
+            _lightInstance('expiring', 'EXPIRING'),
+          ],
+          id: 'provider_1',
+          cursor: 'next-instances',
+          headers: {'etag': _lightRevision},
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Instance · ref one'), findsOneWidget);
+      expect(find.text('Instance · ref two'), findsOneWidget);
+      expect(find.text('Instance · ref expiring'), findsOneWidget);
+      expect(find.text('Active'), findsNWidgets(2));
+      expect(find.text('Expiring'), findsWidgets);
+
+      await tester.tap(find.text('Next page'));
+      await tester.pump();
+      expect(workspace.details.last.body['cursor'], 'next-instances');
+      workspace.details.last.reply(
+        _section(
+          [_lightInstance('three', 'EXPIRED')],
+          id: 'provider_1',
+          headers: {'etag': _lightRevision},
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Instance · ref three'), findsOneWidget);
+      expect(find.text('Expired'), findsOneWidget);
+      expect(find.text('Page 2'), findsOneWidget);
+
+      await tester.tap(find.text('Contracts'));
+      await tester.pump();
+      workspace.details.last.reply(
+        _section([], id: 'provider_1', headers: {'etag': _lightRevision}),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Instances'));
+      await tester.pump();
+      expect(workspace.details.last.body['cursor'], isNull);
+      workspace.details.last.reply(
+        _section(
+          [_lightInstance('returned', 'ACTIVE')],
+          id: 'provider_1',
+          headers: {'etag': _lightRevision},
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Instance · ref returned'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await workspace.close();
+    },
+  );
+
+  testWidgets('light Instances empty state and Refresh discard prior rows', (
+    tester,
+  ) async {
+    final workspace = await _openLightCapability(tester);
+    await tester.tap(find.text('Instances'));
+    await tester.pump();
+    workspace.details.last.reply(
+      _section([], id: 'provider_1', headers: {'etag': _lightRevision}),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No visible instances observed.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Refresh'));
+    await tester.pump();
+    expect(find.text('No visible instances observed.'), findsNothing);
+    workspace.details.last.reply(
+      http.Response(
+        '{"providerId":"provider_1"}',
+        200,
+        headers: {'etag': _lightRevision},
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Select a capability to view this section.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Capabilities'));
+    await tester.pump();
+    workspace.details.last.reply(_lightCapabilities());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Show technical details').first);
+    await tester.pump();
+    workspace.details.last.reply(_lightCapabilityDetail());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Instances'));
+    await tester.pump();
+    workspace.details.last.reply(
+      _section(
+        [_lightInstance('after-refresh', 'ACTIVE')],
+        id: 'provider_1',
+        headers: {'etag': _lightRevision},
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Instance · ref after-refresh'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await workspace.close();
+  });
+}
+
+const _lightRevision = '"11111111-1111-1111-1111-111111111111"';
+
+Map<String, Object?> _lightInstance(String id, String lease) => {
+  'instanceId': id,
+  'leaseStatus': lease,
+  'lastHeartbeatAt': '2026-12-18T10:00:00Z',
+  'expiresAt': '2026-12-18T10:01:30Z',
+};
+
+http.Response _lightCapabilities() => _section(
+  [
+    {
+      'capabilityIri': 'urn:test:capability',
+      'offeringIri': 'urn:test:offering',
+      'offeringRevisionIri': 'urn:test:offering:r1',
+      'name': 'Selected capability',
+    },
+  ],
+  id: 'provider_1',
+  headers: {'etag': _lightRevision},
+);
+
+http.Response _lightCapabilityDetail() => http.Response(
+  jsonEncode({
+    'capabilityIri': 'urn:test:capability',
+    'offeringIri': 'urn:test:offering',
+    'offeringRevisionIri': 'urn:test:offering:r1',
+    'assetRevisionIri': 'urn:test:asset:r1',
+  }),
+  200,
+  headers: {'etag': _lightRevision},
+);
+
+Future<_Workspace> _openLightCapability(WidgetTester tester) async {
+  final workspace = await _Workspace.open(tester, light: true);
+  workspace.searches.single.reply(
+    http.Response(
+      jsonEncode({
+        'composition': {
+          'installedSectors': ['BANKING'],
+        },
+        'items': [
+          {'providerId': 'provider_1'},
+        ],
+        'nextCursor': null,
+      }),
+      200,
+      headers: {'etag': _lightRevision},
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Reference: provider_1'));
+  await tester.pump();
+  workspace.details.last.reply(
+    http.Response(
+      '{"providerId":"provider_1"}',
+      200,
+      headers: {'etag': _lightRevision},
+    ),
+  );
+  await tester.pump();
+  workspace.details.last.reply(_lightCapabilities());
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('Show technical details').first);
+  await tester.pump();
+  workspace.details.last.reply(_lightCapabilityDetail());
+  await tester.pumpAndSettle();
+  return workspace;
 }
 
 http.Response _page(

@@ -26,7 +26,7 @@ String domainLabel(AppLocalizations s, String value) => switch (value) {
   'BANKING' => s.domainBanking,
   'INSURANCE' => s.domainInsurance,
   'MANUFACTURING' => s.domainManufacturing,
-  _ => s.domainUnclassified,
+  _ => value,
 };
 
 Widget registryBadge(String label) => Container(

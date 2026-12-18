@@ -45,8 +45,19 @@ void main() {
         find.text('Response body · 201 · application/json'),
         findsOneWidget,
       );
+      expect(find.text('/maintenance/work-orders'), findsNothing);
+      await tester.tap(find.text('Technical references and provenance'));
+      await tester.pumpAndSettle();
       expect(find.text('/maintenance/work-orders'), findsOneWidget);
       expect(find.text('Yes'), findsWidgets);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpAndSettle();
+      expect(find.text('Required: Yes'), findsWidgets);
+      expect(find.byType(DataTable), findsNothing);
+      expect(tester.takeException(), isNull);
     },
   );
 }

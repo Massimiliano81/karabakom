@@ -50,6 +50,31 @@ void main() {
     );
   });
 
+  test(
+    'light provider preserves authorized text and an absent name fallback',
+    () {
+      final page = ProviderPage.parseLight(
+        '''{"composition":{"installedSectors":[]},"items":[
+        {"providerId":"provider_1","publicationState":"CURRENT",
+         "displayName":"Provider One","description":"Actual source text",
+         "origins":["MCP"],"leaseStatus":"ACTIVE",
+         "lastUpdated":"2026-12-18T10:00:00Z"},
+        {"providerId":"provider_2","publicationState":"CURRENT"}
+      ],"nextCursor":null}''',
+      );
+      expect(page.items.first.displayName, 'Provider One');
+      expect(page.items.first.description, 'Actual source text');
+      expect(page.items.first.origins, ['MCP']);
+      expect(page.items.first.leaseStatus, LeaseStatus.active);
+      expect(
+        page.items.first.withLease(LeaseStatus.expiring).description,
+        'Actual source text',
+      );
+      expect(page.items.last.displayName, 'provider_2');
+      expect(page.items.last.description, isNull);
+    },
+  );
+
   test('lease response updates exact provider statuses', () {
     final result = LeaseRefreshResponse.parse(
       '''{"observedAt":"2026-12-16T08:00:00Z",

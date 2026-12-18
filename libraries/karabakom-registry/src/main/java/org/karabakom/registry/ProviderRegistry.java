@@ -78,18 +78,31 @@ public final class ProviderRegistry {
                     null,null,null,null,null);
         }
     }
-    /** Disposable list row: identity and one selected source name only. */
+    /** Disposable list row: identity and admitted offering text, when available. */
     public record CapabilityIdentity(String capabilityIri,String offeringIri,
-            String offeringRevisionIri,String name) {}
+            String offeringRevisionIri,String name,String description) {
+        public CapabilityIdentity(String capabilityIri,String offeringIri,String offeringRevisionIri,String name) {
+            this(capabilityIri,offeringIri,offeringRevisionIri,name,null);
+        }
+    }
     /** Logical candidate cursor; the transport seals its revision and publication head. */
     public record LightCapabilityCursor(String beforeEvent,String afterRevision) {}
     public record LightCapabilityPage(List<CapabilityIdentity> items,LightCapabilityCursor next,
             UUID snapshot,int examinedCandidates) {}
+    public record LightProviderIdentity(String providerId,String displayName,String description,
+            List<Origin> origins,String lastUpdated,RuntimeRegistry.LeaseStatus leaseStatus,
+            Map<String,Map<String,String>> provenance) {
+        public LightProviderIdentity(String providerId,String displayName,String description,
+                List<Origin> origins,String lastUpdated,RuntimeRegistry.LeaseStatus leaseStatus) {
+            this(providerId,displayName,description,origins,lastUpdated,leaseStatus,Map.of());
+        }
+    }
+    public record LightProviderExact(LightProviderIdentity identity,UUID snapshot) {}
     public record LightProviderPage(List<String> providerIds,String next,UUID snapshot,int examinedProviders,
-            int examinedEffects) {}
+            int examinedEffects,Map<String,LightProviderIdentity> identities) {}
     public record ContractIdentity(String contractIri,String contractRevisionIri,
-            String bindingRevisionIri,String name) {}
-    public record LightHistoryIdentity(UUID eventId,String type,String at) {}
+            String bindingRevisionIri,String name,String description,String version,Origin origin) {}
+    public record LightHistoryIdentity(UUID eventId,String type,String at,String affectedReference) {}
     public record LightHistoryPage(List<LightHistoryIdentity> items,String next,UUID snapshot,
             int examinedEvents,int examinedRevisions) {}
     public record LightHistoryDetail(History item,UUID snapshot) {}
@@ -104,7 +117,10 @@ public final class ProviderRegistry {
     private record InstanceBatch(List<RuntimeRegistry.ProviderLease> items,UUID snapshot) {}
     private record LightCandidate(UUID event,String revision,LightCapabilityCursor after) {}
     private record LightRow(LightCandidate candidate,CapabilityIdentity identity) {}
-    private record ProviderWitness(boolean visible,int examinedEffects) {}
+    private record ProviderWitness(boolean visible,int examinedEffects,LightProviderIdentity identity) {
+        private ProviderWitness(boolean visible,int examinedEffects) { this(visible,examinedEffects,null); }
+    }
+    private record ProviderProjection(Provider provider,LightProviderIdentity identity) {}
 
     /** Intrinsic provider IDs only, admitted by an early current authorized witness. */
     public LightProviderPage lightProviderPage(Principal caller,String after,int size,String query,
@@ -132,20 +148,40 @@ public final class ProviderRegistry {
         if (visibility==null || visibility==Visibility.WITHDRAWN
                 && (origin!=null || domain!=null || lease!=null))
             throw new IllegalArgumentException("MALFORMED_REQUEST");
+        String normalizedQuery=query.toLowerCase(Locale.ROOT);
         var authority=security.registryReadResources(caller,correlation);
         UUID head=store.currentHead(budget.deadline());
         if (expectedHead!=null && !head.equals(expectedHead))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         var selected=new ArrayList<String>();
+        var identities=new HashMap<String,LightProviderIdentity>();
         int examinedProviders=0,examinedEffects=0;
         for (String id:after==null?providerIds:providerIds.tailSet(after,false)) {
-            if (!id.toLowerCase(Locale.ROOT).contains(query)) continue;
+            boolean idMatches=id.toLowerCase(Locale.ROOT).contains(normalizedQuery);
             examinedProviders++;
             var witness=visibility==Visibility.CURRENT
                     ?admittedLightProvider(caller,id,origin,domain,head,correlation,budget)
                     :admittedWithdrawnProvider(caller,id,head,correlation,budget);
-            if (witness.visible() && (visibility==Visibility.WITHDRAWN || lease==null
-                    || lease==lightProviderLeaseStatus(caller,id,correlation,budget))) selected.add(id);
+            var identity=witness.identity();
+            if (identity==null && witness.visible() && visibility==Visibility.CURRENT)
+                identity=projectLightProviderIdentity(caller,id,head,correlation,budget);
+            boolean textMatches=identity!=null && (identity.displayName()!=null
+                    && identity.displayName().toLowerCase(Locale.ROOT).contains(normalizedQuery)
+                    || identity.description()!=null
+                    && identity.description().toLowerCase(Locale.ROOT).contains(normalizedQuery));
+            if (witness.visible() && (idMatches || textMatches)) {
+                var observedLease=visibility==Visibility.CURRENT
+                        ?lightProviderLeaseStatus(caller,id,correlation,budget)
+                        :RuntimeRegistry.LeaseStatus.UNKNOWN;
+                if (visibility==Visibility.WITHDRAWN || lease==null || lease==observedLease) {
+                    selected.add(id);
+                    identities.put(id,new LightProviderIdentity(id,identity==null?null:identity.displayName(),
+                            identity==null?null:identity.description(),
+                            identity==null?List.of():identity.origins(),
+                            identity==null?null:identity.lastUpdated(),observedLease,
+                            identity==null?Map.of():identity.provenance()));
+                }
+            }
             examinedEffects+=witness.examinedEffects();
             if (selected.size()>size) break;
         }
@@ -154,7 +190,7 @@ public final class ProviderRegistry {
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         String next=selected.size()>size?selected.get(size-1):null;
         return new LightProviderPage(List.copyOf(selected.subList(0,Math.min(size,selected.size()))),
-                next,head,examinedProviders,examinedEffects);
+                next,head,examinedProviders,examinedEffects,Map.copyOf(identities));
     }
 
     /** Exact provider identity lookup, without a substring search page boundary. */
@@ -165,6 +201,11 @@ public final class ProviderRegistry {
 
     public UUID lightProviderExact(Principal caller,String provider,Visibility visibility,UUID expectedHead,
             UUID correlation,ProviderReadBudget budget) {
+        return lightProviderExactIdentity(caller,provider,visibility,expectedHead,correlation,budget).snapshot();
+    }
+
+    public LightProviderExact lightProviderExactIdentity(Principal caller,String provider,Visibility visibility,
+            UUID expectedHead,UUID correlation,ProviderReadBudget budget) {
         if (provider==null || !providerIds.contains(provider)) throw new NoSuchElementException();
         if (visibility==null) throw new IllegalArgumentException("MALFORMED_REQUEST");
         var authority=security.registryReadResources(caller,correlation);
@@ -179,7 +220,19 @@ public final class ProviderRegistry {
         if (!head.equals(store.currentHead(budget.deadline()))
                 || !authority.equals(security.registryReadResources(caller,correlation)))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
-        return head;
+        var identity=witness.identity();
+        if (identity==null && visibility==Visibility.CURRENT)
+            identity=projectLightProviderIdentity(caller,provider,head,correlation,budget);
+        var lease=visibility==Visibility.CURRENT
+                ?lightProviderLeaseStatus(caller,provider,correlation,budget)
+                :RuntimeRegistry.LeaseStatus.UNKNOWN;
+        if (!head.equals(store.currentHead(budget.deadline()))
+                || !authority.equals(security.registryReadResources(caller,correlation)))
+            throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+        return new LightProviderExact(new LightProviderIdentity(provider,
+                identity==null?null:identity.displayName(),identity==null?null:identity.description(),
+                identity==null?List.of():identity.origins(),identity==null?null:identity.lastUpdated(),lease,
+                identity==null?Map.of():identity.provenance()),head);
     }
 
     private ProviderWitness admittedLightProvider(Principal caller,String provider,Origin origin,String domain,UUID head,
@@ -188,40 +241,63 @@ public final class ProviderRegistry {
         int examined=0;
         boolean originFound=origin==null,domainFound=domain==null;
         boolean sawVisible=false,anyClassified=false;
+        LightProviderIdentity identity=null;
         boolean originPrefiltered=origin==null;
         while (true) {
             var raw=store.journalProviderPhysicalPage(provider,position,1,budget);
             if (raw.decisions().isEmpty()) return new ProviderWitness(
                     sawVisible && originFound && domain!=null && domain.equals("UNCLASSIFIED")
-                            && !anyClassified,examined);
+                            && !anyClassified,examined,identity);
             examined++;
+            boolean soleEffect=examined==1 && store.journalProviderPhysicalPage(provider,
+                    raw.after(),1,budget).decisions().isEmpty();
             var exact=new HashSet<String>();
             raw.revisions().values().forEach(exact::addAll);
+            boolean uniqueAssetWitness=soleEffect && exact.size()==1;
             var candidate=projectLightCapabilityCandidates(caller,provider,exact,correlation,budget,
                     (view,metadata) -> {
                         if (!head.equals(view.snapshot()))
                             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
                         var selected=view.providers().get(provider);
                         return selected!=null && selected.summary().publicationState()==Visibility.CURRENT
-                                ? selected : null;
+                                ? new ProviderProjection(selected,soleEffect
+                                        ?metadata.providerIdentity(selected,uniqueAssetWitness):null) : null;
                     });
             if (candidate!=null) {
                 sawVisible=true;
+                if (soleEffect) identity=candidate.identity();
                 if (!originPrefiltered) {
                     originPrefiltered=true;
                     if (!store.journalProviderMayHaveOrigin(provider,origin.name(),budget))
                         return new ProviderWitness(false,examined);
                 }
-                if (!candidate.summary().domains().isEmpty()) anyClassified=true;
-                if (origin!=null && candidate.summary().origins().contains(origin)) originFound=true;
+                if (!candidate.provider().summary().domains().isEmpty()) anyClassified=true;
+                if (origin!=null && candidate.provider().summary().origins().contains(origin)) originFound=true;
                 if (domain!=null && !domain.equals("UNCLASSIFIED")
-                        && candidate.summary().domains().stream().anyMatch(value -> value.name().equals(domain)))
+                        && candidate.provider().summary().domains().stream().anyMatch(value -> value.name().equals(domain)))
                     domainFound=true;
                 if (originFound && domainFound && !"UNCLASSIFIED".equals(domain))
-                    return new ProviderWitness(true,examined);
+                    return new ProviderWitness(true,examined,identity);
             }
             position=raw.after();
         }
+    }
+
+    /** Aggregate a small provider's admitted current effects without an unbounded page read. */
+    private LightProviderIdentity projectLightProviderIdentity(Principal caller,String provider,UUID head,
+            UUID correlation,ProviderReadBudget budget) {
+        var raw=store.journalProviderPhysicalPage(provider,null,5,budget);
+        if (raw.decisions().isEmpty() || raw.decisions().size()==5) return null;
+        var exact=new HashSet<String>();
+        raw.revisions().values().forEach(exact::addAll);
+        return projectLightCapabilityCandidates(caller,provider,exact,correlation,budget,
+                (view,metadata) -> {
+                    if (!head.equals(view.snapshot()))
+                        throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+                    var selected=view.providers().get(provider);
+                    return selected!=null && selected.summary().publicationState()==Visibility.CURRENT
+                            ?metadata.providerIdentity(selected,false):null;
+                });
     }
 
     private RuntimeRegistry.LeaseStatus lightProviderLeaseStatus(Principal caller,String provider,
@@ -249,9 +325,11 @@ public final class ProviderRegistry {
         while (true) {
             var history=lightHistoryPage(caller,provider,after,16,head,correlation,budget);
             examined+=history.examinedEvents();
-            if (history.items().stream().anyMatch(item -> item.type().equals("WITHDRAWAL")
-                    || item.type().equals("SUPERSESSION")))
-                return new ProviderWitness(true,examined);
+            var withdrawal=history.items().stream().filter(item -> item.type().equals("WITHDRAWAL")
+                    || item.type().equals("SUPERSESSION")).findFirst();
+            if (withdrawal.isPresent())
+                return new ProviderWitness(true,examined,new LightProviderIdentity(provider,null,null,
+                        List.of(),withdrawal.get().at(),RuntimeRegistry.LeaseStatus.UNKNOWN));
             if (history.next()==null) return new ProviderWitness(false,examined);
             after=history.next();
         }
@@ -303,7 +381,13 @@ public final class ProviderRegistry {
                                 if (selected!=null) for (var item:selected.history())
                                     if (wanted.contains(item.eventId()))
                                         result.put(item.eventId(),new LightHistoryIdentity(
-                                                item.eventId(),item.type(),item.at()));
+                                                item.eventId(),item.type(),item.at(),
+                                                raw.revisions().get(item.eventId()) != null
+                                                        && raw.revisions().get(item.eventId()).size()==1
+                                                        && item.revisions().size()==1
+                                                        && raw.revisions().get(item.eventId()).contains(
+                                                                item.revisions().getFirst().revisionIri())
+                                                        ?item.revisions().getFirst().revisionIri():null));
                                 return result;
                             });
             for (var event:raw.decisions()) {
@@ -1425,6 +1509,77 @@ public final class ProviderRegistry {
             return Set.copyOf(selected);
         }
 
+        /** Conservative text for a provider with one published asset witness. */
+        public LightProviderIdentity providerIdentity(Provider provider,boolean allowAssetFallback) {
+            var summary=provider.summary();
+            if (provider.capabilities().isEmpty()) return new LightProviderIdentity(summary.providerId(),
+                    null,null,summary.origins(),summary.lastUpdated(),summary.leaseStatus());
+            var assets=provider.capabilities().stream().map(Capability::assetRevisionIri)
+                    .filter(Objects::nonNull).collect(java.util.stream.Collectors.toSet());
+            boolean oneAsset=allowAssetFallback && assets.size()==1 && provider.capabilities().stream()
+                    .allMatch(cap -> assets.contains(cap.assetRevisionIri()));
+            boolean providerIri=false;
+            try {
+                providerIri=java.net.URI.create(summary.providerId()).isAbsolute();
+            } catch (IllegalArgumentException invalidId) { /* A configured provider key need not be an IRI. */ }
+            var providerNames=new TreeMap<String,DisplayText>(); var providerDescriptions=new TreeMap<String,DisplayText>();
+            var assetNames=new TreeMap<String,DisplayText>(); var assetDescriptions=new TreeMap<String,DisplayText>();
+            for (var capability:provider.capabilities()) {
+                read.budget.examine();
+                var intake=read.currentIntakes.get(capability.offeringRevisionIri());
+                var event=read.currentEvents.get(capability.offeringRevisionIri());
+                if (intake==null || intake.origin()!=Origin.NATIVE || event==null) continue;
+                if (providerIri && read.permits(read.grant(Set.of(summary.providerId()),intake))) {
+                    var graphs=nativeGraphs(event,snapshot,summary.providerId());
+                    if (graphs.size()==1) {
+                        String graph=graphs.iterator().next();
+                        var name=select(snapshot,summary.providerId(),graph,summary.providerId(),Role.LABEL);
+                        var description=select(snapshot,summary.providerId(),graph,summary.providerId(),Role.DESCRIPTION);
+                        if (description==null) description=select(snapshot,summary.providerId(),graph,
+                                summary.providerId(),Role.COMMENT);
+                        if (name!=null) providerNames.putIfAbsent(name.value(),name);
+                        if (description!=null) providerDescriptions.putIfAbsent(description.value(),description);
+                    }
+                }
+                if (oneAsset) {
+                    String asset=assets.iterator().next();
+                    if (read.permits(read.grant(Set.of(asset),intake))) {
+                        var graphs=nativeGraphs(event,snapshot,asset);
+                        if (graphs.size()==1) {
+                            String graph=graphs.iterator().next();
+                            var name=select(snapshot,asset,graph,asset,Role.LABEL);
+                            var description=select(snapshot,asset,graph,asset,Role.DESCRIPTION);
+                            if (description==null) description=select(snapshot,asset,graph,asset,Role.COMMENT);
+                            if (name!=null) assetNames.putIfAbsent(name.value(),name);
+                            if (description!=null) assetDescriptions.putIfAbsent(description.value(),description);
+                        }
+                    }
+                }
+            }
+            DisplayText name=providerNames.size()==1?providerNames.firstEntry().getValue()
+                    :providerNames.isEmpty() && assetNames.size()==1?assetNames.firstEntry().getValue():null;
+            DisplayText description=providerDescriptions.size()==1?providerDescriptions.firstEntry().getValue()
+                    :providerDescriptions.isEmpty() && assetDescriptions.size()==1
+                    ?assetDescriptions.firstEntry().getValue():null;
+            var provenance=new HashMap<String,Map<String,String>>();
+            if (name!=null) provenance.put("providerName",textProvenance(name));
+            if (description!=null) provenance.put("providerDescription",textProvenance(description));
+            return new LightProviderIdentity(summary.providerId(),name==null?null:name.value(),
+                    description==null?null:description.value(),summary.origins(),summary.lastUpdated(),
+                    summary.leaseStatus(),Map.copyOf(provenance));
+        }
+
+        private Map<String,String> textProvenance(DisplayText text) {
+            var fields=new HashMap<String,String>();
+            fields.put("role",text.role());
+            fields.put("source",text.source());
+            fields.put("sourceRevision",text.sourceRevision());
+            fields.put("predicate",text.predicate());
+            fields.put("graphIri",text.graphIri());
+            if (text.language()!=null) fields.put("language",text.language());
+            return Map.copyOf(fields);
+        }
+
         private List<Tdb2KnowledgeStore.ProviderAnnotation> annotations(String subject) {
             return annotations(snapshot,subject);
         }
@@ -1470,8 +1625,17 @@ public final class ProviderRegistry {
                 if (name==null && nativeGraphs(read.currentEvents.get(item.offeringRevisionIri()),snapshot,
                         item.offeringIri()).contains(graph))
                     name=select(snapshot,item.offeringIri(),graph,item.offeringRevisionIri(),Role.LABEL);
+                var description=select(snapshot,item.offeringRevisionIri(),graph,
+                        item.offeringRevisionIri(),Role.DESCRIPTION);
+                var bindings=read.offeringBindings.getOrDefault(item.offeringRevisionIri(),List.of());
+                if (description==null && bindings.size()==1) {
+                    String operation=exact(read.facts(snapshot,bindings.getFirst()),ROOT+"interface/usesOperation");
+                    if (operation!=null && nativeGraphs(read.currentEvents.get(item.offeringRevisionIri()),
+                            snapshot,operation).equals(graphs))
+                        description=select(snapshot,operation,graph,item.offeringRevisionIri(),Role.COMMENT);
+                }
                 return new CapabilityIdentity(item.capabilityIri(),item.offeringIri(),item.offeringRevisionIri(),
-                        name==null?null:name.value());
+                        name==null?null:name.value(),description==null?null:description.value());
             }
             if (read.summaryOnly && intake != null && intake.technical() != null) {
                 String name = store.journalEffectDisplayName(intake.envelope().id(),
@@ -1481,26 +1645,39 @@ public final class ProviderRegistry {
             }
             var source = sourceOperation(item.offeringRevisionIri());
             var name = source == null ? null : sourceName(source);
+            var description=source==null?null:sourceText(source,source.operation(),"description",
+                    "operations/"+source.identity()+"/description");
             return new CapabilityIdentity(item.capabilityIri(),item.offeringIri(),item.offeringRevisionIri(),
-                    name == null ? null : name.value());
+                    name == null ? null : name.value(),description==null?null:description.value());
         }
 
         public ContractIdentity contractIdentity(Contract item,String offeringRevision) {
             var intake=read.currentIntakes.get(offeringRevision);
             if (intake==null || !read.contractOffering.getOrDefault(item.contractRevisionIri(),Set.of())
                     .contains(offeringRevision)) return null;
-            DisplayText title;
+            DisplayText title,description,version;
             if (item.origin()==Origin.NATIVE) {
-                var graphs=nativeGraphs(read.currentEvents.get(offeringRevision),snapshot,
-                        item.contractRevisionIri());
-                title=graphs.size()==1?select(snapshot,item.contractRevisionIri(),
-                        graphs.iterator().next(),item.contractRevisionIri(),Role.LABEL):null;
+                var enriched=contract(item);
+                title=enriched.title();
+                description=enriched.description();
+                version=enriched.version();
+                if (title==null) {
+                    var graphs=nativeGraphs(read.currentEvents.get(offeringRevision),snapshot,
+                            item.contractRevisionIri());
+                    if (graphs.size()==1) title=select(snapshot,item.contractRevisionIri(),
+                            graphs.iterator().next(),item.contractRevisionIri(),Role.LABEL);
+                }
             } else {
                 var source=sourceOperation(offeringRevision);
                 title=source==null?null:sourceName(source);
+                description=source==null?null:sourceText(source,source.operation(),"description",
+                        "operations/"+source.identity()+"/description");
+                version=null;
             }
             return new ContractIdentity(item.contractIri(),item.contractRevisionIri(),
-                    item.bindingRevisionIri(),title==null?null:title.value());
+                    item.bindingRevisionIri(),title==null?null:title.value(),
+                    description==null?null:description.value(),
+                    version==null?null:version.value(),item.origin());
         }
 
         /** Mapping identities for one explicitly selected capability. */
