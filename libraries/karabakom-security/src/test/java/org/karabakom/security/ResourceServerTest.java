@@ -330,6 +330,41 @@ class ResourceServerTest {
                 Set.of(ApplicationRole.ALL), Set.of(), Set.of(), Set.of(), Map.of(), false, null, null, Set.of()));
     }
 
+    @Test void requestRegistryAuthorityRechecksLiveGrantAndGeneratedSourceAtRelease() throws Exception {
+        Files.writeString(yaml, config.replace("jwks-file: public-keys.json",
+                "jwks-file: public-keys.json\n      web-public-client-id: studio-web"
+                + "\n      required-scopes: [\"openid\"]"));
+        server = restart();
+        String source = "urn:fixture:openapi:source";
+        String generated = source + ":published:operation";
+        var assignment = new java.util.concurrent.atomic.AtomicReference<ResourceServer.HumanGrant>();
+        assignment.set(new ResourceServer.HumanGrant(false,Set.of(),Set.of("registry:read"),
+                Set.of(source),Set.of(),Map.of(),false,null,null,Set.of()));
+        server.installHumanLookup(subject -> "alice".equals(subject)
+                ? Optional.ofNullable(assignment.get()) : Optional.empty());
+        var claims = claims();
+        claims.put("client_id","studio-web"); claims.put("azp","studio-web");
+        claims.put("gty","authorization_code"); claims.put("sub","alice");
+        claims.put("scope","openid registry:read");
+        var alice = server.authenticate(token(first,claims),REQUEST);
+        var authority = server.registryReadAuthority(alice,REQUEST);
+        assertEquals(Optional.of(Set.of(source)),authority.resources());
+        authority.govern(Set.of(generated),Map.of(generated,source),REQUEST);
+        assertThrows(SecurityException.class,() -> authority.govern(Set.of("urn:fixture:field-owner"),
+                Map.of(),REQUEST));
+        var selected = List.of(new ResourceServer.RegistryProjectionGrant(Set.of(generated),
+                Map.of(generated,source)));
+        server.governRegistryProjection(alice,READ,selected,REQUEST);
+        long deniedBefore = events.stream().filter(event -> "RESOURCE_DENIED".equals(event.code())).count();
+        assignment.set(new ResourceServer.HumanGrant(false,Set.of(),Set.of("registry:read"),
+                Set.of(),Set.of(),Map.of(),false,null,null,Set.of()));
+        assertThrows(SecurityException.class,() -> server.governRegistryProjection(alice,READ,selected,REQUEST));
+        assertTrue(events.stream().filter(event -> "RESOURCE_DENIED".equals(event.code())).count()>deniedBefore);
+        claims.put("sub","bob");
+        var bob = server.authenticate(token(first,claims),REQUEST);
+        assertThrows(SecurityException.class,() -> server.registryReadAuthority(bob,REQUEST));
+    }
+
     @Test void generatedJurisdictionRequiresExactSourceAndIndependentOperator() throws Exception {
         Files.writeString(yaml, config.replace("jwks-file: public-keys.json",
                 "jwks-file: public-keys.json\n      web-public-client-id: reviewer"

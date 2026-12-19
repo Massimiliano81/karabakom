@@ -93,8 +93,10 @@ publication eligibility revalidation. Descriptions and nested schema facts
 require exact retained source evidence. Do not equate the normalized boolean
 `required == false` with source-declared optionality when source requiredness is
 missing. Keep OpenAPI parameter/body/response alternatives, MCP declared schema
-directions and A2A descriptive skills distinct. The existing 2,000 ms,
-10,000-work-unit and 256 KiB limits apply without truncation.
+directions and A2A descriptive skills distinct. The 2,000 ms deadline and
+256 KiB response limit apply without truncation. The generalized 10,000-unit
+rejection was removed from Studio Provider consultation after the R1.3.E
+resource-safety qualification specified by [ADR 0033](adr/0033-studio-bounded-read-architecture.md).
 
 ### Selected functional projection
 

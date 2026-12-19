@@ -114,7 +114,7 @@ public final class ProviderRegistry {
     private record SectionRow(Tdb2KnowledgeStore.SectionCandidate candidate,Object item) {}
     private record SectionBatch(List<SectionRow> rows,UUID snapshot,List<Grant> grants) {}
     private record SectionSelection(String kind,List<Tdb2KnowledgeStore.SectionCandidate> candidates) {}
-    private record InstanceBatch(List<RuntimeRegistry.ProviderLease> items,UUID snapshot) {}
+    private record InstanceBatch(List<RuntimeRegistry.ProviderLease> items,UUID snapshot,List<Grant> grants) {}
     private record LightCandidate(UUID event,String revision,LightCapabilityCursor after) {}
     private record LightRow(LightCandidate candidate,CapabilityIdentity identity) {}
     private record ProviderWitness(boolean visible,int examinedEffects,LightProviderIdentity identity) {
@@ -150,7 +150,7 @@ public final class ProviderRegistry {
             throw new IllegalArgumentException("MALFORMED_REQUEST");
         String normalizedQuery=query.toLowerCase(Locale.ROOT);
         var authority=security.registryReadResources(caller,correlation);
-        UUID head=store.currentHead(budget.deadline());
+        UUID head=store.currentHead(budget);
         if (expectedHead!=null && !head.equals(expectedHead))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         var selected=new ArrayList<String>();
@@ -185,7 +185,7 @@ public final class ProviderRegistry {
             examinedEffects+=witness.examinedEffects();
             if (selected.size()>size) break;
         }
-        if (!head.equals(store.currentHead(budget.deadline()))
+        if (!head.equals(store.currentHead(budget))
                 || !authority.equals(security.registryReadResources(caller,correlation)))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         String next=selected.size()>size?selected.get(size-1):null;
@@ -209,7 +209,7 @@ public final class ProviderRegistry {
         if (provider==null || !providerIds.contains(provider)) throw new NoSuchElementException();
         if (visibility==null) throw new IllegalArgumentException("MALFORMED_REQUEST");
         var authority=security.registryReadResources(caller,correlation);
-        UUID head=store.currentHead(budget.deadline());
+        UUID head=store.currentHead(budget);
         if (expectedHead!=null && !head.equals(expectedHead))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         var witness=visibility==Visibility.CURRENT
@@ -217,7 +217,7 @@ public final class ProviderRegistry {
                 :admittedWithdrawnProvider(caller,provider,head,correlation,budget);
         if (!witness.visible())
             throw new NoSuchElementException();
-        if (!head.equals(store.currentHead(budget.deadline()))
+        if (!head.equals(store.currentHead(budget))
                 || !authority.equals(security.registryReadResources(caller,correlation)))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         var identity=witness.identity();
@@ -226,7 +226,7 @@ public final class ProviderRegistry {
         var lease=visibility==Visibility.CURRENT
                 ?lightProviderLeaseStatus(caller,provider,correlation,budget)
                 :RuntimeRegistry.LeaseStatus.UNKNOWN;
-        if (!head.equals(store.currentHead(budget.deadline()))
+        if (!head.equals(store.currentHead(budget))
                 || !authority.equals(security.registryReadResources(caller,correlation)))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         return new LightProviderExact(new LightProviderIdentity(provider,
@@ -237,22 +237,22 @@ public final class ProviderRegistry {
 
     private ProviderWitness admittedLightProvider(Principal caller,String provider,Origin origin,String domain,UUID head,
             UUID correlation,ProviderReadBudget budget) {
+        if (origin!=null && !store.journalProviderMayHaveOrigin(provider,origin.name(),budget))
+            return new ProviderWitness(false,0);
         String position=null;
         int examined=0;
         boolean originFound=origin==null,domainFound=domain==null;
         boolean sawVisible=false,anyClassified=false;
         LightProviderIdentity identity=null;
-        boolean originPrefiltered=origin==null;
         while (true) {
-            var raw=store.journalProviderPhysicalPage(provider,position,1,budget);
+            var raw=store.journalProviderPhysicalPage(provider,position,2,budget);
             if (raw.decisions().isEmpty()) return new ProviderWitness(
                     sawVisible && originFound && domain!=null && domain.equals("UNCLASSIFIED")
                             && !anyClassified,examined,identity);
             examined++;
-            boolean soleEffect=examined==1 && store.journalProviderPhysicalPage(provider,
-                    raw.after(),1,budget).decisions().isEmpty();
-            var exact=new HashSet<String>();
-            raw.revisions().values().forEach(exact::addAll);
+            var first=raw.decisions().getFirst();
+            boolean soleEffect=examined==1 && raw.decisions().size()==1;
+            var exact=new HashSet<>(raw.revisions().getOrDefault(first.id(),Set.of()));
             boolean uniqueAssetWitness=soleEffect && exact.size()==1;
             var candidate=projectLightCapabilityCandidates(caller,provider,exact,correlation,budget,
                     (view,metadata) -> {
@@ -266,11 +266,6 @@ public final class ProviderRegistry {
             if (candidate!=null) {
                 sawVisible=true;
                 if (soleEffect) identity=candidate.identity();
-                if (!originPrefiltered) {
-                    originPrefiltered=true;
-                    if (!store.journalProviderMayHaveOrigin(provider,origin.name(),budget))
-                        return new ProviderWitness(false,examined);
-                }
                 if (!candidate.provider().summary().domains().isEmpty()) anyClassified=true;
                 if (origin!=null && candidate.provider().summary().origins().contains(origin)) originFound=true;
                 if (domain!=null && !domain.equals("UNCLASSIFIED")
@@ -279,7 +274,7 @@ public final class ProviderRegistry {
                 if (originFound && domainFound && !"UNCLASSIFIED".equals(domain))
                     return new ProviderWitness(true,examined,identity);
             }
-            position=raw.after();
+            position=raw.positions().get(first.id());
         }
     }
 
@@ -349,7 +344,7 @@ public final class ProviderRegistry {
         if (selectedRevision!=null && (selectedRevision.isBlank() || selectedRevision.length()>1024))
             throw new IllegalArgumentException("MALFORMED_REQUEST");
         var authority=security.registryReadResources(caller,correlation);
-        UUID head=store.currentHead(budget.deadline());
+        UUID head=store.currentHead(budget);
         if (expectedHead!=null && !head.equals(expectedHead))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         var rows=new ArrayList<LightHistoryIdentity>();
@@ -408,7 +403,7 @@ public final class ProviderRegistry {
                 break;
             }
         }
-        if (!head.equals(store.currentHead(budget.deadline()))
+        if (!head.equals(store.currentHead(budget))
                 || !authority.equals(security.registryReadResources(caller,correlation)))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         int visible=bounded?rows.size()-1:Math.min(size,rows.size());
@@ -422,7 +417,7 @@ public final class ProviderRegistry {
         if (provider==null || !providerIds.contains(provider) || eventId==null)
             throw new IllegalArgumentException("MALFORMED_REQUEST");
         var authority=security.registryReadResources(caller,correlation);
-        UUID head=store.currentHead(budget.deadline());
+        UUID head=store.currentHead(budget);
         if (expectedHead!=null && !head.equals(expectedHead))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         var raw=store.journalProviderPhysicalEvent(provider,eventId,budget);
@@ -439,7 +434,7 @@ public final class ProviderRegistry {
                             .findFirst().orElseThrow(NoSuchElementException::new);
                     return metadata.history(event);
                 });
-        if (!head.equals(store.currentHead(budget.deadline()))
+        if (!head.equals(store.currentHead(budget))
                 || !authority.equals(security.registryReadResources(caller,correlation)))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         return new LightHistoryDetail(detail,head);
@@ -470,7 +465,7 @@ public final class ProviderRegistry {
         if (query==null || query.length()>128) throw new IllegalArgumentException("MALFORMED_REQUEST");
         String normalizedQuery=query.strip().toLowerCase(Locale.ROOT);
         var authority=security.registryReadResources(caller,correlation);
-        UUID head=store.currentHead(budget.deadline());
+        UUID head=store.currentHead(budget);
         if (expectedHead!=null && !head.equals(expectedHead))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         LightCapabilityCursor scan=after==null?new LightCapabilityCursor(null,null):after;
@@ -512,7 +507,7 @@ public final class ProviderRegistry {
             rows.addAll(admitted);
             if (raw.size()<requested) break;
         }
-        if (!head.equals(store.currentHead(budget.deadline()))
+        if (!head.equals(store.currentHead(budget))
                 || !authority.equals(security.registryReadResources(caller,correlation)))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         var visible=new ArrayList<CapabilityIdentity>();
@@ -577,7 +572,7 @@ public final class ProviderRegistry {
 
     /** Verify live service entry when transport cannot proceed to a projection read. */
     public void requireRead(Principal caller,UUID correlation,ProviderReadBudget budget) {
-        store.readPublishedRegistration(budget.deadline(),() -> {
+        store.readPublishedRegistration(budget,() -> {
             budget.examine();
             security.govern(caller,Operation.READ,Set.of(),correlation);
             return null;
@@ -710,7 +705,7 @@ public final class ProviderRegistry {
             for (String ignored:grant.resources()) budget.examine();
             security.govern(caller,Operation.READ,grant.resources(),grant.generated(),correlation);
         }
-        if (!snapshot.equals(store.currentHead(budget.deadline())))
+        if (!snapshot.equals(store.currentHead(budget)))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         boolean more=selected.size()>size;
         var page=selected.subList(0,Math.min(size,selected.size()));
@@ -782,7 +777,7 @@ public final class ProviderRegistry {
                             && candidate.edition().equals(item.edition())).findFirst().orElseThrow();
                     return new LightSectionDetail(metadata.mapping(mapping),view.snapshot());
                 });
-        if (!snapshot.equals(detail.snapshot()) || !snapshot.equals(store.currentHead(budget.deadline())))
+        if (!snapshot.equals(detail.snapshot()) || !snapshot.equals(store.currentHead(budget)))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         return detail;
     }
@@ -883,14 +878,23 @@ public final class ProviderRegistry {
                         if (selected==null || selected.capabilities().stream().noneMatch(item ->
                                 revision.equals(item.offeringRevisionIri())))
                             throw new NoSuchElementException();
-                        return new InstanceBatch(List.of(),view.snapshot());
+                        return new InstanceBatch(List.of(),view.snapshot(),List.of());
                     });
             return new LightInstancePage(List.of(),null,0,empty.snapshot());
         }
-        var initial=instanceBatch(caller,provider,revision,Set.of(),correlation,budget);
+        // Establish exact selected-offering admission before observing runtime
+        // candidates or their epoch, without an empty runtime reconstruction.
+        var initial=projectLightCapabilityCandidates(caller,provider,Set.of(revision),correlation,budget,
+                (view,metadata) -> {
+                    var selected=view.providers().get(provider);
+                    if (selected==null || selected.capabilities().stream().noneMatch(item ->
+                            revision.equals(item.offeringRevisionIri()))) throw new NoSuchElementException();
+                    return new InstanceBatch(List.of(),view.snapshot(),List.copyOf(metadata.read.allowed));
+                });
         UUID snapshot=initial.snapshot();
         if (expectedHead!=null && !expectedHead.equals(snapshot))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+        var releaseGrants=new LinkedHashSet<>(initial.grants());
         var visible=new ArrayList<RuntimeRegistry.ProviderLease>();
         var version=expectedEpoch;
         String position=after;
@@ -904,21 +908,30 @@ public final class ProviderRegistry {
             var admitted=instanceBatch(caller,provider,revision,ids,correlation,budget);
             if (!snapshot.equals(admitted.snapshot()))
                 throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+            releaseGrants.addAll(admitted.grants());
             visible.addAll(admitted.items());
             if (raw.next()==null) break;
             position=raw.next();
         }
         var selected=visible.stream().limit(size+1L).toList();
+        var grants=new ArrayList<ResourceServer.RegistryProjectionGrant>();
+        for (var grant:releaseGrants) {
+            budget.examine();
+            for (String ignored:grant.resources()) budget.examine();
+            grants.add(new ResourceServer.RegistryProjectionGrant(grant.resources(),grant.generated()));
+        }
         if (selected.isEmpty()) {
-            if (runtime.candidateEpoch()!=version || !snapshot.equals(store.currentHead(budget.deadline())))
+            security.governRegistryProjection(caller,Operation.READ,grants,correlation);
+            if (runtime.candidateEpoch()!=version || !snapshot.equals(store.currentHead(budget)))
                 throw new IllegalStateException("PROVIDER_RUNTIME_CHANGED");
             return new LightInstancePage(List.of(),null,version,snapshot);
         }
         var finalIds=new TreeSet<String>();
         for (var item:selected) { budget.examine(); finalIds.add(item.instanceId()); }
-        var checked=instanceBatch(caller,provider,revision,finalIds,correlation,budget);
-        if (!snapshot.equals(checked.snapshot()) || !selected.equals(checked.items())
-                || runtime.candidateEpoch()!=version)
+        if (!selected.equals(runtime.reobserveSelectedInstances(provider,finalIds,budget)))
+            throw new IllegalStateException("PROVIDER_RUNTIME_CHANGED");
+        security.governRegistryProjection(caller,Operation.READ,grants,correlation);
+        if (runtime.candidateEpoch()!=version || !snapshot.equals(store.currentHead(budget)))
             throw new IllegalStateException("PROVIDER_RUNTIME_CHANGED");
         boolean more=selected.size()>size;
         return new LightInstancePage(List.copyOf(selected.subList(0,Math.min(size,selected.size()))),
@@ -937,7 +950,7 @@ public final class ProviderRegistry {
             var items=selected.instances().stream().filter(item -> ids.contains(item.instanceId())
                     && item.offeringRevisionIris().contains(revision))
                     .sorted(Comparator.comparing(RuntimeRegistry.ProviderLease::instanceId)).toList();
-            return new InstanceBatch(items,view.snapshot());
+            return new InstanceBatch(items,view.snapshot(),List.copyOf(metadata.read.allowed));
         });
     }
 
@@ -1012,13 +1025,13 @@ public final class ProviderRegistry {
         read.summaryOnly = summaryOnly;
         read.runtimeCandidateIds = instanceIds;
         read.sectionSelection = sectionSelection;
-        var captured = store.readPublishedRegistration(budget.deadline(),
+        var captured = store.readPublishedRegistration(budget,
                 () -> {
                     var view = read.capture(provider,exactRevisions,includeHistory,observeRuntime,search,criteria);
                     return new Projected<>(view.snapshot(),projection.apply(view.view(),
                             new DetailMetadata(read,view.snapshot(),language)));
                 });
-        T released = store.readPublishedRegistration(budget.deadline(),() -> {
+        T released = store.readPublishedRegistration(budget,() -> {
             read.authorize(new Grant(Set.of(),Map.of()));
             if (search && read.unrestrictedAdministrator) {
                 for (var grant : read.allowed) {
@@ -1027,8 +1040,16 @@ public final class ProviderRegistry {
                 }
                 security.governAdministratorProjection(caller,Operation.READ,
                         read.allowed.stream().map(Grant::resources).toList(),correlation);
-            } else for (var grant : read.allowed) read.authorize(grant);
-            if (!captured.snapshot().equals(store.currentHead(budget.deadline())))
+            } else {
+                var grants = new ArrayList<ResourceServer.RegistryProjectionGrant>();
+                for (var grant : read.allowed) {
+                    budget.examine();
+                    for (String ignored : grant.resources()) budget.examine();
+                    grants.add(new ResourceServer.RegistryProjectionGrant(grant.resources(),grant.generated()));
+                }
+                security.governRegistryProjection(caller,Operation.READ,grants,correlation);
+            }
+            if (!captured.snapshot().equals(store.currentHead(budget)))
                 throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
             if (!read.runtimeEligibility.isEmpty() && !read.runtimeEligibility.equals(
                     registry.providerPublicationEligibility(read.runtimeEligibility.keySet(),captured.snapshot(),budget)))
@@ -1038,7 +1059,7 @@ public final class ProviderRegistry {
         });
         // A concurrent writer may commit while the final read transaction is open.
         // Compare once more after it closes so its snapshot cannot mask that commit.
-        if (!captured.snapshot().equals(store.currentHead(budget.deadline())))
+        if (!captured.snapshot().equals(store.currentHead(budget)))
             throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
         budget.checkpoint();
         return released;
@@ -1902,6 +1923,7 @@ public final class ProviderRegistry {
         final Set<Grant> allowed = new LinkedHashSet<>();
         final Set<Grant> denied = new HashSet<>();
         final Map<UUID,Intake> receipts = new HashMap<>();
+        ResourceServer.RegistryReadAuthority authority;
         final Map<FactKey,Map<String,Set<String>>> facts = new HashMap<>();
         final Map<FactKey,Map<String,String>> selectorCache = new HashMap<>();
         final Map<String,Intake> currentIntakes = new HashMap<>();
@@ -1945,7 +1967,8 @@ public final class ProviderRegistry {
         Captured capture(String provider,Optional<Set<String>> exactRevisions,boolean includeHistory,
                 boolean observeRuntime,boolean search,SearchCriteria criteria) {
             budget.examine();
-            var jurisdiction = security.registryReadResources(caller,correlation);
+            authority = security.registryReadAuthority(caller,correlation);
+            var jurisdiction = authority.resources();
             unrestrictedAdministrator = jurisdiction.isEmpty();
             searchProjection = search;
             historySummary = includeHistory && summaryOnly;
@@ -1954,7 +1977,7 @@ public final class ProviderRegistry {
                     || search && criteria != null && criteria.visibility() == Visibility.CURRENT);
             summaryCollection = summaryFacts && (sectionSelection != null || summaryOnly
                     || includeHistory || search && criteria != null);
-            UUID snapshot = store.currentHead(budget.deadline());
+            UUID snapshot = store.currentHead(budget);
             String composition = store.providerComposition(snapshot,budget);
             this.composition = composition;
             var groups = new TreeMap<String,Group>();
@@ -2828,7 +2851,7 @@ public final class ProviderRegistry {
         void authorize(Grant grant) {
             budget.examine();
             for (String ignored : grant.resources()) budget.examine();
-            security.govern(caller,Operation.READ,grant.resources(),grant.generated(),correlation);
+            authority.govern(grant.resources(),grant.generated(),correlation);
         }
     }
 

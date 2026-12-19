@@ -592,12 +592,21 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return transaction(write, work, deadline, null);
     }
 
+    private <T> T transaction(boolean write, Supplier<T> work, ProviderReadBudget budget) {
+        return transaction(write,work,budget.deadline(),null,false,budget);
+    }
+
     private <T> T transaction(boolean write, Supplier<T> work, long deadline, Runnable abandonedCleanup) {
         return transaction(write, work, deadline, abandonedCleanup, false);
     }
 
     private <T> T transaction(boolean write, Supplier<T> work, long deadline, Runnable abandonedCleanup,
             boolean borrowedInput) {
+        return transaction(write,work,deadline,abandonedCleanup,borrowedInput,null);
+    }
+
+    private <T> T transaction(boolean write, Supplier<T> work, long deadline, Runnable abandonedCleanup,
+              boolean borrowedInput, ProviderReadBudget providerBudget) {
         if (activeWrite.get() != null) {
             if (write && !activeWrite.get()) throw new IllegalStateException("READ_TO_WRITE_PROMOTION");
             return work.get();
@@ -612,8 +621,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 throw new IllegalStateException("PERSISTENCE_CALLER_INTERRUPTED", interrupted);
             }
         }
-        T result = execution.call(() -> executeTransaction(write, work), write ? writers::release : () -> {},
-                this::requireAvailable, deadline, abandonedCleanup, borrowedInput);
+        T result = execution.call(() -> executeTransaction(write, work, providerBudget), write ? writers::release : () -> {},
+                  this::requireAvailable, deadline, abandonedCleanup, borrowedInput, providerBudget);
         synchronized (execution) {
             if (retired) throw new IllegalStateException(write ? "PERSISTENCE_COMMITTED_STORE_UNAVAILABLE"
                     : "PERSISTENCE_UNAVAILABLE");
@@ -679,7 +688,12 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     private <T> T executeTransaction(boolean write, Supplier<T> work) {
+        return executeTransaction(write,work,null);
+    }
+
+    private <T> T executeTransaction(boolean write, Supplier<T> work, ProviderReadBudget providerBudget) {
         while (true) {
+            if (providerBudget != null) providerBudget.checkpoint();
             requireAvailable();
             try {
                 if (lifecycle.readLock().tryLock(100, TimeUnit.MILLISECONDS)) break;
@@ -689,6 +703,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             }
         }
         try {
+              if (providerBudget != null) providerBudget.checkpoint();
             requireAvailable();
             activeWrite.set(write);
             try { dataset.begin(write ? ReadWrite.WRITE : ReadWrite.READ); }
@@ -705,7 +720,9 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             boolean committed = false;
             boolean storageBodyFailure = false;
             try {
-                result = work.get();
+                  if (providerBudget != null) providerBudget.checkpoint();
+                  result = work.get();
+                  if (providerBudget != null) providerBudget.checkpoint();
                 requireAvailable();
                 if (write) {
                     synchronized (execution) {
@@ -1031,6 +1048,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     @Override public Snapshot current() { return transaction(false, () -> load(head())); }
     @Override public UUID currentHead() { return transaction(false, this::head); }
     @Override public UUID currentHead(long deadline) { return transaction(false,this::head,deadline); }
+    /** Read the head under a Provider request whose admission remains held through worker cleanup. */
+    public UUID currentHead(ProviderReadBudget budget) { return transaction(false,this::head,budget); }
     @Override public Snapshot snapshot(UUID id) { return transaction(false, () -> load(id)); }
     @Override public Set<String> activeVocabularyGraphs(UUID id) {
         requireAvailable();
@@ -1736,6 +1755,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return transaction(false,work,deadline);
     }
 
+    /** Run a Provider projection while retaining its admission through transaction cleanup. */
+    public <T> T readPublishedRegistration(ProviderReadBudget budget,java.util.function.Supplier<T> work) {
+        return transaction(false,work,budget);
+    }
+
     /** A stable offering and one exact revision with active membership at the read boundary.
      * Provenance, supersession, dependencies and authorization are resolved separately. */
     public record ActiveOffering(String offeringIri, String revisionIri) {}
@@ -1793,7 +1817,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             }
             budget.checkpoint();
             return List.copyOf(result);
-        }, budget.deadline());
+        }, budget);
     }
 
     private static org.apache.jena.graph.Node providerNode(String name) {
@@ -1843,7 +1867,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 if ("WITHDRAWN".equals(event.state()) || "SUPERSEDED".equals(event.state()))
                     return introductions.isEmpty() ? List.of(event) : List.of(event,published);
             }
-        }, budget.deadline());
+        }, budget);
     }
 
     /** One bounded compatibility batch. Completed stores return without scanning the journal.
@@ -2034,7 +2058,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (root().hasProperty(field("previousComposition")) && !row.hasProperty(field("composition")))
                 return value(root(),"previousComposition");
             return metadata().composition();
-        },budget.deadline());
+        },budget);
     }
 
     /** Confirm exact active graph membership without loading unrelated definitions. */
@@ -2042,7 +2066,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return transaction(false, () -> {
             budget.examine();
             return index().getResource(INTERNAL + snapshot).hasProperty(field("active"),graph);
-        },budget.deadline());
+        },budget);
     }
 
     /** Read vocabulary membership under the same Providers allowance. */
@@ -2055,7 +2079,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     .collect(java.util.stream.Collectors.toUnmodifiableSet());
             for (String ignored : cached) budget.examine();
             return cached;
-        },budget.deadline());
+        },budget);
     }
 
     /** Exact affected revision scope of one known indexed event. */
@@ -2071,7 +2095,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 }
             } finally { rows.close(); }
             return Collections.unmodifiableSet(result);
-        },budget.deadline());
+        },budget);
     }
 
     /** Exact immutable named graphs changed by this publication event. */
@@ -2087,7 +2111,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 }
             } finally { rows.close(); }
             return Collections.unmodifiableSet(result);
-        },budget.deadline());
+        },budget);
     }
 
     /** Subjects of affected immutable graphs, including unversioned assertions
@@ -2114,7 +2138,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (!subjectDigest(subjects).equals(value(row,"effectSubjectDigest")))
                 throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
             return Collections.unmodifiableSet(subjects);
-        },budget.deadline());
+        },budget);
     }
 
     /** Exact generated/publication subject membership for one confirmed publication.
@@ -2141,7 +2165,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             return row.hasProperty(field("effectCompiledOnly"),resource)
                     || row.hasProperty(field("effectSubject"),resource)
                     && !row.hasProperty(field("effectGraphOnly"),resource);
-        },budget.deadline());
+        },budget);
     }
 
     /** Read only verified operation and binding pins for selected name retrieval.
@@ -2168,7 +2192,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     || selected.identifiers() == null)
                 throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
             return Optional.of(selected);
-        },budget.deadline());
+        },budget);
     }
 
     /** Selected technical display name from the verified, reconstructible effect witness. */
@@ -2195,7 +2219,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     .equals(value(candidate,"effectTechnicalNameDigest")))
                 throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
             return Optional.of(name);
-        },budget.deadline());
+        },budget);
     }
 
     /** One exact qualified capability target from the cold-verified effect witness. */
@@ -2226,7 +2250,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     .equals(value(candidate,"effectCapabilityTargetDigest")))
                 throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
             return Optional.of(new QualifiedCapabilityTarget(canonical,edition));
-        },budget.deadline());
+        },budget);
     }
 
     public Optional<CompiledPublication> journalCompiledPublication(UUID registration,ProviderReadBudget budget) {
@@ -2265,7 +2289,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     || indexed.identifiers() == null)
                 throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
             return Optional.of(new CompiledPublication(Collections.unmodifiableSet(compiled),indexed));
-        },budget.deadline());
+        },budget);
     }
 
     /** Order effects by the committed snapshot lineage. Wall-clock time is
@@ -2285,7 +2309,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 next = UUID.fromString(parent.getString());
             }
             return Map.copyOf(ordered);
-        },budget.deadline());
+        },budget);
     }
 
     /** Enumerate exact offering revisions linked to committed effects. Pending and
@@ -2325,7 +2349,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             result.replaceAll((revision,events) -> List.copyOf(events));
             budget.checkpoint();
             return Collections.unmodifiableMap(result);
-        },budget.deadline());
+        },budget);
     }
 
     /** Candidate lookup on the verified derived effect row. The original receipt and
@@ -2364,7 +2388,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             result.replaceAll((revision,events) -> List.copyOf(events));
             budget.checkpoint();
             return Collections.unmodifiableMap(result);
-        },budget.deadline());
+        },budget);
     }
 
     /** A derived logical candidate chain. Its links select exact revisions only;
@@ -2421,7 +2445,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             return new SectionCandidate(position,kind,revision,key.contractIri(),key.contractRevision(),
                     key.bindingRevision(),key.evidenceId(),key.category(),key.selector(),
                     key.target(),key.edition());
-        },budget.deadline());
+        },budget);
     }
 
     /** Bounded derived positions for one selected offering section. Registry must admit
@@ -2466,7 +2490,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     orderLink(head,"sectionOrderTail",budget)))
                 throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
             return List.copyOf(result);
-        },budget.deadline());
+        },budget);
     }
 
     /** Read a bounded logical candidate batch without materializing the provider collection. */
@@ -2531,7 +2555,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
             }
             return List.copyOf(result);
-        },budget.deadline());
+        },budget);
     }
 
     private Resource providerOrderHead(String provider) {
@@ -3358,7 +3382,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
             }
             return new HistoryEffectPage(List.copyOf(decisions),Map.copyOf(revisions),Map.copyOf(positions));
-        },budget.deadline());
+        },budget);
     }
 
     /** A coarse immutable-evidence prefilter; Registry still authorizes a matching offering. */
@@ -3391,7 +3415,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 }
             } finally { rows.close(); }
             return false;
-        },budget.deadline());
+        },budget);
     }
 
     public PhysicalEffectPage journalProviderPhysicalPage(String provider,String after,int size,
@@ -3471,7 +3495,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             }
             return new PhysicalEffectPage(List.copyOf(found),Map.copyOf(revisionsByEvent),
                     Map.copyOf(positionsByEvent),cursor,examined);
-        },budget.deadline());
+        },budget);
     }
 
     /** Exact event lookup for a selected history detail, with the same provider witness. */
@@ -3502,7 +3526,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             } finally { links.close(); }
             return new PhysicalEffectPage(List.of(effect),Map.of(eventId,Set.copyOf(revisions)),
                     Map.of(eventId,row.getURI()),row.getURI(),1);
-        },budget.deadline());
+        },budget);
     }
 
     /** Seed a scoped Providers read from exact authorized revision and assigned
@@ -3531,7 +3555,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 } finally { receipts.close(); }
             }
             return Set.copyOf(revisions);
-        },budget.deadline());
+        },budget);
     }
 
     /** Read exact URI relationships in active snapshot graphs. Semantic reference
@@ -3565,7 +3589,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             }
             result.replaceAll((key,values) -> Set.copyOf(values));
             return Map.copyOf(result);
-        },budget.deadline());
+        },budget);
     }
 
     /** Read exact URI relationships in active snapshot graphs. Semantic reference
@@ -3593,7 +3617,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             } finally { org.apache.jena.atlas.iterator.Iter.close(rows); }
             result.replaceAll((key,values) -> Set.copyOf(values));
             return Map.copyOf(result);
-        },budget.deadline());
+        },budget);
     }
 
     /** A literal annotation in one graph active at the exact published snapshot.
@@ -3624,7 +3648,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 }
             } finally { org.apache.jena.atlas.iterator.Iter.close(rows); }
             return List.copyOf(result);
-        },budget.deadline());
+        },budget);
     }
 
     /** Active named graphs containing an exact subject at a published snapshot. */
@@ -3645,7 +3669,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 }
             } finally { org.apache.jena.atlas.iterator.Iter.close(rows); }
             return Collections.unmodifiableSet(result);
-        },budget.deadline());
+        },budget);
     }
 
     /** Read the subjects of an exact URI edge in active membership at the selected snapshot. */
@@ -3666,7 +3690,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 }
             } finally { org.apache.jena.atlas.iterator.Iter.close(rows); }
             return Collections.unmodifiableSet(result);
-        },budget.deadline());
+        },budget);
     }
 
     private List<Decision> journalEffects(String predicate, String exactIdentity, ProviderReadBudget budget) {
@@ -3680,7 +3704,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             found.sort(Comparator.comparing((Decision event) -> Instant.parse(event.time())).thenComparing(Decision::id));
             budget.checkpoint();
             return List.copyOf(found);
-        },budget.deadline());
+        },budget);
     }
 
     private void requireJournalEffects(ProviderReadBudget budget) {
@@ -4557,7 +4581,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     /** Bounded Providers projection check against the same immutable successor marker. */
     public boolean superseded(UUID registration, ProviderReadBudget budget) {
         budget.examine();
-        return superseded(registration, budget.deadline());
+        return transaction(false,() -> supersededInTransaction(registration),budget);
     }
 
     private boolean publicationEffectActive(Qualification qualification, Decision published, Snapshot snapshot) {

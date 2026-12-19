@@ -141,6 +141,14 @@ public final class RuntimeRegistry implements AutoCloseable {
         return store.retainedExact(provider,ids,budget);
     }
 
+    /** Reobserve already admitted instance identities at the current lease tick.
+     * Registry still compares the result with its authorized projection and
+     * rechecks grants, publication head and mutation epoch before release. */
+    public List<ProviderLease> reobserveSelectedInstances(String provider,Set<String> ids,
+            ProviderReadBudget budget) {
+        return store.observeVerified(store.retainedExact(provider,ids,budget),budget).items();
+    }
+
     public long candidateEpoch() { return store.candidateEpoch(); }
 
     /** Untrusted provider lease candidates for one bounded Registry status projection. */

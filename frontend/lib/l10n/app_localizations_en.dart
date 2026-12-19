@@ -1290,7 +1290,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Registry access is unavailable. Check access or contact your administrator.';
 
   @override
-  String get registryLimited => 'Request limit reached. Try again shortly.';
+  String get registryResourceLimit =>
+      'This result exceeds a resource limit. Narrow the search or select a smaller page, then retry.';
+
+  @override
+  String get registryBusy =>
+      'The Registry is busy or receiving too many requests. Wait briefly, then retry.';
+
+  @override
+  String get registryTimeout =>
+      'The Registry did not complete the request in time. Narrow the search and retry.';
 
   @override
   String get registryUnavailable =>

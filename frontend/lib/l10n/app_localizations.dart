@@ -2452,11 +2452,23 @@ abstract class AppLocalizations {
   /// **'Registry access is unavailable. Check access or contact your administrator.'**
   String get registryUnauthorized;
 
-  /// No description provided for @registryLimited.
+  /// No description provided for @registryResourceLimit.
   ///
   /// In en, this message translates to:
-  /// **'Request limit reached. Try again shortly.'**
-  String get registryLimited;
+  /// **'This result exceeds a resource limit. Narrow the search or select a smaller page, then retry.'**
+  String get registryResourceLimit;
+
+  /// No description provided for @registryBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The Registry is busy or receiving too many requests. Wait briefly, then retry.'**
+  String get registryBusy;
+
+  /// No description provided for @registryTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The Registry did not complete the request in time. Narrow the search and retry.'**
+  String get registryTimeout;
 
   /// No description provided for @registryUnavailable.
   ///

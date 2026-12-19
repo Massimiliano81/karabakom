@@ -11,6 +11,21 @@ import 'package:karabakom_studio/app/studio_app.dart';
 import 'package:karabakom_studio/auth/auth_service.dart';
 
 void main() {
+  for (final (status, message) in [
+    (413, 'This result exceeds a resource limit.'),
+    (429, 'The Registry is busy'),
+    (504, 'The Registry did not complete'),
+  ]) {
+    testWidgets('Registry explains HTTP $status', (tester) async {
+      final workspace = await _Workspace.open(tester);
+      workspace.searches.single.reply(http.Response('', status));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(message), findsOneWidget);
+      expect(find.text('No current providers are published.'), findsNothing);
+      await workspace.close();
+    });
+  }
+
   testWidgets('origin change and Refresh restart the filtered first page', (
     tester,
   ) async {

@@ -41,3 +41,7 @@ build/
 # Generated installation state
 karabakom.lock.json
 /.local-demo/
+# Disposable root-level qualification transcripts (durable evidence stays in docs/analysis).
+/.local-demo-d[0-9][0-9]-*.log
+/.local-demo-r1-3-e-*.log
+**/__pycache__/

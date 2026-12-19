@@ -2,6 +2,7 @@
 package org.karabakom.persistence;
 
 import java.lang.reflect.Field;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -13,6 +14,70 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises cancellation decisions against bounded protected workers without a TDB2 installation. */
 class PersistenceExecutionTest {
+    @Test void providerDeadlineRetainsCallerUntilWorkerReleasesCapacity() throws Exception {
+        var execution = new PersistenceExecution();
+        var budget = new ProviderReadBudget(10_000,java.time.Duration.ofMillis(100));
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var returned = new AtomicBoolean();
+        var outcome = new AtomicReference<Throwable>();
+        var caller = new Thread(() -> {
+            try {
+                execution.call(() -> {
+                    entered.countDown();
+                    while (release.getCount() != 0) {
+                        try { release.await(); }
+                        catch (InterruptedException ignored) { /* Protected workers are not interrupted. */ }
+                    }
+                    budget.checkpoint();
+                    return null;
+                },() -> {},() -> {},budget.deadline(),null,false,budget);
+            } catch (Throwable failure) { outcome.set(failure); }
+            finally { returned.set(true); }
+        });
+        try {
+            caller.start();
+            assertTrue(entered.await(5,TimeUnit.SECONDS));
+            Thread.sleep(250);
+            assertFalse(returned.get());
+            assertFalse(execution.awaitIdle(TimeUnit.MILLISECONDS.toNanos(10)));
+            release.countDown();
+            caller.join(5_000);
+            assertFalse(caller.isAlive());
+            assertEquals("PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN",outcome.get().getMessage());
+            assertTrue(execution.awaitIdle(TimeUnit.SECONDS.toNanos(1)));
+        } finally {
+            release.countDown();
+            caller.join(5_000);
+            execution.stopAdmission();
+            assertTrue(execution.awaitDrain(TimeUnit.SECONDS.toNanos(5)));
+        }
+    }
+
+    @Test void repeatedProviderTimeoutsRecoverEveryWorkerPermit() throws Exception {
+        var execution = new PersistenceExecution();
+        try {
+            for (int attempt = 0; attempt < 12; attempt++) {
+                var budget = new ProviderReadBudget(10_000,java.time.Duration.ofMillis(20));
+                var entered = new CountDownLatch(1);
+                var failure = assertThrows(IllegalStateException.class,() -> execution.call(() -> {
+                    entered.countDown();
+                    long until = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(35);
+                    while (System.nanoTime() < until) Thread.onSpinWait();
+                    budget.checkpoint();
+                    return null;
+                },() -> {},() -> {},budget.deadline(),null,false,budget));
+                assertTrue(entered.getCount() == 0 || "PERSISTENCE_DEADLINE_CANCELLED".equals(failure.getMessage()));
+                assertTrue(Set.of("PERSISTENCE_DEADLINE_CANCELLED","PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN",
+                        "PROVIDER_READ_TIMEOUT").contains(failure.getMessage()));
+                assertTrue(execution.awaitIdle(TimeUnit.SECONDS.toNanos(1)));
+            }
+            assertEquals("healthy",execution.call(() -> "healthy",() -> {},() -> {},
+                    System.nanoTime()+TimeUnit.SECONDS.toNanos(1),null,false,
+                    new ProviderReadBudget()));
+        } finally { execution.stopAdmission(); assertTrue(execution.awaitDrain(TimeUnit.SECONDS.toNanos(5))); }
+    }
+
     @Test void rejectedSubmissionReleasesAdmissionAndRunsCallerCleanup() throws Exception {
         var execution = new PersistenceExecution();
         var finished = new java.util.concurrent.atomic.AtomicInteger();

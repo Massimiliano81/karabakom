@@ -558,14 +558,28 @@ public final class RegistrationHttp {
                     case "DISCOVERY_LIMIT","BODY_TOO_LARGE","EXCESSIVE_COMPLEXITY","DOCUMENT_LIMIT","HEADER_LIMIT","PROVIDER_READ_LIMIT" -> 413;
                     case "REFRESH_REQUIRED","PROVIDER_REVISION_CHANGED","PROVIDER_RUNTIME_CHANGED" -> 409;
                     case "INVALID_FILTER" -> 422;
-                    case "JOURNAL_EFFECT_BACKFILL_PENDING","JOURNAL_EFFECT_INCONSISTENT","JOURNAL_EFFECT_AMBIGUOUS",
-                         "PERSISTENCE_DEADLINE_CANCELLED","PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN","PERSISTENCE_ADMISSION_TIMEOUT" -> {
+                    case "PERSISTENCE_DEADLINE_CANCELLED","PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN" -> {
+                        if (providers != null && exchange.getRequestURI().getRawPath().startsWith(ProviderHttp.COLLECTION)) {
+                            code = "PROVIDER_READ_TIMEOUT";
+                            yield 504;
+                        }
+                        yield 503;
+                    }
+                    case "PERSISTENCE_ADMISSION_TIMEOUT" -> {
+                        if (providers != null && exchange.getRequestURI().getRawPath().startsWith(ProviderHttp.COLLECTION)) {
+                            code = "PROVIDER_READ_TIMEOUT";
+                            yield 504;
+                        }
+                        yield 503;
+                    }
+                    case "JOURNAL_EFFECT_BACKFILL_PENDING","JOURNAL_EFFECT_INCONSISTENT","JOURNAL_EFFECT_AMBIGUOUS" -> {
                         if (providers != null && exchange.getRequestURI().getRawPath().startsWith(ProviderHttp.COLLECTION))
                             code = "PROVIDER_READ_UNAVAILABLE";
                         yield 503;
                     }
                     case "STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT","SOURCE_CONFLICT","ATTEMPT_USED","ASSOCIATION_CONFIRMATION_REQUIRED","QUALIFICATION_STALE","ASSOCIATION_CHANGED","CONFIRMATION_STALE","STEWARDSHIP_REQUIRED","STALE_PREDECESSOR_PUBLICATION","SUPERSESSION_SOURCE_MISMATCH","CONFIRMATION_CONFLICT" -> 409;
                     case "RATE_LIMITED" -> 429;
+                    case "PROVIDER_READ_TIMEOUT" -> 504;
                     case "RUNTIME_CAPACITY" -> 507;
                     case "STALE_GENERATION","INSTANCE_CONFLICT","EXPIRED_LEASE" -> 409;
                     case "INVALID_INSTANCE","INVALID_REFERENCE","INVALID_METADATA","INVALID_GENERATION","ENDPOINT_OVERRIDE","RUNTIME_LIMIT","INVALID_REVISION","INVALID_SUPERSESSION_INTENT","SELF_SUPERSESSION" -> 400;

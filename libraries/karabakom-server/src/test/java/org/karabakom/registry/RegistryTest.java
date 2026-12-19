@@ -2618,6 +2618,11 @@ class RegistryTest {
                     assertEquals(List.of("four","one","three","two"),providersView.lightProviderPage(
                             providerReader,null,16,"",ProviderRegistry.Origin.NATIVE,null,null,
                             correlation,new org.karabakom.persistence.ProviderReadBudget()).providerIds());
+                    var manufacturingCollectionBudget = new org.karabakom.persistence.ProviderReadBudget();
+                    for (int work = 0; work < 25_636; work++) manufacturingCollectionBudget.examine();
+                    assertEquals(List.of("four","one","three","two"),providersView.lightProviderPage(
+                            providerReader,null,16,"",ProviderRegistry.Origin.NATIVE,null,null,
+                            correlation,manufacturingCollectionBudget).providerIds());
                     assertTrue(providersView.lightProviderPage(providerReader,null,16,"",
                             ProviderRegistry.Origin.MCP,null,null,correlation,
                             new org.karabakom.persistence.ProviderReadBudget()).providerIds().isEmpty());
@@ -2783,6 +2788,12 @@ class RegistryTest {
                                 composition,asset,Set.of(firstOffering,nextOffering),Set.of()),correlation);
                         var firstPage=runtimeProviders.lightInstancePage(providerReader,"four",firstOffering,
                                 null,1,null,null,correlation,new org.karabakom.persistence.ProviderReadBudget());
+                        var manufacturingInstanceBudget = new org.karabakom.persistence.ProviderReadBudget();
+                        for (int work = 0; work < 32_498; work++) manufacturingInstanceBudget.examine();
+                        assertEquals(List.of("replica","replica-2"),runtimeProviders.lightInstancePage(
+                                providerReader,"four",firstOffering,null,16,null,null,correlation,
+                                manufacturingInstanceBudget).items().stream()
+                                .map(org.karabakom.runtime.RuntimeRegistry.ProviderLease::instanceId).toList());
                         assertEquals(List.of("replica"),firstPage.items().stream()
                                 .map(org.karabakom.runtime.RuntimeRegistry.ProviderLease::instanceId).toList());
                         assertNotNull(firstPage.items().getFirst().lastHeartbeatAt());

@@ -48,6 +48,57 @@ class StoreTest {
         return m;
     }
 
+    @Test void timedOutProviderReadClosesOwningTransactionBeforeCallerReturns() throws Exception {
+        var installation = install();
+        try (var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation)) {
+            var field = Tdb2KnowledgeStore.class.getDeclaredField("dataset");
+            field.setAccessible(true);
+            var original = (org.apache.jena.query.Dataset) field.get(store);
+            var active = new java.util.concurrent.atomic.AtomicInteger();
+            var observed = (org.apache.jena.query.Dataset) java.lang.reflect.Proxy.newProxyInstance(
+                    org.apache.jena.query.Dataset.class.getClassLoader(),
+                    new Class<?>[]{org.apache.jena.query.Dataset.class},(proxy,method,args) -> {
+                        try {
+                            var result = method.invoke(original,args);
+                            if (method.getName().equals("begin")) active.incrementAndGet();
+                            if (method.getName().equals("end")) active.decrementAndGet();
+                            return result;
+                        } catch (java.lang.reflect.InvocationTargetException failure) { throw failure.getCause(); }
+                    });
+            field.set(store,observed);
+            var budget = new ProviderReadBudget(10_000,java.time.Duration.ofMillis(100));
+            var entered = new CountDownLatch(1);
+            var release = new CountDownLatch(1);
+            var returned = new java.util.concurrent.atomic.AtomicBoolean();
+            var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
+            var caller = new Thread(() -> {
+                try { store.readPublishedRegistration(budget,() -> {
+                    entered.countDown();
+                    while (release.getCount() != 0) {
+                        try { release.await(); }
+                        catch (InterruptedException ignored) { /* The owning worker exits cooperatively. */ }
+                    }
+                    budget.checkpoint();
+                    return null;
+                }); } catch (Throwable problem) { failure.set(problem); }
+                finally { returned.set(true); }
+            });
+            try {
+                caller.start();
+                assertTrue(entered.await(5,TimeUnit.SECONDS));
+                Thread.sleep(250);
+                assertEquals(1,active.get());
+                assertFalse(returned.get());
+                release.countDown();
+                caller.join(5_000);
+                assertFalse(caller.isAlive());
+                assertEquals("PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN",failure.get().getMessage());
+                assertEquals(0,active.get());
+                assertNotNull(store.currentHead());
+            } finally { release.countDown(); caller.join(5_000); }
+        }
+    }
+
     @Test void humanRegistrationAndRevocationSurviveReopen() throws Exception {
         var installation = install();
         var issuer = "https://identity.example.org";
@@ -742,7 +793,7 @@ class StoreTest {
                 var found = scanProviderEffectDigest(store,dataset,digest,published.base(),published.snapshot(),null);
                 assertTrue(found.committed());
                 started = System.nanoTime();
-                var reverseBudget = new ProviderReadBudget();
+                var reverseBudget = new ProviderReadBudget(10_000,java.time.Duration.ofSeconds(2));
                 var limit = assertThrows(IllegalArgumentException.class,
                         () -> scanProviderEffectDigest(store,dataset,digest,withdrawn.snapshot(),retained.id(),reverseBudget));
                 assertEquals("PROVIDER_READ_LIMIT",limit.getMessage());

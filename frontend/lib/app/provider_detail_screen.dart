@@ -612,7 +612,9 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
             liveRegion: true,
             child: Text(switch (errorStatus) {
               404 => s.providerUnavailableInView,
-              413 || 429 => s.registryLimited,
+              413 => s.registryResourceLimit,
+              429 => s.registryBusy,
+              504 => s.registryTimeout,
               _ => s.providerDetailLoadFailed,
             }),
           ),
@@ -673,10 +675,12 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
                         ? const Center(child: CircularProgressIndicator())
                         : functionalContract == null
                         ? Text(
-                            contractErrorStatus == 413 ||
-                                    contractErrorStatus == 429
-                                ? s.registryLimited
-                                : s.providerDetailLoadFailed,
+                            switch (contractErrorStatus) {
+                              413 => s.registryResourceLimit,
+                              429 => s.registryBusy,
+                              504 => s.registryTimeout,
+                              _ => s.providerDetailLoadFailed,
+                            },
                           )
                         : ContractFunctionalView(contract: functionalContract!)
                   : null,

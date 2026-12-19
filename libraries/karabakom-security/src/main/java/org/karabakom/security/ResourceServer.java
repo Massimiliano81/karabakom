@@ -614,6 +614,40 @@ public final class ResourceServer {
         return Optional.of(grant.resources());
     }
 
+    /** A single request's initial Registry jurisdiction. Every tentative decision
+     * still checks token validity and exact resources; projection release performs
+     * an independent live grant recheck. */
+    public RegistryReadAuthority registryReadAuthority(Principal caller,UUID correlation) {
+        govern(caller,Operation.READ,Set.of(),correlation);
+        boolean administrator = administratorPermission(caller,Operation.READ.permission);
+        var grant = operator(caller,Operation.READ.permission);
+        if (grant == null) throw new SecurityException("RESOURCE_DENIED");
+        return new RegistryReadAuthority(caller,grant,administrator);
+    }
+
+    public final class RegistryReadAuthority {
+        private final Principal caller;
+        private final ProviderPolicy.Operator grant;
+        private final boolean administrator;
+        private RegistryReadAuthority(Principal caller,ProviderPolicy.Operator grant,boolean administrator) {
+            this.caller=caller;
+            this.grant=grant;
+            this.administrator=administrator;
+        }
+        public Optional<Set<String>> resources() {
+            return administrator ? Optional.empty() : Optional.of(grant.resources());
+        }
+        public void govern(Set<String> resources,Map<String,String> generatedSources,UUID correlation) {
+            boolean allowed = authenticatedContext(caller) && (administrator
+                    || caller.scopes.contains(Operation.READ.permission)
+                    && grant.permissions().contains(Operation.READ.permission)
+                    && scopedResources(grant.resources(),resources,generatedSources));
+            emit(correlation,allowed ? "AUTHORIZED" : "RESOURCE_DENIED",allowed ? caller : null,
+                    null,Operation.READ,allowed && resources.size()==1 ? resources.iterator().next() : null);
+            if (!allowed) throw new SecurityException("RESOURCE_DENIED");
+        }
+    }
+
     /** A trusted compiler may identify generated subjects by their exactly assigned source.
      * The source itself must be granted; arbitrary URI spelling supplies no jurisdiction. */
     public void govern(Principal caller, Operation operation, Set<String> resources,
@@ -651,6 +685,40 @@ public final class ResourceServer {
         for (var resources : resourceSets) {
             emit(correlation,"AUTHORIZED",caller,null,operation,
                     resources.size() == 1 ? resources.iterator().next() : null);
+        }
+    }
+
+    /** Recheck a Registry projection against one live grant, then confirm that the
+     * grant is still current before releasing the result. Each contributing scope
+     * retains its own authorization decision and audit event. */
+    public void governRegistryProjection(Principal caller, Operation operation,
+            Collection<RegistryProjectionGrant> resourceSets, UUID correlation) {
+        if (!operation.permission.startsWith("registry:")) throw new IllegalArgumentException("Registry operation required");
+        boolean valid = authenticatedContext(caller);
+        var grant = valid ? operator(caller, operation.permission) : null;
+        boolean administrator = valid && caller.administratorSession != null
+                && ApplicationRole.ALL.permissions().contains(operation.permission);
+        for (var resources : resourceSets) {
+            boolean allowed = authenticatedContext(caller) && grant != null
+                    && (administrator || caller.scopes.contains(operation.permission)
+                    && grant.permissions().contains(operation.permission)
+                    && scopedResources(grant.resources(), resources.resources(), resources.generatedSources()));
+            emit(correlation, allowed ? "AUTHORIZED" : "RESOURCE_DENIED", allowed ? caller : null,
+                    null, operation, allowed && resources.resources().size() == 1
+                            ? resources.resources().iterator().next() : null);
+            if (!allowed) throw new SecurityException("RESOURCE_DENIED");
+        }
+        if (grant == null || !authenticatedContext(caller)
+                || !grant.equals(operator(caller, operation.permission))) {
+            emit(correlation,"RESOURCE_DENIED",null,null,operation,null);
+            throw new SecurityException("RESOURCE_DENIED");
+        }
+    }
+
+    public record RegistryProjectionGrant(Set<String> resources, Map<String,String> generatedSources) {
+        public RegistryProjectionGrant {
+            resources = Set.copyOf(resources);
+            generatedSources = Map.copyOf(generatedSources);
         }
     }
 

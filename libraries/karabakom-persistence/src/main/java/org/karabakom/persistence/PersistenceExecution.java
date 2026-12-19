@@ -72,6 +72,11 @@ final class PersistenceExecution {
 
     <T> T call(Supplier<T> work, Runnable finished, Runnable admissionCheck, long deadline,
             Runnable abandonedCleanup, boolean borrowedInput) {
+        return call(work,finished,admissionCheck,deadline,abandonedCleanup,borrowedInput,null);
+    }
+
+    <T> T call(Supplier<T> work, Runnable finished, Runnable admissionCheck, long deadline,
+            Runnable abandonedCleanup, boolean borrowedInput, ProviderReadBudget providerBudget) {
         try {
             if (!capacity.tryAcquire(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS))
                 throw new IllegalStateException("PERSISTENCE_ADMISSION_TIMEOUT");
@@ -107,6 +112,7 @@ final class PersistenceExecution {
         try {
             try { return task.result.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS); }
             catch (TimeoutException expired) {
+                if (providerBudget != null) providerBudget.cancelForDeadline();
                 boolean beforeEntry = task.cancel();
                 var failure = new IllegalStateException(beforeEntry ? "PERSISTENCE_DEADLINE_CANCELLED"
                         : "PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN", expired);
@@ -115,6 +121,7 @@ final class PersistenceExecution {
                 throw failure;
             }
             catch (InterruptedException interrupted) {
+                if (providerBudget != null) providerBudget.cancelForInterruption();
                 boolean beforeEntry = task.cancel();
                 Thread.currentThread().interrupt();
                 var failure = new IllegalStateException(beforeEntry ? "PERSISTENCE_CALLER_INTERRUPTED_CANCELLED"
@@ -130,7 +137,7 @@ final class PersistenceExecution {
         } finally {
             // Task release follows the last protected use, including transaction cleanup.
             // join does not abandon the borrow on repeated caller interruption.
-            if (borrowedInput) task.inputReleased.join();
+            if (borrowedInput || providerBudget != null) task.inputReleased.join();
         }
     }
 

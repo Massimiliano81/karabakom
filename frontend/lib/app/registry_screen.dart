@@ -188,7 +188,9 @@ class _RegistryScreenState extends State<RegistryScreen> {
         setState(() {
           loading = false;
           error = switch (response.statusCode) {
-            429 || 413 => 'limited',
+            413 => 'resourceLimit',
+            429 => 'busy',
+            504 => 'timeout',
             _ => 'unavailable',
           };
         });
@@ -303,7 +305,9 @@ class _RegistryScreenState extends State<RegistryScreen> {
   String _message(AppLocalizations s, String? code) => switch (code) {
     'unauthorized' => s.registryUnauthorized,
     'expired' => s.sessionExpired,
-    'limited' => s.registryLimited,
+    'resourceLimit' => s.registryResourceLimit,
+    'busy' => s.registryBusy,
+    'timeout' => s.registryTimeout,
     _ => s.registryUnavailable,
   };
 

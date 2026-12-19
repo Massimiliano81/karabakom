@@ -15,6 +15,10 @@ public record HumanUser(UUID id, String issuer, String subject, String displayNa
         boolean allowUnavailable, String organization, String category, Set<String> mappingReviewRevisions,
         Instant registeredAt, Instant lastLoginAt,
         Instant changedAt, String changedBy, long version, ManagedJurisdiction managed) {
+    private static final java.util.regex.Pattern PRINCIPAL_NAME =
+            java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,128}");
+    private static final java.util.regex.Pattern RESOURCE_IRI =
+            java.util.regex.Pattern.compile("urn:[A-Za-z0-9:_-]+");
     /** Jurisdiction assigned to application roles, separate from migrated compatibility grants. */
     public record ManagedJurisdiction(Set<String> registryResources, Set<String> discoveryResources,
             Map<String,ProviderPolicy.Jurisdiction> reviewRevisions, boolean allowUnavailable,
@@ -50,7 +54,7 @@ public record HumanUser(UUID id, String issuer, String subject, String displayNa
         reviewRevisions = Map.copyOf(reviewRevisions);
         mappingReviewRevisions = Set.copyOf(mappingReviewRevisions);
         if (id == null || issuer == null || !issuer.startsWith("https://")
-                || subject == null || !subject.matches("[A-Za-z0-9_-]{1,128}")
+                || subject == null || !PRINCIPAL_NAME.matcher(subject).matches()
                 || roles.size() > 5 || !Set.of("REGISTRY_OPERATOR", "SEMANTIC_STEWARD",
                         "SEMANTIC_REVIEWER", "SEMANTIC_CONSUMER", "AUDITOR").containsAll(roles)
                 || version < 0
@@ -82,7 +86,7 @@ public record HumanUser(UUID id, String issuer, String subject, String displayNa
                 scope.target(), scope.context(), scope.policy()).allMatch(HumanUser::validResource)
                 && ("absent".equals(scope.sourceRole()) || validResources(Set.of(scope.sourceRole())))
                 && ("absent".equals(scope.targetRole()) || validResources(Set.of(scope.targetRole())))
-                && scope.owner().matches("[A-Za-z0-9_-]{1,128}") && validResources(scope.dependencies());
+                && PRINCIPAL_NAME.matcher(scope.owner()).matches() && validResources(scope.dependencies());
     }
 
     private static boolean validResources(Set<String> resources) {
@@ -90,7 +94,7 @@ public record HumanUser(UUID id, String issuer, String subject, String displayNa
     }
 
     private static boolean validResource(String id) {
-        return id != null && id.length() <= 512 && id.matches("urn:[A-Za-z0-9:_-]+");
+        return id != null && id.length() <= 512 && RESOURCE_IRI.matcher(id).matches();
     }
 
     /** A roleless first login has no semantic jurisdiction. */
