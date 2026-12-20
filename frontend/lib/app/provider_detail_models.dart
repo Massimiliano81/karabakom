@@ -117,6 +117,8 @@ enum DetailField {
   affectedResource,
   affectedRevision,
   registrationId,
+  publicationId,
+  successorPublication,
 }
 
 List<DetailField> sectionColumns(ProviderSection section) {
@@ -163,6 +165,7 @@ class DetailRow {
     this.metadata = const {},
     this.meaningIsDefinition = false,
     this.selectionKey,
+    this.assetOnly,
   });
 
   final List<String?> cells;
@@ -171,6 +174,17 @@ class DetailRow {
   final Map<String, Map<String, String>> metadata;
   final bool meaningIsDefinition;
   final String? selectionKey;
+  final bool? assetOnly;
+
+  DetailRow describedBy(DetailRow detail) => DetailRow(
+    detail.cells,
+    {...detail.references, ...references}.toList(),
+    secondary: detail.secondary,
+    metadata: detail.metadata,
+    meaningIsDefinition: detail.meaningIsDefinition,
+    selectionKey: selectionKey,
+    assetOnly: assetOnly,
+  );
 
   String? referenceFor(DetailField field) {
     for (final reference in references) {
@@ -188,6 +202,12 @@ class DetailRow {
           (DetailField.capability, value('capabilityIri')!),
           (DetailField.offering, value('offeringIri')!),
           (DetailField.offeringRevision, value('offeringRevisionIri')!),
+          if (value('assetRevisionIri') != null)
+            (DetailField.assetRevision, value('assetRevisionIri')!),
+          if (value('publicationId') != null)
+            (DetailField.publicationId, value('publicationId')!),
+          if (value('registrationRevision') != null)
+            (DetailField.sourceRevision, value('registrationRevision')!),
         ],
       ),
       ProviderSection.contracts => DetailRow(
@@ -215,11 +235,21 @@ class DetailRow {
           value('expiresAt'),
         ],
         [(DetailField.instance, value('instanceId')!)],
+        assetOnly: json['assetOnly'] as bool?,
       ),
       ProviderSection.history => DetailRow(
         [value('type'), value('at'), value('affectedReference')],
         [
           (DetailField.eventId, value('eventId')!),
+          if (value('registrationId') != null)
+            (DetailField.registrationId, value('registrationId')!),
+          if (value('registrationRevision') != null)
+            (DetailField.sourceRevision, value('registrationRevision')!),
+          if (value('successorPublicationId') != null)
+            (
+              DetailField.successorPublication,
+              value('successorPublicationId')!,
+            ),
           if (value('affectedReference') != null)
             (DetailField.affectedResource, value('affectedReference')!),
         ],
@@ -487,8 +517,14 @@ class ProviderSectionPage {
           .map((item) => DetailRow.light(section, item as Map<String, dynamic>))
           .toList(),
       json['nextCursor'] as String?,
-      null,
-      null,
+      json['observed'] == false
+          ? RuntimeObservation.unavailable
+          : json['observed'] == true
+          ? RuntimeObservation.observed
+          : null,
+      json['observedAt'] == null
+          ? null
+          : DateTime.parse(json['observedAt'] as String),
     );
   }
 }

@@ -145,7 +145,7 @@ public final class MemoryRuntimeStore implements RuntimeStore {
         for (var row:range.entrySet()) {
             if (!row.getKey().provider().equals(provider)) break;
             budget.examine();
-            if (!row.getValue().lease.instance().offerings().contains(offering)) continue;
+            if (offering!=null && !row.getValue().lease.instance().offerings().contains(offering)) continue;
             matches.add(row.getValue().lease);
             if (matches.size()>size) break;
         }

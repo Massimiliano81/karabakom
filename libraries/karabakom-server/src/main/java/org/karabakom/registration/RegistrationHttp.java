@@ -231,6 +231,13 @@ public final class RegistrationHttp {
         return values.getFirst();
     }
 
+    private static UUID uuid(String text) {
+        if (text == null) return null;
+        if (!text.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))
+            throw new IllegalArgumentException("MALFORMED_REQUEST");
+        return UUID.fromString(text);
+    }
+
     private static Map<String,String> reviewFields(byte[] body) {
         try (var reader = new com.google.gson.stream.JsonReader(new java.io.InputStreamReader(
                 new java.io.ByteArrayInputStream(body),java.nio.charset.StandardCharsets.UTF_8.newDecoder()))) {
@@ -282,7 +289,8 @@ public final class RegistrationHttp {
                 String path = exchange.getRequestURI().getRawPath();
                 String method = exchange.getRequestMethod();
                 boolean providerRoute = providers != null && managementExposed && path.startsWith(ProviderHttp.COLLECTION);
-                var providerBudget = providerRoute ? new org.karabakom.persistence.ProviderReadBudget() : null;
+                boolean approvals = managementExposed && path.equals("/api/v1/registry/registrations/pending");
+                var providerBudget = providerRoute || approvals ? new org.karabakom.persistence.ProviderReadBudget() : null;
                 boolean operational = runtime != null && path.startsWith("/api/v1/runtime/");
                 String exploration = switch (path) {
                     case "/api/v1/discovery/concepts" -> "concepts";
@@ -306,7 +314,29 @@ public final class RegistrationHttp {
                                 correlation, !(operational && "PUT".equals(method)));
                 if (exchange.getRequestURI().getRawQuery() != null || path.contains("%"))
                     throw new IllegalArgumentException("MALFORMED_REQUEST");
-                if (providerRoute) {
+                if (approvals) {
+                    method(exchange, method, "POST");
+                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        var fields = ProviderHttp.body(exchange, Set.of("pageSize","query","origin","after","head",
+                                "registration","qualificationRevision","associationDigest","section","offset","from","until"), providerBudget);
+                        var result = management.approvals(principal, fields, correlation, providerBudget);
+                        replyBytes(exchange,200,ProviderHttp.encodeResponse(result,providerBudget),correlation,"APPROVALS",null);
+                    } finally { admission.release(); }
+                } else if (path.matches(COLLECTION + "/[0-9a-f-]{36}/intent")) {
+                    method(exchange, method, "POST");
+                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        var fields = ProviderHttp.body(exchange, Set.of("effect","predecessorRegistration",
+                                "predecessorPublication","correctionOf"), new org.karabakom.persistence.ProviderReadBudget());
+                        var id = uuid(path.split("/")[4]);
+                        if (!fields.containsKey("effect")) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                        service.declare(principal,id,fields.get("effect"),
+                                uuid(fields.get("predecessorRegistration")),uuid(fields.get("predecessorPublication")),
+                                uuid(fields.get("correctionOf")),correlation);
+                        reply(exchange,200,fields,correlation,"PUBLICATION_INTENT",id);
+                    } finally { admission.release(); }
+                } else if (providerRoute) {
                     if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
                     try {
                         var response = providers.execute(exchange,principal,path,correlation,providerBudget);
@@ -361,7 +391,9 @@ public final class RegistrationHttp {
                         throw new IllegalArgumentException("UNSUPPORTED_MEDIA_TYPE");
                     if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
                     try {
-                        var fields = reviewFields(exchange.getRequestBody().readNBytes(4097));
+                        var body = exchange.getRequestBody().readNBytes(4097);
+                        if (body.length > 4096) throw new IllegalArgumentException("BODY_TOO_LARGE");
+                        var fields = reviewFields(body);
                         if (!(fields.keySet().equals(Set.of("qualificationRevision","associationDigest"))
                                 || fields.keySet().equals(Set.of("qualificationRevision","associationDigest",
                                         "predecessorRegistration","predecessorPublication")))
@@ -372,10 +404,10 @@ public final class RegistrationHttp {
                         UUID predecessorRegistration = null;
                         UUID predecessorPublication = null;
                         try {
-                            qualificationRevision = UUID.fromString(fields.get("qualificationRevision"));
+                            qualificationRevision = uuid(fields.get("qualificationRevision"));
                             if (fields.containsKey("predecessorRegistration")) {
-                                predecessorRegistration = UUID.fromString(fields.get("predecessorRegistration"));
-                                predecessorPublication = UUID.fromString(fields.get("predecessorPublication"));
+                                predecessorRegistration = uuid(fields.get("predecessorRegistration"));
+                                predecessorPublication = uuid(fields.get("predecessorPublication"));
                             }
                         } catch (IllegalArgumentException malformed) {
                             throw new IllegalArgumentException("MALFORMED_REQUEST");
@@ -396,6 +428,16 @@ public final class RegistrationHttp {
                     if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
                     try {
                         var id = UUID.fromString(parts[5]);
+                        if (operation == Operation.REJECT && header(exchange,"Content-Type") != null) {
+                            var fields = ProviderHttp.body(exchange, Set.of("qualificationRevision","associationDigest","reason"),
+                                    new org.karabakom.persistence.ProviderReadBudget());
+                            if (fields.size() != 3 || !fields.get("associationDigest").matches("[0-9a-f]{64}"))
+                                throw new IllegalArgumentException("MALFORMED_REQUEST");
+                            var rejected = management.rejectQualification(principal,id,uuid(fields.get("qualificationRevision")),
+                                    fields.get("associationDigest"),fields.get("reason"),correlation);
+                            reply(exchange,200,rejected,correlation,"ASSOCIATION_REJECTED",id);
+                            return;
+                        }
                         var result = operation == Operation.WITHDRAW
                                 ? withdraw(exchange,principal,id,correlation)
                                 : management.execute(principal, operation, id, header(exchange,"Publication-Plan"), correlation);
@@ -548,7 +590,7 @@ public final class RegistrationHttp {
                 String code = Objects.toString(failure.getMessage(), "");
                 int status = switch (code) {
                     case "Authentication denied" -> 401;
-                    case "IMPORT_REQUIRED","RESOURCE_DENIED","UNKNOWN_OWNERSHIP","INSUFFICIENT_PERMISSION","HUMAN_CONFIRMATION_REQUIRED" -> 403;
+                    case "APPROVAL_DENIED","IMPORT_REQUIRED","RESOURCE_DENIED","UNKNOWN_OWNERSHIP","INSUFFICIENT_PERMISSION","HUMAN_CONFIRMATION_REQUIRED" -> 403;
                     case "MAPPING_POLICY_BINDING_MISSING","MAPPING_POLICY_BINDING_AMBIGUOUS" -> {
                         code = "RESOURCE_DENIED";
                         yield 403;
@@ -559,14 +601,16 @@ public final class RegistrationHttp {
                     case "REFRESH_REQUIRED","PROVIDER_REVISION_CHANGED","PROVIDER_RUNTIME_CHANGED" -> 409;
                     case "INVALID_FILTER" -> 422;
                     case "PERSISTENCE_DEADLINE_CANCELLED","PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN" -> {
-                        if (providers != null && exchange.getRequestURI().getRawPath().startsWith(ProviderHttp.COLLECTION)) {
+                        if (exchange.getRequestURI().getRawPath().equals("/api/v1/registry/registrations/pending")
+                                || providers != null && exchange.getRequestURI().getRawPath().startsWith(ProviderHttp.COLLECTION)) {
                             code = "PROVIDER_READ_TIMEOUT";
                             yield 504;
                         }
                         yield 503;
                     }
                     case "PERSISTENCE_ADMISSION_TIMEOUT" -> {
-                        if (providers != null && exchange.getRequestURI().getRawPath().startsWith(ProviderHttp.COLLECTION)) {
+                        if (exchange.getRequestURI().getRawPath().equals("/api/v1/registry/registrations/pending")
+                                || providers != null && exchange.getRequestURI().getRawPath().startsWith(ProviderHttp.COLLECTION)) {
                             code = "PROVIDER_READ_TIMEOUT";
                             yield 504;
                         }
@@ -577,7 +621,7 @@ public final class RegistrationHttp {
                             code = "PROVIDER_READ_UNAVAILABLE";
                         yield 503;
                     }
-                    case "STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT","SOURCE_CONFLICT","ATTEMPT_USED","ASSOCIATION_CONFIRMATION_REQUIRED","QUALIFICATION_STALE","ASSOCIATION_CHANGED","CONFIRMATION_STALE","STEWARDSHIP_REQUIRED","STALE_PREDECESSOR_PUBLICATION","SUPERSESSION_SOURCE_MISMATCH","CONFIRMATION_CONFLICT" -> 409;
+                    case "PUBLICATION_INTENT_REQUIRED","STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT","SOURCE_CONFLICT","ATTEMPT_USED","ASSOCIATION_CONFIRMATION_REQUIRED","QUALIFICATION_STALE","ASSOCIATION_CHANGED","CONFIRMATION_STALE","STEWARDSHIP_REQUIRED","STALE_PREDECESSOR_PUBLICATION","SUPERSESSION_SOURCE_MISMATCH","CONFIRMATION_CONFLICT" -> 409;
                     case "RATE_LIMITED" -> 429;
                     case "PROVIDER_READ_TIMEOUT" -> 504;
                     case "RUNTIME_CAPACITY" -> 507;

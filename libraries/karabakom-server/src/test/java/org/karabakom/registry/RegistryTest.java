@@ -588,6 +588,7 @@ class RegistryTest {
                     "registry:read registry:approve"),UUID.randomUUID());
             var q = ((RegistryJournal)reopened).qualification(registration).orElseThrow();
             String digest = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+            checkPending(registry,reviewer,registration,q.id(),digest);
             assertEquals("PUBLISHED",((RegistryJournal.Decision)registry.confirmNative(reviewer,registration,
                     q.id(),digest,UUID.randomUUID())).state());
             String triples = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject()
@@ -629,6 +630,7 @@ class RegistryTest {
                 var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
                 var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                         "registry:read registry:approve"),UUID.randomUUID());
+                coexist(reopened,supplementedMcpRegistration,registration);
                 var q = ((RegistryJournal)reopened).qualification(supplementedMcpRegistration).orElseThrow();
                 String evidence = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject()
                         .get("digest").getAsString();
@@ -848,6 +850,7 @@ class RegistryTest {
             var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                     "registry:read registry:approve"),UUID.randomUUID());
+            coexist(reopened,interrupted,registration);
             var q = ((RegistryJournal)reopened).qualification(interrupted).orElseThrow();
             var fault = (RegistryJournal)java.lang.reflect.Proxy.newProxyInstance(
                     RegistryJournal.class.getClassLoader(),new Class<?>[]{RegistryJournal.class},
@@ -900,6 +903,23 @@ class RegistryTest {
                     .map(line -> line.substring(1,line.indexOf('>'))).findFirst().orElseThrow();
             assertFalse(registry.nativePublicationEligible(offering,reopened.current().id()));
         }
+    }
+
+    private static void coexist(RegistryJournal journal, UUID id, UUID prior) {
+        var publication = journal.latest(prior).orElseThrow().id();
+        journal.declare(id,new RegistryJournal.Intent("COEXIST",prior,publication,null,"fixture provider"),() -> {});
+    }
+
+    private static void checkPending(SemanticRegistry registry, org.karabakom.security.ResourceServer.Principal reviewer,
+            UUID id, UUID revision, String digest) {
+        var page = (Map<?,?>)registry.approvals(reviewer,Map.of("pageSize","16"),UUID.randomUUID(),
+                new org.karabakom.persistence.ProviderReadBudget());
+        assertTrue(((List<?>)page.get("items")).stream().anyMatch(row -> id.equals(((Map<?,?>)row).get("registration"))));
+        var details = (Map<?,?>)registry.approvals(reviewer, Map.of("registration",id.toString(),
+                "qualificationRevision",revision.toString(),"associationDigest",digest,"section","proposal"),
+                UUID.randomUUID(),new org.karabakom.persistence.ProviderReadBudget());
+        assertFalse(((List<?>)details.get("items")).isEmpty());
+        assertEquals(true,details.get("canApprove"));
     }
 
     @Test void nativeHttpAdmissionReachesDurablePendingConfirmation() throws Exception {
@@ -1360,6 +1380,56 @@ class RegistryTest {
             assertEquals(pendingId, replay.receipt().registrationId());
             assertEquals("PENDING_CONFIRMATION", registry.qualifyNative(provider,pendingId,correlation));
         }
+        UUID rejectedProposal;
+        byte[] obsolete = new String(bytes,StandardCharsets.UTF_8).replace("Example literal","Obsolete literal")
+                .getBytes(StandardCharsets.UTF_8);
+        try (var service = RegistrationService.open(directory)) {
+            var correlation = UUID.randomUUID();
+            var provider = service.authenticate(issue(key,"native","registration:submit registration:read"),correlation);
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            rejectedProposal = service.submit(provider,"1",composition,"obsolete",obsolete,correlation).receipt().registrationId();
+            assertEquals("PENDING_CONFIRMATION",registry.qualifyNative(provider,rejectedProposal,correlation));
+        }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
+            var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
+                    "registry:read registry:approve registry:reject"), UUID.randomUUID());
+            assertThrows(IllegalArgumentException.class, () -> reopened.declare(rejectedProposal,
+                    new RegistryJournal.Intent("COEXIST",null,null,null,"fixture provider"),() -> {}));
+            var q = ((RegistryJournal)reopened).qualification(rejectedProposal).orElseThrow();
+            var digest = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+            assertThrows(IllegalArgumentException.class, () -> registry.rejectQualification(reviewer,rejectedProposal,
+                    q.id(),digest," ",UUID.randomUUID()));
+            assertThrows(IllegalArgumentException.class, () -> registry.rejectQualification(reviewer,rejectedProposal,
+                    q.id(),digest,"\u00a0",UUID.randomUUID()));
+            assertThrows(IllegalStateException.class, () -> registry.rejectQualification(reviewer,rejectedProposal,
+                    UUID.randomUUID(),digest,"Correct description",UUID.randomUUID()));
+            var observer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer","registry:read"),UUID.randomUUID());
+            var detail = (Map<?,?>)registry.approvals(observer,Map.of("registration",rejectedProposal.toString(),
+                    "qualificationRevision",q.id().toString(),"associationDigest",digest),UUID.randomUUID(),
+                    new org.karabakom.persistence.ProviderReadBudget());
+            assertEquals(false,detail.get("canReject"));
+            assertEquals(false,detail.get("canApprove"));
+            assertThrows(SecurityException.class, () -> registry.rejectQualification(observer,rejectedProposal,
+                    q.id(),digest,"Correct description",UUID.randomUUID()));
+            var self = security.authenticate(issueHuman(key,"reviewer","native","registry:read registry:reject"),UUID.randomUUID());
+            assertThrows(SecurityException.class, () -> registry.rejectQualification(self,rejectedProposal,
+                    q.id(),digest,"Correct description",UUID.randomUUID()));
+            var rejected = registry.rejectQualification(reviewer,rejectedProposal,q.id(),digest,"Correct description",UUID.randomUUID());
+            assertEquals(rejected,registry.rejectQualification(reviewer,rejectedProposal,q.id(),digest,"Correct description",UUID.randomUUID()));
+            assertThrows(IllegalStateException.class, () -> registry.confirmNative(reviewer,rejectedProposal,q.id(),digest,UUID.randomUUID()));
+            assertEquals(catalogHead,reopened.current().id());
+        }
+        try (var service = RegistrationService.open(directory)) {
+            var correlation = UUID.randomUUID();
+            var provider = service.authenticate(issue(key,"native","registration:submit registration:read"),correlation);
+            assertEquals("Correct description",service.status(provider,rejectedProposal,correlation).orElseThrow().remediationReason());
+            var duplicate = service.submit(provider,"1",composition,"obsolete-again",obsolete,correlation);
+            var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+            assertEquals("REJECTED_DUPLICATE",registry.qualifyNative(provider,duplicate.receipt().registrationId(),correlation));
+            assertEquals("REJECTED_DUPLICATE",service.status(provider,duplicate.receipt().registrationId(),correlation).orElseThrow().status());
+        }
         UUID publishedHead;
         UUID publicationReceipt;
         String confirmedDigest;
@@ -1378,6 +1448,7 @@ class RegistryTest {
             var evidence = com.google.gson.JsonParser.parseString(((RegistryJournal)reopened)
                     .qualification(pendingId).orElseThrow().evidence()).getAsJsonObject();
             String associationDigest = evidence.get("digest").getAsString();
+            checkPending(registry,reviewer,pendingId,qualificationRevision,associationDigest);
             confirmedDigest = associationDigest;
             var machineReviewer = security.authenticate(issue(key,"reviewer","registry:read registry:approve"),
                     UUID.randomUUID());
@@ -1554,6 +1625,8 @@ class RegistryTest {
             assertEquals("PENDING_CONFIRMATION",registry.qualifyNative(provider,interruptedId,correlation));
         }
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            reopened.declare(interruptedId,new RegistryJournal.Intent("COEXIST",null,null,rejectedProposal,
+                    "fixture provider"),() -> {});
             var q = ((RegistryJournal)reopened).qualification(interruptedId).orElseThrow();
             var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
@@ -1577,6 +1650,17 @@ class RegistryTest {
             assertEquals("CONFIRMED",((RegistryJournal)reopened).latest(interruptedId).orElseThrow().state());
             assertEquals(publishedHead,reopened.current().id());
         }
+        // Revoke only access to the rejected comparison, keeping the corrected resources authorized.
+        String restricted = configuration.lines().map(line -> line.contains("independent-reviewer: {permissions:")
+                ? line.replace("'" + prefix + "asset',","") : line).collect(java.util.stream.Collectors.joining("\n"));
+        Files.writeString(directory.resolve("karabakom.yaml"),restricted);
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments());
+            assertEquals(0,registry.reconcileNative(16));
+            assertEquals("CONFIRMED",reopened.latest(interruptedId).orElseThrow().state());
+            assertEquals(publishedHead,reopened.current().id());
+        } finally { Files.writeString(directory.resolve("karabakom.yaml"),configuration); }
         UUID recoveredReceipt;
         UUID recoveredHead;
         try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
@@ -1630,6 +1714,7 @@ class RegistryTest {
             var q = ((RegistryJournal)reopened).qualification(openApiRegistration).orElseThrow();
             String associationDigest = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject()
                     .get("digest").getAsString();
+            checkPending(registry,reviewer,openApiRegistration,q.id(),associationDigest);
             assertEquals("PUBLISHED",((RegistryJournal.Decision)registry.confirmNative(reviewer,
                     openApiRegistration,q.id(),associationDigest,UUID.randomUUID())).state());
             while (!reopened.backfillJournalEffects(256)) { /* cold-open derived verification */ }
@@ -1699,6 +1784,9 @@ class RegistryTest {
             var security = configuredVerifier(directory.resolve("karabakom.yaml"));
             var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                     "registry:read registry:approve"),UUID.randomUUID());
+            assertThrows(IllegalArgumentException.class, () -> reopened.declare(interruptedOpenApiId,
+                    new RegistryJournal.Intent("COEXIST",null,null,null,"fixture provider"),() -> {}));
+            coexist(reopened,interruptedOpenApiId,openApiRegistration);
             var q = ((RegistryJournal)reopened).qualification(interruptedOpenApiId).orElseThrow();
             var fault = (RegistryJournal)java.lang.reflect.Proxy.newProxyInstance(
                     RegistryJournal.class.getClassLoader(),new Class<?>[]{RegistryJournal.class},
@@ -1757,6 +1845,7 @@ class RegistryTest {
                     UUID.randomUUID());
             var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
                     "registry:read registry:approve"),UUID.randomUUID());
+            coexist(reopened,racedId,pendingId);
             var q = ((RegistryJournal)reopened).qualification(racedId).orElseThrow();
             String associationDigest = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject()
                     .get("digest").getAsString();
@@ -2618,6 +2707,34 @@ class RegistryTest {
                     assertEquals(List.of("four","one","three","two"),providersView.lightProviderPage(
                             providerReader,null,16,"",ProviderRegistry.Origin.NATIVE,null,null,
                             correlation,new org.karabakom.persistence.ProviderReadBudget()).providerIds());
+                    var cancelled=new org.karabakom.persistence.ProviderReadBudget();
+                    cancelled.cancelForDeadline();
+                    assertEquals("PROVIDER_READ_TIMEOUT",assertThrows(IllegalStateException.class,() ->
+                            providersView.publications(providerReader,"four",null,16,null,correlation,cancelled)).getMessage());
+                    assertThrows(IllegalArgumentException.class,() -> providersView.publications(providerReader,
+                            "four",null,17,null,correlation,new org.karabakom.persistence.ProviderReadBudget()));
+                    var extra=new StringBuilder();
+                    for (int i=0;i<256;i++) extra.append("        empty"+i+": {principal: empty"+i+
+                            ", enabled: true, permissions: ['registration:submit'], allowed-resource-namespaces: ['urn:empty:"+i+":']}\n");
+                    var sparseConfig=directory.resolve("sparse.yaml");
+                    Files.writeString(sparseConfig,yaml.replace("      providers:\n","      providers:\n"+extra));
+                    var sparseSecurity=configuredVerifier(sparseConfig);
+                    var sparseReader=sparseSecurity.authenticate(issue(key,"reviewer","registry:read"),correlation);
+                    var sparseView=new ProviderRegistry(storage,SemanticRegistry.fromStorage(sparseSecurity,storage,
+                            installation.registrationAssignments()),sparseSecurity,installation.registrationAssignments(),null);
+                    var sparsePage=sparseView.lightProviderPage(sparseReader,null,2,"",null,correlation,
+                            new org.karabakom.persistence.ProviderReadBudget());
+                    assertTrue(sparsePage.examinedProviders()>256);
+                    assertEquals(List.of("four","one"),sparsePage.providerIds());
+                    assertEquals(List.of("three","two"),sparseView.lightProviderPage(sparseReader,sparsePage.next(),
+                            2,"",sparsePage.snapshot(),correlation,new org.karabakom.persistence.ProviderReadBudget()).providerIds());
+                    for (var query:List.of("published provider asset","exact asset description.","one","missing")) {
+                        var exact=providersView.search(providerReader,new ProviderRegistry.SearchCriteria(query,
+                                ProviderRegistry.Visibility.CURRENT,null,null,null,null,16),correlation,
+                                new org.karabakom.persistence.ProviderReadBudget());
+                        assertEquals(List.copyOf(exact.providers().keySet()),providersView.lightProviderPage(providerReader,
+                                null,16,query,null,correlation,new org.karabakom.persistence.ProviderReadBudget()).providerIds());
+                    }
                     var manufacturingCollectionBudget = new org.karabakom.persistence.ProviderReadBudget();
                     for (int work = 0; work < 25_636; work++) manufacturingCollectionBudget.examine();
                     assertEquals(List.of("four","one","three","two"),providersView.lightProviderPage(
@@ -2652,6 +2769,20 @@ class RegistryTest {
                             correlation,new org.karabakom.persistence.ProviderReadBudget()).providers().get("four");
                     assertEquals(Set.of(firstOffering,nextOffering),superseded.capabilities().stream()
                             .map(ProviderRegistry.Capability::offeringRevisionIri).collect(java.util.stream.Collectors.toSet()));
+                    var releasePage=providersView.publications(providerReader,"four",null,1,null,correlation,
+                            new org.karabakom.persistence.ProviderReadBudget());
+                    assertNotNull(releasePage.next());
+                    var otherRelease=providersView.publications(providerReader,"four",releasePage.next(),1,
+                            releasePage.snapshot(),correlation,new org.karabakom.persistence.ProviderReadBudget());
+                    assertNull(otherRelease.next());
+                    assertEquals(new java.util.HashSet<>(superseded.anchors().values()),Set.of(
+                            releasePage.items().getFirst().publicationId(),otherRelease.items().getFirst().publicationId()));
+                    for (var entry:superseded.anchors().entrySet()) {
+                        var scoped=providersView.lightCapabilityPage(providerReader,"four",null,1,"",entry.getValue(),
+                                releasePage.snapshot(),correlation,new org.karabakom.persistence.ProviderReadBudget());
+                        assertEquals(entry.getKey(),scoped.items().getFirst().offeringRevisionIri());
+                        assertNull(scoped.next());
+                    }
                     var search = providersView.search(providerReader,
                             new ProviderRegistry.SearchCriteria("four",ProviderRegistry.Visibility.CURRENT,
                                     null,null,null,null,16),correlation,
@@ -2722,6 +2853,10 @@ class RegistryTest {
                                      providerReader,"four",firstOffering,"MAPPING",row.evidenceId(),null,
                                      item.position(),"en",correlation,
                                      new org.karabakom.persistence.ProviderReadBudget()).item();
+                             assertEquals(row.conceptLabel(),described.conceptLabel());
+                             assertEquals(row.edition(),described.edition());
+                             assertEquals(null,row.definition());
+                             assertEquals(null,row.conceptDescription());
                              assertEquals(row.targetIri(),described.targetIri());
                              assertEquals(row.category(),described.category());
                              assertEquals(row.targetSelector(),described.targetSelector());
@@ -2829,6 +2964,26 @@ class RegistryTest {
                                 new org.karabakom.persistence.ProviderReadBudget());
                         assertEquals(4,finalPage.items().size());
                         assertNull(finalPage.next());
+                        runtime.register(runtimeProvider,new org.karabakom.runtime.RuntimeInstance("zz-asset",
+                                composition,asset,Set.of(),Set.of()),correlation);
+                        var assetPage=runtimeProviders.lightInstancePage(predecessorReader,"four",null,
+                                null,1,null,null,correlation,new org.karabakom.persistence.ProviderReadBudget());
+                        assertEquals("zz-asset",assetPage.items().getFirst().instanceId());
+                        assertTrue(assetPage.items().getFirst().offeringRevisionIris().isEmpty());
+                        assertTrue(runtimeProviders.lightInstancePage(predecessorReader,"four",firstOffering,
+                                null,1,null,null,correlation,new org.karabakom.persistence.ProviderReadBudget())
+                                .items().isEmpty());
+                        for (var status:org.karabakom.runtime.RuntimeRegistry.LeaseStatus.values())
+                            for (String query:List.of("four","missing",""))
+                                for (var origin:java.util.Arrays.asList(null,ProviderRegistry.Origin.NATIVE,ProviderRegistry.Origin.MCP)) {
+                                    var criteria=new ProviderRegistry.SearchCriteria(query,ProviderRegistry.Visibility.CURRENT,
+                                            origin,status,null,null,16);
+                                    var expected=runtimeProviders.search(predecessorReader,criteria,correlation,
+                                            new org.karabakom.persistence.ProviderReadBudget()).providers().keySet();
+                                    var actual=runtimeProviders.lightProviderPage(predecessorReader,null,16,query,
+                                            origin,null,status,null,correlation,new org.karabakom.persistence.ProviderReadBudget());
+                                    assertEquals(List.copyOf(expected),actual.providerIds());
+                                }
                     }
                     UUID beforeRejection = activeStore.get().current().id();
                     var activeDefinitions = Set.copyOf(activeStore.get().current().active());
@@ -2874,6 +3029,16 @@ class RegistryTest {
                             null,null,null,ProviderRegistry.Visibility.WITHDRAWN,null,correlation,
                             new org.karabakom.persistence.ProviderReadBudget()).identities().get("four");
                     assertEquals(removed.time(),withdrawnIdentity.lastUpdated());
+                    for (var state:org.karabakom.runtime.RuntimeRegistry.LeaseStatus.values())
+                        for (var origin:List.of(ProviderRegistry.Origin.NATIVE,ProviderRegistry.Origin.A2A)) {
+                            var criteria=new ProviderRegistry.SearchCriteria("four",ProviderRegistry.Visibility.WITHDRAWN,
+                                    origin,state,"UNCLASSIFIED",null,16);
+                            var expected=providersView.search(providerReader,criteria,correlation,
+                                    new org.karabakom.persistence.ProviderReadBudget()).providers().keySet();
+                            assertEquals(List.copyOf(expected),providersView.lightProviderPage(providerReader,null,16,
+                                    "four",origin,"UNCLASSIFIED",state,ProviderRegistry.Visibility.WITHDRAWN,
+                                    null,correlation,new org.karabakom.persistence.ProviderReadBudget()).providerIds());
+                        }
                     var withdrawnHistory=providersView.lightHistoryPage(providerReader,"four",null,16,
                             null,correlation,new org.karabakom.persistence.ProviderReadBudget());
                     assertTrue(withdrawnHistory.items().stream().anyMatch(item ->

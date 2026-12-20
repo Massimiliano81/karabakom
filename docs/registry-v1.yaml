@@ -104,6 +104,186 @@ paths:
                   provider: {$ref: '#/components/schemas/ProviderSummary'}
                   availableSections: {type: array, items: {$ref: '#/components/schemas/ProviderSection'}}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/providers/{providerId}/publications-light/search:
+    post:
+      operationId: searchProviderPublishedVersions
+      description: Current publication anchors in journal order, independent of historical permissions.
+      security: [{machineBearer: []}, {adminSession: []}, {adminCookie: [], csrf: []}]
+      parameters:
+        - {name: providerId, in: path, required: true, schema: {$ref: '#/components/schemas/ProviderId'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                pageSize: {type: integer, minimum: 1, maximum: 16, default: 16}
+                cursor: {type: string}
+      responses:
+        '200':
+          description: A bounded authorized page. Follow non-null cursors even on short pages.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [providerId, items, nextCursor]
+                properties:
+                  providerId: {$ref: '#/components/schemas/ProviderId'}
+                  nextCursor: {type: [string, 'null']}
+                  items:
+                    type: array
+                    maxItems: 16
+                    items:
+                      type: object
+                      required: [publicationId, at, origin]
+                      properties:
+                        publicationId: {type: string}
+                        at: {type: string}
+                        origin: {$ref: '#/components/schemas/ProviderOrigin'}
+                        declaredVersion: {type: [string, 'null']}
+                        registrationRevision: {type: [string, 'null']}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/providers/{providerId}/capabilities-light/search:
+    post:
+      operationId: searchProviderPublishedCapabilities
+      description: Exact authorized offerings in logical order. Select by publication before pagination.
+      security: [{machineBearer: []}, {adminSession: []}, {adminCookie: [], csrf: []}]
+      parameters:
+        - {name: providerId, in: path, required: true, schema: {$ref: '#/components/schemas/ProviderId'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                pageSize: {type: integer, minimum: 1, maximum: 16, default: 16}
+                cursor: {type: string}
+                publicationId: {type: string, format: uuid}
+                visibility: {const: CURRENT}
+                language: {type: string, maxLength: 64}
+                query: {type: string, maxLength: 128}
+      responses:
+        '200':
+          description: A bounded authorized page. Follow non-null cursors even on short pages.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [providerId, items, nextCursor]
+                properties:
+                  providerId: {$ref: '#/components/schemas/ProviderId'}
+                  nextCursor: {type: [string, 'null']}
+                  items:
+                    type: array
+                    maxItems: 16
+                    items:
+                      type: object
+                      required: [capabilityIri, offeringIri, offeringRevisionIri, publicationId]
+                      properties:
+                        capabilityIri: {type: string}
+                        offeringIri: {type: string}
+                        offeringRevisionIri: {type: string}
+                        publicationId: {type: string}
+                        registrationRevision: {type: [string, 'null']}
+                        assetRevisionIri: {type: [string, 'null']}
+                        origin: {$ref: '#/components/schemas/ProviderOrigin'}
+                        name: {type: [string, 'null']}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/providers/{providerId}/instances-light/search:
+    post:
+      operationId: searchProviderRuntimeRegistrations
+      description: Provider-wide by default. An offering filter excludes asset-only registrations. No endpoint health inference.
+      security: [{machineBearer: []}, {adminSession: []}, {adminCookie: [], csrf: []}]
+      parameters:
+        - {name: providerId, in: path, required: true, schema: {$ref: '#/components/schemas/ProviderId'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                pageSize: {type: integer, minimum: 1, maximum: 16, default: 16}
+                cursor: {type: string}
+                publicationId: {type: string, format: uuid}
+                offeringRevisionIri: {type: string, maxLength: 1024}
+                visibility: {const: CURRENT}
+                language: {type: string, maxLength: 64}
+      responses:
+        '200':
+          description: A bounded authorized page. Follow non-null cursors even on short pages.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [providerId, items, nextCursor]
+                properties:
+                  providerId: {$ref: '#/components/schemas/ProviderId'}
+                  nextCursor: {type: [string, 'null']}
+                  observed: {type: boolean}
+                  observedAt: {type: [string, 'null'], format: date-time}
+                  items:
+                    type: array
+                    maxItems: 16
+                    items:
+                      type: object
+                      required: [instanceId, leaseStatus, assetOnly, lastHeartbeatAt, expiresAt]
+                      properties:
+                        instanceId: {type: string}
+                        leaseStatus: {$ref: '#/components/schemas/LeaseStatus'}
+                        assetOnly: {type: boolean}
+                        lastHeartbeatAt: {type: string}
+                        expiresAt: {type: string}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/providers/{providerId}/history-events-light/search:
+    post:
+      operationId: searchProviderPublicationEvents
+      description: Authorized timeline. Capability matching uses the historical snapshot. Replacement links require both grants.
+      security: [{machineBearer: []}, {adminSession: []}, {adminCookie: [], csrf: []}]
+      parameters:
+        - {name: providerId, in: path, required: true, schema: {$ref: '#/components/schemas/ProviderId'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                pageSize: {type: integer, minimum: 1, maximum: 16, default: 16}
+                cursor: {type: string}
+                publicationId: {type: string, format: uuid}
+                capabilityIri: {type: string, maxLength: 1024}
+      responses:
+        '200':
+          description: A bounded authorized page. Follow non-null cursors even on short pages.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [providerId, items, nextCursor]
+                properties:
+                  providerId: {$ref: '#/components/schemas/ProviderId'}
+                  nextCursor: {type: [string, 'null']}
+                  items:
+                    type: array
+                    maxItems: 16
+                    items:
+                      type: object
+                      required: [eventId, at, type, registrationId]
+                      properties:
+                        eventId: {type: string}
+                        at: {type: string}
+                        type: {type: string}
+                        registrationId: {type: string}
+                        registrationRevision: {type: [string, 'null']}
+                        successorPublicationId: {type: [string, 'null']}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/registry/providers/{providerId}/{section}/search:
     post:
       operationId: searchProviderSection
@@ -231,10 +411,54 @@ paths:
           description: Durable registry decision.
           content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/registrations/pending:
+    post:
+      operationId: pendingRegistrationReview
+      description: Interactive scoped read. Return a page of pending summaries or an exact selected section. No aggregate counts.
+      security: [{humanBearer: []}, {adminSession: []}, {adminCookie: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              dependentRequired:
+                registration: [qualificationRevision, associationDigest]
+              properties:
+                pageSize: {type: integer, minimum: 1, maximum: 64, default: 16}
+                query: {type: string, maxLength: 128}
+                origin: {$ref: '#/components/schemas/ProviderOrigin'}
+                from: {type: string, format: date-time}
+                until: {type: string, format: date-time}
+                after: {type: string, format: uuid}
+                head: {type: string, format: uuid}
+                registration: {type: string, format: uuid}
+                qualificationRevision: {type: string, format: uuid}
+                associationDigest: {type: string, pattern: '^[0-9a-f]{64}$'}
+                section: {enum: [overview, proposal, changes, evidence]}
+                offset: {type: string, pattern: '^[0-9]{1,7}$'}
+      responses:
+        '200':
+          description: Authorized page or selected review section with an exact snapshot.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [head]
+                properties:
+                  head: {type: string, format: uuid}
+                  more: {type: boolean}
+                  items: {type: array, maxItems: 64, items: {type: object}}
+                  effect: {enum: [FIRST, COEXIST, REPLACE]}
+                  canApprove: {type: boolean}
+                  canReject: {type: boolean}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/registry/registrations/{id}/confirm:
     post:
       operationId: confirmNativeAssociation
-      description: Independent interactive reviewer confirms the exact complete Native association; a separately authorized application publisher commits it automatically.
+      description: Independent human confirmation of one complete Native, OpenAPI, MCP or A2A proposal followed by separately authorized publication.
+      security: [{humanBearer: []}]
       parameters:
         - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
       requestBody:
@@ -245,7 +469,12 @@ paths:
               type: object
               additionalProperties: false
               required: [qualificationRevision, associationDigest]
+              dependentRequired:
+                predecessorRegistration: [predecessorPublication]
+                predecessorPublication: [predecessorRegistration]
               properties:
+                predecessorRegistration: {type: string, format: uuid}
+                predecessorPublication: {type: string, format: uuid}
                 qualificationRevision: {type: string, format: uuid}
                 associationDigest: {type: string, pattern: '^[0-9a-f]{64}$'}
       responses:
@@ -268,7 +497,19 @@ paths:
   /api/v1/registry/registrations/{id}/reject:
     post:
       operationId: rejectRegistration
-      description: Requires registry:reject over the complete unpublished submission.
+      description: Independent human rejection of the entire qualified proposal. Bodyless requests are reserved for legacy unqualified Native workflows.
+      security: [{humanBearer: []}, {machineBearer: []}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [qualificationRevision, associationDigest, reason]
+              properties:
+                qualificationRevision: {type: string, format: uuid}
+                associationDigest: {type: string, pattern: '^[0-9a-f]{64}$'}
+                reason: {type: string, minLength: 1, maxLength: 512}
       parameters:
         - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
       responses:
@@ -479,6 +720,7 @@ paths:
         default: {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
+    humanBearer: {type: http, scheme: bearer, bearerFormat: JWT}
     machineBearer: {type: http, scheme: bearer, bearerFormat: JWT}
     adminSession: {type: http, scheme: bearer}
     adminCookie: {type: apiKey, in: cookie, name: __Host-karabakom-admin}

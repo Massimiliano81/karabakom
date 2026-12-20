@@ -5,7 +5,13 @@ import '../l10n/app_localizations.dart';
 import 'contract_functional_models.dart';
 
 class ContractFunctionalView extends StatefulWidget {
-  const ContractFunctionalView({super.key, required this.contract});
+  const ContractFunctionalView({
+    super.key,
+    required this.contract,
+    this.contractName,
+    this.contractDescription,
+  });
+  final String? contractName, contractDescription;
   final ContractFunctional contract;
 
   @override
@@ -57,8 +63,10 @@ class _ContractFunctionalViewState extends State<ContractFunctionalView> {
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(member.name, style: Theme.of(context).textTheme.titleLarge),
-        if (member.description != null) ...[
+        if (member.name != widget.contractName)
+          Text(member.name, style: Theme.of(context).textTheme.titleLarge),
+        if (member.description != null &&
+            member.description != widget.contractDescription) ...[
           const SizedBox(height: 4),
           SelectableText(member.description!),
         ],
@@ -109,6 +117,7 @@ class _ContractFunctionalViewState extends State<ContractFunctionalView> {
         padding: const EdgeInsets.all(16),
         child: LayoutBuilder(
           builder: (context, size) {
+            if (members.length == 1) return details;
             if (size.maxWidth < 760) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -200,6 +209,10 @@ class _FieldSection extends StatelessWidget {
                               ? s.contractYes
                               : s.contractNo}',
                         ),
+                        if (field.cardinality.isNotEmpty)
+                          Text(
+                            '${s.contractCardinality}: ${field.cardinality}',
+                          ),
                         if (field.description != null)
                           SelectableText(field.description!),
                       ],
@@ -209,10 +222,14 @@ class _FieldSection extends StatelessWidget {
                 return SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: DataTable(
+                    dataRowMaxHeight: double.infinity,
+                    columnSpacing: 18,
+                    horizontalMargin: 8,
                     columns: [
                       DataColumn(label: Text(s.contractFieldName)),
                       DataColumn(label: Text(s.contractDataType)),
                       DataColumn(label: Text(s.contractRequired)),
+                      DataColumn(label: Text(s.contractCardinality)),
                       DataColumn(label: Text(s.detailDescription)),
                     ],
                     rows: [
@@ -230,6 +247,13 @@ class _FieldSection extends StatelessWidget {
                                     : field.required!
                                     ? s.contractYes
                                     : s.contractNo,
+                              ),
+                            ),
+                            DataCell(
+                              Text(
+                                field.cardinality.isEmpty
+                                    ? s.contractUnknown
+                                    : field.cardinality,
                               ),
                             ),
                             DataCell(
@@ -296,11 +320,35 @@ class _NestedSchema extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context)!;
     if (depth >= 8) return Text(s.contractSchemaUnavailable);
+    final values = schema['enum'];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (schema['format'] != null)
+          Text('${s.contractFormat} · ${schema['format']}'),
+        if (schema['nullable'] is bool)
+          Text(
+            '${s.contractNullable} · ${schema['nullable'] == true ? s.contractYes : s.contractNo}',
+          ),
+        if (values is List && values.isNotEmpty)
+          SelectableText('${s.contractAllowedValues} · ${values.join(', ')}'),
+        _children(s),
+      ],
+    );
+  }
+
+  Widget _children(AppLocalizations s) {
     final items = schema['items'];
     if (items is Map) {
-      return _NestedSchema(
-        schema: Map<String, dynamic>.from(items),
-        depth: depth + 1,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('${s.contractItems} · ${items['type'] ?? s.contractUnknown}'),
+          _NestedSchema(
+            schema: Map<String, dynamic>.from(items),
+            depth: depth + 1,
+          ),
+        ],
       );
     }
     final properties = schema['properties'];

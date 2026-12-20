@@ -1612,13 +1612,20 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     private Optional<Qualification> qualificationInTransaction(UUID registration) {
+        return storedQualification(registration).map(this::decodeQualification);
+    }
+
+    private Optional<Qualification> storedQualification(UUID registration) {
         var link = workflow(registration).getProperty(field("qualification"));
         if (link == null) return Optional.empty();
-        var stored = JSON.fromJson(link.getResource().getRequiredProperty(field("record")).getString(),
-                Qualification.class);
-        return Optional.of(new Qualification(stored.id(),stored.registration(),stored.packetDigest(),
+        return Optional.of(JSON.fromJson(link.getResource().getRequiredProperty(field("record")).getString(),
+                Qualification.class));
+    }
+
+    private Qualification decodeQualification(Qualification stored) {
+        return new Qualification(stored.id(),stored.registration(),stored.packetDigest(),
                 stored.base(),stored.policy(),stored.state(),
-                QualificationEvidenceCodec.decode(stored.evidence()),stored.time()));
+                QualificationEvidenceCodec.decode(stored.evidence()),stored.time());
     }
 
     @Override public Qualification recordQualification(UUID registration, String packetDigest, UUID base,
@@ -1638,6 +1645,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             String retainedDigest = pending.map(p -> p.packet().digest())
                     .orElseGet(() -> technical.orElseThrow().registration().digest());
             if (!retainedDigest.equals(packetDigest)) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            requireNotRejected(registration);
             var prior = qualificationInTransaction(registration);
             if (prior.isPresent() && prior.get().packetDigest().equals(packetDigest)
                     && prior.get().base().equals(base) && prior.get().policy().equals(policy)
@@ -1645,16 +1653,22 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 authorize.run();
                 return prior.get();
             }
+            if (confirmationInTransaction(registration).isPresent())
+                throw new IllegalStateException("TERMINAL_REGISTRATION");
             requireBase(base);
             var result = new Qualification(UUID.randomUUID(), registration, packetDigest, base, policy,
                     state, evidence, Instant.now().toString());
-            var row = inbox().getResource(INBOX + ":qualification:" + result.id());
-            row.addProperty(field("record"), JSON.toJson(new Qualification(result.id(),result.registration(),
-                    result.packetDigest(),result.base(),result.policy(),result.state(),storedEvidence,result.time())));
-            workflow(registration).removeAll(field("qualification")).addProperty(field("qualification"), row);
+            retainQualification(result,storedEvidence);
             authorize.run();
             return result;
         });
+    }
+
+    private void retainQualification(Qualification result, String storedEvidence) {
+        var row = inbox().getResource(INBOX + ":qualification:" + result.id());
+        row.addProperty(field("record"), JSON.toJson(new Qualification(result.id(),result.registration(),
+                result.packetDigest(),result.base(),result.policy(),result.state(),storedEvidence,result.time())));
+        workflow(result.registration()).removeAll(field("qualification")).addProperty(field("qualification"), row);
     }
 
     @Override public void validateCompiled(UUID registration, UUID expectedHead, Model assertions,
@@ -1671,7 +1685,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             validateCandidate(assertions, union(snapshot.active(), pins));
             authorize.run();
             return null;
-        });
+        }, System.nanoTime() + PersistenceExecution.WAIT_NANOS, null, true);
     }
 
     private Optional<Confirmation> confirmationInTransaction(UUID registration) {
@@ -4647,6 +4661,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             Runnable authorize) {
         return transaction(true, () -> {
             requireBase(expectedHead);
+            requireNotRejected(registration);
             if (registration.equals(original)) throw new IllegalStateException("QUALIFICATION_STALE");
             var incomingTechnical = readTechnical(registration);
             var retainedTechnical = readTechnical(original);
@@ -4677,6 +4692,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     throw new IllegalStateException("QUALIFICATION_STALE");
             }
             var current = qualificationInTransaction(registration).orElseThrow();
+            if (previouslyRejected(current, new ProviderReadBudget()) || intent(registration).isPresent())
+                throw new IllegalStateException("TERMINAL_REGISTRATION");
             var prior = qualificationInTransaction(original).orElseThrow();
             var confirmation = confirmationInTransaction(original).orElseThrow();
             var published = decision(original).orElseThrow();
@@ -4785,11 +4802,25 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return transaction(true, () -> {
             var admitted = envelopeInTransaction(registration).orElseThrow();
             var q = qualificationInTransaction(registration).orElseThrow();
+            requireNotRejected(registration);
+            var previous = confirmationInTransaction(registration);
+            if (previous.isEmpty()) {
+                var budget = new ProviderReadBudget();
+                if (previouslyRejected(q,budget)) throw new IllegalStateException("TERMINAL_REGISTRATION");
+                if (needsIntent(registration,budget)) throw new IllegalStateException("PUBLICATION_INTENT_REQUIRED");
+                checkIntent(registration);
+            }
+            if (registration.equals(predecessorRegistration)) throw new IllegalArgumentException("SELF_SUPERSESSION");
+            var declaration = intent(registration);
+            boolean replacing = declaration.filter(i -> i.effect().equals("REPLACE")).isPresent();
+            // An already confirmed pre-upgrade replacement carries its own immutable intent.
+            if (previous.isEmpty() && (!Objects.equals(predecessorRegistration, replacing ? declaration.get().predecessorRegistration() : null)
+                    || !Objects.equals(predecessorPublication, replacing ? declaration.get().predecessorPublication() : null)))
+                throw new IllegalStateException("STALE_PREDECESSOR_PUBLICATION");
             if (!q.id().equals(qualification) || !q.state().equals("PENDING_CONFIRMATION")
                     || !q.packetDigest().equals(packetDigest) || !admitted.digest().equals(packetDigest)
                     || !admitted.composition().equals(composition) || !q.policy().equals(policy))
                 throw new IllegalStateException("QUALIFICATION_STALE");
-            var previous = confirmationInTransaction(registration);
             if (previous.isPresent() && previous.get().qualification().equals(qualification)
                     && previous.get().associationDigest().equals(associationDigest)) {
                 if (!Objects.equals(previous.get().replacesRegistration(), predecessorRegistration)
@@ -4798,6 +4829,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 authorize.run();
                 return previous.get();
             }
+            if (previous.isPresent()) throw new IllegalStateException("CONFIRMATION_CONFLICT");
             requireBase(expectedHead);
             if (predecessorRegistration != null) {
                 if (registration.equals(predecessorRegistration))
@@ -4841,7 +4873,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     reviewerIssuer + " " + reviewerClient + " " + reviewerSubject, policy,
                     qualification.toString(), authorize);
             return result;
-        });
+        }, System.nanoTime() + PersistenceExecution.WAIT_NANOS, null, true);
     }
 
     @Override public Decision publishConfirmedNative(UUID registration, UUID confirmation, UUID expectedHead,
@@ -4851,6 +4883,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return transaction(true, () -> {
             var admitted = envelopeInTransaction(registration).orElseThrow();
             var q = qualificationInTransaction(registration).orElseThrow();
+            requireNotRejected(registration);
             var human = confirmationInTransaction(registration).orElseThrow();
             if (!q.state().equals("PENDING_CONFIRMATION")
                     || !human.id().equals(confirmation) || !human.qualification().equals(q.id())
@@ -4858,6 +4891,18 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     || !human.composition().equals(admitted.composition())
                     || !human.publicationDigest().equals(effectDigest(inputs)))
                 throw new IllegalStateException("CONFIRMATION_STALE");
+            // A committed replacement has already retired its predecessor. Reauthorize the exact
+            // retry before checking preconditions that only apply to a new publication.
+            var previous = decision(registration);
+            if (previous.isPresent() && previous.get().state().equals("PUBLISHED")) {
+                authorize.run();
+                if (!previous.get().plan().equals(retryIdentity))
+                    throw new IllegalStateException("PLAN_MISMATCH");
+                requireCanonicalPins(q, load(head()));
+                return previous.get();
+            }
+            // Recovery may follow a withdrawal or supersession of a comparison-only publication.
+            if (human.replacesRegistration() == null) checkIntent(registration);
             if (human.replacesRegistration() != null) {
                 var predecessor = decision(human.replacesRegistration()).orElseThrow(() ->
                         new IllegalStateException("STALE_PREDECESSOR_PUBLICATION"));
@@ -4873,14 +4918,6 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 if (!contractIdentities(q).equals(contractIdentities(
                         qualificationInTransaction(human.replacesRegistration()).orElseThrow())))
                     throw new IllegalStateException("SUPERSESSION_SOURCE_MISMATCH");
-            }
-            var previous = decision(registration);
-            if (previous.isPresent() && previous.get().state().equals("PUBLISHED")) {
-                authorize.run();
-                if (!previous.get().plan().equals(retryIdentity))
-                    throw new IllegalStateException("PLAN_MISMATCH");
-                requireCanonicalPins(q, load(head()));
-                return previous.get();
             }
             requireBase(expectedHead);
             readPending(registration).ifPresent(nativeEntry ->
@@ -4951,7 +4988,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 authorize.run();
             }
             return published;
-        });
+        }, System.nanoTime() + PersistenceExecution.WAIT_NANOS, null, true);
     }
 
     private Optional<Decision> decision(UUID id) {
@@ -5479,9 +5516,194 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         });
     }
 
+    @Override public <T> T readApprovals(ProviderReadBudget budget, Supplier<T> projection) {
+        return transaction(false, projection, budget);
+    }
+
+    @Override public boolean needsIntent(UUID id, ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            if (intent(id).isPresent()) return false;
+            var admitted = envelopeInTransaction(id).orElseThrow();
+            var rows = inbox().listResourcesWithProperty(field("latest"));
+            try {
+                while (rows.hasNext()) {
+                    budget.examine();
+                    String uri = rows.next().getURI();
+                    if (!uri.startsWith(INBOX + ":workflow:")) continue;
+                    UUID other = UUID.fromString(uri.substring((INBOX + ":workflow:").length()));
+                    if (!id.equals(other) && decision(other).filter(d -> "CONFIRMED".equals(d.state())
+                            || hasOfferingEffect(d) && publicationNotWithdrawn(other,d)).isPresent()
+                            && envelopeInTransaction(other).filter(e -> sameSource(admitted,e)).isPresent()) return true;
+                }
+                return false;
+            } finally { rows.close(); }
+        }, budget);
+    }
+
+    @Override public boolean previouslyRejected(Qualification proposal, ProviderReadBudget budget) {
+        return transaction(false, () -> {
+            var rows = inbox().listResourcesWithProperty(field("remediation"));
+            try {
+                while (rows.hasNext()) {
+                    budget.examine();
+                    var rejected = JSON.fromJson(value(rows.next(),"decision"), Decision.class);
+                    var old = storedQualification(rejected.registration()).orElseThrow();
+                    if (!old.packetDigest().equals(proposal.packetDigest())) continue;
+                    var left = com.google.gson.JsonParser.parseString(decodeQualification(old).evidence()).getAsJsonObject();
+                    var right = com.google.gson.JsonParser.parseString(proposal.evidence()).getAsJsonObject();
+                    // Supplements and canonical editions affect compiled publication. Head and retry key do not.
+                    if (left.getAsJsonObject("identity").get("provider").equals(right.getAsJsonObject("identity").get("provider"))
+                            && left.getAsJsonObject("identity").get("targets").equals(right.getAsJsonObject("identity").get("targets"))
+                            && left.getAsJsonObject("publication").get("digest").equals(right.getAsJsonObject("publication").get("digest")))
+                        return true;
+                }
+                return false;
+            } finally { rows.close(); }
+        }, budget);
+    }
+
+    private void requireNotRejected(UUID id) {
+        if (decision(id).filter(d -> d.state().equals("REJECTED")).isPresent())
+            throw new IllegalStateException("TERMINAL_REGISTRATION");
+    }
+
+    @Override public boolean activePredecessor(UUID id, UUID publication) {
+        return transaction(false, () -> decision(id).filter(d -> d.id().equals(publication)
+                && hasOfferingEffect(d) && publicationNotWithdrawn(id,d)).isPresent());
+    }
+
+    private void checkIntent(UUID id) {
+        var intent = intent(id).orElse(null);
+        if (intent != null && intent.predecessorRegistration() != null
+                && !activePredecessor(intent.predecessorRegistration(),intent.predecessorPublication()))
+            throw new IllegalStateException("STALE_PREDECESSOR_PUBLICATION");
+    }
+
+    @Override public Optional<Intent> intent(UUID id) {
+        return transaction(false, () -> Optional.ofNullable(workflow(id).getProperty(field("publicationIntent")))
+                .map(row -> JSON.fromJson(row.getString(), Intent.class)));
+    }
+
+    @Override public Intent declare(UUID id, Intent intent, Runnable authorize) {
+        return transaction(true, () -> {
+            var admitted = envelopeInTransaction(id).orElseThrow();
+            var existing = intent(id);
+            if (existing.isPresent()) {
+                if (!existing.get().equals(intent)) throw new IllegalStateException("IDEMPOTENCY_CONFLICT");
+                authorize.run();
+                return existing.get();
+            }
+            if (!Set.of("REPLACE", "COEXIST").contains(intent.effect())
+                    || (intent.predecessorRegistration() == null) != (intent.predecessorPublication() == null)
+                    || intent.predecessorRegistration() == null
+                            && (intent.effect().equals("REPLACE") || intent.correctionOf() == null))
+                throw new IllegalArgumentException("INVALID_SUPERSESSION_INTENT");
+            if (confirmationInTransaction(id).isPresent()
+                    || decision(id).filter(d -> Set.of("PUBLISHED","REJECTED").contains(d.state())).isPresent())
+                throw new IllegalStateException("TERMINAL_REGISTRATION");
+            if (intent.predecessorRegistration() != null) {
+                var prior = requireRelated(admitted, intent.predecessorRegistration(), "PUBLISHED");
+                if (!activePredecessor(prior.registration(),intent.predecessorPublication()))
+                    throw new IllegalStateException("STALE_PREDECESSOR_PUBLICATION");
+            }
+            if (intent.correctionOf() != null) {
+                requireRelated(admitted, intent.correctionOf(), "REJECTED");
+                if (remediation(intent.correctionOf()).isEmpty()) throw new NoSuchElementException();
+            }
+            // Bind an intent supplied after intake by invalidating all earlier review pins.
+            qualificationInTransaction(id).filter(q -> q.state().equals("PENDING_CONFIRMATION")).ifPresent(q -> {
+                var pinned = new Qualification(UUID.randomUUID(),id,q.packetDigest(),q.base(),q.policy(),
+                        q.state(),q.evidence(),Instant.now().toString());
+                retainQualification(pinned, QualificationEvidenceCodec.encode(q.evidence()));
+            });
+            workflow(id).addProperty(field("publicationIntent"), JSON.toJson(intent));
+            authorize.run();
+            return intent;
+        });
+    }
+
+    private boolean sameSource(Envelope admitted, Envelope other) {
+        if (!other.provider().equals(admitted.provider()) || !other.issuer().equals(admitted.issuer())
+                || !other.origin().equals(admitted.origin())) return false;
+        return admitted.origin().equals("NATIVE") || readTechnical(admitted.id()).orElseThrow().registration().resource()
+                .equals(readTechnical(other.id()).orElseThrow().registration().resource());
+    }
+
+    private Decision requireRelated(Envelope admitted, UUID prior, String state) {
+        var old = envelopeInTransaction(prior).filter(e -> sameSource(admitted,e)).orElseThrow();
+        return decision(old.id()).filter(d -> d.state().equals(state)).orElseThrow();
+    }
+
+    @Override public Optional<String> remediation(UUID id) {
+        return transaction(false, () -> decision(id).filter(d -> "REJECTED".equals(d.state()))
+                .map(d -> event(d.id()).getProperty(field("remediation"))).map(row -> row.getString()));
+    }
+
+    @Override public Decision rejectQualification(UUID id, UUID revision, String digest, UUID base,
+            String actor, String reason, Runnable authorize) {
+        if (reason == null || reason.length() > 512
+                || reason.codePoints().allMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c))
+                || reason.codePoints().anyMatch(c -> Character.isISOControl(c) || c == 0x2028 || c == 0x2029))
+            throw new IllegalArgumentException("MALFORMED_REQUEST");
+        return transaction(true, () -> {
+            requireBase(base);
+            var q = qualificationInTransaction(id).orElseThrow();
+            if (!q.id().equals(revision) || !"PENDING_CONFIRMATION".equals(q.state())
+                    || !com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject()
+                            .get("digest").getAsString().equals(digest))
+                throw new IllegalStateException("QUALIFICATION_STALE");
+            var last = decision(id);
+            if (last.isPresent() && last.get().state().equals("REJECTED")
+                    && last.get().actor().equals(actor) && last.get().plan().equals(digest)
+                    && last.get().evidence().equals(revision.toString()) && remediation(id).filter(reason::equals).isPresent()) {
+                authorize.run();
+                return last.get();
+            }
+            if (confirmationInTransaction(id).isPresent()
+                    || last.filter(d -> Set.of("PUBLISHED","REJECTED","APPROVED").contains(d.state())).isPresent())
+                throw new IllegalStateException("TERMINAL_REGISTRATION");
+            checkIntent(id);
+            if (previouslyRejected(q,new ProviderReadBudget())) throw new IllegalStateException("TERMINAL_REGISTRATION");
+            if (needsIntent(id,new ProviderReadBudget())) throw new IllegalStateException("PUBLICATION_INTENT_REQUIRED");
+            var result = append(id, "REJECTED", base, null, digest, actor, q.policy(), revision.toString(), () -> {});
+            event(result.id()).addProperty(field("remediation"), reason);
+            authorize.run();
+            return result;
+        });
+    }
+
+    @Override public List<UUID> pendingPage(UUID after, int limit, java.util.function.Predicate<UUID> include,
+            ProviderReadBudget budget) {
+        if (limit < 1 || limit > 65) throw new IllegalArgumentException("MALFORMED_REQUEST");
+        return transaction(false, () -> {
+            var page = new TreeSet<UUID>();
+            var rows = inbox().listResourcesWithProperty(field("qualification"));
+            try {
+                while (rows.hasNext()) {
+                    budget.examine();
+                    String uri = rows.next().getURI();
+                    if (!uri.startsWith(INBOX + ":workflow:")) continue;
+                    UUID id = UUID.fromString(uri.substring((INBOX + ":workflow:").length()));
+                    if (after != null && id.compareTo(after) <= 0 || page.size() == limit && id.compareTo(page.last()) >= 0
+                            || decision(id).filter(d -> Set.of("REJECTED","PUBLISHED").contains(d.state())).isPresent()
+                            || confirmationInTransaction(id).isPresent()) continue;
+                    if (include.test(id)) {
+                        page.add(id);
+                        if (page.size() > limit) page.pollLast();
+                    }
+                }
+            } finally { rows.close(); }
+            budget.checkpoint();
+            return List.copyOf(page);
+        }, budget);
+    }
+
     @Override public Decision reject(UUID id, UUID base, String actor, String policy, Runnable authorize) {
         return transaction(true, () -> {
             openWorkflow(id, base);
+            if (qualificationInTransaction(id).filter(q -> "PENDING_CONFIRMATION".equals(q.state())).isPresent()
+                    || confirmationInTransaction(id).isPresent())
+                throw new IllegalStateException("ASSOCIATION_CONFIRMATION_REQUIRED");
             return append(id, "REJECTED", base, null, "", actor, policy, "OPERATOR_REJECTION", authorize);
         });
     }

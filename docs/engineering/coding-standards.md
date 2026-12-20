@@ -23,6 +23,10 @@ For read-only inspection, set `GIT_OPTIONAL_LOCKS=0` and use applicable no-optio
 
 During preflight, builds and diagnostics, never dump the environment or enumerate variables using wildcard or prefix filters. Query only exact variable names required for the operation. When checking for an override, report only whether it is set. Never disclose credential values, even partially, in commands, tool output, transcripts, logs, files or qualification evidence. Prevent disclosure before output is captured.
 
+## Projection equivalence
+
+Apply [ADR 0033](../adr/0033-studio-bounded-read-architecture.md#decision) to every Studio projection. Test the lightweight and authoritative reads with the same grants, snapshot, filters and stable lease evidence. Compare exact identities across complete cursor traversals, including denied candidates and page boundaries. Check publication and lease state independently, and verify historical links against both authorized endpoints. A faster read that changes represented meaning or membership is a defect. Never fill missing public information from a private governance view.
+
 ## Java and documentation
 
 Native Java source files must begin with a comment containing `SPDX-License-Identifier: Apache-2.0`. Native Java classes must have substantive English class-level Javadoc describing responsibilities, behavior and relevant limitations. Document public APIs in English, including ownership, errors and constraints where relevant. Comments should explain non-obvious decisions.

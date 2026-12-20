@@ -1489,7 +1489,7 @@ abstract class AppLocalizations {
   /// No description provided for @runtimeLeaseNotHealth.
   ///
   /// In en, this message translates to:
-  /// **'A lease indicates registration eligibility observed at a time; it does not report endpoint health.'**
+  /// **'An active asset lease shows registered presence. Only live registrations with eligible offering pins indicate capability availability. Expired registrations are retained for reference. Endpoint health is not measured.'**
   String get runtimeLeaseNotHealth;
 
   /// No description provided for @detailOutputAssociation.
@@ -1696,6 +1696,324 @@ abstract class AppLocalizations {
   /// **'This capability is associated with {target}.'**
   String detailCapabilityMappingSentence(String target);
 
+  /// No description provided for @approvalIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Review how a provider’s capabilities and information relate to the enterprise catalog.'**
+  String get approvalIntro;
+
+  /// No description provided for @approvalEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No registrations are awaiting your review.'**
+  String get approvalEmpty;
+
+  /// No description provided for @approvalBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to pending registrations'**
+  String get approvalBack;
+
+  /// No description provided for @approvalFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish this registration when eligible.'**
+  String get approvalFirst;
+
+  /// No description provided for @approvalCoexist.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish alongside existing versions. They remain available.'**
+  String get approvalCoexist;
+
+  /// No description provided for @approvalReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the selected publication when eligible. Its history will be retained.'**
+  String get approvalReplace;
+
+  /// No description provided for @approvalPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previously rejected'**
+  String get approvalPrevious;
+
+  /// No description provided for @approvalProposal.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete proposal'**
+  String get approvalProposal;
+
+  /// No description provided for @approvalChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare changes'**
+  String get approvalChanges;
+
+  /// No description provided for @approvalConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm proposal'**
+  String get approvalConfirm;
+
+  /// No description provided for @approvalReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject proposal'**
+  String get approvalReject;
+
+  /// No description provided for @approvalReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason shared with the provider'**
+  String get approvalReason;
+
+  /// No description provided for @approvalScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Your decision covers every capability and property in this exact revision.'**
+  String get approvalScope;
+
+  /// No description provided for @approvalWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This revision will remain private. Any existing publication will be preserved.'**
+  String get approvalWarning;
+
+  /// No description provided for @approvalRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejection recorded. The provider can read your reason.'**
+  String get approvalRejected;
+
+  /// No description provided for @approvalPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration published.'**
+  String get approvalPublished;
+
+  /// No description provided for @approvalReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only access'**
+  String get approvalReadOnly;
+
+  /// No description provided for @approvalChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This proposal is no longer available for review. Refresh the list.'**
+  String get approvalChanged;
+
+  /// No description provided for @approvalFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load registrations. Refresh to try again.'**
+  String get approvalFailed;
+
+  /// No description provided for @approvalUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The decision outcome could not be verified. Check the registration history before retrying.'**
+  String get approvalUnknown;
+
+  /// No description provided for @approvalBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison revision'**
+  String get approvalBefore;
+
+  /// No description provided for @approvalBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Published registration revision'**
+  String get approvalBaseline;
+
+  /// No description provided for @detailPublicationId.
+  ///
+  /// In en, this message translates to:
+  /// **'Publication ID'**
+  String get detailPublicationId;
+
+  /// No description provided for @detailSuccessorPublication.
+  ///
+  /// In en, this message translates to:
+  /// **'Successor publication ID'**
+  String get detailSuccessorPublication;
+
+  /// No description provided for @detailRegistrationRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration revision'**
+  String get detailRegistrationRevision;
+
+  /// No description provided for @detailInspectRevisions.
+  ///
+  /// In en, this message translates to:
+  /// **'Select to view revisions'**
+  String get detailInspectRevisions;
+
+  /// No description provided for @filterPublication.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by publication'**
+  String get filterPublication;
+
+  /// No description provided for @detailAllPublications.
+  ///
+  /// In en, this message translates to:
+  /// **'All published versions'**
+  String get detailAllPublications;
+
+  /// No description provided for @detailConcurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Published alongside other current versions'**
+  String get detailConcurrent;
+
+  /// No description provided for @detailPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get detailPublished;
+
+  /// No description provided for @detailVersionUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Version unavailable'**
+  String get detailVersionUnavailable;
+
+  /// No description provided for @detailApiVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'API version'**
+  String get detailApiVersion;
+
+  /// No description provided for @detailContractVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract version'**
+  String get detailContractVersion;
+
+  /// No description provided for @detailAssetOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Asset only'**
+  String get detailAssetOnly;
+
+  /// No description provided for @detailOfferingRegistered.
+  ///
+  /// In en, this message translates to:
+  /// **'Offering registered'**
+  String get detailOfferingRegistered;
+
+  /// No description provided for @detailLeaseScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration scope'**
+  String get detailLeaseScope;
+
+  /// No description provided for @detailFilterOffering.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this offering'**
+  String get detailFilterOffering;
+
+  /// No description provided for @detailFilterCapability.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this capability'**
+  String get detailFilterCapability;
+
+  /// No description provided for @detailNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching runtime registrations for this offering.'**
+  String get detailNoMatches;
+
+  /// No description provided for @detailRegistrationLease.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider lease'**
+  String get detailRegistrationLease;
+
+  /// No description provided for @detailCurrentScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected offering'**
+  String get detailCurrentScope;
+
+  /// No description provided for @approvalAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get approvalAdded;
+
+  /// No description provided for @approvalRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get approvalRemoved;
+
+  /// No description provided for @approvalModified.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract changed'**
+  String get approvalModified;
+
+  /// No description provided for @approvalMapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Meaning changed'**
+  String get approvalMapping;
+
+  /// No description provided for @approvalUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Unchanged'**
+  String get approvalUnchanged;
+
+  /// No description provided for @approvalMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed meaning'**
+  String get approvalMeaning;
+
+  /// No description provided for @approvalFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted from'**
+  String get approvalFrom;
+
+  /// No description provided for @approvalUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted through'**
+  String get approvalUntil;
+
+  /// No description provided for @approvalRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get approvalRequired;
+
+  /// No description provided for @approvalOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get approvalOptional;
+
+  /// No description provided for @approvalEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Publication effect'**
+  String get approvalEffect;
+
+  /// No description provided for @approvalPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending registrations'**
+  String get approvalPending;
+
   /// No description provided for @registryIntro.
   ///
   /// In en, this message translates to:
@@ -1791,6 +2109,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Asset revision'**
   String get detailAssetRevision;
+
+  /// No description provided for @searchCapabilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Search capabilities'**
+  String get searchCapabilities;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
+
+  /// No description provided for @backToCapabilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to capabilities'**
+  String get backToCapabilities;
+
+  /// No description provided for @semanticView.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic View'**
+  String get semanticView;
+
+  /// No description provided for @direction.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get direction;
+
+  /// No description provided for @providerProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider property'**
+  String get providerProperty;
+
+  /// No description provided for @semanticSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic source'**
+  String get semanticSource;
+
+  /// No description provided for @legacyProviderScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider-wide results. This source does not establish offering scope.'**
+  String get legacyProviderScope;
+
+  /// No description provided for @contractFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get contractFormat;
+
+  /// No description provided for @contractNullable.
+  ///
+  /// In en, this message translates to:
+  /// **'Nullable'**
+  String get contractNullable;
+
+  /// No description provided for @contractItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Array items'**
+  String get contractItems;
+
+  /// No description provided for @contractCardinality.
+  ///
+  /// In en, this message translates to:
+  /// **'Cardinality'**
+  String get contractCardinality;
 
   /// No description provided for @detailContract.
   ///

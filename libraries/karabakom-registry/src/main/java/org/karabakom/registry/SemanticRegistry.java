@@ -713,12 +713,11 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         return groups.getFirst();
     }
 
-    private NativePublication publication(RegistrationInbox.Envelope admitted, QualificationEvidence qualified) {
+    private Model publicationAssertions(RegistrationInbox.Envelope admitted, QualificationEvidence qualified) {
         var retained = qualified.publication();
         if (retained == null || !retained.digest().equals(digest(retained.triples().getBytes(StandardCharsets.UTF_8))))
             throw new IllegalStateException("QUALIFICATION_STALE");
         var assertions = ModelFactory.createDefaultModel();
-        var definitions = new TreeMap<String,Model>();
         try {
             org.apache.jena.riot.RDFDataMgr.read(assertions,
                     new java.io.ByteArrayInputStream(retained.triples().getBytes(StandardCharsets.UTF_8)),
@@ -726,6 +725,17 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             if (admitted.origin().equals("NATIVE") && containsGovernance(assertions))
                 throw new IllegalStateException("UNTRUSTED_GOVERNANCE_ASSERTION");
             requirePublicationOwnership(admitted, assertions);
+            return assertions;
+        } catch (RuntimeException failure) {
+            assertions.close();
+            throw failure;
+        }
+    }
+
+    private NativePublication publication(RegistrationInbox.Envelope admitted, QualificationEvidence qualified) {
+        var assertions = publicationAssertions(admitted, qualified);
+        var definitions = new TreeMap<String,Model>();
+        try {
             for (var subject : assertions.listSubjects().toList()) {
                 var definition = ModelFactory.createDefaultModel();
                 definition.add(subject.listProperties());
@@ -1010,6 +1020,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             };
             authorize.run();
             UUID base = store.current().id();
+            if (journal.latest(receipt).filter(d -> d.state().equals("REJECTED")).isPresent()) return "REJECTED";
             var previous = journal.qualification(receipt);
             if (previous.isPresent() && previous.get().state().equals("PENDING_CONFIRMATION")) {
                 QualificationEvidence qualified;
@@ -1020,6 +1031,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     qualified = null;
                 }
                 if (qualified != null) {
+                    if (journal.confirmation(receipt).isEmpty() && journal.previouslyRejected(previous.get(), new ProviderReadBudget())) return "REJECTED_DUPLICATE";
                     if (reuseTechnicalPublication(admitted, qualified, authorize, correlation))
                         return "PUBLISHED";
                     var confirmed = journal.confirmation(receipt);
@@ -1148,9 +1160,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         "bindings", bindings,"requiredChars",retained.length(),"maxChars",1048576));
             }
             authorize.run();
-            journal.recordQualification(receipt, originalDigest, base, qualificationPolicy,
+            var recorded = journal.recordQualification(receipt, originalDigest, base, qualificationPolicy,
                     state, retained, authorize);
             if (state.equals("PENDING_CONFIRMATION")) {
+                if (journal.previouslyRejected(recorded, new ProviderReadBudget())) return "REJECTED_DUPLICATE";
                 var qualified = new com.google.gson.Gson().fromJson(retained, QualificationEvidence.class);
                 if (reuseTechnicalPublication(admitted, qualified, authorize, correlation))
                     return "PUBLISHED";
@@ -1257,6 +1270,12 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     private QualificationEvidence currentQualification(RegistryJournal.Qualification qualification,
             RegistrationInbox.Envelope admitted, Set<String> affected, UUID expectedHead, UUID correlation,
             long deadline) {
+        return currentQualification(qualification,admitted,affected,expectedHead,correlation,deadline,null);
+    }
+
+    private QualificationEvidence currentQualification(RegistryJournal.Qualification qualification,
+            RegistrationInbox.Envelope admitted, Set<String> affected, UUID expectedHead, UUID correlation,
+            long deadline, ProviderReadBudget budget) {
         if (System.nanoTime() >= deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
         if (!store.current().id().equals(expectedHead)) throw new IllegalStateException("STALE_SNAPSHOT");
         if (!qualification.state().equals("PENDING_CONFIRMATION")
@@ -1296,6 +1315,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             security.govern(assessor, Operation.READ, Set.of(grant), correlation);
         if (retained.identity().contracts().size() != retained.assessments().size())
             throw new IllegalStateException("QUALIFICATION_STALE");
+        // An identical evaluated snapshot already has the retained English-3 and uniqueness evidence.
+        // Decisions always follow full reassessment, even on an unchanged snapshot.
+        boolean unchanged = budget != null && qualification.base().equals(expectedHead);
         var current = new ArrayList<AssociationTarget>();
         for (var pin : retained.identity().contracts()) {
             var old = retained.assessments().get(pin.binding());
@@ -1313,6 +1335,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             var currentContract = currentContract(admitted, pin, affected, old.contract());
             if (!currentContract.equals(old.contract()))
                 throw new IllegalStateException("QUALIFICATION_STALE");
+            if (unchanged) {
+                budget.examine();
+                continue;
+            }
             var assessment = technicalAssessment.assessTechnical(store, assessor, security, currentContract,
                     correlation, deadline);
             if (!assessment.vocabularySnapshot().equals(expectedHead))
@@ -1333,6 +1359,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         decision.selector().path(), candidate.concept(), candidate.edition()));
             }
         }
+        if (unchanged) return retained;
         current.sort(Comparator.comparing(AssociationTarget::category)
                 .thenComparing(target -> new com.google.gson.Gson().toJson(target.selector())));
         if (!current.equals(retained.identity().targets()))
@@ -1410,6 +1437,351 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         return contract;
     }
 
+    private record PendingReview(RegistrationInbox.Envelope admitted, RegistryJournal.Qualification qualification,
+            QualificationEvidence evidence, java.util.function.Consumer<Operation> authorize, String received) {
+        void release() { authorize.accept(Operation.READ); }
+    }
+
+    private PendingReview pendingReview(ResourceServer.Principal caller, UUID id, UUID head, UUID correlation,
+            ProviderReadBudget budget) {
+        budget.examine();
+        var admitted = inbox.envelope(id).orElseThrow();
+        var affected = registrationResources(admitted, budget);
+        security.govern(caller, Operation.READ, affected, correlation);
+        var q = journal.qualification(id).filter(v -> "PENDING_CONFIRMATION".equals(v.state())).orElseThrow();
+        if (journal.confirmation(id).isPresent()
+                || journal.latest(id).filter(d -> Set.of("PUBLISHED","REJECTED").contains(d.state())).isPresent()
+                || journal.previouslyRejected(q, budget) || journal.needsIntent(id, budget))
+            throw new NoSuchElementException();
+        var evidence = currentQualification(q, admitted, affected, head, correlation, budget.deadline(), budget);
+        var read = reviewAccess(caller, admitted, affected, evidence, correlation);
+        var intent = journal.intent(id).orElse(null);
+        if (intent != null && intent.predecessorRegistration() != null
+                && !journal.activePredecessor(intent.predecessorRegistration(),intent.predecessorPublication()))
+            throw new NoSuchElementException();
+        var prior = comparisonAccess(caller,id,correlation,null);
+        java.util.function.Consumer<Operation> authorize = action -> {
+            read.accept(action);
+            prior.accept(action);
+        };
+        authorize.accept(Operation.READ);
+        var received = admitted.origin().equals("NATIVE") ? inbox.pending(id).orElseThrow().received()
+                : inbox.technical(id).orElseThrow().received();
+        return new PendingReview(admitted,q,evidence,authorize,received.toString());
+    }
+
+    private Map<String,Object> summary(PendingReview review) {
+        var admitted = review.admitted();
+        var result = new LinkedHashMap<String,Object>();
+        result.put("registration",admitted.id());
+        result.put("qualificationRevision",review.qualification().id());
+        result.put("associationDigest",review.evidence().digest());
+        result.put("provider",admitted.provider());
+        result.put("origin",admitted.origin());
+        result.put("received",review.received());
+        result.put("effect",journal.intent(admitted.id()).map(RegistryJournal.Intent::effect).orElse("FIRST"));
+        if (!admitted.origin().equals("NATIVE")) result.put("revision",admitted.revision());
+        return result;
+    }
+
+    private static int bounded(String value, int minimum, int maximum) {
+        if (!value.matches("[0-9]{1,7}")) throw new IllegalArgumentException("INVALID_FILTER");
+        int parsed = Integer.parseInt(value);
+        if (parsed < minimum || parsed > maximum) throw new IllegalArgumentException("INVALID_FILTER");
+        return parsed;
+    }
+
+    @Override public Object approvals(ResourceServer.Principal caller, Map<String,String> request, UUID correlation,
+            ProviderReadBudget budget) {
+        if (!caller.human()) throw new SecurityException("RESOURCE_DENIED");
+        security.govern(caller,Operation.READ,Set.of(),correlation);
+        int size = bounded(request.getOrDefault("pageSize","16"),1,64);
+        try {
+            var releaseChecks = new ArrayList<Runnable>();
+            Map<String,?> page = journal.readApprovals(budget, () -> {
+                UUID head = store.currentHead(budget.deadline());
+                if (request.containsKey("head") && !head.toString().equals(request.get("head")))
+                    throw new IllegalStateException("STALE_SNAPSHOT");
+                if (request.containsKey("registration")) {
+                    var review = pendingReview(caller, UUID.fromString(request.get("registration")), head, correlation, budget);
+                    if (!review.qualification().id().toString().equals(request.get("qualificationRevision"))
+                            || !review.evidence().digest().equals(request.get("associationDigest")))
+                        throw new IllegalStateException("QUALIFICATION_STALE");
+                    var result = reviewSection(caller, review, request, size, correlation, budget);
+                    result.put("head",head);
+                    releaseChecks.add(review::release);
+                    budget.checkpoint();
+                    return result;
+                }
+                var query = request.getOrDefault("query","").strip().toLowerCase(Locale.ROOT);
+                var origin = request.get("origin");
+                var after = request.containsKey("after") ? UUID.fromString(request.get("after")) : null;
+                var from = java.time.Instant.parse(request.getOrDefault("from","0001-01-01T00:00:00Z"));
+                var until = java.time.Instant.parse(request.getOrDefault("until","9999-12-31T00:00:00Z"));
+                if (query.length() > 128 || !until.isAfter(from)
+                        || origin != null && !Set.of("NATIVE","OPENAPI","MCP","A2A").contains(origin))
+                    throw new IllegalArgumentException("INVALID_FILTER");
+                record Candidate(Map<String,Object> summary, Runnable release) {}
+                var selected = new TreeMap<UUID,Candidate>();
+                var ids = journal.pendingPage(after,size+1,id -> {
+                    var entry = inbox.envelope(id).orElseThrow();
+                    if (origin != null && !origin.equals(entry.origin())
+                            || !entry.provider().toLowerCase(Locale.ROOT).contains(query)) return false;
+                    try {
+                        var review = pendingReview(caller,id,head,correlation,budget);
+                        var at = java.time.Instant.parse(review.received());
+                        if (at.isBefore(from) || !at.isBefore(until)) return false;
+                        var authorize = review.authorize();
+                        selected.put(id,new Candidate(summary(review), () -> authorize.accept(Operation.READ)));
+                        if (selected.size() > size) selected.pollLastEntry();
+                        return true;
+                    } catch (NoSuchElementException absent) { return false; }
+                    catch (SecurityException | IllegalStateException unavailable) {
+                        if (Set.of("QUALIFICATION_STALE","RESOURCE_DENIED","INSUFFICIENT_PERMISSION",
+                                "STALE_REVISION","STALE_IMPORT_CONTEXT").contains(Objects.toString(unavailable.getMessage(),"")))
+                            return false;
+                        throw unavailable;
+                    }
+                }, budget);
+                var items = new ArrayList<Map<String,Object>>();
+                for (var review : selected.values()) {
+                    budget.examine();
+                    releaseChecks.add(review.release());
+                    items.add(review.summary());
+                }
+                security.govern(caller,Operation.READ,Set.of(),correlation);
+                return Map.of("items",items,"head",head,"more",ids.size()>size);
+            });
+            // A live grant can change without advancing the semantic head. Release outside the read snapshot.
+            for (var check : releaseChecks) {
+                budget.checkpoint();
+                check.run();
+            }
+            security.govern(caller,Operation.READ,Set.of(),correlation);
+            if (!store.currentHead(budget.deadline()).equals(page.get("head")))
+                throw new IllegalStateException("STALE_SNAPSHOT");
+            budget.checkpoint();
+            return page;
+        } catch (java.time.format.DateTimeParseException invalid) {
+            throw new IllegalArgumentException("INVALID_FILTER");
+        } catch (IllegalStateException failure) {
+            if ("DISCOVERY_TIMEOUT".equals(failure.getMessage())) throw new IllegalStateException("PROVIDER_READ_TIMEOUT");
+            throw failure;
+        }
+    }
+
+    private boolean permitted(PendingReview review, Operation action) {
+        try {
+            review.authorize().accept(action);
+            return true;
+        } catch (SecurityException denied) {
+            if ("AUDIT_UNAVAILABLE".equals(denied.getMessage())) throw denied;
+            return false;
+        }
+    }
+
+    private record ReviewItem(String category, List<String> selector, String description, String direction,
+            NormalizedTechnicalContract.Position position, String canonical, String edition,
+            String binding, String revision, String documentDigest, String invocation,
+            Map<String,String> attributes) {}
+
+    private static Map<List<String>,ReviewItem> reviewItems(QualificationEvidence evidence, ProviderReadBudget budget) {
+        var rows = new LinkedHashMap<List<String>,ReviewItem>();
+        for (var pin : evidence.identity().contracts()) {
+            var assessment = evidence.assessments().get(pin.binding());
+            var operations = new HashMap<String,NormalizedTechnicalContract.Operation>();
+            var positions = new HashMap<List<String>,NormalizedTechnicalContract.Position>();
+            for (var op : assessment.contract().operations()) {
+                budget.examine();
+                operations.put(op.identity(),op);
+                for (var side : List.of(op.input(),op.output())) for (var position : side.positions()) {
+                    budget.examine();
+                    positions.put(position.selectorPath(),position);
+                }
+            }
+            for (var decision : assessment.decisions()) {
+                budget.examine();
+                var selector = decision.selector().path();
+                var concept = decision.proposals().getFirst();
+                var position = positions.get(selector);
+                var category = decision.selector().category().name();
+                var key = new ArrayList<String>();
+                var operation = operations.get(selector.get(1));
+                key.add(assessment.contract().origin().name());
+                key.add(operation.attributes().getOrDefault("stableBinding",operation.identity()));
+                key.add(category);
+                key.addAll(selector.subList(2,selector.size()));
+                var item = new ReviewItem(category,selector,operation.description(),
+                        position == null ? category : position.direction().name(),position,concept.concept(),
+                        concept.edition(),pin.binding(),pin.revision(),pin.documentDigest(),
+                        operation.invocationBinding(),operation.attributes());
+                if (rows.put(key,item) != null) throw new IllegalStateException("QUALIFICATION_STALE");
+            }
+        }
+        return rows;
+    }
+
+    private Map<String,Object> describeItem(ReviewItem item, ProviderReadBudget budget) {
+        budget.examine();
+        var result = new LinkedHashMap<String,Object>();
+        result.put("contract",item);
+        if (!item.category().equals("CAPABILITY")) {
+            var name = item.attributes().getOrDefault("name",item.attributes().get("operationId"));
+            if (name != null) result.put("operation", name);
+        }
+        if (item.edition().startsWith("urn:karabakom:enterprise:vocabulary:v-")) {
+            var definition = store.definition(item.edition());
+            try {
+                var concept = definition.getResource(item.canonical());
+                var label = concept.getProperty(org.apache.jena.vocabulary.RDFS.label);
+                var comment = concept.getProperty(org.apache.jena.vocabulary.RDFS.comment);
+                if (label != null) result.put("label",label.getString());
+                if (comment != null) result.put("definition",comment.getString());
+            } finally { definition.close(); }
+        }
+        return result;
+    }
+
+    private Map<String,Object> reviewSection(ResourceServer.Principal caller, PendingReview review,
+            Map<String,String> request, int size, UUID correlation, ProviderReadBudget budget) {
+        var result = summary(review);
+        var evidence = review.evidence();
+        var intent = journal.intent(review.admitted().id()).orElse(null);
+        var section = request.getOrDefault("section","overview");
+        if (!Set.of("overview","proposal","changes","evidence").contains(section))
+            throw new IllegalArgumentException("INVALID_FILTER");
+        boolean approve = permitted(review,Operation.APPROVE);
+        QualificationEvidence previous = null;
+        if (intent != null) {
+            if (intent.predecessorRegistration() != null) {
+                result.put("predecessorRegistration",intent.predecessorRegistration());
+                result.put("predecessorPublication",intent.predecessorPublication());
+                var prior = inbox.envelope(intent.predecessorRegistration()).orElseThrow();
+                if (!prior.origin().equals("NATIVE")) result.put("predecessorRevision",prior.revision());
+            }
+            UUID old = intent.correctionOf() != null ? intent.correctionOf() : intent.predecessorRegistration();
+            if (old != null) {
+                var prior = inbox.envelope(old).orElseThrow();
+                var q = journal.qualification(old).orElseThrow();
+                previous = new com.google.gson.Gson().fromJson(q.evidence(),QualificationEvidence.class);
+                if (!prior.origin().equals("NATIVE")) result.put("comparisonRevision",prior.revision());
+                result.put("comparison",old);
+                result.put("previousQualification",q.id());
+                journal.remediation(old).ifPresent(reason -> result.put("reason",reason));
+            }
+        }
+        result.put("canApprove",approve);
+        result.put("canReject",permitted(review,Operation.REJECT));
+        if (section.equals("evidence")) {
+            result.put("policy",evidence.identity().policy());
+            result.put("matchingPolicy",evidence.identity().matchingPolicy());
+            result.put("evaluatedHead",evidence.identity().evaluatedHead());
+            result.put("packetDigest",evidence.identity().packetDigest());
+            result.put("composition",evidence.identity().composition());
+        } else if (!section.equals("overview")) {
+            var proposal = reviewItems(evidence,budget);
+            boolean compare = section.equals("changes");
+            if (compare && previous == null) throw new IllegalArgumentException("INVALID_FILTER");
+            var original = compare ? reviewItems(previous,budget) : Map.<List<String>,ReviewItem>of();
+            var keys = new LinkedHashSet<>(proposal.keySet());
+            keys.addAll(original.keySet());
+            int offset = bounded(request.getOrDefault("offset","0"),0,1048576);
+            var items = new ArrayList<Map<String,Object>>();
+            for (var key : keys) {
+                budget.examine();
+                if (offset-- > 0) continue;
+                if (items.size() == size) break;
+                var now = proposal.get(key);
+                var then = original.get(key);
+                var row = new LinkedHashMap<String,Object>();
+                if (now != null) row.put("current",describeItem(now,budget));
+                if (then != null) row.put("previous",describeItem(then,budget));
+                if (compare) row.put("change",now == null ? "REMOVED" : then == null ? "ADDED"
+                        : !now.canonical().equals(then.canonical()) || !now.edition().equals(then.edition())
+                        ? "ASSOCIATION" : !Objects.equals(now.position(),then.position())
+                        || now.category().equals("CAPABILITY") && (!Objects.equals(now.description(),then.description())
+                        || !now.invocation().equals(then.invocation()) || !now.attributes().equals(then.attributes())
+                        || !now.documentDigest().equals(then.documentDigest()) || !now.revision().equals(then.revision()))
+                        ? "MODIFIED" : "UNCHANGED");
+                items.add(row);
+            }
+            result.put("items",items);
+            result.put("more",keys.size() > size + bounded(request.getOrDefault("offset","0"),0,1048576));
+        }
+        return result;
+    }
+
+    private java.util.function.Consumer<Operation> comparisonAccess(ResourceServer.Principal caller,
+            UUID registration, UUID correlation, RegistryJournal.Confirmation retained) {
+        var access = new ArrayList<java.util.function.Consumer<Operation>>();
+        journal.intent(registration).ifPresent(intent -> {
+            for (var id : java.util.stream.Stream.of(intent.predecessorRegistration(),intent.correctionOf())
+                    .filter(Objects::nonNull).distinct().toList()) {
+                var prior = inbox.envelope(id).orElseThrow();
+                var q = journal.qualification(id).orElseThrow();
+                var evidence = new com.google.gson.Gson().fromJson(q.evidence(),QualificationEvidence.class);
+                var resources = registrationResources(prior);
+                if (retained == null) {
+                    access.add(reviewAccess(caller,prior,resources,evidence,correlation));
+                } else {
+                    var assertions = publicationAssertions(prior,evidence);
+                    try {
+                        var generated = generatedSources(prior,assertions);
+                        access.add(action -> {
+                            requireReviewer(retained.reviewerIssuer(),retained.reviewerClient(),retained.reviewerSubject(),
+                                    prior,resources,evidence.identity().scope(),correlation,null);
+                            requireReviewer(retained.reviewerIssuer(),retained.reviewerClient(),retained.reviewerSubject(),
+                                    prior,generated.keySet(),generated,correlation,null);
+                        });
+                    } finally { assertions.close(); }
+                }
+            }
+        });
+        return action -> access.forEach(check -> check.accept(action));
+    }
+
+    private java.util.function.Consumer<Operation> reviewAccess(ResourceServer.Principal caller, RegistrationInbox.Envelope admitted,
+            Set<String> resources, QualificationEvidence evidence, UUID correlation) {
+        var scope = new HashSet<>(resources);
+        scope.addAll(evidence.identity().scope());
+        Map<String,String> generated;
+        var assertions = publicationAssertions(admitted, evidence);
+        try { generated = generatedSources(admitted, assertions); }
+        finally { assertions.close(); }
+        scope.addAll(generated.keySet());
+        return action -> {
+            if (!caller.human()) throw new SecurityException("RESOURCE_DENIED");
+            security.govern(caller, Operation.READ, scope, generated, correlation);
+            if (action != Operation.READ) {
+                if (caller.administrator()) throw new SecurityException("RESOURCE_DENIED");
+                for (var operation : List.of(Operation.READ, action)) {
+                    security.requireImportOperator(caller.issuer(), caller.client(), caller.subject(), operation,
+                            scope, generated, admitted.provider(), Set.of(admitted.client()), Set.of(admitted.subject()));
+                }
+                security.govern(caller, action, scope, generated, correlation);
+            }
+        };
+    }
+
+    @Override public synchronized Object rejectQualification(ResourceServer.Principal caller, UUID registration,
+            UUID revision, String digest, String reason, UUID correlation) {
+        if (!caller.human() || caller.administrator()) throw new SecurityException("RESOURCE_DENIED");
+        var admitted = inbox.envelope(registration).orElseThrow();
+        var affected = registrationResources(admitted);
+        security.govern(caller, Operation.READ, affected, correlation);
+        security.govern(caller, Operation.REJECT, affected, correlation);
+        var q = journal.qualification(registration).orElseThrow();
+        if (!q.id().equals(revision)) throw new IllegalStateException("QUALIFICATION_STALE");
+        var head = store.current().id();
+        var evidence = currentQualification(q, admitted, affected, head, correlation);
+        var current = reviewAccess(caller, admitted, affected, evidence, correlation);
+        var comparisons = comparisonAccess(caller,registration,correlation,null);
+        Runnable authorize = () -> { current.accept(Operation.REJECT); comparisons.accept(Operation.REJECT); };
+        authorize.run();
+        if (!evidence.digest().equals(digest)) throw new IllegalStateException("ASSOCIATION_CHANGED");
+        return journal.rejectQualification(registration, revision, digest, head, actor(caller), reason, authorize);
+    }
+
     /** Confirm the complete association, then invoke a separate application publisher. The
      * confirmation is committed first and remains recoverable if publication is interrupted. */
     @Override public synchronized Object confirmNative(ResourceServer.Principal reviewer, UUID registration,
@@ -1421,7 +1793,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     @Override public synchronized Object confirmReplacing(ResourceServer.Principal reviewer, UUID registration,
             UUID qualificationRevision, String associationDigest, UUID predecessorRegistration,
             UUID predecessorPublication, UUID correlation) {
-        if (!reviewer.human()) throw new SecurityException("HUMAN_CONFIRMATION_REQUIRED");
+        if (!reviewer.human() || reviewer.administrator()) throw new SecurityException("HUMAN_CONFIRMATION_REQUIRED");
         var admitted = inbox.envelope(registration).orElseThrow();
         var affected = registrationResources(admitted);
         requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), admitted,
@@ -1450,6 +1822,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         throw new IllegalStateException("ASSOCIATION_CHANGED");
                     requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), admitted,
                             affected, qualified.identity().scope(), correlation, reviewer);
+                    var comparisons = comparisonAccess(reviewer,registration,correlation,null);
+                    comparisons.accept(Operation.APPROVE);
                     try (var publication = publication(admitted, qualified)) {
                         var generated = generatedSources(admitted, publication.assertions());
                         requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(), admitted,
@@ -1459,6 +1833,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                     admitted, affected, qualified.identity().scope(), correlation, reviewer);
                             requireReviewer(reviewer.issuer(), reviewer.client(), reviewer.subject(),
                                     admitted, generated.keySet(), generated, correlation, reviewer);
+                            comparisons.accept(Operation.APPROVE);
                             if (predecessorEnvelope != null) requireReviewer(reviewer.issuer(), reviewer.client(),
                                     reviewer.subject(), predecessorEnvelope, predecessorAffected, List.of(),
                                     correlation, reviewer);
@@ -1531,6 +1906,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 + admitted.composition()).getBytes(StandardCharsets.UTF_8));
         try (var publication = publication(admitted, qualified)) {
             var generated = generatedSources(admitted, publication.assertions());
+            var retainedAccess = comparisonAccess(null,admitted.id(),correlation,confirmed);
             var predecessorEnvelope = confirmed.replacesRegistration() == null ? null
                     : inbox.envelope(confirmed.replacesRegistration()).orElseThrow();
             var predecessorAffected = predecessorEnvelope == null ? Set.<String>of()
@@ -1540,6 +1916,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     UUID evaluationHead = store.current().id();
                     currentQualification(q, admitted, affected, evaluationHead, correlation);
                     Runnable authorize = () -> {
+                        retainedAccess.accept(Operation.APPROVE);
                         requirePublicationOwnership(admitted, publication.assertions());
                         security.requireSubmitter(admitted.issuer(), admitted.client(), admitted.provider(), affected);
                         if (affected.stream().anyMatch(resource -> !admitted.provider().equals(owners.get(resource))))
@@ -2045,6 +2422,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     /** Inspect, validate, approve, reject or publish a complete retained packet. */
     @Override public synchronized Object execute(ResourceServer.Principal caller, Operation operation, UUID id, String expected,
             UUID correlation) {
+        if (caller != null && caller.administrator() && (operation == Operation.APPROVE || operation == Operation.REJECT))
+            throw new SecurityException("RESOURCE_DENIED");
         if (operation == Operation.APPROVE && caller != null && caller.human()) {
             // A human confirmation uses the exact validated plan. The same application
             // immediately invokes the existing publisher under its live publication grant.
@@ -2184,7 +2563,10 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             if (permitted) {
                 result.put("qualification", Map.of("state", q.get().state(), "revision", q.get().id(),
                         "evidence", evidence));
-                if (!currentSource) result.put("state", "STALE_QUALIFICATION");
+                if (history.latest().filter(d -> d.state().equals("REJECTED")).isPresent()) result.put("state", "REJECTED");
+                else if ("PENDING_CONFIRMATION".equals(q.get().state()) && journal.confirmation(id).isEmpty()
+                        && journal.previouslyRejected(q.get(),new ProviderReadBudget())) result.put("state","REJECTED_DUPLICATE");
+                else if (!currentSource) result.put("state", "STALE_QUALIFICATION");
                 else if (q.get().state().equals("PENDING_CONFIRMATION")) {
                     try {
                         var qualified = currentQualification(q.get(), envelope, resources, store.current().id(), correlation);
@@ -2309,6 +2691,15 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                             } catch (SecurityException unavailable) { return; }
                             result.put("qualification", Map.of("state", q.state(), "revision", q.id(),
                                     "evidence", privateEvidence));
+                            if (latest.filter(d -> d.state().equals("REJECTED")).isPresent()) {
+                                result.put("state", "REJECTED");
+                                return;
+                            }
+                            if ("PENDING_CONFIRMATION".equals(q.state()) && journal.confirmation(id).isEmpty()
+                                    && journal.previouslyRejected(q,new ProviderReadBudget())) {
+                                result.put("state","REJECTED_DUPLICATE");
+                                return;
+                            }
                             if (!q.state().equals("PENDING_CONFIRMATION")) {
                                 result.put("state", q.state());
                                 return;

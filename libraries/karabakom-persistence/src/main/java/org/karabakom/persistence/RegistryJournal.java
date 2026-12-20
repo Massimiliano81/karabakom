@@ -14,6 +14,39 @@ public interface RegistryJournal {
     record Qualification(UUID id, UUID registration, String packetDigest, UUID base, String policy,
             String state, String evidence, String time) {}
 
+    /** Provider-authored effect and optional comparison references. No implied replacement. */
+    record Intent(String effect, UUID predecessorRegistration, UUID predecessorPublication,
+            UUID correctionOf, String actor) {}
+
+    /** Retain one immutable declaration for the receipt, rejecting conflicting retries. */
+    Intent declare(UUID registration, Intent intent, Runnable authorize);
+
+    /** Read the private provider declaration, if supplied. */
+    Optional<Intent> intent(UUID registration);
+
+    /** Verify an exact, still published offering effect without inferring withdrawal from missing membership. */
+    boolean activePredecessor(UUID registration, UUID publication);
+
+    /** Read remediation text only after checking owner or full reviewer jurisdiction. */
+    Optional<String> remediation(UUID registration);
+
+    /** Reject the exact pending association atomically with the terminal decision. */
+    Decision rejectQualification(UUID registration, UUID revision, String digest, UUID base,
+            String actor, String reason, Runnable authorize);
+
+    /** Execute a private projection on the owning read worker with cooperative cancellation. */
+    <T> T readApprovals(ProviderReadBudget budget, java.util.function.Supplier<T> projection);
+
+    /** Check whether an exact association requires an explicit version declaration. */
+    boolean needsIntent(UUID registration, ProviderReadBudget budget);
+
+    /** Check for a previously rejected identical proposal across receipt keys. */
+    boolean previouslyRejected(Qualification proposal, ProviderReadBudget budget);
+
+    /** Select a bounded page in one consistent read transaction. The predicate runs on the store worker. */
+    List<UUID> pendingPage(UUID after, int limit, java.util.function.Predicate<UUID> include,
+            ProviderReadBudget budget);
+
     /** Read the latest private qualification without exposing it through enterprise membership. */
     Optional<Qualification> qualification(UUID registration);
 

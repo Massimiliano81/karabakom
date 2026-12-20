@@ -770,7 +770,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get runtimeLeaseNotHealth =>
-      'A lease indicates registration eligibility observed at a time; it does not report endpoint health.';
+      'An active asset lease shows registered presence. Only live registrations with eligible offering pins indicate capability availability. Expired registrations are retained for reference. Endpoint health is not measured.';
 
   @override
   String get detailOutputAssociation => 'Output field association';
@@ -881,6 +881,175 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get approvalIntro =>
+      'Review how a provider’s capabilities and information relate to the enterprise catalog.';
+
+  @override
+  String get approvalEmpty => 'No registrations are awaiting your review.';
+
+  @override
+  String get approvalBack => 'Back to pending registrations';
+
+  @override
+  String get approvalFirst => 'Publish this registration when eligible.';
+
+  @override
+  String get approvalCoexist =>
+      'Publish alongside existing versions. They remain available.';
+
+  @override
+  String get approvalReplace =>
+      'Replace the selected publication when eligible. Its history will be retained.';
+
+  @override
+  String get approvalPrevious => 'Previously rejected';
+
+  @override
+  String get approvalProposal => 'Complete proposal';
+
+  @override
+  String get approvalChanges => 'Compare changes';
+
+  @override
+  String get approvalConfirm => 'Confirm proposal';
+
+  @override
+  String get approvalReject => 'Reject proposal';
+
+  @override
+  String get approvalReason => 'Reason shared with the provider';
+
+  @override
+  String get approvalScope =>
+      'Your decision covers every capability and property in this exact revision.';
+
+  @override
+  String get approvalWarning =>
+      'This revision will remain private. Any existing publication will be preserved.';
+
+  @override
+  String get approvalRejected =>
+      'Rejection recorded. The provider can read your reason.';
+
+  @override
+  String get approvalPublished => 'Registration published.';
+
+  @override
+  String get approvalReadOnly => 'Read-only access';
+
+  @override
+  String get approvalChanged =>
+      'This proposal is no longer available for review. Refresh the list.';
+
+  @override
+  String get approvalFailed =>
+      'Unable to load registrations. Refresh to try again.';
+
+  @override
+  String get approvalUnknown =>
+      'The decision outcome could not be verified. Check the registration history before retrying.';
+
+  @override
+  String get approvalBefore => 'Comparison revision';
+
+  @override
+  String get approvalBaseline => 'Published registration revision';
+
+  @override
+  String get detailPublicationId => 'Publication ID';
+
+  @override
+  String get detailSuccessorPublication => 'Successor publication ID';
+
+  @override
+  String get detailRegistrationRevision => 'Registration revision';
+
+  @override
+  String get detailInspectRevisions => 'Select to view revisions';
+
+  @override
+  String get filterPublication => 'Filter by publication';
+
+  @override
+  String get detailAllPublications => 'All published versions';
+
+  @override
+  String get detailConcurrent => 'Published alongside other current versions';
+
+  @override
+  String get detailPublished => 'Published';
+
+  @override
+  String get detailVersionUnavailable => 'Version unavailable';
+
+  @override
+  String get detailApiVersion => 'API version';
+
+  @override
+  String get detailContractVersion => 'Contract version';
+
+  @override
+  String get detailAssetOnly => 'Asset only';
+
+  @override
+  String get detailOfferingRegistered => 'Offering registered';
+
+  @override
+  String get detailLeaseScope => 'Registration scope';
+
+  @override
+  String get detailFilterOffering => 'Only this offering';
+
+  @override
+  String get detailFilterCapability => 'Only this capability';
+
+  @override
+  String get detailNoMatches =>
+      'No matching runtime registrations for this offering.';
+
+  @override
+  String get detailRegistrationLease => 'Provider lease';
+
+  @override
+  String get detailCurrentScope => 'Selected offering';
+
+  @override
+  String get approvalAdded => 'Added';
+
+  @override
+  String get approvalRemoved => 'Removed';
+
+  @override
+  String get approvalModified => 'Contract changed';
+
+  @override
+  String get approvalMapping => 'Meaning changed';
+
+  @override
+  String get approvalUnchanged => 'Unchanged';
+
+  @override
+  String get approvalMeaning => 'Proposed meaning';
+
+  @override
+  String get approvalFrom => 'Submitted from';
+
+  @override
+  String get approvalUntil => 'Submitted through';
+
+  @override
+  String get approvalRequired => 'Required';
+
+  @override
+  String get approvalOptional => 'Optional';
+
+  @override
+  String get approvalEffect => 'Publication effect';
+
+  @override
+  String get approvalPending => 'Pending registrations';
+
+  @override
   String get registryIntro =>
       'Explore published providers and their declared meaning.';
 
@@ -932,6 +1101,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detailAssetRevision => 'Asset revision';
+
+  @override
+  String get searchCapabilities => 'Search capabilities';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get backToCapabilities => 'Back to capabilities';
+
+  @override
+  String get semanticView => 'Semantic View';
+
+  @override
+  String get direction => 'Direction';
+
+  @override
+  String get providerProperty => 'Provider property';
+
+  @override
+  String get semanticSource => 'Semantic source';
+
+  @override
+  String get legacyProviderScope =>
+      'Provider-wide results. This source does not establish offering scope.';
+
+  @override
+  String get contractFormat => 'Format';
+
+  @override
+  String get contractNullable => 'Nullable';
+
+  @override
+  String get contractItems => 'Array items';
+
+  @override
+  String get contractCardinality => 'Cardinality';
 
   @override
   String get detailContract => 'Contract';

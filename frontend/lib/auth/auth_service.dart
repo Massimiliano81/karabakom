@@ -600,7 +600,7 @@ class AuthenticationService extends ChangeNotifier {
   static final _providerKey = RegExp(r'^[A-Za-z0-9_-]{1,128}$');
   static final _providerSectionPath = RegExp(
     '^$_providers/[A-Za-z0-9_-]{1,128}/'
-    r'(?:(?:capabilities|contracts|semantic-mapping|instances|history|capabilities-light|contracts-light|semantic-mapping-light|instances-light|history-light|history-events-light)/(?:search|describe)|contracts/functional-search)$',
+    r'(?:(?:capabilities|contracts|semantic-mapping|instances|history|capabilities-light|contracts-light|semantic-mapping-light|instances-light|history-light|history-events-light)/(?:search|describe)|publications-light/search|contracts/functional-search)$',
   );
 
   bool get canReadRegistry =>
@@ -658,18 +658,39 @@ class AuthenticationService extends ChangeNotifier {
     return _registryRead('POST', path, body: body, ifMatch: ifMatch);
   }
 
+  /// Use the same session and logout cancellation as other private Registry reads.
+  Future<http.Response> approvalRequest(
+    String route,
+    Map<String, dynamic> body, {
+    Completer<void>? cancellation,
+  }) {
+    if (route != 'pending' &&
+        !RegExp(
+          r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(confirm|reject)$',
+        ).hasMatch(route)) {
+      throw const AuthenticationException(AuthFailure.forbidden);
+    }
+    return _registryRead(
+      'POST',
+      '/api/v1/registry/registrations/$route',
+      body: body,
+      pending: cancellation,
+    );
+  }
+
   Future<http.Response> _registryRead(
     String method,
     String path, {
     Map<String, dynamic>? body,
     String? visibility,
+    Completer<void>? pending,
     String? ifMatch,
   }) async {
     if (_server == null || !canReadRegistry) {
       throw const AuthenticationException(AuthFailure.forbidden);
     }
     final generation = _sessionGeneration;
-    final cancellation = Completer<void>();
+    final cancellation = pending ?? Completer<void>();
     final request = http.AbortableRequest(
       method,
       _server!.resolve(path),

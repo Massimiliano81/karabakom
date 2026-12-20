@@ -74,6 +74,15 @@ An attributable, currently published successor replaces its predecessor in the
 view of a caller who can inspect the successor. Retained predecessor membership
 is available through authorized historical evidence and supports existing
 references to the exact revision.
+
+### Studio publication and runtime scope
+
+Under `/api/v1/registry/providers/{providerId}/`, POST `publications-light/search` pages admitted current publication anchors in journal order. A publication ID is a decision, not a version number. Each row gives the event time, origin, registration revision when available and an optional declared version based on agreement across authorized contracts. Use explicit Native contract metadata, OpenAPI info.version and A2A agentVersion. MCP tool versions are unavailable in this projection. Concurrent publication is a current relationship. No chronology implies replacement.
+
+Use optional `publicationId` on `capabilities-light/search`, `instances-light/search` and `history-events-light/search`. Capability identities retain exact offering, asset and publication references. Select an exact offering for Contract and Semantic View. The bounded `semantic-mapping-light/search` page resolves optional concept labels under the same target, grant, active graph, edition and language checks as describe. Definitions and descriptions stay deferred to the selected association. Preserve its selection key even when evidence identifiers repeat. History can filter by canonical `capabilityIri` at the event snapshot. A historical publication filter includes its registration events and authorized replacement edges. Supersession references the original publication scope and exposes the successor publication ID only with independent historical access. Follow nextCursor even on short pages.
+
+Instances search and describe accept optional `offeringRevisionIri` and `publicationId`. With neither, they cover the provider. A verified asset lease contributes to provider status even without advertised offerings. Only matching eligible pins contribute to offering-specific observations. Active and expiring leases are live at observedAt. Retained expired leases are historical presence. Unknown means there is no verified status. No lease proves endpoint health. Search uses the strongest visible status in the order Active, Expiring, Expired, Unknown. A changed runtime epoch invalidates lease-filtered cursors. Withdrawn search filters origins and domains on authorized historical contributions and has Unknown lease status. The same resource limits and final authorization checks apply to these reads.
+
 [Provider operations](registry-v1.yaml) · [Qualification](analysis/r1-3-b-registry-providers-backend-qualification.md)
 
 Providers search uses a request-local bounded projection. It establishes exact
@@ -112,3 +121,7 @@ Issuance appends a private pending record. The publisher needs explicit jurisdic
 Retry keys are scoped to issuer, client, subject and operation. Repeating the original content under current authorization returns the original outcome. A changed request conflicts. A pending decision whose base moved requires fresh issuance. History capacity is 128 decisions per revision. The packaged example drives these operations using independent clients. [Executable example](../tests/packaging/discovery/qualify.py)
 
 The 0.2.0-SNAPSHOT edition validates the optional observation window using the installed Data profile. The original schema stays independently addressable after a successor changes its duration. Historical reviews retain their recorded digest and jurisdiction after a qualified edition upgrade. An authenticated history inspection can report `HISTORICAL_COMPOSITION`. An effective approval in the new composition needs a newly published mapping revision and independent review.
+
+## Complete association decisions
+
+[ADR 0034](adr/0034-registration-decisions.md) governs R1.4. Only successful governed publication can expose a confirmed association to discovery. Human rejection retains private evidence and never withdraws a prior publication. Explicit coexistence preserves existing eligible versions. Replacement targets one exact predecessor. Automatic qualification failures remain separate from human rejection. See the [registration API](registration-api.md).

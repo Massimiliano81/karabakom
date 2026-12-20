@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../auth/auth_service.dart';
 import '../l10n/app_localizations.dart';
+import 'approvals.dart';
 import 'provider_detail_screen.dart';
 import 'registry_models.dart';
 import 'registry_presentation.dart';
@@ -116,7 +117,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
     setState(() => selectedProvider = provider);
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool retried=false}) async {
     if (!authorized || tab != 0 || selectedProvider != null) return;
     poll?.cancel();
     final requestEpoch = ++epoch;
@@ -126,48 +127,22 @@ class _RegistryScreenState extends State<RegistryScreen> {
       leaseError = null;
     });
     try {
-      var lightweight =
-          visibility == PublicationVisibility.current ||
-          (origin == null && domain == null && lease == null);
-      var response = await widget.authenticationService.registryRequest(
-        lightweight
-            ? '/api/v1/registry/providers/search-light'
-            : '/api/v1/registry/providers/search',
-        lightweight
-            ? {
-                'query': search.text.trim(),
-                if (origin != null) 'origin': origin,
-                if (domain != null) 'domain': domain,
-                if (lease != null) 'leaseStatus': lease,
-                'visibility': visibility.name.toUpperCase(),
-                'pageSize': pageSize,
-                if (cursors[pageIndex - cursorBase] != null)
-                  'cursor': cursors[pageIndex - cursorBase],
-              }
-            : ProviderSearchCriteria(
-                query: search.text.trim(),
-                origin: origin,
-                domain: domain,
-                leaseStatus: lease,
-                visibility: visibility,
-                pageSize: pageSize,
-                cursor: cursors[pageIndex - cursorBase],
-              ).toJson(),
-      );
-      if (lightweight && response.statusCode == 404 && requestEpoch == epoch) {
-        lightweight = false;
-        response = await widget.authenticationService.registryRequest(
-          '/api/v1/registry/providers/search',
-          ProviderSearchCriteria(
-            query: search.text.trim(),
-            origin: origin,
-            domain: domain,
-            leaseStatus: lease,
-            visibility: visibility,
-            pageSize: pageSize,
-            cursor: cursors[pageIndex - cursorBase],
-          ).toJson(),
-        );
+      final criteria=ProviderSearchCriteria(
+          query: search.text.trim(),
+          origin: origin,
+          domain: domain,
+          leaseStatus: lease,
+          visibility: visibility,
+          pageSize: pageSize,
+          cursor: cursors[pageIndex-cursorBase],
+        ).toJson();
+      var lightweight=true;
+      var response=await widget.authenticationService.registryRequest(
+          '/api/v1/registry/providers/search-light',criteria);
+      if(response.statusCode==404 && requestEpoch==epoch){
+        lightweight=false;
+        response=await widget.authenticationService.registryRequest(
+            '/api/v1/registry/providers/search',criteria);
       }
       if (!mounted) return;
       if (response.statusCode == 403) {
@@ -176,13 +151,13 @@ class _RegistryScreenState extends State<RegistryScreen> {
       }
       if (requestEpoch != epoch) return;
       if (response.statusCode != 200) {
-        if (response.statusCode == 422 && pageIndex > 0) {
+        if (!retried && (response.statusCode == 422 && pageIndex > 0 || response.statusCode==409 && lease!=null)) {
           cursors
             ..clear()
             ..add(null);
           pageIndex = 0;
           cursorBase = 0;
-          _load();
+          _load(retried:true);
           return;
         }
         setState(() {
@@ -378,7 +353,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
                   ),
                   if (selectedProvider == null) ...[
                     const SizedBox(height: 4),
-                    Text(s.registryIntro),
+                    Text(tab == 1 ? s.approvalIntro : s.registryIntro),
                   ],
                   const SizedBox(height: 12),
                   TabBar(
@@ -406,7 +381,9 @@ class _RegistryScreenState extends State<RegistryScreen> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  if (tab != 0)
+                  if (tab == 1)
+                    Approvals(authentication: widget.authenticationService)
+                  else if (tab != 0)
                     Text(s.destinationPending)
                   else if (selectedProvider != null)
                     ProviderDetailScreen(
@@ -612,14 +589,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
                                                 ? s.publicationCurrent
                                                 : s.publicationWithdrawn,
                                           ),
-                                          provider.lightweight &&
-                                                  provider.leaseStatus ==
-                                                      LeaseStatus.unknown
-                                              ? Text(s.usersUnavailable)
-                                              : leaseIndicator(
-                                                  s,
-                                                  provider.leaseStatus,
-                                                ),
+                                          leaseIndicator(s, provider.leaseStatus),
                                           if (provider.lastUpdated != null)
                                             Text(
                                               _registryTime(s, provider.lastUpdated!),
@@ -733,14 +703,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
                                         ),
                                         cell(
                                           2,
-                                          provider.lightweight &&
-                                                  provider.leaseStatus ==
-                                                      LeaseStatus.unknown
-                                              ? Text(s.usersUnavailable)
-                                              : leaseIndicator(
-                                                  s,
-                                                  provider.leaseStatus,
-                                                ),
+                                          leaseIndicator(s, provider.leaseStatus),
                                         ),
                                         cell(
                                           3,

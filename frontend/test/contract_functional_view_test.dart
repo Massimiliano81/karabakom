@@ -23,7 +23,7 @@ void main() {
           "enumValues":[],"nullable":false,"structure":null}],
         "outputState":"COMPLETE",
         "output":[{"name":"201/application/json/workOrderId","dataType":"string",
-          "required":true,"cardinality":"1..1","description":"Created work order.",
+          "required":null,"cardinality":"0..1","description":"Created work order.",
           "format":"","sourceGroup":"RESPONSE_BODY:201:application/json",
           "enumValues":[],"nullable":false,"structure":null}]
       }] }''');
@@ -49,15 +49,80 @@ void main() {
       await tester.tap(find.text('Technical references and provenance'));
       await tester.pumpAndSettle();
       expect(find.text('/maintenance/work-orders'), findsOneWidget);
-      expect(find.text('Yes'), findsWidgets);
+      expect(find.text('Yes'), findsOneWidget);
+      expect(find.text('Unknown'), findsOneWidget);
+      expect(find.text('0..1'), findsOneWidget);
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpAndSettle();
-      expect(find.text('Required: Yes'), findsWidgets);
+      expect(find.text('Required: Yes'), findsOneWidget);
+      expect(find.text('Required: Unknown'), findsOneWidget);
+      expect(find.text('Cardinality: 0..1'), findsOneWidget);
       expect(find.byType(DataTable), findsNothing);
       expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'nested array constraints and unknown requiredness stay visible',
+    (tester) async {
+      const field = ContractField(
+        'orders',
+        'array',
+        null,
+        '0..*',
+        null,
+        null,
+        'SCHEMA',
+        [],
+        false,
+        {
+          'items': {
+            'type': 'object',
+            'properties': {
+              'state': {
+                'type': 'string',
+                'enum': ['open', 'closed'],
+                'nullable': true,
+                'format': 'status',
+              },
+            },
+          },
+        },
+      );
+      const member = ContractMember(
+        'id',
+        'Submit',
+        null,
+        'OPERATION',
+        {},
+        'COMPLETE',
+        [field],
+        'EMPTY',
+        [],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: ContractFunctionalView(
+                contract: ContractFunctional([member]),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('orders').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Array items · object'), findsOneWidget);
+      await tester.tap(find.text('state · string · Unknown'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('open, closed'), findsOneWidget);
+      expect(find.text('Nullable · Yes'), findsOneWidget);
+      expect(find.text('Format · status'), findsOneWidget);
     },
   );
 }

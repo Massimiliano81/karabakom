@@ -146,7 +146,12 @@ public final class RuntimeRegistry implements AutoCloseable {
      * rechecks grants, publication head and mutation epoch before release. */
     public List<ProviderLease> reobserveSelectedInstances(String provider,Set<String> ids,
             ProviderReadBudget budget) {
-        return store.observeVerified(store.retainedExact(provider,ids,budget),budget).items();
+        return reobservePage(provider,ids,budget).items();
+    }
+
+    /** Reobserve admitted identities and retain the actual observation instant. */
+    public ProviderObservation reobservePage(String provider,Set<String> ids,ProviderReadBudget budget) {
+        return store.observeVerified(store.retainedExact(provider,ids,budget),budget);
     }
 
     public long candidateEpoch() { return store.candidateEpoch(); }

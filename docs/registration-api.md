@@ -135,3 +135,23 @@ The packaged consumer builds the native and sector descriptions from accepted sy
 The [governed registry](semantic-registry.md) describes the HTTPS management launcher, operator grants, durable decisions and snapshot publication on this installation.
 
 Native edition 0.2.0-SNAPSHOT admits `data:aggregationDuration` on an authorized schema revision. Supply a positive `xsd:dayTimeDuration` literal. The original N-Quads remain receipt evidence. Intake leaves the description pending. Registry validation and governed publication control its availability for Discovery.
+
+## R1.4 private registration review
+
+These operations use authenticated HTTPS, JSON and the existing listeners. See [ADR 0034](adr/0034-registration-decisions.md) and [management schemas](registry-v1.yaml). Do not put credentials, search text or rejection reasons in URLs.
+
+### Provider
+
+GET `/api/v1/registrations/{id}` requires receipt ownership, issuer and applicable import access. A published receipt can carry `publicationDecision`. A rejected one can carry `remediationReason`. The latter is provider-visible text. Never include secrets or confidential internal notes. REJECTED_DUPLICATE means a new receipt repeats a previously rejected proposal. Correct the authoritative source and submit under a new idempotency key. A retry of the original request retains the original receipt.
+
+POST `/api/v1/registrations/{id}/intent` as the submitting client with registration creation and applicable import write authority. Omit the intent call for a first submission. To replace a publication send `effect` set to REPLACE and both UUID strings `predecessorRegistration` and `predecessorPublication`. To preserve existing publications send COEXIST with the same pair as a comparison only. Add `correctionOf` with the rejected receipt UUID for a corrected submission. COEXIST with a correction can omit the publication pair. A bare COEXIST declaration returns 400 even before a first publication. A named publication must remain active through publication, including recovery. An identical declaration is replayable. Conflicting edits require a fresh receipt. A declaration after qualification changes its UUID. Obtain the latest review pins after declaring intent. A pending successor requiring intent remains outside Approvals until declared.
+
+### Studio and interactive operators
+
+POST `/api/v1/registry/registrations/pending` performs a read. Use an empty object or specify numeric `pageSize` (1–64, default 16), provider substring `query`, uppercase `origin`, and ISO instant `from` inclusive and `until` exclusive. The response has `head`, `items`, and `more`. Continue with that head, identical filters and the last visible registration UUID as `after`. Order is Java UUID order. Refresh after a conflict. No counts are returned.
+
+For a detail page on the same route, supply `registration`, `qualificationRevision`, `associationDigest` and the page head. Select `section` of overview, proposal, changes or evidence. Use `offset` as a decimal string and numeric pageSize for the two item sections. Comparison uses the declared correction when present, otherwise the predecessor. Each side retains its own selectors, contract pins and canonical edition. Treat unavailable evidence as unknown. Do not infer substitution, equivalence or confidence.
+
+POST `/api/v1/registry/registrations/{id}/confirm` with the exact qualificationRevision UUID and 64 lowercase hex associationDigest. Only for replacement, echo both predecessor UUIDs. Confirmation and publication commit separately. If a response is lost, inspect the journal before retrying. POST `/{id}/reject` under the same collection with the two qualification pins and a trimmed, nonblank, single-line `reason` up to 512 UTF-16 code units. A decision covers the complete proposal. No manual publication step follows. Legacy bodyless rejection cannot decide a pending association.
+
+Missing or inaccessible evidence can yield 403 or concealed 404. Treat 409 as a stale or conflicting decision, 413 as a size limit, 429 as backoff, 503 as unavailable and 504 as a read deadline. Never automatically retry decisions with different pins.

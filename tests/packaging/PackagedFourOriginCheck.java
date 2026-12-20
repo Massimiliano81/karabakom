@@ -1059,6 +1059,8 @@ public final class PackagedFourOriginCheck {
                 if (!admitted.created() || successor.equals(original))
                     throw new AssertionError("Native successor did not get a new registration");
                 var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                service.declare(provider,successor,supersession ? "REPLACE" : "COEXIST",
+                        original,originalPublication,null,UUID.randomUUID());
                 if (!"PENDING_CONFIRMATION".equals(registry.qualifyNative(provider,successor,UUID.randomUUID())))
                     throw new AssertionError("Native successor was not independently qualified");
             }
@@ -1103,6 +1105,9 @@ public final class PackagedFourOriginCheck {
                         ? registry.confirmReplacing(reviewer,successor,qualification.id(),digest,
                                 original,originalPublication,UUID.randomUUID())
                         : registry.confirmNative(reviewer,successor,qualification.id(),digest,UUID.randomUUID()));
+                if (supersession && !published.equals(registry.confirmReplacing(reviewer,successor,
+                        qualification.id(),digest,original,originalPublication,UUID.randomUUID())))
+                    throw new AssertionError("Native replacement replay changed the decision");
                 if (!"PUBLISHED".equals(published.state())
                         || journal.confirmation(successor).orElseThrow().id().equals(previousConfirmation)
                         || !journal.confirmation(original).orElseThrow().id().equals(originalConfirmation)
@@ -1213,6 +1218,8 @@ public final class PackagedFourOriginCheck {
                 if (origin.equals("A2A")) service.supplementA2a(provider,successor,"OrchestrateInternalWork",
                         UUID.randomUUID(),Files.readAllBytes(dir.resolve("a2a-supplement.json")),UUID.randomUUID());
                 var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                service.declare(provider,successor,supersession ? "REPLACE" : "COEXIST",
+                        oldId,oldPublication,null,UUID.randomUUID());
                 String state = registry.qualifyTechnical(provider,successor,UUID.randomUUID());
                 if (!"PENDING_CONFIRMATION".equals(state)) throw new AssertionError(origin+" revision "+state);
             }
@@ -1243,6 +1250,9 @@ public final class PackagedFourOriginCheck {
                                 oldId,oldPublication,UUID.randomUUID())
                         : registry.confirmNative(reviewer,successor,newQualification,newDigest,UUID.randomUUID()));
                 if (!"PUBLISHED".equals(result.state())) throw new AssertionError(origin+" revision not published");
+                if (supersession && !result.equals(registry.confirmReplacing(reviewer,successor,
+                        newQualification,newDigest,oldId,oldPublication,UUID.randomUUID())))
+                    throw new AssertionError(origin+" replacement replay changed the decision");
                 System.out.println("FOUR-ORIGIN REVISION origin="+origin+" old="+oldId+
                         " oldQualification="+oldQualification+" oldDigest="+oldDigest+
                         " successor="+successor+" qualification="+newQualification+" digest="+newDigest+
@@ -1304,6 +1314,13 @@ public final class PackagedFourOriginCheck {
             if (origin.equals("OPENAPI")) document = document.replace("\"version\":\"1\"","\"version\":\"3\"");
             if (origin.equals("A2A")) document = document.replace("\"version\":\"7\"","\"version\":\"9\"");
             var source = new Gson().fromJson(Files.readString(dir.resolve(name+"-source.json")),ContractSource.class);
+            UUID baseline;
+            UUID publication;
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                baseline = store.technicalRetry("https://identity.example.org/machines",
+                        PROVIDERS.get(origin),"packaged").orElseThrow().id();
+                publication = store.latest(baseline).orElseThrow().id();
+            }
             UUID registration;
             try (var service = RegistrationService.open(dir)) {
                 String providerName = PROVIDERS.get(origin);
@@ -1317,6 +1334,7 @@ public final class PackagedFourOriginCheck {
                                 .replace("OrchestrateInternalWork","ArchiveInternalWork")
                                 .getBytes(StandardCharsets.UTF_8),UUID.randomUUID());
                 var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                service.declare(provider,registration,"COEXIST",baseline,publication,null,UUID.randomUUID());
                 if (!"PENDING_CONFIRMATION".equals(registry.qualifyTechnical(provider,registration,UUID.randomUUID())))
                     throw new AssertionError(origin+" distinct semantic revision did not await confirmation");
             }
@@ -3893,6 +3911,50 @@ public final class PackagedFourOriginCheck {
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var reader = new org.karabakom.registry.ProviderRegistry(store,registry,security,
                     installation.registrationAssignments(),null);
+            if ("1".equals(System.getenv("R14_PROJECTION_CHECK"))) {
+                int total=0;
+                for (String provider:PROVIDERS.values()) {
+                    var anchors=new java.util.HashSet<UUID>();
+                    var revisions=new java.util.LinkedHashMap<String,UUID>();
+                    UUID head=store.current().id();
+                    String position=null;
+                    do {
+                        var page=reader.publications(reviewer,provider,position,8,head,UUID.randomUUID(),
+                                new org.karabakom.persistence.ProviderReadBudget());
+                        for (var row:page.items())
+                            if (!anchors.add(row.publicationId())) throw new AssertionError("Repeated release");
+                        position=page.next();
+                    } while (position!=null);
+                    org.karabakom.registry.ProviderRegistry.LightCapabilityCursor cursor=null;
+                    do {
+                        var page=reader.lightCapabilityPage(reviewer,provider,cursor,16,head,UUID.randomUUID(),
+                                new org.karabakom.persistence.ProviderReadBudget());
+                        for (var row:page.items()) {
+                            if (!anchors.contains(row.publicationId()) ||
+                                    revisions.put(row.offeringRevisionIri(),row.publicationId())!=null)
+                                throw new AssertionError("Offering duplicate or missing anchor");
+                        }
+                        cursor=page.next();
+                    } while (cursor!=null);
+                    if (revisions.isEmpty() || !anchors.equals(new java.util.HashSet<>(revisions.values())))
+                        throw new AssertionError("Incomplete publication coverage");
+                    var selected=revisions.values().iterator().next();
+                    var expected=revisions.entrySet().stream().filter(entry -> entry.getValue().equals(selected))
+                            .map(Map.Entry::getKey).toList();
+                    var actual=new java.util.ArrayList<String>();
+                    do {
+                        var page=reader.lightCapabilityPage(reviewer,provider,cursor,16,"",selected,head,UUID.randomUUID(),
+                                new org.karabakom.persistence.ProviderReadBudget());
+                        for (var row:page.items()) actual.add(row.offeringRevisionIri());
+                        cursor=page.next();
+                    } while (cursor!=null);
+                    if (!actual.equals(expected)) throw new AssertionError("Publication filter changed order");
+                    total+=revisions.size();
+                    System.out.println("R14_SCALE provider="+provider+" releases="+anchors.size()+" offerings="+revisions.size());
+                }
+                System.out.println("R14_SCALE total="+total);
+                return;
+            }
             for (String mode : List.of("collection","exact","detail","history")) {
                 var budget = new org.karabakom.persistence.ProviderReadBudget();
                 long started = System.nanoTime();

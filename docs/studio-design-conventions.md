@@ -1,5 +1,9 @@
 # Studio design conventions
 
+## Permanent consistency across screens
+
+Apply [projection equivalence](adr/0033-studio-bounded-read-architecture.md#decision) across Registry, Providers, Approvals and future Studio views. Use declared API, agent or contract versions when verified. Label registration revisions separately. A protocol date cannot supply a missing service version. Keep publication, asset and offering identities inspectable. Use exact identities for selection and invalidate dependent data on scope changes. A published baseline, rejected comparison and proposed revision have distinct roles. Show private context only in authorized governance views. Provider presence, offering eligibility, observed availability and endpoint health are distinct claims.
+
 ## Permanent D47 design principle
 
 **Expose meaning by default. Reveal formalism on demand.** This principle
@@ -26,23 +30,48 @@ locale. Render source text literally. Use monospaced text only for technical
 identifiers. Preserve selectable, copyable exact references. Show local time
 with its timezone and preserve exact UTC values in technical details.
 
-The five Provider Detail views have distinct purposes:
+### Provider Detail in R1.4
 
-- **Capabilities:** canonical meaning, offering and provider claim. Do not
-  present a provider description as canonical meaning.
-- **Contracts:** contract name, description, origin and declared version;
-  selected Native/OpenAPI operations, MCP tools or A2A skills; then authoritative
-  input, output and protocol facts when available. Unknown requiredness is not
-  optionality. Nested structures retain their hierarchy. OpenAPI parameters,
-  request bodies and response alternatives remain distinct. A2A descriptive
-  skills do not become invented structured fields.
-- **Semantic Mapping:** show the exact supported association granularity and
-  verified business concept and source. A capability association does not imply
-  field-level mapping, and equal labels do not imply equivalence.
-- **Instances:** show lease and observation facts, never inferred endpoint health.
-- **History:** explain only changes supported by the historical event and its
-  revision-bound evidence. When a difference cannot be proven, use a neutral
-  publication or revision label.
+The maintainer-approved R1.4 navigation replaces the five provider tabs in
+D35, D36.B and the D47 prototype. The D46 bounded read architecture, D47
+presentation principle and R1.3.E protections still apply. Keep the provider
+header, status, origins, lease, update time and published version selector.
+Current providers expose **Capabilities**, **Instances** and **History**.
+Withdrawn providers retain authorized history only.
+
+Use roughly one third of the content width for capability search, paging and
+the highlighted offering. Use the other two thirds for its business name,
+description, applicable published version and distinct canonical meaning.
+At less than 800 logical pixels of content width, open the detail in place
+and offer Back to capabilities. Keep exact identities and provenance behind
+contextual information buttons. Neither Overview nor Technical Details is a tab.
+
+Submit search against the bounded backend and follow its cursor even for a
+short page. Keep search, page, offering revision and contextual tab across
+provider sections. Reopening the list alone must not trigger detail reads.
+A change of publication clears selection, dependent pages and filters.
+Reject late responses from another selection, snapshot or session.
+
+Only the selected offering has these two contextual tabs.
+
+- **Contract** shows name, description, origin and declared version. Open the
+  sole contract directly. With multiple results let the reader choose before
+  fetching member details. Preserve operations, tools, skills, input and
+  output groups, types, declared constraints, cardinality and nested structures.
+  Keep unknown requiredness explicit and OpenAPI response alternatives distinct.
+  Descriptive skills do not imply executable fields.
+- **Semantic View** shows direction, provider property and business concept.
+  A capability association has no provider property. Use declared directions
+  and recognized operation request or input selectors. Keep ambiguous
+  parameter direction unknown. Distinguish different targets or editions
+  sharing a label. Select the exact association to show the concept, its
+  definition or separately labelled description, source and authorized
+  provenance below the table. Preserve the full selector and evidence identity.
+
+Instances and History open independently at provider scope. Keep the optional
+offering and canonical capability filters respectively. A lease is an observation,
+not an endpoint health check. Explain only changes supported by the historical
+event and its revision-bound evidence.
 
 Keep Registry independent of industrial or any other domain vocabulary.
 Demonstration terms belong in governed fixtures. The existing Semantic Explorer

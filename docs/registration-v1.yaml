@@ -118,6 +118,36 @@ paths:
       responses:
         '200': {$ref: '#/components/responses/Receipt'}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/registrations/{registrationId}/intent:
+    post:
+      operationId: declarePublicationIntent
+      description: Immutable declaration by the authenticated submitting client. A late declaration invalidates earlier review pins.
+      parameters:
+        - {in: path, name: registrationId, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [effect]
+              dependentRequired:
+                predecessorRegistration: [predecessorPublication]
+                predecessorPublication: [predecessorRegistration]
+              anyOf:
+                - required: [predecessorRegistration, predecessorPublication]
+                - required: [correctionOf]
+              if: {properties: {effect: {const: REPLACE}}}
+              then: {required: [predecessorRegistration, predecessorPublication]}
+              properties:
+                effect: {enum: [COEXIST, REPLACE]}
+                predecessorRegistration: {type: string, format: uuid}
+                predecessorPublication: {type: string, format: uuid}
+                correctionOf: {type: string, format: uuid}
+      responses:
+        '200': {description: Recorded declaration or identical replay}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/registration-context:
     get:
       operationId: context
@@ -165,7 +195,7 @@ components:
           schema:
             allOf:
               - {$ref: '#/components/responses/Receipt/content/application~1json/schema'}
-              - {type: object, properties: {status: {enum: [ADMITTED, PRIVATE_QUALIFICATION, PUBLISHED]}}}
+              - {type: object, properties: {status: {enum: [ADMITTED, PRIVATE_QUALIFICATION, PUBLISHED, REJECTED, REJECTED_DUPLICATE]}}}
     Receipt:
       description: Immutable intake receipt on submission or retry. Status reads project the latest workflow state.
       content:
@@ -175,7 +205,9 @@ components:
             required: [registrationId, status, provider, composition, digest, received, location]
             properties:
               registrationId: {type: string, format: uuid}
-              status: {type: string, enum: [ADMITTED, PRIVATE_QUALIFICATION, VALIDATED, APPROVED, PUBLISHED, REJECTED, STALE]}
+              status: {type: string, enum: [ADMITTED, PRIVATE_QUALIFICATION, VALIDATED, APPROVED, PUBLISHED, REJECTED, REJECTED_DUPLICATE, STALE]}
+              remediationReason: {type: string, maxLength: 512}
+              publicationDecision: {type: string, format: uuid}
               provider: {type: string}
               composition: {type: string}
               digest: {type: string, pattern: '^[0-9a-f]{64}$'}

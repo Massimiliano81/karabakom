@@ -41,7 +41,30 @@ public final class RegistrationService implements AutoCloseable {
 
     /** Safe receipt projection. Raw bytes and principal metadata remain internal. */
     public record Receipt(UUID registrationId, String status, String provider, String composition,
-            String digest, String received, String location) {}
+            String digest, String received, String location, String remediationReason, UUID publicationDecision) {
+        /** Ordinary receipts contain no remediation text. */
+        public Receipt(UUID registrationId, String status, String provider, String composition,
+                String digest, String received, String location) {
+            this(registrationId, status, provider, composition, digest, received, location, null, null);
+        }
+    }
+    /** Bind owner-authored publication intent to an admitted receipt without granting reviewer authority. */
+    public void declare(ResourceServer.Principal principal, UUID id, String effect, UUID predecessorRegistration,
+            UUID predecessorPublication, UUID correctionOf, UUID correlation) {
+        var intent = new RegistryJournal.Intent(effect,predecessorRegistration,predecessorPublication,correctionOf,
+                principal.issuer()+" "+principal.client()+" "+principal.subject());
+        String owner = provider(principal,Operation.CREATE,correlation);
+        var admitted = inbox.envelope(id).filter(e -> owner.equals(e.provider())
+                && principal.issuer().equals(e.issuer()) && principal.client().equals(e.client())).orElseThrow();
+        Runnable authorize = () -> {
+            if (!provider(principal, Operation.CREATE, correlation).equals(admitted.provider()))
+                throw new SecurityException("RESOURCE_DENIED");
+            if (!"NATIVE".equals(admitted.origin())) provider(principal, Operation.IMPORT_WRITE, correlation);
+        };
+        authorize.run();
+        journal.declare(id, intent, authorize);
+    }
+
     /** Result of an initial submit or an authenticated retry. */
     public record Submission(boolean created, Receipt receipt) {}
     /** Open an existing verified installation without creating or publishing knowledge. */
@@ -246,6 +269,16 @@ public final class RegistrationService implements AutoCloseable {
         default String qualifyTechnical(ResourceServer.Principal provider, UUID registration, UUID correlation) {
             return "ADMITTED";
         }
+        /** Read a bounded pending page or one selected private section. */
+        default Object approvals(ResourceServer.Principal caller, Map<String,String> request, UUID correlation,
+                ProviderReadBudget budget) {
+            throw new java.util.NoSuchElementException();
+        }
+        /** Independently reject one complete, pinned proposal. */
+        default Object rejectQualification(ResourceServer.Principal caller, UUID registration, UUID revision,
+                String digest, String reason, UUID correlation) {
+            throw new java.util.NoSuchElementException();
+        }
         /** Confirm one complete Native association under an independent human identity. */
         default Object confirmNative(ResourceServer.Principal reviewer, UUID registration,
                 UUID qualification, String associationDigest, UUID correlation) {
@@ -295,6 +328,12 @@ public final class RegistrationService implements AutoCloseable {
         return context.deepCopy();
     }
 
+    private String privateStatus(RegistryJournal.Qualification qualification) {
+        return "PENDING_CONFIRMATION".equals(qualification.state())
+                && journal.previouslyRejected(qualification,new ProviderReadBudget())
+                ? "REJECTED_DUPLICATE" : "PRIVATE_QUALIFICATION";
+    }
+
     /** Return the same absence result for a missing receipt or another provider's receipt. */
     public Optional<Receipt> status(ResourceServer.Principal principal, UUID id, UUID correlation) {
         String provider = provider(principal, Operation.READ_RECEIPT, correlation);
@@ -305,9 +344,14 @@ public final class RegistrationService implements AutoCloseable {
             if (!entry.provider().equals(provider) || !entry.issuer().equals(principal.issuer())
                     || !provider.equals(technicalOwners.get(entry.source()))) return Optional.empty();
             provider(principal, Operation.IMPORT_READ, correlation);
-            return Optional.of(new Receipt(id, journal.qualification(id).isPresent()
-                    ? "PRIVATE_QUALIFICATION" : "ADMITTED", provider, entry.composition(), entry.digest(),
-                    admitted.received().toString(), "/api/v1/registrations/" + id));
+            var latest = journal.latest(id);
+            var outcome = latest.filter(d -> Set.of("PUBLISHED","REJECTED").contains(d.state()))
+                    .map(RegistryJournal.Decision::state).orElseGet(() -> journal.qualification(id)
+                            .map(this::privateStatus).orElse("ADMITTED"));
+            return Optional.of(new Receipt(id, outcome, provider, entry.composition(), entry.digest(),
+                    admitted.received().toString(), "/api/v1/registrations/" + id,
+                    outcome.equals("REJECTED") ? journal.remediation(id).orElse(null) : null,
+                    latest.filter(d -> d.state().equals("PUBLISHED")).map(RegistryJournal.Decision::id).orElse(null)));
         }
         return inbox.pending(id).filter(p -> p.packet().provider().equals(provider) &&
                 p.packet().issuer().equals(principal.issuer())).map(p -> {
@@ -320,10 +364,12 @@ public final class RegistrationService implements AutoCloseable {
             String state = history.latest().filter(decision -> Set.of("PUBLISHED", "REJECTED")
                             .contains(decision.state()))
                     .map(RegistryJournal.Decision::state)
-                    .orElseGet(() -> journal.qualification(id).map(ignored -> "PRIVATE_QUALIFICATION")
+                    .orElseGet(() -> journal.qualification(id).map(this::privateStatus)
                             // Manual Native decisions use the global registry policy, as on submit replay.
                             .orElseGet(() -> history.state(registryPolicy)));
-            return new Receipt(id,state,provider,original.composition(),original.digest(),original.received(),original.location());
+            return new Receipt(id,state,provider,original.composition(),original.digest(),original.received(),original.location(),
+                    state.equals("REJECTED") ? journal.remediation(id).orElse(null) : null,
+                    history.latest().filter(d -> d.state().equals("PUBLISHED")).map(RegistryJournal.Decision::id).orElse(null));
         });
     }
 
@@ -560,7 +606,7 @@ public final class RegistrationService implements AutoCloseable {
                             .contains(decision.state()))
                     .map(RegistryJournal.Decision::state)
                     .orElseGet(() -> journal.qualification(original.registrationId())
-                            .map(ignored -> "PRIVATE_QUALIFICATION")
+                            .map(this::privateStatus)
                             .orElseGet(() -> history.state(registryPolicy)));
             return new Submission(false, new Receipt(original.registrationId(), state, original.provider(),
                     original.composition(), original.digest(), original.received(), original.location()));

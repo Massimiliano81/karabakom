@@ -258,6 +258,8 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
         def evidence_lines(path):
             output = subprocess.check_output([*evidence_command, path], cwd=ROOT, text=True)
             return sorted(line for line in output.splitlines() if line.startswith("D40_EVIDENCE_INTEGRITY"))
+        if os.getenv("R14_APPROVALS_DEMO") == "1":
+            run("D40IndustrialFixture", "approvals-demo", installation, HERE / "d40-industrial")
         before = evidence_lines(installation)
         transfer = [JAVA, "-Xmx3g", "-cp", compiled,
                     ROOT / "tools/storage/org/karabakom/tools/StoreTransfer.java"]
@@ -280,6 +282,8 @@ with (nullcontext(benchmark_dir or industrial_dir) if benchmark_dir or industria
             raise AssertionError("Industrial qualification evidence changed across cold restore")
         print("\n".join(before), flush=True)
         print("D40_EVIDENCE_RESTORE revisions=5 exactText=PASS dataset=PASS", flush=True)
+        if os.getenv("R14_APPROVALS_DEMO") == "1":
+            run("D40IndustrialFixture", "verify-approvals", restored)
         sys.exit(0)
 
     if sector_fixture:

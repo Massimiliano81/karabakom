@@ -112,6 +112,9 @@ public final class D40IndustrialFixture {
                     +"}\n        d40-foreign-reader: {permissions: ['registry:read'], resources: "
                     +new Gson().toJson(List.of("urn:fixture:foreign:slot"))+"}\n      consumers:\n");
         }
+        if ("1".equals(System.getenv("R14_APPROVALS_DEMO")))
+            yaml = yaml.replace("independent-reviewer: {permissions: ['registry:read','registry:approve']",
+                    "independent-reviewer: {permissions: ['registry:read','registry:approve','registry:reject']");
         var sourceMap = new StringBuilder("    import-sources: {");
         var pins = new StringBuilder("    import-configurations: {");
         var assignments = new StringBuilder();
@@ -166,7 +169,8 @@ public final class D40IndustrialFixture {
                         .audience("karabakom").subject("independent-reviewer")
                         .claim("client_id","studio-review").claim("azp","studio-review")
                         .claim("gty","authorization_code")
-                        .claim("scope","openid registry:read registry:approve")
+                        .claim("scope","1".equals(System.getenv("R14_APPROVALS_DEMO"))
+                                ? "openid registry:read registry:approve registry:reject" : "openid registry:read registry:approve")
                         .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
         jwt.sign(new RSASSASigner(key));
         return jwt.serialize();
@@ -272,6 +276,11 @@ public final class D40IndustrialFixture {
 
     private static void publishOpenApiSuccessor(Path dir,Path sources) throws Exception {
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        UUID predecessor = UUID.fromString(Files.readString(dir.resolve("d40-openapi-registration")));
+        UUID published;
+        try (var store = Tdb2KnowledgeStore.openOwned(new Installation(dir))) {
+            published = store.latest(predecessor).orElseThrow().id();
+        }
         var source = source("openapi");
         UUID registration;
         String state;
@@ -283,6 +292,7 @@ public final class D40IndustrialFixture {
                     "d40-openapi-successor",Files.readAllBytes(sources.resolve(
                             "maintenance-management-openapi-v2.json")),UUID.randomUUID())
                     .receipt().registrationId();
+            service.declare(provider,registration,"REPLACE",predecessor,published,null,UUID.randomUUID());
             state = ((SemanticRegistry)service.attach(SemanticRegistry::new))
                     .qualifyTechnical(provider,registration,UUID.randomUUID());
         }
@@ -330,6 +340,11 @@ public final class D40IndustrialFixture {
                     || ((RegistryJournal)store).superseded(predecessorRegistration))
                 throw new AssertionError("Rejected supersession changed publication state");
             System.out.println("D40_SUPERSESSION_NEGATIVE stale=PASS self=PASS unauthorized=PASS atomic=PASS");
+            var changes = (Map<?,?>)registry.approvals(reviewer,Map.of("registration",registration.toString(),
+                    "qualificationRevision",qualification.id().toString(),"associationDigest",evidence.get("digest").getAsString(),
+                    "section","changes"),UUID.randomUUID(),new org.karabakom.persistence.ProviderReadBudget());
+            if (!"REPLACE".equals(changes.get("effect")) || ((List<?>)changes.get("items")).isEmpty())
+                throw new AssertionError("Missing version comparison");
             long publishStarted = System.nanoTime();
             var result = (RegistryJournal.Decision)registry.confirmReplacing(reviewer,registration,
                     qualification.id(),evidence.get("digest").getAsString(), predecessorRegistration,
@@ -343,6 +358,109 @@ public final class D40IndustrialFixture {
         System.out.println("D40_INDUSTRIAL_SUCCESSOR origin=openapi version=2.2.0 registration="+registration);
     }
 
+    private static void approvalsDemo(Path dir, Path sources) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var predecessor = UUID.fromString(Files.readString(dir.resolve("d40-openapi-successor-registration")));
+        UUID published;
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            published = store.latest(predecessor).orElseThrow().id();
+        }
+        var original = Files.readString(sources.resolve("maintenance-management-openapi-v2.json"));
+        UUID rejected = null;
+        for (int i = 0; i < 10; i++) {
+            var version = "2." + (3 + i) + ".0";
+            String detail = List.of("Proposed scheduling update.", "Distinguish planned start from recommended start.",
+                    "Preserve the previous version for existing consumers.", "Clarify equipment identification.").get(Math.min(3,i));
+            var revised = original.replace("2.2.0",version).replace("with clarified planned scheduling information.",
+                    "for manufacturing. " + detail);
+            UUID id;
+            try (var service = RegistrationService.open(dir)) {
+                var provider = service.authenticate(RegistrationCheck.token(key,"maintenance-management-api-client",
+                        "maintenance-management-api","registration:submit registration:read integration:write integration:read"),
+                        UUID.randomUUID());
+                if (rejected != null && !"Specify whether the start time is planned or recommended.".equals(
+                        service.status(provider,rejected,UUID.randomUUID()).orElseThrow().remediationReason()))
+                    throw new AssertionError("Owner remediation unavailable after restart");
+                id = service.submitTechnical(provider,source("openapi"),UUID.randomUUID(),version,"r14-"+i,
+                        revised.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()).receipt().registrationId();
+                service.declare(provider,id,i == 2 ? "COEXIST" : "REPLACE",predecessor,published,i == 1 ? rejected : null,UUID.randomUUID());
+                var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                var state = registry.qualifyTechnical(provider,id,UUID.randomUUID());
+                if (!"PENDING_CONFIRMATION".equals(state)) throw new AssertionError("R14 qualification "+state);
+            }
+            try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+                var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+                HumanAuthorizationBinding.bind(security,store);
+                var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
+                var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+                var q = store.qualification(id).orElseThrow();
+                var digest = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+                if (i == 0) {
+                    registry.rejectQualification(reviewer,id,q.id(),digest,
+                            "Specify whether the start time is planned or recommended.",UUID.randomUUID());
+                    rejected = id;
+                } else {
+                    var detailView = (Map<?,?>)registry.approvals(reviewer,Map.of("registration",id.toString(),
+                            "qualificationRevision",q.id().toString(),"associationDigest",digest,"section","changes"),
+                            UUID.randomUUID(),new org.karabakom.persistence.ProviderReadBudget());
+                    if (i == 1 && !detailView.containsKey("reason")) throw new AssertionError("Missing rejection history");
+                    if (!Boolean.TRUE.equals(detailView.get("canApprove")) || !Boolean.TRUE.equals(detailView.get("canReject")))
+                        throw new AssertionError("Expected independent reviewer access");
+                }
+                if (i <= 2) Files.writeString(dir.resolve("r14-registration-"+i),id.toString());
+                if (!store.activePredecessor(predecessor,published)) throw new AssertionError("Lost prior publication");
+                System.out.println("R14_APPROVALS version="+version+" state="+(i == 0 ? "REJECTED" : "PENDING"));
+            }
+        }
+    }
+
+    private static void verifyRestoredApprovals(Path dir) throws Exception {
+        var installation = new Installation(dir);
+        var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
+        var rejected = UUID.fromString(Files.readString(dir.resolve("r14-registration-0")));
+        var correction = UUID.fromString(Files.readString(dir.resolve("r14-registration-1")));
+        var concurrent = UUID.fromString(Files.readString(dir.resolve("r14-registration-2")));
+        try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            HumanAuthorizationBinding.bind(security,store);
+            var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
+            var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+            if (!store.remediation(rejected).orElseThrow().equals("Specify whether the start time is planned or recommended.")
+                    || !store.latest(rejected).orElseThrow().state().equals("REJECTED"))
+                throw new AssertionError("Rejection lost on restore");
+            var seen = new TreeSet<UUID>();
+            var filter = new java.util.HashMap<>(Map.of("pageSize","4","origin","OPENAPI","query","maintenance"));
+            while (true) {
+                var page = (Map<?,?>)registry.approvals(reviewer,filter,UUID.randomUUID(),
+                        new org.karabakom.persistence.ProviderReadBudget());
+                for (var item : (List<?>)page.get("items"))
+                    if (!seen.add((UUID)((Map<?,?>)item).get("registration"))) throw new AssertionError("Duplicate pending row");
+                if (!Boolean.TRUE.equals(page.get("more"))) break;
+                filter.put("after",seen.last().toString());
+                filter.put("head",page.get("head").toString());
+            }
+            if (seen.size() != 9 || seen.contains(rejected)) throw new AssertionError("Incomplete pending queue");
+            for (var id : List.of(concurrent,correction)) {
+                var q = store.qualification(id).orElseThrow();
+                var digest = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject().get("digest").getAsString();
+                var effect = store.intent(id).orElseThrow();
+                boolean replace = effect.effect().equals("REPLACE");
+                var published = (RegistryJournal.Decision)registry.confirmReplacing(reviewer,id,q.id(),digest,
+                        replace ? effect.predecessorRegistration() : null,replace ? effect.predecessorPublication() : null,UUID.randomUUID());
+                if (!published.state().equals("PUBLISHED") || store.superseded(effect.predecessorRegistration()) != replace)
+                    throw new AssertionError("Wrong publication effect");
+                try {
+                    registry.rejectQualification(reviewer,id,q.id(),digest,"Conflicting decision",UUID.randomUUID());
+                    throw new AssertionError("Confirmed revision was rejected");
+                } catch (IllegalStateException conflict) {
+                    if (!"TERMINAL_REGISTRATION".equals(conflict.getMessage())) throw conflict;
+                }
+            }
+            System.out.println("R14_RESTORED rejection=PASS pending=9 pages=3 coexist=PASS correction=PASS");
+        }
+    }
+
     private static void verifyDiscovery(Path dir, boolean successor) throws Exception {
         var installation = new Installation(dir);
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
@@ -354,6 +472,41 @@ public final class D40IndustrialFixture {
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             try (var runtime = new RuntimeRegistry(store,security,installation.registrationAssignments(),
                     new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60),registry)) {
+                while (!store.backfillJournalEffects(256)) { /* bounded startup verification */ }
+                var reviewer=security.authenticate(reviewerToken(key),UUID.randomUUID());
+                var reader=new org.karabakom.registry.ProviderRegistry(store,registry,security,
+                        installation.registrationAssignments(),runtime);
+                String provider="maintenance-management-api";
+                var current=reader.publications(reviewer,provider,null,16,null,UUID.randomUUID(),
+                        new org.karabakom.persistence.ProviderReadBudget());
+                var history=new java.util.ArrayList<org.karabakom.registry.ProviderRegistry.LightHistoryIdentity>();
+                String cursor=null;
+                do {
+                    var page=reader.lightHistoryPage(reviewer,provider,cursor,1,current.snapshot(),UUID.randomUUID(),
+                            new org.karabakom.persistence.ProviderReadBudget());
+                    history.addAll(page.items());
+                    cursor=page.next();
+                } while (cursor!=null);
+                System.out.println("R14_EVENTS "+history.stream().map(row -> row.type()).toList());
+                var beforeId=UUID.fromString(Files.readString(dir.resolve("d40-openapi-registration")));
+                var original=history.stream().filter(row -> beforeId.equals(row.registrationId())
+                        && !row.type().equals("SUPERSESSION")).findFirst().orElseThrow();
+                if (current.items().size()!=1 || current.items().getFirst().publicationId().equals(original.eventId())==successor)
+                    throw new AssertionError("Wrong published version");
+                var originalPins=store.journalProviderPhysicalEvent(provider,original.eventId(),
+                        new org.karabakom.persistence.ProviderReadBudget()).revisions().get(original.eventId());
+                var activeId=current.items().getFirst().publicationId();
+                var activePins=store.journalProviderPhysicalEvent(provider,activeId,
+                        new org.karabakom.persistence.ProviderReadBudget()).revisions().get(activeId);
+                if (originalPins.isEmpty() || activePins.isEmpty()
+                        || originalPins.stream().anyMatch(pin -> registry.nativePublicationEligible(pin,current.snapshot())==successor)
+                        || activePins.stream().anyMatch(pin -> !registry.nativePublicationEligible(pin,current.snapshot())))
+                    throw new AssertionError("Wrong runtime publication eligibility");
+                if (successor && history.stream().noneMatch(row -> row.type().equals("SUPERSESSION")
+                        && row.registrationId().equals(beforeId) && activeId.equals(row.successorPublicationId())))
+                    throw new AssertionError("Missing authorized replacement edge");
+                System.out.println("R14_SUPERSESSION successor="+successor+" visible="+history.size()
+                        +" runtimePins="+activePins.size()+" version="+current.items().getFirst().declaredVersion());
                 var discovery = new DiscoveryService(store,security,runtime,installation.registrationAssignments(),
                         installation.discoveryPolicy().orElseThrow(),registry);
                 String composition = store.current().metadata().composition();
@@ -645,7 +798,7 @@ public final class D40IndustrialFixture {
                             revision.equals(item.offeringRevisionIri()))
                             .map(item -> new Gson().toJson(item)).sorted().toList();
                     var actual = new ArrayList<String>();
-                    var work = new ArrayList<Integer>();
+                    var work = new ArrayList<Long>();
                     String after = null;
                     do {
                         var budget = new org.karabakom.persistence.ProviderReadBudget();
@@ -683,7 +836,7 @@ public final class D40IndustrialFixture {
                     new org.karabakom.persistence.ProviderReadBudget());
             String revision = capabilities.items().getFirst().offeringRevisionIri();
             var keys = new java.util.HashSet<String>();
-            var work = new ArrayList<Integer>();
+            var work = new ArrayList<Long>();
             String after = null;
             do {
                 var budget = new org.karabakom.persistence.ProviderReadBudget();
@@ -847,6 +1000,8 @@ public final class D40IndustrialFixture {
         else if (args[0].equals("publish-imported")) publishImported(dir,sources);
         else if (args[0].equals("verify-evidence")) verifyEvidence(dir);
         else if (args[0].equals("publish-successor")) publishOpenApiSuccessor(dir,sources);
+        else if (args[0].equals("verify-approvals")) verifyRestoredApprovals(dir);
+        else if (args[0].equals("approvals-demo")) approvalsDemo(dir,sources);
         else if (args[0].equals("verify-discovery-before")) verifyDiscovery(dir,false);
         else if (args[0].equals("verify-discovery-after")) verifyDiscovery(dir,true);
         else if (args[0].equals("verify-field-owner-denial")) verifyFieldOwnerDenial(dir);

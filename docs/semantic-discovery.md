@@ -278,3 +278,7 @@ Both discovery listeners depend on successful DiscoveryService construction. Dur
 Ordered unequal class comparisons share this session. Time spent waiting, querying asserted evidence and evaluating ground claims counts toward the original search deadline. Equal identifiers still require a matching class kind. Each consumer search reads its own authorized enterprise snapshot and runtime state. An ontology installation change requires reopening the store. Publication alone has no reasoning preparation step.
 
 An expired search returns DISCOVERY_TIMEOUT. Provider failure makes the comparator unavailable. Restart the installation after correcting the underlying failure. Shutdown waits for synchronous inference to yield before disposing of the model. [Ownership decision](adr/0026-installed-discovery-reasoning-session.md)
+
+## Registration decisions and discovery
+
+[ADR 0034](adr/0034-registration-decisions.md) governs R1.4. Only successful governed publication can expose a confirmed association to discovery. Human rejection retains private evidence and never withdraws a prior publication. Explicit coexistence preserves existing eligible versions. Replacement targets one exact predecessor. Automatic qualification failures remain separate from human rejection. See the [registration API](registration-api.md).
