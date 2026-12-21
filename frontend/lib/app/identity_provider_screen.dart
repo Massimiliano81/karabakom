@@ -2,6 +2,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'studio_theme.dart';
 import '../auth/auth_service.dart';
 import '../l10n/app_localizations.dart';
 
@@ -392,7 +393,7 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
           ? const Color(0xFFFFECEC)
           : const Color(0xFFE7F4EE),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(StudioLayout.section),
         child: Row(
           children: [
             Icon(
@@ -425,7 +426,7 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
   Widget _section(BuildContext context, String title, List<Widget> children) =>
       Card.outlined(
         child: Padding(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(StudioLayout.section),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -435,7 +436,7 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
                   context,
                 ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: StudioLayout.section),
               ...children,
             ],
           ),
@@ -620,7 +621,7 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
         final heading = Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 16,
+          spacing: StudioLayout.section,
           runSpacing: 12,
           children: [
             Column(
@@ -675,7 +676,7 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             heading,
-            const SizedBox(height: 20),
+            const SizedBox(height: StudioLayout.section),
             _banner(context),
             if (_error != null)
               Padding(
@@ -690,7 +691,7 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
                   ),
                 ),
               ),
-            const SizedBox(height: 18),
+            const SizedBox(height: StudioLayout.section),
             if (wide)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -702,7 +703,7 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
                     child: Column(
                       children: [
                         _results(context),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: StudioLayout.section),
                         _guidance(context),
                       ],
                     ),
@@ -713,9 +714,9 @@ class _IdentityProviderScreenState extends State<IdentityProviderScreen> {
               Column(
                 children: [
                   _configuration(context),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: StudioLayout.section),
                   _results(context),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: StudioLayout.section),
                   _guidance(context),
                 ],
               ),

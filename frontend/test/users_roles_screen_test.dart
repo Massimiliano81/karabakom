@@ -56,6 +56,7 @@ void main() {
       await tester.runAsync(() async {
         for (final (family, file) in [
           ('Roboto', 'roboto-regular.ttf'),
+          ('Segoe UI', 'roboto-regular.ttf'),
           ('MaterialIcons', 'materialicons-regular.otf'),
         ]) {
           final loader = FontLoader(family);
@@ -205,7 +206,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Users & Roles'), findsOneWidget);
       expect(find.text('Registry'), findsWidgets);
-      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.ensureVisible(find.text('Users & Roles'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Users & Roles'));
       await tester.pumpAndSettle();
@@ -218,7 +219,9 @@ void main() {
       await tester.pumpAndSettle();
       Future<void> capture(String name) => expectLater(
         find.byType(MaterialApp),
-        matchesGoldenFile('../../docs/analysis/evidence/d47/$name-d47.png'),
+        matchesGoldenFile(
+          '../../docs/analysis/evidence/r1-5/enterprise-compact/$name.png',
+        ),
       );
       double width(Finder finder) => tester.getSize(finder).width;
       void expectTableFillsParent() {
@@ -240,7 +243,12 @@ void main() {
         ),
         isTrue,
       );
-      await tester.tap(find.text('Local administrator').last);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DataTable),
+          matching: find.text('Local administrator'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(
         find.textContaining('complete supported application'),
@@ -305,6 +313,10 @@ void main() {
       await tester.tap(find.text('Users').first);
       await tester.pumpAndSettle();
       await capture('users-medium');
+      expect(find.byType(DataTable), findsNothing);
+      expect(find.text('Sample Person'), findsWidgets);
+      tester.view.physicalSize = const Size(1752, 900);
+      await tester.pumpAndSettle();
       expectTableFillsParent();
       final searchBox = tester.getRect(find.byType(TextField).first);
       final filterBox = tester.getRect(find.byType(DropdownButton<String?>));
@@ -411,6 +423,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       service.dispose();
     },
+    variant: TargetPlatformVariant.only(TargetPlatform.windows),
   );
 
   testWidgets('pending and disabled accounts have no protected navigation', (
@@ -466,7 +479,7 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../docs/analysis/evidence/d47/pending-access-narrow-d47.png',
+        '../../docs/analysis/evidence/r1-5/enterprise-compact/pending-access-narrow.png',
       ),
     );
     service.accountState = 'DISABLED';
@@ -535,7 +548,7 @@ void main() {
     await service.signInAsAdministrator('secret');
     await tester.pumpWidget(StudioApp(authenticationService: service));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.ensureVisible(find.text('Users & Roles'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Users & Roles'));
     await tester.pumpAndSettle();

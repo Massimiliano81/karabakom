@@ -2,6 +2,7 @@
 package org.karabakom.discovery;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -11,6 +12,22 @@ class DiscoveryRequestTest {
     private DiscoveryService.Request parse(String text) {
         return DiscoveryHttp.parse(text.getBytes(StandardCharsets.UTF_8));
     }
+    @Test void schemaRequirementsAreIndependentStrictBooleans() {
+        var original = parse(base+"}");
+        assertFalse(original.requireInputSchema());
+        assertFalse(original.requireOutputSchema());
+        for (boolean input : List.of(false,true)) for (boolean output : List.of(false,true)) {
+            var request = parse(base+",\"requireInputSchema\":"+input+",\"requireOutputSchema\":"+output+"}");
+            assertEquals(input,request.requireInputSchema());
+            assertEquals(output,request.requireOutputSchema());
+        }
+        for (String key : List.of("requireInputSchema","requireOutputSchema")) {
+            String prefix = ",\""+key+"\":";
+            for (String invalid : List.of("null","1","\"true\"","true"+prefix+"false"))
+                assertThrows(IllegalArgumentException.class,() -> parse(base+prefix+invalid+"}"));
+        }
+    }
+
     @Test void defaultsAndBounds() {
         assertEquals(16,parse(base+"}").maxResults());
         assertEquals(32,parse(base+",\"maxResults\":32}").maxResults());

@@ -39,7 +39,7 @@ class A2aCardAdapterTest {
         assertEquals("skills.0",skill.get("selector").getAsString());
         assertEquals("text/plain",skill.getAsJsonArray("effectiveInputModes").get(0).getAsString());
         assertEquals("application/json",skill.getAsJsonArray("effectiveOutputModes").get(0).getAsString());
-        assertTrue(result.diagnostics().stream().anyMatch(d->d.code().equals("MISSING_STRUCTURED_CONTRACT")));
+        assertFalse(result.diagnostics().stream().anyMatch(d -> d.code().equals("MISSING_STRUCTURED_CONTRACT")));
         assertTrue(result.candidate().operations().getFirst().key().startsWith("skill-"));
     }
 
@@ -52,12 +52,12 @@ class A2aCardAdapterTest {
             assertNull(ADAPTER.normalize(A2aCardAdapter.FORMAT,card).candidate());
     }
 
-    @Test void threeSectorCardsStayIncomplete() {
+    @Test void threeSectorCardsNeedNoCompanion() {
         for (String sector:List.of("Banking account amount currency time basis",
                 "Insurance policy status class restricted", "Manufacturing batch item repeated observation")) {
             var result=ADAPTER.normalize(A2aCardAdapter.FORMAT,CARD.replace("Sector operation",sector));
             assertNotNull(result.candidate());
-            assertTrue(result.diagnostics().stream().anyMatch(d->d.code().equals("MISSING_STRUCTURED_CONTRACT")));
+            assertFalse(result.diagnostics().stream().anyMatch(d -> d.code().equals("MISSING_STRUCTURED_CONTRACT")));
             assertEquals(result.candidate().contractJson(),ADAPTER.normalize(A2aCardAdapter.FORMAT,
                     CARD.replace("Sector operation",sector)).candidate().contractJson());
         }

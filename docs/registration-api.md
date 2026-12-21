@@ -71,15 +71,23 @@ Example contents of `asset.nq`
 | Operation | Exact permission | Success |
 |---|---|---|
 | POST /api/v1/registrations | registration:submit | 202 on commit, 200 on matching provider-scoped retry, both with Location |
-| POST /api/v1/registrations/openapi | registration:submit, integration:write | 202 on acquired technical intake, 200 on exact replay; both return a private qualification receipt |
-| POST /api/v1/registrations/{openapi,mcp,a2a}/acquire | registration:submit, integration:write | 202 after a pinned live acquisition and private qualification, 200 on an exact retry |
-| POST /api/v1/registrations/mcp/supplement | integration:write | 202 after an owner supplied missing tool schema is retained and qualification is retried |
+| POST /api/v1/registrations/{openapi,mcp,a2a} | registration:submit, integration:write, integration:read | 202 on technical intake, 200 on exact replay |
+| POST /api/v1/registrations/{openapi,mcp,a2a}/acquire | registration:submit, integration:write, integration:read | 202 after pinned acquisition and private qualification, 200 on exact retry |
+| POST /api/v1/registrations/{mcp,a2a}/supplement | registration:submit, integration:write, integration:read | 202 after authorized evidence retention and qualification |
 | GET /api/v1/registrations/{registrationId} | registration:read | 200 for a receipt owned by the authenticated issuer and local provider |
 | GET /api/v1/registration-context | registration:context:read | Version, composition, selected entry points, release coordinates, format and limits |
 
 The security library verifies the token before dispatch. It intersects local grants and signed scopes and rechecks context lifetime. Receipt lookup uses stored provider identity. Foreign and missing receipts receive the same 404. The public receipt exposes registrationId, status, provider, composition, digest, received and location.
 
 ## Semantic admission
+
+Under [ADR 0034](adr/0034-registration-decisions.md#protocol-native-semantic-qualification), providers own the logical consistency, satisfiability and functional correctness of Native, OpenAPI, MCP and A2A contracts. Absence of satisfiability certification is an accepted first-release limitation. Qualification preserves protocol, structural schema, required metadata, semantic, applicable SHACL and governance checks. Success establishes no guarantee of functional correctness or invocability.
+
+MCP tools require inputSchema. Output schemas and A2A structured skill contracts are optional. Every applicable declared target must qualify. An absent optional schema provides no field information and does not by itself prevent publication or discovery. A capability-only search may return a conditional result. Unsupported declarations still block qualification.
+
+Persist the registration key, original attempt, receipt and exact bytes across startups and replicas. Reuse these identifiers for delivery retries. For supplements send registration, skillId (exact skill or tool name), attempt and documentBase64. A new attempt UUID with identical authorized evidence creates an audit record and contributes no additional contract target. A conflicting UUID or a different assertion for the same original and target fails with IDEMPOTENCY_CONFLICT. Use a fresh intake and key for changed evidence. Submit any optional companions before a decision. A confirmed, rejected or reused set is closed even when it contains no supplements.
+
+A qualification revision pins the reviewed association. Publication has its own decision ID. Exact retries retain current valid revisions. A fresh acquisition has its own registration and assessment and can reuse an eligible publication and confirmation after scope, owner, client, policy, dependency and content checks. Runtime instances keep their own lease identities. Retry storage remains subject to installation capacity.
 
 The Native `/api/v1/registrations` route accepts UTF-8 N-Quads. The line-oriented format preserves graph names and avoids nested collections, base directives and prefix expansion. Use absolute IRIs and explicit node identities. Graph labels are limited to `urn:registration:assertions` and `urn:registration:governance`. Each subject belongs to one graph. Original bytes retain these boundaries while verification uses their union. The parser receives a byte stream and a fixed language. Submitted URLs are never opened.
 
@@ -105,7 +113,7 @@ The automatic Native qualifier may privately validate a permitted provider decla
 
 ## Inbox and replay
 
-Native POST fingerprints the ASCII fields `submit`, version, composition, canonical media type and lowercase SHA-256 payload digest joined by LF, then hashes that sequence with SHA-256. OpenAPI POST fingerprints the installed source identity and configuration, adapter and format, attempt, revision, original-document digest and composition. A changed byte, including whitespace, produces a distinct request fingerprint. Equal bytes establish request replay only. The key index is scoped to issuer and local provider across both intake routes.
+Native POST fingerprints the ASCII fields `submit`, version, composition, canonical media type and lowercase SHA-256 payload digest joined by LF, then hashes that sequence with SHA-256. OpenAPI POST fingerprints the installed source identity and configuration, adapter and format, attempt, revision, original-document digest and composition. A changed byte, including whitespace, produces a distinct request fingerprint. Equal bytes establish request replay only. The key index is scoped to issuer and local provider across intake routes. A replay must also match the submitting client and subject and pass current ownership and namespace checks.
 
 Back up the complete store directory. A Step 17 binary checks its exact graph inventory and cannot open a store after the new inbox graph is first written. Use the registration-aware build for reopening that directory.
 
@@ -150,8 +158,52 @@ POST `/api/v1/registrations/{id}/intent` as the submitting client with registrat
 
 POST `/api/v1/registry/registrations/pending` performs a read. Use an empty object or specify numeric `pageSize` (1–64, default 16), provider substring `query`, uppercase `origin`, and ISO instant `from` inclusive and `until` exclusive. The response has `head`, `items`, and `more`. Continue with that head, identical filters and the last visible registration UUID as `after`. Order is Java UUID order. Refresh after a conflict. No counts are returned.
 
-For a detail page on the same route, supply `registration`, `qualificationRevision`, `associationDigest` and the page head. Select `section` of overview, proposal, changes or evidence. Use `offset` as a decimal string and numeric pageSize for the two item sections. Comparison uses the declared correction when present, otherwise the predecessor. Each side retains its own selectors, contract pins and canonical edition. Treat unavailable evidence as unknown. Do not infer substitution, equivalence or confidence.
+For a detail page on the same route, supply `registration`, `qualificationRevision`, `associationDigest` and the page head. Select `section` of overview, proposal, changes, validation or evidence. Use `offset` as a decimal string and numeric pageSize for the two item sections. Comparison uses the declared correction when present, otherwise the predecessor. Each side retains its own selectors, contract pins and canonical edition. Treat unavailable evidence as unknown. Do not infer substitution, equivalence or confidence.
 
 POST `/api/v1/registry/registrations/{id}/confirm` with the exact qualificationRevision UUID and 64 lowercase hex associationDigest. Only for replacement, echo both predecessor UUIDs. Confirmation and publication commit separately. If a response is lost, inspect the journal before retrying. POST `/{id}/reject` under the same collection with the two qualification pins and a trimmed, nonblank, single-line `reason` up to 512 UTF-16 code units. A decision covers the complete proposal. No manual publication step follows. Legacy bodyless rejection cannot decide a pending association.
 
 Missing or inaccessible evidence can yield 403 or concealed 404. Treat 409 as a stale or conflicting decision, 413 as a size limit, 429 as backoff, 503 as unavailable and 504 as a read deadline. Never automatically retry decisions with different pins.
+
+## Studio exception evidence
+
+POST `/api/v1/registry/registrations/triage` is a private management read using the Registry admission gate, read budget and response limits. It requires a human Registry reader with current resource, standard catalog and retained candidate namespace grants. The Local Administrator has no diagnostic authority here. No aggregate count is returned. The service rechecks grants including the pagination lookahead and checks the semantic head before release.
+
+Use a JSON object with numeric `pageSize` (1–64), optional provider substring `query`, `origin`, issue `category`, `severity` (BLOCKING), and ISO instant bounds `from` inclusive and `until` exclusive. Pass the returned `head` and last registration UUID as `after` to continue while `more` is true. Category can match a secondary issue. Read details with the same head, `registration`, `qualificationRevision`, `section` (issues or validation), and optional decimal string `offset` for issue pages. Refresh stale selections. Never retry a decision through this read.
+
+Only undecided EXCEPTION_TRIAGE records are eligible. Earlier failure records may lack issue counts and candidates. Raw diagnostic targets and candidate grants are excluded from this route. Combined validation stages cannot identify a specific failing shape. Pending human confirmation, explicit rejection, failed publication and lease status remain separate.
+
+### First-release technical corrections
+
+Provider developers correct the source contract upstream. Studio offers no manual schema entry, delegated owner authorization or contract edits. A private exception remains distinct from a human rejection. Reading Triage never changes a registration.
+
+| Origin | Developer action |
+| --- | --- |
+| Native | Supply the missing direction and its selectors in the provider declaration. Give changed revisions new identities and version identifiers. |
+| OpenAPI | Repair the authoritative operation and schemas and submit the corrected document with its declared version. |
+| MCP | Correct malformed or unsupported declared schemas in the catalog. For a historical missing-output finding, resubmit for reassessment. Keep inputSchema. |
+| A2A | Correct the card upstream. An authorized provider can supply a structured companion for a skill. Historical missing-companion findings can be reassessed without adding schemas. |
+
+The lifecycle reassesses corrected evidence automatically. Exact retries preserve identity. Inspect the new private result, supply any required publication intent and obtain independent confirmation where applicable. A new pending proposal leaves the previous publication and earlier failed intake intact.
+
+**Compatibility.** Existing POST routes under `/api/v1/registrations` for `mcp/supplement` and `a2a/supplement` remain bound to the authorized provider client and original source. For MCP the separate document uses matching skillId, schemaDialect json-schema-2020-12, original inputSchema and complete outputSchema. These routes retain the original bytes and retry qualification. R1 defers human supplementation. There is no new public endpoint.
+
+## Interpreting validation results
+
+POST `/api/v1/registry/providers/{provider}/publications-light/describe` with the selected `publicationId` and the selector’s `If-Match` ETag. Check the returned ETag, providerId and publicationId. Only a current, authorized capability anchored to that publication can witness the read. No private issues or approval data are returned. For pending and triage details request `section` equal to `validation` with the existing head and revision pins. All three return a `checks` object. Discard changed selections, conflicts and denied responses.
+
+| Check | What the historical result establishes |
+| --- | --- |
+| Admission | The registration entered the governed intake. |
+| Technical completeness | Required contract information was present. An unsupported declared output schema is a completeness finding. |
+| Schema validation | A separate schema validation outcome would require its own evidence. Neither completeness nor a missing schema proves that a schema validator ran. |
+| Semantic target coverage | Expected selectors have corresponding assessments, including operation and property targets. An assessment of UNMATCHED counts toward coverage. |
+| Matching and canonical availability | Each target needs one strong proposal without rejected alternatives. A capability also requires the canonical capability in the specified edition. An unmatched property fails this stage even with complete coverage. |
+| Identity and publication | Canonical uniqueness precedes compilation, ownership checks and candidate validation. A combined publication failure cannot identify the failing subcheck. |
+| SHACL | Candidate assertions with the active graphs and required pins must conform to the configured shapes. This aggregate outcome does not establish shape-level findings or current conformance. |
+| Governance and dependencies | Historical authorization, ownership and reference gates are distinct from current read access, reviewer confirmation and runtime health. |
+
+A verified version-two compiled qualification is retained only after the mandatory gates return successfully. For publication the decision must reference its confirmation. Traditional approved publications can attest admission, candidate validation and reference checks through the linked VALIDATED and APPROVED decisions. They supply no automatic matching outcome. Earlier fail-fast exceptions can lack full coverage evidence.
+
+PASSED and FAILED refer to established gate outcomes. WARNING denotes an explicit advisory. NOT_APPLICABLE means the check does not apply. NOT_EXECUTED requires evidence that execution stopped before the check. Missing or unknown keys display as No result recorded. The current projection creates no synthetic warnings or exemptions. These reads never execute a fresh qualification.
+
+New private failures retain bounded gate outcomes alongside the diagnostic when space permits. Rejection of the first incomplete contract stops coverage and matching. A later binding failure does not establish that earlier bindings were skipped. The dependencies row concerns compiled candidate ownership and reference verification, distinct from intake authorization. A pre-compilation stop skips those checks. At the evidence limit the diagnostic takes priority. Older failures retain their original evidence. A compiled version-two publication proves the combined gates that precede retention. Neither it nor a missing schema proves a separate schema validation result. The UI leaves this row unknown.

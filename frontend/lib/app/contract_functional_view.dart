@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:flutter/material.dart';
+import 'studio_theme.dart';
 
 import '../l10n/app_localizations.dart';
 import 'contract_functional_models.dart';
@@ -88,7 +89,7 @@ class _ContractFunctionalViewState extends State<ContractFunctionalView> {
             title: Text(s.detailTechnicalReferencesAndProvenance),
             children: [
               Wrap(
-                spacing: 16,
+                spacing: StudioLayout.section,
                 runSpacing: 8,
                 children: [
                   for (final fact in member.protocol.entries)
@@ -114,7 +115,7 @@ class _ContractFunctionalViewState extends State<ContractFunctionalView> {
     );
     return Card.outlined(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(StudioLayout.section),
         child: LayoutBuilder(
           builder: (context, size) {
             if (members.length == 1) return details;

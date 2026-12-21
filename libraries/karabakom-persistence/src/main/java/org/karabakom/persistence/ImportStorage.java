@@ -43,6 +43,10 @@ public interface ImportStorage {
     default java.util.List<UUID> supplementAttempts(Supplier<String> owner, UUID source, UUID originalAttempt) {
         throw new UnsupportedOperationException("ACQUISITION_UNAVAILABLE");
     }
+    /** Return reconstruction inputs. Stores can omit verified byte-identical retries from this view. */
+    default java.util.List<UUID> effectiveSupplements(Supplier<String> owner, UUID source, UUID originalAttempt) {
+        return supplementAttempts(owner, source, originalAttempt);
+    }
     /** Borrow the store's existing role-checked ontology lookup on its installed composition. */
     default org.karabakom.engine.explorer.OntologyLookup.Result concepts(
             org.karabakom.engine.explorer.OntologyLookup.Request request, java.time.Duration budget) {

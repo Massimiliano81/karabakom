@@ -103,6 +103,10 @@ public final class A2aCardAdapter implements IntegrationAdapter {
                 JsonArray effectiveInput=skill.has("inputModes") ? modes(array(skill,"inputModes")) : modes(inputs);
                 JsonArray effectiveOutput=skill.has("outputModes") ? modes(array(skill,"outputModes")) : modes(outputs);
                 String key="skill-"+OpenApiAdapter.fingerprint(id.getBytes(StandardCharsets.UTF_8));
+                // Only an authenticated companion can introduce normalized schema evidence.
+                if (skill.has("supplementDigest") || skill.has("schemaDialect")
+                        || skill.has("inputSchema") || skill.has("outputSchema"))
+                    return reject("UNSUPPORTED_SKILL_SCHEMA");
                 JsonObject selection=skill.deepCopy();
                 selection.addProperty("selector","skills."+i);
                 selection.addProperty("advertisedSkillId",id);
@@ -111,7 +115,6 @@ public final class A2aCardAdapter implements IntegrationAdapter {
                 operations.add(key,selection);
                 technical.add(new TechnicalMetadata.Operation(key,detail.length()>512 ? detail.substring(0,512) : detail,
                         List.of(),List.of(),List.of("A2A"),List.of(),List.of()));
-                findings.add(diagnostic(Severity.MISSING,"MISSING_STRUCTURED_CONTRACT","operations."+key));
             }
             normalized.add("operations",operations);
             return new Result(new TechnicalMetadata(description,name,technical,normalized.toString()),findings);

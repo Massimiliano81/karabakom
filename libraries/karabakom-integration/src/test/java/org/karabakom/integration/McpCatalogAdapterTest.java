@@ -67,7 +67,7 @@ class McpCatalogAdapterTest {
         incompleteTool.remove("outputSchema");
         var result=ADAPTER.normalize(McpCatalogAdapter.FORMAT,"discover",
                 Map.of("discover",DISCOVER,"page0",page(incompleteTool.toString(),null)));
-        assertEquals("MISSING_OUTPUT_SCHEMA",result.diagnostics().getFirst().code());
+        assertTrue(result.diagnostics().isEmpty());
         incompleteTool.addProperty("outputSchema","invalid");
         var unsupported=ADAPTER.normalize(McpCatalogAdapter.FORMAT,"discover",
                 Map.of("discover",DISCOVER,"page0",page(incompleteTool.toString(),null)));

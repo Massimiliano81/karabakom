@@ -41,6 +41,8 @@ public final class AuthorizedAcquisition implements AcquisitionAuthority {
         if (!List.of("a2a", "mcp").contains(source.format().sourceType()) || originalAttempt.equals(supplementAttempt))
             throw new IllegalArgumentException("UNSUPPORTED_SUPPLEMENT");
         authorizeConfiguredSource(actor, source);
+        if (!actor.client().equals(originalReceipt(actor, source.id(), originalAttempt).client()))
+            throw new SecurityException("RESOURCE_DENIED");
         byte[] card = originalEvidence(actor, source.id(), originalAttempt);
         var originalMetadata = adapter(source).normalizeContract(source, cardRevision, card).technical();
         var retainedRevision = revision(source, originalMetadata);
@@ -86,7 +88,7 @@ public final class AuthorizedAcquisition implements AcquisitionAuthority {
         if (!cardRevision.equals(revision(source, metadata)))
             throw new IllegalArgumentException("CARD_REVISION_MISMATCH");
         var supplements = new java.util.TreeMap<String, byte[]>();
-        for (UUID attempt : storage.supplementAttempts(grant, source.id(), originalAttempt)) {
+        for (UUID attempt : storage.effectiveSupplements(grant, source.id(), originalAttempt)) {
             var proof = JSON.fromJson(storage.readReceipt(grant, source.id(), attempt), SupplementReceipt.class);
             if (!source.id().equals(proof.source()) || !originalAttempt.equals(proof.originalAttempt())
                     || !sha256(card).equals(proof.originalDigest()) || !cardRevision.equals(proof.cardRevision()))
@@ -94,7 +96,8 @@ public final class AuthorizedAcquisition implements AcquisitionAuthority {
             if (!grant.get().equals(JSON.toJson(List.of(actor.issuer(), proof.provider()))))
                 throw new SecurityException("RESOURCE_DENIED");
             byte[] evidence = storage.readEvidence(grant, source.id(), attempt, proof.supplementDigest());
-            if (supplements.putIfAbsent(proof.skillId(), evidence) != null)
+            byte[] previous = supplements.putIfAbsent(proof.skillId(), evidence);
+            if (previous != null && !java.util.Arrays.equals(previous, evidence))
                 throw new IllegalStateException("AMBIGUOUS_SKILL_SUPPLEMENT");
         }
         return StructuredSchemaSupplement.normalizeAll(source, cardRevision, card, supplements);
@@ -113,7 +116,7 @@ public final class AuthorizedAcquisition implements AcquisitionAuthority {
         var identity = com.google.gson.JsonParser.parseString(grant.get()).getAsJsonArray();
         if (identity.size() != 2) throw new SecurityException("RESOURCE_DENIED");
         var supplements = new java.util.TreeMap<String, byte[]>();
-        for (UUID attempt : storage.supplementAttempts(grant, source.id(), originalAttempt)) {
+        for (UUID attempt : storage.effectiveSupplements(grant, source.id(), originalAttempt)) {
             var proof = JSON.fromJson(storage.readReceipt(grant, source.id(), attempt), SupplementReceipt.class);
             if (!source.id().equals(proof.source()) || !originalAttempt.equals(proof.originalAttempt())
                     || !originalDigest.equals(proof.originalDigest()) || !cardRevision.equals(proof.cardRevision()))
@@ -121,7 +124,8 @@ public final class AuthorizedAcquisition implements AcquisitionAuthority {
             if (!identity.get(1).getAsString().equals(proof.provider()))
                 throw new SecurityException("RESOURCE_DENIED");
             byte[] evidence = storage.readEvidence(grant, source.id(), attempt, proof.supplementDigest());
-            if (supplements.putIfAbsent(proof.skillId(), evidence) != null)
+            byte[] previous = supplements.putIfAbsent(proof.skillId(), evidence);
+            if (previous != null && !java.util.Arrays.equals(previous, evidence))
                 throw new IllegalStateException("AMBIGUOUS_SKILL_SUPPLEMENT");
         }
         return StructuredSchemaSupplement.normalizeAll(source, cardRevision, card, supplements);

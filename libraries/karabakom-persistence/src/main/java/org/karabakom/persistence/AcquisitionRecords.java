@@ -199,16 +199,52 @@ final class AcquisitionRecords {
             try { card = Base64.getDecoder().decode(value(original, "originalEvidence")); }
             catch (IllegalArgumentException corrupt) { throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE"); }
             if (!originalDigest.equals(evidenceDigest(card))) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            // Compare under the same writer transaction as the append. Every accepted
+            // attempt remains independently addressable, even for an identical assertion.
+            var incoming = com.google.gson.JsonParser.parseString(receipt).getAsJsonObject();
+            String skill = incoming.get("skillId").getAsString();
+            boolean replay = false;
+            for (UUID prior : supplementAttempts(owner, source, originalAttempt, false)) {
+                Resource row = workspaceRecord(grant, key + "/attempt/" + prior, false);
+                String retained = value(row, "receipt");
+                var assertion = com.google.gson.JsonParser.parseString(retained).getAsJsonObject();
+                if (!skill.equals(assertion.get("skillId").getAsString())) continue;
+                if (!incoming.equals(assertion) || !encoded.equals(value(row, "originalEvidence")))
+                    throw new IllegalStateException("IDEMPOTENCY_CONFLICT");
+                replay = true;
+            }
+            if (!replay && original.hasProperty(field("supplementsSealed")))
+                throw new IllegalStateException("IDEMPOTENCY_CONFLICT");
             Resource supplement = workspaceRecord(grant, key + "/attempt/" + Objects.requireNonNull(supplementAttempt), true);
             if (supplement.hasProperty(field("receipt"))) {
                 if (!receipt.equals(value(supplement, "receipt")) || !encoded.equals(value(supplement, "originalEvidence")))
                     throw new IllegalStateException("IDEMPOTENCY_CONFLICT");
-            } else supplement.addProperty(field("receipt"), receipt)
-                    .addProperty(field("originalEvidence"), encoded)
-                    .addProperty(field("recorded"), Instant.now().toString());
+            } else {
+                supplement.addProperty(field("receipt"), receipt)
+                        .addProperty(field("originalEvidence"), encoded)
+                        .addProperty(field("recorded"), Instant.now().toString());
+                if (replay) supplement.addLiteral(field("identicalRetry"), true);
+            }
             if (!grant.equals(owner.get())) throw new SecurityException("RESOURCE_DENIED");
             return null;
         });
+    }
+
+    // A companion may arrive between review and confirmation. Pin the exact set
+    // inside the decision transaction, including an intentionally absent set.
+    void sealSupplements(String grant, UUID source, UUID originalAttempt, Map<String,String> expected) {
+        String key = sourceKey(grant, source) + "/attempt/";
+        var retained = new HashMap<String,String>();
+        for (UUID id : supplementAttempts(() -> grant, source, originalAttempt, false)) {
+            var row = workspaceRecord(grant, key + id, false);
+            var proof = com.google.gson.JsonParser.parseString(value(row, "receipt")).getAsJsonObject();
+            String skill = proof.get("skillId").getAsString();
+            String digest = proof.get("supplementDigest").getAsString();
+            if (!digest.equals(expected.get(skill))) throw new IllegalStateException("QUALIFICATION_STALE");
+            retained.put(skill, digest);
+        }
+        if (!expected.equals(retained)) throw new IllegalStateException("QUALIFICATION_STALE");
+        workspaceRecord(grant, key + originalAttempt, false).addLiteral(field("supplementsSealed"), true);
     }
 
     private static String evidenceDigest(byte[] bytes) {
@@ -216,7 +252,7 @@ final class AcquisitionRecords {
         catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
 
-    public List<UUID> supplementAttempts(Supplier<String> owner, UUID source, UUID originalAttempt) {
+    List<UUID> supplementAttempts(Supplier<String> owner, UUID source, UUID originalAttempt, boolean audit) {
         return transaction(false, () -> {
             String grant = owner.get();
             String prefix = sourceKey(grant, source) + "/attempt/";
@@ -226,7 +262,7 @@ final class AcquisitionRecords {
                 while (records.hasNext()) {
                     Resource record = records.next();
                     String key = value(record, "workspaceKey");
-                    if (!key.startsWith(prefix)) continue;
+                    if (!key.startsWith(prefix) || !audit && record.hasProperty(field("identicalRetry"))) continue;
                     var proof = com.google.gson.JsonParser.parseString(value(record, "receipt")).getAsJsonObject();
                     if (proof.has("originalAttempt") && originalAttempt.toString().equals(proof.get("originalAttempt").getAsString()))
                         found.add(UUID.fromString(key.substring(prefix.length())));

@@ -546,16 +546,45 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     private Set<String> members(Resource r, String key) {
         var result = new TreeSet<String>();
-        for (var item : r.listProperties(field(key)).toList()) {
-            String name = item.getString();
-            descriptor(name);
-            if (!dataset.containsNamedModel(name)) throw new IllegalStateException("Missing definition " + name);
-            result.add(name);
-        }
+        var rows = r.listProperties(field(key));
+        try {
+            while (rows.hasNext()) {
+                if (approvalsHead.isBound()) approvalsHead.get().budget.examine();
+                String name = rows.next().getString();
+                descriptor(name);
+                if (!dataset.containsNamedModel(name)) throw new IllegalStateException("Missing definition " + name);
+                result.add(name);
+            }
+        } finally { rows.close(); }
         return result;
     }
 
+    /** Reuse one verified immutable snapshot only within its owning read transaction.
+     * Triage and empty pages need no membership expansion. */
+    private static final class ApprovalRead {
+        final UUID head;
+        final ProviderReadBudget budget;
+        Snapshot snapshot;
+
+        ApprovalRead(UUID head, ProviderReadBudget budget) {
+            this.head = head;
+            this.budget = budget;
+        }
+    }
+
+    private final ScopedValue<ApprovalRead> approvalsHead = ScopedValue.newInstance();
+
     private Snapshot load(UUID id) {
+        var read = approvalsHead.isBound() ? approvalsHead.get() : null;
+        if (read != null && read.head.equals(id)) {
+            read.budget.checkpoint();
+            if (read.snapshot == null) read.snapshot = loadSnapshot(id);
+            return read.snapshot;
+        }
+        return loadSnapshot(id);
+    }
+
+    private Snapshot loadSnapshot(UUID id) {
         var r = index().getResource(INTERNAL + id);
         if (!r.hasProperty(field("created"))) throw new IllegalArgumentException("Unknown snapshot " + id);
         var context = metadata();
@@ -4657,6 +4686,26 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         });
     }
 
+    private void sealSupplements(TechnicalRegistration registration, Qualification qualification) {
+        if (!Set.of("A2A", "MCP").contains(registration.origin())) return;
+        var evidence = com.google.gson.JsonParser.parseString(qualification.evidence()).getAsJsonObject();
+        var expected = new HashMap<String,String>();
+        for (var assessment : evidence.getAsJsonObject("assessments").entrySet()) {
+            var metadata = assessment.getValue().getAsJsonObject().getAsJsonObject("contract")
+                    .getAsJsonObject("technical");
+            var document = com.google.gson.JsonParser.parseString(metadata.get("contractJson").getAsString());
+            for (var entry : document.getAsJsonObject().getAsJsonObject("operations").entrySet()) {
+                var op = entry.getValue().getAsJsonObject();
+                if (op.has("supplementDigest")) {
+                    String target = registration.origin().equals("A2A") ? "advertisedSkillId" : "name";
+                    expected.put(op.get(target).getAsString(), op.get("supplementDigest").getAsString());
+                }
+            }
+        }
+        acquisition.sealSupplements(JSON.toJson(List.of(registration.issuer(), registration.provider())),
+                registration.source(), registration.attempt(), expected);
+    }
+
     @Override public Decision reusePublishedTechnical(UUID registration, UUID original, UUID expectedHead,
             Runnable authorize) {
         return transaction(true, () -> {
@@ -4672,7 +4721,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 var retained = retainedTechnical.orElseThrow().registration();
                 verifyTechnical(incoming);
                 verifyTechnical(retained);
-                if (!incoming.source().equals(retained.source())
+                if (!incoming.issuer().equals(retained.issuer())
+                        || !incoming.client().equals(retained.client())
+                        || !incoming.subject().equals(retained.subject())
+                        || !incoming.resource().equals(retained.resource())
+                        || !incoming.source().equals(retained.source())
                         || !incoming.provider().equals(retained.provider())
                         || !incoming.configuration().equals(retained.configuration())
                         || !incoming.revision().equals(retained.revision())
@@ -4683,6 +4736,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 var incoming = readPending(registration).orElseThrow().packet();
                 var retained = readPending(original).orElseThrow().packet();
                 if (incoming.intent() != null || retained.intent() != null
+                        || !incoming.client().equals(retained.client())
+                        || !incoming.subject().equals(retained.subject())
                         || !incoming.issuer().equals(retained.issuer())
                         || !incoming.provider().equals(retained.provider())
                         || !incoming.digest().equals(retained.digest())
@@ -4732,6 +4787,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                         || !existing.get().evidence().equals("EXACT_ACTIVE_NATIVE_ORIGINAL"))
                     throw new IllegalStateException("PLAN_MISMATCH");
             }
+            incomingTechnical.ifPresent(entry -> sealSupplements(entry.registration(), current));
             var inherited = workflow(original).getRequiredProperty(field("confirmation")).getResource();
             workflow(registration).removeAll(field("confirmation"))
                     .addProperty(field("confirmation"), inherited);
@@ -4862,6 +4918,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             requireCanonicalPins(q, snapshot);
             var pins = requiredPins(snapshot, assertions);
             validateCandidate(assertions, union(snapshot.active(), pins));
+            readTechnical(registration).ifPresent(entry -> sealSupplements(entry.registration(), q));
             var result = new Confirmation(UUID.randomUUID(), registration, qualification, associationDigest,
                     packetDigest, composition, policy, effectDigest(inputs), expectedHead,
                     reviewerIssuer, reviewerClient, reviewerSubject, Instant.now().toString(),
@@ -5517,7 +5574,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     }
 
     @Override public <T> T readApprovals(ProviderReadBudget budget, Supplier<T> projection) {
-        return transaction(false, projection, budget);
+        return transaction(false, () -> ScopedValue.where(approvalsHead, new ApprovalRead(head(),budget))
+                .call(projection::get), budget);
     }
 
     @Override public boolean needsIntent(UUID id, ProviderReadBudget budget) {
@@ -5665,6 +5723,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             checkIntent(id);
             if (previouslyRejected(q,new ProviderReadBudget())) throw new IllegalStateException("TERMINAL_REGISTRATION");
             if (needsIntent(id,new ProviderReadBudget())) throw new IllegalStateException("PUBLICATION_INTENT_REQUIRED");
+            readTechnical(id).ifPresent(entry -> sealSupplements(entry.registration(), q));
             var result = append(id, "REJECTED", base, null, digest, actor, q.policy(), revision.toString(), () -> {});
             event(result.id()).addProperty(field("remediation"), reason);
             authorize.run();
@@ -5674,6 +5733,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     @Override public List<UUID> pendingPage(UUID after, int limit, java.util.function.Predicate<UUID> include,
             ProviderReadBudget budget) {
+        return pendingPage(null,after,limit,include,budget);
+    }
+
+    @Override public List<UUID> pendingPage(String state, UUID after, int limit,
+            java.util.function.Predicate<UUID> include, ProviderReadBudget budget) {
         if (limit < 1 || limit > 65) throw new IllegalArgumentException("MALFORMED_REQUEST");
         return transaction(false, () -> {
             var page = new TreeSet<UUID>();
@@ -5687,6 +5751,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     if (after != null && id.compareTo(after) <= 0 || page.size() == limit && id.compareTo(page.last()) >= 0
                             || decision(id).filter(d -> Set.of("REJECTED","PUBLISHED").contains(d.state())).isPresent()
                             || confirmationInTransaction(id).isPresent()) continue;
+                    if (state != null && storedQualification(id).filter(q -> state.equals(q.state())).isEmpty())
+                        continue;
                     if (include.test(id)) {
                         page.add(id);
                         if (page.size() > limit) page.pollLast();
@@ -5940,7 +6006,12 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     @Override public void recordSupplement(Supplier<String> owner, UUID source, String configuration,
             UUID originalAttempt, String originalDigest, UUID supplementAttempt,
             String receipt, String supplementDigest, byte[] evidence) { acquisition.recordSupplement(owner, source, configuration, originalAttempt, originalDigest, supplementAttempt, receipt, supplementDigest, evidence); }
-    @Override public List<UUID> supplementAttempts(Supplier<String> owner, UUID source, UUID originalAttempt) { return acquisition.supplementAttempts(owner, source, originalAttempt); }
+    @Override public List<UUID> supplementAttempts(Supplier<String> owner, UUID source, UUID originalAttempt) {
+        return acquisition.supplementAttempts(owner, source, originalAttempt, true);
+    }
+    @Override public List<UUID> effectiveSupplements(Supplier<String> owner, UUID source, UUID originalAttempt) {
+        return acquisition.supplementAttempts(owner, source, originalAttempt, false);
+    }
     @Override public String appendCandidate(Supplier<String> owner, UUID source, String draft, UUID manifest,
             int revision, String payload) { return acquisition.appendCandidate(owner, source, draft, manifest, revision, payload); }
     @Override public String appendCurrentCandidate(Supplier<String> owner, UUID source, String draft, UUID manifest,
@@ -6175,6 +6246,9 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (slot.hasProperty(field("registration"))) {
                 var existing = readTechnical(UUID.fromString(value(slot, "registration")))
                         .orElseThrow(() -> new IllegalArgumentException("IDEMPOTENCY_CONFLICT"));
+                if (!existing.registration().client().equals(registration.client())
+                        || !existing.registration().subject().equals(registration.subject()))
+                    throw new SecurityException("RESOURCE_DENIED");
                 if (!existing.registration().fingerprint().equals(registration.fingerprint()))
                     throw new IllegalArgumentException("IDEMPOTENCY_CONFLICT");
                 verifyTechnical(existing.registration());
@@ -6326,6 +6400,9 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             var previous = lookup(slot);
             if (previous.isPresent()) {
                 reauthorize.run();
+                if (!previous.get().packet().client().equals(packet.client())
+                        || !previous.get().packet().subject().equals(packet.subject()))
+                    throw new SecurityException("RESOURCE_DENIED");
                 if (!previous.get().packet().fingerprint().equals(packet.fingerprint()))
                     throw new IllegalArgumentException("IDEMPOTENCY_CONFLICT");
                 return new Result(previous.get(), false);

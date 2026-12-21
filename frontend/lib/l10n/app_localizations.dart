@@ -100,22 +100,46 @@ abstract class AppLocalizations {
   /// **'Karabakom Studio'**
   String get appTitle;
 
-  /// No description provided for @tagline.
+  /// No description provided for @loginDiscovery.
   ///
   /// In en, this message translates to:
-  /// **'Semantic Discovery for agentic AI'**
-  String get tagline;
+  /// **'Semantic Discovery'**
+  String get loginDiscovery;
+
+  /// No description provided for @loginFor.
+  ///
+  /// In en, this message translates to:
+  /// **'for'**
+  String get loginFor;
+
+  /// No description provided for @loginAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'agentic AI'**
+  String get loginAccent;
+
+  /// No description provided for @loginAdministrator.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Administrator'**
+  String get loginAdministrator;
+
+  /// No description provided for @loginRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get loginRetry;
 
   /// No description provided for @signInHeading.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to Karabakom Studio'**
+  /// **'Sign in'**
   String get signInHeading;
 
   /// No description provided for @signInExplanation.
   ///
   /// In en, this message translates to:
-  /// **'Continue with your organization\'s identity provider.'**
+  /// **'Choose how to access Karabakom.'**
   String get signInExplanation;
 
   /// No description provided for @ssoButton.
@@ -165,12 +189,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in'**
   String get signIn;
-
-  /// No description provided for @returnToSso.
-  ///
-  /// In en, this message translates to:
-  /// **'Return to SSO sign-in'**
-  String get returnToSso;
 
   /// No description provided for @serverHeading.
   ///
@@ -363,12 +381,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Semantic Editor'**
   String get semanticEditor;
-
-  /// No description provided for @validation.
-  ///
-  /// In en, this message translates to:
-  /// **'Validation'**
-  String get validation;
 
   /// No description provided for @semanticQuality.
   ///
@@ -2913,6 +2925,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open provider {name}'**
   String openProvider(String name);
+
+  /// No description provided for @triageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Registrations requiring attention'**
+  String get triageTitle;
+
+  /// No description provided for @triageIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These registrations remain private until qualification succeeds.'**
+  String get triageIntro;
+
+  /// No description provided for @triageSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search registrations'**
+  String get triageSearch;
+
+  /// No description provided for @triageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching registrations.'**
+  String get triageEmpty;
+
+  /// No description provided for @triageSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a registration to inspect its evidence.'**
+  String get triageSelect;
+
+  /// No description provided for @triageIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'Issues'**
+  String get triageIssues;
+
+  /// No description provided for @triageResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Validation results'**
+  String get triageResults;
+
+  /// No description provided for @triagePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get triagePrivate;
+
+  /// No description provided for @triageResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'How to resolve'**
+  String get triageResolve;
+
+  /// No description provided for @triageOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider owner'**
+  String get triageOwner;
+
+  /// No description provided for @triageSteward.
+  ///
+  /// In en, this message translates to:
+  /// **'Data steward'**
+  String get triageSteward;
+
+  /// No description provided for @triageCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostic category'**
+  String get triageCategory;
+
+  /// No description provided for @triageSeverity.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity'**
+  String get triageSeverity;
+
+  /// No description provided for @triageBlocking.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking'**
+  String get triageBlocking;
+
+  /// No description provided for @triageDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration dates'**
+  String get triageDate;
+
+  /// No description provided for @triageAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get triageAll;
+
+  /// No description provided for @triageAmbiguous.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambiguous meaning'**
+  String get triageAmbiguous;
+
+  /// No description provided for @triageConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Contradictory evidence'**
+  String get triageConflict;
+
+  /// No description provided for @triageUnmatched.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching meaning'**
+  String get triageUnmatched;
+
+  /// No description provided for @triageSchema.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing output schema'**
+  String get triageSchema;
+
+  /// No description provided for @triageUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported output schema'**
+  String get triageUnsupported;
+
+  /// No description provided for @triageIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete contract'**
+  String get triageIncomplete;
+
+  /// No description provided for @triageCoverageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete semantic coverage'**
+  String get triageCoverageFailed;
+
+  /// No description provided for @triageShacl.
+  ///
+  /// In en, this message translates to:
+  /// **'Publication candidate SHACL validation'**
+  String get triageShacl;
+
+  /// No description provided for @triageCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic target coverage'**
+  String get triageCoverage;
+
+  /// No description provided for @triageCanonical.
+  ///
+  /// In en, this message translates to:
+  /// **'Canonical capability unavailable'**
+  String get triageCanonical;
+
+  /// No description provided for @triageIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity review required'**
+  String get triageIdentity;
+
+  /// No description provided for @triageGraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Publication validation failed'**
+  String get triageGraph;
+
+  /// No description provided for @triageLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Evidence limit exceeded'**
+  String get triageLimit;
+
+  /// No description provided for @triageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic qualification failed'**
+  String get triageFailed;
+
+  /// No description provided for @triageMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible meaning'**
+  String get triageMeaning;
+
+  /// No description provided for @triageDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'Definition'**
+  String get triageDefinition;
+
+  /// No description provided for @triageExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic matching could not establish one consistent meaning.'**
+  String get triageExplain;
+
+  /// No description provided for @triageClarify.
+  ///
+  /// In en, this message translates to:
+  /// **'Clarify the capability or property description and schema, then submit the corrected registration.'**
+  String get triageClarify;
+
+  /// No description provided for @triageCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the catalog with a data steward. If a concept or synonym is missing, request governed creation or enrichment before resubmitting.'**
+  String get triageCatalog;
+
+  /// No description provided for @triageCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the provider developer to correct the authoritative contract, including descriptions and complete input and output schemas. Submit a new revision for automatic reassessment.'**
+  String get triageCorrect;
+
+  /// No description provided for @triageSkill.
+  ///
+  /// In en, this message translates to:
+  /// **'This historical assessment required a structured contract. Ask the provider developer to resubmit the A2A card for reassessment. Structured skill contracts are optional.'**
+  String get triageSkill;
+
+  /// No description provided for @triageMcp.
+  ///
+  /// In en, this message translates to:
+  /// **'This historical assessment required outputSchema. Ask the provider developer to resubmit the MCP catalog for reassessment. Only inputSchema is mandatory.'**
+  String get triageMcp;
+
+  /// No description provided for @triageReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the retained contract and validation evidence with the provider. Check the governed identity, dependencies and applicable constraints before resubmitting.'**
+  String get triageReview;
+
+  /// No description provided for @triageSnapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Historical results only. Coverage checks whether each expected target was assessed. Even an unmatched property counts as assessed. Matching requires one supported meaning per target and an available canonical capability. A missing result gives no evidence of success or failure.'**
+  String get triageSnapshot;
+
+  /// No description provided for @triageAdmission.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration admission'**
+  String get triageAdmission;
+
+  /// No description provided for @triageContract.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical completeness of inputs and outputs'**
+  String get triageContract;
+
+  /// No description provided for @triageSchemaCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Independent schema validation'**
+  String get triageSchemaCheck;
+
+  /// No description provided for @triageMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic matching and canonical availability'**
+  String get triageMatch;
+
+  /// No description provided for @triageUnique.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity and stewardship stage'**
+  String get triageUnique;
+
+  /// No description provided for @triageValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Compilation, ownership and validation stage'**
+  String get triageValidation;
+
+  /// No description provided for @triageDependencies.
+  ///
+  /// In en, this message translates to:
+  /// **'Ownership and dependency verification'**
+  String get triageDependencies;
+
+  /// No description provided for @triagePass.
+  ///
+  /// In en, this message translates to:
+  /// **'Passed'**
+  String get triagePass;
+
+  /// No description provided for @triageFail.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get triageFail;
+
+  /// No description provided for @triageUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'No result recorded'**
+  String get triageUnknown;
+
+  /// No description provided for @triageSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Not executed'**
+  String get triageSkipped;
+
+  /// No description provided for @triageNA.
+  ///
+  /// In en, this message translates to:
+  /// **'Not applicable'**
+  String get triageNA;
+
+  /// No description provided for @triageWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get triageWarning;
+
+  /// No description provided for @validationQualification.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic qualification'**
+  String get validationQualification;
 }
 
 class _AppLocalizationsDelegate

@@ -58,7 +58,7 @@ public final class StructuredSchemaSupplement {
         if (target == null) throw new IllegalArgumentException("SKILL_MISMATCH");
         var selected = operations.getAsJsonObject(target);
         if ("mcp".equals(source.format().sourceType()) && (selected.has("outputSchema")
-                || originalContract.diagnostics().stream().noneMatch(f -> f.code().equals("MISSING_OUTPUT_SCHEMA")
+                || originalContract.diagnostics().stream().anyMatch(f -> f.code().equals("UNSUPPORTED_OUTPUT_SCHEMA")
                         && f.pointer().equals(skill))))
             throw new IllegalArgumentException("OUTPUT_SCHEMA_NOT_MISSING");
         if (selected.has("inputSchema") && !selected.get("inputSchema").equals(payload.get("inputSchema"))
@@ -68,12 +68,7 @@ public final class StructuredSchemaSupplement {
         if (!selected.has("outputSchema")) selected.add("outputSchema", payload.get("outputSchema").deepCopy());
         selected.addProperty("schemaDialect", "json-schema-2020-12");
         selected.addProperty("supplementDigest", NormalizedTechnicalContract.sha256(supplement));
-        List<IntegrationAdapter.Diagnostic> findings = new ArrayList<>();
-        for (var finding : originalContract.diagnostics())
-            if (!(finding.code().equals("MISSING_STRUCTURED_CONTRACT")
-                    && finding.pointer().equals("operations." + target))
-                    && !(finding.code().equals("MISSING_OUTPUT_SCHEMA") && finding.pointer().equals(skill)))
-                findings.add(finding);
+        var findings = originalContract.diagnostics();
         var combined = new TechnicalMetadata(metadata.description(), metadata.providerDescription(),
                 metadata.operations(), document.toString());
         var projected = NormalizedTechnicalContract.from(new ContractRevision(source, revision,
@@ -106,10 +101,6 @@ public final class StructuredSchemaSupplement {
             for (var row : individualOperations.entrySet()) {
                 if (!row.getValue().getAsJsonObject().has("supplementDigest")) continue;
                 operations.add(row.getKey(), row.getValue().deepCopy());
-                findings.removeIf(f -> f.code().equals("MISSING_STRUCTURED_CONTRACT")
-                        && f.pointer().equals("operations." + row.getKey())
-                        || f.code().equals("MISSING_OUTPUT_SCHEMA")
-                        && f.pointer().equals(entry.getKey()));
             }
         }
         var metadata = base.technical();

@@ -2,6 +2,7 @@
 package org.karabakom.discovery;
 
 import java.time.Instant;
+import org.karabakom.registry.EffectiveMappingReviews.SchemaDeclaration;
 import org.karabakom.setup.DiscoveryPolicy;
 import java.util.*;
 import java.util.concurrent.*;
@@ -47,7 +48,16 @@ public final class DiscoveryService {
     /** Version-one exact capability request. The capability is an enterprise identity. */
     public record Request(String composition, String capability, int maxResults,
                           List<ContractCompatibility.Field> inputs,List<ContractCompatibility.Field> outputs, Set<String> protocols, boolean includeUnavailable, String requiredOutputClass, UsageEligibility.Requirement usage,
-                          String preferredProtocol, boolean includeUnbound,ContractCompatibility.MappingPin capabilityMapping) {
+                          String preferredProtocol, boolean includeUnbound,ContractCompatibility.MappingPin capabilityMapping,
+                          boolean requireInputSchema, boolean requireOutputSchema) {
+        /** Preserve the original mapping-aware request without additional schema requirements. */
+        public Request(String composition,String capability,int maxResults,List<ContractCompatibility.Field> inputs,
+                       List<ContractCompatibility.Field> outputs,Set<String> protocols,boolean includeUnavailable,
+                       String requiredOutputClass,UsageEligibility.Requirement usage,String preferredProtocol,
+                       boolean includeUnbound,ContractCompatibility.MappingPin capabilityMapping) {
+            this(composition,capability,maxResults,inputs,outputs,protocols,includeUnavailable,requiredOutputClass,
+                    usage,preferredProtocol,includeUnbound,capabilityMapping,false,false);
+        }
         /** Original discovery requests use direct capability identity. */
         public Request(String composition,String capability,int maxResults,List<ContractCompatibility.Field> inputs,
                        List<ContractCompatibility.Field> outputs,Set<String> protocols,boolean includeUnavailable,
@@ -277,12 +287,16 @@ public final class DiscoveryService {
                         throw new IllegalStateException("DISCOVERY_LIMIT");
                     selectedRows.add(row);
                 }
+                boolean constrained = request.requireInputSchema() || request.requireOutputSchema();
+                var declarations = new HashMap<String,Set<SchemaDeclaration>>();
                 if (reviews != null && !selectedRows.isEmpty()) {
                     var offerings = new HashSet<String>();
                     for (var row : selectedRows)
                         if (authorizedCandidateRow(row,grants)) offerings.add(row.getResource("offering").getURI());
                     if (!offerings.isEmpty())
-                        eligibility.putAll(reviews.publicationEligibilityBatch(offerings,registrations,snapshot,deadline));
+                        eligibility.putAll(constrained
+                                ? reviews.publicationEligibilityBatch(offerings,registrations,snapshot,deadline,declarations)
+                                : reviews.publicationEligibilityBatch(offerings,registrations,snapshot,deadline));
                 }
                 Map<RuntimeRegistry.PublicationPin,Boolean> publication = null;
                 if (request.includeUnavailable() && !selectedRows.isEmpty()) {
@@ -322,6 +336,9 @@ public final class DiscoveryService {
                     String asset = visible.asset(), offering = visible.offering(), contract = visible.contract();
                     String binding = visible.binding(), provider = visible.provider(), availability = visible.availability();
                     var technical = visible.technical();
+                    if (constrained && (technical == null || declarations.getOrDefault(offering,Set.of()).stream()
+                            .noneMatch(schema -> schema.matches(binding,technical.operationIdentifier(),
+                                    request.requireInputSchema(),request.requireOutputSchema())))) continue;
                     var ontology = classEvidence(description.model(),contract,request.requiredOutputClass(),deadline,comparisons);
                     if (request.requiredOutputClass()!=null && ontology==null) continue;
                     String meaning=row.getResource("meaning").getURI();

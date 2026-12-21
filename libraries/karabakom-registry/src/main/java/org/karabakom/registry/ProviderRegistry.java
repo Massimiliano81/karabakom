@@ -518,6 +518,73 @@ public final class ProviderRegistry {
     /** Current publication identity, derived only from admitted offering anchors. */
     public record Publication(UUID publicationId,String at,Origin origin,String registrationRevision,
             String declaredVersion) {}
+    /** Historical outcomes for one visible current publication. No private evidence is released. */
+    public record PublicationValidation(UUID publicationId, UUID snapshot, Map<String,String> checks) {}
+
+    /** Use the selector's current capability anchors and grant checks, even for an old event ID.
+     * Hidden and superseded publications are absent. A changed head or authority fails the read. */
+    public PublicationValidation publicationValidation(Principal caller, String provider, UUID publication,
+            UUID correlation, ProviderReadBudget budget) {
+        if (provider==null || !providerIds.contains(provider) || publication==null)
+            throw new IllegalArgumentException("MALFORMED_REQUEST");
+        var authority=security.registryReadResources(caller,correlation);
+        UUID head=store.currentHead(budget);
+        var raw=store.journalProviderPhysicalEvent(provider,publication,budget);
+        if (raw.decisions().isEmpty() || !"PUBLISHED".equals(raw.decisions().getFirst().state()))
+            throw new NoSuchElementException();
+        var effect=raw.decisions().getFirst();
+        var registration=effect.registration();
+        var remaining=raw.revisions().get(publication).iterator();
+        while (remaining.hasNext()) {
+            var result=projectLightCapabilityCandidates(caller,provider,nextPins(remaining,budget),
+                    correlation,budget,(view,metadata) -> {
+                if (!head.equals(view.snapshot())) throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+                var selected=view.providers().get(provider);
+                if (selected==null) return null;
+                for (var cap:selected.capabilities()) {
+                    budget.examine();
+                    var pin=cap.offeringRevisionIri();
+                    if (!publication.equals(selected.anchors().get(pin))) continue;
+                    var intake=metadata.read.currentIntakes.get(pin);
+                    if (intake==null || !registration.equals(intake.envelope().id())) continue;
+                    // Intake already verified the confirmation, packet and compiled digest under these grants.
+                    var checks = intake.confirmedBy()!=null && intake.confirmedBy().toString().equals(effect.evidence())
+                            ? QualificationChecks.compiled() : traditionalValidation(effect,head,budget);
+                    return new PublicationValidation(publication,head,checks);
+                }
+                return null;
+            });
+            if (result==null) continue;
+            if (!head.equals(store.currentHead(budget))
+                    || !authority.equals(security.registryReadResources(caller,correlation)))
+                throw new IllegalStateException("PROVIDER_READ_UNAVAILABLE");
+            return result;
+        }
+        throw new NoSuchElementException();
+    }
+
+    private Map<String,String> traditionalValidation(RegistryJournal.Decision effect, UUID head,
+            ProviderReadBudget budget) {
+        budget.examine();
+        if (store.confirmation(effect.registration()).isPresent()) return Map.of();
+        var inspection=store.inspect(effect.registration());
+        if (!head.equals(inspection.head()) || !inspection.latest().filter(effect::equals).isPresent()
+                || inspection.approval().isEmpty() || inspection.validation().isEmpty()) return Map.of();
+        var approval=inspection.approval().get();
+        var validation=inspection.validation().get();
+        if (!"APPROVED".equals(approval.state()) || !"VALIDATED".equals(validation.state())) return Map.of();
+        for (var decision:List.of(approval,validation)) {
+            budget.examine();
+            if (!effect.registration().equals(decision.registration())
+                    || !Objects.equals(effect.base(),decision.base())
+                    || !Objects.equals(effect.plan(),decision.plan())
+                    || !Objects.equals(effect.policy(),decision.policy())) return Map.of();
+        }
+        // The traditional VALIDATED decision follows candidate SHACL and reference
+        // validation. It does not attest automatic matching or compilation.
+        return Map.of("admission","PASSED","shacl","PASSED","dependencies","PASSED");
+    }
+
     public record PublicationPage(List<Publication> items,String next,UUID snapshot) {}
 
     /** Walk ordered events without requiring permission to inspect historical effects. */
@@ -2144,7 +2211,7 @@ public final class ProviderRegistry {
             List<Target> targets,Set<String> compiledSubjects,
             RegistrationInbox.TechnicalRegistration technical,Map<String,String> publishedOperations,
             Map<String,String> publishedOfferings,Map<String,String> publishedIdentifiers,
-            JsonObject assessments) {}
+            JsonObject assessments,UUID confirmedBy) {}
     private record Target(String category,List<String> selector,String canonical,String edition) {}
     private record PinParts(String offeringIri,String revisionIri,String capabilityIri,String capabilityRevisionIri,
             String assetRevisionIri,String contractIri,String contractRevisionIri,Origin origin,String sourceId,
@@ -2585,9 +2652,10 @@ public final class ProviderRegistry {
                 var publishedIdentifiers = new HashMap<String,String>();
                 boolean compiledWitness = false;
                 JsonObject assessments = null;
+                UUID confirmedBy = null;
                 if (!permits(new Grant(Set.copyOf(resources),Map.of())))
                     return new Intake(envelope,Set.copyOf(resources),source,origin,List.of(),Set.of(),
-                            technicalRegistration,Map.of(),Map.of(),Map.of(),null);
+                            technicalRegistration,Map.of(),Map.of(),Map.of(),null,null);
                 budget.examine();
                 var confirmation = store.confirmation(key);
                 if (confirmation.isPresent()) {
@@ -2598,13 +2666,17 @@ public final class ProviderRegistry {
                     var evidence = JsonParser.parseString(qualification.evidence()).getAsJsonObject();
                     assessments = evidence.getAsJsonObject("assessments");
                     var identity = evidence.getAsJsonObject("identity");
+                    if (assessments != null && !assessments.isEmpty()
+                            && identity.has("version") && identity.get("version").getAsInt()==2
+                            && evidence.has("digest") && confirmation.get().associationDigest()
+                                    .equals(evidence.get("digest").getAsString())) confirmedBy=confirmation.get().id();
                     for (var item : identity.getAsJsonArray("scope")) {
                         budget.examine();
                         resources.add(item.getAsString());
                     }
                     if (!permits(new Grant(Set.copyOf(resources),Map.of())))
                         return new Intake(envelope,Set.copyOf(resources),source,origin,List.of(),Set.of(),
-                                technicalRegistration,Map.of(),Map.of(),Map.of(),null);
+                                technicalRegistration,Map.of(),Map.of(),Map.of(),null,null);
                     if (!summaryOnly || origin == Origin.NATIVE)
                     for (var item : identity.getAsJsonArray("targets")) {
                         budget.examine();
@@ -2731,7 +2803,7 @@ public final class ProviderRegistry {
                 } : Set.copyOf(compiled);
                 return new Intake(envelope,Set.copyOf(resources),source,origin,List.copyOf(targets),
                         subjects,technicalRegistration,Map.copyOf(publishedOperations),
-                        Map.copyOf(publishedOfferings),Map.copyOf(publishedIdentifiers),assessments);
+                        Map.copyOf(publishedOfferings),Map.copyOf(publishedIdentifiers),assessments,confirmedBy);
             });
         }
 
@@ -2752,7 +2824,7 @@ public final class ProviderRegistry {
                     exactPublished(identifiers,edge.subject(),edge.value());
                 return new Intake(base.envelope(),base.resources(),base.source(),base.origin(),base.targets(),
                         publication.subjects(),base.technical(),Map.copyOf(operations),Map.copyOf(offerings),
-                        Map.copyOf(identifiers),base.assessments());
+                        Map.copyOf(identifiers),base.assessments(),base.confirmedBy());
             });
         }
 

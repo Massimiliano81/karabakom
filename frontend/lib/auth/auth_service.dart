@@ -83,6 +83,30 @@ class AuthenticationService extends ChangeNotifier {
   AuthenticationConfiguration? configuration;
   String? _accessToken;
   String? subject;
+  String? _displayName;
+  String? get displayName => _displayName;
+
+  // Presentation only, after the server accepted this exact bearer. Neither
+  // authentication nor access decisions depend on optional profile labels.
+  static String? _profileLabel(String bearer, Map<String, dynamic> session) {
+    final parts = bearer.split('.');
+    if (parts.length != 3) return null;
+    try {
+      final claims = jsonDecode(utf8.decode(base64Url.decode(
+        base64Url.normalize(parts[1]),
+      )));
+      if (claims is! Map ||
+          claims['iss'] != session['issuer'] ||
+          claims['sub'] != session['subject']) { return null; }
+      for (final field in ['name', 'preferred_username']) {
+        final value = claims[field];
+        if (value is String && value.trim().isNotEmpty) return value.trim();
+      }
+    } on FormatException {
+      // An unavailable profile leaves the authenticated subject intact.
+    }
+    return null;
+  }
   bool registryRead = false;
   String? accountState;
   Set<String> effectivePermissions = {};
@@ -371,6 +395,7 @@ class AuthenticationService extends ChangeNotifier {
         throw const AuthenticationException(AuthFailure.cancelled);
       }
       subject = identity['subject'] as String;
+      _displayName = _profileLabel(accessToken, identity);
       registryRead = identity['registryRead'] == true;
       accountState = identity['state'] as String?;
       effectivePermissions =
@@ -500,13 +525,14 @@ class AuthenticationService extends ChangeNotifier {
   void _clearSession() {
     _sessionGeneration++;
     for (final request in _registryRequests) {
-      request.complete();
+      if (!request.isCompleted) request.complete();
     }
     _registryRequests.clear();
     _sessionCheck?.cancel();
     _sessionCheck = null;
     _accessToken = null;
     subject = null;
+    _displayName = null;
     registryRead = false;
     accountState = null;
     effectivePermissions = {};
@@ -600,7 +626,7 @@ class AuthenticationService extends ChangeNotifier {
   static final _providerKey = RegExp(r'^[A-Za-z0-9_-]{1,128}$');
   static final _providerSectionPath = RegExp(
     '^$_providers/[A-Za-z0-9_-]{1,128}/'
-    r'(?:(?:capabilities|contracts|semantic-mapping|instances|history|capabilities-light|contracts-light|semantic-mapping-light|instances-light|history-light|history-events-light)/(?:search|describe)|publications-light/search|contracts/functional-search)$',
+    r'(?:(?:capabilities|contracts|semantic-mapping|instances|history|capabilities-light|contracts-light|semantic-mapping-light|instances-light|history-light|history-events-light|publications-light)/(?:search|describe)|contracts/functional-search)$',
   );
 
   bool get canReadRegistry =>
@@ -665,6 +691,7 @@ class AuthenticationService extends ChangeNotifier {
     Completer<void>? cancellation,
   }) {
     if (route != 'pending' &&
+        route != 'triage' &&
         !RegExp(
           r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(confirm|reject)$',
         ).hasMatch(route)) {

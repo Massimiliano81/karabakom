@@ -389,6 +389,7 @@ public final class RegistrationService implements AutoCloseable {
         if (grant == null || !grant.source().equals(source)) throw new SecurityException("RESOURCE_DENIED");
         String owner = provider(principal, Operation.CREATE, correlation);
         if (!owner.equals(technicalOwners.get(source.id()))) throw new SecurityException("RESOURCE_DENIED");
+        security.requireImporter(principal.issuer(), principal.client(), owner, Set.of(technicalResources.get(source.id())));
         if (!sha256(new com.google.gson.Gson().toJson(source).getBytes(StandardCharsets.UTF_8))
                 .equals(technicalPins.get(source.id()))) throw new IllegalStateException("STALE_IMPORT_CONTEXT");
         var imports = (ImportStorage) store;
@@ -462,6 +463,7 @@ public final class RegistrationService implements AutoCloseable {
             throw new IllegalArgumentException("MALFORMED_REQUEST");
         String owner = provider(principal, Operation.CREATE, correlation);
         if (!owner.equals(technicalOwners.get(source.id()))) throw new SecurityException("RESOURCE_DENIED");
+        security.requireImporter(principal.issuer(), principal.client(), owner, Set.of(technicalResources.get(source.id())));
         String configuration = new com.google.gson.Gson().toJson(source);
         if (!sha256(configuration.getBytes(StandardCharsets.UTF_8)).equals(technicalPins.get(source.id())))
             throw new IllegalStateException("STALE_IMPORT_CONTEXT");
@@ -484,6 +486,9 @@ public final class RegistrationService implements AutoCloseable {
                 .getBytes(StandardCharsets.UTF_8));
         var previous = inbox.technicalRetry(principal.issuer(), owner, key);
         if (previous.isPresent()) {
+            if (!principal.client().equals(previous.get().registration().client())
+                    || !principal.subject().equals(previous.get().registration().subject()))
+                throw new SecurityException("RESOURCE_DENIED");
             if (!previous.get().registration().fingerprint().equals(fingerprint))
                 throw new IllegalArgumentException("IDEMPOTENCY_CONFLICT");
             var imports = (ImportStorage) store;
@@ -567,7 +572,9 @@ public final class RegistrationService implements AutoCloseable {
             throw new IllegalArgumentException("MALFORMED_REQUEST");
         var admitted = inbox.requireTechnical(registration).registration();
         String owner = provider(principal, Operation.IMPORT_WRITE, correlation);
-        if (!origin.equals(admitted.origin()) || !owner.equals(admitted.provider())
+        if (!owner.equals(provider(principal, Operation.CREATE, correlation))
+                || !principal.subject().equals(admitted.subject())
+                || !origin.equals(admitted.origin()) || !owner.equals(admitted.provider())
                 || !principal.issuer().equals(admitted.issuer())
                 || !principal.client().equals(admitted.client())
                 || !owner.equals(technicalOwners.get(admitted.source())))
@@ -579,6 +586,7 @@ public final class RegistrationService implements AutoCloseable {
             throw new IllegalStateException("STALE_IMPORT_CONTEXT");
         var authority = new AuthorizedAcquisition((ImportStorage)store, security,
                 List.of(new AuthorizedAcquisition.Assignment(owner, source)));
+        security.requireImporter(principal.issuer(), principal.client(), owner, Set.of(admitted.resource()));
         authority.supplement(principal, source, admitted.attempt(), admitted.revision(), skillId,
                 supplementAttempt, input.clone());
         return registration;
@@ -599,7 +607,17 @@ public final class RegistrationService implements AutoCloseable {
                 .getBytes(StandardCharsets.US_ASCII));
         var previous = inbox.retry(principal.issuer(), provider, key);
         if (previous.isPresent()) {
-            if (!previous.get().packet().fingerprint().equals(fingerprint)) throw new IllegalArgumentException("IDEMPOTENCY_CONFLICT");
+            var retained = previous.get().packet();
+            if (!principal.client().equals(retained.client()) || !principal.subject().equals(retained.subject()))
+                throw new SecurityException("RESOURCE_DENIED");
+            if (!retained.fingerprint().equals(fingerprint)) throw new IllegalArgumentException("IDEMPOTENCY_CONFLICT");
+            var replay = ModelFactory.createDefaultModel();
+            try {
+                var affected = policy.parse(bytes, replay);
+                security.requireSubmitter(principal.issuer(), principal.client(), provider, affected);
+                if (affected.stream().anyMatch(id -> !provider.equals(owners.get(id))))
+                    throw new SecurityException("RESOURCE_DENIED");
+            } finally { replay.close(); }
             var original = receipt(previous.get());
             var history = journal.inspect(original.registrationId());
             String state = history.latest().filter(decision -> Set.of("PUBLISHED", "REJECTED")

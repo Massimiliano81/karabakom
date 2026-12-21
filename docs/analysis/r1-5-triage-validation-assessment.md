@@ -1,0 +1,13 @@
+# R1.5 assessment
+
+See the [current qualification](r1-5-production-qualification.md#protocol-native-qualification-and-retry-integrity) for the final protocol-native rules, provider responsibility and retry evidence. The following assessment predates those decisions.
+
+Historical assessment at 38a288d91371fee95b11a9175cff9b5732ddb461. [Final maintainer decision](r1-5-acceptance-verification.md#final-maintainer-acceptance) on 21 December 2026 was **PASS WITH DOCUMENTED LIMITATIONS**. Level 3 milestone with Level 2 checks during development.
+
+RegistrationService admits immutable packets or Import Workspace attempts. AuthorizedAcquisition binds source and owner. StructuredSchemaSupplement accepts matching input and output JSON Schema 2020-12 with a tool identity. The installed MCP supplement POST already requires the original provider and client, pinned source and import write. Studio cannot impersonate a provider client.
+
+SemanticRegistry.qualifyCommon validates contract completeness, obtains EnglishCatalogAssessment decisions over authorized standard and enterprise vocabulary, checks coverage and canonical uniqueness, compiles and validates the graph through validateCompiled including applicable shapes. Combined failure cannot establish which shape failed. Rejected proposals alone do not prove contradiction. Unmatched text cannot prove a concept or synonym is absent. Preserve matching, graph composition, SHACL and publication policy.
+
+The journal retains immutable qualification revisions but failure JSON usually records only the first code and an unsafe target. Collect bounded structured issues from normalized contracts and actual decisions before the failure exit. Never return arbitrary exception text. Legacy rows need a conservative summary. Use pendingPage under readApprovals, exclude confirmations and terminal decisions, check all resources and vocabulary namespaces before filtering and at release. Keep R1.4 pendingReview, rejection, intent and publication separate. The 21 December first-release decision directs all technical corrections upstream to provider developers. Preserve authorized provider-client supplements for compatibility. Human MCP supplementation is deferred. No background replay.
+
+The subsequent maintainer decision removed Tools → Validation. Inspect authorized historical evidence on demand in Providers, Approvals and Triage. Arbitrary graph upload and live administrative jobs require a separate validation scope. Catalog authoring belongs to R1.6 and ontology administration to D34 before it. Test isolation, pins, pagination, transitions, restored state, Studio layouts and authenticated clients.

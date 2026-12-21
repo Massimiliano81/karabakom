@@ -915,7 +915,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     @Override public synchronized String qualifyNative(ResourceServer.Principal provider, UUID receipt, UUID correlation) {
         var packet = inbox.pending(receipt).orElseThrow().packet();
         String owner = security.provider(provider, Operation.CREATE, correlation).orElseThrow();
-        if (!packet.provider().equals(owner) || !packet.issuer().equals(provider.issuer()))
+        if (!packet.provider().equals(owner) || !packet.issuer().equals(provider.issuer())
+                || !packet.client().equals(provider.client()) || !packet.subject().equals(provider.subject()))
             throw new NoSuchElementException();
         var model = ModelFactory.createDefaultModel();
         try {
@@ -941,7 +942,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         if (inspected.validation().isEmpty() || !inspected.state(policy).equals("VALIDATED"))
                             handle(security.applicationAssessor(), Operation.VALIDATE, receipt, null, null,
                                     correlation, true);
-                    }, () -> {}, packet, correlation);
+                    }, () -> {}, () -> {}, packet, correlation);
         } finally { model.close(); }
     }
 
@@ -951,7 +952,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         var admitted = inbox.requireTechnical(receipt).registration();
         String owner = security.provider(provider, Operation.CREATE, correlation).orElseThrow();
         if (!owner.equals(admitted.provider()) || !provider.issuer().equals(admitted.issuer())
-                || !provider.client().equals(admitted.client())
+                || !provider.client().equals(admitted.client()) || !provider.subject().equals(admitted.subject())
                 || !owner.equals(owners.get(admitted.resource()))) throw new NoSuchElementException();
         if (!Set.of("OPENAPI", "MCP", "A2A").contains(admitted.origin()))
             throw new IllegalArgumentException("UNSUPPORTED_ORIGIN");
@@ -962,6 +963,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         var authority = new org.karabakom.registry.acquisition.AuthorizedAcquisition((ImportStorage)store, security,
                 List.of(new org.karabakom.registry.acquisition.AuthorizedAcquisition.Assignment(owner, source)));
         Runnable sourceAuthorize = () -> {
+            security.requireImporter(provider.issuer(), provider.client(), owner, Set.of(admitted.resource()));
             security.provider(provider, Operation.IMPORT_READ, correlation).filter(owner::equals)
                     .orElseThrow(() -> new SecurityException("RESOURCE_DENIED"));
             if (!owner.equals(owners.get(admitted.resource()))) throw new SecurityException("RESOURCE_DENIED");
@@ -988,7 +990,13 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }
         String binding = source.id() + "/" + admitted.revision();
         return qualifyCommon(provider, receipt, owner, admitted.digest(), admitted.composition(),
-                Set.of(admitted.resource()), List.of(binding), ignored -> contract, () -> {}, sourceAuthorize, null,
+                Set.of(admitted.resource()), List.of(binding), ignored -> contract, () -> {}, sourceAuthorize,
+                () -> {
+                    // A concurrent first companion changes evidence without advancing the enterprise snapshot.
+                    if (!admitted.origin().equals("OPENAPI") && !contract.equals(authority.supplementedCard(
+                            provider, source, admitted.attempt(), admitted.revision())))
+                        throw new IllegalStateException("QUALIFICATION_STALE");
+                }, null,
                 correlation);
     }
 
@@ -996,7 +1004,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     private String qualifyCommon(ResourceServer.Principal provider, UUID receipt, String owner,
             String originalDigest, String composition, Set<String> affected, List<String> bindings,
             java.util.function.Function<String,NormalizedTechnicalContract> technical,
-            Runnable validate, Runnable sourceAuthorize, RegistrationInbox.Packet nativePacket, UUID correlation) {
+            Runnable validate, Runnable sourceAuthorize, Runnable verifyEvidence, RegistrationInbox.Packet nativePacket, UUID correlation) {
             var admitted = inbox.envelope(receipt).orElseThrow();
             String qualificationPolicy = qualificationPolicy(admitted);
             if (!admitted.provider().equals(owner) || !admitted.digest().equals(originalDigest)
@@ -1049,15 +1057,29 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             String state = "PENDING_CONFIRMATION";
             String diagnostic = "";
             String diagnosticTarget = "";
+            var issues = new ArrayList<TriageIssue>();
             var association = new ArrayList<AssociationTarget>();
             var pins = new ArrayList<TechnicalPin>();
             var evidence = new TreeMap<String,EnglishCatalogAssessment.TechnicalAssessment>();
+            boolean firstContractMissing = false;
             String currentBinding = "";
             try {
                 validate.run();
                 for (String binding : bindings) {
                     currentBinding = binding;
                     var contract = technical.apply(binding);
+                    int before = issues.size();
+                    for (var finding : contract.diagnostics()) {
+                        if ("UNSUPPORTED_OUTPUT_SCHEMA".equals(finding.code()))
+                            issues.add(new TriageIssue(finding.code(), binding, List.of(finding.pointer()), "OUTPUT", List.of()));
+                    }
+                    if (contract.completeness() != NormalizedTechnicalContract.Completeness.COMPLETE
+                            && before == issues.size())
+                        issues.add(new TriageIssue("INCOMPLETE_TECHNICAL_CONTRACT", binding, List.of(), "", List.of()));
+                    if (contract.completeness() != NormalizedTechnicalContract.Completeness.COMPLETE) {
+                        firstContractMissing = evidence.isEmpty();
+                        throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
+                    }
                     var assessment = technicalAssessment.assessTechnical(store, assessor, security, contract, correlation);
                     if (!assessment.vocabularySnapshot().equals(base))
                         throw new IllegalStateException("STALE_SNAPSHOT");
@@ -1093,9 +1115,12 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     }
                     for (var decision : assessment.decisions()) {
                         if (decision.outcome() != org.karabakom.engine.matching.DeterministicMatching.Outcome.STRONG_EVIDENCE
-                                || decision.proposals().size() != 1 || !decision.rejected().isEmpty())
-                            throw new IllegalStateException("UNRESOLVED_SEMANTIC_TARGET:"
-                                    + String.join("/", decision.selector().path()));
+                                || decision.proposals().size() != 1 || !decision.rejected().isEmpty()) {
+                            var issue = TriageIssue.semantic(binding, decision, contract);
+                            issue.meanings().forEach(m -> semanticGrants.add(m.grant()));
+                            issues.add(issue);
+                            continue;
+                        }
                         var candidate = decision.proposals().getFirst();
                         if (candidate.edition().startsWith("urn:karabakom:enterprise:vocabulary:v-")) {
                             String iri = candidate.concept();
@@ -1106,13 +1131,18 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                                 && catalog.find(assessor, assessment.vocabularySnapshot(), candidate.concept(),
                                         correlation).filter(entry -> entry.kind() == EnterpriseSemanticCatalog.Kind.CAPABILITY
                                                 && entry.graph().equals(candidate.edition())).isEmpty())
-                            throw new IllegalStateException("CANONICAL_CAPABILITY_UNAVAILABLE:"
-                                    + String.join("/", decision.selector().path()));
+                            issues.add(new TriageIssue("CANONICAL_CAPABILITY_UNAVAILABLE", binding,
+                                    decision.selector().path(), "CAPABILITY", List.of()));
                         association.add(new AssociationTarget(decision.selector().category().name(),
                                 decision.selector().path(), candidate.concept(), candidate.edition()));
                     }
                     pins.add(new TechnicalPin(binding, contract.revision(), contract.documentDigest()));
                     evidence.put(binding, assessment);
+                }
+                if (!issues.isEmpty()) {
+                    var first = issues.getFirst();
+                    throw new IllegalStateException((first.code().equals("CANONICAL_CAPABILITY_UNAVAILABLE")
+                            ? first.code() : "UNRESOLVED_SEMANTIC_TARGET") + ":" + String.join("/", first.path()));
                 }
             } catch (IllegalArgumentException | IllegalStateException unresolved) {
                 state = "EXCEPTION_TRIAGE";
@@ -1152,16 +1182,32 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 retained = state.equals("PENDING_CONFIRMATION") ? new com.google.gson.Gson().toJson(qualified)
                         : new com.google.gson.Gson().toJson(Map.of("diagnostic", diagnostic,
                                 "target", diagnosticTarget, "bindings", bindings));
-            } else retained = new com.google.gson.Gson().toJson(Map.of("diagnostic", diagnostic,
-                    "target", diagnosticTarget, "bindings", bindings));
-            if (retained.length() > 1048576) {
+            } else {
+                if (issues.isEmpty() || !Set.of("UNRESOLVED_SEMANTIC_TARGET", "CANONICAL_CAPABILITY_UNAVAILABLE",
+                        "INCOMPLETE_TECHNICAL_CONTRACT").contains(diagnostic))
+                    issues.add(new TriageIssue(diagnostic, currentBinding, List.of(), "", List.of()));
+                retained = new com.google.gson.Gson().toJson(Map.of("diagnostic", diagnostic,
+                        "target", diagnosticTarget, "bindings", bindings, "issues", issues));
+            }
+            if (state.equals("EXCEPTION_TRIAGE") && retained.length() <= 131072) {
+                var failure = JsonParser.parseString(retained).getAsJsonObject();
+                failure.add("checks",new com.google.gson.Gson().toJsonTree(
+                        QualificationChecks.failed(diagnostic,issues,firstContractMissing)));
+                // Preserve the full diagnostic inventory at the existing storage boundary.
+                String detailed = failure.toString();
+                if (detailed.length() <= 131072) retained = detailed;
+            }
+            if (retained.length() > 1048576 || state.equals("EXCEPTION_TRIAGE") && retained.length() > 131072) {
                 state = "EXCEPTION_TRIAGE";
                 retained = new com.google.gson.Gson().toJson(Map.of("diagnostic", "EVIDENCE_LIMIT",
-                        "bindings", bindings,"requiredChars",retained.length(),"maxChars",1048576));
+                        "requiredChars",retained.length(),"maxChars",retained.length() > 1048576 ? 1048576 : 131072));
             }
             authorize.run();
             var recorded = journal.recordQualification(receipt, originalDigest, base, qualificationPolicy,
-                    state, retained, authorize);
+                    state, retained, () -> {
+                        authorize.run();
+                        verifyEvidence.run();
+                    });
             if (state.equals("PENDING_CONFIRMATION")) {
                 if (journal.previouslyRejected(recorded, new ProviderReadBudget())) return "REJECTED_DUPLICATE";
                 var qualified = new com.google.gson.Gson().fromJson(retained, QualificationEvidence.class);
@@ -1351,9 +1397,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     throw new IllegalStateException("QUALIFICATION_STALE");
                 var candidate = decision.proposals().getFirst();
                 if (decision.selector().category() == org.karabakom.engine.matching.MatchingInput.Category.CAPABILITY
-                        && catalog.find(assessor, assessment.vocabularySnapshot(), candidate.concept(), correlation)
-                                .filter(entry -> entry.kind() == EnterpriseSemanticCatalog.Kind.CAPABILITY
-                                        && entry.graph().equals(candidate.edition())).isEmpty())
+                        && !catalog.activeCapability(assessor, expectedHead, candidate.concept(),
+                                candidate.edition(), correlation, budget))
                     throw new IllegalStateException("QUALIFICATION_STALE");
                 current.add(new AssociationTarget(decision.selector().category().name(),
                         decision.selector().path(), candidate.concept(), candidate.edition()));
@@ -1491,6 +1536,110 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         return parsed;
     }
 
+    private record ExceptionReview(Map<String,Object> summary, Runnable release, List<String> codes,
+            com.google.gson.JsonArray issues, String diagnostic, JsonObject checks) {}
+
+    private ExceptionReview exceptionReview(ResourceServer.Principal caller, UUID id, UUID correlation,
+            ProviderReadBudget budget) {
+        var q = journal.qualification(id).filter(v -> "EXCEPTION_TRIAGE".equals(v.state())).orElseThrow();
+        var admitted = inbox.envelope(id).orElseThrow();
+        var scope = new HashSet<>(registrationResources(admitted, budget));
+        if (scope.isEmpty() || caller.administrator()) throw new NoSuchElementException();
+        scope.add("urn:karabakom:catalog:standard-read");
+        Runnable release = () -> security.govern(caller, Operation.READ, scope, correlation);
+        release.run();
+        if (!admitted.digest().equals(q.packetDigest()) || journal.confirmation(id).isPresent()
+                || journal.latest(id).filter(d -> Set.of("PUBLISHED","REJECTED").contains(d.state())).isPresent())
+            throw new NoSuchElementException();
+        var evidence = JsonParser.parseString(q.evidence()).getAsJsonObject();
+        String diagnostic = evidence.get("diagnostic").getAsString();
+        var codes = new ArrayList<String>();
+        var issues = evidence.has("issues") ? evidence.getAsJsonArray("issues") : new com.google.gson.JsonArray();
+        for (var element : issues) {
+            budget.examine();
+            var issue = element.getAsJsonObject();
+            codes.add(issue.get("code").getAsString());
+            for (var meaning : issue.getAsJsonArray("meanings")) {
+                budget.examine();
+                scope.add(meaning.getAsJsonObject().get("grant").getAsString());
+            }
+        }
+        release.run();
+        boolean nativeOrigin = admitted.origin().equals("NATIVE");
+        var summary = new LinkedHashMap<String,Object>();
+        summary.put("registration", id);
+        summary.put("qualificationRevision", q.id());
+        summary.put("provider", admitted.provider());
+        summary.put("origin", admitted.origin());
+        if (!nativeOrigin) summary.put("revision", admitted.revision());
+        summary.put("received", nativeOrigin ? inbox.pending(id).orElseThrow().received().toString()
+                : inbox.technical(id).orElseThrow().received().toString());
+        if (!issues.isEmpty()) summary.put("count",issues.size());
+        else codes.add(diagnostic);
+        summary.put("category",codes.getFirst());
+        summary.put("severity","BLOCKING");
+        return new ExceptionReview(summary,release,codes,issues,diagnostic,evidence.getAsJsonObject("checks"));
+    }
+
+    // English-3 may supply a label only. Read comments from the exact authorized
+    // enterprise graph on demand, never by label or from a newer catalog edition.
+    private List<String> meaning(TriageIssue.Meaning candidate, ProviderReadBudget budget) {
+        budget.examine();
+        String definition = Objects.toString(candidate.definition(),"");
+        if (definition.isBlank() && candidate.edition() != null
+                && candidate.edition().startsWith("urn:karabakom:enterprise:vocabulary:v-")) {
+            var graph = store.definition(candidate.edition());
+            try {
+                var comment = graph.getResource(candidate.concept()).getProperty(org.apache.jena.vocabulary.RDFS.comment);
+                if (comment != null && comment.getObject().isLiteral()) definition = comment.getString();
+            } finally { graph.close(); }
+        }
+        return List.of(Objects.toString(candidate.label(),""),definition);
+    }
+
+    private Map<String,Object> exceptionSection(ResourceServer.Principal caller, UUID head, Map<String,String> request,
+            UUID correlation, ProviderReadBudget budget, List<Runnable> releaseChecks, int size) {
+        ExceptionReview review;
+        try {
+            review = exceptionReview(caller,UUID.fromString(request.get("registration")),correlation,budget);
+        } catch (SecurityException | NoSuchElementException denied) {
+            if ("AUDIT_UNAVAILABLE".equals(denied.getMessage())) throw denied;
+            throw new SecurityException("RESOURCE_DENIED");
+        }
+        if (!review.summary().get("qualificationRevision").toString().equals(request.get("qualificationRevision")))
+            throw new IllegalStateException("QUALIFICATION_STALE");
+        releaseChecks.add(review.release());
+        var result = new LinkedHashMap<>(review.summary());
+        result.put("head",head);
+        if ("validation".equals(request.get("section"))) {
+            var checks = QualificationChecks.exception(review.diagnostic(),review.codes(),!review.issues().isEmpty());
+            if (review.checks() != null) {
+                for (String gate : List.of("coverage","matching","dependencies"))
+                    if (new com.google.gson.JsonPrimitive("NOT_EXECUTED").equals(review.checks().get(gate)))
+                        checks.putIfAbsent(gate,"NOT_EXECUTED");
+            }
+            result.put("checks",checks);
+        } else {
+            int count = review.codes().size();
+            int offset = bounded(request.getOrDefault("offset","0"),0,count);
+            int end = Math.min(offset + size,count);
+            var items = new ArrayList<Map<String,?>>();
+            var gson = new com.google.gson.Gson();
+            for (int index = offset; index < end; index++) {
+                budget.examine();
+                var issue = review.issues().isEmpty()
+                        ? new TriageIssue(review.diagnostic(),"",List.of(),"",List.of())
+                        : gson.fromJson(review.issues().get(index),TriageIssue.class);
+                items.add(Map.of("code",issue.code(),"contract",issue.contract(),"path",issue.path(),
+                        "category",issue.category(),"operation",Objects.toString(issue.operation(),""),"meanings",issue.meanings().stream()
+                                .map(m -> meaning(m,budget)).toList()));
+            }
+            result.put("items",items);
+            result.put("more",end < count);
+        }
+        return result;
+    }
+
     @Override public Object approvals(ResourceServer.Principal caller, Map<String,String> request, UUID correlation,
             ProviderReadBudget budget) {
         if (!caller.human()) throw new SecurityException("RESOURCE_DENIED");
@@ -1502,7 +1651,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 UUID head = store.currentHead(budget.deadline());
                 if (request.containsKey("head") && !head.toString().equals(request.get("head")))
                     throw new IllegalStateException("STALE_SNAPSHOT");
+                boolean triage = "triage".equals(request.get("queue"));
                 if (request.containsKey("registration")) {
+                    if (triage) return exceptionSection(caller,head,request,correlation,budget,releaseChecks,size);
                     var review = pendingReview(caller, UUID.fromString(request.get("registration")), head, correlation, budget);
                     if (!review.qualification().id().toString().equals(request.get("qualificationRevision"))
                             || !review.evidence().digest().equals(request.get("associationDigest")))
@@ -1523,17 +1674,28 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     throw new IllegalArgumentException("INVALID_FILTER");
                 record Candidate(Map<String,Object> summary, Runnable release) {}
                 var selected = new TreeMap<UUID,Candidate>();
-                var ids = journal.pendingPage(after,size+1,id -> {
+                var ids = journal.pendingPage(triage ? "EXCEPTION_TRIAGE" : "PENDING_CONFIRMATION", after,size+1,id -> {
                     var entry = inbox.envelope(id).orElseThrow();
                     if (origin != null && !origin.equals(entry.origin())
                             || !entry.provider().toLowerCase(Locale.ROOT).contains(query)) return false;
+                    if (request.containsKey("from") || request.containsKey("until")) {
+                        var received = entry.origin().equals("NATIVE") ? inbox.pending(id).orElseThrow().received()
+                                : inbox.technical(id).orElseThrow().received();
+                        if (received.isBefore(from) || !received.isBefore(until)) return false;
+                    }
                     try {
+                        if (triage) {
+                            var failure = exceptionReview(caller,id,correlation,budget);
+                            if (!"BLOCKING".equals(request.getOrDefault("severity","BLOCKING"))
+                                    || request.containsKey("category") && !failure.codes().contains(request.get("category"))) return false;
+                            selected.put(id,new Candidate(failure.summary(),failure.release()));
+                            if (selected.size() > size + 1) selected.pollLastEntry();
+                            return true;
+                        }
                         var review = pendingReview(caller,id,head,correlation,budget);
-                        var at = java.time.Instant.parse(review.received());
-                        if (at.isBefore(from) || !at.isBefore(until)) return false;
                         var authorize = review.authorize();
                         selected.put(id,new Candidate(summary(review), () -> authorize.accept(Operation.READ)));
-                        if (selected.size() > size) selected.pollLastEntry();
+                        if (selected.size() > size + 1) selected.pollLastEntry();
                         return true;
                     } catch (NoSuchElementException absent) { return false; }
                     catch (SecurityException | IllegalStateException unavailable) {
@@ -1547,7 +1709,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 for (var review : selected.values()) {
                     budget.examine();
                     releaseChecks.add(review.release());
-                    items.add(review.summary());
+                    if (items.size() < size) items.add(review.summary());
                 }
                 security.govern(caller,Operation.READ,Set.of(),correlation);
                 return Map.of("items",items,"head",head,"more",ids.size()>size);
@@ -1648,7 +1810,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         var evidence = review.evidence();
         var intent = journal.intent(review.admitted().id()).orElse(null);
         var section = request.getOrDefault("section","overview");
-        if (!Set.of("overview","proposal","changes","evidence").contains(section))
+        if (!Set.of("overview","proposal","changes","evidence","validation").contains(section))
             throw new IllegalArgumentException("INVALID_FILTER");
         boolean approve = permitted(review,Operation.APPROVE);
         QualificationEvidence previous = null;
@@ -1672,7 +1834,9 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         }
         result.put("canApprove",approve);
         result.put("canReject",permitted(review,Operation.REJECT));
-        if (section.equals("evidence")) {
+        if (section.equals("validation")) {
+            result.put("checks",QualificationChecks.compiled());
+        } else if (section.equals("evidence")) {
             result.put("policy",evidence.identity().policy());
             result.put("matchingPolicy",evidence.identity().matchingPolicy());
             result.put("evaluatedHead",evidence.identity().evaluatedHead());
@@ -1986,12 +2150,17 @@ public final class SemanticRegistry implements RegistrationService.Management, E
 
     @Override public Map<String,Boolean> publicationEligibilityBatch(Set<String> offerings,
             Map<String,UUID> registrations,UUID snapshot,long deadline) {
+        return publicationEligibilityBatch(offerings,registrations,snapshot,deadline,null);
+    }
+
+    @Override public Map<String,Boolean> publicationEligibilityBatch(Set<String> offerings,
+            Map<String,UUID> registrations,UUID snapshot,long deadline,Map<String,Set<SchemaDeclaration>> declarations) {
         var result = new HashMap<String,Boolean>();
         for (var offering : offerings) {
             if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT");
             try {
                 result.put(offering,journal.readPublishedRegistration(deadline,
-                        () -> nativePublicationEligibleRead(offering,registrations.get(offering),snapshot,deadline)));
+                        () -> nativePublicationEligibleRead(offering,registrations.get(offering),snapshot,deadline,null,declarations)));
             } catch (SecurityException denied) {
                 if (System.nanoTime()>=deadline) throw new IllegalStateException("DISCOVERY_TIMEOUT",denied);
                 if ("AUDIT_UNAVAILABLE".equals(denied.getMessage()))
@@ -2019,7 +2188,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     private boolean nativePublicationEligibleRead(String offering,UUID indexedRegistration,UUID snapshot,long deadline) {
-            return nativePublicationEligibleRead(offering,indexedRegistration,snapshot,deadline,null);
+            return nativePublicationEligibleRead(offering,indexedRegistration,snapshot,deadline,null,null);
     }
 
     Map<String,Boolean> providerPublicationEligibility(Set<String> offerings,UUID snapshot,ProviderReadBudget budget) {
@@ -2027,7 +2196,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         for (String offering : offerings) {
             budget.examine();
             try {
-                result.put(offering,nativePublicationEligibleRead(offering,null,snapshot,budget.deadline(),budget));
+                result.put(offering,nativePublicationEligibleRead(offering,null,snapshot,budget.deadline(),budget,null));
             } catch (SecurityException denied) {
                 if (!"RESOURCE_DENIED".equals(denied.getMessage())) throw denied;
                 result.put(offering,false);
@@ -2041,7 +2210,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     }
 
     private boolean nativePublicationEligibleRead(String offering,UUID indexedRegistration,UUID snapshot,long deadline,
-            ProviderReadBudget budget) {
+            ProviderReadBudget budget, Map<String,Set<SchemaDeclaration>> declarations) {
             if (System.nanoTime() >= deadline) return false;
             if (budget != null) budget.examine();
             var registration = indexedRegistration == null ? journal.nativeOfferingRegistration(offering)
@@ -2131,7 +2300,20 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 requireReviewer(confirmed.reviewerIssuer(), confirmed.reviewerClient(), confirmed.reviewerSubject(),
                         admitted, affected, qualified.identity().scope(), UUID.randomUUID(), null);
                 security.govern(security.applicationPublisher(), Operation.PUBLISH, affected, UUID.randomUUID());
+                if (declarations != null) declarations.put(offering,schemaDeclarations(qualified));
                 return System.nanoTime() < deadline && store.currentHead().equals(snapshot);
+    }
+
+    private static Set<SchemaDeclaration> schemaDeclarations(QualificationEvidence qualified) {
+        var result = new HashSet<SchemaDeclaration>();
+        for (var assessment : qualified.assessments().values()) {
+            var contract = assessment.contract();
+            for (var op : contract.operations()) {
+                result.add(new SchemaDeclaration(op.attributes().get("bindingRevision"),op.identity(),
+                        contract.declaresSchema(op,true),contract.declaresSchema(op,false)));
+            }
+        }
+        return Set.copyOf(result);
     }
 
     private boolean publicationContainsOffering(RegistrationInbox.Envelope admitted,String triples,String offering) {
@@ -2555,6 +2737,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
         var q = journal.qualification(id).filter(value -> value.packetDigest().equals(envelope.digest()));
         if (q.isPresent()) {
             var evidence = JsonParser.parseString(q.get().evidence()).getAsJsonObject();
+            evidence.remove("issues");
             boolean permitted = true;
             if (evidence.has("identity"))
                 for (var grant : evidence.getAsJsonObject("identity").getAsJsonArray("scope"))
@@ -2684,6 +2867,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 journal.qualification(id).filter(q -> q.packetDigest().equals(packet.digest()))
                         .ifPresent(q -> {
                             var privateEvidence = JsonParser.parseString(q.evidence()).getAsJsonObject();
+                            privateEvidence.remove("issues");
                             try {
                                 if (privateEvidence.has("identity"))
                                     for (var grant : privateEvidence.getAsJsonObject("identity").getAsJsonArray("scope"))

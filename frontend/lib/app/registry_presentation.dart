@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:flutter/material.dart';
+import 'studio_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'registry_models.dart';
 
@@ -30,7 +31,10 @@ String domainLabel(AppLocalizations s, String value) => switch (value) {
 };
 
 Widget registryBadge(String label) => Container(
-  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+  padding: const EdgeInsets.symmetric(
+    horizontal: StudioLayout.gap,
+    vertical: StudioLayout.small,
+  ),
   decoration: BoxDecoration(
     color: const Color(0xFFE7F3F4),
     borderRadius: BorderRadius.circular(12),

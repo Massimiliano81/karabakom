@@ -67,8 +67,8 @@ public final class McpCatalogAdapter implements IntegrationAdapter {
                     var output = tool.has("outputSchema") && tool.get("outputSchema").isJsonObject()
                             ? tool.getAsJsonObject("outputSchema") : null;
                     boolean supportedOutput = output != null && schema(output,0);
-                    if (!supportedOutput) findings.add(new Diagnostic(tool.has("outputSchema") ? Severity.UNSUPPORTED : Severity.MISSING,
-                            tool.has("outputSchema") ? "UNSUPPORTED_OUTPUT_SCHEMA" : "MISSING_OUTPUT_SCHEMA",name,false));
+                    if (tool.has("outputSchema") && !supportedOutput)
+                        findings.add(new Diagnostic(Severity.UNSUPPORTED,"UNSUPPORTED_OUTPUT_SCHEMA",name,false));
                     var op = new JsonObject();
                     op.addProperty("name",name);
                     op.addProperty("description",display(tool,"description"));

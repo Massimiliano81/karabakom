@@ -2,12 +2,14 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'studio_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 
 import '../auth/auth_service.dart';
 import '../l10n/app_localizations.dart';
+import 'validation_results.dart';
 import 'provider_detail_models.dart';
 import 'registry_models.dart';
 import 'registry_presentation.dart';
@@ -164,6 +166,49 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
     ].join(' · ');
   }
 
+  Map<String, dynamic>? validationChecks;
+  bool checkingPublication = false;
+
+  String? get selectedPublication =>
+      publication ??
+      (publications.length == 1 &&
+              nextPublication == null &&
+              publicationCursors.length == 1
+          ? publications.single['publicationId'] as String
+          : null);
+
+  Future<void> _validation(String id) async {
+    if (validationChecks != null) {
+      setState(() => validationChecks = null);
+      return;
+    }
+    final request = generation;
+    setState(() => checkingPublication = true);
+    try {
+      final response = await widget.authenticationService.registryRequest(
+        '/api/v1/registry/providers/${widget.providerId}/publications-light/describe',
+        {'publicationId': id},
+        ifMatch: revisionTag,
+      );
+      if (!_accept(request, response)) return;
+      final data = jsonDecode(response.body);
+      if (revisionTag == null ||
+          response.headers['etag'] != revisionTag ||
+          data['providerId'] != widget.providerId ||
+          data['publicationId'] != id ||
+          selectedPublication != id) {
+        throw const FormatException();
+      }
+      validationChecks = data['checks'] as Map<String, dynamic>;
+    } on AuthenticationException catch (error) {
+      _authenticationFailure(error);
+    } catch (_) {
+      if (_active(request)) _fail(503);
+    } finally {
+      if (_active(request)) setState(() => checkingPublication = false);
+    }
+  }
+
   Future<void> _publicationPage(
     int request,
     String? tag, [
@@ -234,6 +279,8 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
       widget.authenticationService.canReadRegistry;
 
   void _start(bool resetPaging) {
+    checkingPublication = false;
+    validationChecks = null;
     contractGeneration++;
     referencesFor = null;
     conceptIndex = null;
@@ -1026,8 +1073,8 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
               initialIndex: contextual == ProviderSection.contracts ? 0 : 1,
               child: TabBar(
                 tabs: [
-                  Tab(text: s.detailContract),
-                  Tab(text: s.semanticView),
+                  Tab(height: StudioLayout.tabHeight(context), text: s.detailContract),
+                  Tab(height: StudioLayout.tabHeight(context), text: s.semanticView),
                 ],
                 onTap: (index) {
                   final tab = index == 0
@@ -1075,7 +1122,7 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
             if (loading) const LinearProgressIndicator() else _failure(s)
           else if (list != null && list.items.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(StudioLayout.section),
               child: Text(s.detailSelectRow),
             ),
         ],
@@ -1234,7 +1281,7 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
     }
 
     Widget line(List<String> cells, {bool header = false}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: StudioLayout.gap),
       child: Row(
         children: [
           for (final (i, value) in cells.indexed)
@@ -1373,7 +1420,7 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 16,
+          spacing: StudioLayout.section,
           runSpacing: 8,
           children: [
             if (summary != null)
@@ -1439,7 +1486,7 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
             ),
           const SizedBox(height: 12),
           Wrap(
-            spacing: 16,
+            spacing: StudioLayout.section,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -1532,11 +1579,27 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
                     ),
                   Text(s.detailConcurrent),
                 ],
+                if (selectedPublication case final String id)
+                  TextButton.icon(
+                    onPressed:
+                        loading || checkingPublication || errorStatus != null
+                        ? null
+                        : () => _validation(id),
+                    icon: Icon(
+                      validationChecks == null
+                          ? Icons.expand_more
+                          : Icons.expand_less,
+                    ),
+                    label: Text(s.triageResults),
+                  ),
               ],
             ),
           ),
+        if (checkingPublication) const LinearProgressIndicator(),
+        if (validationChecks != null && errorStatus == null)
+          ValidationResults(validationChecks!),
         if (sections.isNotEmpty) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: StudioLayout.section),
           DefaultTabController(
             key: ValueKey(sections.map((section) => section.route).join('/')),
             length: sections.length,
@@ -1546,12 +1609,12 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
               tabAlignment: TabAlignment.start,
               onTap: (index) => _select(sections[index]),
               tabs: [
-                for (final item in sections) Tab(text: _sectionLabel(s, item)),
+                for (final item in sections) Tab(height: StudioLayout.tabHeight(context), text: _sectionLabel(s, item)),
               ],
             ),
           ),
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: StudioLayout.section),
         if (section == ProviderSection.history && historyPublication != null)
           InputChip(
             label: Text(historyLabel!),
@@ -1686,9 +1749,9 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
         if (providerSection != ProviderSection.capabilities &&
             section != null &&
             detail != null) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: StudioLayout.section),
           Wrap(
-            spacing: 16,
+            spacing: StudioLayout.section,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -2044,7 +2107,7 @@ class _SectionTableState extends State<_SectionTable> {
                 color: const Color(0xFFF4F7F9),
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(StudioLayout.section),
                   child: selected == null
                       ? Text(s.detailSelectRow)
                       : Column(
@@ -2133,7 +2196,7 @@ class _SectionTableState extends State<_SectionTable> {
       for (final child in children)
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: StudioLayout.gap),
             child: child,
           ),
         ),
@@ -2297,7 +2360,7 @@ class _References extends StatelessWidget {
     return ColoredBox(
       color: const Color(0xFFF4F7F9),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: StudioLayout.gap),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

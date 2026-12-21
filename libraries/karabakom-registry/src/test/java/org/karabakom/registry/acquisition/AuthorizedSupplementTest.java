@@ -89,21 +89,20 @@ class AuthorizedSupplementTest {
             }
             var normalized = authority.supplement(owner,source,acquired,"7","lookup",supplementAttempt,supplement);
             retained = normalized;
-            assertEquals(NormalizedTechnicalContract.Completeness.MISSING,normalized.completeness());
-            assertEquals(1, normalized.diagnostics().stream()
-                    .filter(d -> d.code().equals("MISSING_STRUCTURED_CONTRACT")).count());
+            assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE,normalized.completeness());
+            assertTrue(normalized.diagnostics().isEmpty());
             var lookup = normalized.operations().stream().filter(op -> op.attributes().containsKey("supplementDigest"))
                     .findFirst().orElseThrow();
             assertEquals("integer",lookup.output().positions().getFirst().dataType());
             assertTrue(lookup.output().positions().getFirst().sourceSelector()
                     .startsWith("sha256:" + lookup.attributes().get("supplementDigest")));
-            assertEquals(NormalizedTechnicalContract.Completeness.MISSING,
+            assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE,
                     authority.supplementedCard(owner,source,acquired,"7").completeness());
             assertThrows(SecurityException.class,
                     () -> authority.supplementedCard(intruder,source,acquired,"7"));
             assertThrows(IllegalArgumentException.class,
                     () -> authority.supplementedCard(owner,source,acquired,"8"));
-            assertEquals(NormalizedTechnicalContract.Completeness.MISSING,
+            assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE,
                     authority.supplement(owner,source,acquired,"7","inspect",UUID.randomUUID(),second).completeness());
             assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE,
                     authority.supplementedCard(owner,source,acquired,"7").completeness());

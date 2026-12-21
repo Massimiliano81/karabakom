@@ -1,5 +1,62 @@
 # Studio design conventions
 
+## Enterprise Compact
+
+Enterprise Compact is the permanent default for authenticated Studio Web and
+Desktop, including future increments. Preserve the approved login, Material 3,
+brand assets, light navigation and content surfaces, localization, and keyboard
+focus. Use [StudioLayout and the shell theme](../frontend/lib/app/studio_theme.dart)
+with the existing Material components. Do not apply zoom, transforms or text
+scaling overrides. There is no density preference.
+
+Use the 4, 8, 12, 16, 24 logical pixel scale. Desktop targets are a 44 px
+header, 216 px sidebar, 40 px navigation rows, 16 px page margins, 12 px
+section gaps and 8–12 px internal padding. Aim for 36–40 px fields, tabs and
+table headings, 40–44 px rows, 22–24 px page titles and 14 px body text.
+Use minimum heights for content. Wrap long names and evidence, switch tables
+to cards as space runs out and preserve touch targets on narrow and mobile
+layouts. Verify resizing, keyboard operation and enlarged text.
+
+The petrol-blue header (#0B3442) uses the original logo, white name and icons,
+subtle dividers, a read-only domain indicator, language menu and account menu
+with initials. Show the authorized installation sectors together, using existing
+localized labels. Omit the indicator when none are available. Never infer a
+sector from provider rows or introduce a domain selector. Reduce secondary
+labels first on small screens. Keep the complete identity in the account menu
+and preserve navigation, language and sign-out actions.
+
+Providers uses Provider, Origin, Publication, Lease, Last updated and the
+navigation action in that order. Keep the authorized business name or labeled
+reference, all origins, content-sized publication badge, independent lease
+indicator and local timestamp with UTC offset. Use thin horizontal separators.
+Allow descriptions and timestamps to wrap. Keep page size and cursor actions
+available on narrow layouts.
+
+## Login
+
+Studio Web and Desktop share the [approved login layout](analysis/evidence/r1-5/login/goldens/login-sso-desktop.png).
+Use a 53% petrol-blue gradient panel and a 47% white authentication panel.
+Pair the unmodified [original mark](../frontend/assets/branding/karabakom-k.png)
+with the white Karabakom wordmark. Set “Semantic Discovery” above “for agentic AI”
+and accent “agentic AI” in light cyan. The lower graph represents generic data,
+services, relationships and entities. Keep decorative painting outside semantics.
+Animate only subtle traveling lights behind the nodes. Stop motion when inactive,
+covered or removed and respect reduced motion.
+
+Center a 300–340 px block on white. Use a 26 px Sign in heading, 14 px guidance
+and a teal login action around 210 × 40 px. Follow the divider with a shield,
+Local Administrator and a disclosure chevron. Keep SSO available while expanded
+when configured. Bootstrap and local-only configurations expose the form directly.
+Keep the language menu at the upper right. Desktop exposes the HTTPS address
+before connection and Change server afterwards. Web uses its own origin.
+
+At narrow widths, low heights or enlarged text, switch to a compact brand strip
+and a vertically scrollable form. Preserve text scaling, keyboard focus, touch
+targets, password visibility controls and live error announcements. Compare
+[expanded](analysis/evidence/r1-5/login/goldens/login-administrator-desktop.png),
+[Desktop](analysis/evidence/r1-5/login/goldens/login-sso-desktop.png) and
+[narrow](analysis/evidence/r1-5/login/goldens/login-administrator-narrow.png) states when revising this layout.
+
 ## Permanent consistency across screens
 
 Apply [projection equivalence](adr/0033-studio-bounded-read-architecture.md#decision) across Registry, Providers, Approvals and future Studio views. Use declared API, agent or contract versions when verified. Label registration revisions separately. A protocol date cannot supply a missing service version. Keep publication, asset and offering identities inspectable. Use exact identities for selection and invalidate dependent data on scope changes. A published baseline, rejected comparison and proposed revision have distinct roles. Show private context only in authorized governance views. Provider presence, offering eligibility, observed availability and endpoint health are distinct claims.
@@ -78,3 +135,17 @@ Demonstration terms belong in governed fixtures. The existing Semantic Explorer
 remains the place for ontology structure and RDF inspection. Do not add controls
 from visual examples without supported data and behavior. Apply KISS, DRY and
 YAGNI to the projection and view.
+
+## Exception Triage and Validation
+
+Within Registry, Triage follows Providers and Approvals. Search and filter the private queue, then select a row to request evidence. The list takes one third of the content area and the selected registration takes two thirds. Narrow screens stack them. Issues shows the target, available candidate definitions and remediation. Validation results loads separately. Preserve both contextual tabs and the existing remediation guidance.
+
+**Permanent Studio principle.** Present validation evidence within the functional context of the resource or registration being inspected. Avoid standalone destinations that duplicate contextual functionality without distinct operational value. Keep the interaction simple and load evidence only on request.
+
+- In Providers, expand Validation results beside the publication selector. A sole version is selected implicitly. For concurrent versions choose one first. Capabilities, Instances and History remain the three provider tabs.
+- In Approvals, select Validation results for the pending proposal before deciding. Selecting a result never confirms or rejects a proposal.
+- In Triage, compare Issues with Validation results on the same qualification. An unmatched property can have complete assessment coverage. See the [evidence interpretation](registration-api.md#interpreting-validation-results).
+
+Semantic Quality remains reserved for future catalog quality work in R1.8.
+
+Ambiguity, contradictory evidence and unmatched targets call for clearer authoritative provider metadata. Missing schemas and incomplete contracts require provider correction. The data steward checks canonical availability and governs concept or synonym requests. An unmatched term alone cannot establish catalog absence. Ontology administrators handle confirmed dependency issues through the separately planned D34 workflow. No new role is implied. Catalog editing belongs to R1.6. A corrected submission creates fresh evidence and can enter Approvals. Historical failures remain attached to their own registrations.

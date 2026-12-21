@@ -2,6 +2,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'studio_theme.dart';
 import '../auth/auth_service.dart';
 import '../l10n/app_localizations.dart';
 
@@ -401,7 +402,10 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
   }
 
   Widget _badge(String label, Color color) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    padding: const EdgeInsets.symmetric(
+      horizontal: StudioLayout.gap,
+      vertical: StudioLayout.small,
+    ),
     decoration: BoxDecoration(
       color: color.withValues(alpha: .13),
       borderRadius: BorderRadius.circular(12),
@@ -437,230 +441,234 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
     ),
   );
 
-  Widget _list(AppLocalizations s) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 16,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SizedBox(
-                width: 280,
-                child: TextField(
-                  controller: search,
-                  maxLength: 160,
-                  decoration: InputDecoration(
-                    labelText: s.usersSearch,
-                    prefixIcon: const Icon(Icons.search),
-                    counterText: '',
+  static const _usersTableWidth = 850.0;
+
+  Widget _list(AppLocalizations s) => LayoutBuilder(
+    builder: (context, constraints) => Card(
+      child: Padding(
+        padding: const EdgeInsets.all(StudioLayout.section),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: StudioLayout.margin,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: 280,
+                  child: TextField(
+                    controller: search,
+                    maxLength: 160,
+                    decoration: InputDecoration(
+                      labelText: s.usersSearch,
+                      prefixIcon: const Icon(Icons.search),
+                      counterText: '',
+                    ),
+                    onSubmitted: (_) async {
+                      if (await _allowDiscard()) {
+                        offset = 0;
+                        _load();
+                      }
+                    },
                   ),
-                  onSubmitted: (_) async {
+                ),
+                DropdownButton<String?>(
+                  value: state,
+                  hint: Text(s.usersAllStates),
+                  items:
+                      [
+                            null,
+                            'PENDING',
+                            'ACTIVE',
+                            'DISABLED',
+                            'LOCAL_ADMINISTRATOR',
+                          ]
+                          .map(
+                            (value) => DropdownMenuItem(
+                              value: value,
+                              child: Text(
+                                value == null
+                                    ? s.usersAllStates
+                                    : switch (value) {
+                                        'PENDING' => s.usersPending,
+                                        'ACTIVE' => s.usersActive,
+                                        'DISABLED' => s.usersDisabled,
+                                        _ => s.localAdministrator,
+                                      },
+                              ),
+                            ),
+                          )
+                          .toList(),
+                  onChanged: (value) async {
                     if (await _allowDiscard()) {
-                      offset = 0;
+                      setState(() {
+                        state = value;
+                        offset = 0;
+                      });
                       _load();
                     }
                   },
                 ),
-              ),
-              DropdownButton<String?>(
-                value: state,
-                hint: Text(s.usersAllStates),
-                items:
-                    [
-                          null,
-                          'PENDING',
-                          'ACTIVE',
-                          'DISABLED',
-                          'LOCAL_ADMINISTRATOR',
-                        ]
-                        .map(
-                          (value) => DropdownMenuItem(
-                            value: value,
-                            child: Text(
-                              value == null
-                                  ? s.usersAllStates
-                                  : switch (value) {
-                                      'PENDING' => s.usersPending,
-                                      'ACTIVE' => s.usersActive,
-                                      'DISABLED' => s.usersDisabled,
-                                      _ => s.localAdministrator,
-                                    },
-                            ),
-                          ),
-                        )
-                        .toList(),
-                onChanged: (value) async {
-                  if (await _allowDiscard()) {
-                    setState(() {
-                      state = value;
-                      offset = 0;
-                    });
-                    _load();
-                  }
-                },
-              ),
-              IconButton(
-                tooltip: s.usersRefresh,
-                onPressed: () async {
-                  if (await _allowDiscard()) _load();
-                },
-                icon: const Icon(Icons.refresh),
-              ),
-              Text(s.usersTotal('$total')),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (loading) const LinearProgressIndicator(),
-          if (!loading && users.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                search.text.isNotEmpty || state != null
-                    ? s.usersNoResults
-                    : s.usersEmpty,
-              ),
+                IconButton(
+                  tooltip: s.usersRefresh,
+                  onPressed: () async {
+                    if (await _allowDiscard()) _load();
+                  },
+                  icon: const Icon(Icons.refresh),
+                ),
+                Text(s.usersTotal('$total')),
+              ],
             ),
-          if (users.isNotEmpty && MediaQuery.sizeOf(context).width < 700)
-            Column(
-              children: users
-                  .map(
-                    (user) => ListTile(
-                      selected: selected?['id'] == user['id'],
-                      selectedTileColor: const Color(0xFFD9F0F2),
-                      title: Text(_name(user, s)),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(_value(user, 'email', s)),
-                          const SizedBox(height: 4),
-                          Wrap(
-                            spacing: 4,
-                            runSpacing: 4,
-                            children: [
-                              ..._strings(user['roles']).map(
-                                (id) => _badge(
-                                  _role(id, s),
-                                  const Color(0xFF006D75),
-                                ),
-                              ),
-                              _status(user['state'] as String?, s),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${s.usersLastLogin}: ${_value(user, 'lastLoginAt', s)}',
-                          ),
-                        ],
-                      ),
-                      onTap: () => _select(user),
-                    ),
-                  )
-                  .toList(),
-            )
-          else if (users.isNotEmpty)
-            _responsiveTable(
-              minWidth: 850,
-              table: DataTable(
-                showCheckboxColumn: false,
-                columnSpacing: 14,
-                horizontalMargin: 8,
-                headingRowHeight: 45,
-                dataRowMinHeight: 54,
-                dataRowMaxHeight: 74,
-                columns: [
-                  s.usersUser,
-                  s.usersEmail,
-                  s.usersRoles,
-                  s.usersStatus,
-                  s.usersLastLogin,
-                  s.usersActions,
-                ].map((label) => DataColumn(label: Text(label))).toList(),
-                rows: users
+            const SizedBox(height: StudioLayout.section),
+            if (loading) const LinearProgressIndicator(),
+            if (!loading && users.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(StudioLayout.section),
+                child: Text(
+                  search.text.isNotEmpty || state != null
+                      ? s.usersNoResults
+                      : s.usersEmpty,
+                ),
+              ),
+            if (users.isNotEmpty &&
+                constraints.maxWidth <
+                    _usersTableWidth + StudioLayout.margin * 2)
+              Column(
+                children: users
                     .map(
-                      (user) => DataRow(
+                      (user) => ListTile(
                         selected: selected?['id'] == user['id'],
-                        onSelectChanged: (_) => _select(user),
-                        cells: [
-                          DataCell(Text(_name(user, s))),
-                          DataCell(
-                            Text(
-                              _value(user, 'email', s),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          DataCell(
+                        selectedTileColor: const Color(0xFFD9F0F2),
+                        title: Text(_name(user, s)),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_value(user, 'email', s)),
+                            const SizedBox(height: 4),
                             Wrap(
                               spacing: 4,
                               runSpacing: 4,
-                              children: _strings(user['roles'])
-                                  .map(
-                                    (id) => _badge(
-                                      _role(id, s),
-                                      const Color(0xFF006D75),
-                                    ),
-                                  )
-                                  .toList(),
+                              children: [
+                                ..._strings(user['roles']).map(
+                                  (id) => _badge(
+                                    _role(id, s),
+                                    const Color(0xFF006D75),
+                                  ),
+                                ),
+                                _status(user['state'] as String?, s),
+                              ],
                             ),
-                          ),
-                          DataCell(_status(user['state'] as String?, s)),
-                          DataCell(
+                            const SizedBox(height: 4),
                             Text(
-                              _value(user, 'lastLoginAt', s),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              '${s.usersLastLogin}: ${_value(user, 'lastLoginAt', s)}',
                             ),
-                          ),
-                          DataCell(
-                            IconButton(
-                              tooltip: s.usersOpenDetails,
-                              icon: const Icon(Icons.open_in_new),
-                              onPressed: () => _select(user),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
+                        onTap: () => _select(user),
                       ),
                     )
                     .toList(),
+              )
+            else if (users.isNotEmpty)
+              _responsiveTable(
+                minWidth: _usersTableWidth,
+                table: DataTable(
+                  showCheckboxColumn: false,
+                  columnSpacing: 14,
+                  horizontalMargin: 8,
+                  dataRowMaxHeight: double.infinity,
+                  columns: [
+                    s.usersUser,
+                    s.usersEmail,
+                    s.usersRoles,
+                    s.usersStatus,
+                    s.usersLastLogin,
+                    s.usersActions,
+                  ].map((label) => DataColumn(label: Text(label))).toList(),
+                  rows: users
+                      .map(
+                        (user) => DataRow(
+                          selected: selected?['id'] == user['id'],
+                          onSelectChanged: (_) => _select(user),
+                          cells: [
+                            DataCell(Text(_name(user, s))),
+                            DataCell(
+                              Text(
+                                _value(user, 'email', s),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            DataCell(
+                              Wrap(
+                                spacing: 4,
+                                runSpacing: 4,
+                                children: _strings(user['roles'])
+                                    .map(
+                                      (id) => _badge(
+                                        _role(id, s),
+                                        const Color(0xFF006D75),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                            ),
+                            DataCell(_status(user['state'] as String?, s)),
+                            DataCell(
+                              Text(
+                                _value(user, 'lastLoginAt', s),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            DataCell(
+                              IconButton(
+                                tooltip: s.usersOpenDetails,
+                                icon: const Icon(Icons.open_in_new),
+                                onPressed: () => _select(user),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                      .toList(),
+                ),
               ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Text(
+                  '${offset + (users.isEmpty ? 0 : 1)}–${offset + users.length} / $total',
+                ),
+                IconButton(
+                  tooltip: s.usersPrevious,
+                  onPressed: offset == 0
+                      ? null
+                      : () async {
+                          if (await _allowDiscard()) {
+                            offset -= _limit;
+                            _load();
+                          }
+                        },
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                IconButton(
+                  tooltip: s.usersNext,
+                  onPressed: offset + _limit >= total || offset + _limit > 10000
+                      ? null
+                      : () async {
+                          if (await _allowDiscard()) {
+                            offset += _limit;
+                            _load();
+                          }
+                        },
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
             ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Text(
-                '${offset + (users.isEmpty ? 0 : 1)}–${offset + users.length} / $total',
-              ),
-              IconButton(
-                tooltip: s.usersPrevious,
-                onPressed: offset == 0
-                    ? null
-                    : () async {
-                        if (await _allowDiscard()) {
-                          offset -= _limit;
-                          _load();
-                        }
-                      },
-                icon: const Icon(Icons.chevron_left),
-              ),
-              IconButton(
-                tooltip: s.usersNext,
-                onPressed: offset + _limit >= total || offset + _limit > 10000
-                    ? null
-                    : () async {
-                        if (await _allowDiscard()) {
-                          offset += _limit;
-                          _load();
-                        }
-                      },
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );
@@ -670,7 +678,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
     if (user == null) {
       return Card(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(StudioLayout.section),
           child: Text(s.usersSelect),
         ),
       );
@@ -694,7 +702,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
     );
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(StudioLayout.section),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -894,10 +902,11 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
 
   Widget _roleTable(AppLocalizations s) => Card(
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(StudioLayout.section),
       child: _responsiveTable(
         minWidth: 760,
         table: DataTable(
+          dataRowMaxHeight: double.infinity,
           columnSpacing: 16,
           horizontalMargin: 8,
           columns: [
@@ -967,7 +976,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
         ),
         const SizedBox(height: 6),
         Text(s.usersSubtitle),
-        const SizedBox(height: 18),
+        const SizedBox(height: StudioLayout.section),
         SegmentedButton<bool>(
           segments: [
             ButtonSegment(
@@ -1006,7 +1015,7 @@ class _UsersRolesScreenState extends State<UsersRolesScreen> {
             padding: const EdgeInsets.only(top: 12),
             child: Text(notice!),
           ),
-        const SizedBox(height: 18),
+        const SizedBox(height: StudioLayout.section),
         if (roleTab)
           _roles(s)
         else if (selected == null)

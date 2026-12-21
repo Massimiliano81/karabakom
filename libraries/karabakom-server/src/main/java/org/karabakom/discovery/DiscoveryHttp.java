@@ -125,6 +125,7 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
         String composition = null, capability = null, requiredOutputClass = null;
         String purpose=null, authority=null, policyRevision=null, role=null, scope=null, actor=null, issuer=null, preferredProtocol=null;
         boolean includeUnavailable = false, includeUnbound = false;
+        boolean requireInputSchema = false, requireOutputSchema = false;
         var protocols = new HashSet<String>();
         int maximum = 16;
         List<ContractCompatibility.Field> inputs = List.of(), outputs = List.of();
@@ -161,6 +162,11 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
                         if (reader.peek()!=JsonToken.STRING) throw new IllegalArgumentException("MALFORMED_REQUEST");
                         requiredOutputClass = reader.nextString();
                     }
+                    case "requireInputSchema","requireOutputSchema" -> {
+                        if (reader.peek()!=JsonToken.BOOLEAN) throw new IllegalArgumentException("MALFORMED_REQUEST");
+                        if (name.equals("requireInputSchema")) requireInputSchema = reader.nextBoolean();
+                        else requireOutputSchema = reader.nextBoolean();
+                    }
                     case "includeUnavailable","includeUnbound" -> {
                         if (reader.peek()!=JsonToken.BOOLEAN) throw new IllegalArgumentException("MALFORMED_REQUEST");
                         if (name.equals("includeUnavailable")) includeUnavailable = reader.nextBoolean();
@@ -193,7 +199,8 @@ public final class DiscoveryHttp extends RuntimeHttp implements RegistrationServ
             throw new IllegalArgumentException("MALFORMED_REQUEST");
         }
         return new DiscoveryService.Request(composition,capability,maximum,inputs,outputs,protocols,includeUnavailable,requiredOutputClass,new UsageEligibility.Requirement(purpose,authority,policyRevision,role,scope,actor,issuer),preferredProtocol,includeUnbound,
-                capabilityRevision==null && capabilityContext==null ? null : new ContractCompatibility.MappingPin(capabilityRevision,capabilityContext));
+                capabilityRevision==null && capabilityContext==null ? null : new ContractCompatibility.MappingPin(capabilityRevision,capabilityContext),
+                requireInputSchema,requireOutputSchema);
     }
 
     private static List<ContractCompatibility.Field> fields(JsonReader reader) throws IOException {

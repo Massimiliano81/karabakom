@@ -130,7 +130,14 @@ final class ProviderHttp {
                         && Set.of("describe","functional-search").contains(parts[2])
                         || parts[1].endsWith("-light") && parts[2].equals("describe"))) throw new NoSuchElementException();
             requireMethod(exchange,"POST");
-            result = parts[1].equals("publications-light") && parts[2].equals("search")
+            if (parts[1].equals("publications-light") && parts[2].equals("describe")) {
+                var validation=registry.publicationValidation(principal,parts[0],
+                        publication(body(exchange,Set.of("publicationId"),budget)),correlation,budget);
+                requireRevision(exchange,validation.snapshot());
+                revisionResponse(exchange,validation.snapshot());
+                result=Map.of("providerId",parts[0],"publicationId",validation.publicationId(),
+                        "checks",validation.checks());
+            } else result = parts[1].equals("publications-light")
                     ? publications(parts[0],exchange,body(exchange,Set.of("pageSize","cursor"),budget),
                             caller,principal,correlation,budget)
                     : parts[1].equals("history-events-light")

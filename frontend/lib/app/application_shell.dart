@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'package:flutter/material.dart';
+import 'studio_theme.dart';
 import 'package:karabakom_studio/l10n/app_localizations.dart';
 
 import '../auth/auth_service.dart';
 import 'identity_provider_screen.dart';
 import 'users_roles_screen.dart';
 import 'registry_screen.dart';
+import 'registry_presentation.dart';
 
 /// Authenticated layout. Destination contents remain separately approved work.
 class ApplicationShell extends StatefulWidget {
@@ -23,6 +25,7 @@ class ApplicationShell extends StatefulWidget {
 }
 
 class _ApplicationShellState extends State<ApplicationShell> {
+  List<String> sectors = const [];
   bool expanded = true;
   final Set<String> collapsedGroups = {};
   String selected = 'registry';
@@ -53,7 +56,27 @@ class _ApplicationShellState extends State<ApplicationShell> {
         : s.noAvailableDestinations;
     final identity = admin
         ? s.localAdministrator
-        : widget.authenticationService.subject ?? s.authenticatedUser;
+        : widget.authenticationService.displayName ??
+              widget.authenticationService.subject ??
+              s.authenticatedUser;
+    final domains = canRegistry
+        ? sectors.map((code) => domainLabel(s, code)).join(' · ')
+        : '';
+    final initials = identity
+        .split(RegExp(r'[\s._@-]+'))
+        .where((word) => word.isNotEmpty)
+        .take(2)
+        .map((word) => word.characters.first)
+        .join()
+        .toUpperCase();
+    final scaler = MediaQuery.textScalerOf(context);
+    final available =
+        MediaQuery.sizeOf(context).width /
+        (scaler.scale(14) / 14).clamp(1, double.infinity);
+    final desktop = StudioLayout.desktop(context);
+    final menuStyle = desktop
+        ? null
+        : const ButtonStyle(tapTargetSize: MaterialTapTargetSize.padded);
 
     Widget navigation({required bool compact}) {
       Widget item(
@@ -63,7 +86,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
         VoidCallback? onSelected,
       }) {
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: StudioLayout.gap),
           child: Tooltip(
             message: label,
             child: ListTile(
@@ -100,7 +123,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: StudioLayout.gap),
               child: Tooltip(
                 message: label,
                 child: ListTile(
@@ -136,7 +159,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
             ),
             if (isExpanded && !compact)
               Padding(
-                padding: const EdgeInsets.only(left: 20),
+                padding: const EdgeInsets.only(left: StudioLayout.margin),
                 child: Column(children: children),
               ),
           ],
@@ -156,7 +179,6 @@ class _ApplicationShellState extends State<ApplicationShell> {
             group(s.tools, Icons.build_outlined, [
               item(s.semanticEditor, Icons.edit_outlined),
               item(s.semanticExplorer, Icons.account_tree_outlined),
-              item(s.validation, Icons.verified_outlined),
               item(s.semanticQuality, Icons.assessment_outlined),
             ]),
             group(s.playground, Icons.science_outlined, [
@@ -188,198 +210,260 @@ class _ApplicationShellState extends State<ApplicationShell> {
       );
     }
 
-    return Scaffold(
-      drawer: narrow ? Drawer(child: navigation(compact: false)) : null,
-      appBar: AppBar(
-        toolbarHeight: 72,
-        backgroundColor: const Color(0xFFFAFBFC),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE7EBEF)),
-        ),
-        leading: narrow
-            ? null
-            : IconButton(
-                tooltip: expanded ? s.collapseNavigation : s.expandNavigation,
-                icon: Icon(expanded ? Icons.menu_open : Icons.menu),
-                onPressed: () => setState(() => expanded = !expanded),
+    return Theme(
+      data: desktop ? studioCompactTheme(Theme.of(context)) : Theme.of(context),
+      child: Scaffold(
+        drawer: narrow ? Drawer(child: navigation(compact: false)) : null,
+        appBar: AppBar(
+          toolbarHeight: desktop ? StudioLayout.toolbar : kToolbarHeight,
+          backgroundColor: StudioLayout.header,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          centerTitle: false,
+          leading: narrow
+              ? null
+              : IconButton(
+                  tooltip: expanded ? s.collapseNavigation : s.expandNavigation,
+                  icon: Icon(expanded ? Icons.menu_open : Icons.menu),
+                  onPressed: () => setState(() => expanded = !expanded),
+                ),
+          titleSpacing: narrow ? 0 : 8,
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                'assets/branding/karabakom-k.png',
+                width: 32,
+                height: 32,
               ),
-        titleSpacing: narrow ? 0 : 8,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              'assets/branding/karabakom-k.png',
-              width: 38,
-              height: 38,
+              if (available >= 380) ...[
+                const SizedBox(width: StudioLayout.gap),
+                if (available >= 740)
+                  Text(s.productName, style: StudioLayout.brand)
+                else
+                  Flexible(
+                    child: Text(
+                      s.productName,
+                      style: StudioLayout.brand,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              if (available >= 740 && domains.isNotEmpty) ...[
+                StudioLayout.separator,
+                const Icon(Icons.domain_outlined, size: 20),
+                const SizedBox(width: StudioLayout.gap),
+                Flexible(
+                  child: Tooltip(
+                    message: domains,
+                    child: Text(
+                      domains,
+                      style: StudioLayout.headerLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            PopupMenuButton<String>(
+              style: menuStyle,
+              tooltip: s.interfaceLanguage,
+              initialValue: 'en',
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'en', child: Text(s.englishLanguage)),
+              ],
+              child: Row(
+                children: [
+                  const Icon(Icons.language, size: 20),
+                  if (available >= 580) ...[
+                    const SizedBox(width: StudioLayout.gap),
+                    Text(s.englishLanguage, style: StudioLayout.headerLabel),
+                  ],
+                  const Icon(Icons.arrow_drop_down),
+                ],
+              ),
             ),
-            const SizedBox(width: 10),
-            Flexible(
-              child: Text(
-                s.productName,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            StudioLayout.separator,
+            PopupMenuButton<String>(
+              style: menuStyle,
+              tooltip: s.userMenu,
+              onSelected: (value) {
+                if (value == 'logout') widget.onLogout();
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  enabled: false,
+                  child: Text(
+                    identity,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem(value: 'logout', child: Text(s.logout)),
+              ],
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  end: StudioLayout.gap,
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: StudioLayout.margin,
+                      backgroundColor: StudioLayout.avatar,
+                      foregroundColor: StudioLayout.header,
+                      child: scaler.scale(14) > 18 || initials.isEmpty
+                          ? const Icon(Icons.person_outline, size: 20)
+                          : Text(
+                              initials,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                    ),
+                    if (available >= 900) ...[
+                      const SizedBox(width: StudioLayout.gap),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 240),
+                        child: Text(
+                          identity,
+                          style: StudioLayout.headerLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                    const Icon(Icons.arrow_drop_down),
+                  ],
+                ),
               ),
             ),
           ],
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 8),
-            child: Tooltip(
-              message: s.interfaceLanguage,
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: 'en',
-                  items: [
-                    DropdownMenuItem(
-                      value: 'en',
-                      child: Text(s.englishLanguage),
-                    ),
-                  ],
-                  onChanged: (_) {},
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!narrow)
+              SizedBox(
+                width: expanded ? StudioLayout.sidebar : 64,
+                child: Material(
+                  color: const Color(0xFFF4F7F9),
+                  child: navigation(compact: !expanded),
                 ),
               ),
-            ),
-          ),
-          PopupMenuButton<String>(
-            tooltip: s.userMenu,
-            icon: const Icon(Icons.account_circle_outlined),
-            onSelected: (value) {
-              if (value == 'logout') widget.onLogout();
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                enabled: false,
-                child: Text(
-                  identity,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ),
-              const PopupMenuDivider(),
-              PopupMenuItem(value: 'logout', child: Text(s.logout)),
-            ],
-          ),
-        ],
-      ),
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (!narrow)
-            SizedBox(
-              width: expanded ? 296 : 76,
-              child: Material(
-                color: const Color(0xFFF4F7F9),
-                child: navigation(compact: !expanded),
-              ),
-            ),
-          Expanded(
-            child: ColoredBox(
-              color: Colors.white,
-              child: canRegistry && selected == 'registry'
-                  ? RegistryScreen(
-                      authenticationService: widget.authenticationService,
-                    )
-                  : admin
-                  ? SingleChildScrollView(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s.usersAdminStatus(
-                              widget.authenticationService.administratorRoles
-                                      .contains('ALL')
-                                  ? s.usersRoleAll
-                                  : s.usersUnavailable,
-                              adminPermissions.isEmpty
-                                  ? s.usersUnavailable
-                                  : adminPermissions.join(', '),
-                            ),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          const SizedBox(height: 12),
-                          usersSelected && usersAvailable
-                              ? UsersRolesScreen(
-                                  authenticationService:
-                                      widget.authenticationService,
-                                )
-                              : IdentityProviderScreen(
-                                  authenticationService:
-                                      widget.authenticationService,
-                                ),
-                        ],
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ...[
+            Expanded(
+              child: ColoredBox(
+                color: Colors.white,
+                child: canRegistry && selected == 'registry'
+                    ? RegistryScreen(
+                        onSectors: (values) => setState(() => sectors = values),
+                        authenticationService: widget.authenticationService,
+                      )
+                    : admin
+                    ? SingleChildScrollView(
+                        padding: const EdgeInsets.all(StudioLayout.margin),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              destination,
-                              style: Theme.of(context).textTheme.headlineMedium
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                            const SizedBox(height: 8),
-                            if (widget.authenticationService.accountState !=
-                                null)
-                              Chip(
-                                label: Text(
-                                  '${s.usersStatus}: ${switch (widget.authenticationService.accountState) {
-                                    'PENDING' => s.usersPending,
-                                    'DISABLED' => s.usersDisabled,
-                                    'ACTIVE' => s.usersActive,
-                                    _ => s.usersUnavailable,
-                                  }}',
-                                ),
+                              s.usersAdminStatus(
+                                widget.authenticationService.administratorRoles
+                                        .contains('ALL')
+                                    ? s.usersRoleAll
+                                    : s.usersUnavailable,
+                                adminPermissions.isEmpty
+                                    ? s.usersUnavailable
+                                    : adminPermissions.join(', '),
                               ),
-                            Text(
-                              widget.authenticationService.accountState ==
-                                      'PENDING'
-                                  ? s.usersPendingMessage
-                                  : widget.authenticationService.accountState ==
-                                        'DISABLED'
-                                  ? s.usersDisabledMessage
-                                  : registryRead
-                                  ? s.destinationPending
-                                  : s.usersRestrictedMessage,
+                              style: Theme.of(context).textTheme.bodySmall,
                             ),
-                            if (widget.authenticationService.accountState ==
-                                    'PENDING' ||
-                                widget.authenticationService.accountState ==
-                                    'ACTIVE')
-                              TextButton.icon(
-                                onPressed: () async {
-                                  try {
-                                    await widget.authenticationService
-                                        .refreshOrdinarySession();
-                                    if (mounted) setState(() {});
-                                  } catch (_) {
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text(s.usersRequestFailed),
-                                        ),
-                                      );
-                                    }
-                                  }
-                                },
-                                icon: const Icon(Icons.refresh),
-                                label: Text(s.usersCheckAccess),
-                              ),
+                            const SizedBox(height: 12),
+                            usersSelected && usersAvailable
+                                ? UsersRolesScreen(
+                                    authenticationService:
+                                        widget.authenticationService,
+                                  )
+                                : IdentityProviderScreen(
+                                    authenticationService:
+                                        widget.authenticationService,
+                                  ),
                           ],
-                        ],
+                        ),
+                      )
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.all(StudioLayout.margin),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ...[
+                              Text(
+                                destination,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 8),
+                              if (widget.authenticationService.accountState !=
+                                  null)
+                                Chip(
+                                  label: Text(
+                                    '${s.usersStatus}: ${switch (widget.authenticationService.accountState) {
+                                      'PENDING' => s.usersPending,
+                                      'DISABLED' => s.usersDisabled,
+                                      'ACTIVE' => s.usersActive,
+                                      _ => s.usersUnavailable,
+                                    }}',
+                                  ),
+                                ),
+                              Text(
+                                widget.authenticationService.accountState ==
+                                        'PENDING'
+                                    ? s.usersPendingMessage
+                                    : widget
+                                              .authenticationService
+                                              .accountState ==
+                                          'DISABLED'
+                                    ? s.usersDisabledMessage
+                                    : registryRead
+                                    ? s.destinationPending
+                                    : s.usersRestrictedMessage,
+                              ),
+                              if (widget.authenticationService.accountState ==
+                                      'PENDING' ||
+                                  widget.authenticationService.accountState ==
+                                      'ACTIVE')
+                                TextButton.icon(
+                                  onPressed: () async {
+                                    try {
+                                      await widget.authenticationService
+                                          .refreshOrdinarySession();
+                                      if (mounted) setState(() {});
+                                    } catch (_) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(s.usersRequestFailed),
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  },
+                                  icon: const Icon(Icons.refresh),
+                                  label: Text(s.usersCheckAccess),
+                                ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

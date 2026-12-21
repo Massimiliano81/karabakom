@@ -184,6 +184,10 @@ public final class ContractCompatibility {
         var outputs = new ArrayList<Resource>();
         var optionalOutputs = new ArrayList<Resource>();
         var parameters = objects(model.getResource(contract),C+"hasParameter");
+        // A public card can advertise a skill without establishing a structured input contract.
+        if (parameters.isEmpty() && !available.isEmpty() && binding != null && binding.advertisedSkill() != null)
+            conditions.add(new Condition(null, -1, Compatibility.INSUFFICIENT_EVIDENCE,
+                    "INPUT_NO_DECLARED_POSITION", null));
         if (parameters.size()>64) throw new IllegalStateException("DISCOVERY_LIMIT");
         var inputChoices = new ArrayList<List<Condition>>();
         for (var object : parameters.stream().sorted(Comparator.comparing(RDFNode::toString)).toList()) {

@@ -17,7 +17,7 @@ void main() {
     await tester.pumpWidget(const StudioApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Karabakom Studio'), findsOneWidget);
+    expect(find.text('Karabakom'), findsOneWidget);
     final logo = tester.widget<Image>(find.byType(Image));
     expect(
       (logo.image as AssetImage).assetName,
@@ -31,7 +31,7 @@ void main() {
   });
 
   testWidgets(
-    'ordinary users see SSO only, bootstrap opens local administration',
+    'SSO stays available when expanded, bootstrap opens local administration',
     (tester) async {
       final service = AuthenticationService(
         client: MockClient(
@@ -45,13 +45,13 @@ void main() {
       await service.connect(Uri.parse('https://server.example'));
       await tester.pumpWidget(StudioApp(authenticationService: service));
       await tester.pumpAndSettle();
-      expect(find.text('Semantic Discovery for agentic AI'), findsOneWidget);
+      expect(find.text('Choose how to access Karabakom.'), findsOneWidget);
       expect(find.text('Sign in with SSO'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
-      await tester.tap(find.text('Local administrator'));
+      await tester.tap(find.text('Local Administrator'));
       await tester.pumpAndSettle();
       expect(find.text('Administrator secret'), findsOneWidget);
-      expect(find.text('Sign in with SSO'), findsNothing);
+      expect(find.text('Sign in with SSO'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       service.dispose();
 
@@ -127,7 +127,13 @@ void main() {
   testWidgets('missing Registry grant exposes no semantic navigation', (
     tester,
   ) async {
-    final service = AuthenticationService()..subject = 'verified-subject';
+    const label =
+        'verified-very-long-username-for-the-authenticated-account-without-a-registry-grant';
+    final service = AuthenticationService()..subject = label;
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [
@@ -144,6 +150,21 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('No available destinations'), findsOneWidget);
+    expect(find.byIcon(Icons.domain_outlined), findsNothing);
+    expect(find.text(label), findsOneWidget);
+    expect(find.text('VV'), findsOneWidget);
+    tester.view.physicalSize = const Size(320, 640);
+    await tester.pumpAndSettle();
+    expect(find.text(label), findsNothing);
+    for (final tooltip in ['Interface language', 'User menu']) {
+      final target = tester.getSize(find.byTooltip(tooltip));
+      expect(target.width, greaterThanOrEqualTo(48));
+      expect(target.height, greaterThanOrEqualTo(48));
+    }
+    await tester.tap(find.byTooltip('User menu'));
+    await tester.pumpAndSettle();
+    expect(find.text(label), findsOneWidget);
+    expect(find.text('Sign out'), findsOneWidget);
     expect(find.text('Registry'), findsNothing);
     expect(find.text('Identity Provider'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -224,6 +245,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
     await tester.tap(find.byIcon(Icons.menu).first);
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Semantic Explorer'), findsOneWidget);
     expect(

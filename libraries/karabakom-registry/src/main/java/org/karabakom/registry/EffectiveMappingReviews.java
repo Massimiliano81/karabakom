@@ -51,6 +51,22 @@ public interface EffectiveMappingReviews {
         return publicationEligibilityBatch(offerings,snapshot,deadline);
     }
 
+    /** Native evidence is keyed by binding revision, generated evidence by operation within the publication. */
+    record SchemaDeclaration(String nativeBinding, String operation, boolean input, boolean output) {
+        /** Both requested directions must belong to this same visible target. */
+        public boolean matches(String binding, String identifier, boolean requireInput, boolean requireOutput) {
+            return (nativeBinding != null ? nativeBinding.equals(binding) : operation.equals(identifier))
+                    && (!requireInput || input) && (!requireOutput || output);
+        }
+    }
+
+    /** Collect declarations during eligibility verification. Implementations without evidence supply none. */
+    default java.util.Map<String,Boolean> publicationEligibilityBatch(Set<String> offerings,
+            java.util.Map<String,UUID> registrations,UUID snapshot,long deadline,
+            java.util.Map<String,Set<SchemaDeclaration>> declarations) {
+        return publicationEligibilityBatch(offerings,registrations,snapshot,deadline);
+    }
+
     /** Trusted published compiler subjects under explicitly granted source identities. */
     default Set<String> publishedGeneratedResources(Set<String> sources, UUID snapshot, long deadline) {
         return Set.of();

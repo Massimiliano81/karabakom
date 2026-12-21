@@ -92,7 +92,7 @@ paths:
   /api/v1/registrations/mcp/supplement:
     post:
       operationId: supplementMcpTool
-      description: Retains a provider-authorized structured schema for a missing tool output and retries private qualification.
+      description: Authorized provider evidence for an omitted optional outputSchema. The mandatory inputSchema must match. Identical attempts preserve effective evidence.
       requestBody:
         required: true
         content:
@@ -106,6 +106,15 @@ paths:
                 skillId: {type: string}
                 attempt: {type: string, format: uuid}
                 documentBase64: {type: string, contentEncoding: base64}
+      responses:
+        '202': {description: Private supplemented qualification state}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registrations/a2a/supplement:
+    post:
+      operationId: supplementA2aSkill
+      description: Optional structured skill evidence for the original provider client. Identical attempts preserve effective evidence.
+      requestBody:
+        $ref: '#/paths/~1api~1v1~1registrations~1mcp~1supplement/post/requestBody'
       responses:
         '202': {description: Private supplemented qualification state}
         default: {$ref: '#/components/responses/Error'}

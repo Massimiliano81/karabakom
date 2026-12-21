@@ -67,6 +67,8 @@ class NormalizedTechnicalContractTest {
                 OpenApiAdapterTest.SCHEMA.replace("\"type\":\"object\"", "\"type\":\"object\",\"additionalProperties\":false"))
                 .replace("\"default\":{\"description\":\"Unavailable\"}", "\"204\":{\"description\":\"No content\"}"));
         assertEquals(NormalizedTechnicalContract.Origin.OPENAPI, contract.origin());
+        assertFalse(contract.declaresSchema(contract.operations().getFirst(),true));
+        assertTrue(contract.declaresSchema(contract.operations().getFirst(),false));
         assertEquals(NormalizedTechnicalContract.Completeness.EMPTY,
                 contract.operations().getFirst().input().completeness());
         assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
@@ -75,7 +77,7 @@ class NormalizedTechnicalContractTest {
         assertEquals("array", contract.operations().getFirst().output().positions().getFirst().dataType());
     }
 
-    @Test void mcpMissingOutputCannotBeCompleteAndEmptyOutputIsExplicit() {
+    @Test void mcpUndeclaredOutputDiffersFromExplicitEmpty() {
         String discover = """
                 {"jsonrpc":"2.0","id":1,"result":{"supportedVersions":["2026-07-28"],
                 "capabilities":{"tools":{}},"ttlMs":0,"cacheScope":"private","resultType":"complete"}}
@@ -105,7 +107,11 @@ class NormalizedTechnicalContractTest {
         bundle.addProperty("page0", bundle.get("page0").getAsString()
                 .replace(",\"outputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}", ""));
         var missing = project(adapter, McpCatalogAdapter.FORMAT, bundle.toString());
-        assertEquals(NormalizedTechnicalContract.Completeness.MISSING, missing.completeness());
+        assertTrue(complete.declaresSchema(complete.operations().getFirst(),false));
+        assertFalse(missing.declaresSchema(missing.operations().getFirst(),false));
+        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, missing.completeness());
+        assertEquals(NormalizedTechnicalContract.Completeness.UNDECLARED,
+                missing.operations().getFirst().output().completeness());
     }
 
     @Test void openApiResolvedReferenceRetainsSourceSelector() {
@@ -188,8 +194,10 @@ class NormalizedTechnicalContractTest {
                 "skills":[{"id":"lookup","name":"Lookup","description":"Look up item","tags":[]}]}
                 """;
         var contract = project(new A2aCardAdapter(), A2aCardAdapter.FORMAT, card);
-        assertEquals(NormalizedTechnicalContract.Completeness.MISSING, contract.completeness());
-        assertTrue(contract.diagnostics().stream().anyMatch(d -> d.code().equals("MISSING_STRUCTURED_CONTRACT")));
+        assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
+        assertEquals(1, MatchingSelectorAdapter.inputs(contract).size());
+        assertEquals(NormalizedTechnicalContract.Completeness.UNDECLARED,
+                contract.operations().getFirst().input().completeness());
         assertTrue(contract.operations().getFirst().input().positions().isEmpty());
     }
 
@@ -245,6 +253,8 @@ class NormalizedTechnicalContractTest {
                 OpenApiAdapter.fingerprint(bytes), source.adapter(), "", new IntegrationAdapter.Result(metadata, List.of())), bytes);
         assertEquals(NormalizedTechnicalContract.Completeness.COMPLETE, contract.completeness());
         assertEquals(NormalizedTechnicalContract.Completeness.EMPTY, contract.operations().getFirst().input().completeness());
+        assertFalse(contract.declaresSchema(contract.operations().getFirst(),true));
+        assertTrue(contract.declaresSchema(contract.operations().getFirst(),false));
         var positions = contract.operations().getFirst().output().positions();
         assertEquals("string", positions.getFirst().dataType());
         assertTrue(positions.getFirst().required());

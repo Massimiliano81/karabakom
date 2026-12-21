@@ -21,7 +21,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
     /** Supported acquisition origins. */
     public enum Origin { NATIVE, OPENAPI, MCP, A2A }
     /** Structure evidence is distinct from an explicitly empty direction. */
-    public enum Completeness { COMPLETE, EMPTY, UNKNOWN, MISSING, UNSUPPORTED, CONTRADICTORY }
+    public enum Completeness { COMPLETE, EMPTY, UNDECLARED, UNKNOWN, MISSING, UNSUPPORTED, CONTRADICTORY }
     /** Position direction. */
     public enum Direction { INPUT, OUTPUT }
 
@@ -43,7 +43,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
         public DirectionEvidence {
             Objects.requireNonNull(completeness);
             positions = List.copyOf(positions);
-            if (completeness == Completeness.EMPTY && !positions.isEmpty())
+            if ((completeness == Completeness.EMPTY || completeness == Completeness.UNDECLARED) && !positions.isEmpty())
                 throw new IllegalArgumentException("Contradictory empty direction");
             if (completeness == Completeness.COMPLETE && positions.isEmpty())
                 throw new IllegalArgumentException("Complete direction has no positions");
@@ -71,9 +71,30 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
         diagnostics = List.copyOf(diagnostics);
         if (completeness == Completeness.COMPLETE && (operations.isEmpty() || !diagnostics.isEmpty()
                 || operations.stream().anyMatch(op -> op.identity().isBlank() || op.invocationBinding().isBlank()
-                        || !Set.of(Completeness.COMPLETE, Completeness.EMPTY).contains(op.input().completeness())
-                        || !Set.of(Completeness.COMPLETE, Completeness.EMPTY).contains(op.output().completeness()))))
+                        || !supportedDirection(op.input(), origin == Origin.A2A)
+                        || !supportedDirection(op.output(), origin == Origin.A2A || origin == Origin.MCP))))
             throw new IllegalArgumentException("Unsupported complete contract");
+    }
+
+    /** Distinguish a declared empty object schema from a no-payload marker or absent direction. */
+    public boolean declaresSchema(Operation operation, boolean input) {
+        var state = (input ? operation.input() : operation.output()).completeness();
+        if (state == Completeness.COMPLETE) return true;
+        if (state != Completeness.EMPTY || technical.contractJson() == null) return false;
+        // OpenAPI generates a position for every declared schema. MCP and A2A
+        // reach EMPTY only through a schema, whereas Native also has empty markers.
+        return switch (origin) {
+            case OPENAPI -> false;
+            case MCP, A2A -> true;
+            case NATIVE -> JsonParser.parseString(technical.contractJson()).getAsJsonObject()
+                    .getAsJsonObject("operations").getAsJsonObject(operation.identity())
+                    .has(input ? "inputSchema" : "outputSchema");
+        };
+    }
+
+    private static boolean supportedDirection(DirectionEvidence direction, boolean optional) {
+        return direction.completeness() == Completeness.COMPLETE || direction.completeness() == Completeness.EMPTY
+                || optional && direction.completeness() == Completeness.UNDECLARED;
     }
 
     /** Verify exact acquired bytes before projecting a retained adapter result. */
@@ -112,7 +133,7 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
     }
 
     private static Completeness worse(Completeness a, Completeness b) {
-        if (b == Completeness.EMPTY) return a;
+        if (b == Completeness.EMPTY || b == Completeness.UNDECLARED) return a;
         if (a == Completeness.CONTRADICTORY || b == Completeness.CONTRADICTORY) return Completeness.CONTRADICTORY;
         if (a == Completeness.UNSUPPORTED || b == Completeness.UNSUPPORTED) return Completeness.UNSUPPORTED;
         if (a == Completeness.MISSING || b == Completeness.MISSING) return Completeness.MISSING;
@@ -166,7 +187,8 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                 case MCP -> {
                     input = schemaDirection(op, legacy.key(), "inputSchema", Direction.INPUT,
                             "operations/" + legacy.key() + "/inputSchema", "json-schema-2020-12");
-                    output = schemaDirection(op, legacy.key(), "outputSchema", Direction.OUTPUT,
+                    output = !op.has("outputSchema") ? new DirectionEvidence(Completeness.UNDECLARED, List.of())
+                            : schemaDirection(op, legacy.key(), "outputSchema", Direction.OUTPUT,
                             "operations/" + legacy.key() + "/outputSchema", "json-schema-2020-12");
                 }
                 case NATIVE -> {
@@ -195,6 +217,10 @@ public record NormalizedTechnicalContract(Origin origin, ContractSource source, 
                     }
                 }
                 case A2A -> {
+                    if (!op.has("inputSchema") && !op.has("outputSchema")) {
+                        input = output = new DirectionEvidence(Completeness.UNDECLARED, List.of());
+                        break;
+                    }
                     String supplementSelector = op.has("supplementDigest")
                             ? "sha256:" + value(op, "supplementDigest") + "#/" : "operations/" + legacy.key() + "/";
                     input = schemaDirection(op, legacy.key(), "inputSchema", Direction.INPUT,

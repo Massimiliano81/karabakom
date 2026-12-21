@@ -2,10 +2,12 @@
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'studio_theme.dart';
 import 'package:intl/intl.dart';
 import '../auth/auth_service.dart';
 import '../l10n/app_localizations.dart';
 import 'approvals.dart';
+import 'triage.dart';
 import 'provider_detail_screen.dart';
 import 'registry_models.dart';
 import 'registry_presentation.dart';
@@ -14,18 +16,24 @@ String _registryTime(AppLocalizations s, DateTime value) {
   final local = value.toLocal();
   final offset = local.timeZoneOffset;
   final minutes = offset.inMinutes.abs();
-  final zone = 'UTC${offset.isNegative ? '-' : '+'}'
+  final zone =
+      'UTC${offset.isNegative ? '-' : '+'}'
       '${(minutes ~/ 60).toString().padLeft(2, '0')}:'
       '${(minutes % 60).toString().padLeft(2, '0')}';
   return s.detailLocalTime(
-    '${DateFormat.yMMMd(s.localeName).format(local)}\n'
+    '${DateFormat.yMMMd(s.localeName).format(local)} '
     '${DateFormat.Hm(s.localeName).format(local)}',
     zone,
   );
 }
 
 class RegistryScreen extends StatefulWidget {
-  const RegistryScreen({super.key, required this.authenticationService});
+  const RegistryScreen({
+    super.key,
+    required this.authenticationService,
+    this.onSectors,
+  });
+  final ValueChanged<List<String>>? onSectors;
   final AuthenticationService authenticationService;
   @override
   State<RegistryScreen> createState() => _RegistryScreenState();
@@ -65,6 +73,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
   }
 
   void _discardPage(String reason, {bool refreshRequired = false}) {
+    widget.onSectors?.call(const []);
     epoch++;
     returnProviderId = null;
     restoreProviderFocus = false;
@@ -117,7 +126,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
     setState(() => selectedProvider = provider);
   }
 
-  Future<void> _load({bool retried=false}) async {
+  Future<void> _load({bool retried = false}) async {
     if (!authorized || tab != 0 || selectedProvider != null) return;
     poll?.cancel();
     final requestEpoch = ++epoch;
@@ -127,22 +136,26 @@ class _RegistryScreenState extends State<RegistryScreen> {
       leaseError = null;
     });
     try {
-      final criteria=ProviderSearchCriteria(
-          query: search.text.trim(),
-          origin: origin,
-          domain: domain,
-          leaseStatus: lease,
-          visibility: visibility,
-          pageSize: pageSize,
-          cursor: cursors[pageIndex-cursorBase],
-        ).toJson();
-      var lightweight=true;
-      var response=await widget.authenticationService.registryRequest(
-          '/api/v1/registry/providers/search-light',criteria);
-      if(response.statusCode==404 && requestEpoch==epoch){
-        lightweight=false;
-        response=await widget.authenticationService.registryRequest(
-            '/api/v1/registry/providers/search',criteria);
+      final criteria = ProviderSearchCriteria(
+        query: search.text.trim(),
+        origin: origin,
+        domain: domain,
+        leaseStatus: lease,
+        visibility: visibility,
+        pageSize: pageSize,
+        cursor: cursors[pageIndex - cursorBase],
+      ).toJson();
+      var lightweight = true;
+      var response = await widget.authenticationService.registryRequest(
+        '/api/v1/registry/providers/search-light',
+        criteria,
+      );
+      if (response.statusCode == 404 && requestEpoch == epoch) {
+        lightweight = false;
+        response = await widget.authenticationService.registryRequest(
+          '/api/v1/registry/providers/search',
+          criteria,
+        );
       }
       if (!mounted) return;
       if (response.statusCode == 403) {
@@ -151,13 +164,15 @@ class _RegistryScreenState extends State<RegistryScreen> {
       }
       if (requestEpoch != epoch) return;
       if (response.statusCode != 200) {
-        if (!retried && (response.statusCode == 422 && pageIndex > 0 || response.statusCode==409 && lease!=null)) {
+        if (!retried &&
+            (response.statusCode == 422 && pageIndex > 0 ||
+                response.statusCode == 409 && lease != null)) {
           cursors
             ..clear()
             ..add(null);
           pageIndex = 0;
           cursorBase = 0;
-          _load(retried:true);
+          _load(retried: true);
           return;
         }
         setState(() {
@@ -181,6 +196,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
         loading = false;
         if (!result.composition.showsDomains) domain = null;
       });
+      widget.onSectors?.call(result.composition.installedSectors);
       if (restoreProviderFocus) {
         restoreProviderFocus = false;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -286,13 +302,20 @@ class _RegistryScreenState extends State<RegistryScreen> {
     _ => s.registryUnavailable,
   };
 
+  double get _filterWidth =>
+      174 *
+      (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(
+        1,
+        double.infinity,
+      );
+
   Widget _choice(
     String label,
     String? value,
     List<(String?, String)> choices,
     ValueChanged<String?> changed,
   ) => SizedBox(
-    width: 174,
+    width: _filterWidth,
     child: DropdownButtonFormField<String?>(
       initialValue: value,
       isExpanded: true,
@@ -302,12 +325,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
         isDense: true,
       ),
       items: choices
-          .map(
-            (e) => DropdownMenuItem<String?>(
-              value: e.$1,
-              child: Text(e.$2, overflow: TextOverflow.ellipsis),
-            ),
-          )
+          .map((e) => DropdownMenuItem<String?>(value: e.$1, child: Text(e.$2)))
           .toList(),
       onChanged: changed,
     ),
@@ -320,30 +338,38 @@ class _RegistryScreenState extends State<RegistryScreen> {
     final showDomain = composition?.showsDomains == true;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth - 48;
-        final minTable = 780.0;
-        final tableWidth = width < minTable ? minTable : width;
-        final widths = [0.46, 0.18, 0.18, 0.18];
-        final contentWidth = tableWidth - 36;
+        final width = constraints.maxWidth - StudioLayout.margin * 2;
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final useTable = width >= 820 * scale.clamp(1, double.infinity);
+        final compact = StudioLayout.desktop(context);
+        const actionWidth = 40.0;
+        const widths = [0.38, 0.12, 0.14, 0.12, 0.24];
         final headers = [
           s.columnProvider,
+          s.columnOrigin,
           s.columnPublication,
           s.columnLease,
           s.columnLastUpdated,
         ];
-        Widget cell(int i, Widget child) => SizedBox(
-          width: contentWidth * widths[i],
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            child: child,
+        Widget cell(int i, Widget child) => Container(
+          width: (width - actionWidth) * widths[i],
+          alignment: AlignmentDirectional.centerStart,
+          padding: const EdgeInsets.symmetric(
+            horizontal: StudioLayout.gap,
+            vertical: StudioLayout.small,
           ),
+          child: child,
         );
+        final filterSpace =
+            (showDomain ? 4 : 3) * (_filterWidth + StudioLayout.section) +
+            132 +
+            StudioLayout.section;
         return DefaultTabController(
           length: 3,
           child: SingleChildScrollView(
             controller: scroll,
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(StudioLayout.margin),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -351,11 +377,11 @@ class _RegistryScreenState extends State<RegistryScreen> {
                     s.registry,
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
-                  if (selectedProvider == null) ...[
+                  if (selectedProvider == null && tab != 2) ...[
                     const SizedBox(height: 4),
                     Text(tab == 1 ? s.approvalIntro : s.registryIntro),
                   ],
-                  const SizedBox(height: 12),
+                  const SizedBox(height: StudioLayout.small),
                   TabBar(
                     isScrollable: true,
                     tabAlignment: TabAlignment.start,
@@ -375,16 +401,25 @@ class _RegistryScreenState extends State<RegistryScreen> {
                       }
                     },
                     tabs: [
-                      Tab(text: s.providers),
-                      Tab(text: s.approvals),
-                      Tab(text: s.triage),
+                      Tab(
+                        height: StudioLayout.tabHeight(context),
+                        text: s.providers,
+                      ),
+                      Tab(
+                        height: StudioLayout.tabHeight(context),
+                        text: s.approvals,
+                      ),
+                      Tab(
+                        height: StudioLayout.tabHeight(context),
+                        text: s.triage,
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: StudioLayout.section),
                   if (tab == 1)
                     Approvals(authentication: widget.authenticationService)
-                  else if (tab != 0)
-                    Text(s.destinationPending)
+                  else if (tab == 2)
+                    Triage(authentication: widget.authenticationService)
                   else if (selectedProvider != null)
                     ProviderDetailScreen(
                       key: ValueKey(selectedProvider!.providerId),
@@ -400,16 +435,14 @@ class _RegistryScreenState extends State<RegistryScreen> {
                     )
                   else ...[
                     Wrap(
-                      spacing: 16,
-                      runSpacing: 16,
+                      spacing: StudioLayout.section,
+                      runSpacing: StudioLayout.gap,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         SizedBox(
-                          width: width < 600
+                          width: width < 600 || scale > 1.2
                               ? width
-                              : width > 1300
-                              ? width - 920
-                              : 290,
+                              : (width - filterSpace).clamp(240, width),
                           child: TextField(
                             controller: search,
                             inputFormatters: [
@@ -500,7 +533,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: StudioLayout.section),
                     if (loading && page == null)
                       Center(
                         child: CircularProgressIndicator(
@@ -527,7 +560,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
                             ? s.emptyProviders
                             : s.noMatchingProviders,
                       ),
-                    if (page != null && page!.items.isNotEmpty && width < 700)
+                    if (page != null && page!.items.isNotEmpty && !useTable)
                       for (final provider in page!.items)
                         SizedBox(
                           width: double.infinity,
@@ -550,7 +583,9 @@ class _RegistryScreenState extends State<RegistryScreen> {
                                       : provider.displayName,
                                 ),
                                 child: Padding(
-                                  padding: const EdgeInsets.all(16),
+                                  padding: const EdgeInsets.all(
+                                    StudioLayout.section,
+                                  ),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
@@ -579,7 +614,7 @@ class _RegistryScreenState extends State<RegistryScreen> {
                                         ),
                                       const SizedBox(height: 8),
                                       Wrap(
-                                        spacing: 16,
+                                        spacing: StudioLayout.section,
                                         runSpacing: 8,
                                         children: [
                                           registryBadge(
@@ -589,10 +624,16 @@ class _RegistryScreenState extends State<RegistryScreen> {
                                                 ? s.publicationCurrent
                                                 : s.publicationWithdrawn,
                                           ),
-                                          leaseIndicator(s, provider.leaseStatus),
+                                          leaseIndicator(
+                                            s,
+                                            provider.leaseStatus,
+                                          ),
                                           if (provider.lastUpdated != null)
                                             Text(
-                                              _registryTime(s, provider.lastUpdated!),
+                                              _registryTime(
+                                                s,
+                                                provider.lastUpdated!,
+                                              ),
                                             ),
                                         ],
                                       ),
@@ -603,188 +644,212 @@ class _RegistryScreenState extends State<RegistryScreen> {
                             ),
                           ),
                         ),
-                    if (page != null && page!.items.isNotEmpty && width >= 700)
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: SizedBox(
-                          width: tableWidth,
-                          child: Column(
-                            children: [
-                              Container(
-                                color: const Color(0xFFF4F7F9),
-                                child: Row(
-                                  children: [
-                                    for (var i = 0; i < headers.length; i++)
+                    if (page != null && page!.items.isNotEmpty && useTable)
+                      Column(
+                        children: [
+                          Container(
+                            constraints: const BoxConstraints(
+                              minHeight: StudioLayout.heading,
+                            ),
+                            color: const Color(0xFFF4F7F9),
+                            child: Row(
+                              children: [
+                                for (var i = 0; i < headers.length; i++)
+                                  cell(
+                                    i,
+                                    Text(
+                                      headers[i],
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(width: actionWidth),
+                              ],
+                            ),
+                          ),
+                          for (final provider in page!.items)
+                            Container(
+                              constraints: BoxConstraints(
+                                minHeight: compact
+                                    ? StudioLayout.row
+                                    : kMinInteractiveDimension,
+                              ),
+                              decoration: const BoxDecoration(
+                                border: Border(
+                                  bottom: BorderSide(color: Color(0xFFE0E5E8)),
+                                ),
+                              ),
+                              child: InkWell(
+                                focusNode:
+                                    provider.providerId == returnProviderId
+                                    ? returnFocus
+                                    : null,
+                                onTap:
+                                    loading ||
+                                        error != null ||
+                                        debounce?.isActive == true
+                                    ? null
+                                    : () => _openProvider(provider),
+                                child: Semantics(
+                                  button: true,
+                                  label: s.openProvider(
+                                    provider.displayName == provider.providerId
+                                        ? s.providerReference(
+                                            provider.providerId,
+                                          )
+                                        : provider.displayName,
+                                  ),
+                                  child: Row(
+                                    children: [
                                       cell(
-                                        i,
+                                        0,
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              provider.displayName ==
+                                                      provider.providerId
+                                                  ? s.providerReference(
+                                                      provider.providerId,
+                                                    )
+                                                  : provider.displayName,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            if (provider.description != null)
+                                              Text(provider.description!),
+                                          ],
+                                        ),
+                                      ),
+                                      cell(
+                                        1,
                                         Text(
-                                          headers[i],
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
+                                          provider.origins
+                                              .map(
+                                                (origin) =>
+                                                    originLabel(s, origin),
+                                              )
+                                              .join(' · '),
+                                        ),
+                                      ),
+                                      cell(
+                                        2,
+                                        registryBadge(
+                                          provider.publicationState ==
+                                                  PublicationVisibility.current
+                                              ? s.publicationCurrent
+                                              : s.publicationWithdrawn,
+                                        ),
+                                      ),
+                                      cell(
+                                        3,
+                                        leaseIndicator(s, provider.leaseStatus),
+                                      ),
+                                      cell(
+                                        4,
+                                        Tooltip(
+                                          message:
+                                              provider.lastUpdated
+                                                  ?.toUtc()
+                                                  .toIso8601String() ??
+                                              s.usersUnavailable,
+                                          child: Text(
+                                            provider.lastUpdated == null
+                                                ? s.usersUnavailable
+                                                : _registryTime(
+                                                    s,
+                                                    provider.lastUpdated!,
+                                                  ),
+                                            softWrap: true,
                                           ),
                                         ),
                                       ),
-                                    const SizedBox(width: 36),
-                                  ],
-                                ),
-                              ),
-                              for (final provider in page!.items)
-                                InkWell(
-                                  focusNode:
-                                      provider.providerId == returnProviderId
-                                      ? returnFocus
-                                      : null,
-                                  onTap:
-                                      loading ||
-                                          error != null ||
-                                          debounce?.isActive == true
-                                      ? null
-                                      : () => _openProvider(provider),
-                                  child: Semantics(
-                                    button: true,
-                                    label: s.openProvider(
-                                      provider.displayName ==
-                                              provider.providerId
-                                          ? s.providerReference(
-                                              provider.providerId,
-                                            )
-                                          : provider.displayName,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        cell(
-                                          0,
-                                          Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                provider.displayName ==
-                                                        provider.providerId
-                                                    ? s.providerReference(
-                                                        provider.providerId,
-                                                      )
-                                                    : provider.displayName,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                              if (provider.description != null)
-                                                Text(
-                                                  provider.description!,
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              if (provider.origins.isNotEmpty)
-                                                Text(
-                                                  provider.origins
-                                                      .map(
-                                                        (origin) => originLabel(
-                                                          s,
-                                                          origin,
-                                                        ),
-                                                      )
-                                                      .join(' · '),
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                        cell(
-                                          1,
-                                          registryBadge(
-                                            provider.publicationState ==
-                                                    PublicationVisibility
-                                                        .current
-                                                ? s.publicationCurrent
-                                                : s.publicationWithdrawn,
-                                          ),
-                                        ),
-                                        cell(
-                                          2,
-                                          leaseIndicator(s, provider.leaseStatus),
-                                        ),
-                                        cell(
-                                          3,
-                                          Tooltip(
-                                            message:
-                                                provider.lastUpdated
-                                                    ?.toUtc().toIso8601String() ??
-                                                s.usersUnavailable,
-                                            child: Text(
-                                              provider.lastUpdated == null
-                                                  ? s.usersUnavailable
-                                                  : _registryTime(s, provider.lastUpdated!),
-                                              softWrap: true,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(
-                                          width: 36,
-                                          child: Icon(Icons.chevron_right),
-                                        ),
-                                      ],
-                                    ),
+                                      const SizedBox(
+                                        width: actionWidth,
+                                        child: Icon(Icons.chevron_right),
+                                      ),
+                                    ],
                                   ),
                                 ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    const SizedBox(height: StudioLayout.section),
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        runSpacing: StudioLayout.gap,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Wrap(
+                            spacing: StudioLayout.section,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(s.pageSize),
+                              DropdownButton<int>(
+                                isDense: compact,
+                                value: pageSize,
+                                items: [16, 32, 64]
+                                    .map(
+                                      (e) => DropdownMenuItem(
+                                        value: e,
+                                        child: Text('$e'),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (v) {
+                                  if (v != null) {
+                                    setState(() => pageSize = v);
+                                    _reset();
+                                  }
+                                },
+                              ),
                             ],
                           ),
-                        ),
+                          Wrap(
+                            spacing: StudioLayout.section,
+                            runSpacing: StudioLayout.gap,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: pageIndex > cursorBase
+                                    ? () {
+                                        setState(() => pageIndex--);
+                                        _load();
+                                      }
+                                    : null,
+                                icon: const Icon(Icons.chevron_left),
+                                label: Text(s.usersPrevious),
+                              ),
+                              Text(s.pageNumber(pageIndex + 1)),
+                              OutlinedButton.icon(
+                                onPressed: page?.nextCursor != null && !loading
+                                    ? () {
+                                        if (cursors.length ==
+                                            pageIndex - cursorBase + 1) {
+                                          cursors.add(page!.nextCursor);
+                                          if (cursors.length > 32) {
+                                            cursors.removeAt(0);
+                                            cursorBase++;
+                                          }
+                                        }
+                                        setState(() => pageIndex++);
+                                        _load();
+                                      }
+                                    : null,
+                                iconAlignment: IconAlignment.end,
+                                icon: const Icon(Icons.chevron_right),
+                                label: Text(s.usersNext),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 16,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(s.pageSize),
-                        const SizedBox(width: 8),
-                        DropdownButton<int>(
-                          value: pageSize,
-                          items: [16, 32, 64]
-                              .map(
-                                (e) => DropdownMenuItem(
-                                  value: e,
-                                  child: Text('$e'),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) {
-                              setState(() => pageSize = v);
-                              _reset();
-                            }
-                          },
-                        ),
-                        TextButton(
-                          onPressed: pageIndex > cursorBase
-                              ? () {
-                                  setState(() => pageIndex--);
-                                  _load();
-                                }
-                              : null,
-                          child: Text(s.usersPrevious),
-                        ),
-                        Text(s.pageNumber(pageIndex + 1)),
-                        TextButton(
-                          onPressed: page?.nextCursor != null && !loading
-                              ? () {
-                                  if (cursors.length ==
-                                      pageIndex - cursorBase + 1) {
-                                    cursors.add(page!.nextCursor);
-                                    if (cursors.length > 32) {
-                                      cursors.removeAt(0);
-                                      cursorBase++;
-                                    }
-                                  }
-                                  setState(() => pageIndex++);
-                                  _load();
-                                }
-                              : null,
-                          child: Text(s.usersNext),
-                        ),
-                      ],
                     ),
                   ],
                 ],

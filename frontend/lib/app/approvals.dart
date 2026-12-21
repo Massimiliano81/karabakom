@@ -2,9 +2,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'studio_theme.dart';
 import 'package:intl/intl.dart';
 import '../auth/auth_service.dart';
 import '../l10n/app_localizations.dart';
+import 'validation_results.dart';
 
 typedef _Row = Map<String, dynamic>;
 
@@ -125,6 +127,13 @@ class _ApprovalsState extends State<Approvals> {
         return;
       }
       final result = jsonDecode(utf8.decode(response.bodyBytes)) as _Row;
+      if (result['head'] is! String ||
+          head != null && result['head'] != head ||
+          item != null &&
+              section == 'validation' &&
+              result['checks'] is! _Row) {
+        throw const FormatException();
+      }
       if (item != null &&
           (result['registration'] != item['registration'] ||
               _pins(item).entries.any((pin) => result[pin.key] != pin.value))) {
@@ -353,7 +362,7 @@ class _ApprovalsState extends State<Approvals> {
           ),
         ],
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: StudioLayout.section),
       if (data != null && rows.isEmpty) Text(s.approvalEmpty),
       for (final row in rows)
         Card.outlined(
@@ -451,13 +460,14 @@ class _ApprovalsState extends State<Approvals> {
             proposal['reason'],
           ].join(' · '),
         ),
-      const SizedBox(height: 16),
+      const SizedBox(height: StudioLayout.section),
       Wrap(
         spacing: 8,
         children: [
           for (final (key, label) in [
             ('proposal', s.approvalProposal),
             if (proposal['comparison'] != null) ('changes', s.approvalChanges),
+            ('validation', s.triageResults),
             ('evidence', s.detailShowTechnicalDetails),
           ])
             ChoiceChip(
@@ -471,6 +481,7 @@ class _ApprovalsState extends State<Approvals> {
             ),
         ],
       ),
+      if (section == 'validation') ValidationResults(proposal['checks']),
       if (section == 'evidence')
         SelectableText(const JsonEncoder.withIndent('  ').convert(proposal)),
       for (final row in rows)
@@ -487,7 +498,7 @@ class _ApprovalsState extends State<Approvals> {
                 row['current']['label'] ??
                     _name(row['current']['contract']['canonical']),
             }),
-            childrenPadding: const EdgeInsets.all(16),
+            childrenPadding: const EdgeInsets.all(StudioLayout.section),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (row['previous'] != null) ...[
@@ -510,7 +521,7 @@ class _ApprovalsState extends State<Approvals> {
             _load();
           },
         ),
-      const SizedBox(height: 20),
+      const SizedBox(height: StudioLayout.section),
       if (proposal['canApprove'] == true || proposal['canReject'] == true) ...[
         Text(s.approvalScope),
         const SizedBox(height: 8),

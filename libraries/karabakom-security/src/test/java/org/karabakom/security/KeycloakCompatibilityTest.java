@@ -89,6 +89,12 @@ class KeycloakCompatibilityTest {
         assertTrue(humanPrincipal.human());
         assertEquals(subject,humanPrincipal.subject());
         assertEquals("karabakom-studio-web",humanPrincipal.client());
+        // A server opened from an installation requires a live local grant lookup.
+        assertThrows(SecurityException.class, () -> server.govern(humanPrincipal,ResourceServer.Operation.READ,
+                Set.of("urn:fixture:native:x"),UUID.randomUUID()));
+        server.installHumanLookup(id -> subject.equals(id) ? Optional.of(new ResourceServer.HumanGrant(
+                false,Set.of(),Set.of("registry:read","registry:validate"),Set.of("urn:fixture:native:x"),
+                Set.of(),Map.of(),false,null,null,Set.of())) : Optional.empty());
         server.govern(humanPrincipal,ResourceServer.Operation.READ,Set.of("urn:fixture:native:x"),UUID.randomUUID());
         assertThrows(SecurityException.class, () -> server.govern(humanPrincipal,ResourceServer.Operation.VALIDATE,
                 Set.of("urn:fixture:native:x"),UUID.randomUUID()));

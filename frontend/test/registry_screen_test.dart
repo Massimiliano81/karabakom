@@ -11,6 +11,122 @@ import 'package:karabakom_studio/app/studio_app.dart';
 import 'package:karabakom_studio/auth/auth_service.dart';
 
 void main() {
+  for (final (origin, code, advice) in [
+    ('NATIVE', 'INCOMPLETE_TECHNICAL_CONTRACT', 'correct the authoritative contract'),
+    ('MCP', 'MISSING_OUTPUT_SCHEMA', 'Only inputSchema is mandatory'),
+    ('A2A', 'MISSING_STRUCTURED_CONTRACT', 'Structured skill contracts are optional'),
+  ]) {
+    testWidgets('$origin Triage directs technical corrections upstream', (tester) async {
+      final workspace = await _Workspace.open(tester);
+      workspace.searches.single.reply(_page('First'));
+      await tester.pumpAndSettle();
+      final row = {
+        'registration': 'r',
+        'qualificationRevision': 'q',
+        'provider': 'Precision Works',
+        'origin': origin,
+        'category': code,
+        'received': '2026-12-19T15:00:00Z',
+        'count': 1,
+      };
+      workspace.approval = (request) {
+        final fields = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(jsonEncode({
+          'head': 'h',
+          'more': false,
+          if (fields.containsKey('registration')) ...{
+            ...row,
+            'items': [
+              {
+                'category': '',
+                'path': ['production'],
+                'code': code,
+                'contract': 'production',
+                'meanings': [],
+              },
+            ],
+          } else
+            'items': [row],
+        }), 200);
+      };
+      await tester.tap(find.text('Triage'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Precision Works'));
+      await tester.tap(find.text('Precision Works'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(advice), findsOneWidget);
+      expect(find.textContaining('provider developer'), findsOneWidget);
+      await workspace.close();
+    });
+  }
+
+  testWidgets(
+    'Triage loads pinned sections on demand and clears the whole workspace on denial',
+    (tester) async {
+      final workspace = await _Workspace.open(tester);
+      workspace.searches.single.reply(_page('First'));
+      await tester.pumpAndSettle();
+      final calls = <Map<String, dynamic>>[];
+      final row = {
+        'registration': 'r',
+        'qualificationRevision': 'q',
+        'provider': 'Precision Works',
+        'origin': 'MCP',
+        'category': 'AMBIGUOUS',
+        'received': '2026-12-19T15:00:00Z',
+        'count': 1,
+      };
+      workspace.approval = (request) {
+        final fields = jsonDecode(request.body) as Map<String, dynamic>;
+        calls.add(fields);
+        if (fields['section'] == 'validation') return http.Response('', 403);
+        return http.Response(
+          jsonEncode({
+            'head': 'h',
+            'more': false,
+            if (fields.containsKey('registration')) ...{
+              ...row,
+              'items': [
+                {
+                  'category': 'INPUT',
+                  'path': ['plant'],
+                  'code': 'AMBIGUOUS',
+                  'contract': 'production',
+                  'meanings': [
+                    ['Site', 'Production facility'],
+                    ['Factory', 'Processing facility'],
+                  ],
+                },
+              ],
+            } else
+              'items': [row],
+          }),
+          200,
+        );
+      };
+      await tester.tap(find.text('Triage'));
+      await tester.pumpAndSettle();
+      expect(calls.single.containsKey('registration'), isFalse);
+      await tester.ensureVisible(find.text('Precision Works'));
+      await tester.tap(find.text('Precision Works'));
+      await tester.pumpAndSettle();
+      expect(calls.last['qualificationRevision'], 'q');
+      expect(calls.last['section'], 'issues');
+      expect(find.text('Production facility'), findsOneWidget);
+      tester.view.physicalSize = const Size(410, 800);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text('Validation results'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Validation results'));
+      await tester.pumpAndSettle();
+      expect(calls.length, 3);
+      expect(find.text('Precision Works'), findsNothing);
+      expect(find.text('Production facility'), findsNothing);
+      await workspace.close();
+    },
+  );
+
   testWidgets(
     'Approvals keeps exact pins and drops restricted content on denial',
     (tester) async {
@@ -41,6 +157,14 @@ void main() {
                     'head': id,
                     'comparison': id,
                     'reason': 'Clarify scheduling',
+                    if (fields['section'] == 'validation')
+                      'checks': {
+                        'admission': 'PASSED',
+                        'schema': 'NOT_APPLICABLE',
+                        'shacl': 'NOT_EXECUTED',
+                        'coverage': 'WARNING',
+                        'matching': 'FAILED',
+                      },
                     'canReject': false,
                     'canApprove': false,
                     'items': [],
@@ -67,6 +191,25 @@ void main() {
       expect(find.text('Read-only access'), findsOneWidget);
       expect(find.text('Reject proposal'), findsNothing);
       expect(find.text('Confirm proposal'), findsNothing);
+      expect(requests.last['section'], 'proposal');
+      await tester.tap(find.text('Validation results'));
+      await tester.pumpAndSettle();
+      expect(requests.last['section'], 'validation');
+      expect(
+        requests.last['qualificationRevision'],
+        row['qualificationRevision'],
+      );
+      expect(requests.last['associationDigest'], row['associationDigest']);
+      for (final label in [
+        'Passed',
+        'Failed',
+        'Warning',
+        'Not applicable',
+        'Not executed',
+        'No result recorded',
+      ]) {
+        expect(find.text(label), findsWidgets);
+      }
       await tester.tap(find.text('Compare changes'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Clarify scheduling'), findsNothing);
@@ -736,6 +879,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    var installed = ['BANKING', 'INSURANCE'];
     final requests = <http.Request>[];
     final service = AuthenticationService(
       client: MockClient((request) async {
@@ -756,7 +900,7 @@ void main() {
             );
           case '/api/v1/registry/providers/search':
             return http.Response(
-              '''{"composition":{"installedSectors":["BANKING","INSURANCE"]},
+              '''{"composition":{"installedSectors":${jsonEncode(installed)}},
             "items":[{"providerId":"provider_1","displayName":"Provider One","publicationState":"CURRENT",
             "origins":["NATIVE","MCP"],"domains":["BANKING","INSURANCE"],"leaseStatus":"UNKNOWN",
             "lastUpdated":null}],"nextCursor":null,"leaseRefreshToken":"anchor"}''',
@@ -793,13 +937,18 @@ void main() {
     expect(find.text('Providers'), findsOneWidget);
     expect(find.text('Approvals'), findsOneWidget);
     expect(find.text('Triage'), findsOneWidget);
+    expect(find.text('Validation'), findsNothing);
     expect(find.textContaining('MCP'), findsWidgets);
+    expect(find.text('Banking · Insurance'), findsOneWidget);
+    expect(tester.getSize(find.byType(AppBar)).height, 44);
+    expect(tester.getSize(find.byType(ListView).first).width, 216);
+    expect(tester.getTopLeft(find.text('Native · MCP')).dx,
+        greaterThan(tester.getTopRight(find.text('Provider One')).dx));
+    expect(tester.getSize(find.byType(TextField).first).height, inInclusiveRange(36, 40));
     expect(find.text('Unknown'), findsOneWidget);
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile(
-        '../../docs/analysis/evidence/d47/registry-wide-d47.png',
-      ),
+      matchesGoldenFile('../../docs/analysis/evidence/r1-5/enterprise-compact/registry-wide.png'),
     );
     tester.view.physicalSize = const Size(650, 900);
     await tester.pump(const Duration(milliseconds: 300));
@@ -808,9 +957,18 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile(
-        '../../docs/analysis/evidence/d47/registry-narrow-d47.png',
+        '../../docs/analysis/evidence/r1-5/enterprise-compact/registry-narrow.png',
       ),
     );
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Provider One'), findsOneWidget);
+    expect(find.byTooltip('User menu'), findsOneWidget);
+    tester.platformDispatcher.clearTextScaleFactorTestValue();
+    await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 30));
     await tester.pump();
     expect(find.text('Active'), findsOneWidget);
@@ -822,9 +980,23 @@ void main() {
           .length,
       2,
     );
+    tester.view.physicalSize = const Size(1366, 768);
+    await tester.pumpAndSettle();
+    for (final sector in ['MANUFACTURING', 'A very long sector name ' * 8, '']) {
+      installed = sector.isEmpty ? [] : [sector];
+      await tester.tap(find.text('Refresh'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      if (sector.isEmpty) {
+        expect(find.byIcon(Icons.domain_outlined), findsNothing);
+      } else {
+        expect(find.byTooltip(sector == 'MANUFACTURING' ? 'Manufacturing' : sector),
+            findsOneWidget);
+      }
+    }
     await tester.pumpWidget(const SizedBox.shrink());
     service.dispose();
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets(
     'one release is static and provider History needs no capability',
@@ -836,6 +1008,35 @@ void main() {
       );
       expect(find.text('Published · API version 1.1.0'), findsOneWidget);
       expect(find.text('All published versions'), findsNothing);
+      expect(
+        workspace.details.last.path,
+        endsWith('/capabilities-light/search'),
+      );
+      await tester.tap(find.text('Validation results'));
+      await tester.pump();
+      final validation = workspace.details.last;
+      expect(validation.path, endsWith('/publications-light/describe'));
+      expect(
+        validation.body['publicationId'],
+        '00000001-1111-1111-1111-111111111111',
+      );
+      validation.reply(
+        http.Response(
+          jsonEncode({
+            'providerId': 'provider_1',
+            'publicationId': validation.body['publicationId'],
+            'checks': {'shacl': 'PASSED'},
+          }),
+          200,
+          headers: {'etag': _lightRevision},
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Passed'), findsOneWidget);
+      expect(find.text('No result recorded'), findsNWidgets(9));
+      await tester.tap(find.text('Validation results'));
+      await tester.pumpAndSettle();
+      expect(find.text('Passed'), findsNothing);
       await tester.tap(find.text('History'));
       await tester.pump();
       expect(
@@ -851,6 +1052,31 @@ void main() {
     },
   );
 
+  testWidgets('a different publication cannot supply checks', (tester) async {
+    final workspace = await _openLightCapability(
+      tester,
+      releases: 1,
+      select: false,
+    );
+    await tester.tap(find.text('Validation results'));
+    await tester.pump();
+    workspace.details.last.reply(
+      http.Response(
+        jsonEncode({
+          'providerId': 'provider_1',
+          'publicationId': '00000002-1111-1111-1111-111111111111',
+          'checks': {'shacl': 'PASSED'},
+        }),
+        200,
+        headers: {'etag': _lightRevision},
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Passed'), findsNothing);
+    expect(find.text('Publication candidate SHACL validation'), findsNothing);
+    await workspace.close();
+  });
+
   testWidgets(
     'switching release rejects a late capability response and resets scope',
     (tester) async {
@@ -862,6 +1088,7 @@ void main() {
       await tester.tap(find.text('Selected capability'));
       await tester.pump();
       final pending = workspace.details.last;
+      expect(find.text('Validation results'), findsNothing);
       await tester.tap(find.text('All published versions').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('API version 1.2.0').last);
@@ -1635,6 +1862,7 @@ class _Workspace {
         final call = _Pending(request);
         searches.add(call);
         return call.response.future;
+      case '/api/v1/registry/registrations/triage':
       case '/api/v1/registry/registrations/pending':
         return approval?.call(request) ??
             http.Response('{"items":[],"more":false}', 200);

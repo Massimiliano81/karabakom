@@ -289,7 +289,7 @@ public final class RegistrationHttp {
                 String path = exchange.getRequestURI().getRawPath();
                 String method = exchange.getRequestMethod();
                 boolean providerRoute = providers != null && managementExposed && path.startsWith(ProviderHttp.COLLECTION);
-                boolean approvals = managementExposed && path.equals("/api/v1/registry/registrations/pending");
+                boolean approvals = managementExposed && path.matches("/api/v1/registry/registrations/(pending|triage)");
                 var providerBudget = providerRoute || approvals ? new org.karabakom.persistence.ProviderReadBudget() : null;
                 boolean operational = runtime != null && path.startsWith("/api/v1/runtime/");
                 String exploration = switch (path) {
@@ -318,10 +318,18 @@ public final class RegistrationHttp {
                     method(exchange, method, "POST");
                     if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
                     try {
-                        var fields = ProviderHttp.body(exchange, Set.of("pageSize","query","origin","after","head",
+                        boolean triage = path.endsWith("/triage");
+                        var fields = ProviderHttp.body(exchange, triage
+                                ? Set.of("pageSize","query","origin","after","head","registration","qualificationRevision",
+                                        "section","offset","from","until","category","severity")
+                                : Set.of("pageSize","query","origin","after","head",
                                 "registration","qualificationRevision","associationDigest","section","offset","from","until"), providerBudget);
+                        if (triage) {
+                            fields = new java.util.HashMap<>(fields);
+                            fields.put("queue","triage");
+                        }
                         var result = management.approvals(principal, fields, correlation, providerBudget);
-                        replyBytes(exchange,200,ProviderHttp.encodeResponse(result,providerBudget),correlation,"APPROVALS",null);
+                        replyBytes(exchange,200,ProviderHttp.encodeResponse(result,providerBudget),correlation,triage ? "TRIAGE" : "APPROVALS",null);
                     } finally { admission.release(); }
                 } else if (path.matches(COLLECTION + "/[0-9a-f-]{36}/intent")) {
                     method(exchange, method, "POST");
@@ -601,7 +609,7 @@ public final class RegistrationHttp {
                     case "REFRESH_REQUIRED","PROVIDER_REVISION_CHANGED","PROVIDER_RUNTIME_CHANGED" -> 409;
                     case "INVALID_FILTER" -> 422;
                     case "PERSISTENCE_DEADLINE_CANCELLED","PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN" -> {
-                        if (exchange.getRequestURI().getRawPath().equals("/api/v1/registry/registrations/pending")
+                        if (exchange.getRequestURI().getRawPath().matches("/api/v1/registry/registrations/(pending|triage)")
                                 || providers != null && exchange.getRequestURI().getRawPath().startsWith(ProviderHttp.COLLECTION)) {
                             code = "PROVIDER_READ_TIMEOUT";
                             yield 504;
@@ -609,7 +617,7 @@ public final class RegistrationHttp {
                         yield 503;
                     }
                     case "PERSISTENCE_ADMISSION_TIMEOUT" -> {
-                        if (exchange.getRequestURI().getRawPath().equals("/api/v1/registry/registrations/pending")
+                        if (exchange.getRequestURI().getRawPath().matches("/api/v1/registry/registrations/(pending|triage)")
                                 || providers != null && exchange.getRequestURI().getRawPath().startsWith(ProviderHttp.COLLECTION)) {
                             code = "PROVIDER_READ_TIMEOUT";
                             yield 504;

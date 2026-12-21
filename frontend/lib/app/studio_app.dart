@@ -6,6 +6,7 @@ import 'package:karabakom_studio/l10n/app_localizations.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../auth/auth_service.dart';
 import 'studio_theme.dart';
+import 'login_brand.dart';
 import 'application_shell.dart';
 
 class StudioApp extends StatelessWidget {
@@ -103,6 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _admin() async {
     if (auth.busy || secret.text.isEmpty) return;
     setState(() => failure = null);
+    showSecret = false;
     final value = secret.text;
     secret.clear();
     try {
@@ -141,194 +143,299 @@ class _LoginScreenState extends State<LoginScreen> {
     final configured = auth.configuration != null;
     final canSso = auth.configuration?.clientId != null;
     final bootstrap = auth.configuration?.bootstrap == true;
+    final choice = canSso && !bootstrap;
+    final busy = auth.busy || checking;
+    const teal = Color(0xff007574);
+    const ink = Color(0xff082436);
+    const title = TextStyle(
+      fontSize: 26,
+      fontWeight: FontWeight.w700,
+      color: ink,
+    );
+    final compact = StudioLayout.desktop(context)
+        ? studioCompactTheme(theme)
+        : theme;
+    final panel = Theme(
+      data: compact.copyWith(
+        colorScheme: compact.colorScheme.copyWith(
+          primary: teal,
+          onPrimary: Colors.white,
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            minimumSize: Size(210, StudioLayout.desktop(context) ? 48 : 40),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(7),
+            ),
+          ),
+        ),
+      ),
+      child: SizedBox(
+        width: 300,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!configured && !kIsWeb) ...[
+              Text(strings.serverHeading, style: title),
+              const SizedBox(height: 6),
+              Text(strings.serverExplanation),
+              const SizedBox(height: 20),
+              TextField(
+                controller: server,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(
+                  labelText: strings.serverAddress,
+                  border: const OutlineInputBorder(),
+                ),
+                onSubmitted: checking ? null : _connect,
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: checking ? null : () => _connect(server.text),
+                child: Text(
+                  checking ? strings.checkingServer : strings.connect,
+                ),
+              ),
+            ] else if (!configured) ...[
+              if (checking) Text(strings.checkingServer),
+              if (!checking && failure != null)
+                FilledButton(
+                  onPressed: () => _connect(Uri.base.origin),
+                  child: Text(strings.loginRetry),
+                ),
+            ] else ...[
+              if (choice) ...[
+                Text(strings.signInHeading, style: title),
+                const SizedBox(height: 4),
+                Text(
+                  strings.signInExplanation,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xff495868),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: busy
+                      ? null
+                      : () {
+                          secret.clear();
+                          setState(() {
+                            local = false;
+                            showSecret = false;
+                          });
+                          _sso();
+                        },
+                  icon: const Icon(Icons.login, size: 20),
+                  label: Text(
+                    auth.busy && !local ? strings.signingIn : strings.ssoButton,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Divider(color: Color(0xffd5dfe6)),
+                Semantics(
+                  expanded: local,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      minimumSize: const Size(0, 40),
+                    ),
+                    onPressed: busy
+                        ? null
+                        : () => setState(() {
+                            local = !local;
+                            failure = null;
+                            showSecret = false;
+                            secret.clear();
+                          }),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.shield_outlined, size: 20),
+                        const SizedBox(width: 10),
+                        Flexible(child: Text(strings.loginAdministrator)),
+                        const SizedBox(width: 6),
+                        Icon(
+                          local ? Icons.expand_less : Icons.expand_more,
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ] else
+                Text(strings.loginAdministrator, style: title),
+              if (local || !choice) ...[
+                const SizedBox(height: 8),
+                Text(
+                  bootstrap
+                      ? strings.bootstrapExplanation
+                      : strings.administratorExplanation,
+                ),
+                if (!bootstrap && !canSso) Text(strings.providerNotConfigured),
+                const SizedBox(height: 18),
+                TextField(
+                  controller: secret,
+                  obscureText: !showSecret,
+                  decoration: InputDecoration(
+                    labelText: strings.administratorSecret,
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      tooltip: showSecret
+                          ? strings.hideSecret
+                          : strings.showSecret,
+                      onPressed: () => setState(() => showSecret = !showSecret),
+                      icon: Icon(
+                        showSecret ? Icons.visibility_off : Icons.visibility,
+                      ),
+                    ),
+                  ),
+                  onSubmitted: (_) => _admin(),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: busy ? null : _admin,
+                  child: Text(auth.busy ? strings.signingIn : strings.signIn),
+                ),
+              ],
+            ],
+            if (busy) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(),
+            ],
+            if (failure != null || auth.sessionExpired) ...[
+              const SizedBox(height: 12),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  auth.sessionExpired
+                      ? strings.sessionExpired
+                      : _failureText(strings),
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+            ],
+            if (!kIsWeb && configured)
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () {
+                        auth.clear();
+                        setState(() {
+                          local = false;
+                          showSecret = false;
+                          failure = null;
+                          secret.clear();
+                        });
+                      },
+                child: Text(strings.changeServer),
+              ),
+          ],
+        ),
+      ),
+    );
     return Scaffold(
+      backgroundColor: Colors.white,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Image.asset(
-                    'assets/branding/karabakom-k.png',
-                    height: 44,
-                    width: 44,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    strings.appTitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    strings.tagline,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                  const SizedBox(height: 32),
-                  Card.outlined(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final split =
+                bounds.maxWidth >= 820 &&
+                bounds.maxHeight >= 480 &&
+                MediaQuery.textScalerOf(context).scale(14) <= 14.7;
+            return Row(
+              children: [
+                if (split) const Expanded(flex: 53, child: LoginBrand()),
+                Expanded(
+                  flex: 47,
+                  child: SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: bounds.maxHeight),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          if (!configured && !kIsWeb) ...[
-                            Text(
-                              strings.serverHeading,
-                              style: theme.textTheme.headlineSmall,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(strings.serverExplanation),
-                            const SizedBox(height: 24),
-                            TextField(
-                              controller: server,
-                              keyboardType: TextInputType.url,
-                              decoration: InputDecoration(
-                                labelText: strings.serverAddress,
-                                border: const OutlineInputBorder(),
-                              ),
-                              onSubmitted: checking ? null : _connect,
-                            ),
-                            const SizedBox(height: 16),
-                            FilledButton(
-                              onPressed: checking
-                                  ? null
-                                  : () => _connect(server.text),
-                              child: Text(
-                                checking
-                                    ? strings.checkingServer
-                                    : strings.connect,
-                              ),
-                            ),
-                          ] else if (!configured) ...[
-                            Text(
-                              strings.checkingServer,
-                              textAlign: TextAlign.center,
-                            ),
-                          ] else if (local || bootstrap || !canSso) ...[
-                            Text(
-                              strings.localAdministrator,
-                              style: theme.textTheme.headlineSmall,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              bootstrap
-                                  ? strings.bootstrapExplanation
-                                  : strings.administratorExplanation,
-                            ),
-                            if (!bootstrap && !canSso)
-                              Text(strings.providerNotConfigured),
-                            const SizedBox(height: 24),
-                            TextField(
-                              controller: secret,
-                              obscureText: !showSecret,
-                              decoration: InputDecoration(
-                                labelText: strings.administratorSecret,
-                                border: const OutlineInputBorder(),
-                                suffixIcon: IconButton(
-                                  tooltip: showSecret
-                                      ? strings.hideSecret
-                                      : strings.showSecret,
-                                  onPressed: () =>
-                                      setState(() => showSecret = !showSecret),
-                                  icon: Icon(
-                                    showSecret
-                                        ? Icons.visibility_off
-                                        : Icons.visibility,
+                          Column(
+                            children: [
+                              if (!split) const LoginBrand(compact: true),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 10,
+                                  ),
+                                  child: PopupMenuButton<String>(
+                                    tooltip: strings.interfaceLanguage,
+                                    initialValue: Localizations.localeOf(
+                                      context,
+                                    ).languageCode,
+                                    itemBuilder: (_) => [
+                                      PopupMenuItem(
+                                        value: 'en',
+                                        child: Text(strings.englishLanguage),
+                                      ),
+                                    ],
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        minHeight: 48,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.language,
+                                            size: 18,
+                                            color: ink,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Flexible(
+                                            child: Text(
+                                              strings.englishLanguage,
+                                              style: const TextStyle(
+                                                color: ink,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ),
+                                          const Icon(
+                                            Icons.expand_more,
+                                            size: 18,
+                                            color: ink,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                              onSubmitted: (_) => _admin(),
+                            ],
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 12,
                             ),
-                            const SizedBox(height: 16),
-                            FilledButton(
-                              onPressed: auth.busy ? null : _admin,
+                            child: panel,
+                          ),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 68),
+                            child: Center(
                               child: Text(
-                                auth.busy ? strings.signingIn : strings.signIn,
+                                version.isEmpty
+                                    ? ''
+                                    : strings.versionLabel(version),
+                                style: theme.textTheme.bodySmall,
                               ),
                             ),
-                            if (canSso && !bootstrap)
-                              TextButton(
-                                onPressed: auth.busy
-                                    ? null
-                                    : () => setState(() {
-                                        local = false;
-                                        failure = null;
-                                        secret.clear();
-                                      }),
-                                child: Text(strings.returnToSso),
-                              ),
-                          ] else ...[
-                            Text(
-                              strings.signInHeading,
-                              style: theme.textTheme.headlineSmall,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(strings.signInExplanation),
-                            const SizedBox(height: 24),
-                            FilledButton(
-                              onPressed: auth.busy ? null : _sso,
-                              child: Text(
-                                auth.busy
-                                    ? strings.signingIn
-                                    : strings.ssoButton,
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: auth.busy
-                                  ? null
-                                  : () => setState(() {
-                                      local = true;
-                                      failure = null;
-                                    }),
-                              child: Text(strings.localAdministrator),
-                            ),
-                          ],
-                          if (failure != null || auth.sessionExpired) ...[
-                            const SizedBox(height: 16),
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                auth.sessionExpired
-                                    ? strings.sessionExpired
-                                    : _failureText(strings),
-                                style: TextStyle(
-                                  color: theme.colorScheme.error,
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ],
                       ),
                     ),
                   ),
-                  if (!kIsWeb && configured)
-                    TextButton(
-                      onPressed: auth.busy || checking
-                          ? null
-                          : () {
-                              auth.clear();
-                              setState(() {
-                                local = false;
-                                secret.clear();
-                              });
-                            },
-                      child: Text(strings.changeServer),
-                    ),
-                  const SizedBox(height: 24),
-                  if (version.isNotEmpty)
-                    Text(
-                      strings.versionLabel(version),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                ],
-              ),
-            ),
-          ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

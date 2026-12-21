@@ -42,6 +42,27 @@ Use the existing Registry, Persistence, REST and Flutter boundaries and Apache J
 
 ## Consequences
 
+The maintainer accepted [R1.5](../analysis/r1-5-acceptance-verification.md)
+on 21 December 2026 with documented limitations. Preserve the approved
+[login design](../studio-design-conventions.md#login), petrol-blue application
+header and Enterprise Compact as permanent defaults. Present historical
+validation in its authorized context under [ADR 0034](0034-registration-decisions.md#r15-exception-evidence).
+The standalone Validation destination is retired. R3 must requalify Approvals
+cold starts under contention with the existing bounds and release checks.
+
+The R1.5 presentation decision of 20 December 2026 applies
+[Enterprise Compact](../studio-design-conventions.md#enterprise-compact) to
+the authenticated shell and its descendants. The shell owns responsive chrome
+and the compact Material theme. Registry supplies the installation sectors from
+the authorized page composition and clears them on loss of access. The header
+adds no reads, cache, domain selection or grants. For presentation only, an
+optional profile label from the server-accepted bearer must match the verified
+session issuer and subject. Fall back to the session identity or localized
+administrator label. The session remains authoritative for access. D46 read
+boundaries, D47 meaning and the separate login hierarchy remain in force.
+
+For R1.5 Approvals, lazily reuse the verified immutable head only inside the owning TDB2 read transaction. Charge membership traversal to the same budget and close its iterator on every exit. Reassessment may resolve a capability by namespace grant, unique active graph and exact named-graph type with the same type precedence as the catalog. Keep independent reassessment, authorization at release and the final head check. Writes keep the authoritative catalog lookup. No snapshot or grant is shared across requests by this optimization.
+
 Further memory allocation and TDB2 transaction optimization are future
 performance improvements, not conditions of R1.3.E acceptance. The historical
 D46 and D47 qualification evidence remains applicable to its stated checkout.

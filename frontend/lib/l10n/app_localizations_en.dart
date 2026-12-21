@@ -12,14 +12,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Karabakom Studio';
 
   @override
-  String get tagline => 'Semantic Discovery for agentic AI';
+  String get loginDiscovery => 'Semantic Discovery';
 
   @override
-  String get signInHeading => 'Sign in to Karabakom Studio';
+  String get loginFor => 'for';
 
   @override
-  String get signInExplanation =>
-      'Continue with your organization\'s identity provider.';
+  String get loginAccent => 'agentic AI';
+
+  @override
+  String get loginAdministrator => 'Local Administrator';
+
+  @override
+  String get loginRetry => 'Retry';
+
+  @override
+  String get signInHeading => 'Sign in';
+
+  @override
+  String get signInExplanation => 'Choose how to access Karabakom.';
 
   @override
   String get ssoButton => 'Sign in with SSO';
@@ -46,9 +57,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signIn => 'Sign in';
-
-  @override
-  String get returnToSso => 'Return to SSO sign-in';
 
   @override
   String get serverHeading => 'Connect to a Karabakom server';
@@ -152,9 +160,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get semanticEditor => 'Semantic Editor';
-
-  @override
-  String get validation => 'Validation';
 
   @override
   String get semanticQuality => 'Semantic Quality';
@@ -1540,4 +1545,175 @@ class AppLocalizationsEn extends AppLocalizations {
   String openProvider(String name) {
     return 'Open provider $name';
   }
+
+  @override
+  String get triageTitle => 'Registrations requiring attention';
+
+  @override
+  String get triageIntro =>
+      'These registrations remain private until qualification succeeds.';
+
+  @override
+  String get triageSearch => 'Search registrations';
+
+  @override
+  String get triageEmpty => 'No matching registrations.';
+
+  @override
+  String get triageSelect => 'Select a registration to inspect its evidence.';
+
+  @override
+  String get triageIssues => 'Issues';
+
+  @override
+  String get triageResults => 'Validation results';
+
+  @override
+  String get triagePrivate => 'Private';
+
+  @override
+  String get triageResolve => 'How to resolve';
+
+  @override
+  String get triageOwner => 'Provider owner';
+
+  @override
+  String get triageSteward => 'Data steward';
+
+  @override
+  String get triageCategory => 'Diagnostic category';
+
+  @override
+  String get triageSeverity => 'Severity';
+
+  @override
+  String get triageBlocking => 'Blocking';
+
+  @override
+  String get triageDate => 'Registration dates';
+
+  @override
+  String get triageAll => 'All';
+
+  @override
+  String get triageAmbiguous => 'Ambiguous meaning';
+
+  @override
+  String get triageConflict => 'Contradictory evidence';
+
+  @override
+  String get triageUnmatched => 'No matching meaning';
+
+  @override
+  String get triageSchema => 'Missing output schema';
+
+  @override
+  String get triageUnsupported => 'Unsupported output schema';
+
+  @override
+  String get triageIncomplete => 'Incomplete contract';
+
+  @override
+  String get triageCoverageFailed => 'Incomplete semantic coverage';
+
+  @override
+  String get triageShacl => 'Publication candidate SHACL validation';
+
+  @override
+  String get triageCoverage => 'Semantic target coverage';
+
+  @override
+  String get triageCanonical => 'Canonical capability unavailable';
+
+  @override
+  String get triageIdentity => 'Identity review required';
+
+  @override
+  String get triageGraph => 'Publication validation failed';
+
+  @override
+  String get triageLimit => 'Evidence limit exceeded';
+
+  @override
+  String get triageFailed => 'Automatic qualification failed';
+
+  @override
+  String get triageMeaning => 'Possible meaning';
+
+  @override
+  String get triageDefinition => 'Definition';
+
+  @override
+  String get triageExplain =>
+      'Automatic matching could not establish one consistent meaning.';
+
+  @override
+  String get triageClarify =>
+      'Clarify the capability or property description and schema, then submit the corrected registration.';
+
+  @override
+  String get triageCatalog =>
+      'Check the catalog with a data steward. If a concept or synonym is missing, request governed creation or enrichment before resubmitting.';
+
+  @override
+  String get triageCorrect =>
+      'Ask the provider developer to correct the authoritative contract, including descriptions and complete input and output schemas. Submit a new revision for automatic reassessment.';
+
+  @override
+  String get triageSkill =>
+      'This historical assessment required a structured contract. Ask the provider developer to resubmit the A2A card for reassessment. Structured skill contracts are optional.';
+
+  @override
+  String get triageMcp =>
+      'This historical assessment required outputSchema. Ask the provider developer to resubmit the MCP catalog for reassessment. Only inputSchema is mandatory.';
+
+  @override
+  String get triageReview =>
+      'Review the retained contract and validation evidence with the provider. Check the governed identity, dependencies and applicable constraints before resubmitting.';
+
+  @override
+  String get triageSnapshot =>
+      'Historical results only. Coverage checks whether each expected target was assessed. Even an unmatched property counts as assessed. Matching requires one supported meaning per target and an available canonical capability. A missing result gives no evidence of success or failure.';
+
+  @override
+  String get triageAdmission => 'Registration admission';
+
+  @override
+  String get triageContract => 'Technical completeness of inputs and outputs';
+
+  @override
+  String get triageSchemaCheck => 'Independent schema validation';
+
+  @override
+  String get triageMatch => 'Semantic matching and canonical availability';
+
+  @override
+  String get triageUnique => 'Identity and stewardship stage';
+
+  @override
+  String get triageValidation => 'Compilation, ownership and validation stage';
+
+  @override
+  String get triageDependencies => 'Ownership and dependency verification';
+
+  @override
+  String get triagePass => 'Passed';
+
+  @override
+  String get triageFail => 'Failed';
+
+  @override
+  String get triageUnknown => 'No result recorded';
+
+  @override
+  String get triageSkipped => 'Not executed';
+
+  @override
+  String get triageNA => 'Not applicable';
+
+  @override
+  String get triageWarning => 'Warning';
+
+  @override
+  String get validationQualification => 'Automatic qualification';
 }

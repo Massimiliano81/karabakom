@@ -1,0 +1,380 @@
+{
+  "complete": [
+    {
+      "transport": "REST",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "MCP",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "REST",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireInputSchema": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "MCP",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireInputSchema": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "REST",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireOutputSchema": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "MCP",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireOutputSchema": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "REST",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireInputSchema": true,
+        "requireOutputSchema": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "MCP",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireInputSchema": true,
+        "requireOutputSchema": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "REST",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireInputSchema": false,
+        "requireOutputSchema": false
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "MCP",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireInputSchema": false,
+        "requireOutputSchema": false
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    }
+  ],
+  "minimal": [
+    {
+      "transport": "REST",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "MCP",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "REST",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireInputSchema": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "MCP",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireInputSchema": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "REST",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireOutputSchema": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "MCP",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireOutputSchema": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "REST",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireInputSchema": true,
+        "requireOutputSchema": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "MCP",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireInputSchema": true,
+        "requireOutputSchema": true
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "REST",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireInputSchema": false,
+        "requireOutputSchema": false
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    },
+    {
+      "transport": "MCP",
+      "request": {
+        "composition": "7256fd6563f5be259421978a0a165f4d5596417e3a764c6730201d30ed0ecbd9",
+        "capability": "urn:fixture:work:OrchestrateInternalWork",
+        "includeUnavailable": true,
+        "requireInputSchema": false,
+        "requireOutputSchema": false
+      },
+      "response": {
+        "compatible": [],
+        "conditional": [
+          "a2a",
+          "mcp",
+          "native",
+          "api"
+        ],
+        "rejected": []
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # ADR 0034 · Complete registration decisions
 
-Decision date 19 December 2026. Maintainer-authorized R1.4 design. The maintainer accepted R1.4 on 20 December 2026. The R1.5 decision below is future scope only.
+Decision date 19 December 2026. Maintainer-authorized R1.4 design. The maintainer accepted R1.4 on 20 December 2026. The maintainer authorized R1.5 implementation on 20 December 2026. The maintainer accepted [R1.5](../analysis/r1-5-acceptance-verification.md) on 21 December 2026 as **PASS WITH DOCUMENTED LIMITATIONS**.
 
 ## Context
 
@@ -18,6 +18,36 @@ Reject only an exact pending qualification. Retain the revision, digest, actor, 
 
 Use the existing TDB2 inbox, workflow and journal, without a new access structure or dependency. Bound selection and response sizes. Recheck live grants outside the read snapshot before release. Scanning existing facts can cost more than the returned page. A timeout is a failed read and must never be shown as an empty queue. See the [API](../registration-api.md) and [qualification record](../analysis/r1-4-production-qualification.md).
 
-## Future R1.5 decision
+## R1.5 exception evidence
 
-Incomplete, ambiguous or contradictory associations remain private in Triage before Approvals. Providers can correct authoritative names, descriptions, schemas or other metadata. Stewards can govern creation of missing enterprise concepts in Semantic Editor or enrich existing concepts with definitions and synonyms. Repeat automatic qualification against the applicable authorized catalog and dependencies after relevant corrections. Preserve canonical identity, uniqueness, deterministic matching and cross-provider reuse. Neither workspace may override mappings. Preserve separate causes, decisions and remediation histories for automatic failures and human rejections. This decision authorizes no R1.5 implementation.
+Incomplete, ambiguous or contradictory associations remain private in Triage before Approvals. Providers can correct authoritative names, descriptions, schemas or other metadata. Stewards can govern creation of missing enterprise concepts in Semantic Editor or enrich existing concepts with definitions and synonyms. Repeat automatic qualification against the applicable authorized catalog and dependencies after relevant corrections. Preserve canonical identity, uniqueness, deterministic matching and cross-provider reuse. Neither workspace may override mappings. Preserve separate causes, decisions and remediation histories for automatic failures and human rejections. Studio presents validation within the selected publication, pending proposal or private exception under [ADR 0033](0033-studio-bounded-read-architecture.md). Reading a result cannot initiate a retry, choose a candidate or change publication. An unknown check outcome is distinct from a known skipped check. Record only observed facts and stage outcomes.
+
+The maintainer approved the Triage visual design and retired standalone Validation. Present evidence on demand where the resource or registration is inspected. Avoid duplicate destinations without distinct operational value. Preserve the three provider tabs and bind evidence to a visible current publication. For Approvals retain the qualification UUID, association digest and snapshot through inspection and the existing decision process. Triage retains Issues and Validation results. No read grants new permissions. Catalog quality remains a separate future R1.8 concern.
+
+### First-release correction authority
+
+On 21 December 2026 the maintainer assigned technical corrections upstream to provider developers. Studio cannot edit contracts or submit supplements. Registry permissions confer no provider rights. Human schema supplementation remains deferred beyond the first release. Delegated ownership remains deferred. Corrections enter normal automatic qualification, provider intent and independent review as applicable. Preserve earlier failures and publications.
+
+## Protocol-native semantic qualification
+
+Karabakom qualifies the semantic association of the evidence actually declared. Native and OpenAPI retain their existing profiles. MCP inputSchema is mandatory and outputSchema is optional. A2A structured skill contracts are optional. An undeclared direction is distinct from an explicitly empty one. Qualify every applicable operation, tool, skill and declared position. Prose and media modes cannot establish fields. An omitted optional schema alone cannot prevent publication or discovery. A requested guarantee still needs evidence.
+
+Providers own logical consistency, satisfiability and functional correctness of their contracts. The absence of satisfiability certification is an explicitly accepted architectural limitation for the first release. Keep protocol compliance, structural validation, mandatory metadata, semantic checks, applicable SHACL, authorization and governance. Do not introduce a satisfiability engine or additional consistency rules. Neither successful qualification nor confirmation certifies that a provider can execute the contract.
+
+## Structured schema discovery
+
+The accepted [discovery contract](../semantic-discovery.md#request-and-evidence)
+applies equally to REST and MCP. Preserve default membership when both optional
+booleans are omitted or false. Enforce `requireInputSchema` and
+`requireOutputSchema` independently on the same visible binding and operation
+before ranking. Both true require both declarations on that target. An explicit
+empty object schema counts. A no-payload marker or missing evidence cannot
+establish a declaration. Keep missing historical evidence unknown and preserve
+historical exceptions until a governed decision. Reading cannot requalify or
+publish them.
+
+## Retry and decision identity
+
+An attempt UUID identifies a submission. Evidence binds the installed source, owner and original acquisition to an exact revision, target and bytes. Contract content includes the original document and effective structured assertions. The qualification UUID pins the assessed association and dependencies. A separate publication decision records the governed effect and its confirmation.
+
+Retain each accepted attempt. Within one authorized source and original attempt, byte-identical assertions for a target contribute once. Reject conflicting writes atomically. Historical identical duplicates reconstruct once and conflicting history fails closed. Pin the assertion set, including absence, when confirming, rejecting or reusing a publication. Changed assertions after a decision require new intake. Recheck live authority, policy, scope, dependencies and publication eligibility before reuse. A fresh registration retains its own history and can inherit an eligible confirmation only for the same authorized content and effect. See the [registration API](../registration-api.md#semantic-admission).

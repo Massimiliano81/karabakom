@@ -22,6 +22,8 @@ import org.karabakom.engine.explorer.ConceptDescriptor;
 import org.karabakom.engine.explorer.ExplorerOptions;
 import org.karabakom.engine.query.QueryScope;
 import org.karabakom.persistence.EnterpriseKnowledgeStore;
+import org.karabakom.persistence.ProviderReadBudget;
+import org.karabakom.persistence.Tdb2KnowledgeStore;
 import org.karabakom.security.ResourceServer;
 import org.karabakom.security.ResourceServer.Operation;
 
@@ -961,6 +963,24 @@ public final class EnterpriseSemanticCatalog {
                     .withScope(QueryScope.namedGraph(graph)))
                     .map(description -> new Entry(iri, kind(description), graph, edition, description));
         }
+    }
+
+    /** Approvals needs only the canonical kind and exact active revision. Avoid
+     * materializing the full knowledge view for every capability on a changed head. */
+    boolean activeCapability(ResourceServer.Principal actor, UUID edition, String iri, String expectedGraph,
+            UUID correlation, ProviderReadBudget budget) {
+        if (budget == null || !(store instanceof Tdb2KnowledgeStore bounded))
+            return find(actor,edition,iri,correlation)
+                    .filter(entry -> entry.kind() == Kind.CAPABILITY && entry.graph().equals(expectedGraph)).isPresent();
+        security.govern(actor, Operation.READ, Set.of(namespaceGrant(namespace(iri))), correlation);
+        budget.examine();
+        if (activeGraph(store.snapshot(edition),iri).filter(expectedGraph::equals).isEmpty()) return false;
+        budget.checkpoint();
+        var result = bounded.enterpriseConcept(iri,expectedGraph,edition,
+                java.time.Duration.ofNanos(Math.max(0,budget.deadline()-System.nanoTime())));
+        budget.checkpoint();
+        return result.concepts().stream().anyMatch(c -> c.iri().equals(iri) && c.types().contains("CAPABILITY")
+                && !c.types().contains("OWL_CLASS") && !c.types().contains("SKOS_CONCEPT"));
     }
 
     /** Read one immutable installed standard definition at the same pinned snapshot.

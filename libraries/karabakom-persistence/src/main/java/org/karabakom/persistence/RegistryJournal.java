@@ -47,6 +47,11 @@ public interface RegistryJournal {
     List<UUID> pendingPage(UUID after, int limit, java.util.function.Predicate<UUID> include,
             ProviderReadBudget budget);
 
+    /** Select one private queue before expanding stored evidence. The predicate must still
+     * enforce visibility and exact revision checks within the same read transaction. */
+    List<UUID> pendingPage(String state, UUID after, int limit, java.util.function.Predicate<UUID> include,
+            ProviderReadBudget budget);
+
     /** Read the latest private qualification without exposing it through enterprise membership. */
     Optional<Qualification> qualification(UUID registration);
 

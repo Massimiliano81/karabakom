@@ -128,6 +128,14 @@ components:
             $ref: '#/components/schemas/Field'
             not: {required: [offeredClass]}
           maxItems: 16
+        requireInputSchema:
+          type: boolean
+          default: false
+          description: Require a declared structured input schema on the visible binding.
+        requireOutputSchema:
+          type: boolean
+          default: false
+          description: Require a declared structured output schema on the visible binding.
         includeUnbound:
           type: boolean
           default: false
