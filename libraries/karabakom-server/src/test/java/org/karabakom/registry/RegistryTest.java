@@ -166,6 +166,30 @@ public class RegistryTest {
                     assignments: {'urn:fixture:native:asset': native, 'urn:fixture:native:asset:v1': native, 'urn:fixture:native:asset:v2': native, 'urn:fixture:other:asset': other, 'urn:fixture:nativeX:new': native}
                 """;
 
+    private void checkOfferingResponse(HttpClient client, HttpRequest submit, UUID receipt, RSAKey key)
+            throws Exception {
+        var uri = submit.uri().resolve("/api/v1/registrations/" + receipt + "/offerings");
+        var page = client.send(HttpRequest.newBuilder(uri)
+                .header("Authorization", submit.headers().firstValue("Authorization").orElseThrow())
+                .GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, page.statusCode(), page.body());
+        var result = com.google.gson.JsonParser.parseString(page.body()).getAsJsonObject();
+        assertEquals(receipt.toString(), result.get("registrationId").getAsString());
+        assertTrue(result.get("providerId").getAsString().matches("[a-f0-9]{64}"));
+        assertTrue(result.get("total").getAsInt() > 0);
+        for (var item : result.getAsJsonArray("items")) {
+            var fields = item.getAsJsonObject();
+            assertTrue(fields.has("offeringId") && fields.has("revisionId"));
+            assertTrue(Set.of("selector", "bindings", "offeringId", "revisionId", "assessmentId", "reused")
+                    .containsAll(fields.keySet()));
+        }
+        var denied = client.send(HttpRequest.newBuilder(uri).header("Authorization",
+                "Bearer " + issue(key, "other", "registration:read")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(404, denied.statusCode());
+        assertFalse(denied.body().contains(result.get("providerId").getAsString()));
+    }
+
     @Test void receiptReusesNinetyNineIndependentEnglishAssessmentsAcrossRestart() throws Exception {
         var source = new ContractSource(UUID.randomUUID(), "local-offerings",
                 new IntegrationAdapter.Format("openapi", "application/json", "3.1.1"),
@@ -930,6 +954,7 @@ public class RegistryTest {
             var receipt = com.google.gson.JsonParser.parseString(response.body()).getAsJsonObject();
             assertEquals("PRIVATE_QUALIFICATION",receipt.get("status").getAsString());
             registration = UUID.fromString(receipt.get("registrationId").getAsString());
+            checkOfferingResponse(client, request, registration, key);
             var replay = client.send(request,HttpResponse.BodyHandlers.ofString());
             assertEquals(200,replay.statusCode(),replay.body());
             assertEquals(registration.toString(),com.google.gson.JsonParser.parseString(replay.body())
@@ -1907,6 +1932,7 @@ public class RegistryTest {
             var result = com.google.gson.JsonParser.parseString(admitted.body()).getAsJsonObject();
             assertEquals("PRIVATE_QUALIFICATION", result.get("status").getAsString());
             httpOpenApiRegistration = UUID.fromString(result.get("registrationId").getAsString());
+            checkOfferingResponse(client, request, httpOpenApiRegistration, key);
             var foreign = client.send(HttpRequest.newBuilder(URI.create(
                             "http://127.0.0.1:" + openApiPort + "/api/v1/registrations/" + httpOpenApiRegistration))
                     .header("Authorization", "Bearer " + issue(key,"other","registration:read"))
@@ -2101,6 +2127,7 @@ public class RegistryTest {
             var json = com.google.gson.JsonParser.parseString(admitted.body()).getAsJsonObject();
             assertEquals("PRIVATE_QUALIFICATION", json.get("status").getAsString());
             pendingId = UUID.fromString(json.get("registrationId").getAsString());
+            checkOfferingResponse(client, request, pendingId, key);
             var otherReceipt = client.send(HttpRequest.newBuilder(URI.create(
                             "http://127.0.0.1:" + port + "/api/v1/registrations/" + pendingId))
                     .header("Authorization", "Bearer " + issue(key,"other","registration:read"))

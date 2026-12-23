@@ -37,6 +37,9 @@ final class OfferingFingerprint {
         var document = JsonParser.parseString(contract.technical().contractJson()).getAsJsonObject();
         var operations = document.remove("operations").getAsJsonObject();
         var schemas = document.remove("schemas");
+        boolean openApi = contract.origin() == NormalizedTechnicalContract.Origin.OPENAPI;
+        var tags = openApi ? document.remove("tags") : null;
+        var schemes = openApi ? document.remove("securitySchemes") : null;
         if (document.has("info")) document.getAsJsonObject("info").remove("version");
         if (contract.origin() == NormalizedTechnicalContract.Origin.A2A) document.remove("agentVersion");
         var common = hash("source-v1", contract.source().format(), contract.source().adapter(), canonical(document));
@@ -46,8 +49,25 @@ final class OfferingFingerprint {
             var node = operations.getAsJsonObject(key);
             if (node == null || key.isBlank()) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
             var dependencies = new TreeMap<String,String>();
-            if (contract.origin() == NormalizedTechnicalContract.Origin.OPENAPI)
+            if (openApi) {
                 references(node, schemas, dependencies);
+                if (schemes != null && node.has("security")) {
+                    for (var option : node.getAsJsonArray("security")) {
+                        for (var name : option.getAsJsonObject().keySet()) {
+                            var scheme = schemes.getAsJsonObject().get(name);
+                            if (scheme == null) throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
+                            dependencies.put("scheme:" + name, hash(canonical(scheme)));
+                        }
+                    }
+                }
+                if (tags != null && node.has("tags")) {
+                    var used = node.getAsJsonArray("tags").asList();
+                    var selected = new TreeSet<String>();
+                    for (var tag : tags.getAsJsonArray())
+                        if (used.contains(tag.getAsJsonObject().get("name"))) selected.add(hash(canonical(tag)));
+                    dependencies.put("tags", hash(selected));
+                }
+            }
             if (contract.origin() == NormalizedTechnicalContract.Origin.A2A) node.remove("selector");
             var revision = hash("technical-v1", offering(envelope, key), common, canonical(node), dependencies);
             members.add(new Member(key, revision, List.of(key)));
@@ -63,10 +83,10 @@ final class OfferingFingerprint {
             var object = node.getAsJsonObject();
             if (object.has("$ref") && object.get("$ref").isJsonPrimitive()) {
                 String name = object.get("$ref").getAsString();
-                if (!seen.containsKey(name)) {
+                if (!seen.containsKey("schema:" + name)) {
                     var value = schemas == null ? null : schemas.getAsJsonObject().get(name);
                     if (value == null) throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
-                    seen.put(name, hash(canonical(value)));
+                    seen.put("schema:" + name, hash(canonical(value)));
                     references(value, schemas, seen);
                 }
             }

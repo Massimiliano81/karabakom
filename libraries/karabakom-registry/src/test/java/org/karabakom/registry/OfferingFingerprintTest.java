@@ -21,6 +21,8 @@ class OfferingFingerprintTest {
         var retry = receipt("provider", "MCP", "source");
         String id = OfferingFingerprint.offering(before, "find");
         assertEquals(id, OfferingFingerprint.offering(retry, "find"));
+        assertNotEquals(OfferingFingerprint.provider(before),
+                org.karabakom.persistence.RegistrationInbox.providerId("different-issuer", "provider"));
         assertNotEquals(id, OfferingFingerprint.offering(receipt("other", "MCP", "source"), "find"));
         assertNotEquals(id, OfferingFingerprint.offering(receipt("provider", "MCP", "other"), "find"));
         assertNotEquals(id, OfferingFingerprint.offering(receipt("provider", "A2A", "source"), "find"));
@@ -37,8 +39,9 @@ class OfferingFingerprintTest {
         String document = """
                 {"openapi":"3.1.1","info":{"title":"Examples","version":"1"},
                  "servers":[{"url":"https://provider.example"}],
+                 "tags":[{"name":"topic","description":"Technical label"}],
                  "paths":{
-                  "/left":{"get":{"operationId":"left","responses":{"200":{"description":"OK",
+                  "/left":{"get":{"operationId":"left","tags":["topic"],"responses":{"200":{"description":"OK",
                    "content":{"application/json":{"schema":{"$ref":"#/components/schemas/Shared"}}}}}}},
                   "/right":{"get":{"operationId":"right","responses":{"200":{"description":"OK",
                    "content":{"application/json":{"schema":{"$ref":"#/components/schemas/Shared"}}}}}}},
@@ -50,6 +53,8 @@ class OfferingFingerprintTest {
         var before = revisions(receipt, source, document);
         assertEquals(3, before.size());
         assertEquals(before, revisions(receipt, source, document.replace("boolean", "integer")));
+        var tagged = revisions(receipt, source, document.replace("Technical label", "Changed label"));
+        assertEquals(1, before.keySet().stream().filter(k -> !before.get(k).equals(tagged.get(k))).count());
         var after = revisions(receipt, source, document.replace(":8}", ":9}"));
         assertEquals(before.keySet(), after.keySet());
         assertEquals(2, before.keySet().stream().filter(k -> !before.get(k).equals(after.get(k))).count());

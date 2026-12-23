@@ -29,6 +29,7 @@ final class OfferingAssessment {
     private final Map<String,String> results = new HashMap<>();
     private final Map<String,String> newEvidence = new HashMap<>();
     private final Set<String> reused = new HashSet<>();
+    private int retainedChars;
 
     OfferingAssessment(RegistryJournal journal, Envelope receipt, List<OfferingFingerprint.Member> groups,
             String policy, String matcher, Set<String> active) {
@@ -79,7 +80,12 @@ final class OfferingAssessment {
                     decisions.add(decision);
                 }
                 text = JSON.toJson(computed);
-                newEvidence.put(key, text);
+                // An oversized private trace is evaluated normally but is not cached.
+                // Keep the memoized payload within the existing expanded evidence budget.
+                if (text.length() <= 1048576 - retainedChars) {
+                    newEvidence.put(key, text);
+                    retainedChars += text.length();
+                }
             } else {
                 var cached = JSON.fromJson(text, Decision[].class);
                 if (cached.length != targets.size()) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");

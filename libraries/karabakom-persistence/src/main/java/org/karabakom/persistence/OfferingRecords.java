@@ -53,7 +53,8 @@ final class OfferingRecords {
     Map<String,String> matches(Set<String> keys) {
         require(keys.size() <= MAX_MEMBERS);
         var found = new HashMap<String,String>();
-        for (String key : keys) {
+        int remaining = 1048576;
+        for (String key : new TreeSet<>(keys)) {
             var row = match(key);
             if (!row.hasProperty(DATA)) {
                 require(!row.hasProperty(CHECK));
@@ -61,7 +62,10 @@ final class OfferingRecords {
             }
             String text = row.getRequiredProperty(DATA).getString();
             require(hash(key + text).equals(row.getRequiredProperty(CHECK).getString()));
-            found.put(key, text);
+            if (text.length() <= remaining) {
+                found.put(key, text);
+                remaining -= text.length();
+            } else break;
         }
         return Map.copyOf(found);
     }
@@ -79,6 +83,7 @@ final class OfferingRecords {
             require(membership.equals(workflow.getRequiredProperty(MEMBERS).getString()));
         else workflow.addProperty(MEMBERS, membership);
 
+        require(batch.matches().values().stream().mapToLong(String::length).sum() <= 1048576);
         for (var entry : batch.matches().entrySet()) {
             var row = match(entry.getKey());
             String text = entry.getValue();

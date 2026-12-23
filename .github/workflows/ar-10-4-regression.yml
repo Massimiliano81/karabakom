@@ -1,4 +1,4 @@
-name: AR.10.4 offering qualification 5e6bd81d
+name: AR.10.4 offering qualification fb0047c1
 on:
   push:
     branches: [ar-10-4]
@@ -18,14 +18,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5e6bd81d00cbcbecad6bf7e86a7cd357505e1feb
+          ref: fb0047c11f0bab7ec0a3b6a8f3280adec25b125e
           persist-credentials: false
       - name: Verify source and index
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "5e6bd81d00cbcbecad6bf7e86a7cd357505e1feb"
-          test "$(git rev-parse HEAD^{tree})" = "abc9acba5f54587756bc74df8ee53f6c20619303"
+          test "$(git rev-parse HEAD)" = "fb0047c11f0bab7ec0a3b6a8f3280adec25b125e"
+          test "$(git rev-parse HEAD^{tree})" = "f4179c795a6c19d62a228b24691da0b5c84e9fc2"
           test -z "$(git --no-optional-locks status --porcelain)"
           git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
           cat "$RUNNER_TEMP/index.sha"
@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           mvn -v
-          mvn -B -ntp clean verify "-Dtest=SemanticEngineTest,CatalogRegistryTest,RegistryTest#receiptReusesNinetyNineIndependentEnglishAssessmentsAcrossRestart+nativeHttpAdmissionReachesDurablePendingConfirmation,OfferingFingerprintTest,StoreTest#qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
+          mvn -B -ntp clean verify "-Dtest=SemanticEngineTest,CatalogRegistryTest,RegistryTest#receiptReusesNinetyNineIndependentEnglishAssessmentsAcrossRestart+nativeHttpAdmissionReachesDurablePendingConfirmation+protocolNativePublication+externalProductionPublicationAndDiscovery,OfferingFingerprintTest,StoreTest#qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
       - name: Provide deterministic JVM-only names for disposable local TLS endpoints
         if: runner.os == 'Windows'
@@ -113,7 +113,7 @@ jobs:
         run: |
           set -euo pipefail
           git --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/index.sha"
-          test "$(git rev-parse HEAD)" = "5e6bd81d00cbcbecad6bf7e86a7cd357505e1feb"
+          test "$(git rev-parse HEAD)" = "fb0047c11f0bab7ec0a3b6a8f3280adec25b125e"
           git --no-optional-locks diff --exit-code --stat
           git --no-optional-locks diff --cached --exit-code --stat
           git --no-optional-locks status --short
