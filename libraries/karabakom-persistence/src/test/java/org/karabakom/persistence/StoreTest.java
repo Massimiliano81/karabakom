@@ -1034,6 +1034,13 @@ class StoreTest {
             var evidence = "{\"data\":\"" + "x".repeat(140_000) + "\"}";
             assertThrows(SecurityException.class, () -> journal.advanceQualification(first.id(), id,
                     digest, base.id(), "policy", "PENDING_CONFIRMATION", evidence, denied));
+            var member = new RegistryJournal.OfferingLink("offering", "selector", "revision", 1, "assessment", false);
+            var batch = new RegistryJournal.OfferingBatch(RegistrationInbox.providerId("issuer", "provider"),
+                    List.of(member), Map.of(digest, "[]"));
+            assertThrows(SecurityException.class, () -> journal.recordOfferings(first.id(), id, digest,
+                    base.id(), "policy", "PENDING_CONFIRMATION", evidence, batch, denied));
+            assertTrue(journal.matchingEvidence(Set.of(digest)).isEmpty());
+            assertThrows(NoSuchElementException.class, () -> journal.offeringPage(id, null, 0));
             assertEquals(first, journal.qualification(id).orElseThrow());
             committed = journal.advanceQualification(first.id(), id, digest, base.id(), "policy",
                     "PENDING_CONFIRMATION", evidence, checks::incrementAndGet);

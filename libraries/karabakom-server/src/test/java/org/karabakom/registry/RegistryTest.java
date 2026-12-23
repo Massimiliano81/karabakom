@@ -2638,6 +2638,10 @@ public class RegistryTest {
                     openApi.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()).receipt().registrationId();
             var resumed = (SemanticRegistry)service.attach(SemanticRegistry::new);
             assertEquals("PUBLISHED",resumed.qualifyTechnical(provider,another,UUID.randomUUID()));
+            var repeated = service.offerings(provider, another, null, 0, UUID.randomUUID());
+            assertEquals(1, repeated.total());
+            assertEquals(service.offerings(provider, openApiRegistration, null, 0, UUID.randomUUID())
+                    .items().getFirst().revisionId(), repeated.items().getFirst().revisionId());
             interruptedOpenApiId = service.submitOpenApi(provider,source,UUID.randomUUID(),"1",
                     "openapi-interrupted",alternateOpenApi.getBytes(StandardCharsets.UTF_8),UUID.randomUUID())
                     .receipt().registrationId();

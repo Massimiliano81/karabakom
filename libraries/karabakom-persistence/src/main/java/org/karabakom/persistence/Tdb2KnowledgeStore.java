@@ -1758,6 +1758,12 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     .orElseGet(() -> technical.orElseThrow().registration().digest());
             if (!retainedDigest.equals(packetDigest)) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
             requireNotRejected(registration);
+            if (batch != null) {
+                String providerId = pending.map(p -> RegistrationInbox.providerId(p.packet().issuer(), p.packet().provider()))
+                        .orElseGet(() -> RegistrationInbox.providerId(technical.orElseThrow().registration().issuer(),
+                                technical.orElseThrow().registration().provider()));
+                if (!providerId.equals(batch.providerId())) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            }
             var prior = qualificationInTransaction(registration);
             if (write.replay(prior)) {
                 if (batch != null) new OfferingRecords(inbox()).append(workflow(registration), prior.get(), batch);
@@ -6346,6 +6352,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (count >= configuration.maxPending()) throw new IllegalStateException("INBOX_CAPACITY");
             var accepted = new TechnicalPending(UUID.randomUUID(), Instant.now(), "ADMITTED",
                     "RETAINED", "AUTHORIZED", registration);
+            workflow(accepted.id()).addProperty(field("offeringProvider"),
+                    RegistrationInbox.providerId(registration.issuer(), registration.provider()));
             inbox().getResource(INBOX + ":technical:" + accepted.id())
                     .addProperty(field("record"), JSON.toJson(registration))
                     .addProperty(field("status"), accepted.status())
@@ -6503,6 +6511,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             else if (!matchesNativePacket(packet, assertions))
                 throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
             var accepted = new Pending(UUID.randomUUID(), Instant.now(), "ADMITTED", "CONFORMANT", "AUTHORIZED", packet);
+            workflow(accepted.id()).addProperty(field("offeringProvider"),
+                    RegistrationInbox.providerId(packet.issuer(), packet.provider()));
             var r = inbox().getResource(INBOX + ":" + accepted.id());
             r.addProperty(field("status"), accepted.status()).addProperty(field("validation"), accepted.validation())
                     .addProperty(field("authorization"), accepted.authorization()).addProperty(field("received"), accepted.received().toString()).addProperty(field("issuer"), packet.issuer())

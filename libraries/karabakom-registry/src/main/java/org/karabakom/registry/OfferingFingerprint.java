@@ -24,7 +24,7 @@ final class OfferingFingerprint {
     }
 
     static String provider(Envelope envelope) {
-        return hash("provider-v1", envelope.issuer(), envelope.provider());
+        return org.karabakom.persistence.RegistrationInbox.providerId(envelope.issuer(), envelope.provider());
     }
 
     static String offering(Envelope envelope, String selector) {

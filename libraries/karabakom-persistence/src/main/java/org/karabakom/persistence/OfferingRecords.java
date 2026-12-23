@@ -67,6 +67,9 @@ final class OfferingRecords {
     }
 
     void append(Resource workflow, Qualification parent, OfferingBatch batch) {
+        if (workflow.hasProperty(PROVIDER))
+            require(batch.providerId().equals(workflow.getRequiredProperty(PROVIDER).getString()));
+        else workflow.addProperty(PROVIDER, batch.providerId());
         var links = batch.members();
         require(!links.isEmpty() && links.size() <= MAX_MEMBERS && batch.matches().size() <= MAX_MEMBERS);
         var ids = links.stream().map(OfferingLink::offeringId).toList();
@@ -114,6 +117,7 @@ final class OfferingRecords {
         require(view.getURI().startsWith(prefix));
         var generation = UUID.fromString(view.getURI().substring(prefix.length()));
         if (expected != null && !generation.equals(expected)) throw new IllegalStateException("REFRESH_REQUIRED");
+        require(workflow.getRequiredProperty(PROVIDER).getString().equals(view.getRequiredProperty(PROVIDER).getString()));
         int count = view.getRequiredProperty(COUNT).getInt();
         require(count > 0 && count <= MAX_MEMBERS);
         if (offset < 0 || offset >= count || offset % PAGE != 0 || (offset == 0) != (expected == null))

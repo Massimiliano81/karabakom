@@ -12,6 +12,16 @@ import org.apache.jena.rdf.model.Model;
  * inside the same writer transaction as duplicate detection and receipt creation.
  * Pending packets never acquire enterprise graph membership. */
 public interface RegistrationInbox {
+    /** Stable provider namespace for authenticated intake. The configured owner is scoped
+     * by issuer, independently of rotating workload credentials and runtime instances. */
+    static String providerId(String issuer, String owner) {
+        String material = "provider-v1:" + issuer.length() + ":" + issuer + owner.length() + ":" + owner;
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(material.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
     /** Common immutable registration identity projected from Native or acquired intake. */
     record Envelope(UUID id, String issuer, String client, String subject, String provider,
             String origin, String source, String revision, String digest, String evidenceReference,
