@@ -15,11 +15,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api repos/Massimiliano81/karabakom/actions/jobs/158323942701/logs > "$RUNNER_TEMP/reactor.log"
+          gh api --allow-escape-sequences repos/Massimiliano81/karabakom/actions/jobs/158323942701/logs > "$RUNNER_TEMP/reactor.log"
           python - "$RUNNER_TEMP/reactor.log" <<'PY'
           import sys, re
           log=open(sys.argv[1], encoding='utf-8-sig',errors='replace').read().splitlines()
-          lines=[re.sub(r'^\d{4}-\d\d-\d\dT\S+ ','',l) for l in log]
+          lines=[re.sub(r'^\d{4}-\d\d-\d\dT\S+ ','',re.sub(r'\x1b\[[0-9;]*m','',l)) for l in log]
           for l in lines:
               if re.match(r'^([0-9a-f]{64} |Default core|Windows CRLF|raw CRLF|Apache Maven|Java version:|Case fingerprint|observed |differences |\-: OK|\[INFO\] (BUILD |Total time|Tests run: .*ResourceServerTest|karabakom-.* FAILURE))',l):
                   print(l[:1000])
