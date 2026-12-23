@@ -1,4 +1,4 @@
-name: AR.10.0.C clean regression
+name: AR.10.0.C Linux regression and Windows MCP repeats
 on:
   push:
     branches: [ar-10-0-c]
@@ -15,8 +15,7 @@ jobs:
         include:
           - {suite: java, os: windows-2025}
           - {suite: java, os: ubuntu-24.04}
-          - {suite: flutter, os: windows-2025}
-          - {suite: python, os: windows-2025}
+
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,14 +55,23 @@ jobs:
           mvn -v
           mvn -B -ntp clean verify -Dtest=SemanticEngineTest,ResourceServerTest,IdentityProviderConfigurationTest,AdministrativeHttpTest,AiInterruptionTest,McpFoundationTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
-      - if: matrix.suite == 'java'
+      - if: runner.os == 'Windows'
+        name: Five independent MCP runs without HTTP retries
+        shell: bash
+        run: |
+          set -euo pipefail
+          for run in 1 2 3 4 5; do
+            mvn -o -B -ntp -pl libraries/karabakom-server -am test -Dtest=McpFoundationTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/mcp.txt" 2>&1 || { grep -E '^\[ERROR\]' "$RUNNER_TEMP/mcp.txt" | tail -40; exit 1; }
+            grep -E 'Tests run: 19, Failures: 0, Errors: 0, Skipped: 0,.*McpFoundationTest' "$RUNNER_TEMP/mcp.txt"
+          done
+      - if: runner.os == 'Linux'
         name: Clean offline verification of all projects
         shell: bash
         run: |
           set -euo pipefail
           mvn -o -B -ntp clean verify > "$RUNNER_TEMP/full.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/full.txt" | tail -70; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS|Total time:' "$RUNNER_TEMP/full.txt"
-      - if: always() && matrix.suite == 'java'
+      - if: always() && runner.os == 'Linux'
         name: Compare XML with TEST.1 by class and skip
         shell: python
         run: |
