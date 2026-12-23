@@ -26,3 +26,7 @@ Live population still requires provider identities, source assignments, catalog 
 10. Support Windows PowerShell 5.1 JWKS file publication.
 
 Next live target: 12 synthetic providers across Native, OpenAPI, MCP and A2A. Keep the single-provider 97/3 case separate. No live AI or automatic approvals by default.
+
+## Retained industrial fixture
+
+Run ./demo.ps1 populate with the same prerequisites as rehearse to retain a fresh private installation under ~/.karabakom-demo/industrial-*/fixture/shared. Each run uses a new directory. The directory can contain signing keys and test credentials. Never commit it, share it or attach it to the running 8443 instance. The generated installation uses the packaged test issuer. This command does not enroll providers in Keycloak. Failed runs can leave incomplete private directories.

@@ -42,7 +42,7 @@ def copy_volume(server, source, target):
     print("Verified cold copy:", target)
 
 
-def rehearse():
+def rehearse(retain=False):
     env = {k: v for k, v in os.environ.items() if not k.startswith(
         ("D40_", "D46_", "D36B_", "R13B_", "AR72_", "CP6_"))}
     mvn = "mvn.cmd" if os.name == "nt" else "mvn"
@@ -56,21 +56,32 @@ def rehearse():
     if not set(TEST.split("#")[1].split("+")) <= cases:
         raise RuntimeError("Incomplete offering tests")
     import sys
-    with tempfile.TemporaryDirectory(prefix="studio-manufacturing-") as work:
+    from contextlib import nullcontext
+    base = Path.home() / ".karabakom-demo"
+    if retain:
+        base.mkdir(mode=0o700, exist_ok=True)
+    workspace = (nullcontext(tempfile.mkdtemp(prefix="industrial-", dir=base)) if retain
+                 else tempfile.TemporaryDirectory(prefix="studio-manufacturing-"))
+    with workspace as work:
         env.update(D40_INDUSTRIAL_CHECK="1", D40_INDUSTRIAL_DIR=str(Path(work) / "fixture"),
                    D40_INDUSTRIAL_SKIP_SUCCESSOR="1")
         subprocess.run([sys.executable, "-B", "tests/packaging/verify-four-origin-canonical.py"],
                        env=env, cwd=ROOT, check=True)
+        if retain:
+            installation = Path(work) / "fixture" / "shared"
+            if not (installation / "karabakom.yaml").is_file():
+                raise RuntimeError("Missing retained installation")
+            print("Isolated installation (private test data):", installation)
     print("Isolated rehearsal complete. Live Registry unchanged.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices="status start stop verify snapshot restore rehearse".split())
+    parser.add_argument("action", choices="status start stop verify snapshot restore rehearse populate".split())
     parser.add_argument("--snapshot")
     args = parser.parse_args()
-    if args.action == "rehearse":
-        return rehearse()
+    if args.action in ("rehearse", "populate"):
+        return rehearse(args.action == "populate")
     server = inspect_server()
     action = args.action
     if action == "status":
