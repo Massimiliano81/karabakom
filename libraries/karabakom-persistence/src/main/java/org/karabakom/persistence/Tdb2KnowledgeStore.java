@@ -1737,6 +1737,48 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         return transaction(false, () -> new OfferingRecords(inbox()).matches(requested));
     }
 
+    @Override public void verifyInventoryUnderWriter(List<SelectorEvidence> expected) {
+        if (!dataset.isInTransaction() || !new OfferingRecords(inbox()).inventory().equals(expected))
+            throw new IllegalStateException("REFRESH_REQUIRED");
+    }
+
+    @Override public List<SelectorEvidence> selectorInventory() {
+        return transaction(false, () -> new OfferingRecords(inbox()).inventory());
+    }
+
+    @Override public SelectorEvidence selectors(TriagePin pin) {
+        return transaction(false, () -> new OfferingRecords(inbox()).selectors(workflow(pin.receipt()),pin));
+    }
+
+    @Override public Map<String,Correction> corrections(Set<String> offerings) {
+        return transaction(false, () -> new OfferingRecords(inbox()).corrections(offerings));
+    }
+
+    @Override public Correction correct(Correction change, UUID head, Runnable authorize) {
+        return transaction(true, () -> {
+            requireBase(head);
+            requireNotRejected(change.pin().receipt());
+            new OfferingRecords(inbox()).correct(workflow(change.pin().receipt()),change);
+            authorize.run();
+            return change;
+        });
+    }
+
+    @Override public ChangeRequest requestChanges(TriagePin pin, String reason, String actor, UUID correlation,
+            Runnable authorize) {
+        return transaction(true, () -> {
+            requireNotRejected(pin.receipt());
+            if (confirmationInTransaction(pin.receipt()).isPresent()) throw new IllegalStateException("TERMINAL_REGISTRATION");
+            var result = new OfferingRecords(inbox()).request(workflow(pin.receipt()),pin,reason,actor,correlation);
+            authorize.run();
+            return result;
+        });
+    }
+
+    @Override public Optional<Remediation> changeRequest(TriagePin pin) {
+        return transaction(false, () -> new OfferingRecords(inbox()).remediation(workflow(pin.receipt()),pin));
+    }
+
     @Override public OfferingPage offeringPage(UUID registration, UUID generation, int offset) {
         return transaction(false, () -> new OfferingRecords(inbox()).page(workflow(registration),
                 registration, generation, offset));
@@ -1886,7 +1928,14 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         flow.removeAll(field("automaticQueue"));
         if ("PENDING_CONFIRMATION".equals(result.state())) {
             var policy = currentApprovals();
-            var route = inherited != null ? inherited : new ApprovalRoute(policy.revision(),policy.automaticApprovals());
+            boolean manual = false;
+            if (result.evidence().contains("\"manual\"")) {
+                var evidence = com.google.gson.JsonParser.parseString(result.evidence()).getAsJsonObject();
+                if (evidence.has("identity"))
+                    for (var item : evidence.getAsJsonObject("identity").getAsJsonArray("targets"))
+                        if (item.getAsJsonObject().has("manual")) { manual = true; break; }
+            }
+            var route = inherited != null ? inherited : new ApprovalRoute(policy.revision(),policy.automaticApprovals() && !manual);
             row.addProperty(field("approvalRoute"),JSON.toJson(route));
             if (route.automatic() && route.revision().equals(policy.revision()) && policy.automaticApprovals()) {
                 flow.addProperty(field("automaticQueue"),route.revision().toString());
@@ -1924,6 +1973,12 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         if (!evidence.has("identity")) throw new IllegalStateException("QUALIFICATION_STALE");
         for (var item : evidence.getAsJsonObject("identity").getAsJsonArray("targets")) {
             var target = item.getAsJsonObject();
+            if (target.has("manual")) {
+                var change = JSON.fromJson(target.get("manual"),Correction.class);
+                var id = change.pin().offering();
+                if (!change.equals(new OfferingRecords(inbox()).corrections(Set.of(id)).get(RegistryJournal.correctionKey(id,change.selector()))))
+                    throw new IllegalStateException("QUALIFICATION_STALE");
+            }
             String edition = target.get("edition").getAsString();
             if (!edition.startsWith("urn:karabakom:enterprise:vocabulary:v-")) continue;
             String iri = target.get("canonical").getAsString();

@@ -82,6 +82,26 @@ public interface RegistryJournal {
     }
 
     /** One immutable membership view, addressed by an opaque generation for consistent paging. */
+    record SelectorEvidence(UUID receipt, String offering, String revision, String selectors) {}
+    static String correctionKey(String offering,String selector) { return offering + ":" + selector; }
+
+    record Correction(UUID id, UUID previous, TriagePin pin, String context, String selector, String concept,
+            String edition, String issuer, String client, String subject, String reason, String time,
+            UUID correlation, boolean retired) {}
+    List<SelectorEvidence> selectorInventory();
+    void verifyInventoryUnderWriter(List<SelectorEvidence> expected);
+    SelectorEvidence selectors(TriagePin pin);
+    Map<String,Correction> corrections(Set<String> offerings);
+    Correction correct(Correction correction, UUID head, Runnable authorize);
+
+    record TriagePin(UUID receipt, UUID generation, int offset, String offering, String revision, String assessment) {}
+    record ChangeRequest(UUID id, TriagePin pin, String provider, String reason, String actor,
+            String time, UUID correlation) {}
+    record Remediation(UUID request, String reason, String state, UUID successor) {}
+
+    ChangeRequest requestChanges(TriagePin pin, String reason, String actor, UUID correlation, Runnable authorize);
+    Optional<Remediation> changeRequest(TriagePin pin);
+
     record OfferingPage(UUID registrationId, String providerId, UUID generation, int total,
             List<OfferingLink> items, Integer nextOffset) {
         public OfferingPage { items = List.copyOf(items); }
@@ -90,7 +110,12 @@ public interface RegistryJournal {
     /** Registry supplies sorted member links and newly evaluated, private matching evidence.
      * The store stages both in the transaction of the parent qualification. */
     record OfferingBatch(String providerId, List<OfferingLink> members, Map<String,String> matches,
-            Map<String,String> evidence, Map<UUID,String> proposals) {
+            Map<String,String> evidence, Map<UUID,String> proposals, Map<String,String> selectors,
+            Map<String,Correction> corrections) {
+        public OfferingBatch(String providerId, List<OfferingLink> members, Map<String,String> matches,
+                Map<String,String> evidence, Map<UUID,String> proposals) {
+            this(providerId,members,matches,evidence,proposals,Map.of(),Map.of());
+        }
         public OfferingBatch(String providerId, List<OfferingLink> members, Map<String,String> matches,
                 Map<String,String> evidence) {
             this(providerId, members, matches, evidence, Map.of());
@@ -103,6 +128,8 @@ public interface RegistryJournal {
             matches = Map.copyOf(matches);
             evidence = Map.copyOf(evidence);
             proposals = Map.copyOf(proposals);
+            selectors = Map.copyOf(selectors);
+            corrections = Map.copyOf(corrections);
         }
     }
 

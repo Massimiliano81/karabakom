@@ -868,7 +868,7 @@ public final class EnterpriseSemanticCatalog {
         return result;
     }
 
-    private static org.apache.jena.rdf.model.Model model(Definition definition) {
+    static org.apache.jena.rdf.model.Model model(Definition definition) {
         var model = ModelFactory.createDefaultModel();
         var subject = model.createResource(definition.iri());
         subject.addProperty(RDF.type, model.createResource(switch (definition.kind()) {
@@ -898,6 +898,11 @@ public final class EnterpriseSemanticCatalog {
     /** Publish a compatible immutable successor while preserving the canonical IRI. */
     public EnterpriseKnowledgeStore.Commit revise(ResourceServer.Principal actor, UUID expected,
             String predecessor, Definition definition, UUID correlation) {
+        return revise(actor,expected,predecessor,definition,correlation,() -> {});
+    }
+
+    EnterpriseKnowledgeStore.Commit revise(ResourceServer.Principal actor, UUID expected,
+            String predecessor, Definition definition, UUID correlation, Runnable impactGuard) {
         Objects.requireNonNull(definition);
         String grant = namespaceGrant(definition.namespace());
         security.govern(actor, Operation.DECLARATION, Set.of(grant), correlation);
@@ -937,6 +942,7 @@ public final class EnterpriseSemanticCatalog {
             String successor = graph(definition.iri()) + "-r-" + UUID.randomUUID();
             return store.revise(expected, predecessor, successor, proposed,
                     () -> {
+                        impactGuard.run();
                         security.govern(actor, Operation.DECLARATION, Set.of(grant), correlation);
                         authorizePropertyTargets(actor, base, definition, correlation);
                     });
