@@ -271,13 +271,45 @@ class HybridMatchingTest {
             assertThrows(RuntimeException.class,() -> classify(List.of(field()),B,MODEL,r -> bad,Long.MAX_VALUE));
     }
 
+    @Test void isolatedFailuresPreserveOnlyIndependentEvidence() {
+        var gaps = List.of(field(),gap("key","Lookup key",false));
+        String first = MATCH.substring(0,MATCH.length()-1) + ",";
+        String last = MATCH.substring(1).replace("t0","t1");
+        String abstain = last.replace("MATCH","NO_MATCH").replace("t1c0","");
+        var cases = Map.of("UNLISTED_CANDIDATE",last.replace("t1c0","t0c0"),
+                "EMPTY_EXPLANATION",last.replace("Identifier."," "),
+                "LONG_EXPLANATION",last.replace("Identifier.","a".repeat(241)),
+                "CONTROL_IN_EXPLANATION",last.replace("Identifier.","x\\ny"),
+                "ABSTENTION_CANDIDATE",last.replace("MATCH","AMBIGUOUS"),
+                "ABSTENTION_CONFIDENCE",abstain,
+                "UNKNOWN_OUTCOME",last.replace("MATCH","INVALID"));
+        cases.forEach((code,bad) -> {
+            var calls = new AtomicInteger();
+            var answers = classify(gaps,B,MODEL,r -> {
+                calls.incrementAndGet();
+                return reply(first+bad);
+            },Long.MAX_VALUE);
+            assertEquals(1,calls.get());
+            assertEquals(2,answers.size());
+            assertEquals(Outcome.MATCH,answers.getFirst().outcome());
+            var invalid = answers.getLast();
+            assertEquals(Outcome.INVALID,invalid.outcome());
+            assertEquals(code,invalid.explanation());
+            assertNull(invalid.selected());
+            assertFalse(invalid.ready());
+        });
+        for (String invalid : List.of(first+MATCH.substring(1),first+last.replace("t1","t9"),MATCH,
+                MATCH.replace("t0","t1").substring(0,MATCH.length()-1)+","+MATCH.substring(1)))
+            assertThrows(Rejected.class,() -> classify(gaps,B,MODEL,r -> reply(invalid),Long.MAX_VALUE));
+    }
+
     @Test void selectiveSecondPassAndHonestAbstention() {
         assertFalse(Policy.OFF.enabled());
         assertFalse(Policy.OFF.adaptive());
         assertThrows(SecurityException.class,() -> classify(List.of(field()),Policy.OFF,MODEL,r -> fail(),Long.MAX_VALUE));
         assertThrows(SecurityException.class,() -> classify(List.of(field()),
                 new Policy(true,false,false,1,10,10,512,1),MODEL,r -> fail(),Long.MAX_VALUE));
-        String abstain = MATCH.replace("MATCH","AMBIGUOUS").replace("t0c0","");
+        String abstain = MATCH.replace("MATCH","AMBIGUOUS").replace("t0c0","").replace("0.99","null");
         assertEquals(Outcome.AMBIGUOUS,classify(List.of(field()),B,MODEL,r -> reply(abstain),Long.MAX_VALUE)
                 .getFirst().outcome());
         var calls = new AtomicInteger();
@@ -375,7 +407,7 @@ class HybridMatchingTest {
     @Test void invalidAdaptiveReplyDoesNotEraseFirstPassOrForceSelection() {
         var count = new AtomicInteger();
         for (String outcome : List.of("NO_MATCH","AMBIGUOUS","INSUFFICIENT_EVIDENCE")) {
-            String second = MATCH.replace("MATCH",outcome).replace("t0c0","").replace("t0","t1");
+            String second = MATCH.replace("MATCH",outcome).replace("t0c0","").replace("0.99","null").replace("t0","t1");
             var result = classify(List.of(field(),gap("key","Lookup key",false)),F,MODEL,r ->
                     reply(count.incrementAndGet()%2 == 1
                             ? MATCH.substring(0,MATCH.length()-1)+","+second.substring(1) : "[]"),Long.MAX_VALUE);

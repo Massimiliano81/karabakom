@@ -31,10 +31,22 @@ def compile_trial(folder):
     trial = (TESTS / 'd34k5/Trial.java').read_text(encoding='utf8')
     trial = once(trial, 'proof.selected().iri().substring(English.NS.length());',
                  'proof.selected().iri().substring(English.NS.length()) + ":" + proof.confidence();')
-    # Record only the validator location, never exception messages or model content.
+    # Rejected carries only internal diagnostic constants. Never export provider text.
+    trial = once(trial, 'fields[j] = proof.outcome().name();', '''
+                                fields[j] = proof.outcome().name();
+                                if (proof.outcome() == Outcome.INVALID
+                                        || proof.outcome() == Outcome.MATCH && proof.confidence() == null) {
+                                    status = "INVALID";
+                                    String code = proof.outcome() == Outcome.INVALID
+                                            ? proof.explanation() : "CONFIDENCE_UNAVAILABLE";
+                                    fields[j] = "REJECT:" + code;
+                                    rejection = rejection.equals("-") ? code : rejection + "," + code;
+                                    continue;
+                                }''')
     trial = once(trial, r'status\tcap', r'status\trejection\tcap')
     trial = once(trial, 'String status = "SKIP";', 'String status = "SKIP", rejection = "-";')
-    trial = once(trial, 'for (var gap : gaps) fields', '''for (var frame : failure.getStackTrace()) {
+    trial = once(trial, 'for (var gap : gaps) fields', '''if (failure instanceof Rejected rejected) rejection = rejected.getMessage();
+                            else for (var frame : failure.getStackTrace()) {
                                 String owner = frame.getClassName();
                                 if (owner.equals(SemanticClassification.class.getName())
                                         || owner.equals(SemanticCandidates.class.getName())) {
@@ -79,7 +91,7 @@ def save_diagnostic(rows, expected):
     counts = Counter(r['status'] for r in rows)
     sites = Counter(r['rejection'] for r in rows if r['status'] not in ('OK', 'SKIP'))
     with Path('luna-diagnostic.json').open('x', encoding='utf8') as out:
-        json.dump(dict(qualified=False, calibrated=False, expected=len(expected),
+        json.dump(dict(template="contextual-4", qualified=False, calibrated=False, expected=len(expected),
                        counts=counts, rejection_sites=sites, observations=rows), out, indent=2)
     print('Saved luna-diagnostic.json', dict(counts), dict(sites))
 
@@ -113,7 +125,7 @@ def run(folder, live):
         print('OFFLINE rehearsal passed, 144 rows, synthetic scores discarded')
         return
     with Path('luna-panel.json').open('x', encoding='utf8') as out:
-        json.dump(dict(template='contextual-3', model='RadixArk/Qwen4-35B-A3B-NVFP4',
+        json.dump(dict(template='contextual-4', model='RadixArk/Qwen4-35B-A3B-NVFP4',
                        calibrated=False, comparisons=summary, observations=rows), out, indent=2)
     print('Saved luna-panel.json. Raw confidence only. No approval or calibration.')
 

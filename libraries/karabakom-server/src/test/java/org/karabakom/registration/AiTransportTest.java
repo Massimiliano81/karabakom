@@ -43,14 +43,31 @@ final class AiTransportTest {
 
     @Test void structuredSemanticChatUsesBoundedScoresAndIgnoresOnlyNullExtensions() throws Exception {
         var g = grant("custom");
-        var request = new org.karabakom.registry.SemanticClassification.Request("fixed","[]",512,Long.MAX_VALUE);
+        var request = new org.karabakom.registry.SemanticClassification.Request("fixed","""
+                [{"target":"t0","candidates":{"t0c0":[],"t0c1":[]}},{"target":"t1","candidates":{"t1c0":[]}}]
+                """,512,Long.MAX_VALUE);
         var body = com.google.gson.JsonParser.parseString(new String(AiCodec.semanticBody(g,request),
                 StandardCharsets.UTF_8)).getAsJsonObject();
         assertFalse(body.has("chat_template_kwargs"));
         assertEquals(512,body.get("max_tokens").getAsInt());
         var format = body.getAsJsonObject("response_format").getAsJsonObject("json_schema");
         assertTrue(format.get("strict").getAsBoolean());
-        var item = format.getAsJsonObject("schema").getAsJsonObject("items");
+        var schema = format.getAsJsonObject("schema");
+        assertFalse(schema.get("items").getAsBoolean());
+        assertEquals(2,schema.get("minItems").getAsInt());
+        assertEquals(2,schema.get("maxItems").getAsInt());
+        var positions = schema.getAsJsonArray("prefixItems");
+        assertEquals(2,positions.size());
+        var choices = positions.get(0).getAsJsonObject().getAsJsonArray("anyOf");
+        var item = choices.get(0).getAsJsonObject();
+        var props = item.getAsJsonObject("properties");
+        assertEquals("[\"t0c0\",\"t0c1\"]",props.getAsJsonObject("candidate").get("enum").toString());
+        assertEquals("[\"t0\"]",props.getAsJsonObject("target").get("enum").toString());
+        assertFalse(positions.get(1).toString().contains("t0c"));
+        assertTrue(positions.get(1).toString().contains("t1c0"));
+        var abstain = choices.get(1).getAsJsonObject().getAsJsonObject("properties");
+        assertEquals("[\"\"]",abstain.getAsJsonObject("candidate").get("enum").toString());
+        assertEquals("null",abstain.getAsJsonObject("confidence").get("type").getAsString());
         assertFalse(item.get("additionalProperties").getAsBoolean());
         assertTrue(item.getAsJsonArray("required").contains(new com.google.gson.JsonPrimitive("confidence")));
         var score = item.getAsJsonObject("properties").getAsJsonObject("confidence");

@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as work:
         data = json.loads(Path('luna-diagnostic.json').read_text(encoding='utf8'))
         assert not data['qualified'] and not Path('luna-panel.json').exists()
         assert len(data['observations']) == 144 and data['counts']['INVALID'] > 0
-        assert any(key.startswith('SemanticClassification.parse:') for key in data['rejection_sites'])
+        assert all(set(key.split(',')) == {'UNLISTED_CANDIDATE'} for key in data['rejection_sites'])
         assert 'Synthetic selection.' not in json.dumps(data)
         print('OFFLINE diagnostic export passed')
     finally:

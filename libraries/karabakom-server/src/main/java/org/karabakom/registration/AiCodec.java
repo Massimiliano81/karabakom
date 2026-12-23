@@ -49,6 +49,41 @@ final class AiCodec {
         return JSON.toJson(request).getBytes(StandardCharsets.UTF_8);
     }
 
+    // Only opaque keys from the registry projection enter the response grammar.
+    private static Map<String,Object> semanticSchema(String data) {
+        var rows = JsonParser.parseString(data).getAsJsonArray();
+        if (rows.isEmpty() || rows.size() > 32) throw new IllegalArgumentException();
+        var positions = new ArrayList<Object>();
+        for (var element : rows) {
+            var row = element.getAsJsonObject();
+            String key = "t" + positions.size();
+            if (!key.equals(row.get("target").getAsString())) throw new IllegalArgumentException();
+            var pool = row.getAsJsonObject("candidates");
+            if (pool.size() < 1 || pool.size() > 10) throw new IllegalArgumentException();
+            var ids = new ArrayList<String>();
+            for (int i = 0; i < pool.size(); i++) {
+                String id = key + "c" + i;
+                if (!pool.has(id)) throw new IllegalArgumentException();
+                ids.add(id);
+            }
+            positions.add(Map.of("anyOf",List.of(answerShape(key,ids,true),answerShape(key,List.of(""),false))));
+        }
+        return Map.of("type","array","prefixItems",positions,"items",false,
+                "minItems",rows.size(),"maxItems",rows.size());
+    }
+
+    private static Map<String,Object> answerShape(String target, List<String> ids, boolean match) {
+        var properties = new LinkedHashMap<String,Object>();
+        properties.put("target",Map.of("type","string","enum",List.of(target)));
+        properties.put("outcome",Map.of("type","string","enum",match ? List.of("MATCH")
+                : List.of("AMBIGUOUS","NO_MATCH","INSUFFICIENT_EVIDENCE")));
+        properties.put("candidate",Map.of("type","string","enum",ids));
+        properties.put("confidence",match ? Map.of("type","number","minimum",0,"maximum",1) : Map.of("type","null"));
+        properties.put("explanation",Map.of("type","string","minLength",1,"maxLength",240));
+        return Map.of("type","object","additionalProperties",false,"properties",properties,
+                "required",List.copyOf(properties.keySet()));
+    }
+
     static byte[] semanticBody(AiGrant g, SemanticClassification.Request request) {
         if (!g.permitsSemantic() || request.maxTokens() < 128
                 || request.maxTokens() > 8192 || request.data().length() > 32768
@@ -56,13 +91,7 @@ final class AiCodec {
             throw new IllegalArgumentException();
         var messages = List.of(Map.of("role","system","content",request.system()),
                 Map.of("role","user","content",request.data()));
-        var text = Map.of("type","string");
-        var fields = Map.of("target",text,"candidate",text,"explanation",Map.of("type","string","maxLength",240),
-                "outcome",Map.of("type","string","enum",List.of("MATCH","AMBIGUOUS","NO_MATCH","INSUFFICIENT_EVIDENCE")),
-                "confidence",Map.of("type",List.of("number","null"),"minimum",0,"maximum",1));
-        var schema = Map.of("type","array","minItems",1,"maxItems",32,"items",Map.of(
-                "type","object","additionalProperties",false,"properties",fields,
-                "required",List.of("target","candidate","outcome","explanation","confidence")));
+        var schema = semanticSchema(request.data());
         var payload = new LinkedHashMap<String,Object>();
         payload.put("model",g.model());
         payload.put("messages",messages);
