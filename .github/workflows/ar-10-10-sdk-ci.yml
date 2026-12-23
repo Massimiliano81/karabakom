@@ -1,0 +1,21 @@
+name: AR.10.10 SDK qualification
+on:
+  push:
+    branches: [ar-10-10-sdk-ci]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 132acf13eeeadf27389ba528326fd96d35b12bf4
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: git ls-files | grep -Ei "prototype|ar.10.8|offering|approval|triage|l10n.yaml"
+      - run: mvn -B -ntp -pl libraries/karabakom-provider-sdk -am clean test -Dtest=ProviderSdkTest -Dsurefire.failIfNoSpecifiedTests=false
