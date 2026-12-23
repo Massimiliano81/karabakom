@@ -1,0 +1,56 @@
+name: AR.10.5 offering qualification a215372d
+on:
+  push:
+    branches: [ar-10-5]
+    paths: ['.github/workflows/ar-10-5-regression.yml']
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {suite: java, os: ubuntu-24.04}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a215372de31caa5a8f16a419d0eff55e57c3d31e
+          persist-credentials: false
+      - name: Verify source and index
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "a215372de31caa5a8f16a419d0eff55e57c3d31e"
+          test "$(git rev-parse HEAD^{tree})" = "e268e7ef61f4c9390f2a421879a59956c293bdae"
+          test -z "$(git --no-optional-locks status --porcelain)"
+          git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
+          cat "$RUNNER_TEMP/index.sha"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - if: matrix.suite == 'java'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - if: matrix.suite == 'java'
+        name: Prepare Maven dependencies and Surefire provider
+        shell: bash
+        run: |
+          set -euo pipefail
+          mvn -v
+          mvn -B -ntp clean verify "-Dtest=SemanticEngineTest,CatalogRegistryTest,RegistryTest#mixedOfferingQualification+receiptReusesNinetyNineIndependentEnglishAssessmentsAcrossRestart+nativeHttpAdmissionReachesDurablePendingConfirmation+protocolNativePublication+externalProductionPublicationAndDiscovery,OfferingFingerprintTest,StoreTest#qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
+          grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
+      - if: always()
+        name: Recheck source and logical index
+        shell: bash
+        run: |
+          set -euo pipefail
+          git --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/index.sha"
+          test "$(git rev-parse HEAD)" = "a215372de31caa5a8f16a419d0eff55e57c3d31e"
+          git --no-optional-locks diff --exit-code --stat
+          git --no-optional-locks diff --cached --exit-code --stat
+          git --no-optional-locks status --short

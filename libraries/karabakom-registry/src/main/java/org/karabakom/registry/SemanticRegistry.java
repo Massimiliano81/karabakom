@@ -1320,7 +1320,44 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             association.sort(Comparator.comparing(AssociationTarget::category)
                     .thenComparing(target -> new com.google.gson.Gson().toJson(target.selector())));
             String retained;
-            if (state.equals("PENDING_CONFIRMATION")) {
+            RegistryJournal.OfferingBatch batch = offerings == null ? null : offerings.batch();
+            boolean deterministic = completion == null && (assistance == null || !assistance.enabled())
+                    && previous.stream().noneMatch(q -> QualificationWork.unknownDelivery(q.evidence()));
+            if (deterministic && offerings != null && offerings.multiple()
+                    && evidence.size() == bindings.size() && (diagnostic.isEmpty()
+                    || diagnostic.equals("UNRESOLVED_SEMANTIC_TARGET")
+                    || diagnostic.equals("CANONICAL_CAPABILITY_UNAVAILABLE"))) {
+                var checks = new OfferingQualification();
+                String shared = null;
+                try {
+                    var steward = security.applicationUniqueness();
+                    long deadline = System.nanoTime() + java.time.Duration.ofSeconds(30).toNanos();
+                    for (var item : evidence.values()) {
+                        var reviewed = technicalAssessment.indexed(store, steward, security, item.contract(),
+                                correlation, true, deadline).assessment();
+                        if (!base.equals(reviewed.vocabularySnapshot()))
+                            throw new IllegalStateException("STALE_SNAPSHOT");
+                        checks.check(item.decisions(), reviewed.decisions());
+                    }
+                } catch (SecurityException | IllegalStateException unavailable) {
+                    shared = "STEWARDSHIP_REQUIRED";
+                }
+                for (var issue : issues) {
+                    if (issue.path().size() < 2) shared = "INCOMPLETE_TARGET_COVERAGE";
+                    else if (issue.code().equals("CANONICAL_CAPABILITY_UNAVAILABLE"))
+                        checks.block(issue.path().get(1), issue.code());
+                }
+                batch = offerings.qualify(checks, shared);
+                state = batch.members().stream().anyMatch(m -> "ACCEPTANCE".equals(m.outcome()))
+                        ? "OFFERING_RESULTS" : "EXCEPTION_TRIAGE";
+                retained = OfferingQualification.summary(batch);
+                if (state.equals("EXCEPTION_TRIAGE")) {
+                    diagnostic = shared == null ? "OFFERING_TRIAGE" : shared;
+                    var summary = JsonParser.parseString(retained).getAsJsonObject();
+                    summary.addProperty("diagnostic", diagnostic);
+                    retained = summary.toString();
+                }
+            } else if (state.equals("PENDING_CONFIRMATION")) {
                 var identity = new AssociationIdentity(2, owner, originalDigest, composition,
                         qualificationPolicy, MATCHING_REVISION, base,
                         List.copyOf(new TreeSet<>(semanticGrants)), pins, association,
@@ -1413,6 +1450,14 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                 retained = carried.toString();
             }
             var work = QualificationWork.bounded(state, retained, schedule, uncertain);
+            if (deterministic && batch != null && batch.evidence().isEmpty()) {
+                var checks = new OfferingQualification();
+                boolean ready = work.state().equals("PENDING_CONFIRMATION");
+                if (ready) for (var item : evidence.values())
+                    checks.check(item.decisions(), item.decisions());
+                batch = offerings.qualify(checks, ready ? null :
+                        JsonParser.parseString(work.evidence()).getAsJsonObject().get("diagnostic").getAsString());
+            }
             authorize.run();
             Runnable verify = () -> {
                 authorize.run();
@@ -1424,7 +1469,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             };
             if (completion != null && !assistance.current()) throw new IllegalStateException("QUALIFICATION_STALE");
             var recorded = work.write(journal, receipt, originalDigest, base, qualificationPolicy,
-                    completion == null ? null : completion.revision(), offerings == null ? null : offerings.batch(), verify);
+                    completion == null ? null : completion.revision(), batch, verify);
             if (completion == null && assistance != null && previous.isPresent()
                     && !previous.get().id().equals(recorded.id())) assistance.cancel(receipt);
             if (work.schedule()) {

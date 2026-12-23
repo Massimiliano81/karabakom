@@ -16,7 +16,7 @@ record QualificationWrite(UUID expected, UUID registration, String packetDigest,
         String policy, String state, String evidence) {
 
     String encodeEvidence() {
-        if (!Set.of("PENDING_CONFIRMATION", "EXCEPTION_TRIAGE").contains(state) || evidence == null)
+        if (!Set.of("PENDING_CONFIRMATION", "EXCEPTION_TRIAGE", "OFFERING_RESULTS").contains(state) || evidence == null)
             throw new IllegalArgumentException("INVALID_QUALIFICATION");
         return QualificationEvidenceCodec.encode(evidence);
     }

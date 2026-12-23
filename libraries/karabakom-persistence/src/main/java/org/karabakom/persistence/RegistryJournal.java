@@ -70,7 +70,12 @@ public interface RegistryJournal {
 
     /** Receipt-scoped historical English-3 evidence. A link grants no authority to publish. */
     record OfferingLink(String offeringId, String selector, String revisionId, int bindings,
-            String assessmentId, boolean reused) {}
+            String assessmentId, boolean reused, String outcome, String reason) {
+        public OfferingLink(String offeringId, String selector, String revisionId, int bindings,
+                String assessmentId, boolean reused) {
+            this(offeringId, selector, revisionId, bindings, assessmentId, reused, null, null);
+        }
+    }
 
     /** One immutable membership view, addressed by an opaque generation for consistent paging. */
     record OfferingPage(UUID registrationId, String providerId, UUID generation, int total,
@@ -80,10 +85,15 @@ public interface RegistryJournal {
 
     /** Registry supplies sorted member links and newly evaluated, private matching evidence.
      * The store stages both in the transaction of the parent qualification. */
-    record OfferingBatch(String providerId, List<OfferingLink> members, Map<String,String> matches) {
+    record OfferingBatch(String providerId, List<OfferingLink> members, Map<String,String> matches,
+            Map<String,String> evidence) {
+        public OfferingBatch(String providerId, List<OfferingLink> members, Map<String,String> matches) {
+            this(providerId, members, matches, Map.of());
+        }
         public OfferingBatch {
             members = List.copyOf(members);
             matches = Map.copyOf(matches);
+            evidence = Map.copyOf(evidence);
         }
     }
 

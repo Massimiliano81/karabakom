@@ -99,7 +99,17 @@ final class OfferingRecords {
         // Re-running the same request must not turn its original evaluation into a reuse.
         var identities = links.stream().map(link -> List.of(link.offeringId(), link.revisionId(),
                 Objects.toString(link.assessmentId(), ""))).toList();
-        String content = hash(JSON.toJson(List.of(parent.id(), identities)));
+        var proofs = new ArrayList<String>();
+        for (var link : links) {
+            String proof = batch.evidence().get(link.offeringId());
+            require((proof == null) == (link.outcome() == null));
+            if (proof != null) {
+                require(proof.length() <= 131072);
+                proofs.add(hash(proof));
+            }
+        }
+        require(proofs.size() == batch.evidence().size());
+        String content = hash(JSON.toJson(List.of(parent.id(), identities, proofs)));
         if (workflow.hasProperty(CURRENT)) {
             var last = workflow.getRequiredProperty(CURRENT).getResource();
             if (content.equals(last.getRequiredProperty(CONTENT).getString())) return;
@@ -109,6 +119,9 @@ final class OfferingRecords {
                 .addProperty(CONTENT, content).addProperty(property("parentQualification"), parent.id().toString());
         for (int i = 0; i < links.size(); i++) {
             var row = model.createResource(view.getURI() + ":" + i);
+            String proof = batch.evidence().get(links.get(i).offeringId());
+            if (proof != null) row.addProperty(property("qualificationProof"), proof)
+                    .addProperty(property("proofChecksum"), hash(row.getURI() + proof));
             String data = JSON.toJson(links.get(i));
             row.addProperty(DATA, data).addProperty(CHECK, hash(row.getURI() + data));
         }
