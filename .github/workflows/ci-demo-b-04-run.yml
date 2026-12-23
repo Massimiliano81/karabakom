@@ -1,0 +1,21 @@
+name: AR.10.10 focused verification
+on:
+  push:
+    branches: [ci-demo-b-04-run]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6720fb44772917774b5272e5732214746cd33461
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - shell: pwsh
+        run: ./demo.ps1 populate
