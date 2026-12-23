@@ -1,0 +1,21 @@
+name: AR.10.10 focused verification
+on:
+  push:
+    branches: [ci-demo-b-05-run]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 52e69033228b4791a843487ee0c40d85e2cef93f
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: mvn -B -ntp -pl libraries/karabakom-server -am package -Dtest=AiProvidersTest -Dsurefire.failIfNoSpecifiedTests=false
+      - run: D40_INDUSTRIAL_CHECK=1 D40_INDUSTRIAL_SKIP_SUCCESSOR=1 python3 -B tests/packaging/verify-four-origin-canonical.py
