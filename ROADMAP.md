@@ -1,5 +1,29 @@
 # Accepted first-public-release roadmap
 
+## AR.10.1 — Offering lifecycle
+
+**Design submitted for maintainer review.** [ADR 0037](docs/adr/0037-offering-qualification-lifecycle.md) records D48.1–16 and D48.29 as approved requirements. D48.17–28 and the implementation sequence below are proposed. [AR.10.0.C](docs/analysis/ar-10-0-baseline.md) passed ordinary regression with documented limits. The original AR.10.0.B NOT PASS remains historical. Keep the tag fixed. Carry forward immediate-body MCP refusal behavior and Windows TLS timing for release qualification.
+
+This planning increment grants no implementation, data deletion, live inference, production AI or release authority. Earlier R1–R3 and D34 entries retain their recorded scope. Do not extend the whole-registration or mandatory-human assumptions while the offering design is under review.
+
+| Proposed increment | Deliverable and exit criterion |
+| --- | --- |
+| AR.10.2 | Classify code, schemas, compatibility readers, tests and fixtures as KEEP, REFACTOR, REWRITE, REMOVE or UNCERTAIN. Trace consumers and protect coverage before removing anything. |
+| AR.10.3 | Separate Registry orchestration from Persistence mechanics in the existing modules. Demonstrate unchanged external behavior before changing decision scope. |
+| AR.10.4 | Implement stable identity, immutable membership, local revision fingerprints, dependency scope, journal and bounded receipt projections. Demonstrate 99 unaffected reuses after one isolated change. |
+| AR.10.5 | Consolidate deterministic validation and qualification. Prove 97 independent successes and three private exceptions on a 100-offering submission. |
+| AR.10.6 | Qualify compilation, publication, explicit replacement, coexistence, recovery, withdrawal, lease checks and deterministic discovery under human review first. |
+| AR.10.7 | Introduce governed automatic decisions, independent-review precedence, transactional audit and policy transitions. Keep AI disabled. |
+| AR.10.8 | Implement Triage commands, override reconciliation and the minimum governed synonym and impact operations shared with R1.6. Preserve independent review by default. |
+| AR.10.9 | Reconcile K.6, qualify K.7 adapter, K.8 lifecycle and K.9 calibration, then seek K.10 decision. Calibration evidence precedes any automatic AI approval. Keep separate live-test authorization. |
+| AR.10.10 | Deliver reviewed Studio and SDK projections, Acceptance, Triage, administration and history. Requalify bounded reads and Web/Desktop parity. |
+| AR.10.11 | Retire proven obsolete paths, fixtures and guidance after replacement coverage. Preserve historical evidence. |
+| AR.10.12 | Integrated four-origin qualification, policy races, recovery, performance, discovery and maintainer demo. Return to the remaining first-release obligations. |
+
+D34.2 remains gated by explicit K acceptance. Full ontology management and R1.6 retain their existing dependency order. R1.7–R1.11, R2 packaging and SDKs, and R3 qualification remain in scope. Revise provider SDK and R3 acceptance criteria for mixed outcomes before implementing them. Keep independent human review as the default scenario and add automatic-policy coverage. Do not remove SDK or recovery gates.
+
+## Previously recorded milestones
+
 **TEST.1 — Test suite audit and consolidation.** Dedicated maintenance increment
 submitted for maintainer acceptance. See the [audit and qualification record](docs/analysis/test-suite-consolidation.md).
 Functional work remains paused. This increment grants no authority for D34.1.K.5 or D34.2.
