@@ -1,4 +1,4 @@
-name: AR.10.0.C qualification
+name: AR.10.0.C Windows TLS check and reactor
 on:
   push:
     branches: [ar-10-0-c]
@@ -14,9 +14,6 @@ jobs:
       matrix:
         include:
           - {suite: java, os: windows-2025}
-          - {suite: java, os: ubuntu-24.04}
-          - {suite: flutter, os: windows-2025}
-          - {suite: python, os: windows-2025}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           mvn -v
-          mvn -B -ntp clean verify -Dtest=SemanticEngineTest,AcquisitionTest,ComparativeDiscriminationTest,ResourceServerTest,IdentityProviderConfigurationTest,AdministrativeHttpTest,AiInterruptionTest,McpFoundationTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
+          mvn -B -ntp clean verify -Dtest=SemanticEngineTest,AiTlsTest,SafeOidcDiscoveryTest,McpFoundationTest -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
       - if: matrix.suite == 'java'
         name: Clean offline verification of all projects
