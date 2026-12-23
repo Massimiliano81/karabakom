@@ -6,6 +6,24 @@
 
 The maintainer accepted AR.10.8 and the interactive design. Use that design for AR.10.10. Integrated Web and Desktop review is outstanding. Baseline [fc7a841a](https://github.com/Massimiliano81/karabakom/commit/fc7a841a683e6dc1f352b46aafaa11236a1ddf53). Work used a separate GitHub branch and disposable CI checkouts. Local workspace unavailable.
 
+## AR.10.9.B — Wrong semantic proposals
+
+**Offline checks passed on 23 December 2026.** [Test revision](https://github.com/Massimiliano81/karabakom/commit/05a14667aac22c2b61e3ee9342006193ce0afc99) · [Final verification](https://github.com/Massimiliano81/karabakom/actions/runs/51362615621/job/158686594291). Changes since A cover tests and documentation only.
+
+The service requests cancellation of scheduled work. The simulated model selects the authorized orchestration capability with score 1.00 and a plausible scheduling explanation. The fixture establishes the wrong meaning independently. Karabakom retains the structurally valid selection as private evidence because no applicable calibration exists. This demonstrates containment under the present policy. A calibrated deployment would need separate evidence of semantic correctness.
+
+| Check | Result |
+| --- | --- |
+| Native, OpenAPI, MCP and A2A | Each bound fixture reached EXCEPTION_TRIAGE with CALIBRATION_UNAVAILABLE. A repeat qualification made no additional inference. Reopening the store preserved the exact wrong selection and score for authorized inspection. |
+| Automatic and human decisions | Automatic approvals were enabled in the disposable installations. No automatic task was queued. Both confirmation entry points rejected the Triage revision as QUALIFICATION_STALE. No confirmation or publication was recorded and the catalog head remained unchanged. |
+| Discovery | A consumer with capability and source or Native asset access queried with unavailable and unbound results included. Compatible, conditional and rejected lists were empty. Other tests exercised successful publication and discovery. |
+| Partial failure | An earlier 1.00 selection did not reach the apply callback when a second operation returned an empty, truncated, unlisted, inconsistent, blank, incomplete, misbound or over-budget reply. Each synthetic job made exactly two calls. This checks worker behavior independently of network transport. |
+| Mixed evidence | A neighboring contradiction and each of the three abstention outcomes remained ineligible without borrowing the first score. A separately tested malformed candidate preserved identifiable sibling evidence in private diagnostics. |
+
+Independent review identified a missing OpenAPI source permission in the initial discovery fixture. The revised test grants it, checks the caller's scope and covers all result lists. The Native fixture grants both asset and offering resources and directly checks the asset and capability. The [first CI attempt](https://github.com/Massimiliano81/karabakom/actions/runs/51362096268) stopped during Maven dependency resolution with HTTP 429 before tests. The final Ubuntu run on Java 27 passed 53 targeted tests (20 matching, 20 registry, 7 transport, 2 TLS and 4 provider), zero skips or failures, plus the 144-row mixed diagnostic and 144-row success rehearsals. No live model traffic, full reactor, Windows regression or production activation in B.
+
+**Next, AR.10.9.C.** Repeat the private panel using contextual-4 in a fresh output directory and keep the previous diagnostic for comparison. Compare structural failures and correctness independently. No automatic AI approval or K.10 decision follows from B.
+
 ## AR.10.9.A — Structured responses
 
 The previous private run with contextual-3 returned invalid batches. [Implementation](https://github.com/Massimiliano81/karabakom/commit/0131ede61cd1004a4c67a983c950e32353eaa638) changes the template to contextual-4. Keep benchmark populations and prompt versions separate. No previous score establishes calibration for this version.
@@ -14,7 +32,7 @@ The previous private run with contextual-3 returned invalid batches. [Implementa
 - The Registry checks the reply independently. Ambiguous batch identity, invalid shape, duplicate fields, unknown, repeated, missing or reordered targets discard the batch. One malformed selection in an otherwise identified multi-target batch yields private INVALID evidence with a local reason. Its valid siblings remain available for inspection. No salvage across an invalid envelope. A single rejected selection throws a bounded reason. A missing score cannot qualify, including when conflict detection also applies.
 - The runner exports fixed reason codes in place of arbitrary exception messages and retains independent choices in rejected observations. Any rejected row prevents a successful panel. No schema downgrade, extra inference request, production activation or new dependency.
 - Independent review flagged malformed confidence on a conflicting selector. A focused regression covers the correction. The first [offline run](https://github.com/Massimiliano81/karabakom/actions/runs/51360194774) included an entirely invalid selection fixture. The [final Ubuntu run](https://github.com/Massimiliano81/karabakom/actions/runs/51360788894/job/158680210101) passed 43 focused Java tests (18 matching, 12 registry, 7 transport, 2 TLS and 4 provider), the 144-row mixed diagnostic fixture and the 144-row synthetic success rehearsal. The diagnostic fixture forced one invalid candidate per request. All 144 rows failed with UNLISTED_CANDIDATE, with valid sibling evidence retained where present. These counts describe injected faults, not measured provider performance.
-- Real provider support for tuple schemas, live semantic correctness, calibration, full reactor and packaging on this revision remain unverified. Next exercise the wider negative matrix before repeating the private trial.
+- Real provider support for tuple schemas, live semantic correctness, calibration, full reactor and packaging on this revision remain unverified. The follow-up negative matrix is recorded in AR.10.9.B above.
 
 ## Decisions and evidence boundaries
 
@@ -52,7 +70,7 @@ Independent review of the initial diff identified an exception handler that coul
 
 The maintainer authorized a synthetic Luna trial on the private workstation. No live call was made from GitHub Actions. The [offline rehearsal](https://github.com/Massimiliano81/karabakom/actions/runs/51352674451/job/158652084555) uses fabricated selections and discards them. It compiles the live entry point but cannot establish connectivity or model compatibility.
 
-Use an isolated checkout of [0131ede6](https://github.com/Massimiliano81/karabakom/commit/0131ede61cd1004a4c67a983c950e32353eaa638) with Java 27, Maven and Python 3.10 or newer. From its root run the following PowerShell commands. Store output outside the checkout.
+Use an isolated checkout of [05a14667](https://github.com/Massimiliano81/karabakom/commit/05a14667aac22c2b61e3ee9342006193ce0afc99) with Java 27, Maven and Python 3.10 or newer. From its root run the following PowerShell commands. Store output outside the checkout.
 
 ```powershell
 mvn -B -ntp -pl libraries/karabakom-server -am clean test "-Dtest=AiProvidersTest" "-Dsurefire.failIfNoSpecifiedTests=false"

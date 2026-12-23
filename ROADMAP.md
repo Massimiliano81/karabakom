@@ -2,7 +2,9 @@
 
 ## AR.10.9 — AI semantic qualification
 
-**AR.10.9.A implemented for review.** [Target-specific response validation](docs/analysis/ar-10-9-ai-qualification.md#ar109a--structured-responses) uses template `contextual-4`. Next assess negative and conflicting cases (B), then repeat the private panel (C) before considering K.10.
+**AR.10.9.B offline checks passed.** [Wrong semantic proposals](docs/analysis/ar-10-9-ai-qualification.md#ar109b--wrong-semantic-proposals) remained private across four origins with automatic approvals enabled in the test installations. Next is AR.10.9.C, the private contextual-4 panel.
+
+**AR.10.9.A implemented.** [Target-specific response validation](docs/analysis/ar-10-9-ai-qualification.md#ar109a--structured-responses) uses template `contextual-4`.
 
 **In progress.** [Offline qualification and limits](docs/analysis/ar-10-9-ai-qualification.md). Bound AI matches remain private without independent calibration. Production AI stays locked. K.10 is pending.
 
