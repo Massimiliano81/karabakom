@@ -127,6 +127,29 @@ paths:
       responses:
         '200': {$ref: '#/components/responses/Receipt'}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/registrations/{registrationId}/remediation/{generation}/{offset}/{offering}:
+    get:
+      operationId: readOfferingRemediation
+      description: Read a resubmission request for an offering on an authorized receipt page.
+      parameters:
+        - {in: path, name: registrationId, required: true, schema: {type: string, format: uuid}}
+        - {in: path, name: generation, required: true, schema: {type: string, format: uuid}}
+        - {in: path, name: offset, required: true, schema: {type: integer, minimum: 0, maximum: 1000, multipleOf: 25}}
+        - {in: path, name: offering, required: true, schema: {type: string, pattern: '^[0-9a-f]{64}$'}}
+      responses:
+        '200':
+          description: Private provider feedback. The successor identifies the changed attempt when available.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [request, reason, state]
+                properties:
+                  request: {type: string, format: uuid}
+                  reason: {type: string, maxLength: 512}
+                  state: {enum: [WAITING_FOR_RESUBMISSION, RESUBMITTED]}
+                  successor: {type: string, format: uuid}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/registrations/{registrationId}/offerings:
     get:
       operationId: offeringReceipt

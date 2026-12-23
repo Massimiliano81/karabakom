@@ -1,8 +1,10 @@
 # Accepted first-public-release roadmap
 
-## AR.10.7 — Governed automatic approvals
+## AR.10.8 — Offering triage and reconciliation
 
-**Implementation submitted for maintainer review on 23 December 2026.** [AR.10.7 evidence](docs/analysis/ar-10-7-automatic-approvals.md) covers prospective routing, decision authority, transactional audit and recovery. [Administration API and operator grants](docs/semantic-registry.md#automatic-approvals) are available. The feature defaults to off. No Studio control or AI activation.
+**Implementation submitted for maintainer review on 23 December 2026.** [AR.10.8 evidence](docs/analysis/ar-10-8-offering-triage.md) covers [Triage commands](docs/registration-api.md#offering-triage-commands), resubmission, enterprise synonym impact and versioned manual corrections. The next suggested checkpoint is an interactive design review before Studio implementation.
+
+**AR.10.7 approved by the maintainer on 23 December 2026.** [AR.10.7 evidence](docs/analysis/ar-10-7-automatic-approvals.md) covers prospective routing, decision authority, transactional audit and recovery. [Administration API and operator grants](docs/semantic-registry.md#automatic-approvals) are available. The feature defaults to off. No Studio control or AI activation.
 
 **AR.10.6 approved by the maintainer on 23 December 2026.** [AR.10.6 evidence](docs/analysis/ar-10-6-offering-publication.md) covers publication, replacement, recovery and availability. [Review IDs](docs/registration-api.md#offering-receipt-pages) connect multi-offering receipts to existing human review commands.
 
@@ -16,7 +18,7 @@
 
 **AR.10.1 approved by the maintainer on 23 December 2026.** [ADR 0037](docs/adr/0037-offering-qualification-lifecycle.md) records the approved target architecture and D48.1–D48.29. [AR.10.0.C](docs/analysis/ar-10-0-baseline.md) passed ordinary regression with documented limits. The original AR.10.0.B NOT PASS remains historical. Keep the tag fixed. Carry forward immediate-body MCP refusal behavior and Windows TLS timing for release qualification.
 
-AR.10.7 adds opt-in deterministic approval under separate authority. No later implementation, data deletion, live inference, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
+AR.10.8 adds scoped Triage actions under human authority. No later implementation, data deletion, live inference, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
 
 | Planned increment | Deliverable and exit criterion |
 | --- | --- |
@@ -25,8 +27,8 @@ AR.10.7 adds opt-in deterministic approval under separate authority. No later im
 | AR.10.4 | Approved. Scoped provider and offering identities, immutable receipt membership, local revision fingerprints, deterministic assessment reuse and paged receipt links. |
 | AR.10.5 | Approved. AI off, 97 ready for Acceptance, three private exceptions and zero new publications. Compact parent and bounded child evidence. |
 | AR.10.6 | Approved. Independent compiled proposals, human confirmation, explicit replacement and coexistence, recovery, withdrawal and discovery checks. |
-| AR.10.7 | Implemented, pending review. Governed automatic decisions, independent-review precedence, transactional audit and policy transitions. AI remains disabled. |
-| AR.10.8 | Implement Triage commands, override reconciliation and the minimum governed synonym and impact operations shared with R1.6. Preserve independent review by default. |
+| AR.10.7 | Approved. Governed automatic decisions, independent-review precedence, transactional audit and policy transitions. AI remains disabled. |
+| AR.10.8 | Implemented, pending review. Offering-scoped resubmission, governed synonym preview and revision, independent review of manual corrections and reconciliation. See the evidence for limits. |
 | AR.10.9 | Reconcile K.6, qualify K.7 adapter, K.8 lifecycle and K.9 calibration, then seek K.10 decision. Calibration evidence precedes any automatic AI approval. Keep separate live-test authorization. |
 | AR.10.10 | Deliver reviewed Studio and SDK projections, Acceptance, Triage, administration and history. Requalify bounded reads and Web/Desktop parity. |
 | AR.10.11 | Retire proven obsolete paths, fixtures and guidance after replacement coverage. Preserve historical evidence. |

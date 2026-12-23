@@ -79,6 +79,27 @@ Example contents of `asset.nq`
 
 The security library verifies the token before dispatch. It intersects local grants and signed scopes and rechecks context lifetime. Receipt lookup uses stored provider identity. Foreign and missing receipts receive the same 404. The public receipt exposes registrationId, status, provider, composition, digest, received and location.
 
+## Offering triage commands
+
+Use `POST /api/v1/registry/registrations/{registrationId}/triage` with the original receipt UUID, a signed human token, and `Content-Type: application/json`. Send flat JSON string values, including the offset. The independent operator needs registry read and approve authority on the receipt resources and standard catalog. The submitter, machines and the Local Administrator cannot act as this reviewer. A formal rejection remains a separate decision.
+
+| Action | Required input and effect |
+| --- | --- |
+| LIST | Send `offset` equal to `"0"` initially. Subsequent requests use the returned `generation` and `nextOffset`. Inspect the mixed page of up to 25 offerings and select an individual TRIAGE entry. |
+| TARGETS | Supply the exact pin below. Read typed selector IDs and paths, latest corrections and versions, and any resubmission request. Reading a correction also requires its vocabulary scope. |
+| REQUEST_RESUBMISSION | Supply the pin and a nonblank `reason` of up to 512 characters. The writer records the actor, provider, time and correlation. A retry of the same command returns the original request. |
+| SET_OVERRIDE | Supply pin, reason, `selector`, `concept` (canonical IRI), `edition` (exact active graph) and `version` (previous correction UUID for this selector, or `NONE` on first edit). Requires jurisdiction on the chosen vocabulary. |
+| RETIRE_OVERRIDE | Supply pin, reason, selector and previous version. Retains the old decision and reason for audit. |
+| REASSESS | Supply pin and reason. Re-evaluate the admitted evidence using current submitter, operator and vocabulary authority. Use after a relevant catalog change or to resume after a committed edit whose second-stage qualification was interrupted. |
+
+A pin contains `generation`, `offset` (page start), `offering` from offeringId, `revision` from revisionId and `assessment` from assessmentId when present. Refresh the page after an edit or a 409. Never transfer a selector by label or position. Corrected offers still require independent confirmation, including when automatic approval is on.
+
+The submitting provider can read `GET /api/v1/registrations/{registrationId}/remediation/{generation}/{offset}/{offering}` using the same credentials and source scope as offering pages. The response includes request UUID, reason and WAITING_FOR_RESUBMISSION, then RESUBMITTED with a successor receipt after the same stable offering arrives with changed technical evidence. This does not imply qualification. An unchanged retry leaves the request open. Read the original receipt to follow the successor. This is a pull API. No outbound notification is sent.
+
+### Governed enterprise synonyms
+
+An authenticated human steward sends `POST /api/v1/registry/synonyms` with the current snapshot UUID in `head`, enterprise concept IRI in `concept` and a string in `add`, `remove` or both for a substitution. The actor needs declaration authority on the namespace and read access to all sources and vocabulary involved in the preview. The response includes the preview digest, examined offering count, previously unmatched, newly resolved and ambiguous selector counts, and impacted offering IDs. Review the result, then repeat the exact request including `preview`. Success returns the new head and concept. A changed head or inventory requires a fresh preview. Standard editions cannot be edited.
+
 ## Offering receipt pages
 
 A provider may inspect the technical identities and English-3 evaluations recorded for one private submission. Use the same issuer, configured provider, client and subject as the submitter with `registration:read`. Acquired sources also require `integration:read` and the current source assignment. Native selectors remain subject to ownership and submission scope. These endpoints use the existing authentication, audit, rate limits and no-store response policy.
@@ -87,7 +108,7 @@ A provider may inspect the technical identities and English-3 evaluations record
 - Read up to 25 items ordered by offering ID. If `nextOffset` is present, request `GET /api/v1/registrations/{registrationId}/offerings/{generation}/{nextOffset}`. Use lowercase UUIDs, no query string, and the exact coordinates from the previous page.
 - A missing receipt, a different submitting identity or a receipt without a recorded offering view returns 404. This includes Application-only packets and older receipts without a view. Missing permissions can yield 403. Restart paging on 409 REFRESH_REQUIRED. A numeric offset outside the page boundaries returns 422 INVALID_CURSOR if the route syntax is valid.
 
-`providerId` identifies the authenticated issuer and configured owner. Each `offeringId` identifies the source-local offering. The `selector` is its Native stable resource or normalized operation, tool or skill key. `revisionId` covers local technical evidence, dependencies and binding membership. `bindings` counts grouped Native binding revisions or the acquired operation unit. The optional `assessmentId` identifies the English-3 matching evidence for all members of that unit, including unresolved results. `reused` is true only when every member used retained deterministic decisions for this evaluation. An exact receipt retry preserves the recorded result.
+`providerId` identifies the authenticated issuer and configured owner. Each `offeringId` identifies the source-local offering. The `selector` is its Native stable resource or normalized operation, tool or skill key. `revisionId` covers local technical evidence, dependencies and binding membership. `bindings` counts grouped Native binding revisions or the acquired operation unit. The optional `assessmentId` binds the English-3 evidence and correction versions for that unit, including unresolved results. `reused` is true only when every member used retained deterministic decisions for this evaluation. An exact receipt retry preserves the recorded result.
 
 For a deterministic evaluation, `outcome` records either `ACCEPTANCE` (ready for review) or `TRIAGE` (a private exception with a `reason` code). A reused assessment can still require Triage. The field can be absent on earlier records or during assisted processing. Absence conveys no readiness. No child is approved or published by these values.
 
