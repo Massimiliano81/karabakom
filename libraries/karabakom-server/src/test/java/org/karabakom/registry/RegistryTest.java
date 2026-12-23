@@ -919,6 +919,66 @@ public class RegistryTest {
         externalOriginPublication(origin,true,true,"bound");
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"MCP", "A2A"})
+    void wrongCertainExternal(String origin) throws Exception {
+        externalOriginPublication(origin,true,true,"wrong");
+    }
+
+    private static void enableAutomaticReview(SemanticRegistry registry) {
+        var policy = registry.approvalPolicy();
+        if (!policy.automaticApprovals())
+            registry.configureApprovals(policy.revision(),true,UUID.randomUUID(),() -> {});
+        assertTrue(registry.approvalPolicy().automaticApprovals());
+    }
+
+    // Cancellation and orchestration are different operations even when the words overlap.
+    // The test oracle knows this independently of the model's explanation and score.
+    private void verifyWrongProposal(Tdb2KnowledgeStore store, Installation installation, RSAKey key,
+            UUID id, UUID originalHead, String composition, String capability) throws Exception {
+        var security = configuredVerifier(directory.resolve("karabakom.yaml"));
+        var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
+        var q = store.qualification(id).orElseThrow();
+        assertEquals("EXCEPTION_TRIAGE",q.state());
+        assertTrue(registry.approvalPolicy().automaticApprovals());
+        assertTrue(store.automaticTasks(8).isEmpty());
+        assertEquals(0,registry.processApprovals(8));
+        var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
+                "registry:read registry:approve"),UUID.randomUUID());
+        var detail = (Map<?,?>)registry.approvals(reviewer,Map.of("queue","triage",
+                "registration",id.toString(),"qualificationRevision",q.id().toString()),
+                UUID.randomUUID(),new ProviderReadBudget());
+        assertEquals("CALIBRATION_UNAVAILABLE",detail.get("category"));
+        var item = (Map<?,?>)((List<?>)detail.get("items")).getFirst();
+        assertEquals("AI",item.get("matchingSource"));
+        var proof = (SemanticClassification.Evidence)item.get("assistance");
+        assertEquals(SemanticClassification.Outcome.MATCH,proof.outcome());
+        assertEquals(capability,proof.selected().iri());
+        assertEquals(0,java.math.BigDecimal.ONE.compareTo(proof.confidence()));
+        assertTrue(item.get("description").toString().toLowerCase(Locale.ROOT).contains("cancel"));
+        var correlation = UUID.randomUUID();
+        assertEquals("QUALIFICATION_STALE",assertThrows(IllegalStateException.class,() ->
+                registry.confirmNative(reviewer,id,q.id(),"0".repeat(64),correlation)).getMessage());
+        assertEquals("QUALIFICATION_STALE",assertThrows(IllegalStateException.class,() ->
+                registry.confirmAssisted(reviewer,id,q.id(),"0".repeat(64),null,null,UUID.randomUUID(),
+                        UUID.randomUUID())).getMessage());
+        assertEquals(q.id(),store.qualification(id).orElseThrow().id());
+        assertTrue(store.confirmation(id).isEmpty());
+        assertTrue(store.latest(id).filter(d -> d.state().equals("PUBLISHED")).isEmpty());
+        assertEquals(originalHead,store.current().id());
+        var search = security.authenticate(issue(key,"search","discovery:read describe:read"),UUID.randomUUID());
+        try (var runtime = new org.karabakom.runtime.RuntimeRegistry(store,security,
+                installation.registrationAssignments(),
+                new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+            var discovery = new org.karabakom.discovery.DiscoveryService(store,security,runtime,
+                    installation.registrationAssignments(),installation.discoveryPolicy().orElseThrow(),registry);
+            var results = discovery.search(search,new org.karabakom.discovery.DiscoveryService.Request(
+                    composition,capability,16,List.of(),List.of(),Set.of(),true,null),UUID.randomUUID());
+            assertTrue(results.compatible().isEmpty());
+            assertTrue(results.conditional().isEmpty());
+        }
+    }
+
     private void externalOriginPublication(String origin, boolean minimal) throws Exception {
         externalOriginPublication(origin,minimal,false);
     }
@@ -970,6 +1030,10 @@ public class RegistryTest {
                     assignments: {'%s': external}
                 """.formatted(grant, grant, sourceResource, grant, sourceResource, grant, sourceResource, grant,
                 sourceResource, grant, sourceResource, namespace, sourceResource, source.id(), source.id(), pin, sourceResource);
+        boolean wrong = "wrong".equals(change);
+        if (wrong) config = config.replace("      operators:\n","      operators:\n"
+                + "        application-approver: {permissions: ['registry:read','registry:approve'], resources: ['"
+                + sourceResource + "','" + grant + "','urn:karabakom:catalog:standard-read']}\n");
         var key = new RSAKeyGenerator(2048).keyID("external").algorithm(JWSAlgorithm.RS256)
                 .keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(directory.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
@@ -982,6 +1046,7 @@ public class RegistryTest {
         var outputMeaning = new EnterpriseSemanticCatalog.Definition(namespace, "WorkReceipt",
                 EnterpriseSemanticCatalog.Kind.OWL_CLASS, "work receipt",
                 "Recorded completion of governed internal work.", null, null);
+        UUID externalHead;
         String composition;
         try (var store = Tdb2KnowledgeStore.create(installation)) {
             composition = store.current().metadata().composition();
@@ -1004,6 +1069,7 @@ public class RegistryTest {
                             "Represent a completed work receipt.","Return its structured outcome.",
                             "Governed work result context.","Distinct result record meaning.",
                             Set.of(),Set.of(),Set.of())),null,UUID.randomUUID());
+            externalHead = store.current().id();
         }
         String input = """
                 {"type":"object","properties":{"minimumCardinality":{"type":"integer","title":"minimum cardinality",
@@ -1046,8 +1112,9 @@ public class RegistryTest {
         String revision = origin.equals("MCP") ? format.version() : "7";
         UUID attempt = UUID.randomUUID();
         if (assisted) {
-            var alternative = document.replace(skill,"ArrangeTasks").replace("Orchestrate internal work","Arrange tasks")
-                    .replace(description,"Schedule work.");
+            var alternative = document.replace(skill,wrong ? "CancelTasks" : "ArrangeTasks")
+                    .replace("Orchestrate internal work",wrong ? "Cancel tasks" : "Arrange tasks")
+                    .replace(description,wrong ? "Cancel scheduled work." : "Schedule work.");
             UUID id;
             var inferenceGate = "inflight".equals(change) ? new java.util.concurrent.CountDownLatch(1) : null;
             try (var service = RegistrationService.open(directory);
@@ -1057,6 +1124,7 @@ public class RegistryTest {
                 var registry = syntheticCatalog == null ? QualificationCrashTest.attach(service)
                         : (SemanticRegistry)service.attach(syntheticCatalog);
                 try (var binding = bindGateway(service,registry)) {
+                    if (wrong) enableAutomaticReview(registry);
                     if (jobs != null) registry.isolatedAssistance(jobs);
                     var bean = (com.sun.management.ThreadMXBean)java.lang.management.ManagementFactory.getThreadMXBean();
                     var process = (com.sun.management.OperatingSystemMXBean)
@@ -1100,7 +1168,7 @@ public class RegistryTest {
                         assertTrue(classified.evidence().contains("CALIBRATION_UNAVAILABLE"));
                     } else {
                         awaitAssisted(jobs,id);
-                        if ("bound".equals(change) || "low".equals(change) || "missing".equals(change)) {
+                        if (wrong || "bound".equals(change) || "low".equals(change) || "missing".equals(change)) {
                             assertEquals("EXCEPTION_TRIAGE",registry.qualifyTechnical(provider,id,UUID.randomUUID()));
                             assertEquals(1,jobs.metrics().calls());
                         } else {
@@ -1116,6 +1184,10 @@ public class RegistryTest {
                 }
             }
             try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+                if (wrong) {
+                    verifyWrongProposal(reopened,installation,key,id,externalHead,composition,capability.iri());
+                    return;
+                }
                 var q = reopened.qualification(id).orElseThrow();
                 if ("bound".equals(change) || "low".equals(change) || "missing".equals(change)) {
                     assertEquals("EXCEPTION_TRIAGE",q.state());
@@ -2074,7 +2146,7 @@ public class RegistryTest {
                                     : "low".equals(change) ? "\"confidence\":0.9499," : "\"confidence\":1.00,"),true,80,20);
                     QualificationCrashTest.checkpoint("response");
                     return reply;
-                }, () -> Optional.of(provider),4,"bound".equals(change) ? 1 : 0,() -> {});
+                }, () -> Optional.of(provider),4,"bound".equals(change) || "wrong".equals(change) ? 1 : 0,() -> {});
     }
 
     // A response (including a denial) establishes readiness. The real request checks policy.
@@ -2105,14 +2177,18 @@ public class RegistryTest {
     }
 
     @Test void uncalibratedNativeAndOpenApi() throws Exception {
-        nativeAndOpenApi(true,false,true);
+        nativeAndOpenApi(true,false,true,false);
+    }
+
+    @Test void wrongCertainNativeAndOpenApi() throws Exception {
+        nativeAndOpenApi(true,false,true,true);
     }
 
     private void nativeAndOpenApi(boolean assisted, boolean mixedNative) throws Exception {
-        nativeAndOpenApi(assisted,mixedNative,false);
+        nativeAndOpenApi(assisted,mixedNative,false,false);
     }
 
-    private void nativeAndOpenApi(boolean assisted, boolean mixedNative, boolean bound) throws Exception {
+    private void nativeAndOpenApi(boolean assisted, boolean mixedNative, boolean bound, boolean wrong) throws Exception {
         String prefix = "urn:fixture:native:";
         String namespace = "urn:fixture:work:";
         var names = List.of("asset", "asset1", "role", "cap", "offer", "offer1", "policy", "policy1", "contract",
@@ -2168,6 +2244,9 @@ public class RegistryTest {
         if (assisted) configuration = configuration.replace(
                 "application-publisher: {permissions: ['registry:publish'], resources: [",
                 "application-publisher: {permissions: ['registry:publish'], resources: ['urn:fixture:openapi:source',");
+        if (wrong) configuration = configuration.replace("      operators:\n","      operators:\n"
+                + "        application-approver: {permissions: ['registry:read','registry:approve'], resources: ["
+                + resources + ",'" + grant + "','urn:karabakom:catalog:standard-read','urn:fixture:openapi:source']}\n");
         var key = new RSAKeyGenerator(2048).keyID("pending").algorithm(JWSAlgorithm.RS256)
                 .keyUse(KeyUse.SIGNATURE).generate();
         Files.writeString(directory.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
@@ -2511,17 +2590,18 @@ public class RegistryTest {
             for (boolean nativeOrigin : List.of(false,true)) {
                 UUID id;
                 try (var service = RegistrationService.open(directory);
-                     var jobs = simulatedCapability(null,0,bound ? "bound" : null)) {
+                     var jobs = simulatedCapability(null,0,wrong ? "wrong" : bound ? "bound" : null)) {
                     var provider = service.authenticate(nativeOrigin
                             ? issue(key,"native","registration:submit registration:read")
                             : issue(key,"api","registration:submit registration:read integration:write integration:read"),
                             UUID.randomUUID());
                     var registry = (SemanticRegistry)service.attach(SemanticRegistry::new);
+                    if (wrong) enableAutomaticReview(registry);
                     registry.isolatedAssistance(jobs);
                     var document = (nativeOrigin ? new String(bytes,StandardCharsets.UTF_8) : openApi)
-                            .replace("OrchestrateInternalWork","ArrangeTasks")
-                            .replace("Orchestrate internal work","Arrange tasks")
-                            .replace("Coordinate a governed internal work sequence.","Schedule work.")
+                            .replace("OrchestrateInternalWork",wrong ? "CancelTasks" : "ArrangeTasks")
+                            .replace("Orchestrate internal work",wrong ? "Cancel tasks" : "Arrange tasks")
+                            .replace("Coordinate a governed internal work sequence.",wrong ? "Cancel scheduled work." : "Schedule work.")
                             .getBytes(StandardCharsets.UTF_8);
                     var payload = nativeOrigin ? document : new com.google.gson.Gson().toJson(Map.of(
                             "source",source,"attempt",UUID.randomUUID(),"revision","1","key","gap",
@@ -2538,6 +2618,10 @@ public class RegistryTest {
                     assertEquals(1,jobs.metrics().calls());
                 }
                 try (var reopened = Tdb2KnowledgeStore.openOwned(installation)) {
+                    if (wrong) {
+                        verifyWrongProposal(reopened,installation,key,id,catalogHead,composition,definition.iri());
+                        continue;
+                    }
                     if (bound) {
                         var stored = reopened.qualification(id).orElseThrow();
                         assertEquals("EXCEPTION_TRIAGE",stored.state());
