@@ -1,14 +1,16 @@
 # Accepted first-public-release roadmap
 
-## AR.10.1 — Offering lifecycle
+## AR.10.2 — Code and test inventory
 
-**AR.10.1 approved by the maintainer on 23 December 2026.** [ADR 0037](docs/adr/0037-offering-qualification-lifecycle.md) records the approved target architecture and D48.1–D48.29. The next step is AR.10.2, the code and test inventory. [AR.10.0.C](docs/analysis/ar-10-0-baseline.md) passed ordinary regression with documented limits. The original AR.10.0.B NOT PASS remains historical. Keep the tag fixed. Carry forward immediate-body MCP refusal behavior and Windows TLS timing for release qualification.
+**Static inventory submitted for maintainer review on 23 December 2026.** The [AR.10.2 report](docs/analysis/ar-10-2-inventory.md) links file, HTTP and dependency inventories. No removal or runtime change. The proposed next step is AR.10.3, a behavior-preserving Registry and Persistence extraction.
+
+**AR.10.1 approved by the maintainer on 23 December 2026.** [ADR 0037](docs/adr/0037-offering-qualification-lifecycle.md) records the approved target architecture and D48.1–D48.29. [AR.10.0.C](docs/analysis/ar-10-0-baseline.md) passed ordinary regression with documented limits. The original AR.10.0.B NOT PASS remains historical. Keep the tag fixed. Carry forward immediate-body MCP refusal behavior and Windows TLS timing for release qualification.
 
 This planning increment grants no implementation, data deletion, live inference, production AI or release authority. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
 
 | Planned increment | Deliverable and exit criterion |
 | --- | --- |
-| AR.10.2 | Classify code, schemas, compatibility readers, tests and fixtures as KEEP, REFACTOR, REWRITE, REMOVE or UNCERTAIN. Trace consumers and protect coverage before removing anything. |
+| AR.10.2 | Submitted for review. Classify code, schemas, compatibility readers, tests and fixtures as KEEP, REFACTOR, REWRITE, REMOVE or UNCERTAIN. Trace consumers and protect coverage before removing anything. |
 | AR.10.3 | Separate Registry orchestration from Persistence mechanics in the existing modules. Demonstrate unchanged external behavior before changing decision scope. |
 | AR.10.4 | Implement stable identity, immutable membership, local revision fingerprints, dependency scope, journal and bounded receipt projections. Demonstrate 99 unaffected reuses after one isolated change. |
 | AR.10.5 | Consolidate deterministic validation and qualification. Prove 97 independent successes and three private exceptions on a 100-offering submission. |

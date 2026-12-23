@@ -1,0 +1,1296 @@
+path,group,file_disposition,review_stage,physical_lines,test1_after_surefire,basis
+.agents/skills/code-maintenance/SKILL.md,.agents,KEEP,,45,,outside lifecycle delta
+.agents/skills/implementation-review/SKILL.md,.agents,KEEP,,48,,outside lifecycle delta
+.agents/skills/implementation-strategy/SKILL.md,.agents,KEEP,,47,,outside lifecycle delta
+.agents/skills/semantic-validation/SKILL.md,.agents,KEEP,,50,,outside lifecycle delta
+.agents/skills/testing/SKILL.md,.agents,KEEP,,53,,outside lifecycle delta
+.dockerignore,.dockerignore,KEEP,,,,outside lifecycle delta
+.gitattributes,.gitattributes,KEEP,,,,outside lifecycle delta
+.gitignore,.gitignore,KEEP,,,,outside lifecycle delta
+.idea/.gitignore,.idea,KEEP,,,,outside lifecycle delta
+.idea/encodings.xml,.idea,KEEP,,,,outside lifecycle delta
+.idea/inspectionProfiles/Project_Default.xml,.idea,KEEP,,,,outside lifecycle delta
+.idea/misc.xml,.idea,KEEP,,,,outside lifecycle delta
+.idea/vcs.xml,.idea,KEEP,,,,outside lifecycle delta
+AGENTS.md,AGENTS.md,KEEP,,141,,outside lifecycle delta
+CONTRIBUTING.md,CONTRIBUTING.md,KEEP,,35,,outside lifecycle delta
+LICENSE,LICENSE,KEEP,,,,outside lifecycle delta
+NOTICE,NOTICE,KEEP,,,,outside lifecycle delta
+README.md,README.md,KEEP,,264,,outside lifecycle delta
+ROADMAP.md,ROADMAP.md,REFACTOR,10.2,516,,progress record
+THIRD-PARTY-NOTICES,THIRD-PARTY-NOTICES,KEEP,,,,outside lifecycle delta
+config/banking.yaml,config,KEEP,,12,,outside lifecycle delta
+config/bian.yaml,config,KEEP,,9,,outside lifecycle delta
+config/financial.yaml,config,KEEP,,5,,outside lifecycle delta
+config/insurance.yaml,config,KEEP,,9,,outside lifecycle delta
+config/karabakom.example.yaml,config,KEEP,,5,,outside lifecycle delta
+config/manufacturing.yaml,config,KEEP,,10,,outside lifecycle delta
+config/omg-classifiers.yaml,config,KEEP,,7,,outside lifecycle delta
+config/security.example.yaml,config,KEEP,,27,,outside lifecycle delta
+docker-compose.yml,docker-compose.yml,KEEP,,71,,outside lifecycle delta
+docs/administrative-ai-providers-api.md,docs,KEEP,,379,,outside lifecycle delta
+docs/administrative-users-roles-api.md,docs,REFACTOR,10.4,61,,synchronize with qualified change
+docs/adr/0001-ontology-family-named-graphs.md,docs,KEEP,,154,,decision or evidence record
+docs/adr/0002-offline-sparql-query-engine.md,docs,KEEP,,173,,decision or evidence record
+docs/adr/0003-scoped-concept-exploration.md,docs,KEEP,,160,,decision or evidence record
+docs/adr/0004-supplementary-graph-roles.md,docs,KEEP,,19,,decision or evidence record
+docs/adr/0005-scoped-discovery-reasoning.md,docs,KEEP,,29,,decision or evidence record
+docs/adr/0006-scoped-semantic-matching.md,docs,KEEP,,19,,decision or evidence record
+docs/adr/0007-explicit-shacl-validation.md,docs,KEEP,,19,,decision or evidence record
+docs/adr/0008-detached-semantic-explanations.md,docs,KEEP,,17,,decision or evidence record
+docs/adr/0009-owned-semantic-engine-facade.md,docs,KEEP,,17,,decision or evidence record
+docs/adr/0010-capability-centric-metamodel.md,docs,KEEP,,38,,decision or evidence record
+docs/adr/0011-native-namespace-authority.md,docs,KEEP,,17,,decision or evidence record
+docs/adr/0012-revision-scoped-contract-parameters.md,docs,KEEP,,15,,decision or evidence record
+docs/adr/0013-observation-granularity.md,docs,KEEP,,15,,decision or evidence record
+docs/adr/0014-binding-revisions-and-technical-selectors.md,docs,KEEP,,19,,decision or evidence record
+docs/adr/0015-qualified-directional-mappings.md,docs,KEEP,,17,,decision or evidence record
+docs/adr/0016-descriptive-semantic-governance.md,docs,KEEP,,15,,decision or evidence record
+docs/adr/0017-release-managed-alignments.md,docs,KEEP,,15,,decision or evidence record
+docs/adr/0018-explicit-validation-compositions.md,docs,KEEP,,15,,decision or evidence record
+docs/adr/0019-provider-security.md,docs,KEEP,,17,,decision or evidence record
+docs/adr/0020-observation-aggregation-duration.md,docs,KEEP,,27,,decision or evidence record
+docs/adr/0021-agentic-engineering-governance.md,docs,KEEP,,26,,decision or evidence record
+docs/adr/0022-embedded-mcp-https-listener.md,docs,KEEP,,15,,decision or evidence record
+docs/adr/0023-mcp-resource-server.md,docs,KEEP,,17,,decision or evidence record
+docs/adr/0024-semantic-exploration.md,docs,KEEP,,15,,decision or evidence record
+docs/adr/0025-mcp-machine-bootstrap.md,docs,KEEP,,15,,decision or evidence record
+docs/adr/0026-installed-discovery-reasoning-session.md,docs,KEEP,,17,,decision or evidence record
+docs/adr/0027-governed-ecosystem-integration.md,docs,KEEP,,161,,decision or evidence record
+docs/adr/0028-first-release-scope.md,docs,KEEP,,52,,decision or evidence record
+docs/adr/0029-immutable-acquisition-evidence.md,docs,KEEP,,39,,decision or evidence record
+docs/adr/0030-controlled-interface-ontology-upgrade.md,docs,KEEP,,16,,decision or evidence record
+docs/adr/0031-unified-enterprise-catalog-and-automatic-governance.md,docs,KEEP,,25,,decision or evidence record
+docs/adr/0032-consolidated-semantic-platform-architecture.md,docs,KEEP,,29,,decision or evidence record
+docs/adr/0033-persistent-human-authorization-foundation.md,docs,KEEP,,56,,decision or evidence record
+docs/adr/0033-studio-bounded-read-architecture.md,docs,KEEP,,68,,decision or evidence record
+docs/adr/0034-registration-decisions.md,docs,KEEP,,70,,decision or evidence record
+docs/adr/0035-optional-ai-providers.md,docs,KEEP,,194,,decision or evidence record
+docs/adr/0036-assisted-registration.md,docs,KEEP,,359,,decision or evidence record
+docs/adr/0037-offering-qualification-lifecycle.md,docs,KEEP,,208,,decision or evidence record
+docs/ai-custody.md,docs,KEEP,,152,,outside lifecycle delta
+docs/ai-transport.md,docs,KEEP,,230,,outside lifecycle delta
+docs/analysis/ar-10-0-baseline.md,docs,KEEP,,160,,decision or evidence record
+docs/analysis/test-disposition.csv,docs,KEEP,,450,,decision or evidence record
+docs/analysis/test-suite-consolidation.md,docs,KEEP,,106,,decision or evidence record
+docs/banking-domain-pack.md,docs,KEEP,,79,,outside lifecycle delta
+docs/bian-catalog.md,docs,KEEP,,18,,outside lifecycle delta
+docs/bian-distribution.md,docs,KEEP,,22,,outside lifecycle delta
+docs/bian-named-graph-integration.md,docs,KEEP,,71,,outside lifecycle delta
+docs/bian-root-integration.md,docs,KEEP,,46,,outside lifecycle delta
+docs/bian-semantic-exploration.md,docs,KEEP,,52,,outside lifecycle delta
+docs/concept-explorer.md,docs,KEEP,,301,,outside lifecycle delta
+docs/discovery-v1.yaml,docs,KEEP,,779,,outside lifecycle delta
+docs/domain-setup.md,docs,KEEP,,126,,outside lifecycle delta
+docs/engineering/README.md,docs,KEEP,,43,,outside lifecycle delta
+docs/engineering/coding-standards.md,docs,KEEP,,42,,outside lifecycle delta
+docs/engineering/governance-validation.md,docs,KEEP,,24,,outside lifecycle delta
+docs/engineering/semantic-governance.md,docs,KEEP,,35,,outside lifecycle delta
+docs/engineering/testing-strategy.md,docs,KEEP,,65,,outside lifecycle delta
+docs/enterprise-persistence.md,docs,REFACTOR,10.4,216,,synchronize with qualified change
+docs/enterprise-semantic-catalog.md,docs,REFACTOR,10.4,27,,synchronize with qualified change
+docs/exploration-v1.yaml,docs,KEEP,,241,,outside lifecycle delta
+docs/multi-domain-packs.md,docs,KEEP,,80,,outside lifecycle delta
+docs/platform-deployment.md,docs,KEEP,,328,,outside lifecycle delta
+docs/provider-detail-descriptive-contract.md,docs,REFACTOR,10.4,133,,synchronize with qualified change
+docs/provider-sdk.md,docs,REFACTOR,10.4,94,,synchronize with qualified change
+docs/provider-security.md,docs,KEEP,,259,,outside lifecycle delta
+docs/reasoning-engine.md,docs,KEEP,,106,,outside lifecycle delta
+docs/reasoning-exploration.md,docs,KEEP,,82,,outside lifecycle delta
+docs/reasoning-integration.md,docs,KEEP,,103,,outside lifecycle delta
+docs/registration-api.md,docs,REFACTOR,10.4,268,,synchronize with qualified change
+docs/registration-v1.yaml,docs,REFACTOR,10.4,233,,synchronize with qualified change
+docs/registry-v1.yaml,docs,REFACTOR,10.4,892,,synchronize with qualified change
+docs/runtime-registry.md,docs,REFACTOR,10.4,93,,synchronize with qualified change
+docs/runtime-v1.yaml,docs,KEEP,,152,,outside lifecycle delta
+docs/semantic-discovery.md,docs,REFACTOR,10.4,286,,synchronize with qualified change
+docs/semantic-engine.md,docs,KEEP,,83,,outside lifecycle delta
+docs/semantic-explanation-engine.md,docs,KEEP,,88,,outside lifecycle delta
+docs/semantic-matcher.md,docs,KEEP,,105,,outside lifecycle delta
+docs/semantic-metamodel-alignments.md,docs,KEEP,,59,,outside lifecycle delta
+docs/semantic-metamodel-asset.md,docs,KEEP,,92,,outside lifecycle delta
+docs/semantic-metamodel-capability.md,docs,KEEP,,129,,outside lifecycle delta
+docs/semantic-metamodel-competency-questions.md,docs,KEEP,,103,,outside lifecycle delta
+docs/semantic-metamodel-core.md,docs,KEEP,,99,,outside lifecycle delta
+docs/semantic-metamodel-data.md,docs,KEEP,,81,,outside lifecycle delta
+docs/semantic-metamodel-governance.md,docs,KEEP,,238,,outside lifecycle delta
+docs/semantic-metamodel-interface.md,docs,KEEP,,167,,outside lifecycle delta
+docs/semantic-metamodel-mapping.md,docs,KEEP,,160,,outside lifecycle delta
+docs/semantic-metamodel-ontology-reuse.md,docs,KEEP,,56,,outside lifecycle delta
+docs/semantic-metamodel-validation.md,docs,KEEP,,78,,outside lifecycle delta
+docs/semantic-metamodel.md,docs,KEEP,,172,,outside lifecycle delta
+docs/semantic-registry.md,docs,REFACTOR,10.4,127,,synchronize with qualified change
+docs/shacl-validation-engine.md,docs,KEEP,,96,,outside lifecycle delta
+docs/sparql-query-engine.md,docs,KEEP,,117,,outside lifecycle delta
+docs/studio-design-conventions.md,docs,REFACTOR,10.4,172,,synchronize with qualified change
+examples/provider-sdk/RegisterProvider.java,examples,KEEP,,62,,outside lifecycle delta
+examples/semantic-mapping/banking.json,examples,KEEP,,,,outside lifecycle delta
+examples/semantic-mapping/insurance.json,examples,KEEP,,,,outside lifecycle delta
+examples/semantic-mapping/manufacturing.json,examples,KEEP,,,,outside lifecycle delta
+frontend/.gitignore,frontend,KEEP,,,,outside lifecycle delta
+frontend/.metadata,frontend,KEEP,,,,outside lifecycle delta
+frontend/README.md,frontend,KEEP,,85,,outside lifecycle delta
+frontend/analysis_options.yaml,frontend,KEEP,,28,,outside lifecycle delta
+frontend/assets/branding/karabakom-k.png,frontend,KEEP,,,,outside lifecycle delta
+frontend/l10n.yaml,frontend,KEEP,,4,,outside lifecycle delta
+frontend/lib/ai/api.dart,frontend,KEEP,,122,,outside lifecycle delta
+frontend/lib/ai/usage.dart,frontend,KEEP,,460,,outside lifecycle delta
+frontend/lib/ai/workspace.dart,frontend,KEEP,,1062,,outside lifecycle delta
+frontend/lib/app/application_shell.dart,frontend,REFACTOR,10.10,500,,operator projections or localization
+frontend/lib/app/approvals.dart,frontend,REFACTOR,10.10,1083,,operator projections or localization
+frontend/lib/app/contract_functional_models.dart,frontend,KEEP,,89,,outside lifecycle delta
+frontend/lib/app/contract_functional_view.dart,frontend,KEEP,,390,,outside lifecycle delta
+frontend/lib/app/identity_provider_screen.dart,frontend,KEEP,,744,,outside lifecycle delta
+frontend/lib/app/login_brand.dart,frontend,KEEP,,360,,outside lifecycle delta
+frontend/lib/app/provider_detail_models.dart,frontend,REFACTOR,10.10,541,,operator projections or localization
+frontend/lib/app/provider_detail_screen.dart,frontend,REFACTOR,10.10,2526,,operator projections or localization
+frontend/lib/app/registry_models.dart,frontend,REFACTOR,10.10,195,,operator projections or localization
+frontend/lib/app/registry_presentation.dart,frontend,REFACTOR,10.10,52,,operator projections or localization
+frontend/lib/app/registry_screen.dart,frontend,REFACTOR,10.10,875,,operator projections or localization
+frontend/lib/app/studio_app.dart,frontend,KEEP,,458,,outside lifecycle delta
+frontend/lib/app/studio_theme.dart,frontend,KEEP,,89,,outside lifecycle delta
+frontend/lib/app/triage.dart,frontend,REFACTOR,10.10,738,,operator projections or localization
+frontend/lib/app/users_roles_screen.dart,frontend,KEEP,,1052,,outside lifecycle delta
+frontend/lib/app/validation_results.dart,frontend,REFACTOR,10.10,60,,operator projections or localization
+frontend/lib/auth/auth_bridge_io.dart,frontend,KEEP,,49,,outside lifecycle delta
+frontend/lib/auth/auth_bridge_web.dart,frontend,KEEP,,39,,outside lifecycle delta
+frontend/lib/auth/auth_service.dart,frontend,KEEP,,886,,outside lifecycle delta
+frontend/lib/auth/http_client_io.dart,frontend,KEEP,,4,,outside lifecycle delta
+frontend/lib/auth/http_client_web.dart,frontend,KEEP,,5,,outside lifecycle delta
+frontend/lib/auth/pending_io.dart,frontend,KEEP,,3,,outside lifecycle delta
+frontend/lib/l10n/app_en.arb,frontend,REFACTOR,10.10,849,,operator projections or localization
+frontend/lib/l10n/app_localizations.dart,frontend,REFACTOR,10.10,4628,,operator projections or localization
+frontend/lib/l10n/app_localizations_en.dart,frontend,REFACTOR,10.10,2474,,operator projections or localization
+frontend/lib/main.dart,frontend,KEEP,,5,,outside lifecycle delta
+frontend/linux/.gitignore,frontend,KEEP,,,,outside lifecycle delta
+frontend/linux/CMakeLists.txt,frontend,KEEP,,,,outside lifecycle delta
+frontend/linux/flutter/CMakeLists.txt,frontend,KEEP,,,,outside lifecycle delta
+frontend/linux/flutter/generated_plugin_registrant.cc,frontend,KEEP,,,,outside lifecycle delta
+frontend/linux/flutter/generated_plugin_registrant.h,frontend,KEEP,,,,outside lifecycle delta
+frontend/linux/flutter/generated_plugins.cmake,frontend,KEEP,,,,outside lifecycle delta
+frontend/linux/runner/CMakeLists.txt,frontend,KEEP,,,,outside lifecycle delta
+frontend/linux/runner/main.cc,frontend,KEEP,,,,outside lifecycle delta
+frontend/linux/runner/my_application.cc,frontend,KEEP,,,,outside lifecycle delta
+frontend/linux/runner/my_application.h,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/.gitignore,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Flutter/Flutter-Debug.xcconfig,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Flutter/Flutter-Release.xcconfig,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Flutter/GeneratedPluginRegistrant.swift,frontend,KEEP,,14,,outside lifecycle delta
+frontend/macos/Runner.xcodeproj/project.pbxproj,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner.xcworkspace/contents.xcworkspacedata,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/AppDelegate.swift,frontend,KEEP,,13,,outside lifecycle delta
+frontend/macos/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_128.png,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_16.png,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_256.png,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_32.png,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_512.png,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_64.png,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/Base.lproj/MainMenu.xib,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/Configs/AppInfo.xcconfig,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/Configs/Debug.xcconfig,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/Configs/Release.xcconfig,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/Configs/Warnings.xcconfig,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/DebugProfile.entitlements,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/Info.plist,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/Runner/MainFlutterWindow.swift,frontend,KEEP,,15,,outside lifecycle delta
+frontend/macos/Runner/Release.entitlements,frontend,KEEP,,,,outside lifecycle delta
+frontend/macos/RunnerTests/RunnerTests.swift,test-platform,KEEP,,3,,SEPARATE QUALIFICATION (TEST.1)
+frontend/pubspec.lock,frontend,KEEP,,,,outside lifecycle delta
+frontend/pubspec.yaml,frontend,KEEP,,30,,outside lifecycle delta
+frontend/test/ai_api_test.dart,test-flutter,KEEP,,144,,KEEP (TEST.1)
+frontend/test/ai_usage_test.dart,test-flutter,KEEP,,207,,KEEP (TEST.1)
+frontend/test/ai_workspace_test.dart,test-flutter,KEEP,,421,,KEEP (TEST.1)
+frontend/test/auth_bridge_io_test.dart,test-flutter,KEEP,,83,,KEEP (TEST.1)
+frontend/test/auth_service_test.dart,test-flutter,KEEP,,226,,KEEP (TEST.1)
+frontend/test/contract_functional_view_test.dart,test-flutter,KEEP,,128,,KEEP (TEST.1)
+frontend/test/goldens/local-administrator-wide.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/login-administrator-desktop.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/login-administrator-narrow.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/login-sso-desktop.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/pending-access-narrow.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/pending-detail-wide.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/registry-narrow.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/registry-wide.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/role-assignment-wide.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/roles-medium.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/roles-narrow.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/roles-wide.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/users-medium.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/users-narrow.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/goldens/users-wide.png,test-flutter,KEEP,,,,REFACTOR (TEST.1)
+frontend/test/identity_provider_screen_test.dart,test-flutter,KEEP,,377,,KEEP (TEST.1)
+frontend/test/login_test.dart,test-flutter,KEEP,,127,,KEEP (TEST.1)
+frontend/test/pending_access_test.dart,test-flutter,KEEP,,79,,REFACTOR (TEST.1)
+frontend/test/qualification/capture_login_test.dart,test-flutter,KEEP,,73,,REFACTOR (TEST.1)
+frontend/test/registry_desktop_test.dart,test-flutter,KEEP,,157,,REFACTOR (TEST.1)
+frontend/test/registry_models_test.dart,test-flutter,KEEP,,85,,KEEP (TEST.1)
+frontend/test/registry_screen_test.dart,test-flutter,REFACTOR,10.10,2191,,"retain oracles, adapt receipt and decision fixtures"
+frontend/test/studio_app_test.dart,test-flutter,KEEP,,362,,KEEP (TEST.1)
+frontend/test/studio_fonts.dart,test-flutter,KEEP,,28,,CONSOLIDATE (TEST.1)
+frontend/test/user_fixture.dart,test-flutter,KEEP,,25,,CONSOLIDATE (TEST.1)
+frontend/test/user_selection_test.dart,test-flutter,KEEP,,99,,REFACTOR (TEST.1)
+frontend/test/users_roles_screen_test.dart,test-flutter,KEEP,,378,,REFACTOR (TEST.1)
+frontend/web/auth.html,frontend,KEEP,,,,outside lifecycle delta
+frontend/web/auth.js,frontend,KEEP,,,,outside lifecycle delta
+frontend/web/index.html,frontend,KEEP,,,,outside lifecycle delta
+frontend/web/manifest.json,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/.gitignore,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/CMakeLists.txt,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/flutter/CMakeLists.txt,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/flutter/generated_plugin_registrant.cc,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/flutter/generated_plugin_registrant.h,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/flutter/generated_plugins.cmake,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/runner/CMakeLists.txt,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/runner/Runner.rc,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/runner/flutter_window.cpp,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/runner/flutter_window.h,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/runner/main.cpp,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/runner/resource.h,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/runner/resources/app_icon.ico,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/runner/runner.exe.manifest,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/runner/utils.cpp,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/runner/utils.h,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/runner/win32_window.cpp,frontend,KEEP,,,,outside lifecycle delta
+frontend/windows/runner/win32_window.h,frontend,KEEP,,,,outside lifecycle delta
+infrastructure/docker/.gitignore,infrastructure,KEEP,,,,outside lifecycle delta
+infrastructure/docker/Dockerfile,infrastructure,KEEP,,13,,outside lifecycle delta
+infrastructure/docker/build.ps1,infrastructure,KEEP,,38,,outside lifecycle delta
+infrastructure/docker/entrypoint.sh,infrastructure,KEEP,,4,,outside lifecycle delta
+infrastructure/docker/manufacturing/Authorize-Luna.ps1,infrastructure,KEEP,,31,,outside lifecycle delta
+infrastructure/docker/manufacturing/Deploy.ps1,infrastructure,KEEP,,53,,outside lifecycle delta
+infrastructure/docker/manufacturing/README.md,infrastructure,KEEP,,235,,outside lifecycle delta
+infrastructure/docker/manufacturing/Rollback.ps1,infrastructure,KEEP,,13,,outside lifecycle delta
+infrastructure/docker/manufacturing/Upgrade.ps1,infrastructure,KEEP,,110,,outside lifecycle delta
+infrastructure/docker/manufacturing/Verify.ps1,test-external,KEEP,,386,,SEPARATE QUALIFICATION (TEST.1)
+infrastructure/docker/manufacturing/g1.yaml,infrastructure,KEEP,,19,,outside lifecycle delta
+infrastructure/docker/manufacturing/g2.yaml,infrastructure,KEEP,,8,,outside lifecycle delta
+infrastructure/docker/manufacturing/h.yaml,infrastructure,KEEP,,3,,outside lifecycle delta
+infrastructure/docker/manufacturing/h1.yaml,infrastructure,KEEP,,3,,outside lifecycle delta
+libraries/karabakom-duration/pom.xml,libraries,KEEP,,10,,preserve build closure
+libraries/karabakom-duration/src/main/java/org/karabakom/data/AggregationDuration.java,java,KEEP,,29,,outside lifecycle delta
+libraries/karabakom-engine/pom.xml,libraries,KEEP,,90,,preserve build closure
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/SemanticEngine.java,java,KEEP,,222,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/SemanticEngineConfiguration.java,java,KEEP,,30,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/catalog/OntologyCatalog.java,java,KEEP,,97,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/catalog/OntologyCatalogEntry.java,java,KEEP,,73,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/catalog/OntologyCatalogLoader.java,java,KEEP,,324,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/exception/ConceptExplorerException.java,java,KEEP,,18,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/exception/OntologyCatalogException.java,java,KEEP,,28,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/exception/OntologyCatalogNotFoundException.java,java,KEEP,,28,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/exception/OntologyClassificationException.java,java,KEEP,,15,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/exception/OntologyLoadException.java,java,KEEP,,34,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/exception/OntologyResourceException.java,java,KEEP,,26,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/exception/OntologyResourceNotFoundException.java,java,KEEP,,26,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/exception/SparqlQueryException.java,java,KEEP,,22,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/exception/UnknownOntologyIriException.java,java,KEEP,,22,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/exception/UnsupportedRdfFormatException.java,java,KEEP,,26,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explanation/ExplanationRenderer.java,java,KEEP,,183,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explanation/SemanticExplanation.java,java,KEEP,,109,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explanation/SemanticExplanationEngine.java,java,KEEP,,216,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/AnnotationVocabulary.java,java,KEEP,,64,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/ConceptDescriptor.java,java,KEEP,,42,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/ConceptExplorer.java,java,KEEP,,562,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/ConceptProvenance.java,java,KEEP,,20,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/ConceptRelationship.java,java,KEEP,,22,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/ConceptSearchOptions.java,java,KEEP,,33,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/ConceptType.java,java,KEEP,,14,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/ExplorerOptions.java,java,KEEP,,50,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/ExplorerPage.java,java,KEEP,,18,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/ExplorerTerms.java,java,KEEP,,51,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/HierarchyOptions.java,java,KEEP,,26,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/HierarchyResult.java,java,KEEP,,16,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/OntologyDescriptor.java,java,KEEP,,22,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/OntologyLookup.java,java,KEEP,,86,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/PageRequest.java,java,KEEP,,21,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/PropertyDescriptor.java,java,KEEP,,32,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/PropertyMatch.java,java,KEEP,,16,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/ReasoningAwareExplorer.java,java,KEEP,,199,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/SemanticEvidence.java,java,KEEP,,39,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/SemanticExplorationOptions.java,java,KEEP,,27,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/SemanticExplorationResult.java,java,KEEP,,33,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/SemanticMatchRequest.java,java,KEEP,,43,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/SemanticMatchResult.java,java,KEEP,,47,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/explorer/SemanticMatcher.java,java,KEEP,,286,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/graph/GraphDescriptor.java,java,KEEP,,43,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/graph/GraphRole.java,java,KEEP,,13,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/graph/KnowledgeGraph.java,java,KEEP,,226,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/graph/KnowledgeGraphBuilder.java,java,KEEP,,125,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/graph/KnowledgeGraphStatistics.java,java,KEEP,,48,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/graph/OntologyDocumentIndex.java,java,KEEP,,58,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/graph/OntologyGraphView.java,java,KEEP,,86,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/graph/OntologySourceClassifier.java,java,KEEP,,190,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/graph/SparqlExecution.java,java,KEEP,,237,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/internal/ClasspathLocation.java,java,KEEP,,29,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/matching/DeterministicMatching.java,java,KEEP,,407,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/matching/InstalledConceptIndex.java,java,KEEP,,283,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/matching/LexicalNormalization.java,java,KEEP,,14,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/matching/MatchingEvidence.java,java,KEEP,,250,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/matching/MatchingInput.java,java,KEEP,,28,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/matching/SemanticDigest.java,java,KEEP,,20,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/matching/TechnicalEvidence.java,java,KEEP,,52,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/matching/VocabularyAccess.java,java,KEEP,,23,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/ontology/LoadedOntology.java,java,KEEP,,47,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/ontology/OntologyLoadResult.java,java,KEEP,,77,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/ontology/OntologyLoadSummary.java,java,KEEP,,25,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/ontology/OntologyLoader.java,java,KEEP,,317,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/ontology/OntologyResolver.java,java,KEEP,,60,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/ontology/OntologyResourceLoader.java,java,KEEP,,365,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/ontology/ResolvedOntologyResource.java,java,KEEP,,54,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/ontology/SemanticReferenceVerifier.java,java,KEEP,,68,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/query/AskQueryResult.java,java,KEEP,,11,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/query/QueryExecutionStatistics.java,java,KEEP,,20,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/query/QueryOptions.java,java,KEEP,,29,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/query/QueryResult.java,java,KEEP,,15,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/query/QueryScope.java,java,KEEP,,49,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/query/RdfQueryResult.java,java,KEEP,,19,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/query/SelectQueryResult.java,java,KEEP,,25,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/query/SparqlQueryEngine.java,java,KEEP,,39,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/reasoning/EntailmentResult.java,java,KEEP,,34,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/reasoning/EnumerationOptions.java,java,KEEP,,42,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/reasoning/EnumerationResult.java,java,KEEP,,30,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/reasoning/NamedExploration.java,java,KEEP,,221,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/reasoning/ReasoningCapabilities.java,java,KEEP,,40,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/reasoning/ReasoningContext.java,java,KEEP,,28,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/reasoning/ReasoningEngine.java,java,KEEP,,87,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/reasoning/ReasoningException.java,java,KEEP,,21,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/reasoning/ReasoningOptions.java,java,KEEP,,31,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/reasoning/ReasoningSession.java,java,KEEP,,209,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/validation/ShaclValidationEngine.java,java,KEEP,,173,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/validation/ShapeProfile.java,java,KEEP,,141,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/validation/ShapeSet.java,java,KEEP,,79,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/validation/ValidationOptions.java,java,KEEP,,29,,outside lifecycle delta
+libraries/karabakom-engine/src/main/java/org/karabakom/engine/validation/ValidationResult.java,java,KEEP,,40,,outside lifecycle delta
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/SemanticEngineAcceptanceTest.java,test-reactor,KEEP,,215,1,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/SemanticEngineTest.java,test-reactor,KEEP,,83,3,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/catalog/OntologyCatalogIntegrationTest.java,test-reactor,KEEP,,94,13,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/catalog/OntologyCatalogTest.java,test-reactor,KEEP,,346,76,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/explanation/SemanticExplanationEngineTest.java,test-reactor,KEEP,,288,20,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/explorer/ConceptExplorerIntegrationTest.java,test-reactor,KEEP,,330,3,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/explorer/ConceptExplorerTest.java,test-reactor,KEEP,,378,60,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/explorer/ReasoningAwareExplorerTest.java,test-reactor,KEEP,,129,5,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/explorer/SemanticMatcherTest.java,test-reactor,KEEP,,211,19,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/graph/ExplorerTestGraph.java,test-reactor,KEEP,,127,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/graph/KnowledgeGraphIntegrationTest.java,test-reactor,KEEP,,563,6,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/graph/KnowledgeGraphTest.java,test-reactor,KEEP,,442,28,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/graph/ReasoningTestGraph.java,test-reactor,KEEP,,76,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/graph/SparqlQueryEngineTest.java,test-reactor,KEEP,,374,49,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/matching/EnglishThreeScalingBenchmark.java,test-performance,KEEP,,119,,SEPARATE QUALIFICATION (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/matching/InstalledConceptIndexTest.java,test-reactor,KEEP,,97,3,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/matching/MatchingInputTest.java,test-reactor,KEEP,,132,4,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/AlignmentCollectionIntegrationTest.java,test-reactor,KEEP,,228,7,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/AssetModelIntegrationTest.java,test-reactor,KEEP,,130,4,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/CapabilityModelIntegrationTest.java,test-reactor,KEEP,,188,7,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/CoreModelIntegrationTest.java,test-reactor,KEEP,,129,4,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/DataModelIntegrationTest.java,test-reactor,KEEP,,186,7,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/ExternalOntologyDependenciesTest.java,test-reactor,KEEP,,171,3,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/GovernanceModelIntegrationTest.java,test-reactor,KEEP,,366,9,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/InterfaceModelIntegrationTest.java,test-reactor,KEEP,,230,6,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/MappingModelIntegrationTest.java,test-reactor,KEEP,,230,6,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/OntologyLoaderIntegrationTest.java,test-reactor,KEEP,,138,1,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/OntologyLoaderTest.java,test-reactor,KEEP,,427,31,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/OntologyResolverIntegrationTest.java,test-reactor,KEEP,,107,5,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/OntologyResolverTest.java,test-reactor,KEEP,,267,26,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/OntologyResourceLoaderIntegrationTest.java,test-reactor,KEEP,,48,2,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/OntologyResourceLoaderTest.java,test-reactor,KEEP,,331,43,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/PackagedReferenceChecks.java,test-reactor,KEEP,,45,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/ontology/ValidationCompositionIntegrationTest.java,test-reactor,KEEP,,595,17,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/query/SparqlQueryIntegrationTest.java,test-reactor,KEEP,,163,1,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/reasoning/NamedExplorationTest.java,test-reactor,KEEP,,141,6,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/reasoning/ReasoningIntegrationTest.java,test-reactor,KEEP,,455,1,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/reasoning/ReasoningSessionTest.java,test-reactor,KEEP,,373,17,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/engine/validation/ShaclValidationEngineTest.java,test-reactor,KEEP,,205,29,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/java/org/karabakom/example/LoanExample.java,test-reactor,KEEP,,73,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/alignment/banking.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/alignment/inspect.rq,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/asset/banking.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/asset/invalid.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/capability/banking.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/capability/invalid.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/catalog/facade-sources.json,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/catalog/simple.xml,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/core/history.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/core/invalid.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/data/banking.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/data/contract-citation.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/data/invalid.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/governance/attribution.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/governance/banking.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/governance/conditions.rq,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/governance/dataset-duty.rq,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/governance/declarations.rq,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/governance/history.rq,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/governance/invalid.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/governance/observations.rq,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/governance/participant-summaries.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/governance/review-context.rq,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/governance/run-evidence.rq,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/governance/run.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/governance/source-purpose.rq,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/integration/fourth-provider.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/integration/historical-offering.rq,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/integration/insurance-providers.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/integration/machine-temperature.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/integration/manufacturing-providers.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/integration/provider-slots.rq,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/interface/bindings.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/interface/invalid.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/interface/observations.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/mapping/banking.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/mapping/identifiers.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/mapping/invalid.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/rdf/explicit.data,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/rdf/invalid.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/rdf/relative.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/rdf/valid.nt,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/rdf/valid.rdf,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-engine/src/test/resources/rdf/valid.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-integration/pom.xml,libraries,KEEP,,93,,preserve build closure
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/A2aCardAdapter.java,java,KEEP,,175,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/AcquisitionAuthority.java,java,KEEP,,19,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/AcquisitionGrant.java,java,KEEP,,49,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/AcquisitionReceipt.java,java,KEEP,,32,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/ContractRevision.java,java,KEEP,,7,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/ContractSource.java,java,KEEP,,24,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/CredentialReference.java,java,KEEP,,63,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/IntegrationAdapter.java,java,KEEP,,77,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/MappingTarget.java,java,KEEP,,77,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/MatchingSelectorAdapter.java,java,KEEP,,135,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/McpCatalogAdapter.java,java,KEEP,,185,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/MetadataTransport.java,java,KEEP,,166,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/NormalizedTechnicalContract.java,java,KEEP,,535,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/OpenApiAdapter.java,java,KEEP,,945,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/OpenApiInput.java,java,KEEP,,164,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/OutboundDestination.java,java,KEEP,,138,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/SecureAcquisition.java,java,KEEP,,209,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/SemanticMappingManifest.java,java,KEEP,,132,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/StructuredSchemaSupplement.java,java,KEEP,,112,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/TechnicalMatchingInput.java,java,KEEP,,92,,outside lifecycle delta
+libraries/karabakom-integration/src/main/java/org/karabakom/integration/TechnicalMetadata.java,java,KEEP,,57,,outside lifecycle delta
+libraries/karabakom-integration/src/main/resources/semantic-mapping-v1.schema.json,libraries,KEEP,,,,outside lifecycle delta
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/A2aCardAdapterTest.java,test-reactor,KEEP,,93,6,KEEP (TEST.1)
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/AcquisitionTest.java,test-reactor,KEEP,,264,38,KEEP (TEST.1)
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/ManifestFormatTest.java,test-reactor,KEEP,,114,26,KEEP (TEST.1)
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/McpCatalogAdapterTest.java,test-reactor,KEEP,,92,3,KEEP (TEST.1)
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/McpTransportTest.java,test-reactor,KEEP,,230,13,KEEP (TEST.1)
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/MountedSecretProbe.java,test-reactor,KEEP,,39,,KEEP (TEST.1)
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/NormalizedTechnicalContractTest.java,test-reactor,KEEP,,368,15,KEEP (TEST.1)
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/OpenApiAdapterTest.java,test-reactor,KEEP,,494,43,KEEP (TEST.1)
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/SyntheticAdapter.java,test-reactor,KEEP,,28,,KEEP (TEST.1)
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/SyntheticAdapterTest.java,test-reactor,KEEP,,31,5,KEEP (TEST.1)
+libraries/karabakom-integration/src/test/java/org/karabakom/integration/TechnicalMatchingInputTest.java,test-reactor,KEEP,,32,1,KEEP (TEST.1)
+libraries/karabakom-persistence/pom.xml,libraries,KEEP,,34,,preserve build closure
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/AcquisitionRecords.java,java,REFACTOR,10.4,471,,membership and evidence keys
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/AiCustody.java,java,KEEP,,308,,outside lifecycle delta
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/AiEnvelope.java,java,KEEP,,91,,outside lifecycle delta
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/EnterpriseKnowledgeStore.java,java,KEEP,,146,,outside lifecycle delta
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/EnterpriseReferences.java,java,KEEP,,135,,outside lifecycle delta
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/HumanUser.java,java,KEEP,,127,,outside lifecycle delta
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/ImportStorage.java,java,KEEP,,143,,outside lifecycle delta
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/JournalDecisionRange.java,java,REFACTOR,10.4,81,,membership and evidence keys
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/MatchingVocabularyAccess.java,java,REFACTOR,10.8,36,,governed synonyms
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/PersistenceExecution.java,java,KEEP,,280,,outside lifecycle delta
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/ProviderReadBudget.java,java,KEEP,,59,,outside lifecycle delta
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/PublishedDescription.java,java,REFACTOR,10.4,44,,membership and evidence keys
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/PublishedMembership.java,java,REFACTOR,10.4,26,,membership and evidence keys
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/QualificationEvidenceCodec.java,java,REFACTOR,10.4,91,,membership and evidence keys
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/RegistrationInbox.java,java,REFACTOR,10.4,99,,membership and evidence keys
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/RegistryJournal.java,java,REFACTOR,10.4,301,,membership and evidence keys
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/StoreInitialization.java,java,KEEP,,25,,outside lifecycle delta
+libraries/karabakom-persistence/src/main/java/org/karabakom/persistence/Tdb2KnowledgeStore.java,java,REFACTOR,10.3,6589,,"extract boundaries first, see rule ledger"
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/LifecycleReleaseFailureProbe.java,test-reactor,KEEP,,97,,KEEP (TEST.1)
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/PersistenceExecutionTest.java,test-reactor,KEEP,,522,13,KEEP (TEST.1)
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/ProviderReadBudgetTest.java,test-reactor,KEEP,,42,4,KEEP (TEST.1)
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/QualificationEvidenceCodecTest.java,test-reactor,KEEP,,29,1,KEEP (TEST.1)
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/StoreTest.java,test-reactor,REFACTOR,10.4,1808,65,"retain oracles, adapt receipt and decision fixtures"
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/Tdb2TermCompatibilityTest.java,test-reactor,KEEP,,39,1,KEEP (TEST.1)
+libraries/karabakom-persistence/src/test/java/org/karabakom/persistence/TransactionFailureTest.java,test-reactor,KEEP,,309,11,KEEP (TEST.1)
+libraries/karabakom-provider-sdk/pom.xml,libraries,KEEP,,28,,preserve build closure
+libraries/karabakom-provider-sdk/src/main/java/org/karabakom/provider/AccessTokenProvider.java,java,KEEP,,15,,outside lifecycle delta
+libraries/karabakom-provider-sdk/src/main/java/org/karabakom/provider/ClientCredentials.java,java,KEEP,,90,,outside lifecycle delta
+libraries/karabakom-provider-sdk/src/main/java/org/karabakom/provider/PreparedRegistration.java,java,REFACTOR,10.10,69,,receipt projection and retries
+libraries/karabakom-provider-sdk/src/main/java/org/karabakom/provider/ProviderClient.java,java,REFACTOR,10.10,252,,receipt projection and retries
+libraries/karabakom-provider-sdk/src/main/java/org/karabakom/provider/ProviderConfiguration.java,java,KEEP,,40,,outside lifecycle delta
+libraries/karabakom-provider-sdk/src/main/java/org/karabakom/provider/ProviderException.java,java,KEEP,,15,,outside lifecycle delta
+libraries/karabakom-provider-sdk/src/main/java/org/karabakom/provider/RegistrationContext.java,java,KEEP,,19,,outside lifecycle delta
+libraries/karabakom-provider-sdk/src/main/java/org/karabakom/provider/RegistrationReceipt.java,java,REFACTOR,10.10,15,,receipt projection and retries
+libraries/karabakom-provider-sdk/src/main/java/org/karabakom/provider/SemanticDescriptionBuilder.java,java,KEEP,,226,,outside lifecycle delta
+libraries/karabakom-provider-sdk/src/main/java/org/karabakom/provider/Wire.java,java,KEEP,,65,,outside lifecycle delta
+libraries/karabakom-provider-sdk/src/main/resources/org/karabakom/provider/native-terms.properties,libraries,KEEP,,,,outside lifecycle delta
+libraries/karabakom-provider-sdk/src/test/java/org/karabakom/provider/ProviderSdkTest.java,test-reactor,KEEP,,380,19,KEEP (TEST.1)
+libraries/karabakom-registry/pom.xml,libraries,KEEP,,124,,preserve build closure
+libraries/karabakom-registry/src/main/java/org/karabakom/discovery/Compatibility.java,java,KEEP,,14,,outside lifecycle delta
+libraries/karabakom-registry/src/main/java/org/karabakom/discovery/ContractCompatibility.java,java,KEEP,,528,,outside lifecycle delta
+libraries/karabakom-registry/src/main/java/org/karabakom/discovery/DiscoveryService.java,java,REFACTOR,10.6,692,,check publication pins
+libraries/karabakom-registry/src/main/java/org/karabakom/discovery/MappingCompatibility.java,java,KEEP,,174,,outside lifecycle delta
+libraries/karabakom-registry/src/main/java/org/karabakom/discovery/ObservationCompatibility.java,java,KEEP,,246,,outside lifecycle delta
+libraries/karabakom-registry/src/main/java/org/karabakom/discovery/TechnicalBinding.java,java,KEEP,,118,,outside lifecycle delta
+libraries/karabakom-registry/src/main/java/org/karabakom/discovery/UsageEligibility.java,java,REFACTOR,10.6,292,,check publication pins
+libraries/karabakom-registry/src/main/java/org/karabakom/registration/HumanAuthorizationBinding.java,java,KEEP,,51,,retain authorization and startup boundary
+libraries/karabakom-registry/src/main/java/org/karabakom/registration/RegistrationService.java,java,REFACTOR,10.4,744,,bounded outcomes and command scope
+libraries/karabakom-registry/src/main/java/org/karabakom/registration/SubmissionPolicy.java,java,KEEP,,199,,retain authorization and startup boundary
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/AuthorityAttestations.java,java,KEEP,,300,,outside lifecycle delta
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/CatalogSemanticAssessment.java,java,REFACTOR,10.5,60,,"isolate target assessment, retain matcher"
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/EffectiveAuthority.java,java,KEEP,,16,,outside lifecycle delta
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/EffectiveMappingReviews.java,java,KEEP,,105,,outside lifecycle delta
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/EndpointSelector.java,java,KEEP,,86,,outside lifecycle delta
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/EnglishCatalogAssessment.java,java,REFACTOR,10.5,218,,"isolate target assessment, retain matcher"
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/EnterpriseSemanticCatalog.java,java,REFACTOR,10.8,1074,,governed synonyms
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/MappingReviews.java,java,KEEP,,503,,outside lifecycle delta
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/ProviderRegistry.java,java,REFACTOR,10.4,3273,,bounded outcomes and command scope
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/QualificationChecks.java,java,REFACTOR,10.5,80,,"isolate target assessment, retain matcher"
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/SemanticCandidates.java,java,REFACTOR,10.5,154,,"isolate target assessment, retain matcher"
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/SemanticClassification.java,java,REFACTOR,10.9,260,,scoped assistance and stale results
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/SemanticJobs.java,java,REFACTOR,10.9,195,,scoped assistance and stale results
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/SemanticRegistry.java,java,REFACTOR,10.3,3705,,"extract boundaries first, see rule ledger"
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/TriageIssue.java,java,REFACTOR,10.4,46,,bounded outcomes and command scope
+libraries/karabakom-registry/src/main/java/org/karabakom/registry/acquisition/AuthorizedAcquisition.java,java,KEEP,,305,,outside lifecycle delta
+libraries/karabakom-registry/src/main/java/org/karabakom/runtime/MemoryRuntimeStore.java,java,KEEP,,227,,outside lifecycle delta
+libraries/karabakom-registry/src/main/java/org/karabakom/runtime/RuntimeInstance.java,java,KEEP,,32,,outside lifecycle delta
+libraries/karabakom-registry/src/main/java/org/karabakom/runtime/RuntimeRegistry.java,java,REFACTOR,10.6,456,,check publication pins
+libraries/karabakom-registry/src/main/java/org/karabakom/runtime/RuntimeStore.java,java,KEEP,,30,,outside lifecycle delta
+libraries/karabakom-registry/src/test/java/org/karabakom/discovery/ContractCompatibilityTest.java,test-reactor,KEEP,,490,14,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/discovery/MappingCompatibilityTest.java,test-reactor,KEEP,,254,3,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/discovery/ObservationCompatibilityTest.java,test-reactor,KEEP,,40,1,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/discovery/UsageEligibilityTest.java,test-reactor,KEEP,,209,11,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/engine/graph/FeasibilityOntologyView.java,test-reactor,KEEP,,17,,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/engine/matching/MatchingTestAccess.java,test-reactor,KEEP,,27,,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/AcquisitionStorageTest.java,test-reactor,KEEP,,285,3,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/ComparativeDiscriminationTest.java,test-reactor,KEEP,,212,10,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/EnterpriseMatchingIndexTest.java,test-reactor,KEEP,,88,1,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/EnterpriseVocabularyFeasibilityTest.java,test-reactor,KEEP,,177,2,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/InstalledLexicalPolicyTest.java,test-reactor,KEEP,,57,1,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/MatchingEligibilityTest.java,test-reactor,KEEP,,172,18,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/integration/MatchingProfileTest.java,test-reactor,KEEP,,108,17,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/CanonicalResolutionTest.java,test-reactor,KEEP,,237,1,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/CapabilityUniquenessTest.java,test-reactor,KEEP,,358,1,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/CatalogRegistryTest.java,test-reactor,KEEP,,555,3,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/EnglishCatalogAssessmentTest.java,test-reactor,KEEP,,594,4,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/HybridMatchingTest.java,test-reactor,KEEP,,562,17,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/InstalledSectorsTest.java,test-reactor,KEEP,,72,1,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/NativeAssociationOwnerTest.java,test-reactor,KEEP,,78,1,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/RelatedDistinctApprovalTest.java,test-reactor,KEEP,,180,1,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/ReviewDefinitionTest.java,test-reactor,KEEP,,66,2,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/SemanticOntologySourceTest.java,test-reactor,KEEP,,99,3,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/java/org/karabakom/registry/acquisition/AuthorizedSupplementTest.java,test-reactor,KEEP,,137,1,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/resources/ar2-before-comparative-decisions.txt,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-registry/src/test/resources/banking-contracts.ttl,test-reactor,KEEP,,,,KEEP (TEST.1)
+libraries/karabakom-security/pom.xml,libraries,KEEP,,39,,preserve build closure
+libraries/karabakom-security/src/main/java/org/karabakom/security/ApplicationRole.java,java,KEEP,,31,,outside lifecycle delta
+libraries/karabakom-security/src/main/java/org/karabakom/security/ResourceServer.java,java,KEEP,,1007,,retain authorization and startup boundary
+libraries/karabakom-security/src/main/java/org/karabakom/security/VerificationKeys.java,java,KEEP,,87,,outside lifecycle delta
+libraries/karabakom-security/src/test/java/org/karabakom/security/KeycloakCompatibilityTest.java,test-external,KEEP,,144,1,SEPARATE QUALIFICATION (TEST.1)
+libraries/karabakom-security/src/test/java/org/karabakom/security/ResourceServerTest.java,test-reactor,KEEP,,701,41,KEEP (TEST.1)
+libraries/karabakom-server/pom.xml,libraries,KEEP,,168,,preserve build closure
+libraries/karabakom-server/src/main/java/org/karabakom/discovery/DiscoveryHttp.java,java,KEEP,,236,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/mcp/JsonAccept.java,java,KEEP,,90,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/mcp/McpAdmission.java,java,KEEP,,268,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/mcp/McpApplication.java,java,KEEP,,17,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/mcp/McpListener.java,java,KEEP,,155,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/mcp/SearchSchemas.java,java,KEEP,,66,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/mcp/SemanticTools.java,java,KEEP,,143,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/AdministrativeHttp.java,java,KEEP,,376,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/AdministrativeUsersHttp.java,java,KEEP,,251,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/AiCodec.java,java,KEEP,,280,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/AiCredential.java,java,KEEP,,63,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/AiDestination.java,java,KEEP,,83,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/AiGrant.java,java,KEEP,,147,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/AiPresets.java,java,KEEP,,84,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/AiProviders.java,java,KEEP,,898,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/AiProvidersHttp.java,java,KEEP,,277,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/AiTransport.java,java,KEEP,,271,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/AuthenticatedIdentityHttp.java,java,KEEP,,72,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/AuthenticationConfigurationHttp.java,java,KEEP,,47,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/IdentityProviderActivation.java,java,KEEP,,52,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/IdentityProviderAdministration.java,java,KEEP,,228,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/ProviderHttp.java,java,REFACTOR,10.4,901,,bounded outcomes and command scope
+libraries/karabakom-server/src/main/java/org/karabakom/registration/RegistrationHttp.java,java,REFACTOR,10.4,702,,bounded outcomes and command scope
+libraries/karabakom-server/src/main/java/org/karabakom/registration/SafeOidcDiscovery.java,java,KEEP,,174,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/registration/ServerApplication.java,java,KEEP,,337,,retain authorization and startup boundary
+libraries/karabakom-server/src/main/java/org/karabakom/registration/StudioAssetsHttp.java,java,KEEP,,78,,outside lifecycle delta
+libraries/karabakom-server/src/main/java/org/karabakom/runtime/RuntimeHttp.java,java,KEEP,,133,,outside lifecycle delta
+libraries/karabakom-server/src/test/java/org/karabakom/discovery/DiscoveryReleaseTest.java,test-reactor,KEEP,,61,2,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/discovery/DiscoveryRequestTest.java,test-reactor,KEEP,,57,4,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/mcp/McpFoundationTest.java,test-reactor,KEEP,,561,19,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AdministrativeHttpTest.java,test-reactor,KEEP,,769,10,compatibility witness
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiCustodyTest.java,test-reactor,KEEP,,132,2,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiDestinationTest.java,test-reactor,KEEP,,75,4,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiFixture.java,test-reactor,KEEP,,50,,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiHttpTest.java,test-reactor,KEEP,,196,4,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiInterruptionTest.java,test-reactor,REFACTOR,10.4,166,7,"retain oracles, adapt receipt and decision fixtures"
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiProvidersTest.java,test-reactor,KEEP,,389,4,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiTlsTest.java,test-reactor,KEEP,,503,2,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/registration/AiTransportTest.java,test-reactor,KEEP,,161,6,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/registration/HumanAuthorizationIntegrationTest.java,test-reactor,KEEP,,128,1,compatibility witness
+libraries/karabakom-server/src/test/java/org/karabakom/registration/ProviderHttpTest.java,test-reactor,KEEP,,30,2,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/registration/QualificationListener.java,test-reactor,KEEP,,60,,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/registration/RegistrationTest.java,test-reactor,KEEP,,505,10,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/registration/SafeOidcDiscoveryTest.java,test-reactor,KEEP,,79,4,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/registry/QualificationCrashTest.java,test-reactor,REFACTOR,10.4,205,12,"retain oracles, adapt receipt and decision fixtures"
+libraries/karabakom-server/src/test/java/org/karabakom/registry/RegistryHttpTestServer.java,test-reactor,KEEP,,15,,compatibility witness
+libraries/karabakom-server/src/test/java/org/karabakom/registry/RegistryTest.java,test-reactor,REFACTOR,10.4,4449,34,"retain oracles, adapt receipt and decision fixtures"
+libraries/karabakom-server/src/test/java/org/karabakom/registry/SyntheticProjection.java,test-reactor,KEEP,,31,,KEEP (TEST.1)
+libraries/karabakom-server/src/test/java/org/karabakom/runtime/MemoryRuntimeStoreTest.java,test-reactor,KEEP,,232,12,KEEP (TEST.1)
+libraries/karabakom-setup/pom.xml,libraries,KEEP,,34,,preserve build closure
+libraries/karabakom-setup/src/main/java/org/karabakom/setup/AdminPolicy.java,java,KEEP,,53,,outside lifecycle delta
+libraries/karabakom-setup/src/main/java/org/karabakom/setup/AiMaterial.java,java,KEEP,,82,,outside lifecycle delta
+libraries/karabakom-setup/src/main/java/org/karabakom/setup/Composition.java,java,KEEP,,337,,outside lifecycle delta
+libraries/karabakom-setup/src/main/java/org/karabakom/setup/DiscoveryPolicy.java,java,KEEP,,32,,outside lifecycle delta
+libraries/karabakom-setup/src/main/java/org/karabakom/setup/IdentityProviderConfiguration.java,java,KEEP,,275,,outside lifecycle delta
+libraries/karabakom-setup/src/main/java/org/karabakom/setup/Installation.java,java,KEEP,,226,,outside lifecycle delta
+libraries/karabakom-setup/src/main/java/org/karabakom/setup/Intent.java,java,KEEP,,150,,outside lifecycle delta
+libraries/karabakom-setup/src/main/java/org/karabakom/setup/Inventory.java,java,KEEP,,103,,outside lifecycle delta
+libraries/karabakom-setup/src/main/java/org/karabakom/setup/LocalAdministrator.java,java,KEEP,,217,,outside lifecycle delta
+libraries/karabakom-setup/src/main/java/org/karabakom/setup/McpPolicy.java,java,KEEP,,48,,outside lifecycle delta
+libraries/karabakom-setup/src/main/java/org/karabakom/setup/ProviderPolicy.java,java,KEEP,,343,,retain authorization and startup boundary
+libraries/karabakom-setup/src/main/java/org/karabakom/setup/RuntimePolicy.java,java,KEEP,,38,,outside lifecycle delta
+libraries/karabakom-setup/src/main/java/org/karabakom/setup/Setup.java,java,KEEP,,41,,outside lifecycle delta
+libraries/karabakom-setup/src/test/java/org/karabakom/setup/IdentityProviderConfigurationTest.java,test-reactor,KEEP,,175,7,KEEP (TEST.1)
+libraries/karabakom-setup/src/test/java/org/karabakom/setup/InstallationTest.java,test-reactor,KEEP,,96,18,KEEP (TEST.1)
+libraries/karabakom-setup/src/test/java/org/karabakom/setup/LocalAdministratorTest.java,test-reactor,KEEP,,80,3,KEEP (TEST.1)
+licenses/CC-BY-4.0.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/FIBO.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/SHA256SUMS,licenses,KEEP,,,,outside lifecycle delta
+licenses/W3C-OGC.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/GPL-2.0.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/GPL-3.0.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/LGPL-2.1.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/LGPL-3.0.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/MPL-2.0.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/brotli.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/bzip2.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/dejavu.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/expat.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/fontconfig.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/freetype.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/libffi.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/libfontenc.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/libpng.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/mkfontscale.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/musl.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/p11-credits.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/p11-kit.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/packages.tsv,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/skalibs.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/sources.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/utmps.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/alpine/zlib.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/dexx.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/mcp.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/ontology-inventory.csv,licenses,KEEP,,401,,outside lifecycle delta
+licenses/protobuf.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/reactive-streams.txt,licenses,KEEP,,,,outside lifecycle delta
+licenses/runtime.json,licenses,KEEP,,,,outside lifecycle delta
+ontology/banking-edition-0.2/pom.xml,ontology,KEEP,,,,preserve build closure
+ontology/banking-edition-0.2/src/main/resources/META-INF/karabakom/banking.json,ontology,KEEP,,,,domain asset or tooling
+ontology/banking-edition-0.2/src/main/resources/mappings/alignment-manifest.json,ontology,KEEP,,,,domain asset or tooling
+ontology/edition-0.2/pom.xml,ontology,KEEP,,,,preserve build closure
+ontology/edition-0.2/src/main/resources/META-INF/karabakom/aggregation-duration-current-upgrades.properties,ontology,KEEP,,,,domain asset or tooling
+ontology/edition-0.2/src/main/resources/META-INF/karabakom/aggregation-duration-upgrades.properties,ontology,KEEP,,,,domain asset or tooling
+ontology/edition-0.2/src/main/resources/META-INF/karabakom/native.json,ontology,KEEP,,,,domain asset or tooling
+ontology/edition-0.2/src/main/resources/catalog/metamodel.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/edition-0.2/src/main/resources/catalog/native-sources.json,ontology,KEEP,,,,domain asset or tooling
+ontology/edition-0.2/src/main/resources/catalog/native.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/edition-0.2/src/main/resources/ontologies/karabakom-native.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/edition-0.2/src/main/resources/ontologies/metamodel/karabakom-data.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/edition-0.2/src/main/resources/shapes/karabakom-data-shapes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/edition-0.2/src/main/resources/shapes/validation-profiles.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-banking-alignments/pom.xml,ontology,KEEP,,,,preserve build closure
+ontology/karabakom-ontology-banking-alignments/src/main/resources/META-INF/karabakom/banking.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-banking-alignments/src/main/resources/META-INF/karabakom/distributions,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-banking-alignments/src/main/resources/catalog/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-banking-alignments/src/main/resources/catalog/sources.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-banking-alignments/src/main/resources/mappings/alignment-manifest.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-banking-alignments/src/main/resources/mappings/banking.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-banking-alignments/src/main/resources/ontologies/karabakom.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-banking-alignments/src/main/resources/shapes/banking-profiles.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-banking-alignments/src/main/resources/shapes/karabakom-banking-alignment-shapes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bfo/pom.xml,ontology,KEEP,,,,preserve build closure
+ontology/karabakom-ontology-bfo/src/main/resources/META-INF/karabakom/bfo.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bfo/src/main/resources/META-INF/karabakom/distributions,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bfo/src/main/resources/catalog/bfo-sources.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bfo/src/main/resources/catalog/bfo.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bfo/src/main/resources/external/bfo/NOTICE.txt,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bfo/src/main/resources/external/bfo/SHA256SUMS,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bfo/src/main/resources/external/bfo/bfo.rdf,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bfo/src/main/resources/external/bfo/bfo.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/pom.xml,ontology,KEEP,,,,preserve build closure
+ontology/karabakom-ontology-bian/src/main/resources/META-INF/karabakom/bian.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/META-INF/karabakom/distributions,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/catalog/bian-sources.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/catalog/bian.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/LICENSE,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/NOTICE,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/README.md,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/SHA256SUMS,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/admission.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/bian.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/catalog/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/coverage.md,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/data/assertions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/data/diagnostics.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/data/evidence.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/distribution-admission.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/history/SHA256SUMS,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/history/manifest.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/licenses/bian-public-LICENSE,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/manifest.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/modules/bian-business-information.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/modules/bian-core.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/modules/bian-interfaces.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/modules/bian-landscape.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/modules/bian-provenance.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/modules/bian-scenarios.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/modules/bian-service-design.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/shapes/architecture.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/shapes/pilot.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/shapes/release-acceptance.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/src/main/resources/external/bian/source-manifest.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-bian/tools/VerifyDistribution.java,test-platform,KEEP,,43,,SEPARATE QUALIFICATION (TEST.1)
+ontology/karabakom-ontology-fibo/README.md,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/pom.xml,ontology,KEEP,,,,preserve build closure
+ontology/karabakom-ontology-fibo/src/main/resources/META-INF/karabakom/distributions,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/META-INF/karabakom/fibo.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/catalog/fibo-sources.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/catalog/fibo.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/ACTUS/ACTUSContractTerms.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/ACTUS/ACTUSTaxonomy.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/ACTUS/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/AboutFIBOProd.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/FunctionalEntities/FunctionalEntities.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/FunctionalEntities/Publishers.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/AsianJurisdiction/CentralAsiaGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/AsianJurisdiction/EasternAsiaGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/AsianJurisdiction/SoutheasternAsiaGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/AsianJurisdiction/SouthernAsiaGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/AsianJurisdiction/WesternAsiaGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/EuropeanJurisdiction/EUGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/EuropeanJurisdiction/EasternEuropeGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/EuropeanJurisdiction/NorthernEuropeGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/EuropeanJurisdiction/SouthernEuropeGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/EuropeanJurisdiction/UKGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/EuropeanJurisdiction/WesternEuropeGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/GovernmentEntities.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/LatinAmericanJurisdiction/CentralAmericanGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/LatinAmericanJurisdiction/SouthAmericanGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/NorthAmericanJurisdiction/CAGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/NorthAmericanJurisdiction/CaribbeanGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/NorthAmericanJurisdiction/MXGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/GovernmentEntities/NorthAmericanJurisdiction/USGovernmentEntitiesAndJurisdictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/LegalEntities/CorporateBodies.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/LegalEntities/FormalBusinessOrganizations.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/LegalEntities/LEIEntities.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/LegalEntities/LegalPersons.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/OwnershipAndControl/ControlParties.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/OwnershipAndControl/CorporateControl.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/OwnershipAndControl/CorporateOwnership.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/OwnershipAndControl/Executives.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/OwnershipAndControl/OwnershipParties.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/Partnerships/Partnerships.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/PrivateLimitedCompanies/PrivateLimitedCompanies.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/SoleProprietorships/SoleProprietorships.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/Trusts/Trusts.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/BE/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/CAE/CorporateEvents/CorporateActions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/CAE/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/CreditDerivatives/CreditDefaultSwaps.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/DerivativesContracts/CommoditiesContracts.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/DerivativesContracts/CurrencyContracts.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/DerivativesContracts/DerivativesBasics.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/DerivativesContracts/DerivativesMasterAgreements.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/DerivativesContracts/ExoticOptions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/DerivativesContracts/FuturesAndForwards.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/DerivativesContracts/Options.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/DerivativesContracts/RightsAndWarrants.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/DerivativesContracts/StructuredInstruments.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/DerivativesContracts/Swaps.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/DerivativesContracts/SwapsIndividuals.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/RateDerivatives/IRSwaps.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/RateDerivatives/RateDerivatives.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/SecurityBasedDerivatives/EquitySwaps.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/SecurityBasedDerivatives/SecurityBasedDerivatives.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/DER/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/EXMP/LegalEntities/DowJonesIndustrialAverageCompanies.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/EXMP/LegalEntities/DowJonesIndustrialAverageExecutives.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/EXMP/LegalEntities/FinancialInstitutionExamples.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/EXMP/LegalEntities/MarketsAndExchangesExamples.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/EXMP/Securities/EquitiesExamples.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/EXMP/Securities/EquityIndexExamples.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/EXMP/Securities/IRSwapExamples.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/EXMP/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/DebtAndEquities/CreditEvents.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/DebtAndEquities/Debt.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/DebtAndEquities/Guaranty.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FinancialInstruments/FinancialInstruments.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FinancialInstruments/InstrumentPricing.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FinancialInstruments/Settlement.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/BusinessCenters.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/BusinessCentersIndividuals.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/BusinessRegistries.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/CommercialRegistrationAuthorities.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/EuropeanEntities/EUFinancialServicesEntities.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/EuropeanEntities/EURegulatoryAgencies.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/EuropeanEntities/EuropeanFinancialServicesEntitiesIndividuals.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/FinancialServicesEntities.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/InternationalRegistriesAndAuthorities.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/Markets.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/MarketsIndividuals.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/NorthAmericanEntities/CAFinancialServicesEntities.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/NorthAmericanEntities/CARegulatoryAgencies.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/NorthAmericanEntities/USFinancialServicesEntities.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/NorthAmericanEntities/USRegulatoryAgencies.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/FunctionalEntities/RegulatoryAgencies.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/ProductsAndServices/ClientsAndAccounts.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/ProductsAndServices/FinancialProductsAndServices.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FBC/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Accounting/CurrencyAmount.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Accounting/ISO4217-CurrencyCodes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/AgentsAndPeople/People.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Agreements/Agreements.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Agreements/Contracts.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Arrangements/Arrangements.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Arrangements/Assessments.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Arrangements/ClassificationSchemes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Arrangements/Documents.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Arrangements/IdentifiersAndIndices.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Arrangements/Lifecycles.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Arrangements/Ratings.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Arrangements/Reporting.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/DatesAndTimes/BusinessDates.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/DatesAndTimes/FinancialDates.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/DatesAndTimes/Occurrences.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/GoalsAndObjectives/Objectives.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Law/LegalCapacity.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Law/LegalCore.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Organizations/FormalOrganizations.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/OwnershipAndControl/Control.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/OwnershipAndControl/Ownership.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/OwnershipAndControl/OwnershipAndControl.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Parties/Parties.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Places/Addresses.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Places/NorthAmerica/USPostalServiceAddresses.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Places/NorthAmerica/USPostalServiceAddressesIndividuals.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Places/RealProperty.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Places/VirtualPlaces.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/ProductsAndServices/PaymentsAndSchedules.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/ProductsAndServices/ProductsAndServices.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Relations/Relations.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Utilities/Analytics.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/Utilities/AnnotationVocabulary.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/FND/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/IND/EconomicIndicators/EconomicIndicators.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/IND/EconomicIndicators/NorthAmericanIndicators/CAEconomicIndicators.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/IND/EconomicIndicators/NorthAmericanIndicators/USEconomicIndicators.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/IND/ForeignExchange/ForeignExchange.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/IND/Indicators/Indicators.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/IND/InterestRates/CommonInterestRates.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/IND/InterestRates/InterestRates.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/IND/InterestRates/MarketDataProviders.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/IND/MarketIndices/BasketIndices.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/IND/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/LOAN/LoansGeneral/Loans.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/LOAN/LoansSpecific/CardAccounts.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/LOAN/LoansSpecific/CommercialLoans.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/LOAN/LoansSpecific/ConsumerLoans.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/LOAN/LoansSpecific/GreenLoans.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/LOAN/LoansSpecific/StudentLoans.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/LOAN/RealEstateLoans/Mortgages.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/LOAN/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Debt/AssetBackedSecurities.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Debt/Bonds.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Debt/DebtInstruments.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Debt/DistributedLoans.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Debt/ExerciseConventions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Debt/PoolBackedSecurities.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Debt/TradedShortTermDebt.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Equities/DepositaryReceipts.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Equities/EquityCFIClassificationIndividuals.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Equities/EquityInstruments.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Funds/Funds.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Securities/Baskets.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Securities/EuropeanSecurities/EUSecuritiesRestrictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Securities/NorthAmericanSecurities/USSecuritiesRestrictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Securities/ParametricSchedules.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Securities/Pools.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Securities/SecuritiesClassification.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Securities/SecuritiesIdentification.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Securities/SecuritiesIdentificationIndividuals.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Securities/SecuritiesIssuance.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Securities/SecuritiesListings.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/Securities/SecuritiesRestrictions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/SEC/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/ontology/master/2026Q3/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-insurance/pom.xml,ontology,KEEP,,,,preserve build closure
+ontology/karabakom-ontology-insurance/src/main/resources/META-INF/karabakom/distributions,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-insurance/src/main/resources/META-INF/karabakom/insurance.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-insurance/src/main/resources/catalog/insurance-sources.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-insurance/src/main/resources/catalog/insurance.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-insurance/src/main/resources/external/insurance/LICENSE,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-insurance/src/main/resources/external/insurance/SHA256SUMS,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-insurance/src/main/resources/external/insurance/iro-core.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-iof/pom.xml,ontology,KEEP,,,,preserve build closure
+ontology/karabakom-ontology-iof/src/main/resources/META-INF/karabakom/distributions,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-iof/src/main/resources/META-INF/karabakom/iof.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-iof/src/main/resources/catalog/iof-sources.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-iof/src/main/resources/catalog/iof.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-iof/src/main/resources/external/iof/AnnotationVocabulary.rdf,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-iof/src/main/resources/external/iof/AnnotationVocabulary.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-iof/src/main/resources/external/iof/Core.rdf,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-iof/src/main/resources/external/iof/Core.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-iof/src/main/resources/external/iof/LICENSE,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-iof/src/main/resources/external/iof/SHA256SUMS,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-iof/src/main/resources/external/iof/SupplyChain.rdf,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-iof/src/main/resources/external/iof/SupplyChain.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/README.md,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/pom.xml,ontology,KEEP,,,,preserve build closure
+ontology/karabakom-ontology-omg/src/main/resources/META-INF/karabakom/distributions,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/META-INF/karabakom/omg.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/catalog/omg-dependency-audit.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/catalog/omg-sources.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/catalog/omg.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/AnnotationVocabulary.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/BusinessAuthorizations.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Classifiers.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/CodesAndCodeSets.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Collections.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/ContextualDesignators.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/ContextualIdentifiers.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/DatesAndTimes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Designators.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Documents.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Identifiers.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Languages.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Locations.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Organizations.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/PartiesAndSituations.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/QuantitiesAndUnits.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/RegistrationAuthorities.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/RegulatoryAgencies.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/RolesAndCompositions.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/SitesAndFacilities.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/TextDatatype.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/LCC/1.2/Countries/CountryRepresentation.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/LCC/1.2/Countries/ISO3166-1-CountryCodes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/LCC/1.2/Countries/ISO3166-2-SubdivisionCodes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/LCC/1.2/Countries/Regions/ISO3166-2-SubdivisionCodes-CA.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/LCC/1.2/Countries/Regions/ISO3166-2-SubdivisionCodes-GB.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/LCC/1.2/Countries/Regions/ISO3166-2-SubdivisionCodes-MX.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/LCC/1.2/Countries/Regions/ISO3166-2-SubdivisionCodes-US.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/LCC/1.2/Languages/LanguageRepresentation.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/LCC/1.2/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/LICENSES.txt,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/MVF/1.1/MultipleVocabularyFacility.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/MVF/1.1/catalog-v001.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-saref/pom.xml,ontology,KEEP,,,,preserve build closure
+ontology/karabakom-ontology-saref/src/main/resources/META-INF/karabakom/distributions,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-saref/src/main/resources/META-INF/karabakom/saref.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-saref/src/main/resources/catalog/saref-sources.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-saref/src/main/resources/catalog/saref.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-saref/src/main/resources/external/saref/LICENSE-saref-core,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-saref/src/main/resources/external/saref/LICENSE-saref4bldg,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-saref/src/main/resources/external/saref/LICENSE-saref4inma,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-saref/src/main/resources/external/saref/SHA256SUMS,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-saref/src/main/resources/external/saref/core.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-saref/src/main/resources/external/saref/saref4bldg.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-saref/src/main/resources/external/saref/saref4inma.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-ssn/pom.xml,ontology,KEEP,,,,preserve build closure
+ontology/karabakom-ontology-ssn/src/main/resources/META-INF/karabakom/distributions,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-ssn/src/main/resources/META-INF/karabakom/ssn.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-ssn/src/main/resources/catalog/ssn-sources.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-ssn/src/main/resources/catalog/ssn.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-ssn/src/main/resources/external/ssn/NOTICE.txt,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-ssn/src/main/resources/external/ssn/SHA256SUMS,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-ssn/src/main/resources/external/ssn/sosa.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology-ssn/src/main/resources/external/ssn/ssn.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/README.md,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/pom.xml,ontology,KEEP,,,,preserve build closure
+ontology/karabakom-ontology/src/main/resources/META-INF/karabakom/distributions,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/META-INF/karabakom/interface-extension-upgrades.properties,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/META-INF/karabakom/native.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/catalog/metamodel.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/catalog/native-sources.json,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/catalog/native.xml,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/ontologies/karabakom-native.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-asset.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-capability.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-core.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-data.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-governance.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-interface.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-mapping.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-asset-shapes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-capability-shapes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-core-shapes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-cross-module-shapes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-data-shapes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-governance-shapes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-grouped-publication-shapes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-interface-shapes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-mapping-shapes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-publication-shapes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/shapes/karabakom-reviewed-publication-shapes.ttl,ontology,KEEP,,,,domain asset or tooling
+ontology/karabakom-ontology/src/main/resources/shapes/validation-profiles.json,ontology,KEEP,,,,domain asset or tooling
+ontology/pom.xml,ontology,KEEP,,,,preserve build closure
+pom.xml,pom.xml,KEEP,,83,,preserve build closure
+tests/d34i/English.java,test-research,KEEP,,141,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/README.md,test-research,KEEP,,8,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/campaign.py,test-research,KEEP,,209,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/cases.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/catalog.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/engine.py,test-research,KEEP,,19,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/panel/Diagnostic.java.txt,test-research,KEEP,,75,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/panel/LanguageProbeTest.java.txt,test-research,KEEP,,66,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/panel/Panel.java.txt,test-research,KEEP,,33,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/panel/Scope.java.txt,test-research,KEEP,,16,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/panel/SupplementProbe.java.txt,test-research,KEEP,,179,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/panel/business.psv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/panel/d34B.txt,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/panel/d34C.txt,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/panel/declarations.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/panel/prefixes.txt,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/panel/prepare.py,test-research,REFACTOR,10.4,221,,"retain oracles, adapt receipt and decision fixtures"
+tests/d34i/panel/registrations.csv,test-research,REFACTOR,10.4,113,,"retain oracles, adapt receipt and decision fixtures"
+tests/d34i/panel/supplement.txt,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/routes.py,test-research,KEEP,,23,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/score.py,test-research,KEEP,,116,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/service.py,test-research,KEEP,,45,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i/verify.py,test-offline,KEEP,,62,,KEEP (TEST.1)
+tests/d34i1/expanded/README.md,test-research,KEEP,,5,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i1/expanded/cases.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i1/expanded/catalog.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i1/expanded/freeze.py,test-research,KEEP,,67,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i1/expanded/match.py,test-research,KEEP,,16,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i1/expanded/run.py,test-research,KEEP,,148,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i1/lifecycle.py,test-research,KEEP,,95,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i1/replay.py,test-research,KEEP,,145,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i2/README.md,test-research,KEEP,,7,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i2/ablate.py,test-research,KEEP,,38,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i2/data/README.md,test-research,KEEP,,25,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i2/data/cases.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i2/data/catalog.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i2/data/freeze.py,test-research,KEEP,,96,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i2/data/initial/cases.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i2/data/initial/catalog.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i2/data/initial/freeze.py,test-research,KEEP,,96,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i2/diagnose.py,test-research,KEEP,,65,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i2/infer.py,test-research,KEEP,,152,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i2/rank.py,test-research,KEEP,,167,,REFACTOR (TEST.1)
+tests/d34i2/scale/README.md,test-performance,KEEP,,28,,SEPARATE QUALIFICATION (TEST.1)
+tests/d34i2/scale/Scale.java,test-performance,KEEP,,91,,SEPARATE QUALIFICATION (TEST.1)
+tests/d34i2/scale/governance.py,test-performance,KEEP,,69,,SEPARATE QUALIFICATION (TEST.1)
+tests/d34i2/scale/run.py,test-performance,KEEP,,15,,SEPARATE QUALIFICATION (TEST.1)
+tests/d34i2/score.py,test-research,KEEP,,120,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i3/context.py,test-research,KEEP,,122,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i3/technical.py,test-research,KEEP,,126,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i4/blind.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i4/dev.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i4/lab.py,test-research,KEEP,,201,,REFACTOR (TEST.1)
+tests/d34i4/metrics.py,test-research,KEEP,,278,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i4/test_metrics.py,test-offline,KEEP,,59,,CONSOLIDATE (TEST.1)
+tests/d34i4/val.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34i4/verify.py,test-research,KEEP,,87,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34j/CatalogScale.java,test-performance,KEEP,,100,,SEPARATE QUALIFICATION (TEST.1)
+tests/d34j/ListenerScale.java,test-performance,KEEP,,127,,SEPARATE QUALIFICATION (TEST.1)
+tests/d34j/Timing.java,test-performance,KEEP,,34,,SEPARATE QUALIFICATION (TEST.1)
+tests/d34j/UsageScale.java,test-performance,KEEP,,109,,SEPARATE QUALIFICATION (TEST.1)
+tests/d34j/profile.py,test-performance,KEEP,,135,,SEPARATE QUALIFICATION (TEST.1)
+tests/d34j/usage_scale.py,test-performance,KEEP,,58,,SEPARATE QUALIFICATION (TEST.1)
+tests/d34k/AdapterBurst.java,test-research,KEEP,,72,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/Probe.java,test-research,KEEP,,62,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/cases.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/catalog.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/compare.py,test-research,KEEP,,46,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/discovery.py,test-research,KEEP,,98,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/freeze.py,test-research,KEEP,,81,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/k1b/detached.py,test-research,KEEP,,46,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/k1b/integrity.py,test-research,KEEP,,39,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/k1b/pipeline.py,test-research,REFACTOR,10.4,90,,"retain oracles, adapt receipt and decision fixtures"
+tests/d34k/k1b/run.py,test-research,KEEP,,140,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/k1b/score.py,test-research,KEEP,,111,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/k2/build.py,test-research,KEEP,,59,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/k2/cases.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/k2/catalog.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/k2/compare.py,test-research,KEEP,,93,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/k2/review.py,test-research,KEEP,,62,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/k2/score.py,test-research,KEEP,,60,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/k2a.py,test-research,KEEP,,85,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/probe.py,test-research,KEEP,,47,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k/score.py,test-research,KEEP,,80,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k2b/Labels.java,test-research,KEEP,,38,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k2b/baseline.py,test-research,KEEP,,78,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k2b/benchmark.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k2b/benchmark.py,test-offline,KEEP,,307,,KEEP (TEST.1)
+tests/d34k2b/cost.py,test-research,KEEP,,43,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k2b/experiment.py,test-research,KEEP,,218,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k2b/metrics.py,test-research,KEEP,,161,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k2b/prepare.py,test-research,KEEP,,90,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k2b/stress.py,test-research,KEEP,,31,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k2b/verify.py,test-research,KEEP,,37,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k3/assess.py,test-research,KEEP,,126,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k3/demands.py,test-research,KEEP,,27,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k3/engine/Body.java.txt,test-research,REFACTOR,10.4,121,,"retain oracles, adapt receipt and decision fixtures"
+tests/d34k3/engine/README.md,test-research,KEEP,,53,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k3/engine/run.py,test-research,KEEP,,79,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k3/metrics/score.py,test-research,KEEP,,145,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k3/queries.tsv,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k5/Controls.java,test-research,KEEP,,69,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k5/Luna.java,test-research,KEEP,,67,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k5/Trial.java,test-research,KEEP,,90,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k5/run.py,test-research,KEEP,,91,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/d34k5/score.py,test-research,KEEP,,136,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/governed-import-publication/.gitattributes,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/governed-import-publication/README.md,test-packaged,KEEP,,14,,SEPARATE QUALIFICATION (TEST.1)
+tests/governed-import-publication/banking/openapi.json,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/governed-import-publication/banking/oracle.json,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/governed-import-publication/banking/packet.nq,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/governed-import-publication/insurance/openapi.json,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/governed-import-publication/insurance/oracle.json,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/governed-import-publication/insurance/packet.nq,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/governed-import-publication/manufacturing/openapi.json,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/governed-import-publication/manufacturing/oracle.json,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/governed-import-publication/manufacturing/packet.nq,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/keycloak/README.md,test-external,KEEP,,155,,SEPARATE QUALIFICATION (TEST.1)
+tests/keycloak/browser-callback.py,test-external,KEEP,,76,,SEPARATE QUALIFICATION (TEST.1)
+tests/keycloak/invalid-key-ops.json,test-external,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/keycloak/project-jwks.ps1,test-external,KEEP,,47,,SEPARATE QUALIFICATION (TEST.1)
+tests/keycloak/prove-https.ps1,test-external,KEEP,,115,,SEPARATE QUALIFICATION (TEST.1)
+tests/keycloak/realm.json,test-external,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/keycloak/start-https.ps1,test-external,KEEP,,26,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/AcquisitionCompatibilityCheck.java,test-packaged,KEEP,,33,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/AiRecreationCheck.java,test-packaged,KEEP,,164,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/CatalogAdmissionCheck.java,test-packaged,KEEP,,82,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/CompositionCheck.java,test-packaged,KEEP,,159,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/D40ContractSourceCheck.java,test-packaged,KEEP,,51,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/D40IndustrialCatalog.java,test-packaged,KEEP,,294,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/D40IndustrialFixture.java,test-packaged,REFACTOR,10.4,1089,,"retain oracles, adapt receipt and decision fixtures"
+tests/packaging/D40NativeFixture.java,test-packaged,REFACTOR,10.4,229,,"retain oracles, adapt receipt and decision fixtures"
+tests/packaging/D40RuntimeControl.java,test-packaged,KEEP,,159,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/D46LargeSectionFixture.java,test-packaged,REFACTOR,10.4,269,,"retain oracles, adapt receipt and decision fixtures"
+tests/packaging/D46LargeSectionOracle.java,test-packaged,KEEP,,171,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/D46SparseMappingOracle.java,test-packaged,KEEP,,149,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/DiscoveryCatalogCheck.java,test-packaged,KEEP,,360,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/DiscoveryMeasurements.java,test-performance,KEEP,,69,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/DurationEditionCheck.java,test-packaged,KEEP,,157,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/ManufacturingRuntime.java,test-packaged,KEEP,,132,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/McpFoundationCheck.java,test-packaged,KEEP,,76,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/PackagedA2aCheck.java,test-packaged,REFACTOR,10.4,257,,"retain oracles, adapt receipt and decision fixtures"
+tests/packaging/PackagedA2aProvider.java,test-packaged,REFACTOR,10.4,72,,"retain oracles, adapt receipt and decision fixtures"
+tests/packaging/PackagedAcquisitionEvidenceCheck.java,test-packaged,KEEP,,83,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/PackagedAcquisitionFailureCheck.java,test-packaged,KEEP,,66,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/PackagedFourOriginCheck.java,test-packaged,REFACTOR,10.4,5234,,"retain oracles, adapt receipt and decision fixtures"
+tests/packaging/PackagedGrantPinCheck.java,test-packaged,KEEP,,17,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/PackagedMcpCheck.java,test-packaged,REFACTOR,10.4,248,,"retain oracles, adapt receipt and decision fixtures"
+tests/packaging/PackagedMcpProvider.java,test-packaged,REFACTOR,10.4,61,,"retain oracles, adapt receipt and decision fixtures"
+tests/packaging/PackagedNativeCheck.java,test-packaged,REFACTOR,10.4,276,,"retain oracles, adapt receipt and decision fixtures"
+tests/packaging/PackagedOpenApiCheck.java,test-packaged,REFACTOR,10.4,237,,"retain oracles, adapt receipt and decision fixtures"
+tests/packaging/PackagedOpenApiProvider.java,test-packaged,KEEP,,38,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/PackagedProtocolSource.java,test-packaged,KEEP,,79,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/PersistenceCheck.java,test-packaged,KEEP,,175,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/RegistrationCheck.java,test-packaged,KEEP,,877,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/RegistryCheck.java,test-packaged,REFACTOR,10.4,412,,"retain oracles, adapt receipt and decision fixtures"
+tests/packaging/RuntimeCheck.java,test-packaged,KEEP,,108,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/RuntimeFootprint.java,test-performance,KEEP,,39,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/RuntimePinsCheck.java,test-packaged,KEEP,,125,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/SdkAccessCheck.java,test-packaged,KEEP,,41,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/SecurityCheck.java,test-packaged,KEEP,,46,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/SetupCheck.java,test-packaged,KEEP,,150,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/banking-persistence.ttl,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/banking-registration.ttl,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/check-cp5-audit-log.py,test-packaged,KEEP,,40,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/d40-industrial/README.md,test-packaged,KEEP,,32,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/d40-industrial/coordinate-corrective-maintenance-supplement.json,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/d40-industrial/equipment-diagnostics-tools.json,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/d40-industrial/maintenance-management-openapi-v2.json,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/d40-industrial/maintenance-management-openapi.json,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/d40-industrial/maintenance-planning-agent.json,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/d40-industrial/plan-preventive-maintenance-supplement.json,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/AdministratorQualification.java,test-packaged,KEEP,,47,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/GroupDurationTiming.java,test-performance,KEEP,,51,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/MappingProbe.java,test-packaged,KEEP,,44,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/MappingRaceServer.java,test-packaged,KEEP,,36,,compatibility witness
+tests/packaging/discovery/McpSdkProbe.java,test-packaged,KEEP,,80,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/ProofCredentials.java,test-packaged,KEEP,,39,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/ProofDescription.java,test-packaged,KEEP,,572,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/QualificationStore.java,test-packaged,KEEP,,210,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/ReasoningLifecycleCheck.java,test-packaged,KEEP,,143,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/ReviewQualification.java,test-packaged,KEEP,,35,,compatibility witness
+tests/packaging/discovery/SyntheticProvider.java,test-packaged,KEEP,,125,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/administrator_all.py,test-packaged,KEEP,,327,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/ai_authorization.py,test-packaged,KEEP,,70,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/ai_lab.py,test-packaged,KEEP,,219,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/banking_ontology.ttl,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/consumer.py,test-packaged,KEEP,,113,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/cross-domain-item-batch.json,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/mcp_parity.py,test-packaged,KEEP,,66,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/org/karabakom/mcp/DiscoveryFailureCheck.java,test-packaged,KEEP,,81,,compatibility witness
+tests/packaging/discovery/qualify.py,test-packaged,REFACTOR,10.4,2118,,"retain oracles, adapt receipt and decision fixtures"
+tests/packaging/discovery/repeat_batch_class.py,test-packaged,KEEP,,333,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/scoped_agentic_interop.py,test-packaged,KEEP,,89,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/discovery/sector_contracts.py,test-packaged,KEEP,,132,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/insurance-persistence.ttl,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/licenses.py,test-packaged,KEEP,,231,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/luna_h.py,test-packaged,KEEP,,91,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/manufacturing-offline.ps1,test-external,KEEP,,63,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/manufacturing-persistence.ttl,test-packaged,KEEP,,,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/mcp_conformance_fixture.py,test-packaged,KEEP,,45,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/mcp_negotiation.py,test-packaged,KEEP,,170,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/org/karabakom/mcp/ShutdownNativeCheck.java,test-packaged,KEEP,,201,,compatibility witness
+tests/packaging/org/karabakom/verification/OntologyUpgradeCheck.java,test-packaged,KEEP,,64,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/org/karabakom/verification/UpgradeWriteCheck.java,test-packaged,KEEP,,71,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/reactor_artifacts.py,test-packaged,KEEP,,34,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/verify-a2a-confirmation.py,test-packaged,KEEP,,59,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/verify-ai-recreation.py,test-packaged,KEEP,,51,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/verify-four-origin-canonical.py,test-packaged,KEEP,,790,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/verify-mcp-confirmation.py,test-packaged,KEEP,,59,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/verify-mcp.py,test-packaged,KEEP,,959,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/verify-native-confirmation.py,test-packaged,KEEP,,62,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/verify-openapi-confirmation.py,test-packaged,KEEP,,58,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/verify-shutdown.py,test-packaged,KEEP,,426,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/verify-upgrade.py,test-packaged,KEEP,,280,,SEPARATE QUALIFICATION (TEST.1)
+tests/packaging/verify.py,test-packaged,KEEP,,555,,SEPARATE QUALIFICATION (TEST.1)
+tests/reasoning/JenaProbe.java,test-reasoning qualification,KEEP,,110,,SEPARATE QUALIFICATION (TEST.1)
+tests/reasoning/OwlProbe.java,test-reasoning qualification,KEEP,,127,,SEPARATE QUALIFICATION (TEST.1)
+tests/reasoning/README.md,test-reasoning qualification,KEEP,,21,,SEPARATE QUALIFICATION (TEST.1)
+tests/reasoning/evidence.py,test-reasoning qualification,KEEP,,61,,SEPARATE QUALIFICATION (TEST.1)
+tests/reasoning/fixtures.py,test-reasoning qualification,KEEP,,53,,SEPARATE QUALIFICATION (TEST.1)
+tests/reasoning/inventory.py,test-reasoning qualification,KEEP,,55,,SEPARATE QUALIFICATION (TEST.1)
+tests/reasoning/prepare.py,test-reasoning qualification,KEEP,,41,,SEPARATE QUALIFICATION (TEST.1)
+tests/reasoning/real.py,test-reasoning qualification,KEEP,,31,,SEPARATE QUALIFICATION (TEST.1)
+tests/reasoning/run.py,test-reasoning qualification,KEEP,,48,,SEPARATE QUALIFICATION (TEST.1)
+tests/reasoning/verify.py,test-reasoning qualification,KEEP,,28,,SEPARATE QUALIFICATION (TEST.1)
+tests/semantic-matching/IndexFootprint.java,test-performance,KEEP,,82,,SEPARATE QUALIFICATION (TEST.1)
+tests/semantic-matching/README.md,test-research,KEEP,,82,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/clarification-reuse/evaluate.py,test-research,KEEP,,114,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/clarification-reuse/governed-scenarios.md,test-research,KEEP,,21,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/clarification-reuse/independent.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/clarification-reuse/methodology.md,test-research,KEEP,,25,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/comparative/evaluate.py,test-research,KEEP,,86,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/comparative/independent.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/comparative/methodology.md,test-research,KEEP,,43,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/development.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/hardening/evaluate.py,test-research,KEEP,,72,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/hardening/freeze.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/hardening/independent.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/hardening/methodology.md,test-research,KEEP,,18,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/held-out.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/measure-index.py,test-performance,KEEP,,24,,SEPARATE QUALIFICATION (TEST.1)
+tests/semantic-matching/parity/EnterpriseCapture.java,test-research,KEEP,,430,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/parity/FinalCorpusCapture.java,test-research,KEEP,,94,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/parity/OperationalCapture.java,test-research,KEEP,,153,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/parity/ProtocolCapture.java,test-research,KEEP,,139,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/parity/README.md,test-research,KEEP,,23,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/parity/e2b-technical/technical-input.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/parity/enterprise.py,test-research,KEEP,,234,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/parity/input.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/parity/protocol.py,test-research,KEEP,,132,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/parity/replay.py,test-research,KEEP,,183,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/parity/technical-input.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/parity/technical-positive-input.json,test-research,KEEP,,,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tests/semantic-matching/score.py,test-research,KEEP,,136,,RETAIN HISTORICAL EVIDENCE (TEST.1)
+tools/storage/org/karabakom/tools/DurationEditionTransfer.java,tools,KEEP,,40,,outside lifecycle delta
+tools/storage/org/karabakom/tools/StoreTransfer.java,tools,KEEP,,151,,outside lifecycle delta
