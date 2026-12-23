@@ -275,7 +275,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get aiBaseURL => 'Base URL';
 
   @override
-  String get aiBearerOrAPIKeyOperator => '*** API key (operator grant)';
+  String get aiBearerOrAPIKeyOperator => 'Bearer or API key (operator grant)';
 
   @override
   String get aiCancel => 'Cancel';

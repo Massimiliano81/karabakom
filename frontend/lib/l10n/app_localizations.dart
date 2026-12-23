@@ -587,7 +587,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiBearerOrAPIKeyOperator.
   ///
   /// In en, this message translates to:
-  /// **'*** API key (operator grant)'**
+  /// **'Bearer or API key (operator grant)'**
   String get aiBearerOrAPIKeyOperator;
 
   /// No description provided for @aiCancel.
