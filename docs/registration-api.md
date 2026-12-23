@@ -260,7 +260,8 @@ model text nor numeric confidence can supply a decision or trusted identity.
 
 A validated selection below [the threshold](administrative-ai-providers-api.md)
 is a LOW_CONFIDENCE issue. A missing or invalid score is CONFIDENCE_UNAVAILABLE.
-These are also Triage category filter values. An invalid batch can instead
+Even a bound MATCH at 1.00 remains private with CALIBRATION_UNAVAILABLE
+while independent calibration is absent. These are also Triage category filter values. An invalid batch can instead
 fail as a service issue. Detail responses include `assistance.threshold` and,
 when valid, `assistance.confidence` on model selections. Approvals exposes
 these on the association contract. Triage exposes them on the issue.

@@ -297,12 +297,22 @@ A fresh installation returns these defaults.
 | adaptive, passes | Keep false and 1. Existing stored values can round-trip unchanged or reset to false and 1. No request enables F. |
 | shortlist, tokens | 1–10 candidates per target and 128–8192 generated tokens per call |
 | seconds | 1–120 for the complete job including queue wait and retrieval |
-| confidenceThreshold | JSON number from 0 to 1 inclusive. Default 0.95. At most 64 characters and absolute decimal scale 64. Older requests omitting the field preserve its current value. |
+| confidenceThreshold | JSON number from 0.95 to 1 inclusive. Default 0.95. At most 64 characters and absolute decimal scale 64. Omission preserves a valid setting. A legacy value below 0.95 remains readable, revokes sharing and requires explicit repair before saving. |
 | concurrency, queueCapacity | 1–10 workers and 1–64 waiting jobs |
 | retries | 0–2 retries of local capacity refusal before reservation, delayed 25 then 50 ms within the deadline. No automatic retry of dispatched requests. |
 
+When an old threshold is below the minimum, the usage response includes
+a top-level `legacyThreshold` string with its exact decimal value. This
+prevents binary floating-point clients from rounding a blocked value to 0.95.
+Replace it with a valid numeric `usage.confidenceThreshold` before saving.
+
 In Studio, AI Usage accepts a decimal fraction with up to 14 fractional
 digits. Percentages, numeric strings, null and nonfinite values are invalid.
+The semantic chat adapter requests a bounded JSON array with target, candidate,
+outcome, explanation and confidence. The anonymous private profile also disables
+thinking using the chat template extension. Incompatible providers fail closed.
+Connection diagnostics use their existing fixed request.
+
 Every mandatory validated model match must reach the threshold without
 rounding. The displayed percentage is approximate. No score grants approval.
 A Usage write changes the authority revision. Existing pending assisted

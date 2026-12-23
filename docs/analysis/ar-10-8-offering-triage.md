@@ -1,6 +1,6 @@
 # AR.10.8 — Offering triage and reconciliation
 
-23 December 2026. **Submitted for maintainer review.** [Roadmap](../../ROADMAP.md) · [ADR 0037](../adr/0037-offering-qualification-lifecycle.md) · [Commands](../registration-api.md#offering-triage-commands).
+23 December 2026. **Approved by the maintainer, including the interactive design review.** Retain that prototype for AR.10.10. This approval does not attest to an integrated Web or Desktop build. [Roadmap](../../ROADMAP.md) · [ADR 0037](../adr/0037-offering-qualification-lifecycle.md) · [Commands](../registration-api.md#offering-triage-commands).
 
 [Approved AR.10.7](https://github.com/Massimiliano81/karabakom/commit/6c47f3b89b94538b1114d6419199419af4b94d02) → [tested implementation](https://github.com/Massimiliano81/karabakom/commit/6c91a46abd7aaaf23c4fdf90eea2720a11a22a72). The [isolated workflow](https://github.com/Massimiliano81/karabakom/blob/61281ee4f4dbcfb8df5391c15f1483af449c1c6f/.github/workflows/ar-10-8-regression.yml) checks out tree `9d7a8070a5ab8df4082bd7ef9d43efc5b0fc3476`. The following commit updates documentation and the provider API description.
 

@@ -1,0 +1,46 @@
+# AR.10.9 — AI semantic qualification
+
+23 December 2026 · **Partial offline evidence. K.10 remains open. Production AI stays disabled.**
+
+[Roadmap](../../ROADMAP.md) · [Offering lifecycle](../adr/0037-offering-qualification-lifecycle.md) · [Provider settings](../administrative-ai-providers-api.md) · [Registration](../registration-api.md)
+
+The maintainer accepted AR.10.8 and the interactive design. Use that design for AR.10.10. Integrated Web and Desktop review is outstanding. Baseline [fc7a841a](https://github.com/Massimiliano81/karabakom/commit/fc7a841a683e6dc1f352b46aafaa11236a1ddf53). Work used a separate GitHub branch and disposable CI checkouts. Local workspace unavailable.
+
+## Decisions and evidence boundaries
+
+| Area | Observed behavior and remaining work |
+| --- | --- |
+| K.6 | The policy and administrator writes require an exact decimal in [0.95, 1]. Each required selection is checked individually. Old subminimum settings remain inspectable and revoke consent. Studio requires repair and can show the exact decimal even if it rounds to 0.95 in floating point. Prior confirmations are not rewritten. |
+| K.7 | The stock chat adapter requests a strict bounded array with a score field, retains model, completion, token, deadline and candidate checks, and accepts enumerated null-only extensions. Anonymous semantic chat sends the thinking-disable option. The fixed connection test remains separate. Providers without support can refuse the request. Live protocol compatibility is unverified. |
+| K.8 | A bound model score, including 1.00, cannot confer Acceptance. CALIBRATION_UNAVAILABLE is private Triage. Pending bound evidence cannot be confirmed on replay. Unbound package-private fixtures still exercise historical confirmation and publication. They supply no production calibration. The server release switch remains off. |
+| Offering scope | Multi-offering receipts retain independent deterministic assessments when a worker is present. No receipt-wide inference is scheduled for them. A late multi-offering completion is discarded. Manual corrections and reassessment reject active work for the affected receipt. Real per-offering inference with pinned dependencies, recovery and independent cancellation remains outstanding. |
+| K.9 | The deterministic panel ran offline. Historical B2, Luna K.5 and new integrated AI predictions were unavailable. No confidence threshold is empirically qualified. |
+
+## Frozen reference panel
+
+Run `python -B tests/ar10_9/offline.py` from the repository after a fresh server AiProvidersTest on Java 27. The [runner](../../tests/ar10_9/offline.py) verifies the fixture hash, reuses the typed synthetic graph edits, excludes expected answers from the matcher and runs the existing probe three times. It checks ordered coverage of 378 fields on each pass and identical choices, candidate lists and outcomes across passes. [Initial CI replay](https://github.com/Massimiliano81/karabakom/actions/runs/51345519716/job/158627431436).
+
+| Panel | Positive cases | Correct fields | Wrong selections | Complete cases | All required answers available | Fully selected controls |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Development | 78 | 4 / 234 | 0 | 0 | 42 | 0 / 9 |
+| Holdout | 30 | 2 / 90 | 0 | 0 | 17 | 0 / 9 |
+| Total | 108 | 6 / 324 | 0 | 0 | 59 | 0 / 18 |
+
+The 59 cases count each correct deterministic selection or required answer present in the unresolved field’s top-ten candidate set. Even perfect selection could cover at most 54.6% of positive cases on this fixture. Abstentions account for the remaining unselected fields. A control without a complete selection can still have partial errors. This exercise measures neither live AI precision nor published discovery. It does not authorize changes to retrieval strategy.
+
+## Verification
+
+The initial [CI workflow](https://github.com/Massimiliano81/karabakom/actions/runs/51344790041) failed its fixed count assertion on both systems. There were 1,123 cases against a stale total of 1,122. XML showed no test failures or per-class discrepancies. The replacement run corrected the total and added three registry cases.
+
+- [Registry and adapter revision d5fe398d](https://github.com/Massimiliano81/karabakom/commit/d5fe398dc9f7a4df85e0ae53fd71233a33637a2f) passed targeted tests and Level 2 offline Maven verification on [Ubuntu](https://github.com/Massimiliano81/karabakom/actions/runs/51345305601/job/158626706642) and [Windows](https://github.com/Massimiliano81/karabakom/actions/runs/51345305601/job/158626705897) with Temurin 27. Each reported 98 classes, 1,126 cases, 1,125 passes, zero errors or failures and only the real Keycloak compatibility skip. Ubuntu passed packaged Native SDK and four-origin replay. The 97/3 fixture checked corrections with an idle worker and zero inference calls. Bound fixtures exercised private Triage across all origins.
+- [Final code 1da86cbd](https://github.com/Massimiliano81/karabakom/commit/1da86cbd1d6cc5c0f0d806391d6bc6fcbad287bd) adds the exact legacy threshold display and repair after the offline panel. [13 targeted Java tests and repeat panel](https://github.com/Massimiliano81/karabakom/actions/runs/51345971794/job/158628980593) and [34 Flutter tests](https://github.com/Massimiliano81/karabakom/actions/runs/51345971794/job/158628980918) passed on Ubuntu. The panel reproduced both rows above. No second full reactor after the display repair. All 12 edited code, test and runner files matched the branch readback.
+- No live provider calls, private endpoint checks, integrated GUI walkthrough, production enablement, release test or deployment.
+
+Independent review of the initial diff identified an exception handler that could persist a failure for an obsolete completion. The second commit uses the existing concurrent modification path. Follow-up review covered the four-origin fixtures, scoped guards and offline runner, and identified the subminimum UI rounding case addressed separately. The review did not execute the suites.
+
+## Remaining qualification
+
+1. Obtain the historical outputs with provenance. The checkout lacks `tests/d34k2b/new.tsv`, `tests/d34k3/metrics/items.tsv`, `tests/d34k3/discovery.tsv` and `tests/d34k5/runs.tsv`. Keep historical harnesses pinned. The old K.5 script rewrites the codec and cannot establish stock adapter behavior.
+2. Before live traffic, obtain separate permission for a disposable private installation and approved synthetic panel. Use the stock adapter and record model revision, template, candidate strategy, population and raw per-field scores. Keep secrets, prompts and raw responses out of CI.
+3. Exercise scoped jobs, stale results, correction, independent review, test publication, reuse, withdrawal, reacquisition and deterministic discovery across the four origins. Do not treat isolated fixture publication as live approval.
+4. Compare the four arms on the same panel. Separate calibration fitting from holdout evaluation. Report threshold coverage, confidence errors, Acceptance precision, corrections, review effort, complete registration, exact and broader discovery, cost, latency and variation. Require a versioned applicable calibration for every indispensable AI contribution. Keep K.10, D34.2 and automatic AI approval closed pending evidence and maintainer decision.

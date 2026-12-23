@@ -1,8 +1,10 @@
 # Accepted first-public-release roadmap
 
-## AR.10.8 — Offering triage and reconciliation
+## AR.10.9 — AI semantic qualification
 
-**Implementation submitted for maintainer review on 23 December 2026.** [AR.10.8 evidence](docs/analysis/ar-10-8-offering-triage.md) covers [Triage commands](docs/registration-api.md#offering-triage-commands), resubmission, enterprise synonym impact and versioned manual corrections. The next suggested checkpoint is an interactive design review before Studio implementation.
+**In progress.** [Offline qualification and limits](docs/analysis/ar-10-9-ai-qualification.md). Bound AI matches remain private without independent calibration. Production AI stays locked. K.10 is pending.
+
+**AR.10.8 and the interactive design approved by the maintainer on 23 December 2026.** [AR.10.8 evidence](docs/analysis/ar-10-8-offering-triage.md) covers [Triage commands](docs/registration-api.md#offering-triage-commands), resubmission, enterprise synonym impact and versioned manual corrections. Preserve the accepted prototype as the functional and visual reference for AR.10.10. Authenticated Web and Desktop qualification remains separate.
 
 **AR.10.7 approved by the maintainer on 23 December 2026.** [AR.10.7 evidence](docs/analysis/ar-10-7-automatic-approvals.md) covers prospective routing, decision authority, transactional audit and recovery. [Administration API and operator grants](docs/semantic-registry.md#automatic-approvals) are available. The feature defaults to off. No Studio control or AI activation.
 
@@ -18,7 +20,7 @@
 
 **AR.10.1 approved by the maintainer on 23 December 2026.** [ADR 0037](docs/adr/0037-offering-qualification-lifecycle.md) records the approved target architecture and D48.1–D48.29. [AR.10.0.C](docs/analysis/ar-10-0-baseline.md) passed ordinary regression with documented limits. The original AR.10.0.B NOT PASS remains historical. Keep the tag fixed. Carry forward immediate-body MCP refusal behavior and Windows TLS timing for release qualification.
 
-AR.10.8 adds scoped Triage actions under human authority. No later implementation, data deletion, live inference, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
+AR.10.9 is authorized for offline development and verification. No data deletion, live inference, production AI or release authority follows. Earlier R1–R3 and D34 entries retain their recorded scope. Use the approved offering design for planning. Existing runtime contracts remain in force until replaced and qualified.
 
 | Planned increment | Deliverable and exit criterion |
 | --- | --- |
@@ -28,8 +30,8 @@ AR.10.8 adds scoped Triage actions under human authority. No later implementatio
 | AR.10.5 | Approved. AI off, 97 ready for Acceptance, three private exceptions and zero new publications. Compact parent and bounded child evidence. |
 | AR.10.6 | Approved. Independent compiled proposals, human confirmation, explicit replacement and coexistence, recovery, withdrawal and discovery checks. |
 | AR.10.7 | Approved. Governed automatic decisions, independent-review precedence, transactional audit and policy transitions. AI remains disabled. |
-| AR.10.8 | Implemented, pending review. Offering-scoped resubmission, governed synonym preview and revision, independent review of manual corrections and reconciliation. See the evidence for limits. |
-| AR.10.9 | Reconcile K.6, qualify K.7 adapter, K.8 lifecycle and K.9 calibration, then seek K.10 decision. Calibration evidence precedes any automatic AI approval. Keep separate live-test authorization. |
+| AR.10.8 | Approved. Offering-scoped resubmission, governed synonym preview and revision, independent review of manual corrections and reconciliation. See the evidence for limits. |
+| AR.10.9 | In progress. Reconcile K.6, qualify K.7 adapter, K.8 lifecycle and K.9 calibration, then seek K.10 decision. Calibration evidence precedes any automatic AI approval. Keep separate live-test authorization. |
 | AR.10.10 | Deliver reviewed Studio and SDK projections, Acceptance, Triage, administration and history. Requalify bounded reads and Web/Desktop parity. |
 | AR.10.11 | Retire proven obsolete paths, fixtures and guidance after replacement coverage. Preserve historical evidence. |
 | AR.10.12 | Integrated four-origin qualification, policy races, recovery, performance, discovery and maintainer demo. Return to the remaining first-release obligations. |
@@ -41,7 +43,7 @@ These checkpoints are proposals for the maintainer. They do not change the seque
 | When | Review surface | What the maintainer should be able to verify |
 | --- | --- | --- |
 | After AR.10.5, optional | Read-only prototype using the 97/3 fixture | One provider, one receipt and 100 offering revisions. Identify the three exceptions, their causes and the next permitted action. Distinguish readiness from live publication. |
-| After AR.10.8, before AR.10.10 implementation | Interactive design review | Walk through approval policy, Triage, synonym impact, resubmission and a conflicting manual override. Distinguish active publication from a pending replacement. Use simulated AI data only if marked as such. |
+| After AR.10.8, before AR.10.10 implementation | Interactive design review approved | Walk through approval policy, Triage, synonym impact, resubmission and a conflicting manual override. Distinguish active publication from a pending replacement. Use simulated AI data only if marked as such. |
 | During AR.10.10, recommended live inspection | Authenticated Studio Web and Desktop against the same disposable installation | Compare one isolated change with 99 reuses, approval origin, current and pending revisions, concealed actions by role, pagination and language switching. Verify the review is usable without reading formal identifiers. |
 | AR.10.12 | Final integrated demonstration | Confirm the complete four-origin lifecycle, recovery, lease loss and deterministic discovery. No private candidate is visible. |
 
@@ -500,7 +502,7 @@ dependencies and historical publication traceability.
 | D34.1.K.3 | Semantic Discovery effectiveness assessment accepted within its documented scope. For curated, confirmed and governed catalogs retain corrected English-3, unresolved-only B2, unified semantic-v2 authorization, existing Standard and Enterprise Catalog candidate retrieval, independent human confirmation, complete governed publication, deterministic discovery and current Triage. Suspend matching research. Defer new strategies, Alternative E, production F2, vector databases, embedding models, extra LLM calls and retrieval improvements. Publication criteria remain mandatory. |
 | D34.1.K.4 | Private provider transport accepted within its documented scope, including residual risks and qualification limitations under [ADR 0035](docs/adr/0035-optional-ai-providers.md). |
 | D34.1.K.5 | Experimental Luna qualification accepted with documented limitations. Recommendation B retained. The isolated authorization has ended. |
-| D34.1.K.6 | Confidence routing and mandatory human Acceptance. Configurable threshold, association evidence, Approvals and Triage, equivalent reuse preservation, Studio and deterministic qualification. Targeted remediation pending. |
+| D34.1.K.6 | Confidence routing and mandatory human Acceptance. Configurable threshold, association evidence, Approvals and Triage, equivalent reuse preservation, Studio and deterministic qualification. See AR.10.9 for threshold remediation and remaining calibration limits. |
 | D34.1.K.7 | Governed production AI adapter integration. Address K.5 stock adapter limits, structured semantic replies, per-association confidence, malformed and incomplete responses, transport authorization, bounded inference and optional operation. |
 | D34.1.K.8 | Integrated lifecycle qualification with separately authorized live Luna inference across Native, OpenAPI, MCP and A2A. Exercise real Triage, human correction, Acceptance, explicit confirmation, governed test publication, equivalent reuse, withdrawal, reacquisition and deterministic discovery. |
 | D34.1.K.9 | Repeat the independent semantic benchmark comparing English-3, historical B2, Luna K.5 and integrated behavior. Measure calibration, readiness, Triage, Acceptance precision, false high confidence, correction rates, review effort, complete registration correctness, exact and broader discovery, consumption, latency and proposal variability. Compare thresholds and identify justified remediation. |
