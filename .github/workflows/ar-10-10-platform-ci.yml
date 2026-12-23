@@ -1,0 +1,52 @@
+name: AR.10.10 focused verification
+on:
+  push:
+    branches: [ar-10-10-platform-ci]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 206e827cdd111751781a5917718b7014cc0512c7
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - working-directory: frontend
+        run: |
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter pub get
+          flutter gen-l10n
+          dart format lib/app/{approval_policy,offering_triage,application_shell,approvals,triage,provider_detail_models}.dart lib/auth/auth_service.dart test/offering_workflow_test.dart
+          git diff -U1 -- lib test > /tmp/changes
+          python3 -c 'import json; [print("FORMAT10"+json.dumps(line)) for line in open("/tmp/changes").read().splitlines()]'
+          flutter analyze --no-pub > /tmp/analysis.log 2>&1 || cat /tmp/analysis.log
+          flutter test --no-pub --reporter expanded test/offering_workflow_test.dart test/auth_service_test.dart test/registry_models_test.dart test/registry_screen_test.dart test/studio_app_test.dart test/registry_desktop_test.dart
+          flutter build web --release --no-pub --base-href /studio/
+          grep -q 'No issues found' /tmp/analysis.log
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 206e827cdd111751781a5917718b7014cc0512c7
+          persist-credentials: false
+      - working-directory: frontend
+        shell: pwsh
+        run: |
+          git clone -q --depth 1 --branch 3.44.8 https://github.com/flutter/flutter.git "$env:RUNNER_TEMPlutter"
+          $env:Path = "$env:RUNNER_TEMPlutterin;$env:Path"
+          flutter pub get
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          flutter test --no-pub --reporter expanded test/offering_workflow_test.dart
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          flutter build windows --release --no-pub
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem build/windows/x64/runner/Release/*.exe
