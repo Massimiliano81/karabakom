@@ -89,7 +89,9 @@ A provider may inspect the technical identities and English-3 evaluations record
 
 `providerId` identifies the authenticated issuer and configured owner. Each `offeringId` identifies the source-local offering. The `selector` is its Native stable resource or normalized operation, tool or skill key. `revisionId` covers local technical evidence, dependencies and binding membership. `bindings` counts grouped Native binding revisions or the acquired operation unit. The optional `assessmentId` identifies the English-3 matching evidence for all members of that unit, including unresolved results. `reused` is true only when every member used retained deterministic decisions for this evaluation. An exact receipt retry preserves the recorded result.
 
-These historical values do not assert semantic completeness, approval, publication, runtime availability or current discovery eligibility. The parent status and review commands keep their existing scope. No model response, candidate list or authorization grant is included. See the [schema](registration-v1.yaml) and [Registry rules](semantic-registry.md#offering-evidence).
+For a deterministic evaluation, `outcome` records either `ACCEPTANCE` (ready for review) or `TRIAGE` (a private exception with a `reason` code). A reused assessment can still require Triage. The field can be absent on earlier records or during assisted processing. Absence conveys no readiness. No child is approved or published by these values.
+
+A mixed submission keeps the public `PRIVATE_QUALIFICATION` status. Read the offering pages to distinguish the results. A multi-offering result cannot be approved by a receipt-level command. The reader reports historical evidence and provides no current runtime or discovery guarantee. No model response, candidate list or authorization grant is included. See the [schema](registration-v1.yaml) and [Registry rules](semantic-registry.md#offering-evidence).
 
 ## Semantic admission
 
