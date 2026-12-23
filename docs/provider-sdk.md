@@ -50,6 +50,28 @@ HTTP 202 and matching HTTP 200 submissions return the same durable registration 
 
 An authenticated exact Native replay recovers the retained receipt and recorded state without running the current semantic qualifier. This supports older installations whose policy predates the application assessor. It does not certify current semantic validity or make an offering eligible for publication or Discovery. New qualification and publication still require the current explicitly configured assessor, independent reviewer and publisher grants. An operator must add those grants deliberately during an upgrade; replay does not migrate or expand historical policy.
 
+## Inspect offering results
+
+With the original submission identity, call `client.offerings(receipt.registrationId())`. Each page holds up to 25 recorded assessments. The parent receipt can contain both ACCEPTANCE and TRIAGE outcomes. ACCEPTANCE indicates readiness for review. A reused evaluation can still require Triage. Use a returned child `reviewId` to check that review workflow separately.
+
+```java
+var page = client.offerings(receipt.registrationId());
+while (true) {
+    for (var item : page.items()) {
+        if (item.reviewId() != null) {
+            var review = client.status(item.reviewId());
+            // Inspect review.status() under the same provider identity.
+        }
+    }
+    if (page.nextOffset() == null) break;
+    page = client.nextOfferings(page);
+}
+```
+
+A 409 REFRESH_REQUIRED invalidates the traversal. Discard its accumulated rows and restart from the original receipt. A 404 can mean that the receipt has no offering view or is outside the caller's scope. Acquired sources also require integration read access.
+
+Use `client.remediation(page, item.offeringId())` on a member of its original page to read a request for changes. A row in Triage may have no request (404). Keep the operator's reason private. WAITING_FOR_RESUBMISSION remains open across an unchanged retry. RESUBMITTED identifies a successor receipt whose own outcome needs inspection. This call performs no automatic polling or resubmission. See [offering receipt pages](registration-api.md#offering-receipt-pages).
+
 ## Execute the examples
 
 From the repository root with Temurin 27 selected, run the complete reactor and then the packaged checks.

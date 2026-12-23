@@ -94,6 +94,8 @@ Use `POST /api/v1/registry/registrations/{registrationId}/triage` with the origi
 
 A pin contains `generation`, `offset` (page start), `offering` from offeringId, `revision` from revisionId and `assessment` from assessmentId when present. Refresh the page after an edit or a 409. Never transfer a selector by label or position. Corrected offers still require independent confirmation, including when automatic approval is on.
 
+In Studio, select a receipt under Registry → Triage. Review the counts and open the offering page. An independent operator can also look up a receipt by its original registration ID, including after the last exception has been resolved. Select a Triage row to request resubmission or correct a selector. On a ready offering only existing active corrections can be revised or retired. Approval of a corrected proposal requires a different reviewer. In the published provider history, an authorized publication or revision detail can show `approvalMode` (HUMAN or AUTOMATIC) when the event references the audited confirmation. Missing mode conveys no approval method.
+
 The submitting provider can read `GET /api/v1/registrations/{registrationId}/remediation/{generation}/{offset}/{offering}` using the same credentials and source scope as offering pages. The response includes request UUID, reason and WAITING_FOR_RESUBMISSION, then RESUBMITTED with a successor receipt after the same stable offering arrives with changed technical evidence. This does not imply qualification. An unchanged retry leaves the request open. Read the original receipt to follow the successor. This is a pull API. No outbound notification is sent.
 
 ### Governed enterprise synonyms
@@ -205,11 +207,11 @@ Missing or inaccessible evidence can yield 403 or concealed 404. Treat 409 as a 
 
 ## Studio exception evidence
 
-POST `/api/v1/registry/registrations/triage` is a private management read using the Registry admission gate, read budget and response limits. It requires a human Registry reader with current resource, standard catalog and retained candidate namespace grants. The Local Administrator has no diagnostic authority here. No aggregate count is returned. The service rechecks grants including the pagination lookahead and checks the semantic head before release.
+POST `/api/v1/registry/registrations/triage` is a private management read using the Registry admission gate, read budget and response limits. It requires a human Registry reader with current resource, standard catalog and retained candidate namespace grants. The Local Administrator has no diagnostic authority here. No global count is returned. A mixed receipt can show `acceptanceCount` and `triageCount` from its recorded assessment. These counts describe the submission even after a later receipt supersedes individual offerings. Only a fresh detail may signal `canManageOfferings`. The command repeats the authority and coordinate checks. The service rechecks grants including the pagination lookahead and checks the semantic head before release.
 
 Use a JSON object with numeric `pageSize` (1–64), optional provider substring `query`, `origin`, issue `category`, `severity` (BLOCKING), and ISO instant bounds `from` inclusive and `until` exclusive. Pass the returned `head` and last registration UUID as `after` to continue while `more` is true. Category can match a secondary issue. Read details with the same head, `registration`, `qualificationRevision`, `section` (issues or validation), and optional decimal string `offset` for issue pages. Refresh stale selections. Never retry a decision through this read.
 
-Only undecided EXCEPTION_TRIAGE records are eligible. Earlier failure records may lack issue counts and candidates. Raw diagnostic targets and candidate grants are excluded from this route. Combined validation stages cannot identify a specific failing shape. Pending human confirmation, explicit rejection, failed publication and lease status remain separate.
+The queue accepts undecided EXCEPTION_TRIAGE receipts and OFFERING_RESULTS receipts with at least one recorded exception. A confirmed single receipt cannot be edited. A child confirmation does not close the parent to unrelated offering corrections. Earlier failure records may lack issue counts and candidates. Raw diagnostic targets and candidate grants are excluded from this route. Combined validation stages cannot identify a specific failing shape. Pending human confirmation, explicit rejection, failed publication and lease status remain separate.
 
 ### First-release technical corrections
 
@@ -281,8 +283,8 @@ resume queued assessment. A provider receives the ordinary receipt and
 does not participate in inference. The MCP supplement route uses the same
 management instance as admission.
 
-J.1 must display `assistedCount`, `deterministicCount` and per-row
-`matchingSource` (AI or ENGLISH_3), the declaration, proposed identity,
+J.1 must display `assistedCount`, `deterministicCount`, any `manualCount` and per-row
+`matchingSource` (AI, MANUAL or ENGLISH_3), the declaration, proposed identity,
 edition, definition, alternatives, model, pass, explanation and validation
 results. Render model text literally. Keep unresolved issues and recoverable
 technical failures private. A missing result conveys no positive evidence.
@@ -299,10 +301,10 @@ proposals. Production returns `canConfirmAssisted=false` and issues no receipt.
 
 ## D34.1.J.1 reviewer projections
 
-POST under `/api/v1/registry/registrations/` using the existing authenticated JSON reads. On the pending list, optional `matchSource` accepts AUTOMATIC, ASSISTED or MIXED. On the triage list, optional `group` accepts PROGRESS, BUSINESS or SERVICE. Apply the predicate before truncation, keep the same filters and head across cursors and restart at the first page after changing filters. Omit list predicates for detail. Counts of registrations are exact only for a complete authorized result. Never infer a global count from a partial page.
+POST under `/api/v1/registry/registrations/` using the existing authenticated JSON reads. On the pending list, optional `matchSource` accepts AUTOMATIC, ASSISTED, MIXED or MANUAL. MANUAL takes precedence for any revision containing a correction. On the triage list, optional `group` accepts PROGRESS, BUSINESS or SERVICE. Apply the predicate before truncation, keep the same filters and head across cursors and restart at the first page after changing filters. Omit list predicates for detail. Counts of registrations are exact only for a complete authorized result. Never infer a global count from a partial page.
 
-Pending `deterministicCount` and `assistedCount` describe the complete revision. A zero or unknown total gives no source classification. Within current and previous association rows, `matchingSource` is ENGLISH_3 or AI. Use `contract.providerDescription` for retained field wording and `contract.description` for the operation. Missing descriptions remain unavailable. Compare canonical identity, edition, description and source independently. The [inspection protocol](#d341ja-review-integration) remains mandatory for assisted decisions.
+Pending `deterministicCount`, `assistedCount` and optional `manualCount` (zero if omitted) describe the complete revision. A zero or unknown total gives no source classification. Within current and previous association rows, `matchingSource` is ENGLISH_3, AI or MANUAL. Each manual entry identifies its `contract.overrideVersion`. A changed version is a revision difference even with the same target. Use `contract.providerDescription` for retained field wording and `contract.description` for the operation. Missing descriptions remain unavailable. Compare canonical identity, edition, description and source independently. The [inspection protocol](#d341ja-review-integration) remains mandatory for assisted decisions.
 
 Triage uses recorded assistance status. METADATA_RESTRICTED is a private SERVICE diagnostic before dispatch. Check operation and property text and candidate eligibility or resolve locally. It offers no release override or resend. QUEUED and DISPATCHED indicate ongoing work. AWAITING_REPLAY, AUTHORIZATION_REQUIRED, DELIVERY_UNKNOWN and INFRASTRUCTURE_FAILURE require service attention. Preserve specific issue evidence. A generic failure does not establish a timeout, invalid response or provider outage.
 
-Published mapping reads may include `matchSource` (AUTOMATIC or ASSISTED) and `humanConfirmed` (true) for an authorized, historically confirmed revision. Absence establishes neither source nor confirmation. Do not copy private assistance objects, inspection receipts, rejection reasons or model details into published mappings.
+Published mapping reads may include `matchSource` (AUTOMATIC, MANUAL or ASSISTED) and `humanConfirmed` (false for an automatic decision) for an authorized, historically confirmed revision. Absence establishes neither source nor confirmation. Do not copy private assistance objects, inspection receipts, rejection reasons or model details into published mappings.
