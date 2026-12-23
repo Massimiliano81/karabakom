@@ -344,6 +344,37 @@ public final class RegistrationService implements AutoCloseable {
                 ? "REJECTED_DUPLICATE" : "PRIVATE_QUALIFICATION";
     }
 
+    /** Read historical offering identities for the exact submitting principal. The view
+     * is paged without loading assessment evidence and never conveys publication rights. */
+    public RegistryJournal.OfferingPage offerings(ResourceServer.Principal principal, UUID id,
+            UUID generation, int offset, UUID correlation) {
+        String owner = provider(principal, Operation.READ_RECEIPT, correlation);
+        var receipt = inbox.envelope(id).orElseThrow();
+        if (!owner.equals(receipt.provider()) || !principal.issuer().equals(receipt.issuer())
+                || !principal.client().equals(receipt.client()) || !principal.subject().equals(receipt.subject()))
+            throw new NoSuchElementException();
+        boolean nativeReceipt = "NATIVE".equals(receipt.origin());
+        if (!nativeReceipt) {
+            var entry = inbox.technical(id).orElseThrow().registration();
+            if (!owner.equals(technicalOwners.get(entry.source())) || !owner.equals(owners.get(entry.resource()))
+                    || !entry.resource().equals(technicalResources.get(entry.source()))
+                    || !sha256(entry.configuration().getBytes(StandardCharsets.UTF_8)).equals(technicalPins.get(entry.source())))
+                throw new NoSuchElementException();
+            provider(principal, Operation.IMPORT_READ, correlation);
+            security.requireImporter(receipt.issuer(), receipt.client(), owner, Set.of(entry.resource()));
+        }
+        var page = journal.offeringPage(id, generation, offset);
+        if (nativeReceipt) {
+            var scope = new TreeSet<String>();
+            for (var item : page.items()) {
+                if (!owner.equals(owners.get(item.selector()))) throw new NoSuchElementException();
+                scope.add(item.selector());
+            }
+            security.requireSubmitter(receipt.issuer(), receipt.client(), owner, scope);
+        }
+        return page;
+    }
+
     /** Return the same absence result for a missing receipt or another provider's receipt. */
     public Optional<Receipt> status(ResourceServer.Principal principal, UUID id, UUID correlation) {
         String provider = provider(principal, Operation.READ_RECEIPT, correlation);

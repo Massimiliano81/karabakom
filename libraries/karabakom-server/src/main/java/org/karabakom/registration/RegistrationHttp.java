@@ -22,6 +22,7 @@ import org.slf4j.LoggerFactory;
  * No forwarded headers participate in security decisions. A fixed worker pool and a
  * smaller intake semaphore bound simultaneous parsing, SHACL work and database writers. */
 public final class RegistrationHttp {
+    private static final String RECEIPT_ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
     private static final String COLLECTION = "/api/v1/registrations";
     private static final Gson JSON = new Gson();
     private final RegistrationService service;
@@ -595,7 +596,15 @@ public final class RegistrationHttp {
                 } else if (path.equals("/api/v1/registration-context")) {
                     method(exchange, method, "GET");
                     reply(exchange, 200, service.context(principal, correlation), correlation, "CONTEXT_READ", null);
-                } else if (path.matches(COLLECTION+"/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
+                } else if (path.matches(COLLECTION + "/" + RECEIPT_ID + "/offerings(/" + RECEIPT_ID + "/[1-9][0-9]{0,3})?")) {
+                    method(exchange, method, "GET");
+                    var parts = path.substring(COLLECTION.length() + 1).split("/");
+                    UUID id = UUID.fromString(parts[0]);
+                    UUID generation = parts.length == 4 ? UUID.fromString(parts[2]) : null;
+                    int offset = parts.length == 4 ? Integer.parseInt(parts[3]) : 0;
+                    reply(exchange, 200, service.offerings(principal, id, generation, offset, correlation),
+                            correlation, "RECEIPT_READ", id);
+                } else if (path.matches(COLLECTION + "/" + RECEIPT_ID)) {
                     method(exchange, method, "GET");
                     UUID id = UUID.fromString(path.substring(COLLECTION.length()+1));
                     var receipt = service.status(principal,id,correlation).orElseThrow(() -> new NoSuchElementException());

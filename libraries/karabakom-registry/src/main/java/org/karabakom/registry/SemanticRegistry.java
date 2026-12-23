@@ -1020,7 +1020,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         if (inspected.validation().isEmpty() || !inspected.state(policy).equals("VALIDATED"))
                             handle(security.applicationAssessor(), Operation.VALIDATE, receipt, null, null,
                                     correlation, true);
-                    }, () -> {}, () -> {}, packet, correlation, completion);
+                    }, () -> {}, () -> {}, packet, model, correlation, completion);
         } finally { model.close(); }
     }
 
@@ -1078,7 +1078,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     if (!admitted.origin().equals("OPENAPI") && !contract.equals(authority.supplementedCard(
                             provider, source, admitted.attempt(), admitted.revision())))
                         throw new IllegalStateException("QUALIFICATION_STALE");
-                }, null,
+                }, null, null,
                 correlation, completion);
     }
 
@@ -1090,7 +1090,8 @@ public final class SemanticRegistry implements RegistrationService.Management, E
     private String qualifyCommon(ResourceServer.Principal provider, UUID receipt, String owner,
             String originalDigest, String composition, Set<String> affected, List<String> bindings,
             java.util.function.Function<String,NormalizedTechnicalContract> technical,
-            Runnable validate, Runnable sourceAuthorize, Runnable verifyEvidence, RegistrationInbox.Packet nativePacket, UUID correlation, Completion completion) {
+            Runnable validate, Runnable sourceAuthorize, Runnable verifyEvidence, RegistrationInbox.Packet nativePacket, Model nativeModel,
+            UUID correlation, Completion completion) {
             if (completion != null && !completion.original().keySet().equals(Set.copyOf(bindings)))
                 throw new IllegalStateException("QUALIFICATION_STALE");
             var admitted = inbox.envelope(receipt).orElseThrow();
@@ -1158,6 +1159,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             var evidence = new TreeMap<String,EnglishCatalogAssessment.TechnicalAssessment>();
             boolean firstContractMissing = false;
             String currentBinding = "";
+            OfferingAssessment offerings = null;
             try {
                 validate.run();
                 // A retry can arrive while the worker is rebuilding the authorized vocabulary.
@@ -1180,9 +1182,19 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                             return "EXCEPTION_TRIAGE";
                     }
                 }
+                var snapshot = store.current();
+                if (!base.equals(snapshot.id())) throw new IllegalStateException("STALE_SNAPSHOT");
+                if (nativeModel != null)
+                    offerings = new OfferingAssessment(journal, admitted,
+                            OfferingFingerprint.nativeMembers(admitted, nativeModel, bindings),
+                            qualificationPolicy, MATCHING_REVISION, snapshot.active());
                 for (String binding : bindings) {
                     currentBinding = binding;
                     var contract = technical.apply(binding);
+                    if (nativeModel == null && contract.technical().contractJson() != null)
+                        offerings = new OfferingAssessment(journal, admitted,
+                                OfferingFingerprint.acquired(admitted, contract),
+                                qualificationPolicy, MATCHING_REVISION, snapshot.active());
                     if (completion != null && (!completion.original().containsKey(binding)
                             || !contract.equals(completion.original().get(binding).contract())))
                         throw new java.util.ConcurrentModificationException("QUALIFICATION_STALE");
@@ -1199,7 +1211,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
                     }
                     var evaluated = technicalAssessment.indexed(store, assessor, security, contract,
-                            correlation, false, System.nanoTime() + java.time.Duration.ofSeconds(30).toNanos());
+                            correlation, false, System.nanoTime() + java.time.Duration.ofSeconds(30).toNanos(), offerings);
                     var assessment = evaluated.assessment();
                     if (!assessment.vocabularySnapshot().equals(base))
                         throw new IllegalStateException("STALE_SNAPSHOT");
@@ -1412,7 +1424,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             };
             if (completion != null && !assistance.current()) throw new IllegalStateException("QUALIFICATION_STALE");
             var recorded = work.write(journal, receipt, originalDigest, base, qualificationPolicy,
-                    completion == null ? null : completion.revision(), verify);
+                    completion == null ? null : completion.revision(), offerings == null ? null : offerings.batch(), verify);
             if (completion == null && assistance != null && previous.isPresent()
                     && !previous.get().id().equals(recorded.id())) assistance.cancel(receipt);
             if (work.schedule()) {

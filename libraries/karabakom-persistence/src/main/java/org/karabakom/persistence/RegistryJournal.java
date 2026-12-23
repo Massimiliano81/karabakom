@@ -68,6 +68,38 @@ public interface RegistryJournal {
         throw new IllegalStateException("UNSUPPORTED_QUALIFICATION_TRANSITION");
     }
 
+    /** Receipt-scoped historical English-3 evidence. A link grants no authority to publish. */
+    record OfferingLink(String offeringId, String selector, String revisionId, int bindings,
+            String assessmentId, boolean reused) {}
+
+    /** One immutable membership view, addressed by an opaque generation for consistent paging. */
+    record OfferingPage(UUID registrationId, String providerId, UUID generation, int total,
+            List<OfferingLink> items, Integer nextOffset) {
+        public OfferingPage { items = List.copyOf(items); }
+    }
+
+    /** Registry supplies sorted member links and newly evaluated, private matching evidence.
+     * The store stages both in the transaction of the parent qualification. */
+    record OfferingBatch(String providerId, List<OfferingLink> members, Map<String,String> matches) {
+        public OfferingBatch {
+            members = List.copyOf(members);
+            matches = Map.copyOf(matches);
+        }
+    }
+
+    /** Read previously stored deterministic decisions by their full dependency keys.
+     * Trusted Registry use only. Never return the private evidence to a provider. */
+    Map<String,String> matchingEvidence(Set<String> keys);
+
+    /** Read up to 25 links without decoding any qualification payload. Authorize the receipt first.
+     * A continuation must supply the initial generation. A superseded view requires a refresh. */
+    OfferingPage offeringPage(UUID registration, UUID generation, int offset);
+
+    /** Commit a receipt assessment and its offering links together. A non-null expected
+     * revision requires the same conditional advance as the worker transition. */
+    Qualification recordOfferings(UUID expected, UUID registration, String packetDigest, UUID base,
+            String policy, String state, String evidence, OfferingBatch batch, Runnable authorize);
+
     /** Validate a proposed compiler effect against the selected current membership without publishing it. */
     void validateCompiled(UUID registration, UUID expectedHead, Model assertions,
             Map<String,Model> definitions, Runnable authorize);

@@ -40,8 +40,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             .registerTypeAdapter(Instant.class, (com.google.gson.JsonDeserializer<Instant>) (value, type, context) ->
                     Instant.parse(value.getAsString()))
             .create();
-    private static final String INTERNAL = "urn:karabakom:storage:";
-    private static final String INBOX = INTERNAL + "registration-inbox";
+    static final String INTERNAL = "urn:karabakom:storage:";
+    static final String INBOX = INTERNAL + "registration-inbox";
     private static final String EFFECT_BACKFILL = INBOX + ":effect-references-v1";
     private static final String EFFECT_WITNESS_BACKFILL = INBOX + ":effect-witness-v3";
     private static final String EFFECT_ORDER_BACKFILL = INBOX + ":provider-order-v1";
@@ -1729,6 +1729,21 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     @Override public Qualification advanceQualification(UUID expected, UUID registration, String packetDigest,
             UUID base, String policy, String state, String evidence, Runnable authorize) {
+        return recordOfferings(expected, registration, packetDigest, base, policy, state, evidence, null, authorize);
+    }
+
+    @Override public Map<String,String> matchingEvidence(Set<String> keys) {
+        var requested = Set.copyOf(keys);
+        return transaction(false, () -> new OfferingRecords(inbox()).matches(requested));
+    }
+
+    @Override public OfferingPage offeringPage(UUID registration, UUID generation, int offset) {
+        return transaction(false, () -> new OfferingRecords(inbox()).page(workflow(registration),
+                registration, generation, offset));
+    }
+
+    @Override public Qualification recordOfferings(UUID expected, UUID registration, String packetDigest,
+            UUID base, String policy, String state, String evidence, OfferingBatch batch, Runnable authorize) {
         var write = new QualificationWrite(expected, registration, packetDigest, base, policy, state, evidence);
         String storedEvidence = write.encodeEvidence();
         return transaction(true, () -> {
@@ -1745,6 +1760,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             requireNotRejected(registration);
             var prior = qualificationInTransaction(registration);
             if (write.replay(prior)) {
+                if (batch != null) new OfferingRecords(inbox()).append(workflow(registration), prior.get(), batch);
                 authorize.run();
                 return prior.get();
             }
@@ -1753,6 +1769,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             requireBase(base);
             var result = write.newRevision();
             retainQualification(result,storedEvidence);
+            if (batch != null) new OfferingRecords(inbox()).append(workflow(registration), result, batch);
             authorize.run();
             return result;
         });
