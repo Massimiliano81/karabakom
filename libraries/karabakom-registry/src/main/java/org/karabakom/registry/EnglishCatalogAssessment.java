@@ -73,6 +73,12 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
     IndexedAssessment indexed(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
             ResourceServer security, NormalizedTechnicalContract contract, UUID correlation, boolean completeScope,
             long deadline) {
+        return indexed(store, actor, security, contract, correlation, completeScope, deadline, null);
+    }
+
+    IndexedAssessment indexed(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
+            ResourceServer security, NormalizedTechnicalContract contract, UUID correlation, boolean completeScope,
+            long deadline, OfferingAssessment offerings) {
         if (contract.completeness() != NormalizedTechnicalContract.Completeness.COMPLETE)
             throw new IllegalStateException("INCOMPLETE_TECHNICAL_CONTRACT");
         security.govern(actor, Operation.READ, Set.of("urn:karabakom:catalog:standard-read"), correlation);
@@ -83,10 +89,15 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
             throw new IllegalStateException("STALE_SNAPSHOT");
         var inputs = MatchingSelectorAdapter.inputs(contract);
         if (inputs.size() > 256) throw new IllegalStateException("EXCESSIVE_MATCH_TARGETS");
-        var decisions = new ArrayList<DeterministicMatching.Decision>();
-        long[] retrievalNanos = {0};
-        for (var input : inputs)
-            decisions.add(DeterministicMatching.match(index, input, deadline, retrievalNanos, null));
+        List<DeterministicMatching.Decision> decisions;
+        if (offerings != null) {
+            decisions = offerings.match(index, inputs, grants, deadline);
+        } else {
+            decisions = new ArrayList<>();
+            long[] retrievalNanos = {0};
+            for (var input : inputs)
+                decisions.add(DeterministicMatching.match(index, input, deadline, retrievalNanos, null));
+        }
         if (!store.current().id().equals(index.vocabularySnapshot))
             throw new IllegalStateException("STALE_SNAPSHOT");
         for (String grant : grants) security.govern(actor, Operation.READ, Set.of(grant), correlation);

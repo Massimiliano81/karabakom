@@ -40,8 +40,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             .registerTypeAdapter(Instant.class, (com.google.gson.JsonDeserializer<Instant>) (value, type, context) ->
                     Instant.parse(value.getAsString()))
             .create();
-    private static final String INTERNAL = "urn:karabakom:storage:";
-    private static final String INBOX = INTERNAL + "registration-inbox";
+    static final String INTERNAL = "urn:karabakom:storage:";
+    static final String INBOX = INTERNAL + "registration-inbox";
     private static final String EFFECT_BACKFILL = INBOX + ":effect-references-v1";
     private static final String EFFECT_WITNESS_BACKFILL = INBOX + ":effect-witness-v3";
     private static final String EFFECT_ORDER_BACKFILL = INBOX + ":provider-order-v1";
@@ -1729,6 +1729,21 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     @Override public Qualification advanceQualification(UUID expected, UUID registration, String packetDigest,
             UUID base, String policy, String state, String evidence, Runnable authorize) {
+        return recordOfferings(expected, registration, packetDigest, base, policy, state, evidence, null, authorize);
+    }
+
+    @Override public Map<String,String> matchingEvidence(Set<String> keys) {
+        var requested = Set.copyOf(keys);
+        return transaction(false, () -> new OfferingRecords(inbox()).matches(requested));
+    }
+
+    @Override public OfferingPage offeringPage(UUID registration, UUID generation, int offset) {
+        return transaction(false, () -> new OfferingRecords(inbox()).page(workflow(registration),
+                registration, generation, offset));
+    }
+
+    @Override public Qualification recordOfferings(UUID expected, UUID registration, String packetDigest,
+            UUID base, String policy, String state, String evidence, OfferingBatch batch, Runnable authorize) {
         var write = new QualificationWrite(expected, registration, packetDigest, base, policy, state, evidence);
         String storedEvidence = write.encodeEvidence();
         return transaction(true, () -> {
@@ -1743,8 +1758,15 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                     .orElseGet(() -> technical.orElseThrow().registration().digest());
             if (!retainedDigest.equals(packetDigest)) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
             requireNotRejected(registration);
+            if (batch != null) {
+                String providerId = pending.map(p -> RegistrationInbox.providerId(p.packet().issuer(), p.packet().provider()))
+                        .orElseGet(() -> RegistrationInbox.providerId(technical.orElseThrow().registration().issuer(),
+                                technical.orElseThrow().registration().provider()));
+                if (!providerId.equals(batch.providerId())) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
+            }
             var prior = qualificationInTransaction(registration);
             if (write.replay(prior)) {
+                if (batch != null) new OfferingRecords(inbox()).append(workflow(registration), prior.get(), batch);
                 authorize.run();
                 return prior.get();
             }
@@ -1753,6 +1775,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             requireBase(base);
             var result = write.newRevision();
             retainQualification(result,storedEvidence);
+            if (batch != null) new OfferingRecords(inbox()).append(workflow(registration), result, batch);
             authorize.run();
             return result;
         });
@@ -6329,6 +6352,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (count >= configuration.maxPending()) throw new IllegalStateException("INBOX_CAPACITY");
             var accepted = new TechnicalPending(UUID.randomUUID(), Instant.now(), "ADMITTED",
                     "RETAINED", "AUTHORIZED", registration);
+            workflow(accepted.id()).addProperty(field("offeringProvider"),
+                    RegistrationInbox.providerId(registration.issuer(), registration.provider()));
             inbox().getResource(INBOX + ":technical:" + accepted.id())
                     .addProperty(field("record"), JSON.toJson(registration))
                     .addProperty(field("status"), accepted.status())
@@ -6486,6 +6511,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             else if (!matchesNativePacket(packet, assertions))
                 throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
             var accepted = new Pending(UUID.randomUUID(), Instant.now(), "ADMITTED", "CONFORMANT", "AUTHORIZED", packet);
+            workflow(accepted.id()).addProperty(field("offeringProvider"),
+                    RegistrationInbox.providerId(packet.issuer(), packet.provider()));
             var r = inbox().getResource(INBOX + ":" + accepted.id());
             r.addProperty(field("status"), accepted.status()).addProperty(field("validation"), accepted.validation())
                     .addProperty(field("authorization"), accepted.authorization()).addProperty(field("received"), accepted.received().toString()).addProperty(field("issuer"), packet.issuer())

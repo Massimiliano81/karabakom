@@ -166,6 +166,125 @@ public class RegistryTest {
                     assignments: {'urn:fixture:native:asset': native, 'urn:fixture:native:asset:v1': native, 'urn:fixture:native:asset:v2': native, 'urn:fixture:other:asset': other, 'urn:fixture:nativeX:new': native}
                 """;
 
+    private void checkOfferingResponse(HttpClient client, HttpRequest submit, UUID receipt, RSAKey key)
+            throws Exception {
+        var uri = submit.uri().resolve("/api/v1/registrations/" + receipt + "/offerings");
+        var page = client.send(HttpRequest.newBuilder(uri)
+                .header("Authorization", submit.headers().firstValue("Authorization").orElseThrow())
+                .GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, page.statusCode(), page.body());
+        var result = com.google.gson.JsonParser.parseString(page.body()).getAsJsonObject();
+        assertEquals(receipt.toString(), result.get("registrationId").getAsString());
+        assertTrue(result.get("providerId").getAsString().matches("[a-f0-9]{64}"));
+        assertTrue(result.get("total").getAsInt() > 0);
+        for (var item : result.getAsJsonArray("items")) {
+            var fields = item.getAsJsonObject();
+            assertTrue(fields.has("offeringId") && fields.has("revisionId"));
+            assertTrue(Set.of("selector", "bindings", "offeringId", "revisionId", "assessmentId", "reused")
+                    .containsAll(fields.keySet()));
+        }
+        var denied = client.send(HttpRequest.newBuilder(uri).header("Authorization",
+                "Bearer " + issue(key, "other", "registration:read")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(404, denied.statusCode());
+        assertFalse(denied.body().contains(result.get("providerId").getAsString()));
+    }
+
+    @Test void receiptReusesNinetyNineIndependentEnglishAssessmentsAcrossRestart() throws Exception {
+        var source = new ContractSource(UUID.randomUUID(), "local-offerings",
+                new IntegrationAdapter.Format("openapi", "application/json", "3.1.1"),
+                new IntegrationAdapter.Identity("openapi", "1"));
+        String pin = SemanticRegistry.digest(new com.google.gson.Gson().toJson(source).getBytes(StandardCharsets.UTF_8));
+        String config = YAML.replace("      operators:\n",
+                "      operators:\n        application-assessor: {permissions: ['registry:read','registry:validate'], "
+                + "resources: ['urn:fixture:openapi:source','urn:karabakom:catalog:standard-read']}\n")
+                .replace("      providers:\n", "      providers:\n"
+                + "        api: {principal: api, enabled: true, permissions: ['registration:submit','registration:read',"
+                + "'integration:write','integration:read'], allowed-resource-namespaces: ['urn:fixture:openapi:']}\n")
+                .replace("    assignments: {", "    import-sources: {'urn:fixture:openapi:source': '" + source.id() + "'}\n"
+                + "    import-configurations: {'" + source.id() + "': '" + pin + "'}\n"
+                + "    assignments: {'urn:fixture:openapi:source': api, ");
+        Files.writeString(directory.resolve("keys.json"), new JWKSet(testKey.toPublicJWK()).toString());
+        Files.writeString(directory.resolve("karabakom.yaml"), config);
+        var installation = new Installation(directory);
+        installation.apply();
+        try (var store = Tdb2KnowledgeStore.create(installation)) { store.current(); }
+
+        var paths = new com.google.gson.JsonObject();
+        for (int i = 0; i < 100; i++) {
+            var operation = new com.google.gson.JsonObject();
+            operation.addProperty("operationId", "LocateFixture" + i);
+            operation.addProperty("description", "Locate fixture " + i);
+            operation.add("responses", com.google.gson.JsonParser.parseString("{\"204\":{\"description\":\"Done\"}}"));
+            var path = new com.google.gson.JsonObject();
+            path.add("get", operation);
+            paths.add("/fixture" + i, path);
+        }
+        var original = new TreeMap<String,RegistryJournal.OfferingLink>();
+        String identity = null;
+        UUID first = null;
+        for (int pass = 1; pass <= 2; pass++) {
+            if (pass == 2) paths.getAsJsonObject("/fixture37").getAsJsonObject("get")
+                    .addProperty("description", "Updated fixture 37");
+            String version = Integer.toString(pass);
+            var bytes = ("{\"openapi\":\"3.1.1\",\"info\":{\"title\":\"Synthetic\",\"version\":\"" + version
+                    + "\"},\"servers\":[{\"url\":\"https://provider.example\"}],\"paths\":" + paths + "}")
+                    .getBytes(StandardCharsets.UTF_8);
+            try (var service = RegistrationService.open(directory)) {
+                var correlation = UUID.randomUUID();
+                var provider = service.authenticate(issue(testKey, "api",
+                        "registration:submit registration:read integration:write integration:read"), correlation);
+                var attempt = UUID.randomUUID();
+                var receipt = service.submitTechnical(provider, source, attempt, version, "inventory-" + pass,
+                        bytes, correlation).receipt().registrationId();
+                assertNotEquals(first, receipt);
+                var registry = (SemanticRegistry) service.attach(SemanticRegistry::new);
+                assertEquals("EXCEPTION_TRIAGE", registry.qualifyTechnical(provider, receipt, correlation));
+                var page = service.offerings(provider, receipt, null, 0, correlation);
+                if (pass == 1) {
+                    first = receipt;
+                    identity = page.providerId();
+                }
+                assertEquals(identity, page.providerId());
+                assertEquals(100, page.total());
+                var generation = page.generation();
+                var seen = new HashSet<String>();
+                int hits = 0;
+                do {
+                    assertEquals(25, page.items().size());
+                    for (var item : page.items()) {
+                        assertTrue(seen.add(item.offeringId()));
+                        assertNotNull(item.assessmentId());
+                        assertEquals(1, item.bindings());
+                        if (item.reused()) hits++;
+                        if (pass == 1) original.put(item.offeringId(), item);
+                        else {
+                            var old = original.get(item.offeringId());
+                            assertNotNull(old);
+                            assertEquals(item.reused(), old.revisionId().equals(item.revisionId()));
+                            assertEquals(item.reused(), old.assessmentId().equals(item.assessmentId()));
+                        }
+                    }
+                    page = page.nextOffset() == null ? null : service.offerings(provider, receipt, generation,
+                            page.nextOffset(), correlation);
+                } while (page != null);
+                assertEquals(100, seen.size());
+                assertEquals(pass == 1 ? 0 : 99, hits);
+                assertEquals(receipt, service.submitTechnical(provider, source, attempt, version,
+                        "inventory-" + pass, bytes, correlation).receipt().registrationId());
+                assertEquals(generation, service.offerings(provider, receipt, null, 0, correlation).generation());
+                assertThrows(IllegalStateException.class, () -> service.offerings(provider, receipt,
+                        UUID.randomUUID(), 25, correlation));
+                assertThrows(IllegalArgumentException.class, () -> service.offerings(provider, receipt,
+                        generation, 1, correlation));
+                var other = service.authenticate(issue(testKey, "other", "registration:read"), correlation);
+                assertThrows(NoSuchElementException.class, () -> service.offerings(other, receipt, null, 0, correlation));
+                if (pass == 2) assertTrue(service.offerings(provider, first, null, 0, correlation).items()
+                        .stream().allMatch(item -> original.get(item.offeringId()).equals(item)));
+            }
+        }
+    }
+
     @Test void populatedFourOriginAdministrativeListing() throws Exception {
         var key = new RSAKeyGenerator(2048).keyID("listing").algorithm(JWSAlgorithm.RS256)
                 .keyUse(KeyUse.SIGNATURE).generate();
@@ -835,6 +954,7 @@ public class RegistryTest {
             var receipt = com.google.gson.JsonParser.parseString(response.body()).getAsJsonObject();
             assertEquals("PRIVATE_QUALIFICATION",receipt.get("status").getAsString());
             registration = UUID.fromString(receipt.get("registrationId").getAsString());
+            checkOfferingResponse(client, request, registration, key);
             var replay = client.send(request,HttpResponse.BodyHandlers.ofString());
             assertEquals(200,replay.statusCode(),replay.body());
             assertEquals(registration.toString(),com.google.gson.JsonParser.parseString(replay.body())
@@ -1812,6 +1932,7 @@ public class RegistryTest {
             var result = com.google.gson.JsonParser.parseString(admitted.body()).getAsJsonObject();
             assertEquals("PRIVATE_QUALIFICATION", result.get("status").getAsString());
             httpOpenApiRegistration = UUID.fromString(result.get("registrationId").getAsString());
+            checkOfferingResponse(client, request, httpOpenApiRegistration, key);
             var foreign = client.send(HttpRequest.newBuilder(URI.create(
                             "http://127.0.0.1:" + openApiPort + "/api/v1/registrations/" + httpOpenApiRegistration))
                     .header("Authorization", "Bearer " + issue(key,"other","registration:read"))
@@ -2006,6 +2127,7 @@ public class RegistryTest {
             var json = com.google.gson.JsonParser.parseString(admitted.body()).getAsJsonObject();
             assertEquals("PRIVATE_QUALIFICATION", json.get("status").getAsString());
             pendingId = UUID.fromString(json.get("registrationId").getAsString());
+            checkOfferingResponse(client, request, pendingId, key);
             var otherReceipt = client.send(HttpRequest.newBuilder(URI.create(
                             "http://127.0.0.1:" + port + "/api/v1/registrations/" + pendingId))
                     .header("Authorization", "Bearer " + issue(key,"other","registration:read"))
@@ -2543,6 +2665,10 @@ public class RegistryTest {
                     openApi.getBytes(StandardCharsets.UTF_8),UUID.randomUUID()).receipt().registrationId();
             var resumed = (SemanticRegistry)service.attach(SemanticRegistry::new);
             assertEquals("PUBLISHED",resumed.qualifyTechnical(provider,another,UUID.randomUUID()));
+            var repeated = service.offerings(provider, another, null, 0, UUID.randomUUID());
+            assertEquals(1, repeated.total());
+            assertEquals(service.offerings(provider, openApiRegistration, null, 0, UUID.randomUUID())
+                    .items().getFirst().revisionId(), repeated.items().getFirst().revisionId());
             interruptedOpenApiId = service.submitOpenApi(provider,source,UUID.randomUUID(),"1",
                     "openapi-interrupted",alternateOpenApi.getBytes(StandardCharsets.UTF_8),UUID.randomUUID())
                     .receipt().registrationId();

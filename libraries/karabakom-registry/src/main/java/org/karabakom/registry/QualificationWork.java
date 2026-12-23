@@ -33,7 +33,9 @@ record QualificationWork(String state, String evidence, boolean schedule) {
     // Only an initial assessment uses recordQualification. A worker always carries
     // the revision already matched to its pending claim by the registry.
     Qualification write(RegistryJournal journal, UUID receipt, String digest, UUID base, String policy,
-            UUID expected, Runnable verify) {
+            UUID expected, RegistryJournal.OfferingBatch batch, Runnable verify) {
+        if (batch != null)
+            return journal.recordOfferings(expected, receipt, digest, base, policy, state, evidence, batch, verify);
         return expected == null
                 ? journal.recordQualification(receipt, digest, base, policy, state, evidence, verify)
                 : journal.advanceQualification(expected, receipt, digest, base, policy, state, evidence, verify);
