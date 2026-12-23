@@ -1,0 +1,20 @@
+name: AR.10.10 focused verification
+on:
+  push:
+    branches: [ci-ar1010-demo-0832]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 08322723254cc080454117c18c224c87f7378cd5
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - run: python3 -B tests/studio_demo/demo.py rehearse
