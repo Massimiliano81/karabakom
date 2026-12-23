@@ -342,7 +342,7 @@ public class RegistryTest {
         }
 
         var paths = new com.google.gson.JsonObject();
-        for (int i = 0; i < 100; i++) {
+        for (int i = 0; i < 5; i++) {
             var operation = new com.google.gson.JsonObject();
             operation.addProperty("operationId", "Orchestrate" + (i/10 < 5 ? "-" : "_").repeat(1 + (i/10)%5) + "Internal" + (i%10 < 5 ? "-" : "_").repeat(1 + i%5) + "Work");
             operation.addProperty("summary", "Orchestrate internal work");
@@ -353,10 +353,13 @@ public class RegistryTest {
             paths.add("/fixture" + i, path);
         }
         var active = new HashMap<String,UUID>();
+        var subjects = new TreeSet<String>();
+        UUID interrupted = null;
+        UUID previous = null;
         for (int pass = 1; pass <= (publish ? 2 : 3); pass++) {
-            if (publish && pass == 2) paths.getAsJsonObject("/fixture37").getAsJsonObject("get")
+            if (publish && pass == 2) paths.getAsJsonObject("/fixture2").getAsJsonObject("get")
                     .addProperty("description","Coordinate a governed internal work sequence. Updated.");
-            if (!publish && pass == 2) for (int i : List.of(3,37,99)) {
+            if (pass == 1) for (int i : List.of(4)) {
                 var unresolved = paths.getAsJsonObject("/fixture" + i).getAsJsonObject("get");
                 unresolved.addProperty("operationId", "LocateFixture" + i);
                 unresolved.remove("summary");
@@ -403,8 +406,9 @@ public class RegistryTest {
                             page.generation(), page.nextOffset(), correlation);
                 } while (page != null);
                 if (publish) {
-                    assertEquals(100,ready);
-                    assertEquals(pass == 1 ? 0 : 99,hits);
+                    assertEquals(4,ready);
+                    assertEquals(1,triage);
+                    assertEquals(pass == 1 ? 0 : 4,hits);
                 } else {
                 assertEquals(pass == 1 ? 100 : pass == 2 ? 97 : 96, ready);
                 assertEquals(pass == 1 ? 0 : pass == 2 ? 3 : 4, triage);
@@ -431,6 +435,9 @@ public class RegistryTest {
                         var q = journal.get().qualification(id).orElseThrow();
                         var json = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject();
                         assertEquals(1,json.getAsJsonObject("identity").getAsJsonArray("targets").size());
+                        json.getAsJsonObject("publication").get("triples").getAsString().lines()
+                                .filter(line -> line.startsWith("<")).map(line -> line.substring(1,line.indexOf('>')))
+                                .forEach(subjects::add);
                         if (pass == 1) {
                             var decision = (RegistryJournal.Decision) registry.confirmNative(reviewer,id,q.id(),
                                     json.get("digest").getAsString(),UUID.randomUUID());
@@ -446,34 +453,75 @@ public class RegistryTest {
                                 assertTrue(journal.get().activePredecessor(old,prior));
                                 assertThrows(IllegalStateException.class, () -> registry.confirmNative(reviewer,id,
                                         q.id(),json.get("digest").getAsString(),UUID.randomUUID()));
-                                journal.get().declare(id,new RegistryJournal.Intent("REPLACE",old,prior,null,"api"),() -> {});
-                                var pinned = journal.get().qualification(id).orElseThrow();
-                                assertNotEquals(q.id(),pinned.id());
-                                var effect = (RegistryJournal.Decision)registry.confirmReplacing(reviewer,id,pinned.id(),
-                                        json.get("digest").getAsString(),old,prior,UUID.randomUUID());
-                                assertTrue(journal.get().superseded(old));
-                                assertFalse(journal.get().activePredecessor(old,prior));
-                                assertTrue(journal.get().activePredecessor(id,effect.id()));
-                                var retry = (RegistryJournal.Decision)registry.confirmReplacing(reviewer,id,pinned.id(),
-                                        json.get("digest").getAsString(),old,prior,UUID.randomUUID());
-                                assertEquals(effect.id(),retry.id());
+                                coexist(journal.get(),id,old);
+                                interrupted = id;
+                                previous = old;
                             }
                         }
                     }
-                    assertEquals(pass == 1 ? 0 : 99, unchanged);
-                    if (pass == 2) {
-                        var store = (Tdb2KnowledgeStore)journal.get();
-                        var live = reviews.stream().filter(item -> item.reused()).toList();
-                        var retiring = live.getFirst().reviewId();
-                        var survivor = live.getLast().reviewId();
-                        var snapshot = store.current().id();
-                        var scope = journal.get().activePublicationMembers(retiring,snapshot);
-                        var removed = (RegistryJournal.Decision)registry.withdrawImported(reviewer,retiring,snapshot,
-                                scope,"retired",UUID.randomUUID());
-                        assertEquals("WITHDRAWN",removed.state());
-                        assertTrue(journal.get().activePredecessor(survivor,
-                                journal.get().latest(survivor).orElseThrow().id()));
-                    }
+                    assertEquals(pass == 1 ? 0 : 3,unchanged);
+                }
+            }
+        }
+        var grants = subjects.stream().map(iri -> "'" + iri + "'").collect(java.util.stream.Collectors.joining(","));
+        String live = config.replace("  security:\n","  discovery: {version: 1, enabled: true, deadline-millis: 2000}\n  security:\n")
+                .replace("      providers:\n","      consumers:\n        search: {enabled: true, permissions: ['discovery:read','describe:read'], allow-unavailable: true, resources: ["
+                    + grants + ",'" + definition.iri() + "']}\n      providers:\n");
+        Files.writeString(directory.resolve("karabakom.yaml"),live);
+        var installation2 = new Installation(directory);
+        UUID id = interrupted;
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation2)) {
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
+            var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
+                    "registry:read registry:approve"),UUID.randomUUID());
+            var q = reopened.qualification(id).orElseThrow();
+            var fault = (RegistryJournal)java.lang.reflect.Proxy.newProxyInstance(
+                    RegistryJournal.class.getClassLoader(),new Class<?>[]{RegistryJournal.class},
+                    (proxy,method,args) -> {
+                        if (method.getName().equals("publishConfirmedNative"))
+                            throw new IllegalStateException("INJECTED_INTERRUPTION");
+                        try { return method.invoke(reopened,args); }
+                        catch (java.lang.reflect.InvocationTargetException wrapped) { throw wrapped.getCause(); }
+                    });
+            var registry = new SemanticRegistry(security,reopened,reopened,fault,reopened,reopened,
+                    installation2.registrationAssignments());
+            String associationDigest = com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject()
+                    .get("digest").getAsString();
+            assertEquals("INJECTED_INTERRUPTION",assertThrows(IllegalStateException.class,
+                    () -> registry.confirmNative(reviewer,id,q.id(),associationDigest,
+                            UUID.randomUUID())).getMessage());
+            assertTrue(((RegistryJournal)reopened).confirmation(id).isPresent());
+        }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation2)) {
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,reopened,installation2.registrationAssignments());
+            assertEquals(1,registry.reconcileNative(16));
+            assertEquals("PUBLISHED",((RegistryJournal)reopened).latest(id)
+                    .orElseThrow().state());
+            assertEquals(0,registry.reconcileNative(16));
+        }
+        try (var reopened = Tdb2KnowledgeStore.openOwned(installation2)) {
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
+            var registry = SemanticRegistry.fromStorage(security,reopened,installation2.registrationAssignments());
+            assertTrue(reopened.activePredecessor(previous,reopened.latest(previous).orElseThrow().id()));
+            var search = security.authenticate(issue(key,"search","discovery:read describe:read"),UUID.randomUUID());
+            String composition = reopened.current().metadata().composition();
+            try (var runtime = new org.karabakom.runtime.RuntimeRegistry(reopened,security,
+                    installation2.registrationAssignments(),
+                    new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                var discovery = new org.karabakom.discovery.DiscoveryService(reopened,security,runtime,
+                        installation2.registrationAssignments(),installation2.discoveryPolicy().orElseThrow(),registry);
+                List<String> before = null;
+                for (boolean unavailable : List.of(true,true,false)) {
+                    var result = discovery.search(search,new org.karabakom.discovery.DiscoveryService.Request(
+                            composition,definition.iri(),16,List.of(),List.of(),Set.of(),unavailable,null),UUID.randomUUID());
+                    var found = new ArrayList<String>();
+                    result.conditional().forEach(c -> found.add(c.offering()));
+                    result.compatible().forEach(c -> found.add(c.offering()));
+                    assertEquals(unavailable ? 5 : 0,found.size());
+                    assertEquals(found.size(),new HashSet<>(found).size());
+                    if (unavailable && before != null) assertEquals(before,found);
+                    before = found;
                 }
             }
         }

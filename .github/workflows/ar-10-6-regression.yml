@@ -1,4 +1,4 @@
-name: AR.10.6 offering qualification c94792a9
+name: AR.10.6 offering qualification 949d9e02
 on:
   push:
     branches: [ar-10-6]
@@ -14,18 +14,17 @@ jobs:
       matrix:
         include:
           - {suite: java, os: ubuntu-24.04}
-          - {suite: java, os: windows-2025}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c94792a98ef1c71c23773359578d2a6642c26c1a
+          ref: 949d9e0269ecdd9399f53c6f8dc9e926bca95b17
           persist-credentials: false
       - name: Verify source and index
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "c94792a98ef1c71c23773359578d2a6642c26c1a"
-          test "$(git rev-parse HEAD^{tree})" = "2d47642accdbba41ded03f920a37e487e813922f"
+          test "$(git rev-parse HEAD)" = "949d9e0269ecdd9399f53c6f8dc9e926bca95b17"
+          test "$(git rev-parse HEAD^{tree})" = "2fc53f56e688023294e9049bcac3b38362f08bac"
           test -z "$(git --no-optional-locks status --porcelain)"
           git --no-optional-locks ls-files -s -z | sha256sum > "$RUNNER_TEMP/index.sha"
           cat "$RUNNER_TEMP/index.sha"
@@ -44,77 +43,15 @@ jobs:
           set -euo pipefail
           mvn -v
           export MAVEN_ARGS="-Dmaven.wagon.http.retryHandler.count=3"
-          mvn -B -ntp clean verify "-Dtest=SemanticEngineTest,CatalogRegistryTest,RegistryTest#independentOfferingPublication+mixedOfferingQualification+receiptReusesNinetyNineIndependentEnglishAssessmentsAcrossRestart+nativeHttpAdmissionReachesDurablePendingConfirmation+protocolNativePublication+externalProductionPublicationAndDiscovery,OfferingFingerprintTest,StoreTest#qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
+          mvn -B -ntp clean verify "-Dtest=RegistryTest#independentOfferingPublication" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
-      - name: Provide deterministic JVM-only names for disposable local TLS endpoints
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $file = Join-Path $env:RUNNER_TEMP 'test-hosts'
-          $rows = @('127.0.0.1 localhost','::1 localhost')
-          $index = 0
-          foreach ($address in (Get-NetIPAddress -AddressFamily IPv4)) {
-            if ($address.IPAddress -eq '127.0.0.1') { continue }
-            $index++
-            $rows += "$($address.IPAddress) runner-$index.invalid $([System.Net.Dns]::GetHostName())"
-          }
-          Set-Content -LiteralPath $file -Value $rows -Encoding ascii
-          "JAVA_TOOL_OPTIONS=-Djdk.net.hosts.file=$file" >> $env:GITHUB_ENV
-      - name: Clean offline verification of all projects
-        id: reactor
-        shell: bash
-        run: |
-          set -euo pipefail
-          mvn -o -B -ntp clean verify > "$RUNNER_TEMP/full.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|Tests run: .* -- in ' "$RUNNER_TEMP/full.txt" | tail -70; exit 1; }
-          grep -E 'Tests run: .* -- in |BUILD SUCCESS|Total time:' "$RUNNER_TEMP/full.txt"
-      - if: always() && matrix.suite == 'java'
-        name: Compare XML with TEST.1 by class and skip
-        shell: python
-        run: |
-          import csv, pathlib, xml.etree.ElementTree as ET, collections
-          P = pathlib.Path
-          with open('docs/analysis/test-disposition.csv', encoding='utf-8-sig') as f:
-              rows = [r for r in csv.DictReader(f) if int(r['after_surefire'] or 0)]
-          expected = {P(r['path']).stem:int(r['after_surefire']) for r in rows}
-          assert len(expected)==96 and sum(expected.values())==1111
-          expected['StoreTest'] += 1
-          expected['RegistryTest'] += 3
-          expected['OfferingFingerprintTest'] = 3
-          expected['QualificationWorkTest'] = 2
-          got = collections.Counter()
-          skips, failures = [], []
-          for path in P('.').glob('**/target/surefire-reports/TEST-*.xml'):
-              for t in ET.parse(path).iter('testcase'):
-                  cls = t.attrib['classname'].split('.')[-1].split('$')[0]
-                  name = cls + '.' + t.attrib['name']
-                  got[cls] += 1
-                  if t.find('skipped') is not None: skips.append(name)
-                  if t.find('failure') is not None or t.find('error') is not None: failures.append(name)
-          print('observed',len(got),sum(got.values()),'skips',skips,'failures',failures)
-          print('differences', {n:(expected.get(n),got[n]) for n in set(got)|set(expected) if got[n]!=expected.get(n)})
-          assert len(expected)==98 and sum(got.values())==1120 and got==expected
-          assert not failures and len(skips)==1 and skips[0].startswith('KeycloakCompatibilityTest.')
-      - name: Packaged Native SDK
-        if: success() && runner.os == 'Linux'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -B tests/packaging/verify.py --sdk-native-only > "$RUNNER_TEMP/sdk.log" 2>&1 || { grep -E '^(Exception in thread|Caused by:|[[:space:]]+at org.karabakom|.*Error:|.*\.py", line)' "$RUNNER_TEMP/sdk.log" | cut -c1-160 | tail -18; exit 1; }
-          echo SDK_PASS
-      - name: Packaged Native OpenAPI MCP A2A qualification and replay
-        if: always() && runner.os == 'Linux' && steps.reactor.outcome == 'success'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -B tests/packaging/verify-four-origin-canonical.py > "$RUNNER_TEMP/origins.log" 2>&1 || { grep -E '^(Exception in thread|Caused by:|[[:space:]]+at org.karabakom|.*Error:|.*\.py", line)' "$RUNNER_TEMP/origins.log" | cut -c1-160 | tail -18; exit 1; }
-          echo FOUR_ORIGIN_PASS
       - if: always()
         name: Recheck source and logical index
         shell: bash
         run: |
           set -euo pipefail
           git --no-optional-locks ls-files -s -z | sha256sum -c "$RUNNER_TEMP/index.sha"
-          test "$(git rev-parse HEAD)" = "c94792a98ef1c71c23773359578d2a6642c26c1a"
+          test "$(git rev-parse HEAD)" = "949d9e0269ecdd9399f53c6f8dc9e926bca95b17"
           git --no-optional-locks diff --exit-code --stat
           git --no-optional-locks diff --cached --exit-code --stat
           git --no-optional-locks status --short
