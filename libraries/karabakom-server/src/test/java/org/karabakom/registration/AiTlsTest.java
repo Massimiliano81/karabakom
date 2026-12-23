@@ -151,6 +151,7 @@ final class AiTlsTest {
                 assertEquals("[]",binding.inference().classify(request("collection-field")).json());
                 String body = bodies.remove();
                 assertTrue(body.contains("collection-field") && body.contains("t0c0"));
+                assertTrue(body.contains("\"enable_thinking\":false"));
                 assertFalse(body.contains("Bearer") || body.contains("urn:"));
                 status.set(302);
                 assertThrows(IllegalStateException.class,() ->
@@ -397,6 +398,18 @@ final class AiTlsTest {
                     assertFalse(usage.get("authorized").getAsBoolean());
                     assertFalse(usage.has("disclosures"));
                     providers.execute("usage-update","",migrated.get("revision").getAsLong(),limits,admin);
+                    assertTrue(providers.binding().isPresent());
+                    owner.aiWrite(raw -> {
+                        var old = com.google.gson.JsonParser.parseString(raw).getAsJsonObject();
+                        old.getAsJsonObject("usage").addProperty("confidenceThreshold",new java.math.BigDecimal("0.9499"));
+                        return old.toString();
+                    });
+                    assertTrue(providers.binding().isEmpty());
+                    var legacyThreshold = providers.execute("usage","",-1,new JsonObject(),admin);
+                    var preserved = legacyThreshold.getAsJsonObject("usage");
+                    assertEquals("0.9499",preserved.get("confidenceThreshold").getAsString());
+                    assertFalse(preserved.get("authorized").getAsBoolean());
+                    providers.execute("usage-update","",legacyThreshold.get("revision").getAsLong(),limits,admin);
                     assertTrue(providers.binding().isPresent());
                     // A stored approval cannot be transplanted between security boundaries.
                     for (String member : List.of("endpoint","model","credentialVersion","zone","grant","generation","scope")) {

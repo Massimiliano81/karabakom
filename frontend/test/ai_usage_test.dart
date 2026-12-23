@@ -83,6 +83,17 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  testWidgets('Retain a legacy threshold for repair and enforce the floor', (t) async {
+    api.policy['confidenceThreshold'] = 0.94;
+    await start(t);
+    final state = t.state<UsageState>(find.byType(Usage));
+    expect(state.draft['confidenceThreshold'], 0.94);
+    expect(state.valid('confidenceThreshold', 0.9499), isFalse);
+    expect(state.valid('confidenceThreshold', 0.95), isTrue);
+    expect(state.valid('confidenceThreshold', 1), isTrue);
+    expect(api.writes, 0);
+  });
+
   const enable = 'Assist with registration',
       approve = 'Allow sharing with this provider';
   testWidgets(

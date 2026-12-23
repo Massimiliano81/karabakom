@@ -1194,7 +1194,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             var evidence = new TreeMap<String,EnglishCatalogAssessment.TechnicalAssessment>();
             boolean firstContractMissing = false;
             String currentBinding = "";
-            boolean deterministic = completion == null && (assistance == null || !assistance.enabled())
+            boolean deterministic = completion == null && (reassessment != null || assistance == null || !assistance.enabled())
                     && previous.stream().noneMatch(q -> QualificationWork.unknownDelivery(q.evidence()));
             var conflicts = new HashSet<String>();
             var blocked = new HashSet<String>();
@@ -1240,7 +1240,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     // A receipt-level worker cannot settle individual offering revisions.
                     // Preserve independent deterministic results until scoped work exists.
                     if (offerings != null && offerings.multiple()) {
-                        if (completion != null) throw new IllegalStateException("QUALIFICATION_STALE");
+                        if (completion != null) throw new java.util.ConcurrentModificationException("QUALIFICATION_STALE");
                         deterministic = previous.stream().noneMatch(q -> QualificationWork.unknownDelivery(q.evidence()));
                     }
                     if (deterministic && offerings != null && offerings.multiple())
@@ -2748,7 +2748,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             throw new IllegalArgumentException("MALFORMED_REQUEST");
         if ("REASSESS".equals(action)) {
             journal.selectors(pin);
-            if (assistance != null && assistance.enabled()) throw new IllegalStateException("QUALIFICATION_STALE");
+            if (assistance != null && assistance.active(receipt)) throw new IllegalStateException("QUALIFICATION_STALE");
             return Map.of("state",reassess(caller,admitted,correlation,authorize));
         }
         if ("REQUEST_RESUBMISSION".equals(action))
@@ -2780,7 +2780,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         head,correlation,end,true);
                 validateCorrection(change,DeterministicMatching.match(index,input,end,null),index,admitted,scope,correlation);
             }
-            if (assistance != null && assistance.enabled()) throw new IllegalStateException("QUALIFICATION_STALE");
+            if (assistance != null && assistance.active(receipt)) throw new IllegalStateException("QUALIFICATION_STALE");
             var committed = journal.correct(change,head,authorize);
             reassess(caller,admitted,correlation,authorize);
             return committed;
