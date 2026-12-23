@@ -18,10 +18,12 @@ class ApplicationShell extends StatefulWidget {
     super.key,
     required this.authenticationService,
     required this.onLogout,
+    this.onLanguage,
   });
 
   final AuthenticationService authenticationService;
   final Future<void> Function() onLogout;
+  final ValueChanged<Locale>? onLanguage;
 
   @override
   State<ApplicationShell> createState() => _ApplicationShellState();
@@ -300,16 +302,22 @@ class _ApplicationShellState extends State<ApplicationShell> {
             PopupMenuButton<String>(
               style: menuStyle,
               tooltip: s.interfaceLanguage,
-              initialValue: 'en',
+              initialValue: s.localeName,
+              onSelected: (value) => widget.onLanguage?.call(Locale(value)),
               itemBuilder: (_) => [
                 PopupMenuItem(value: 'en', child: Text(s.englishLanguage)),
+                if (widget.onLanguage != null)
+                  const PopupMenuItem(value: 'it', child: Text('Italiano')),
               ],
               child: Row(
                 children: [
                   const Icon(Icons.language, size: 20),
                   if (available >= 580) ...[
                     const SizedBox(width: StudioLayout.gap),
-                    Text(s.englishLanguage, style: StudioLayout.headerLabel),
+                    Text(
+                      s.localeName == 'it' ? 'Italiano' : s.englishLanguage,
+                      style: StudioLayout.headerLabel,
+                    ),
                   ],
                   const Icon(Icons.arrow_drop_down),
                 ],

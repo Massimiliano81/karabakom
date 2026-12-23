@@ -9,12 +9,24 @@ import 'studio_theme.dart';
 import 'login_brand.dart';
 import 'application_shell.dart';
 
-class StudioApp extends StatelessWidget {
+class StudioApp extends StatefulWidget {
   const StudioApp({super.key, this.authenticationService});
   final AuthenticationService? authenticationService;
 
   @override
+  State<StudioApp> createState() => _StudioAppState();
+}
+
+class _StudioAppState extends State<StudioApp> {
+  Locale language = const Locale('en');
+
+  void selectLanguage(Locale value) {
+    if (mounted && value != language) setState(() => language = value);
+  }
+
+  @override
   Widget build(BuildContext context) => MaterialApp(
+    locale: language,
     debugShowCheckedModeBanner: false,
     onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
     theme: studioLightTheme,
@@ -26,13 +38,17 @@ class StudioApp extends StatelessWidget {
       GlobalCupertinoLocalizations.delegate,
     ],
     home: RepaintBoundary(
-      child: LoginScreen(authenticationService: authenticationService),
+      child: LoginScreen(
+        authenticationService: widget.authenticationService,
+        onLanguage: selectLanguage,
+      ),
     ),
   );
 }
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.authenticationService});
+  const LoginScreen({super.key, this.authenticationService, this.onLanguage});
+  final ValueChanged<Locale>? onLanguage;
   final AuthenticationService? authenticationService;
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -68,6 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void _refresh() {
     if (!mounted) return;
     if (!auth.authenticated) {
+      widget.onLanguage?.call(const Locale('en'));
       // Menus and confirmation routes can outlive the authenticated home.
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
@@ -138,6 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (auth.authenticated) {
       return ApplicationShell(
         key: ValueKey(auth.sessionGeneration),
+        onLanguage: widget.onLanguage,
         authenticationService: auth,
         onLogout: () async {
           await auth.logout();

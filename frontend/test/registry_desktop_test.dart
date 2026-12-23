@@ -147,6 +147,18 @@ void main() {
             );
           }
         }
+        await tester.tap(find.byTooltip('Interface language'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Italiano').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Approvazioni'), findsOneWidget);
+        expect(find.text('Provider One'), findsOneWidget);
+        expect(find.byTooltip('Lingua dell’interfaccia'), findsOneWidget);
+        await tester.tap(find.byTooltip('Lingua dell’interfaccia'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('English').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Approvals'), findsOneWidget);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
         service.dispose();
