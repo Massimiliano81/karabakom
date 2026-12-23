@@ -204,54 +204,66 @@ public final class D40IndustrialFixture {
             var installation = new Installation(dir);
             try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
                 var journal = (RegistryJournal)store;
-                var qualification = journal.qualification(registration).orElseThrow();
-                if (!"PENDING_CONFIRMATION".equals(state)) {
-                    if (origin.equals("openapi") || origin.equals("mcp") || origin.equals("a2a")) {
-                        var diagnosticSecurity = ResourceServer.open(dir.resolve("karabakom.yaml"));
-                        var assessor = diagnosticSecurity.authenticate(RegistrationCheck.token(key,
-                                "application-assessor","application-assessor","registry:read registry:validate"),
-                                UUID.randomUUID());
-                        org.karabakom.integration.IntegrationAdapter adapter = origin.equals("openapi")
-                                ? new org.karabakom.integration.OpenApiAdapter(true)
-                                : origin.equals("mcp") ? new org.karabakom.integration.McpCatalogAdapter()
-                                : new org.karabakom.integration.A2aCardAdapter();
-                        var normalized = origin.equals("a2a")
-                                ? org.karabakom.integration.StructuredSchemaSupplement.normalizeAll(source,"1.2.0",
-                                document(origin,sources),Map.of(
-                                        "planPreventiveMaintenance",Files.readAllBytes(sources.resolve("plan-preventive-maintenance-supplement.json")),
-                                        "coordinateCorrectiveMaintenance",Files.readAllBytes(sources.resolve("coordinate-corrective-maintenance-supplement.json"))))
-                                : adapter.normalizeContract(source,
-                                origin.equals("openapi") ? "2.1.0" : "2026-07-28",document(origin,sources));
-                        var diagnostic = new org.karabakom.registry.EnglishCatalogAssessment()
-                                .assessTechnical(store,assessor,diagnosticSecurity,normalized,UUID.randomUUID());
-                        System.out.println("D40_FIELD_ASSESSMENT "+diagnostic.decisions().stream()
-                                .filter(decision -> decision.toString().contains(
-                                        origin.equals("openapi") ? "workOrderId" : origin.equals("mcp")
-                                                ? "diagnosticAssessment" : "maintenancePlanDescription"))
-                                .toList());
+                var reviews = new ArrayList<UUID>();
+                if ("OFFERING_RESULTS".equals(state)) {
+                    var page = journal.offeringPage(registration,null,0);
+                    if (page.total()!=page.items().size() || page.total()==0) throw new AssertionError(origin);
+                    for (var link : page.items()) {
+                        if (!"ACCEPTANCE".equals(link.outcome()) || link.reviewId()==null)
+                            throw new AssertionError(origin+" "+link.selector()+" "+link.reason());
+                        reviews.add(link.reviewId());
                     }
-                    throw new AssertionError(origin+" qualification "+state+" "+qualification.evidence());
+                } else reviews.add(registration);
+                for (var review : reviews) {
+                    var qualification = journal.qualification(review).orElseThrow();
+                    if (!"PENDING_CONFIRMATION".equals(qualification.state())) {
+                        if (origin.equals("openapi") || origin.equals("mcp") || origin.equals("a2a")) {
+                            var diagnosticSecurity = ResourceServer.open(dir.resolve("karabakom.yaml"));
+                            var assessor = diagnosticSecurity.authenticate(RegistrationCheck.token(key,
+                                    "application-assessor","application-assessor","registry:read registry:validate"),
+                                    UUID.randomUUID());
+                            org.karabakom.integration.IntegrationAdapter adapter = origin.equals("openapi")
+                                    ? new org.karabakom.integration.OpenApiAdapter(true)
+                                    : origin.equals("mcp") ? new org.karabakom.integration.McpCatalogAdapter()
+                                    : new org.karabakom.integration.A2aCardAdapter();
+                            var normalized = origin.equals("a2a")
+                                    ? org.karabakom.integration.StructuredSchemaSupplement.normalizeAll(source,"1.2.0",
+                                    document(origin,sources),Map.of(
+                                            "planPreventiveMaintenance",Files.readAllBytes(sources.resolve("plan-preventive-maintenance-supplement.json")),
+                                            "coordinateCorrectiveMaintenance",Files.readAllBytes(sources.resolve("coordinate-corrective-maintenance-supplement.json"))))
+                                    : adapter.normalizeContract(source,
+                                    origin.equals("openapi") ? "2.1.0" : "2026-07-28",document(origin,sources));
+                            var diagnostic = new org.karabakom.registry.EnglishCatalogAssessment()
+                                    .assessTechnical(store,assessor,diagnosticSecurity,normalized,UUID.randomUUID());
+                            System.out.println("D40_FIELD_ASSESSMENT "+diagnostic.decisions().stream()
+                                    .filter(decision -> decision.toString().contains(
+                                            origin.equals("openapi") ? "workOrderId" : origin.equals("mcp")
+                                                    ? "diagnosticAssessment" : "maintenancePlanDescription"))
+                                    .toList());
+                        }
+                        throw new AssertionError(origin+" qualification "+state+" "+qualification.evidence());
+                    }
+                    var evidence = com.google.gson.JsonParser.parseString(qualification.evidence()).getAsJsonObject();
+                    if (origin.equals("openapi")) {
+                        int identityChars = evidence.get("identity").toString().length();
+                        int assessmentsChars = evidence.get("assessments").toString().length();
+                        int publicationChars = evidence.has("publication")
+                                ? evidence.get("publication").toString().length() : 0;
+                        String serialized = qualification.evidence();
+                        String marker = "createMaintenanceWorkOrder";
+                        int mentions = serialized.split(marker,-1).length-1;
+                        System.out.println("D40_EVIDENCE_SIZE raw="+serialized.length()
+                                +" identity="+identityChars+" assessments="+assessmentsChars
+                                +" publication="+publicationChars+" operationMentions="+mentions);
+                    }
+                    var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+                    HumanAuthorizationBinding.bind(security,store);
+                    var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
+                    var result = (RegistryJournal.Decision)SemanticRegistry.fromStorage(security,store,
+                            installation.registrationAssignments()).confirmNative(reviewer,review,
+                            qualification.id(),evidence.get("digest").getAsString(),UUID.randomUUID());
+                    if (!"PUBLISHED".equals(result.state())) throw new AssertionError(origin+" publication "+result.state());
                 }
-                var evidence = com.google.gson.JsonParser.parseString(qualification.evidence()).getAsJsonObject();
-                if (origin.equals("openapi")) {
-                    int identityChars = evidence.get("identity").toString().length();
-                    int assessmentsChars = evidence.get("assessments").toString().length();
-                    int publicationChars = evidence.has("publication")
-                            ? evidence.get("publication").toString().length() : 0;
-                    String serialized = qualification.evidence();
-                    String marker = "createMaintenanceWorkOrder";
-                    int mentions = serialized.split(marker,-1).length-1;
-                    System.out.println("D40_EVIDENCE_SIZE raw="+serialized.length()
-                            +" identity="+identityChars+" assessments="+assessmentsChars
-                            +" publication="+publicationChars+" operationMentions="+mentions);
-                }
-                var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
-                HumanAuthorizationBinding.bind(security,store);
-                var reviewer = security.authenticate(reviewerToken(key),UUID.randomUUID());
-                var result = (RegistryJournal.Decision)SemanticRegistry.fromStorage(security,store,
-                        installation.registrationAssignments()).confirmNative(reviewer,registration,
-                        qualification.id(),evidence.get("digest").getAsString(),UUID.randomUUID());
-                if (!"PUBLISHED".equals(result.state())) throw new AssertionError(origin+" publication "+result.state());
             }
             Files.writeString(dir.resolve("d40-"+origin+"-registration"),registration.toString());
             System.out.println("D40_INDUSTRIAL_PUBLISHED origin="+origin+" registration="+registration);
