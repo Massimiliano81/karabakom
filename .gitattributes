@@ -92,3 +92,6 @@ tests/packaging/banking-registration.ttl text eol=lf
 tests/packaging/discovery/banking_ontology.ttl text eol=lf
 tests/packaging/insurance-persistence.ttl text eol=crlf
 tests/packaging/manufacturing-persistence.ttl text eol=crlf
+
+# AR.2 compares the captured decision text byte-for-byte with LF-delimited output.
+libraries/karabakom-registry/src/test/resources/ar2-before-comparative-decisions.txt text eol=lf
