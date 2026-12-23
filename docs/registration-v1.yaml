@@ -273,6 +273,10 @@ components:
                     bindings: {type: integer, minimum: 1}
                     assessmentId: {type: string, pattern: '^[a-f0-9]{64}$'}
                     reused: {type: boolean}
+                    reviewId:
+                      type: string
+                      format: uuid
+                      description: Identifier of the independent workflow for this offering revision.
                     outcome:
                       type: string
                       enum: [ACCEPTANCE, TRIAGE]
