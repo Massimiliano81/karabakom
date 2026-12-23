@@ -139,13 +139,20 @@ class IdentityProviderConfigurationTest {
         Files.writeString(yaml, BOOTSTRAP);
         var editor = new IdentityProviderConfiguration(directory);
         var dos = Files.getFileAttributeView(yaml, java.nio.file.attribute.DosFileAttributeView.class);
-        if (dos == null) return;
-        dos.setReadOnly(true);
+        // A DOS flag can exist on Linux without changing effective write access.
+        var posix = Files.getFileAttributeView(yaml, java.nio.file.attribute.PosixFileAttributeView.class);
+        var original = posix == null ? null : posix.readAttributes().permissions();
+        if (posix != null) posix.setPermissions(java.nio.file.attribute.PosixFilePermissions.fromString("r--------"));
+        else if (dos != null) dos.setReadOnly(true);
+        else throw new AssertionError("No supported file permission view");
         try {
             assertEquals(candidate(), editor.validate(candidate()));
             assertTrue(editor.read().readOnly());
             assertThrows(java.nio.file.AccessDeniedException.class, () -> editor.save(editor.read().revision(), candidate()));
-        } finally { dos.setReadOnly(false); }
+        } finally {
+            if (posix != null) posix.setPermissions(original);
+            else dos.setReadOnly(false);
+        }
     }
 
     @Test void failedLockPublicationRestoresPreviousYamlAndLeavesCandidate() throws Exception {

@@ -127,7 +127,7 @@ class McpFoundationTest {
                 assertThrows(IOException.class, () -> McpListener.start(config, identity, verifier, UNREACHABLE));
                 var request = HttpRequest.newBuilder(uri(config)).GET().build();
                 assertEquals(401, client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode());
-                assertEquals(401, send(config, VERSION, "server/discover", "{}").statusCode());
+                assertEquals(401, sendRejected(config, "server/discover").statusCode());
                 var plain = HttpRequest.newBuilder(URI.create(uri(config).toString().replace("https:", "http:"))).build();
                 assertThrows(IOException.class, () -> client.send(plain, HttpResponse.BodyHandlers.discarding()));
             }
@@ -137,6 +137,16 @@ class McpFoundationTest {
 
     private static URI uri(McpPolicy config) {
         return URI.create("https://127.0.0.1:" + config.port() + config.endpoint());
+    }
+
+    // Header-only refusals can race a concurrent body write on Windows TLS.
+    // Wait for admission before sending bytes. Keep ordinary SDK POSTs unchanged.
+    private static HttpResponse<String> sendRejected(McpPolicy config, String method) throws Exception {
+        var request = HttpRequest.newBuilder(uri(config)).expectContinue(true)
+                .header("Content-Type", "application/json").header("Accept", "application/json, text/event-stream")
+                .header("Mcp-Method", method).header("MCP-Protocol-Version", VERSION)
+                .POST(HttpRequest.BodyPublishers.ofString("{}")).build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private static HttpResponse<String> send(McpPolicy config, String version, String method, String body) throws Exception {
@@ -182,7 +192,7 @@ class McpFoundationTest {
                     .header("Authorization", "Bearer " + credential(config, "machine"))
                     .header("Content-Type", "application/json")
                     .header("Mcp-Method", "tools/list").header("MCP-Protocol-Version", VERSION)
-                    .header("Accept", first);
+                    .header("Accept", first).expectContinue(status == 406);
             if (second != null) request.header("Accept", second);
             var body = """
                     {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{
@@ -237,14 +247,14 @@ class McpFoundationTest {
                 requests.add(client.sendAsync(request, HttpResponse.BodyHandlers.ofString()));
             }
             assertTrue(entered.await(8, TimeUnit.SECONDS));
-            assertEquals(429, send(config, VERSION, "server/discover", "{}").statusCode());
+            assertEquals(429, sendRejected(config, "server/discover").statusCode());
             release.countDown();
             for (int i = 0; i < requests.size(); i++) {
                 var response = requests.get(i).get(5, TimeUnit.SECONDS);
                 assertEquals(200, response.statusCode());
                 assertEquals(i % 2 == 0 ? "machine" : "reader", response.body());
             }
-            assertEquals(401, send(config, VERSION, "tools/list", "{}").statusCode());
+            assertEquals(401, sendRejected(config, "tools/list").statusCode());
         } finally {
             release.countDown();
             server.setStopTimeout(0);
@@ -288,7 +298,7 @@ class McpFoundationTest {
             var badEncoding = client.send(builder.POST(HttpRequest.BodyPublishers.ofByteArray(invalidUtf8)).build(),
                     HttpResponse.BodyHandlers.ofString());
             assertEquals(400, badEncoding.statusCode());
-            var alternate = client.send(builder.copy().setHeader("Content-Type", "application/json;charset=UTF-16")
+            var alternate = client.send(builder.copy().expectContinue(true).setHeader("Content-Type", "application/json;charset=UTF-16")
                     .POST(HttpRequest.BodyPublishers.ofString(prefix + args + "}}", java.nio.charset.StandardCharsets.UTF_16))
                     .build(), HttpResponse.BodyHandlers.ofString());
             assertEquals(415, alternate.statusCode());
@@ -530,12 +540,12 @@ class McpFoundationTest {
                     body.replace(VERSION, "1900-01-01")).body().contains("error"));
             assertTrue(send(config, VERSION, "server/discover", "{").statusCode() >= 400);
             var otherHost = URI.create("https://localhost:" + config.port() + "/mcp");
-            var hostRequest = HttpRequest.newBuilder(otherHost).POST(HttpRequest.BodyPublishers.ofString(body)).build();
+            var hostRequest = HttpRequest.newBuilder(otherHost).expectContinue(true).POST(HttpRequest.BodyPublishers.ofString(body)).build();
             assertEquals(421, client.send(hostRequest, HttpResponse.BodyHandlers.ofString()).statusCode());
-            var originRequest = HttpRequest.newBuilder(uri(config)).header("Origin", "https://unknown.example")
+            var originRequest = HttpRequest.newBuilder(uri(config)).expectContinue(true).header("Origin", "https://unknown.example")
                     .POST(HttpRequest.BodyPublishers.ofString(body)).build();
             assertEquals(403, client.send(originRequest, HttpResponse.BodyHandlers.ofString()).statusCode());
-            var wrongType = HttpRequest.newBuilder(uri(config)).header("Content-Type", "text/plain")
+            var wrongType = HttpRequest.newBuilder(uri(config)).expectContinue(true).header("Content-Type", "text/plain")
                     .POST(HttpRequest.BodyPublishers.ofString(body)).build();
             assertEquals(415, client.send(wrongType, HttpResponse.BodyHandlers.ofString()).statusCode());
             var delete = HttpRequest.newBuilder(uri(config)).DELETE().build();

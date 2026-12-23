@@ -38,7 +38,7 @@ class ResourceServerTest {
     @BeforeAll static void credentials() throws Exception { first = generate("first"); next = generate("next"); }
 
     @BeforeEach void setup() throws Exception {
-        config = Files.readString(Path.of("../../config/security.example.yaml"));
+        config = Files.readString(Path.of("../../config/security.example.yaml")).replace("\r\n", "\n");
         yaml = temp.resolve("karabakom.yaml");
         keys = temp.resolve("public-keys.json");
         Files.writeString(yaml, config);
@@ -692,6 +692,7 @@ class ResourceServerTest {
                 config.replace("native-client","!!java/object native-client"),
                 config + config.substring(config.indexOf("        native:")).replace("native:", "other:"),
                 config + config.substring(config.indexOf("        native:")).replaceFirst("native:", "other:").replace("native-client","other-client"))) {
+            assertNotEquals(config, altered, "Invalid configuration fixture did not change");
             Files.writeString(yaml,altered);
             assertThrows(IllegalArgumentException.class, () -> ResourceServer.open(yaml,events::add));
             assertEquals("INVALID_CONFIGURATION",events.getLast().code());

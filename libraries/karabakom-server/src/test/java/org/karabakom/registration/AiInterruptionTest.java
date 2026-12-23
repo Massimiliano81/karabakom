@@ -23,6 +23,8 @@ class AiInterruptionTest {
     @ParameterizedTest
     @ValueSource(strings = {"prepare", "initialize", "credential", "activate", "update", "usage-update", "ack"})
     void restart(String op) throws Exception {
+        // Both JVMs must use the same canonical root, including on Windows with 8.3 aliases.
+        temp = temp.toRealPath();
         try (var fixture = new AiFixture(temp)) {
             Files.writeString(fixture.installation.resolve("karabakom.yaml"), """
                     karabakom:

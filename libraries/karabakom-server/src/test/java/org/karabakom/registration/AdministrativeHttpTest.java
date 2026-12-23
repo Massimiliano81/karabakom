@@ -535,7 +535,7 @@ public final class AdministrativeHttpTest {
     @Test void studioAssetsServeOnlyContainedKnownFilesOverHttps() throws Exception {
         Files.writeString(directory.resolve("index.html"), "studio document");
         Files.writeString(directory.resolve("auth.html"), "callback document");
-        var handler = new StudioAssetsHttp(directory);
+        var handler = new StudioAssetsHttp(directory.toRealPath());
         var document = new Fake("GET", "/studio/", null);
         handler.handle(document);
         assertEquals(200, document.code);
