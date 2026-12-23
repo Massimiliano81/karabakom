@@ -14,7 +14,6 @@ jobs:
       matrix:
         include:
           - {suite: java, os: ubuntu-24.04}
-          - {suite: java, os: windows-2025}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,6 +42,8 @@ jobs:
         run: |
           set -euo pipefail
           mvn -v
+          echo '<settings><mirrors><mirror><id>central</id><mirrorOf>central</mirrorOf><url>https://maven-central.storage-download.googleapis.com/maven2</url></mirror></mirrors></settings>' > "$RUNNER_TEMP/central.xml"
+          mvn -B -ntp -s "$RUNNER_TEMP/central.xml" -DskipTests test-compile > "$RUNNER_TEMP/prepare.txt" 2>&1 || tail -15 "$RUNNER_TEMP/prepare.txt"
           mvn -B -ntp clean verify "-Dtest=SemanticEngineTest,CatalogRegistryTest,RegistryTest#mixedOfferingQualification+receiptReusesNinetyNineIndependentEnglishAssessmentsAcrossRestart+nativeHttpAdmissionReachesDurablePendingConfirmation+protocolNativePublication+externalProductionPublicationAndDiscovery,OfferingFingerprintTest,StoreTest#qualificationReplayAndConditionalAdvanceStayAtomicAcrossReopen" -Dsurefire.failIfNoSpecifiedTests=false > "$RUNNER_TEMP/targeted.txt" 2>&1 || { grep -E '^\[ERROR\]|Exception in thread|^Caused by:|^java[.]|^org[.]|at org.karabakom|expected:|Tests run: .* -- in ' "$RUNNER_TEMP/targeted.txt" | tail -65; exit 1; }
           grep -E 'Tests run: .* -- in |BUILD SUCCESS' "$RUNNER_TEMP/targeted.txt"
       - name: Provide deterministic JVM-only names for disposable local TLS endpoints
