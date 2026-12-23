@@ -1,0 +1,46 @@
+id	role	label	type	description	domain
+k912	OUTPUT	Payment Currency	object	Monetary denomination for settling the debt.	banking
+k281	PARAMETER	Expiry Date	date	Final calendar day of badge validity.	enterprise
+k935	OUTPUT	Finished Quantity	object	Measured production volume excluding scrap.	manufacturing
+k850	PARAMETER	Patient Count	number	Number of patients attending.	healthcare
+k889	PARAMETER	Released Energy	number	Battery output in kilowatt hours only.	energy
+k566	PARAMETER	Clearing Date	date	Day interbank clearing completes.	banking
+k112	PARAMETER	Discharge Date	date	Day energy flowed out of storage.	energy
+k451	PARAMETER	Has Cycle Number	number	Ordinal of a storage cycle.	energy
+k611	PARAMETER	Delivery Postal Code	string	Postal district code of the shipping destination.	ecommerce
+k952	OUTPUT	Measurement Unit	object	Unit in which production is measured.	manufacturing
+k248	PARAMETER	Is Covered	boolean	Indicates coverage for an incident.	insurance
+k826	CAPABILITY	Reconcile Clearing	operation	Pair settlement entries with ledger transactions.	banking
+k976	PARAMETER	Gross Total	number	Tax inclusive basket total before deductions.	retail
+k775	PARAMETER	Has Waybill Number	string	Identifier printed on the transport document by the carrier.	logistics
+k148	PARAMETER	Has Clearing Transaction Identifier	string	Unique transaction key assigned by the clearing network.	banking
+k964	CAPABILITY	Time Changeover	operation	Measure the interval needed to switch tooling.	manufacturing
+k646	PARAMETER	Is Dispatched	boolean	Indicates release to the warehouse.	ecommerce
+k722	CAPABILITY	Schedule Visit	operation	Book a clinic appointment.	healthcare
+k115	OUTPUT	Available Balance	object	Deposit funds remaining after blocked amounts.	banking
+k659	PARAMETER	Has Employee Identifier	string	Personnel key issued by the workforce register.	enterprise
+k621	PARAMETER	Discharge Date	date	Day of release from clinical care.	healthcare
+k914	PARAMETER	Has Appointment Date	date	Scheduled calendar day for an outpatient visit.	healthcare
+k622	PARAMETER	Estimated Arrival Date	date	Forecast delivery day for the shipment.	logistics
+k601	CAPABILITY	Track Freight	operation	Report shipment progress.	logistics
+k610	CAPABILITY	Assess Coverage	operation	Evaluate policy protection on the incident date.	insurance
+k717	PARAMETER	Has Incident Date	date	Date of the insured loss.	insurance
+k195	CAPABILITY	Check Pricing	operation	Verify loan pricing before payout.	banking
+k503	PARAMETER	Changeover Duration	number	Tool exchange interval in minutes.	manufacturing
+k733	PARAMETER	Coupon Code	string	Redemption code printed on a discount voucher.	retail
+k752	PARAMETER	Posting Date	date	Calendar day of ledger posting.	banking
+k665	PARAMETER	Billing Postal Code	string	Postal district for invoices.	ecommerce
+k828	CAPABILITY	Audit Storage	operation	Check battery charging and discharge history.	energy
+k406	PARAMETER	Has Finished Quantity	object	Relates a run to measured output net of rejects.	manufacturing
+k840	CAPABILITY	Verify Yield	operation	Check production volume and return its unit.	manufacturing
+k854	PARAMETER	Has Delivery Address	object	Associates an order with its shipping address.	ecommerce
+k597	CAPABILITY	Dispatch Cart	operation	Release a web purchase for shipment.	ecommerce
+k761	CAPABILITY	Price Basket	operation	Compute retail checkout prices.	retail
+k120	CAPABILITY	Issue Badge	operation	Produce an employee entrance pass.	enterprise
+k121	PARAMETER	Badge Reference	string	Identifier issued to a physical pass.	enterprise
+k995	CAPABILITY	Inspect Yield	operation	Report finished goods from the last production cycle.	manufacturing
+k446	CAPABILITY	Inspect Funds	operation	Retrieve the spendable balance for a deposit account.	banking
+k552	PARAMETER	Has Borrowing Rate	object	Links a credit agreement to its annual interest terms.	banking
+k807	PARAMETER	Has Die Identifier	string	Registry identifier of the forming tool.	manufacturing
+k262	PARAMETER	Deposit Rate	number	Interest credited on savings.	banking
+k370	PARAMETER	Charge Rate	number	Interest charged for borrowing.	banking

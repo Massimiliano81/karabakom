@@ -6,7 +6,7 @@
 
 - **OU01:** Reuse `StoreTransfer.upgrade()` and its fresh-store successor snapshot algorithm.
 - **OU02:** Admit additive ontology composition transitions through a separate bounded source-to-target inventory, without changing the existing duration inventory or adding a migration framework.
-- **OU03:** Authorize exactly Native, Banking, Insurance, Manufacturing and cross-domain transitions in `interface-extension-upgrades.properties`. The exact composition pairs and resource fingerprints are recorded in the [Step 24.8.3 acceptance report](../analysis/a2a-functional-completion-acceptance.md).
+- **OU03:** Authorize exactly Native, Banking, Insurance, Manufacturing and cross-domain transitions in `interface-extension-upgrades.properties`.
 - **OU04:** The successor changes only the current composition and inherits membership. Historical snapshots, semantic assertions, receipts, acquisition evidence and governance records remain byte-equivalent to the verified archive.
 - **OU05:** Verify the original installation and archive against their trusted source composition, and the proposed installation against the exact target composition and pinned ontology and SHACL closure. Unsupported pairs and unexpected fingerprints fail closed.
 - **OU06:** Upgrade only through an explicit administrator-controlled, disposable staging installation. Ordinary startup still requires its accepted lock and never regenerates it from runtime resources.

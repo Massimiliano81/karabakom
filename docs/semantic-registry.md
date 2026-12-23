@@ -83,7 +83,7 @@ Use optional `publicationId` on `capabilities-light/search`, `instances-light/se
 
 Instances search and describe accept optional `offeringRevisionIri` and `publicationId`. With neither, they cover the provider. A verified asset lease contributes to provider status even without advertised offerings. Only matching eligible pins contribute to offering-specific observations. Active and expiring leases are live at observedAt. Retained expired leases are historical presence. Unknown means there is no verified status. No lease proves endpoint health. Search uses the strongest visible status in the order Active, Expiring, Expired, Unknown. A changed runtime epoch invalidates lease-filtered cursors. Withdrawn search filters origins and domains on authorized historical contributions and has Unknown lease status. The same resource limits and final authorization checks apply to these reads.
 
-[Provider operations](registry-v1.yaml) · [Qualification](analysis/r1-3-b-registry-providers-backend-qualification.md)
+[Provider operations](registry-v1.yaml)
 
 Providers search uses a request-local bounded projection. It establishes exact
 authorized publication identity, current or withdrawn visibility, origin,

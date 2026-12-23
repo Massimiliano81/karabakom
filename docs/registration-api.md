@@ -207,3 +207,62 @@ A verified version-two compiled qualification is retained only after the mandato
 PASSED and FAILED refer to established gate outcomes. WARNING denotes an explicit advisory. NOT_APPLICABLE means the check does not apply. NOT_EXECUTED requires evidence that execution stopped before the check. Missing or unknown keys display as No result recorded. The current projection creates no synthetic warnings or exemptions. These reads never execute a fresh qualification.
 
 New private failures retain bounded gate outcomes alongside the diagnostic when space permits. Rejection of the first incomplete contract stops coverage and matching. A later binding failure does not establish that earlier bindings were skipped. The dependencies row concerns compiled candidate ownership and reference verification, distinct from intake authorization. A pre-compilation stop skips those checks. At the evidence limit the diagnostic takes priority. Older failures retain their original evidence. A compiled version-two publication proves the combined gates that precede retention. Neither it nor a missing schema proves a separate schema validation result. The UI leaves this row unknown.
+
+## D34.1.K.6 human Acceptance and confidence
+
+Acceptance is the existing whole-proposal Approvals workflow. A complete
+English-3 proposal reaches private PENDING_CONFIRMATION without inference.
+Assisted qualification remains release-locked. The isolated response uses
+the existing array of target, outcome, candidate and explanation objects.
+Each MATCH also needs a numeric `confidence` in [0,1] to qualify. For example
+`{"target":"t0","outcome":"MATCH","candidate":"t0c0","explanation":"Matches the declared field.","confidence":0.95}`.
+Only Karabakom resolves the candidate against the authorized pool. Neither
+model text nor numeric confidence can supply a decision or trusted identity.
+
+A validated selection below [the threshold](administrative-ai-providers-api.md)
+is a LOW_CONFIDENCE issue. A missing or invalid score is CONFIDENCE_UNAVAILABLE.
+These are also Triage category filter values. An invalid batch can instead
+fail as a service issue. Detail responses include `assistance.threshold` and,
+when valid, `assistance.confidence` on model selections. Approvals exposes
+these on the association contract. Triage exposes them on the issue.
+Read only the authorized pages. Never calculate eligibility from presentation
+rounding. All issues must clear before independent confirmation, including
+after provider correction. Existing Triage reads grant no mapping write.
+
+Legacy manual semantic plans require a human reviewer. A machine approval
+cannot authorize their publication. This does not change the separate
+explicitly configured initial Application inventory rule for four triples
+with no semantic mapping. Unchanged AR.7.2 reuse checks remain authoritative.
+
+## D34.1.J.A review integration
+
+Native, OpenAPI, MCP and A2A use the installed registry. Exact replay can
+resume queued assessment. A provider receives the ordinary receipt and
+does not participate in inference. The MCP supplement route uses the same
+management instance as admission.
+
+J.1 must display `assistedCount`, `deterministicCount` and per-row
+`matchingSource` (AI or ENGLISH_3), the declaration, proposed identity,
+edition, definition, alternatives, model, pass, explanation and validation
+results. Render model text literally. Keep unresolved issues and recoverable
+technical failures private. A missing result conveys no positive evidence.
+
+In isolated review qualification, read proposal pages in order starting at
+offset zero. Pass the returned `inspection` UUID in the next request body.
+Submit the last UUID with the exact existing confirmation pins, including
+replacement pins when required. Each receipt binds issuer, client, subject,
+registration, revision, digest, semantic head and next offset. It is single
+use, expires after 15 minutes and may be evicted at 256 entries or lost at
+restart. Start again if stale. This proves traversal only. Require a deliberate
+independent human decision. Legacy confirmation cannot approve assisted
+proposals. Production returns `canConfirmAssisted=false` and issues no receipt.
+
+## D34.1.J.1 reviewer projections
+
+POST under `/api/v1/registry/registrations/` using the existing authenticated JSON reads. On the pending list, optional `matchSource` accepts AUTOMATIC, ASSISTED or MIXED. On the triage list, optional `group` accepts PROGRESS, BUSINESS or SERVICE. Apply the predicate before truncation, keep the same filters and head across cursors and restart at the first page after changing filters. Omit list predicates for detail. Counts of registrations are exact only for a complete authorized result. Never infer a global count from a partial page.
+
+Pending `deterministicCount` and `assistedCount` describe the complete revision. A zero or unknown total gives no source classification. Within current and previous association rows, `matchingSource` is ENGLISH_3 or AI. Use `contract.providerDescription` for retained field wording and `contract.description` for the operation. Missing descriptions remain unavailable. Compare canonical identity, edition, description and source independently. The [inspection protocol](#d341ja-review-integration) remains mandatory for assisted decisions.
+
+Triage uses recorded assistance status. METADATA_RESTRICTED is a private SERVICE diagnostic before dispatch. Check operation and property text and candidate eligibility or resolve locally. It offers no release override or resend. QUEUED and DISPATCHED indicate ongoing work. AWAITING_REPLAY, AUTHORIZATION_REQUIRED, DELIVERY_UNKNOWN and INFRASTRUCTURE_FAILURE require service attention. Preserve specific issue evidence. A generic failure does not establish a timeout, invalid response or provider outage.
+
+Published mapping reads may include `matchSource` (AUTOMATIC or ASSISTED) and `humanConfirmed` (true) for an authorized, historically confirmed revision. Absence establishes neither source nor confirmation. Do not copy private assistance objects, inspection receipts, rejection reasons or model details into published mappings.

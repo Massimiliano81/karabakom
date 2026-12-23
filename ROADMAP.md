@@ -1,15 +1,17 @@
 # Accepted first-public-release roadmap
 
 **R1.5 — PASS WITH DOCUMENTED LIMITATIONS.** The maintainer accepted the
-implementation and [final Level 3 evidence](docs/analysis/r1-5-acceptance-verification.md)
-on 21 December 2026. **D34 Administrative Ontology Management is next, before
-R1.6.** Both remain unstarted and require separate authorization. No public
-release is authorized.
+implementation and final Level 3 evidence
+on 21 December 2026. The maintainer accepted **D34.0 and D34.1**.
+D34.1.A is technically accepted with documented licensing limitations.
+D34.1.B is accepted. D34.1.C is accepted as diagnostic evidence with its limitations.
+D34.1.D is accepted. D34.1.E security design is accepted including online custody and operational limitations. F.1 backend consolidation submitted for acceptance. G remains unauthorized. R1.6 remains paused.
+Assessment acceptance grants neither legal certification nor public release authorization.
 
 The maintainer approved [Enterprise Compact](docs/studio-design-conventions.md#enterprise-compact)
 and the petrol-blue authenticated header as the permanent Studio Web and Desktop
 default on 20 December 2026. All future screens inherit this presentation and
-the D47 functional principles. See the [qualification record](docs/analysis/r1-5-production-qualification.md).
+the D47 functional principles.
 On 21 December 2026 the maintainer adopted protocol-native semantic qualification
 under [ADR 0034](docs/adr/0034-registration-decisions.md#protocol-native-semantic-qualification).
 MCP requires inputSchema. MCP outputSchema and A2A structured skill contracts are
@@ -30,15 +32,15 @@ cleanup, snapshot and authorization safeguards.
 No Studio contract editor or delegated owner role is planned for R1.
 
 **D47 — PASS; D47.A–F formally accepted by the maintainer on 18 December 2026.** The
-[approved visual prototype](docs/analysis/d47-studio-prototype.html) is the
+approved visual prototype is the
 visual and functional reference for the existing Registry and five provider
 sections. Apply the [permanent Studio design principle](docs/studio-design-conventions.md#permanent-d47-design-principle)
 within the [bounded read architecture](docs/adr/0033-studio-bounded-read-architecture.md).
 Final production implementation, integrated qualification and maintainer visual
-acceptance are recorded in the [D47 qualification](docs/analysis/d47-studio-implementation-qualification.md).
+acceptance are recorded in the D47 qualification.
 No subsequent roadmap functionality or public release is authorized by D47.
 
-R1.1.E is formally accepted within its demonstrated qualification scope at `cbcec32a5e9b8229585852dd32c2e42496a622cc`. R1.2 Application Shell is formally accepted within its documented scope at `9f642f9c841764afce10c7cd6931b0406ba1222f`. The final [qualification record](docs/analysis/r1-1-e-login-qualification.md) includes the approved K in the rebuilt Studio image, live Web and Windows rendering, a successful Windows SSO sign-in against a headless server, and restoration of the persistent Studio-enabled demonstration. The increment includes an early, single-node R2 container and Compose foundation but does not complete R2. Official image publication, image security and attribution review, persistent logging and semantic readiness, physical failure and backup/restore rehearsal, Linux/macOS desktop qualification, and release onboarding remain R2 work. Final packaged product qualification and independent demonstration remain R3 work.
+R1.1.E is formally accepted within its demonstrated qualification scope at `cbcec32a5e9b8229585852dd32c2e42496a622cc`. R1.2 Application Shell is formally accepted within its documented scope at `9f642f9c841764afce10c7cd6931b0406ba1222f`. The final checks covered the approved K in the rebuilt Studio image, live Web and Windows rendering, a successful Windows SSO sign-in against a headless server, and restoration of the persistent Studio-enabled demonstration. The increment includes an early, single-node R2 container and Compose foundation but does not complete R2. Official image publication, image security and attribution review, persistent logging and semantic readiness, physical failure and backup/restore rehearsal, Linux/macOS desktop qualification, and release onboarding remain R2 work. Final packaged product qualification and independent demonstration remain R3 work.
 
 **RECONCILED R1–R3 ROADMAP ACCEPTED; R1.2 APPLICATION SHELL ACCEPTED WITH DOCUMENTED LIMITATIONS.** AR.8 is formally accepted at
 `981dd1c45282fbdba6a0f6a9fbaf29480289bf4f`; AR.9 is authorized for
@@ -59,7 +61,7 @@ No functional implementation or executable qualification ran in AR.9.
 maintainer has selected Flutter/Dart, one shared web SPA and Windows/Linux/macOS
 desktop codebase wholly under `frontend/`. Studio is a free, open-source part
 of the Karabakom distribution for professional enterprise users. The
-[functional reconciliation](docs/analysis/ar-9-1-studio-reconciliation.md)
+functional reconciliation
 records current service, route, authorization and qualification evidence for
 each requested area. Its recommendations amend the older Studio classifications
 below; they do not reopen AR.2–AR.8. R1.0, R1.1.C and R1.1.D are accepted; the accepted R1.5 presentation supersedes the earlier login and navigation guidance.
@@ -72,14 +74,14 @@ graph library deferred to approved Explorer/Editor designs; incremental
 impact-based qualification. The desktop installer set remains a later
 maintainer decision. Each screen needs explicit individual approval.
 
-The [AR.0 cleanup and suspension record](docs/analysis/ar-0-architectural-cleanup-report.md), the former roadmap at `fae169f72320822e1bab6752263cf53340581aa4`,
+The AR.0 cleanup and suspension record, the former roadmap at `fae169f72320822e1bab6752263cf53340581aa4`,
 and [ADR 0028](docs/adr/0028-first-release-scope.md)/[ADR 0031](docs/adr/0031-unified-enterprise-catalog-and-automatic-governance.md)
 record approved historical product intent but their Step 24 workflow and
 phase order are superseded. Current contracts start at [Semantic Discovery](docs/semantic-discovery.md),
 [Enterprise Semantic Catalog](docs/enterprise-semantic-catalog.md),
 [Registration](docs/registration-api.md), [Registry](docs/semantic-registry.md),
 [Provider SDK](docs/provider-sdk.md) and [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md).
-AR.2–AR.7 and the [AR.8 integrated qualification](docs/analysis/ar-8-integrated-architecture-qualification.md)
+AR.2–AR.7 and the AR.8 integrated qualification
 are accepted in their documented scopes. Their historical limitations are
 preserved, and implementation status below comes from the current checkout.
 
@@ -89,8 +91,8 @@ Status is one of **IMPLEMENTED AND QUALIFIED** (IQ), **IMPLEMENTED BUT NOT
 FULLY QUALIFIED** (INQ), **PARTIALLY IMPLEMENTED** (PI), **NOT IMPLEMENTED**
 (NI), **SUPERSEDED** (S) or **POST-RELEASE** (PR). “Block” means remaining work
 blocks the first public release, not that accepted backend behavior is
-reopened. `AR7` means the [AR.7.2 final gates](docs/analysis/ar-7-2-full-qualification.md#final-mandatory-gates)
-and scenarios; `AR8` means the [integrated record](docs/analysis/ar-8-integrated-architecture-qualification.md).
+reopened. `AR7` means the AR.7.2 final gates
+and scenarios; `AR8` means the integrated record.
 For IQ rows the implementation and qualification gaps are none within the
 supported profile. Each later phase reuses this evidence only while its
 relevant inputs remain equivalent.
@@ -133,7 +135,7 @@ relevant inputs remain equivalent.
 | Backup/recovery and genuine physical-storage failure | INQ | Export/restore tools, five-profile logical recovery and cold restore; AR7/AR8 | Physical failure and supported recovery remain mandatory **NOT_RUN** under [ADR 0029](docs/adr/0029-immutable-acquisition-evidence.md); targeted fault/recovery rehearsal and instructions in R2; **yes**. |
 | Practical Native/OpenAPI/MCP/A2A provider onboarding and discovery consumer examples | PI | [SDK guide](docs/provider-sdk.md), Native Java example, packaged four-origin fixtures and discovery probes | Extract minimal supported examples, errors/triage guidance and consumer quickstart; fix obsolete default `verify.py` instruction; R2; **yes**. |
 | Apache-2.0 source license, contribution guidance | IQ | [LICENSE](LICENSE), [CONTRIBUTING](CONTRIBUTING.md) | No. |
-| Third-party JAR and ontology licensing, NOTICE/attribution, vulnerability guidance | PI | [AR8 declared-license inventory](docs/analysis/evidence/ar-8-runtime-inventory.json), ontology pack license/notice files; no root NOTICE or `SECURITY.md` | Review actual distribution obligations and selected payloads, add required attributions and reporting guidance; R2; **yes**. Metadata is not a legal compatibility conclusion. |
+| Third-party JAR and ontology licensing, NOTICE/attribution, vulnerability guidance | PI | AR8 declared-license inventory, ontology pack license/notice files; no root NOTICE or `SECURITY.md` | Review actual distribution obligations and selected payloads, add required attributions and reporting guidance; R2; **yes**. Metadata is not a legal compatibility conclusion. |
 | Versioned release artifacts, installation/quickstart/configuration/architecture/operations documentation | PI | Maven JARs, component specs and deployment guide; no public release bundle or quickstart | Produce pinned release bundle and concise end-to-end docs; R2; **yes**. |
 | Independent demo and final release qualification | INQ | AR7/AR8 validate backend; no Studio/Compose/release artifacts yet | Final-artifact qualification and independent demonstration in R3; **yes**. |
 
@@ -202,7 +204,7 @@ Requalify Approvals after repeated cold starts under measured CPU and memory
 limits, representative inventories and grants, reassessment, competing work
 and bursts. Check exact authorized pages, the 2,000 ms deadline, work and
 response bounds, admission, backoff, transaction cleanup, final snapshot
-checks and recovery without partial results. The [R1.5 measurements](docs/analysis/r1-5-production-qualification.md#approvals-latency-and-recovery)
+checks and recovery without partial results. The R1.5 measurements
 do not establish production capacity.
 
 **Proposed R3 activity, subject to separate maintainer approval.** Qualify
@@ -215,7 +217,7 @@ inventories can hit a bound. Preserve the 2,000 ms internal deadline, 16
 default and 64 maximum page size, and 256 KiB response bound under D33.
 The R1.3.E decision removes generalized work-unit rejection for Studio Provider
 consultation after resource-safety qualification; work remains diagnostic.
-See the [measured qualification record](docs/analysis/r1-3-c-registry-providers-studio-qualification.md#d33-continuation-2026-12-16).
+
 
 Optional first-release improvements are limited to changes that measurably
 improve clarity without delaying R1–R3: extra Studio presentation polish and
@@ -242,21 +244,21 @@ twenty-area inventory is not a mandate for twenty screens.
 | Increment, sequential proposal | Boundary for individual design and approval |
 | --- | --- |
 | R1.0 Flutter Foundation and Design System | Authorized and implemented in `frontend/`: Flutter/Dart project, Material 3 light theme, English `gen_l10n`, startup surface, tests and build assessment. REST client, authentication and session model remain for later separately approved increments. |
-| R1.1 Login and secure administration | [R1.1.B assessment](docs/analysis/r1-1-b-authentication-assessment.md) is accepted. R1.1.C Local Administrator is accepted at `5cbdf9775f824fab8dc583d450c40513fd96d0f3`. R1.1.D is accepted at `fd9b9f11a8523964cb7a4de8a2cdad3e36e9ccde` within its documented scope. R1.1.E implements the first Flutter Login with Material 3, approved K logo, SSO PKCE, Local Administrator, bootstrap guidance, a single desktop server origin and optional Web serving. Its [technical closure](docs/analysis/r1-1-e-login-qualification.md) is accepted within its demonstrated scope at `cbcec32a5e9b8229585852dd32c2e42496a622cc`. Identity Provider administration remains deferred. |
-| R1.2 Application Shell, Navigation and Internationalization | Corrected shell technically qualified within its [documented scope](docs/analysis/r1-2-application-shell-qualification.md), formally accepted by the maintainer at `9f642f9c841764afce10c7cd6931b0406ba1222f`. One Registry sidebar entry serves locally granted ordinary users; R1.10.A.2 replaces the original Local Administrator pending destination. Registry subviews require separate design approval. R1.5 supersedes the original language selector guidance. UI languages are independent of English-3 matching. |
-| R1.10.A Identity Provider Administration (early administration increment) | Approved ahead of Registry. R1.10.A.1 backend scope is accepted at `af12f204a0d9c2cc6058e03aaf974dd0dda23908`. R1.10.A.2 implements the separately approved Studio workspace; its visual design is accepted by the maintainer. R1.10.A.3 [qualification](docs/analysis/r1-10-a-3-identity-provider-integration-qualification.md) covers live trusted discovery, pending concurrency, offline activation safety and Web/Windows integration. Full R1.10.A is formally accepted at `b9f5d51a04290bc40c9a19b85bf570b14e93f58b`. |
-| R1.10.B Users & Roles | **PASS; formally accepted by the maintainer within its qualified scope.** R1.10.B.1 backend qualification was accepted at `e835ff94846f3a62e958a6021a65fdcc240240f2`. B.1 implements persistent accounts, fixed roles, protected REST, separated managed and migrated jurisdictions, transactional audit and Local Administrator ALL for Registry and Discovery. R1.10.B.2 implements the [Studio Users & Roles workspace](docs/analysis/r1-10-b-2-users-roles-studio-qualification.md), pending/disabled access presentation and backend-authoritative administrator navigation. R1.10.B.3 [integrated qualification](docs/analysis/r1-10-b-3-users-roles-integrated-qualification.md) records accepted responsive layouts; maintainer-observed live Web and Windows account workflows; and passed packaged REST account transitions, populated Native exact-resource filtering and immediate revocation, nonempty legacy migration and protected revocation, durable audit and real administrator idle expiry. Existing release-level and scalability limitations remain. |
-| R1.3.A Registry and Providers backend assessment | **Formally accepted**, including D01–D25. The [accepted assessment and REST contract](docs/analysis/r1-3-a-registry-providers-backend-assessment.md) authorizes R1.3.B. |
-| R1.3.B Required backend implementation and qualification | **Accepted within the approved scope and documented exceptions (D27–D30).** Targeted Level 2 qualification passed positive Banking module attribution through the packaged HTTPS Providers API, exact edition reference, filtering, and catalog authorization; retained Insurance and Manufacturing and the shared-FIBO combined case also passed. The authentic original format-2 OpenAPI archive and near-ceiling serialized HTTPS body are accepted limitations. An independently published successor in a different sector edition remains an explicit **R3 final release qualification** scenario; the previously qualified historical edition transfer, immutable semantic references and withdrawal history are preserved. See the [R1.3.B qualification record](docs/analysis/r1-3-b-registry-providers-backend-qualification.md). |
-| R1.3.C Registry entry page and Providers workspace | **Formally accepted by the maintainer within the documented qualification scope** at `6b4911c9abfabae7a73c5fa9893646f87be88913`. The maintainer completed visual verification and accepted the Studio interface. The governed 17-provider HTTPS fixture passed 16+1 paging, including an exact match beyond the first unfiltered page. Release Web paging and filter reset, ordinary Windows SSO and the technical results for D32/D33 are recorded in the [R1.3.C qualification record](docs/analysis/r1-3-c-registry-providers-studio-qualification.md). Larger-inventory performance and the unobserved timing of a publication change between capture and the final head check remain limitations. |
-| R1.3.D Provider Detail | **D35 design and D36.B human-readable presentation approved.** The [R1.4 Provider Detail refinement](docs/studio-design-conventions.md#provider-detail-in-r14) supersedes the earlier five-tab navigation. The original implementation is recorded in the [R1.3.D qualification](docs/analysis/r1-3-d-provider-detail-qualification.md); descriptive REST, governed evidence and the redesigned five sections are recorded in the [D36.B qualification and visual walkthrough](docs/analysis/d36-b-implementation-qualification.md). Maintainer visual acceptance was granted with D40. |
-| D36 Human-readable Semantic Presentation | **Approved permanent product and Studio design principle:** Karabakom is a semantic registry, not an RDF browser. Human-readable first, machine-readable on demand. Prefer functional meaning, business terminology, authoritative labels and definitions, understandable relationships and operational information; retain exact identifiers, evidence, revision pins and provenance in expandable technical details. D37 authorized descriptive REST projection, D38 supported MCP metadata handling and D39 revision-bound history were approved for D36.B on 16 December 2026. Apply the principle to all Studio workspaces without weakening semantic precision, authorization or history. [D36 assessment](docs/analysis/d36-semantic-metadata-assessment.md) and [D36.B contract](docs/provider-detail-descriptive-contract.md) govern the current implementation. R1.3.D visual acceptance was granted with D40; R1.3.E subsequently closed. |
-| D40 Functional-first Registry | **D40 — ACCEPTED WITH MAINTAINER EXCEPTION (D46); R1.3.D visual acceptance granted.** Registry must answer what each provider does, which operations, tools or skills it offers, what information it exchanges, what that information means and what changed over time. Use authoritative business descriptions first, progressive disclosure and domain-agnostic, protocol-independent presentation. Keep exact machine references in collapsed technical details and Semantic Explorer as the ontology exploration surface. Reuse the governed four-origin lifecycle and normalized contract; do not introduce a parallel catalog or provider execution. [Studio conventions](docs/studio-design-conventions.md) own presentation details. D43 independent related-distinct activation, D44 optional governed property kind/domain/range, and D45 explicit supersession versus concurrent publication are qualified under [D40 consolidation](docs/analysis/d40-consolidation-qualification.md). The accepted `PROVIDER_READ_LIMIT` exception applies solely to D40 closure; the first-release blocker required D46 assessment and separately approved remediation. See the subsequent D46 and R1.3.E closures. D34 remains separate. |
-| D46 Registry Read Scalability & Performance Remediation | **D46 — PASS; accepted 18 December 2026.** The maintainer accepted the Alternative D architectural direction after the 832-capability experiment and authorized D46.A Registry/Persistence, D46.B REST/Flutter and D46.C integrated qualification. [ADR 0033](docs/adr/0033-studio-bounded-read-architecture.md) records the permanent lightweight, on-demand, authorization-aware, persistence-paged and revision-consistent Studio read principles. The maintainer separately approved the provider-scoped capability [ordering chain](docs/analysis/d46-logical-order-access-decision.md), chronological [history chain](docs/analysis/d46-history-order-access-decision.md), and offering-scoped [contract and mapping section chain](docs/analysis/d46-nested-section-access-decision.md). The [experiment](docs/analysis/d46-bounded-selection-experiment.md) remains reference evidence: physical ordering had 134 logical inversions, sparse filtering and provider-wide history reached the limit. Production ordering, history and same-asset multi-offering runtime paging passed focused checks. The 1,000-capability target stays waived. The [production qualification record](docs/analysis/d46-production-qualification.md) records the governed 17-contract/51-mapping single-offering oracle, sparse authorized refill on the 832 fixture, affected recovery and field-owner denial, fresh reactor, independent review, package build and authenticated Studio Web evidence. R1.3.E subsequently removed the generalized 10,000-unit rejection for Studio Provider consultation and preserved the 2,000 ms and 256 KiB bounds. No public release is authorized. |
-| D47 Studio Usability & Semantic Experience | **D47 — PASS; D47.A–F formally accepted 18 December 2026.** The maintainer accepted the corrected Runtime Instances rendering and the final visual design, navigation, layout, five provider sections, technical disclosures and internationalization after reviewing the nine authenticated production screenshots, [approved prototype](docs/analysis/d47-studio-prototype.html), [qualification](docs/analysis/d47-studio-implementation-qualification.md) and documented deviations. The identifier fallback, unavailable authoritative descriptions and versions, and bounded-read presentation constraints are accepted for D47. Preserve [ADR 0033](docs/adr/0033-studio-bounded-read-architecture.md), the permanent [Studio design principle](docs/studio-design-conventions.md#permanent-d47-design-principle), authorization and semantic precision. No UI redesign, subsequent roadmap implementation or public release is authorized by this acceptance. |
-| R1.3.E Integrated Web and Desktop qualification | **PASS; formally accepted by the maintainer on 19 December 2026.** The maintainer completed personal visual and functional evaluation of the persistent Manufacturing demonstration and accepted the Studio Web and Windows Desktop implementation. [R1.3.E qualification](docs/analysis/r1-3-e-resource-safety-qualification.md) records resource safety, authorization, deadline and transaction cleanup, response bounds and the qualified Manufacturing matrix. The generalized 10,000-unit rejection is removed only for Studio Provider consultation. D46 and D47 historical evidence remains intact. Further memory allocation and TDB2 transaction optimization are future performance improvements, not acceptance conditions. |
-| R1.4 Approvals and Provider Detail | **PASS.** On 20 December 2026 the maintainer personally reviewed the deployed Manufacturing Studio and accepted the visual design and functionality as delivered. [Capabilities contains Contract and Semantic View](docs/studio-design-conventions.md#provider-detail-in-r14). Instances and History open independently at provider scope. See the [final acceptance](docs/analysis/r1-4-production-qualification.md#final-maintainer-acceptance) and [cross-screen assessment](docs/analysis/r1-4-cross-screen-assessment.md). [Projection equivalence](docs/adr/0033-studio-bounded-read-architecture.md#decision) applies permanently. Public release remains unauthorized. [Assessment](docs/analysis/r1-4-approvals-assessment.md), [prototype](docs/analysis/r1-4-approvals-prototype.html), [ADR 0034](docs/adr/0034-registration-decisions.md) and [qualification](docs/analysis/r1-4-production-qualification.md). Independent revision-bound confirmation or rejection of the complete association, explicit provider version intent, automatic governed publication and differential review against a provider-pinned publication or rejection. |
-| R1.5 Exception Triage and Validation | **PASS WITH DOCUMENTED LIMITATIONS.** [Maintainer acceptance](docs/analysis/r1-5-acceptance-verification.md) on 21 December 2026. Implementation authorized on 20 December 2026. [Assessment](docs/analysis/r1-5-triage-validation-assessment.md) and [qualification](docs/analysis/r1-5-production-qualification.md). Triage visual design approved. Contextual validation replaces the duplicate Tools destination. Incomplete, ambiguous or contradictory associations stay private before Approvals. Provider developers correct authoritative contracts upstream for all four origins. Human MCP supplementation is deferred. Catalog stewards create missing concepts or enrich definitions and synonyms through Semantic Editor. Repeat automatic qualification against authorized catalog and dependencies. Keep human rejection separate. No manual overrides. Preserve canonical identity, uniqueness, deterministic matching and cross-provider reuse. See [ADR 0034](docs/adr/0034-registration-decisions.md). |
+| R1.1 Login and secure administration | R1.1.B assessment is accepted. R1.1.C Local Administrator is accepted at `5cbdf9775f824fab8dc583d450c40513fd96d0f3`. R1.1.D is accepted at `fd9b9f11a8523964cb7a4de8a2cdad3e36e9ccde` within its documented scope. R1.1.E implements the first Flutter Login with Material 3, approved K logo, SSO PKCE, Local Administrator, bootstrap guidance, a single desktop server origin and optional Web serving. Its technical closure is accepted within its demonstrated scope at `cbcec32a5e9b8229585852dd32c2e42496a622cc`. Identity Provider administration remains deferred. |
+| R1.2 Application Shell, Navigation and Internationalization | Corrected shell technically qualified within its documented scope, formally accepted by the maintainer at `9f642f9c841764afce10c7cd6931b0406ba1222f`. One Registry sidebar entry serves locally granted ordinary users; R1.10.A.2 replaces the original Local Administrator pending destination. Registry subviews require separate design approval. R1.5 supersedes the original language selector guidance. UI languages are independent of English-3 matching. |
+| R1.10.A Identity Provider Administration (early administration increment) | Approved ahead of Registry. R1.10.A.1 backend scope is accepted at `af12f204a0d9c2cc6058e03aaf974dd0dda23908`. R1.10.A.2 implements the separately approved Studio workspace; its visual design is accepted by the maintainer. R1.10.A.3 qualification covers live trusted discovery, pending concurrency, offline activation safety and Web/Windows integration. Full R1.10.A is formally accepted at `b9f5d51a04290bc40c9a19b85bf570b14e93f58b`. |
+| R1.10.B Users & Roles | **PASS; formally accepted by the maintainer within its qualified scope.** R1.10.B.1 backend qualification was accepted at `e835ff94846f3a62e958a6021a65fdcc240240f2`. B.1 implements persistent accounts, fixed roles, protected REST, separated managed and migrated jurisdictions, transactional audit and Local Administrator ALL for Registry and Discovery. R1.10.B.2 implements the Studio Users & Roles workspace, pending/disabled access presentation and backend-authoritative administrator navigation. R1.10.B.3 integrated qualification records accepted responsive layouts; maintainer-observed live Web and Windows account workflows; and passed packaged REST account transitions, populated Native exact-resource filtering and immediate revocation, nonempty legacy migration and protected revocation, durable audit and real administrator idle expiry. Existing release-level and scalability limitations remain. |
+| R1.3.A Registry and Providers backend assessment | **Formally accepted**, including D01–D25. The accepted assessment and REST contract authorizes R1.3.B. |
+| R1.3.B Required backend implementation and qualification | **Accepted within the approved scope and documented exceptions (D27–D30).** Targeted Level 2 qualification passed positive Banking module attribution through the packaged HTTPS Providers API, exact edition reference, filtering, and catalog authorization; retained Insurance and Manufacturing and the shared-FIBO combined case also passed. The authentic original format-2 OpenAPI archive and near-ceiling serialized HTTPS body are accepted limitations. An independently published successor in a different sector edition remains an explicit **R3 final release qualification** scenario; the previously qualified historical edition transfer, immutable semantic references and withdrawal history are preserved. |
+| R1.3.C Registry entry page and Providers workspace | **Formally accepted by the maintainer within the documented qualification scope** at `6b4911c9abfabae7a73c5fa9893646f87be88913`. The maintainer completed visual verification and accepted the Studio interface. The governed 17-provider HTTPS fixture passed 16+1 paging, including an exact match beyond the first unfiltered page. Release Web paging and filter reset, ordinary Windows SSO and the technical results for D32/D33 remain applicable to R1.3.C. Larger-inventory performance and the unobserved timing of a publication change between capture and the final head check remain limitations. |
+| R1.3.D Provider Detail | **D35 design and D36.B human-readable presentation approved.** The [R1.4 Provider Detail refinement](docs/studio-design-conventions.md#provider-detail-in-r14) supersedes the earlier five-tab navigation. The original implementation is recorded in the R1.3.D qualification; descriptive REST, governed evidence and the redesigned five sections are recorded in the D36.B qualification and visual walkthrough. Maintainer visual acceptance was granted with D40. |
+| D36 Human-readable Semantic Presentation | **Approved permanent product and Studio design principle:** Karabakom is a semantic registry, not an RDF browser. Human-readable first, machine-readable on demand. Prefer functional meaning, business terminology, authoritative labels and definitions, understandable relationships and operational information; retain exact identifiers, evidence, revision pins and provenance in expandable technical details. D37 authorized descriptive REST projection, D38 supported MCP metadata handling and D39 revision-bound history were approved for D36.B on 16 December 2026. Apply the principle to all Studio workspaces without weakening semantic precision, authorization or history. D36 assessment and [D36.B contract](docs/provider-detail-descriptive-contract.md) govern the current implementation. R1.3.D visual acceptance was granted with D40; R1.3.E subsequently closed. |
+| D40 Functional-first Registry | **D40 — ACCEPTED WITH MAINTAINER EXCEPTION (D46); R1.3.D visual acceptance granted.** Registry must answer what each provider does, which operations, tools or skills it offers, what information it exchanges, what that information means and what changed over time. Use authoritative business descriptions first, progressive disclosure and domain-agnostic, protocol-independent presentation. Keep exact machine references in collapsed technical details and Semantic Explorer as the ontology exploration surface. Reuse the governed four-origin lifecycle and normalized contract; do not introduce a parallel catalog or provider execution. [Studio conventions](docs/studio-design-conventions.md) own presentation details. D43 independent related-distinct activation, D44 optional governed property kind/domain/range, and D45 explicit supersession versus concurrent publication are qualified under D40 consolidation. The accepted `PROVIDER_READ_LIMIT` exception applies solely to D40 closure; the first-release blocker required D46 assessment and separately approved remediation. See the subsequent D46 and R1.3.E closures. D34 remains separate. |
+| D46 Registry Read Scalability & Performance Remediation | **D46 — PASS; accepted 18 December 2026.** The maintainer accepted the Alternative D architectural direction after the 832-capability experiment and authorized D46.A Registry/Persistence, D46.B REST/Flutter and D46.C integrated qualification. [ADR 0033](docs/adr/0033-studio-bounded-read-architecture.md) records the permanent lightweight, on-demand, authorization-aware, persistence-paged and revision-consistent Studio read principles. The maintainer separately approved the provider-scoped capability ordering chain, chronological history chain, and offering-scoped contract and mapping section chain. The experiment remains reference evidence: physical ordering had 134 logical inversions, sparse filtering and provider-wide history reached the limit. Production ordering, history and same-asset multi-offering runtime paging passed focused checks. The 1,000-capability target stays waived. Production qualification covered the governed 17-contract/51-mapping single-offering oracle, sparse authorized refill on the 832 fixture, affected recovery and field-owner denial, fresh reactor, independent review, package build and authenticated Studio Web evidence. R1.3.E subsequently removed the generalized 10,000-unit rejection for Studio Provider consultation and preserved the 2,000 ms and 256 KiB bounds. No public release is authorized. |
+| D47 Studio Usability & Semantic Experience | **D47 — PASS; D47.A–F formally accepted 18 December 2026.** The maintainer accepted the corrected Runtime Instances rendering and the final visual design, navigation, layout, five provider sections, technical disclosures and internationalization after reviewing the nine authenticated production screenshots, approved prototype, qualification and documented deviations. The identifier fallback, unavailable authoritative descriptions and versions, and bounded-read presentation constraints are accepted for D47. Preserve [ADR 0033](docs/adr/0033-studio-bounded-read-architecture.md), the permanent [Studio design principle](docs/studio-design-conventions.md#permanent-d47-design-principle), authorization and semantic precision. No UI redesign, subsequent roadmap implementation or public release is authorized by this acceptance. |
+| R1.3.E Integrated Web and Desktop qualification | **PASS; formally accepted by the maintainer on 19 December 2026.** The maintainer completed personal visual and functional evaluation of the persistent Manufacturing demonstration and accepted the Studio Web and Windows Desktop implementation. R1.3.E qualification records resource safety, authorization, deadline and transaction cleanup, response bounds and the qualified Manufacturing matrix. The generalized 10,000-unit rejection is removed only for Studio Provider consultation. D46 and D47 historical evidence remains intact. Further memory allocation and TDB2 transaction optimization are future performance improvements, not acceptance conditions. |
+| R1.4 Approvals and Provider Detail | **PASS.** On 20 December 2026 the maintainer personally reviewed the deployed Manufacturing Studio and accepted the visual design and functionality as delivered. [Capabilities contains Contract and Semantic View](docs/studio-design-conventions.md#provider-detail-in-r14). Instances and History open independently at provider scope. [Projection equivalence](docs/adr/0033-studio-bounded-read-architecture.md#decision) applies permanently. Public release remains unauthorized. Assessment, prototype, [ADR 0034](docs/adr/0034-registration-decisions.md) and qualification. Independent revision-bound confirmation or rejection of the complete association, explicit provider version intent, automatic governed publication and differential review against a provider-pinned publication or rejection. |
+| R1.5 Exception Triage and Validation | **PASS WITH DOCUMENTED LIMITATIONS.** Maintainer acceptance on 21 December 2026. Implementation authorized on 20 December 2026. Assessment and qualification. Triage visual design approved. Contextual validation replaces the duplicate Tools destination. Incomplete, ambiguous or contradictory associations stay private before Approvals. Provider developers correct authoritative contracts upstream for all four origins. Human MCP supplementation is deferred. Catalog stewards create missing concepts or enrich definitions and synonyms through Semantic Editor. Repeat automatic qualification against authorized catalog and dependencies. Keep human rejection separate. No manual overrides. Preserve canonical identity, uniqueness, deterministic matching and cross-provider reuse. See [ADR 0034](docs/adr/0034-registration-decisions.md). |
 | D34 Administrative Ontology Management (before R1.6) | First-release **Administration → Ontologies** workspace, exclusively for the Local Administrator. Functional scope accepted. Dedicated technical assessment and separate implementation approval required. |
 | R1.6 Enterprise Semantic Catalog and Semantic Editor | Governed catalog browsing and creation through `resolve`, plus supported revision/stewardship operations with namespace, exact-head and validation controls. Detailed graphical authoring requires its own approved design. |
 | R1.7 Semantic Explorer | Separate read-only menu entry; bounded relationship exploration with graphical layout changes local to the view. Share graph presentation with Editor where justified. |
@@ -351,8 +353,116 @@ resolution, activation timing, and recovery behavior. Runtime activation,
 unrestricted remote imports, automatic dependency downloads and any specific
 rollback mechanism remain outside the approved functional decision.
 
-The [reconciliation](docs/analysis/ar-9-1-studio-reconciliation.md) details
-actual backend gaps and unresolved design choices. No executable graph proof
+#### D34 micro roadmap
+
+The maintainer accepted the D34.0 architectural assessment
+against the closed R1.5 baseline `50987ef4d7413fe91d23b3df65a3fef27fa09be2`
+and accepted the D34.1 assessment.
+Scenario B, Recommended Enterprise, preserves a minimal protected core with
+independently selectable sector packages. The proposed portfolio
+and inventory remain
+subject to subsequent technical and licensing qualification. SNOMED CT
+requires licensed access and vendor review. The maintainer accepted
+D34.1.A technical completion
+with documented licensing limitations. Existing public Git exposure requires
+separate disposition. Preserve physical inclusion and history pending explicit
+authorization. Unresolved redistribution remains prohibited.
+
+* **R2 mandatory** — Resolve OMG/ISO-derived rights, complete FIBO and W3C/OGC
+  provenance and license determinations, resolve detached matching evidence,
+  supply the container corresponding-source companion and outstanding credits,
+  and qualify modular offline ontology distribution.
+* **R3 mandatory** — Verify licensing on frozen artifacts and complete attribution
+  and source delivery. Block public release while any mandatory hold remains.
+
+The maintainer accepted D34.1.B.
+Configuration A (protected Native alone) is the installation default. Configuration B
+is the optional shared enterprise foundation, with explicitly selected Commons
+modules and their required imports. C remains experimental.
+
+The governed English-only source-language policy is approved for future D34.4
+and D34.5 implementation. Preserve original evidence and provenance. Accept
+explicit English tags and applicable variants. Admit untagged lexical content
+only within an authoritative or governed English scope. Require explicit administrator
+confirmation for applicable untagged customer content. Preserve and exclude
+explicit non-English evidence from matching. Never override an explicit tag.
+Keep deterministic English-3, its scoring and thresholds. No language detection,
+translation, multilingual engine or additional dependency.
+
+The maintainer accepted D34.1.C diagnostics
+with all findings and limitations. Optional provider-independent LLM infrastructure
+is approved in principle. D34.1.D covers design,
+roadmap, review and a local simulation only. Each successor requires separate
+approval and predecessor acceptance. H requires verified Luna access under E,
+I requires qualified infrastructure and the C baseline, J requires a favorable
+benchmark decision and separately approved usage controls. K must qualify
+provider-free operation too. A negative result returns to the maintainer for
+replanning. D34.2 follows K disposition, then D34.3–D34.12 retain their order,
+licensing gates and first-release obligations before R1.6. This sequencing
+creates no AI runtime dependency for ontology management or discovery.
+
+**Permanent administrator decision.** Distinguish available, installed and active.
+Installation never activates. Protect Native. Allow individual compatible sources,
+sector combinations and customer or proprietary packages without official sectors
+or publisher allowlists. Require technical, security, namespace and integrity checks.
+Show mandatory dependencies for explicit acceptance before activation. Never add
+sources silently. Permit deactivation after dependency and impact checks. Exclude
+inactive sources from new matching and qualification while preserving governed
+dependencies and historical publication traceability.
+
+| Increment | Scope |
+| --- | --- |
+| D34.0 | Architectural assessment — PASS |
+| D34.1 | Licensing and multi-sector assessment — PASS |
+| D34.1.A | Technical completion accepted with documented licensing limitations |
+| D34.1.B | Accepted. A default, B optional shared foundation, English-only policy approved |
+| D34.1.C | Semantic matching effectiveness diagnostic assessment accepted with limitations |
+| D34.1.D | AI Providers · refined [ADR 0035](docs/adr/0035-optional-ai-providers.md) and offline workspace accepted by the maintainer. Local Administrator only, dropdown configuration, twelve presets, multiple saved configurations, zero or one active per installation |
+| D34.1.E | Security and governance accepted by maintainer. First-release operations require online Studio management, independent egress and disclosure controls, Setup-managed native keys and optional external custody |
+| D34.1.F | Backend and isolated qualification accepted with documented limitations · Setup custody, online write-only credential set, atomic replacement and revocation, guarded intents, recovery and E requirements, shared verified protocol adapters, versioned presets and atomic single active reference with concurrency and rollback tests |
+| D34.1.F.1 | Consolidation accepted with documented limitations. DNS, recovery, audit and packaged authorization. [Eleven diagnostic profiles](docs/ai-transport.md#capability-matrix). Bedrock configuration only pending native authentication decision. Live interoperability deferred to H or later. Exhaustive recovery, federation and release gates remain |
+| D34.1.G, G.1, G.2 | Maintainer accepted Studio, private diagnostic transport and discovery correction within qualified scope. Live Luna connectivity confirmed after G.2. Existing limitations remain. |
+| D34.1.H | H.1 permission and Luna qualification open pending final maintainer acceptance. Deployed diagnostic succeeded. Separate deployed Web, packaged Windows and audit checks remain open. No mandatory monetary declarations. Qualify each other provider separately before use |
+| D34.1.I | Comparative semantic matching benchmark accepted as an experimental assessment. English-3 lexical support cannot veto otherwise admissible AI proposals. |
+| D34.1.I.1 | Revised semantic qualification and benchmark accepted as an experimental assessment including its proposal architecture and documented limitations. |
+| D34.1.I.2 | Structured candidate retrieval qualification accepted as an experimental assessment including findings and documented limitations. |
+| D34.1.I.3 | Registration diagnostics and business context accepted by the maintainer as a diagnostic assessment with findings and documented limitations. Retain registration-wide qualification. Defer optional `businessContext` pending stronger evidence. |
+| D34.1.I.4 | Classification assessment accepted by the maintainer as experimental evidence. F's 16/27 (59.3%) is acceptable within primary benchmark scope for release one. 80% remains a future objective. Semantic correctness, governance and independent human confirmation take priority. |
+| D34.1.I.5 | Maintainer accepted the final experimental consolidation. The 80% objective and `businessContext` remain deferred. |
+| D34.1.J | Accepted within qualified scope with documented limitations. See [hybrid matching backend](docs/adr/0036-assisted-registration.md) and isolated qualification. One whole-registration pipeline preserves English-3. Assistance defaults off. B is the assisted default. F defaults off and requires independent qualification. No partial publication. Production dispatch remains locked. |
+| D34.1.J.A | Accepted backend completion within Level 3 operational qualification with documented limitations. Production dispatch stays locked. Independent Strategy F qualification deferred to K. |
+| D34.1.J.B | Backend consolidation, security, concurrency and Level 3 qualification accepted within qualified scope with documented limitations. Evaluate asynchronous work by operational impact. The 100k observation alone does not block release. Integrated qualification and all production gates remain outstanding. |
+| D34.1.J.1 | The maintainer visually accepted the prototype and all thirteen references on 22 December 2026. Production Flutter implementation, focused backend corrections, published Semantic View provenance and isolated qualification authorized. Implementation and qualification accepted by the maintainer within documented and qualified scope, including final visual and functional refinements. No production activation. |
+| D34.1.J.1.A | Registry usability refinement implemented under “Expose meaning by default. Reveal formalism on demand.” Qualification and screenshot comparison accepted by the maintainer including final visual and functional refinements within documented and qualified scope. Assisted confirmation remains locked in production. |
+| D34.1.J.2 | Unified Artificial Intelligence administration accepted by the maintainer within the documented and qualified scope, including the final visual and functional refinements to Providers and Usage. All outstanding integrated requirements remain in force. |
+| D34.1.J.2.A | AI usage authorization and automation assessment accepted by the maintainer. Alternative B approved. |
+| D34.1.J.2.B | Reusable authorization and simplified Usage authorized for implementation and qualification under [ADR 0036](docs/adr/0036-assisted-registration.md#d341j2-administration-ai-usage). Accepted by the maintainer within the documented and qualified scope, including final visual and functional refinements. Production locked. The administrator authorizes the permitted scope of AI usage. Karabakom automatically manages individual eligible requests. An independent human reviewer confirms the semantic correctness of the complete registration proposal. |
+| D34.1.K | [Integrated qualification and release gates](docs/adr/0036-assisted-registration.md#d341k-integrated-qualification-and-release-gates) authorized. Qualification submitted for explicit maintainer acceptance with open blockers. Production locked. D34.2 has not started. |
+| D34.1.K.1.B | Experimental qualification accepted within its documented scope. B2 (English-3, standard ontologies and authorized Enterprise Catalog candidates) is the preferred initial production strategy. F2 remains experimental and deferred. |
+| D34.1.K.2 | Semantic errors and contradiction detection accepted as an architectural and experimental assessment. [ADR 0036](docs/adr/0036-assisted-registration.md#d341k2a-deterministic-contradiction-detection) records the permanent semantic integrity principle. |
+| D34.1.K.2.A | Alternative B accepted within its qualified scope. Corrected English-3 is the production reference. |
+| D34.1.K.2.B | Extended hybrid qualification accepted as a completed experimental assessment. Retain corrected English-3 and unresolved-only B2. Do not implement Alternative E. |
+| D34.1.K.3 | Semantic Discovery effectiveness assessment accepted within its documented scope. For curated, confirmed and governed catalogs retain corrected English-3, unresolved-only B2, unified semantic-v2 authorization, existing Standard and Enterprise Catalog candidate retrieval, independent human confirmation, complete governed publication, deterministic discovery and current Triage. Suspend matching research. Defer new strategies, Alternative E, production F2, vector databases, embedding models, extra LLM calls and retrieval improvements. Publication criteria remain mandatory. |
+| D34.1.K.4 | Private provider transport accepted within its documented scope, including residual risks and qualification limitations under [ADR 0035](docs/adr/0035-optional-ai-providers.md). |
+| D34.1.K.5 | Experimental Luna qualification accepted with documented limitations. Recommendation B retained. The isolated authorization has ended. |
+| D34.1.K.6 | Confidence routing and mandatory human Acceptance. Configurable threshold, association evidence, Approvals and Triage, equivalent reuse preservation, Studio and deterministic qualification. Targeted remediation pending. |
+| D34.1.K.7 | Governed production AI adapter integration. Address K.5 stock adapter limits, structured semantic replies, per-association confidence, malformed and incomplete responses, transport authorization, bounded inference and optional operation. |
+| D34.1.K.8 | Integrated lifecycle qualification with separately authorized live Luna inference across Native, OpenAPI, MCP and A2A. Exercise real Triage, human correction, Acceptance, explicit confirmation, governed test publication, equivalent reuse, withdrawal, reacquisition and deterministic discovery. |
+| D34.1.K.9 | Repeat the independent semantic benchmark comparing English-3, historical B2, Luna K.5 and integrated behavior. Measure calibration, readiness, Triage, Acceptance precision, false high confidence, correction rates, review effort, complete registration correctness, exact and broader discovery, consumption, latency and proposal variability. Compare thresholds and identify justified remediation. |
+| D34.1.K.10 | Final architecture, security, operations and documentation review. List remaining limits, recommend production readiness and obtain an explicit maintainer decision on optional production AI. Disabled by default. K remains OPEN and production AI LOCKED. D34.2 is blocked until explicit K acceptance. |
+| D34.2 | Functional design and Studio prototype |
+| D34.3 | Ontology management backend |
+| D34.4 | External ontology import, source-language declarations and administrator confirmation |
+| D34.5 | Semantic integration and canonical identity, governed English evidence admission |
+| D34.6 | Lifecycle, dependencies and governance |
+| D34.7 | Studio implementation |
+| D34.8 | Retail and E-commerce |
+| D34.9 | Energy, IoT and Smart Buildings |
+| D34.10 | Healthcare, FHIR and licensed SNOMED CT support |
+| D34.11 | Integrated qualification |
+| D34.12 | Final maintainer acceptance |
+
+Backend gaps and unresolved design choices require reconciliation before implementation. No executable graph proof
 of concept or later screen is authorized by R1.0.
 
 ## Qualification and decision boundary

@@ -1,6 +1,6 @@
 # ADR 0027. Admit external metadata through governed registration
 
-> **Historical/superseded for AR.0.1.** This accepted decision records the previous roadmap and its maintainer history. Its workflow and release instructions are suspended and are not normative for future implementation. Retained security, semantic and persistence invariants remain governed by the active component specifications and engineering standards. See [the suspended roadmap](../../ROADMAP.md) and [cleanup record](../analysis/ar-0-architectural-cleanup-report.md).
+> **Historical/superseded for AR.0.1.** This accepted decision records the previous roadmap and its maintainer history. Its workflow and release instructions are suspended and are not normative for future implementation. Retained security, semantic and persistence invariants remain governed by the active component specifications and engineering standards. See [the suspended roadmap](../../ROADMAP.md).
 
 ## Maintainer-approved Step 24.7 MCP importer decisions
 
@@ -17,7 +17,7 @@ MCP01–MCP17 were approved for Step 24.7. This record preserves the decisions s
 | MCP14–MCP15 | Metadata access conveys no runtime availability; preserve the inbound MCP Discovery Server. |
 | MCP16–MCP17 | Add no framework or synchronization mechanism for this increment. |
 
-The restricted first implementation uses `server/discover` and `tools/list` on 2026-07-28 Streamable HTTP. It accepts bounded JSON responses and rejects SSE and other response formats. This is a declared compatibility subset, not a claim of full protocol conformance. The [Step 24.7 acceptance record](../analysis/mcp-importer-acceptance.md) tracks qualification.
+The restricted first implementation uses `server/discover` and `tools/list` on 2026-07-28 Streamable HTTP. It accepts bounded JSON responses and rejects SSE and other response formats. This is a declared compatibility subset, not a claim of full protocol conformance.
 
 **Accepted by the maintainer for Step 24.** External descriptions answer technical questions about an interface. Enterprise meaning, provider ownership and authority to publish come from the installation. Separate acquisition from the installed discovery service so network failures cannot decide semantic results.
 
@@ -44,7 +44,7 @@ The maintainer approved the following additional decisions for Step 24.2.
 | D14 | The integration service owns source assignments, normalization receipts and private drafts. Existing registration and governance services retain exclusive semantic admission and publication authority. |
 | D15 | The existing TDB2 owner manages private operational state within one Knowledge Store and its transaction and backup lifecycle. Enterprise snapshot membership, public queries and prepared ontology reasoning exclude this state. |
 
-The assessment (superseded design removed in AR.0.1) proposes internal boundaries. This decision authorizes neither a dependency selection nor a metamodel extension. The [prepared reasoning session](0026-installed-discovery-reasoning-session.md) and [accepted server profile](../analysis/mcp-discovery-server-final-acceptance-closure.md) remain the implementation baseline.
+The assessment (superseded design removed in AR.0.1) proposes internal boundaries. This decision authorizes neither a dependency selection nor a metamodel extension. The [prepared reasoning session](0026-installed-discovery-reasoning-session.md) and accepted server profile remain the implementation baseline.
 
 ## Maintainer-approved extension for Step 24.3 and subsequent increments
 
@@ -77,8 +77,7 @@ D23 through D25 supersede D11 solely for governed AI-assisted semantic enrichmen
 | D33 | Preserve technical selectors, names, constraints, annotations and revision provenance for subsequent governed mapping. |
 | D34 | Minimize retained literals and untrusted text. Exclude examples and arbitrary extension payloads. No AI transmission is authorized. |
 
-The adapter profile (superseded design removed in AR.0.1) and
-[qualification record](../analysis/openapi-integration-acceptance.md) define the implemented scope.
+See [Semantic Discovery](../semantic-discovery.md) for the implemented scope.
 
 ## Private declarative annotations
 

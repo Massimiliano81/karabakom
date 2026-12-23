@@ -1,11 +1,5 @@
 # Preserve the exact downloaded bytes and their recorded SHA-256 checksums.
 infrastructure/docker/*.sh text eol=lf
-docs/analysis/evidence/ar-7-2/*.log -text
-# Qualification logs retain their exact CRLF bytes; the SHA-256 inventory supplies review identity.
-docs/analysis/evidence/ar-7-2/ar72-final-*.log -text -diff
-# Keep the AR.8 milestone log byte-identical to its recorded digest.
-docs/analysis/evidence/ar-8-reactor.log -text -diff
-docs/analysis/evidence/ar-8-runtime-inventory.json text eol=lf
 ontology/karabakom-ontology-fibo/src/main/resources/external/fibo/** -text
 ontology/karabakom-ontology-omg/src/main/resources/external/omg/** -text
 ontology/karabakom-ontology-bian/src/main/resources/external/bian/** -text
@@ -43,3 +37,58 @@ ontology/karabakom-ontology-insurance/src/main/resources/META-INF/karabakom/* te
 # Keep selected-edition bytes stable for profile and installation digests.
 ontology/edition-0.2/src/main/resources/** text eol=lf
 ontology/banking-edition-0.2/src/main/resources/** text eol=lf
+
+# Preserve local D34.1 inventory hashes across checkout policies.
+/LICENSE text eol=lf
+/NOTICE text eol=lf
+THIRD-PARTY-NOTICES text eol=lf
+licenses/** text eol=lf
+examples/semantic-mapping/banking.json text eol=lf
+examples/semantic-mapping/insurance.json text eol=lf
+examples/semantic-mapping/manufacturing.json text eol=lf
+libraries/karabakom-engine/src/test/resources/alignment/banking.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/asset/banking.ttl text eol=crlf
+libraries/karabakom-engine/src/test/resources/asset/invalid.ttl text eol=crlf
+libraries/karabakom-engine/src/test/resources/capability/banking.ttl text eol=crlf
+libraries/karabakom-engine/src/test/resources/capability/invalid.ttl text eol=crlf
+libraries/karabakom-engine/src/test/resources/core/history.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/core/invalid.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/data/banking.ttl text eol=crlf
+libraries/karabakom-engine/src/test/resources/data/contract-citation.ttl text eol=crlf
+libraries/karabakom-engine/src/test/resources/data/invalid.ttl text eol=crlf
+libraries/karabakom-engine/src/test/resources/governance/attribution.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/governance/banking.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/governance/invalid.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/governance/participant-summaries.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/governance/run.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/integration/fourth-provider.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/integration/insurance-providers.ttl text eol=crlf
+libraries/karabakom-engine/src/test/resources/integration/machine-temperature.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/integration/manufacturing-providers.ttl text eol=crlf
+libraries/karabakom-engine/src/test/resources/interface/bindings.ttl text eol=crlf
+libraries/karabakom-engine/src/test/resources/interface/invalid.ttl text eol=crlf
+libraries/karabakom-engine/src/test/resources/interface/observations.ttl text eol=crlf
+libraries/karabakom-engine/src/test/resources/mapping/banking.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/mapping/identifiers.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/mapping/invalid.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/rdf/invalid.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/rdf/relative.ttl text eol=lf
+libraries/karabakom-engine/src/test/resources/rdf/valid.nt text eol=lf
+libraries/karabakom-engine/src/test/resources/rdf/valid.rdf text eol=lf
+libraries/karabakom-engine/src/test/resources/rdf/valid.ttl text eol=lf
+libraries/karabakom-integration/src/main/resources/semantic-mapping-v1.schema.json text eol=lf
+libraries/karabakom-registry/src/test/resources/banking-contracts.ttl text eol=crlf
+ontology/karabakom-ontology-banking-alignments/src/main/resources/ontologies/karabakom.ttl text eol=crlf
+ontology/karabakom-ontology/src/main/resources/ontologies/karabakom-native.ttl text eol=lf
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-asset.ttl text eol=crlf
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-capability.ttl text eol=crlf
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-core.ttl text eol=lf
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-data.ttl text eol=crlf
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-governance.ttl text eol=lf
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-interface.ttl text eol=crlf
+ontology/karabakom-ontology/src/main/resources/ontologies/metamodel/karabakom-mapping.ttl text eol=lf
+tests/packaging/banking-persistence.ttl text eol=crlf
+tests/packaging/banking-registration.ttl text eol=lf
+tests/packaging/discovery/banking_ontology.ttl text eol=lf
+tests/packaging/insurance-persistence.ttl text eol=crlf
+tests/packaging/manufacturing-persistence.ttl text eol=crlf

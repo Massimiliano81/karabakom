@@ -2,7 +2,7 @@
 
 ## Context
 
-Karabakom changes can span Java modules, ontology editions, external consumers and retained installations. As AI-assisted workflows grow more complex, repeating conventions in prompts makes compliance depend on the session or tool. Repeating expensive packaging and recovery runs after unrelated edits consumes qualification time. The [Step 22 acceptance closure](../analysis/semantic-discovery-final-acceptance-closure-2.md) illustrates the work required to justify reuse.
+Karabakom changes can span Java modules, ontology editions, external consumers and retained installations. As AI-assisted workflows grow more complex, repeating conventions in prompts makes compliance depend on the session or tool. Repeating expensive packaging and recovery runs after unrelated edits consumes qualification time.
 
 ## Decision
 
@@ -23,4 +23,4 @@ The [OpenAI Agents SDK](https://github.com/openai/openai-agents-python) and [Kub
 
 ## Consequences
 
-Maintainers review changes to the owning standard alongside the affected contract or procedure. Contributors and reviewers apply the same evidence policy regardless of tool. AEG.2 establishes the written foundation. Later steps will introduce skills, routing and contributor guidance, validate interoperability, evaluate operational cost and add automated gates. Their status is tracked in the [roadmap](../../README.md#roadmap).
+Maintainers review changes to the owning standard alongside the affected contract or procedure. Contributors and reviewers apply the same evidence policy regardless of tool. AEG.2 establishes the written foundation. Later steps will introduce skills, routing and contributor guidance, validate interoperability, evaluate operational cost and add automated gates. Their status is tracked in the [roadmap](../../ROADMAP.md).

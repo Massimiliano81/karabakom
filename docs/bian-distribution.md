@@ -20,23 +20,3 @@ mvn -pl ontology/karabakom-ontology-bian clean package source:jar-no-fork
 ```
 
 The build checks both the source resource tree and the copied classpath tree. The validation tool is outside the JAR. Local experiments can use a separate resource directory. Consumers can read the complete approved package offline.
-
-## Verification on 29 November 2026
-
-The original export checksum index passed before editing. Its exact bytes and the original export manifest are preserved in history/. The standalone archive matched its manifest digest. All 14 Turtle graphs were isomorphic to their archive counterparts. All 16 catalog entries resolved by stable and version IRI to the eight local ontology documents, including all seven transitive module imports.
-
-| Scope | Verified result |
-|---|---:|
-| Vocabulary | 573 triples |
-| Assertions | 546 triples |
-| Evidence | 7850 triples |
-| Diagnostics | 468 triples |
-| Distinct union | 9437 triples |
-| Project classes / object / datatype / annotation properties | 44 / 50 / 35 / 3 |
-| Evidence witnesses / logical domains / unresolved mappings | 767 / 17 / 18 |
-
-Every assertion had a witness. All witnesses linked to digest-matched admitted source descriptors. Evidence literals describe rules, structural values, public repository locators, source-relative paths, digests and pointers. Diagnostics use issue codes, rules, pointers and four unresolved parameter references. The review found no embedded source bodies, private endpoints, credentials, local machine paths or personal records. The architecture, pilot and release-acceptance SHACL profiles each conformed against the explicit union.
-
-Both the binary and source JAR contained 235 files, including the same 27 BIAN files verified against the resource tree. Within external/bian the inventory comprises the 14 Turtle files, catalog, two licenses, NOTICE, README, coverage, historical admission and source manifest, distribution manifest and checksum index, public admission record and two history files. The positive fixture passed. Removing the decision, upstream license or NOTICE, changing the status to local-only or unknown, editing Turtle, or adding YAML each failed verification.
-
-The JDK 27 engine reactor completed 327 tests with zero failures, errors or skips. Its integration assertions cover 187 loaded documents, five named graphs, 154663 stored quads and 154560 distinct union triples.

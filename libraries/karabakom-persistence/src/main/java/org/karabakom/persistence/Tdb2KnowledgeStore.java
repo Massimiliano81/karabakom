@@ -62,6 +62,9 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     private static final String HUMAN_USER_VALUE = INTERNAL + "human-user-value";
     private static final String HUMAN_MIGRATION = HUMAN_USERS + ":migration-v1";
     private static final String HUMAN_AUDIT = INTERNAL + "human-authorization-audit";
+    private static final String AI = INTERNAL + "ai-providers";
+    private static final String AI_AUDIT = INTERNAL + "ai-audit";
+    private final AiCustody custody = new AiCustody();
     private static final String GRAPH = "urn:karabakom:enterprise:";
     private static final String ONTOLOGY = "https://karabakom.org/karabakom/ontology/";
     private static final String ROOT = INTERNAL + "store";
@@ -327,6 +330,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
                 store.checkInventory(store.history());
                 return null;
             }));
+            openingExecution.callUninterruptibly(() -> { store.custody.open(store.dataset); return null; });
             return store;
         } catch (IOException | RuntimeException | Error failure) {
             boolean released = database == null;
@@ -466,6 +470,65 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
     /** Internal change record retained in the same transaction as the account. */
     private record HumanAudit(UUID id, UUID correlation, Instant timestamp, String actor,
             UUID account, HumanUser previous, HumanUser current, String outcome) {}
+
+    /** Installation custody follows the same exclusive owner as the dataset. */
+    public AiCustody custody() { return custody; }
+
+    /** Check the protected record in the caller's snapshot, including the qualification
+     * writer when committing. Never retain the record or perform network I/O here. */
+    public void verifyAiState(java.util.function.Consumer<String> check) {
+        transaction(false, () -> {
+            var graph = dataset.getNamedModel(AI);
+            var statement = graph.getProperty(graph.createResource(AI),graph.createProperty(AI));
+            if (statement == null || graph.size() != 1) throw new IllegalStateException("AI_STATE");
+            check.accept(statement.getString());
+            return null;
+        });
+    }
+
+    /** Serialize private provider changes and audit with all other installation writers.
+     * Null denotes an installation without provider state. Never supply plaintext credentials. */
+    public void aiWrite(java.util.function.Function<String,String> mutation) {
+        transaction(true, () -> {
+            var graph = dataset.getNamedModel(AI);
+            var subject = graph.createResource(AI);
+            var predicate = graph.createProperty(AI);
+            var statement = graph.getProperty(subject, predicate);
+            if (graph.size() != (statement == null ? 0 : 1)) throw new IllegalStateException("AI_STATE");
+            String previous = statement == null ? null : statement.getString();
+            String next = mutation.apply(previous);
+            if (!Objects.equals(previous, next)) {
+                graph.removeAll();
+                graph.add(subject, predicate, Objects.requireNonNull(next));
+            }
+            return null;
+        });
+    }
+
+    /** Append a sanitized event from inside aiWrite. Reject duplicates and missing preceding events. */
+    public void appendAiEvent(long sequence, String event) {
+        var graph = dataset.getNamedModel(AI_AUDIT);
+        var subject = graph.createResource(AI_AUDIT + ":" + sequence);
+        if (sequence < 1 || graph.containsResource(subject) || (sequence > 1
+                && !graph.contains(graph.createResource(AI_AUDIT + ":" + (sequence - 1)), graph.createProperty(AI_AUDIT))))
+            throw new IllegalStateException("AI_SEQUENCE");
+        graph.add(subject, graph.createProperty(AI_AUDIT), event);
+    }
+
+    /** Burn the canonical diagnostic request identifier atomically with its reservation. */
+    public void reserveAiRequest(String requestId) {
+        var graph = dataset.getNamedModel(AI_AUDIT);
+        var subject = graph.createResource(AI_AUDIT + ":request:" + UUID.fromString(requestId));
+        if (graph.containsResource(subject)) throw new IllegalStateException("AI_REPLAY");
+        graph.add(subject, graph.createProperty(AI_AUDIT), "reserved");
+    }
+
+    /** Fetch a private event inside an authorized audit page transaction. */
+    public String aiEvent(long sequence) {
+        var graph = dataset.getNamedModel(AI_AUDIT);
+        return graph.getRequiredProperty(graph.createResource(AI_AUDIT + ":" + sequence),
+                graph.createProperty(AI_AUDIT)).getString();
+    }
 
     /** Bounded internal account inventory for protected administrative listing. */
     public List<HumanUser> humanUsers() {
@@ -1129,6 +1192,8 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
         if (stored.contains(SEMANTIC_PROPOSALS)) graphs.add(SEMANTIC_PROPOSALS);
         if (stored.contains(HUMAN_USERS)) graphs.add(HUMAN_USERS);
         if (stored.contains(HUMAN_AUDIT)) graphs.add(HUMAN_AUDIT);
+        for (String name : List.of(AI, AI_AUDIT, INTERNAL + "ai-custody"))
+            if (stored.contains(name)) graphs.add(name);
         if (index().size() != statements || !stored.equals(graphs) || !dataset.getDefaultModel().isEmpty())
             throw new IllegalStateException("Unexpected stored graphs or metadata outside the committed lineage");
         // History was fully loaded and checked above. Immutable snapshots remain owned
@@ -1659,6 +1724,11 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
 
     @Override public Qualification recordQualification(UUID registration, String packetDigest, UUID base,
             String policy, String state, String evidence, Runnable authorize) {
+        return advanceQualification(null,registration,packetDigest,base,policy,state,evidence,authorize);
+    }
+
+    @Override public Qualification advanceQualification(UUID expected, UUID registration, String packetDigest,
+            UUID base, String policy, String state, String evidence, Runnable authorize) {
         if (!Set.of("PENDING_CONFIRMATION", "EXCEPTION_TRIAGE").contains(state)
                 || evidence == null)
             throw new IllegalArgumentException("INVALID_QUALIFICATION");
@@ -1676,6 +1746,10 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             if (!retainedDigest.equals(packetDigest)) throw new IllegalStateException("EVIDENCE_INTEGRITY_FAILURE");
             requireNotRejected(registration);
             var prior = qualificationInTransaction(registration);
+            if (expected != null && prior.filter(q -> q.id().equals(expected)
+                    && q.state().equals("EXCEPTION_TRIAGE") && q.base().equals(base)
+                    && q.policy().equals(policy)).isEmpty())
+                throw new IllegalStateException("QUALIFICATION_STALE");
             if (prior.isPresent() && prior.get().packetDigest().equals(packetDigest)
                     && prior.get().base().equals(base) && prior.get().policy().equals(policy)
                     && prior.get().state().equals(state) && prior.get().evidence().equals(evidence)) {
@@ -5796,7 +5870,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             }
             var approval = requirePlan(id, base, plan, policy, "APPROVED");
             var packet = readPending(id).orElseThrow().packet();
-            if (packet.intent() != null && !approval.id().equals(expectedApproval))
+            if ((packet.intent() != null || expectedApproval != null) && !approval.id().equals(expectedApproval))
                 throw new IllegalStateException("PLAN_MISMATCH");
             var subjects = new TreeSet<String>();
             for (Model definition : inputs.values()) subjects.addAll(definitionScope(definition));
@@ -6497,7 +6571,7 @@ public final class Tdb2KnowledgeStore implements ImportStorage, EnterpriseKnowle
             try { if (discoverySession != null) discoverySession.close(); }
             catch (RuntimeException | Error secondary) { failure = preserve(failure, secondary); }
             try {
-                execution.callUninterruptibly(() -> { release(dataset); return null; });
+                execution.callUninterruptibly(() -> { custody.seal(dataset); release(dataset); return null; });
                 released = true;
                 closed = true;
             } catch (RuntimeException | Error nativeFailure) { failure = preserve(nativeFailure, failure); }

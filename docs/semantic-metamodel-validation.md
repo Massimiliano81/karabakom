@@ -19,7 +19,7 @@ The [banking-alignment manifest](../ontology/karabakom-ontology-banking-alignmen
 | reviewed-publication | Publication requirements plus a documented review of each submitted mapping revision with policy edition and evidence representation. |
 | grouped-publication | Publication requirements plus grouping metadata for bindings explicitly submitted as repeated observations. Supply the local schema and resolve its member citations separately. |
 
-The [module audit](analysis/semantic-metamodel-validation-profile-audit.md) lists node shapes, targets, property paths, constraints, fixtures and the asserted participants each module needs. The joint composition preserves all seven input profiles.
+ The joint composition preserves all seven input profiles.
 
 ## Supplying a snapshot
 

@@ -1,0 +1,8 @@
+services:
+  studio:
+    image: karabakom:d341g2-local
+volumes:
+  installation:
+    name: karabakom-g2_installation
+  runtime_data:
+    name: karabakom-g2_runtime_data

@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.integration;
+import org.karabakom.engine.matching.*;
+import com.google.gson.JsonObject;
+import java.util.List;
+
+/** Exercise the normal extractor with one detached field, without requiring an incomplete registration. */
+public class Panel {
+    public static MatchingInput field(String[] r, char level, boolean input) {
+        var doc=new JsonObject();
+        var operations=new JsonObject();
+        var op=new JsonObject();
+        doc.add("operations",operations);
+        operations.add("op",op);
+        var schema=new JsonObject();
+        var props=new JsonObject();
+        var field=new JsonObject();
+        String key=input?"inputSchema":"outputSchema";
+        op.add(key,schema);
+        schema.add("properties",props);
+        props.add(r[0],field);
+        if(level>='B')field.addProperty("type",r[1]);
+        if(level>='C')field.addProperty("description",r[3]);
+        if(level>='D'){
+            op.addProperty("name",r[4]);
+            op.addProperty("description",r[5]);
+        }
+        if(level>='E'&&!r[2].isEmpty())field.addProperty("title",r[2]);
+        return TechnicalMatchingInput.extract(doc,field,new SemanticMappingManifest.Selector(
+            input?SemanticMappingManifest.Target.PARAMETER:SemanticMappingManifest.Target.OUTPUT,
+            List.of("operations","op",key,"properties",r[0])));
+    }
+}

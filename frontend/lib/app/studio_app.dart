@@ -66,7 +66,12 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _refresh() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (!auth.authenticated) {
+      // Menus and confirmation routes can outlive the authenticated home.
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+    setState(() {});
   }
 
   Future<void> _connect(String value) async {
@@ -132,6 +137,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final strings = AppLocalizations.of(context)!;
     if (auth.authenticated) {
       return ApplicationShell(
+        key: ValueKey(auth.sessionGeneration),
         authenticationService: auth,
         onLogout: () async {
           await auth.logout();

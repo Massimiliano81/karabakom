@@ -1,6 +1,6 @@
 # ADR 0034 · Complete registration decisions
 
-Decision date 19 December 2026. Maintainer-authorized R1.4 design. The maintainer accepted R1.4 on 20 December 2026. The maintainer authorized R1.5 implementation on 20 December 2026. The maintainer accepted [R1.5](../analysis/r1-5-acceptance-verification.md) on 21 December 2026 as **PASS WITH DOCUMENTED LIMITATIONS**.
+Decision date 19 December 2026. Maintainer-authorized R1.4 design. The maintainer accepted R1.4 on 20 December 2026. The maintainer authorized R1.5 implementation on 20 December 2026. The maintainer accepted R1.5 on 21 December 2026 as **PASS WITH DOCUMENTED LIMITATIONS**.
 
 ## Context
 
@@ -16,7 +16,7 @@ Use interactive, scoped read access for inspection. Require independent human RE
 
 Reject only an exact pending qualification. Retain the revision, digest, actor, time and policy on the append-only journal event. Store the mandatory provider-facing remediation text on that event outside generic decision projections. Return it to authorized owners and authorized correction reviewers. No withdrawal occurs. Refuse a conflicting decision in the writer, keep rejected evidence immutable and suppress unchanged rejected proposals across intake keys. A rejection is distinct from a qualification diagnostic.
 
-Use the existing TDB2 inbox, workflow and journal, without a new access structure or dependency. Bound selection and response sizes. Recheck live grants outside the read snapshot before release. Scanning existing facts can cost more than the returned page. A timeout is a failed read and must never be shown as an empty queue. See the [API](../registration-api.md) and [qualification record](../analysis/r1-4-production-qualification.md).
+Use the existing TDB2 inbox, workflow and journal, without a new access structure or dependency. Bound selection and response sizes. Recheck live grants outside the read snapshot before release. Scanning existing facts can cost more than the returned page. A timeout is a failed read and must never be shown as an empty queue. See the [API](../registration-api.md).
 
 ## R1.5 exception evidence
 
@@ -51,3 +51,20 @@ publish them.
 An attempt UUID identifies a submission. Evidence binds the installed source, owner and original acquisition to an exact revision, target and bytes. Contract content includes the original document and effective structured assertions. The qualification UUID pins the assessed association and dependencies. A separate publication decision records the governed effect and its confirmation.
 
 Retain each accepted attempt. Within one authorized source and original attempt, byte-identical assertions for a target contribute once. Reject conflicting writes atomically. Historical identical duplicates reconstruct once and conflicting history fails closed. Pin the assertion set, including absence, when confirming, rejecting or reusing a publication. Changed assertions after a decision require new intake. Recheck live authority, policy, scope, dependencies and publication eligibility before reuse. A fresh registration retains its own history and can inherit an eligible confirmation only for the same authorized content and effect. See the [registration API](../registration-api.md#semantic-admission).
+
+## D34.1.J hybrid qualification
+
+[ADR 0036](0036-assisted-registration.md) extends proposal generation only.
+A mixed proposal binds provenance to the exact digest. Legacy confirmation
+cannot approve it. Keep the same whole-registration rejection, correction,
+independence and publication checks.
+
+## D34.1.K.2.A acceptance and K.2.B boundary
+
+On 22 December 2026 the maintainer accepted corrected Alternative B
+within its documented qualification limits. English-3 retains its thresholds and
+withholds competing semantic labels from assisted retrieval. This is the production
+reference. B2 adds optional unresolved-only assistance for comparison.
+Selective reconsideration remains experimental. It grants
+no authority to replace established links, enable production AI, bypass private
+Triage or publish a proposal. Implementation requires a separate decision.

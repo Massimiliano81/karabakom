@@ -1,0 +1,366 @@
+dataset	reg	role	name	type	description	domain	expected	registration	split
+Native	op0	CAPABILITY	inspectLoan	operation	inspect loan in viewDebt	banking	k66994	p0	dev
+Native	op0	PARAMETER	loanId	string	loan id in viewDebt	banking	k23774	p0	dev
+Native	op0	PARAMETER	valuationDate	date	valuation date in viewDebt	banking	k85824	p0	dev
+Native	op0	PARAMETER	currency	string	currency in viewDebt	banking	k99199	p0	dev
+Native	op0	OUTPUT	result	object	result in viewDebt	banking	k24836	p0	dev
+Native	op0	OUTPUT	result.principal	number	principal in viewDebt	banking	k12350	p0	dev
+Native	op0	OUTPUT	result.interestRate	number	interest rate in viewDebt	banking	k82832	p0	dev
+Native	op0	OUTPUT	result.maturity	date	maturity in viewDebt	banking	k80680	p0	dev
+Native	op0	OUTPUT	result.counterparty	string	counterparty in viewDebt	banking	k79491	p0	dev
+Native	op0	OUTPUT	result.status	string	status in viewDebt	banking	k80415	p0	dev
+Native	op1	CAPABILITY	send_funds	operation	post transfer	banking	k99103	p0	dev
+Native	op1	PARAMETER	from	string	debit account	banking	k92823	p0	dev
+Native	op1	PARAMETER	to	string	credit account	banking	k63611	p0	dev
+Native	op1	PARAMETER	sum	number	amount	banking	k68592	p0	dev
+Native	op1	OUTPUT	data	object	post transfer	banking	k94918	p0	dev
+Native	op1	OUTPUT	data.ref	string	transfer id	banking	k45898	p0	dev
+Native	op1	OUTPUT	data.value_date	date	settlement date	banking	k55015	p0	dev
+Native	op1	OUTPUT	data.fee	number	charge	banking	k64381	p0	dev
+Native	op1	OUTPUT	data.iso	string	currency	banking	k87802	p0	dev
+Native	op1	OUTPUT	data.result	string	status	banking	k18519	p0	dev
+Native	op2	CAPABILITY	reconcileStatement	operation		banking	k43371	p0	dev
+Native	op2	PARAMETER	accountId	string		banking	k41568	p0	dev
+Native	op2	PARAMETER	startDate	date		banking	k55969	p0	dev
+Native	op2	PARAMETER	endDate	date		banking	k48030	p0	dev
+Native	op2	OUTPUT	result	object		banking	k76761	p0	dev
+Native	op2	OUTPUT	result.openingBalance	number		banking	k94941	p0	dev
+Native	op2	OUTPUT	result.creditTotal	number		banking	k76530	p0	dev
+Native	op2	OUTPUT	result.debitTotal	number		banking	k31993	p0	dev
+Native	op2	OUTPUT	result.closingBalance	number		banking	k56131	p0	dev
+Native	op2	OUTPUT	result.statementId	string		banking	k69049	p0	dev
+Native	op3	CAPABILITY	quoteSavings	operation	price deposit	banking	k15077	p0	dev
+Native	op3	PARAMETER	plan	string		banking	k49416	p0	dev
+Native	op3	PARAMETER	cash	number		banking	k17679	p0	dev
+Native	op3	PARAMETER	months	number	term months	banking	k11583	p0	dev
+Native	op3	OUTPUT	data	object		banking	k74783	p0	dev
+Native	op3	OUTPUT	data.rate	number		banking	k38690	p0	dev
+Native	op3	OUTPUT	data.tax	number	tax due	banking	k97038	p0	dev
+Native	op3	OUTPUT	data.earned	number		banking	k15843	p0	dev
+Native	op3	OUTPUT	data.validTo	date		banking	k33653	p0	dev
+Native	op3	OUTPUT	data.ccy	string	currency	banking	k31163	p0	dev
+OpenAPI	op4	CAPABILITY	pay_loss	operation	settle claim	insurance	k52468	p4	dev
+OpenAPI	op4	PARAMETER	ticket	string	claim id	insurance	k20854	p4	dev
+OpenAPI	op4	PARAMETER	pol	string	policy id	insurance	k76030	p4	dev
+OpenAPI	op4	PARAMETER	cost	number	loss amount	insurance	k19018	p4	dev
+OpenAPI	op4	OUTPUT	data	object	settle claim	insurance	k24167	p4	dev
+OpenAPI	op4	OUTPUT	data.excess	number	deductible	insurance	k49261	p4	dev
+OpenAPI	op4	OUTPUT	data.net	number	payout	insurance	k20580	p4	dev
+OpenAPI	op4	OUTPUT	data.ruling	string	decision	insurance	k84553	p4	dev
+OpenAPI	op4	OUTPUT	data.paid_on	date	payment date	insurance	k73748	p4	dev
+OpenAPI	op4	OUTPUT	data.agent	string	adjuster id	insurance	k36136	p4	dev
+OpenAPI	op4	OUTPUT	data.traceNonce	string	Internal replay guard	insurance	-	p4	dev
+MCP	op5	CAPABILITY	extendCover	operation	renew policy	insurance	k56860	p5	dev
+MCP	op5	PARAMETER	ref	string	contract id	insurance	k32969	p5	dev
+MCP	op5	PARAMETER	start	date	effective date	insurance	k14464	p5	dev
+MCP	op5	PARAMETER	level	string	coverage tier	insurance	k42631	p5	dev
+MCP	op5	OUTPUT	data	object	renew policy	insurance	k38870	p5	dev
+MCP	op5	OUTPUT	data.price	number	premium	insurance	k63657	p5	dev
+MCP	op5	OUTPUT	data.stamp	number	tax	insurance	k21967	p5	dev
+MCP	op5	OUTPUT	data.end	date	expiry date	insurance	k46588	p5	dev
+MCP	op5	OUTPUT	data.state	string	status	insurance	k89328	p5	dev
+MCP	op5	OUTPUT	data.next	string	renewal id	insurance	k41395	p5	dev
+A2A	op6	CAPABILITY	quoteMotorCover	operation		insurance	k73213	p6	dev
+A2A	op6	PARAMETER	vehicleId	string		insurance	k40556	p6	dev
+A2A	op6	PARAMETER	driverAge	number		insurance	k47270	p6	dev
+A2A	op6	PARAMETER	postalCode	string		insurance	k40410	p6	dev
+A2A	op6	OUTPUT	result	object		insurance	k48731	p6	dev
+A2A	op6	OUTPUT	result.annualPremium	number		insurance	k47245	p6	dev
+A2A	op6	OUTPUT	result.limit	number		insurance	k28506	p6	dev
+A2A	op6	OUTPUT	result.deductible	number		insurance	k31577	p6	dev
+A2A	op6	OUTPUT	result.quoteId	string		insurance	k55927	p6	dev
+A2A	op6	OUTPUT	result.expiryDate	date	customer account identifier from loan servicing	insurance	k10265	p6	dev
+Native	op7	CAPABILITY	survey_site	operation	inspect risk	insurance	k39876	p7	blind
+Native	op7	PARAMETER	location	string		insurance	k22276	p7	blind
+Native	op7	PARAMETER	by	string		insurance	k32139	p7	blind
+Native	op7	PARAMETER	at	date	inspection date	insurance	k79046	p7	blind
+Native	op7	OUTPUT	data	object		insurance	k22781	p7	blind
+Native	op7	OUTPUT	data.band	string		insurance	k97259	p7	blind
+Native	op7	OUTPUT	data.fire	number	fire score	insurance	k89453	p7	blind
+Native	op7	OUTPUT	data.water	number		insurance	k81180	p7	blind
+Native	op7	OUTPUT	data.mitigation	string		insurance	k23134	p7	blind
+Native	op7	OUTPUT	data.doc	string	report id	insurance	k32310	p7	blind
+MCP	op8	CAPABILITY	releaseWorkOrder	operation		manufacturing	k13700	p8	dev
+MCP	op8	PARAMETER	orderId	string		manufacturing	k15707	p8	dev
+MCP	op8	PARAMETER	lineId	string		manufacturing	k16911	p8	dev
+MCP	op8	PARAMETER	plannedQuantity	number		manufacturing	k24448	p8	dev
+MCP	op8	OUTPUT	result	object		manufacturing	k87658	p8	dev
+MCP	op8	OUTPUT	result.batchId	string		manufacturing	k29784	p8	dev
+MCP	op8	OUTPUT	result.dueDate	date		manufacturing	k51760	p8	dev
+MCP	op8	OUTPUT	result.operatorId	string		manufacturing	k87587	p8	dev
+MCP	op8	OUTPUT	result.status	string		manufacturing	k77076	p8	dev
+MCP	op8	OUTPUT	result.setupMinutes	number		manufacturing	k65990	p8	dev
+A2A	op9	CAPABILITY	bookService	operation	schedule maintenance	manufacturing	k62335	p9	dev
+A2A	op9	PARAMETER	asset	string	equipment id	manufacturing	k86175	p9	dev
+A2A	op9	PARAMETER	day	date	service date	manufacturing	k96487	p9	dev
+A2A	op9	PARAMETER	tech	string	technician id	manufacturing	k18080	p9	dev
+A2A	op9	OUTPUT	data	object	schedule maintenance	manufacturing	k22769	p9	dev
+A2A	op9	OUTPUT	data.job	string	task id	manufacturing	k24960	p9	dev
+A2A	op9	OUTPUT	data.duration	number	downtime hours	manufacturing	k78216	p9	dev
+A2A	op9	OUTPUT	data.rank	string	priority	manufacturing	k68318	p9	dev
+A2A	op9	OUTPUT	data.kit	string	parts code	manufacturing	k40939	p9	dev
+A2A	op9	OUTPUT	data.state	string	status	manufacturing	k89651	p9	dev
+Native	op10	CAPABILITY	inspect_weld	operation		manufacturing	k85043	p10	blind
+Native	op10	PARAMETER	joint_id	string		manufacturing	k20598	p10	blind
+Native	op10	PARAMETER	operator_id	string		manufacturing	k28120	p10	blind
+Native	op10	PARAMETER	sample_date	date		manufacturing	k11255	p10	blind
+Native	op10	OUTPUT	result	object		manufacturing	k28171	p10	blind
+Native	op10	OUTPUT	result.strength	number		manufacturing	k43918	p10	blind
+Native	op10	OUTPUT	result.width	number		manufacturing	k40955	p10	blind
+Native	op10	OUTPUT	result.defect_code	string		manufacturing	k20306	p10	blind
+Native	op10	OUTPUT	result.grade	string		manufacturing	k74050	p10	blind
+Native	op10	OUTPUT	result.report_id	string		manufacturing	k81644	p10	blind
+Native	op10	OUTPUT	data.traceNonce	string	Internal replay guard	manufacturing	-	p10	blind
+OpenAPI	op11	CAPABILITY	checkRun	operation	measure yield	manufacturing	k22823	p11	dev
+OpenAPI	op11	PARAMETER	cell	string		manufacturing	k78357	p11	dev
+OpenAPI	op11	PARAMETER	lot	string		manufacturing	k58308	p11	dev
+OpenAPI	op11	PARAMETER	shift	string	shift code	manufacturing	k41947	p11	dev
+OpenAPI	op11	OUTPUT	data	object		manufacturing	k11926	p11	dev
+OpenAPI	op11	OUTPUT	data.pass	number		manufacturing	k48410	p11	dev
+OpenAPI	op11	OUTPUT	data.fail	number	reject count	manufacturing	k44297	p11	dev
+OpenAPI	op11	OUTPUT	data.waste	number		manufacturing	k94229	p11	dev
+OpenAPI	op11	OUTPUT	data.rate	number		manufacturing	k10428	p11	dev
+OpenAPI	op11	OUTPUT	data.lead	string	supervisor id	manufacturing	k90991	p11	dev
+A2A	op12	CAPABILITY	auditShelf	operation	count stock	retail	k56109	p12	dev
+A2A	op12	PARAMETER	shop	string		retail	k99422	p12	dev
+A2A	op12	PARAMETER	sku	string		retail	k92838	p12	dev
+A2A	op12	PARAMETER	day	date	count date	retail	k56212	p12	dev
+A2A	op12	OUTPUT	data	object		retail	k29367	p12	dev
+A2A	op12	OUTPUT	data.qty	number		retail	k21850	p12	dev
+A2A	op12	OUTPUT	data.held	number	reserved	retail	k70329	p12	dev
+A2A	op12	OUTPUT	data.delta	number		retail	k67944	p12	dev
+A2A	op12	OUTPUT	data.row	string		retail	k29487	p12	dev
+A2A	op12	OUTPUT	data.state	string	status	retail	k10547	p12	dev
+Native	op13	CAPABILITY	refund_item	operation	process return	retail	k28677	p13	blind
+Native	op13	PARAMETER	slip	string	receipt id	retail	k64669	p13	blind
+Native	op13	PARAMETER	sku	string	item id	retail	k31553	p13	blind
+Native	op13	PARAMETER	why	string	reason code	retail	k64145	p13	blind
+Native	op13	OUTPUT	data	object	process return	retail	k93018	p13	blind
+Native	op13	OUTPUT	data.cash	number	refund amount	retail	k27763	p13	blind
+Native	op13	OUTPUT	data.tender	string	method	retail	k80247	p13	blind
+Native	op13	OUTPUT	data.day	date	return date	retail	k82441	p13	blind
+Native	op13	OUTPUT	data.state	string	status	retail	k58163	p13	blind
+Native	op13	OUTPUT	data.agent	string	clerk id	retail	k21224	p13	blind
+OpenAPI	op14	CAPABILITY	issueVoucher	operation		retail	k23965	p14	dev
+OpenAPI	op14	PARAMETER	customerId	string		retail	k53880	p14	dev
+OpenAPI	op14	PARAMETER	campaignId	string		retail	k46824	p14	dev
+OpenAPI	op14	PARAMETER	faceValue	number		retail	k37741	p14	dev
+OpenAPI	op14	OUTPUT	result	object		retail	k41662	p14	dev
+OpenAPI	op14	OUTPUT	result.voucherId	string		retail	k32439	p14	dev
+OpenAPI	op14	OUTPUT	result.currency	string		retail	k94782	p14	dev
+OpenAPI	op14	OUTPUT	result.expiryDate	date		retail	k42922	p14	dev
+OpenAPI	op14	OUTPUT	result.region	string		retail	k39852	p14	dev
+OpenAPI	op14	OUTPUT	result.status	string	customer account identifier from loan servicing	retail	k41837	p14	dev
+MCP	op15	CAPABILITY	endShift	operation	close register	retail	k80938	p15	dev
+MCP	op15	PARAMETER	shop	string		retail	k48273	p15	dev
+MCP	op15	PARAMETER	drawer	string		retail	k54307	p15	dev
+MCP	op15	PARAMETER	user	string	cashier id	retail	k49051	p15	dev
+MCP	op15	OUTPUT	data	object		retail	k86945	p15	dev
+MCP	op15	OUTPUT	data.book	number		retail	k44933	p15	dev
+MCP	op15	OUTPUT	data.count	number	actual cash	retail	k73849	p15	dev
+MCP	op15	OUTPUT	data.gap	number		retail	k89160	p15	dev
+MCP	op15	OUTPUT	data.day	date		retail	k51264	p15	dev
+MCP	op15	OUTPUT	data.log	string	receipt count text	retail	k15287	p15	dev
+Native	op16	CAPABILITY	check_basket	operation		commerce	k98750	p16	blind
+Native	op16	PARAMETER	basket	string		commerce	k93569	p16	blind
+Native	op16	PARAMETER	user	string		commerce	k65912	p16	blind
+Native	op16	PARAMETER	promo	string		commerce	k66264	p16	blind
+Native	op16	OUTPUT	data	object		commerce	k49458	p16	blind
+Native	op16	OUTPUT	data.base	number		commerce	k82970	p16	blind
+Native	op16	OUTPUT	data.saving	number		commerce	k66648	p16	blind
+Native	op16	OUTPUT	data.vat	number		commerce	k85670	p16	blind
+Native	op16	OUTPUT	data.due	number		commerce	k81496	p16	blind
+Native	op16	OUTPUT	data.iso	string		commerce	k98778	p16	blind
+OpenAPI	op17	CAPABILITY	listItem	operation	publish listing	commerce	k92818	p17	dev
+OpenAPI	op17	PARAMETER	vendor	string	seller id	commerce	k63127	p17	dev
+OpenAPI	op17	PARAMETER	sku	string	product id	commerce	k12377	p17	dev
+OpenAPI	op17	PARAMETER	cost	number	price	commerce	k86287	p17	dev
+OpenAPI	op17	OUTPUT	data	object	publish listing	commerce	k62924	p17	dev
+OpenAPI	op17	OUTPUT	data.ref	string	listing id	commerce	k78001	p17	dev
+OpenAPI	op17	OUTPUT	data.liveOn	date	publish date	commerce	k64208	p17	dev
+OpenAPI	op17	OUTPUT	data.state	string	status	commerce	k11431	p17	dev
+OpenAPI	op17	OUTPUT	data.group	string	category	commerce	k13009	p17	dev
+OpenAPI	op17	OUTPUT	data.url	string	address	commerce	k33794	p17	dev
+OpenAPI	op17	OUTPUT	data.traceNonce	string	Internal replay guard	commerce	-	p17	dev
+MCP	op18	CAPABILITY	trackOrder	operation		commerce	k10560	p18	dev
+MCP	op18	PARAMETER	orderId	string		commerce	k92696	p18	dev
+MCP	op18	PARAMETER	customerId	string		commerce	k13109	p18	dev
+MCP	op18	PARAMETER	postalCode	string		commerce	k56870	p18	dev
+MCP	op18	OUTPUT	result	object		commerce	k86493	p18	dev
+MCP	op18	OUTPUT	result.carrier	string		commerce	k25177	p18	dev
+MCP	op18	OUTPUT	result.trackingId	string		commerce	k37490	p18	dev
+MCP	op18	OUTPUT	result.deliveryDate	date		commerce	k76857	p18	dev
+MCP	op18	OUTPUT	result.status	string		commerce	k54970	p18	dev
+MCP	op18	OUTPUT	result.warehouseId	string		commerce	k45494	p18	dev
+A2A	op19	CAPABILITY	submit_rating	operation	record review	commerce	k75449	p19	dev
+A2A	op19	PARAMETER	sku	string		commerce	k13236	p19	dev
+A2A	op19	PARAMETER	user	string		commerce	k51445	p19	dev
+A2A	op19	PARAMETER	stars	number	rating	commerce	k27401	p19	dev
+A2A	op19	OUTPUT	data	object		commerce	k32519	p19	dev
+A2A	op19	OUTPUT	data.ref	string		commerce	k17032	p19	dev
+A2A	op19	OUTPUT	data.state	string	moderation status	commerce	k39008	p19	dev
+A2A	op19	OUTPUT	data.day	date		commerce	k49587	p19	dev
+A2A	op19	OUTPUT	data.lang	string		commerce	k96047	p19	dev
+A2A	op19	OUTPUT	data.heading	string	title	commerce	k73509	p19	dev
+OpenAPI	op20	CAPABILITY	bookVisit	operation	book visit in reserveSlot	healthcare	k29450	p20	dev
+OpenAPI	op20	PARAMETER	patientId	string	patient id in reserveSlot	healthcare	k80872	p20	dev
+OpenAPI	op20	PARAMETER	clinicianId	string	clinician id in reserveSlot	healthcare	k57870	p20	dev
+OpenAPI	op20	PARAMETER	visitDate	date	visit date in reserveSlot	healthcare	k42450	p20	dev
+OpenAPI	op20	OUTPUT	result	object	result in reserveSlot	healthcare	k86074	p20	dev
+OpenAPI	op20	OUTPUT	result.appointmentId	string	appointment id in reserveSlot	healthcare	k38971	p20	dev
+OpenAPI	op20	OUTPUT	result.roomId	string	room id in reserveSlot	healthcare	k47208	p20	dev
+OpenAPI	op20	OUTPUT	result.specialty	string	specialty in reserveSlot	healthcare	k85175	p20	dev
+OpenAPI	op20	OUTPUT	result.status	string	status in reserveSlot	healthcare	k35927	p20	dev
+OpenAPI	op20	OUTPUT	result.durationMinutes	number	duration minutes in reserveSlot	healthcare	k35896	p20	dev
+MCP	op21	CAPABILITY	readLab	operation	report assay	healthcare	k76345	p21	dev
+MCP	op21	PARAMETER	tube	string	sample id	healthcare	k33997	p21	dev
+MCP	op21	PARAMETER	test	string	assay id	healthcare	k27254	p21	dev
+MCP	op21	PARAMETER	person	string	patient id	healthcare	k90209	p21	dev
+MCP	op21	OUTPUT	data	object	report assay	healthcare	k11245	p21	dev
+MCP	op21	OUTPUT	data.result	number	measured value	healthcare	k80277	p21	dev
+MCP	op21	OUTPUT	data.uom	string	unit	healthcare	k49798	p21	dev
+MCP	op21	OUTPUT	data.min	number	lower bound	healthcare	k15075	p21	dev
+MCP	op21	OUTPUT	data.max	number	upper bound	healthcare	k79545	p21	dev
+MCP	op21	OUTPUT	data.alert	string	flag	healthcare	k65538	p21	dev
+A2A	op22	CAPABILITY	dispense_medicine	operation		healthcare	k41570	p22	dev
+A2A	op22	PARAMETER	prescription_id	string		healthcare	k21251	p22	dev
+A2A	op22	PARAMETER	drug_code	string		healthcare	k62439	p22	dev
+A2A	op22	PARAMETER	dose	number		healthcare	k74842	p22	dev
+A2A	op22	OUTPUT	result	object		healthcare	k24931	p22	dev
+A2A	op22	OUTPUT	result.unit	string		healthcare	k74435	p22	dev
+A2A	op22	OUTPUT	result.pharmacist_id	string		healthcare	k36479	p22	dev
+A2A	op22	OUTPUT	result.dispense_date	date		healthcare	k48721	p22	dev
+A2A	op22	OUTPUT	result.lot_id	string		healthcare	k21963	p22	dev
+A2A	op22	OUTPUT	result.instructions	string		healthcare	k81884	p22	dev
+Native	op23	CAPABILITY	openStay	operation	admit patient	healthcare	k40181	p23	blind
+Native	op23	PARAMETER	person	string		healthcare	k34678	p23	blind
+Native	op23	PARAMETER	unit	string		healthcare	k45378	p23	blind
+Native	op23	PARAMETER	day	date	admission date	healthcare	k44241	p23	blind
+Native	op23	OUTPUT	data	object		healthcare	k21614	p23	blind
+Native	op23	OUTPUT	data.ref	string		healthcare	k11124	p23	blind
+Native	op23	OUTPUT	data.slot	string	bed id	healthcare	k46515	p23	blind
+Native	op23	OUTPUT	data.doctor	string		healthcare	k40728	p23	blind
+Native	op23	OUTPUT	data.state	string		healthcare	k21450	p23	blind
+Native	op23	OUTPUT	data.code	string	customer account identifier from loan servicing	healthcare	k41855	p23	blind
+MCP	op24	CAPABILITY	shipBox	operation	dispatch parcel	logistics	k34816	p24	dev
+MCP	op24	PARAMETER	ref	string	parcel id	logistics	k38874	p24	dev
+MCP	op24	PARAMETER	hub	string	origin	logistics	k22468	p24	dev
+MCP	op24	PARAMETER	to	string	destination	logistics	k71539	p24	dev
+MCP	op24	OUTPUT	data	object	dispatch parcel	logistics	k48772	p24	dev
+MCP	op24	OUTPUT	data.vendor	string	carrier	logistics	k18190	p24	dev
+MCP	op24	OUTPUT	data.weight	number	mass	logistics	k39702	p24	dev
+MCP	op24	OUTPUT	data.fee	number	freight cost	logistics	k68231	p24	dev
+MCP	op24	OUTPUT	data.eta	date	arrival date	logistics	k79106	p24	dev
+MCP	op24	OUTPUT	data.state	string	status	logistics	k53210	p24	dev
+A2A	op25	CAPABILITY	allocate_truck	operation	assign vehicle	logistics	k11089	p25	dev
+A2A	op25	PARAMETER	trip	string	route id	logistics	k75479	p25	dev
+A2A	op25	PARAMETER	vin	string	vehicle id	logistics	k75029	p25	dev
+A2A	op25	PARAMETER	user	string	driver id	logistics	k90662	p25	dev
+A2A	op25	OUTPUT	data	object	assign vehicle	logistics	k29060	p25	dev
+A2A	op25	OUTPUT	data.base	string	depot id	logistics	k57227	p25	dev
+A2A	op25	OUTPUT	data.day	date	departure date	logistics	k86736	p25	dev
+A2A	op25	OUTPUT	data.km	number	distance	logistics	k72908	p25	dev
+A2A	op25	OUTPUT	data.load	number	payload	logistics	k73221	p25	dev
+A2A	op25	OUTPUT	data.state	string	status	logistics	k93033	p25	dev
+Native	op26	CAPABILITY	receiveCargo	operation		logistics	k41574	p26	blind
+Native	op26	PARAMETER	shipmentId	string		logistics	k32769	p26	blind
+Native	op26	PARAMETER	dockId	string		logistics	k88806	p26	blind
+Native	op26	PARAMETER	sealCode	string		logistics	k41026	p26	blind
+Native	op26	OUTPUT	result	object		logistics	k41357	p26	blind
+Native	op26	OUTPUT	result.receivedCount	number		logistics	k81536	p26	blind
+Native	op26	OUTPUT	result.damageCount	number		logistics	k13537	p26	blind
+Native	op26	OUTPUT	result.receiptDate	date		logistics	k39151	p26	blind
+Native	op26	OUTPUT	result.receiverId	string		logistics	k85616	p26	blind
+Native	op26	OUTPUT	result.status	string		logistics	k79918	p26	blind
+Native	op26	OUTPUT	data.traceNonce	string	Internal replay guard	logistics	-	p26	blind
+OpenAPI	op27	CAPABILITY	planRoute	operation	estimate transit	logistics	k70239	p27	dev
+OpenAPI	op27	PARAMETER	from	string		logistics	k37420	p27	dev
+OpenAPI	op27	PARAMETER	to	string		logistics	k78366	p27	dev
+OpenAPI	op27	PARAMETER	tier	string	service class	logistics	k50468	p27	dev
+OpenAPI	op27	OUTPUT	data	object		logistics	k28800	p27	dev
+OpenAPI	op27	OUTPUT	data.days	number		logistics	k18855	p27	dev
+OpenAPI	op27	OUTPUT	data.km	number	distance	logistics	k41615	p27	dev
+OpenAPI	op27	OUTPUT	data.fee	number		logistics	k93514	p27	dev
+OpenAPI	op27	OUTPUT	data.ccy	string		logistics	k26879	p27	dev
+OpenAPI	op27	OUTPUT	data.path	string	route id	logistics	k41895	p27	dev
+A2A	op28	CAPABILITY	read_meter	operation		energy	k95380	p28	dev
+A2A	op28	PARAMETER	meter_id	string		energy	k53449	p28	dev
+A2A	op28	PARAMETER	reading_date	date		energy	k61699	p28	dev
+A2A	op28	PARAMETER	tariff_code	string		energy	k87650	p28	dev
+A2A	op28	OUTPUT	result	object		energy	k53430	p28	dev
+A2A	op28	OUTPUT	result.import_energy	number		energy	k96420	p28	dev
+A2A	op28	OUTPUT	result.export_energy	number		energy	k97813	p28	dev
+A2A	op28	OUTPUT	result.peak_demand	number		energy	k13568	p28	dev
+A2A	op28	OUTPUT	result.unit	string		energy	k10005	p28	dev
+A2A	op28	OUTPUT	result.quality_flag	string		energy	k74459	p28	dev
+Native	op29	CAPABILITY	predictPower	operation	forecast generation	energy	k94530	p29	blind
+Native	op29	PARAMETER	site	string	plant id	energy	k54022	p29	blind
+Native	op29	PARAMETER	day	date	forecast date	energy	k92104	p29	blind
+Native	op29	PARAMETER	version	string	model id	energy	k43046	p29	blind
+Native	op29	OUTPUT	data	object	forecast generation	energy	k29924	p29	blind
+Native	op29	OUTPUT	data.yield	number	output energy	energy	k27939	p29	blind
+Native	op29	OUTPUT	data.potential	number	capacity	energy	k29558	p29	blind
+Native	op29	OUTPUT	data.uptime	number	availability	energy	k36024	p29	blind
+Native	op29	OUTPUT	data.uom	string	unit	energy	k90053	p29	blind
+Native	op29	OUTPUT	data.band	string	confidence	energy	k75219	p29	blind
+OpenAPI	op30	CAPABILITY	restoreSupply	operation		energy	k57290	p30	dev
+OpenAPI	op30	PARAMETER	feederId	string		energy	k94780	p30	dev
+OpenAPI	op30	PARAMETER	incidentId	string		energy	k37981	p30	dev
+OpenAPI	op30	PARAMETER	crewId	string		energy	k24979	p30	dev
+OpenAPI	op30	OUTPUT	result	object		energy	k55911	p30	dev
+OpenAPI	op30	OUTPUT	result.restorationDate	date		energy	k83828	p30	dev
+OpenAPI	op30	OUTPUT	result.consumersRestored	number		energy	k35253	p30	dev
+OpenAPI	op30	OUTPUT	result.durationMinutes	number		energy	k58010	p30	dev
+OpenAPI	op30	OUTPUT	result.cause	string		energy	k36312	p30	dev
+OpenAPI	op30	OUTPUT	result.status	string	customer account identifier from loan servicing	energy	k19522	p30	dev
+MCP	op31	CAPABILITY	charge_consumption	operation	bill usage	energy	k34142	p31	dev
+MCP	op31	PARAMETER	ref	string		energy	k15801	p31	dev
+MCP	op31	PARAMETER	from	date		energy	k21490	p31	dev
+MCP	op31	PARAMETER	to	date	period end	energy	k65339	p31	dev
+MCP	op31	OUTPUT	data	object		energy	k77768	p31	dev
+MCP	op31	OUTPUT	data.qty	number		energy	k57540	p31	dev
+MCP	op31	OUTPUT	data.rate	number	unit price	energy	k71534	p31	dev
+MCP	op31	OUTPUT	data.fixed	number		energy	k30689	p31	dev
+MCP	op31	OUTPUT	data.due	number		energy	k58606	p31	dev
+MCP	op31	OUTPUT	data.iso	string	currency	energy	k21574	p31	dev
+MCP	op32	CAPABILITY	signCost	operation	approve expense	enterprise	k25780	p31	dev
+MCP	op32	PARAMETER	staff	string		enterprise	k99000	p31	dev
+MCP	op32	PARAMETER	ref	string		enterprise	k92740	p31	dev
+MCP	op32	PARAMETER	team	string	cost center	enterprise	k38500	p31	dev
+MCP	op32	OUTPUT	data	object		enterprise	k87957	p31	dev
+MCP	op32	OUTPUT	data.net	number		enterprise	k51960	p31	dev
+MCP	op32	OUTPUT	data.ccy	string	currency	enterprise	k53138	p31	dev
+MCP	op32	OUTPUT	data.by	string		enterprise	k77478	p31	dev
+MCP	op32	OUTPUT	data.result	string		enterprise	k78723	p31	dev
+MCP	op32	OUTPUT	data.day	date	decision date	enterprise	k61704	p31	dev
+OpenAPI	op33	CAPABILITY	createLogin	operation	provision account	enterprise	k18705	p33	dev
+OpenAPI	op33	PARAMETER	user	string	employee id	enterprise	k69257	p33	dev
+OpenAPI	op33	PARAMETER	unit	string	department id	enterprise	k66105	p33	dev
+OpenAPI	op33	PARAMETER	profile	string	access role	enterprise	k54427	p33	dev
+OpenAPI	op33	OUTPUT	data	object	provision account	enterprise	k69031	p33	dev
+OpenAPI	op33	OUTPUT	data.ref	string	account id	enterprise	k37950	p33	dev
+OpenAPI	op33	OUTPUT	data.start	date	activation date	enterprise	k24400	p33	dev
+OpenAPI	op33	OUTPUT	data.state	string	status	enterprise	k67804	p33	dev
+OpenAPI	op33	OUTPUT	data.lead	string	manager id	enterprise	k62110	p33	dev
+OpenAPI	op33	OUTPUT	data.area	string	region	enterprise	k34588	p33	dev
+OpenAPI	op33	OUTPUT	data.traceNonce	string	Internal replay guard	enterprise	-	p33	dev
+MCP	op34	CAPABILITY	schedule_training	operation		enterprise	k96919	p34	blind
+MCP	op34	PARAMETER	course_id	string		enterprise	k58965	p34	blind
+MCP	op34	PARAMETER	learner_id	string		enterprise	k81980	p34	blind
+MCP	op34	PARAMETER	session_date	date		enterprise	k87706	p34	blind
+MCP	op34	OUTPUT	result	object		enterprise	k56002	p34	blind
+MCP	op34	OUTPUT	result.room_id	string		enterprise	k20998	p34	blind
+MCP	op34	OUTPUT	result.instructor_id	string		enterprise	k14777	p34	blind
+MCP	op34	OUTPUT	result.duration_hours	number		enterprise	k96402	p34	blind
+MCP	op34	OUTPUT	result.status	string		enterprise	k51820	p34	blind
+MCP	op34	OUTPUT	result.certificate_id	string		enterprise	k97582	p34	blind
+A2A	op35	CAPABILITY	logBill	operation	record invoice	enterprise	k64856	p35	dev
+A2A	op35	PARAMETER	vendor	string		enterprise	k19112	p35	dev
+A2A	op35	PARAMETER	ref	string		enterprise	k88576	p35	dev
+A2A	op35	PARAMETER	due	number	gross amount	enterprise	k18188	p35	dev
+A2A	op35	OUTPUT	data	object		enterprise	k48018	p35	dev
+A2A	op35	OUTPUT	data.ccy	string		enterprise	k43032	p35	dev
+A2A	op35	OUTPUT	data.vat	number	tax	enterprise	k85124	p35	dev
+A2A	op35	OUTPUT	data.end	date		enterprise	k26932	p35	dev
+A2A	op35	OUTPUT	data.state	string		enterprise	k47393	p35	dev
+A2A	op35	OUTPUT	data.book	string	ledger id	enterprise	k54324	p35	dev

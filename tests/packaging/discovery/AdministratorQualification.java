@@ -12,6 +12,16 @@ import org.karabakom.setup.LocalAdministrator;
 class AdministratorQualification {
     public static void main(String[] args) throws Exception {
         switch (args[0]) {
+            case "authenticate" -> {
+                var server = org.karabakom.security.ResourceServer.open(Path.of(args[1], "karabakom.yaml"));
+                var input = new java.io.BufferedReader(new java.io.InputStreamReader(System.in));
+                for (int i = 2; i < args.length; i++) {
+                    var principal = server.authenticate(input.readLine(), UUID.randomUUID());
+                    boolean human = Set.of("reviewer", "unassigned-sso").contains(args[i]);
+                    if (!principal.client().equals(args[i]) || principal.human() != human || principal.administrator())
+                        throw new AssertionError("Unexpected identity");
+                }
+            }
             case "serve" -> {
                 DiscoveryHttp.main(Arrays.copyOfRange(args, 1, args.length));
                 System.in.transferTo(OutputStream.nullOutputStream());

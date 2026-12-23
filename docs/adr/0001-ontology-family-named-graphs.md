@@ -121,8 +121,7 @@ instances and inference management are explicitly outside this decision.
 
 Transactional indexes and family partitioning use more CPU and memory than the
 previous aggregate Model. Eliminating a second permanent union copy does not make
-Dataset storage cheaper than a Model. The indicative measurements and methodology
-are recorded in [knowledge-graph-measurements.md](../knowledge-graph-measurements.md).
+Dataset storage cheaper than a Model.
 No benchmark dependencies or performance thresholds are introduced.
 
 ## Usage

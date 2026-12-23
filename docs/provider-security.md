@@ -12,8 +12,7 @@ require the exact configured Host and Origin plus the CSRF token for the same
 session. Desktop requests use the session bearer without an Origin header.
 Duplicate administrator cookies and mixed cookie and bearer credentials fail
 closed. Intake and runtime routes continue to require their machine credentials.
-The [B.2 qualification record](analysis/r1-10-b-1-b-2-local-administrator-all-qualification.md)
-records the tested operations and scope. See
+See
 [deployment](platform-deployment.md#local-administrator-bootstrap-r11c-implementation)
 for setup, authentication, rotation, recovery and bootstrap operations.
 
@@ -22,7 +21,6 @@ Providers lease polling. This applies the existing TLS, session and browser chec
 while preserving the session's last activity time. The 15 minute idle timeout and
 absolute timeout continue to apply while the page polls. The lease status route
 checks live Registry authority before responding with token errors or observations.
-[R1.3.B qualification record](analysis/r1-3-b-registry-providers-backend-qualification.md)
 
 R1.1.D accepts `web-public-client-id` and `desktop-public-client-id`
 under `security.authentication`. Either may be configured alone, preserving
@@ -81,8 +79,7 @@ scopes and exact persisted jurisdictions at each protected operation. A role
 alone confers no resource or review revision jurisdiction. Disabling an account
 retains its assignments and immediately denies protected operations. The
 Local Administrator ALL integration and protected role-management REST API
-are implemented. See the [consolidated backend qualification](analysis/r1-10-b-1-c-final-authorization-backend-qualification.md)
-for the exact matrix and tested limits.
+are implemented.
 
 `libraries/karabakom-security` is a Java Resource Server library for services accepting machine and configured human identities from one external OAuth issuer. Setup continues to load installations without security configuration. Protected consumers call `ResourceServer.open(pathToYaml)` during startup and treat configuration failure as fatal.
 
@@ -219,7 +216,6 @@ approval recheck the retained decision against the current jurisdiction, policy,
 proposal binding and validity interval. A fresh session is required for operations
 after restart. Eligible published decisions retain their original attribution.
 
-
 ### Discovery access to public review evidence
 
 MCP checks each semantic operation against the verified client's OAuth scopes and enabled local consumer permissions. Provision `concepts:read` for installed ontology lookup and `describe:read` for direct current resource descriptions. Description also requires the applicable exact enterprise resource grants. The catalog is private to the verified consumer. [Exploration policy and visibility matrix](semantic-discovery.md#concept-lookup-and-current-resource-descriptions)
@@ -254,3 +250,10 @@ configured jurisdiction. A historical review cannot itself keep a policy binding
 R1.10.A.1 adds Local Administrator-only configuration routes to the existing HTTPS administrative session boundary. The installed YAML remains the sole authoritative persistent policy and the running Resource Server retains the policy opened at startup. Save stages a version-bound YAML candidate; an offline activation command validates trusted local public keys, publishes YAML and reapplies the Setup lock. Issuer and audience replacement are rejected in this increment because existing machine identities, individual human grants and retained governance decisions require separate migration and requalification. No human grants are created automatically.
 
 The discovery test uses a manually configured exact host and optional port allowlist under `administration.oidc-test-hosts`. DNS is resolved once for the socket and the original hostname is verified by TLS. Loopback and link-local targets and redirects are blocked. A passed metadata check cannot establish actual access-token acceptance, public client registration or PKCE compatibility. The existing production JWKS reader remains the only validator for explicitly provisioned local RSA RS256 signing keys; remote metadata never becomes trusted key material. The limited bootstrap import stages public-only keys for offline activation and rejects private, invalid, oversized or ambiguous sets.
+
+## Reviewing an assisted registration
+
+1. Open Registry → Approvals and select a pending revision. Check the origin, registration date, publication effect and any earlier rejection. Match source filters the authorized queue.
+2. Read every page of Complete proposal. Expand a declaration and compare its description with the business definition. Treat an AI suggestion as a proposal. For example, discarded units cannot mean units that passed inspection. Check Compare changes where available and Validation results for the whole revision.
+3. Reject an incorrect revision with a short reason safe to share with the provider. The provider corrects the declaration and resubmits. Confirm only a complete, correct proposal when independently authorized. Production assisted confirmation is unavailable. Reopen stale reviews and inspect the new revision. If the result is uncertain, consult the history before taking another action.
+4. In Triage, let active qualification finish. Use How to resolve for business or service issues. Refer uncertain delivery to the Local Administrator without resending the request. Published Semantic View discloses only publication-authorized facts.

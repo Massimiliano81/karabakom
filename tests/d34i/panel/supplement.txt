@@ -1,0 +1,196 @@
+ISc|f1|string|||Process record|-|-
+OSc|f1|object|||Process record|-|-
+INc|customerIdentifier|string|||Process record|-|https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/CustomerIdentifier
+ONc|customerIdentifier|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/CustomerIdentifier|https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/CustomerIdentifier
+IDc|customerIdentifier|string|Identifier issued to a customer by the merchant for purchases on this account.||Process record|-|https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/CustomerIdentifier
+ODc|customerIdentifier|object|Identifier issued to a customer by the merchant for purchases on this account.||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/CustomerIdentifier|https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/CustomerIdentifier
+ICc|customerIdentifier|string|Identifier issued to a customer by the merchant for purchases on this account.|Customer identifier|Maintain customer accounts|-|https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/CustomerIdentifier
+OCc|customerIdentifier|object|Identifier issued to a customer by the merchant for purchases on this account.|Customer identifier|Maintain customer accounts|https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/CustomerIdentifier|https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/CustomerIdentifier
+IYc|clientNumber|string|||Process record|-|https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/CustomerIdentifier
+OYc|clientNumber|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/CustomerIdentifier|https://spec.edmcouncil.org/fibo/ontology/FND/ProductsAndServices/ProductsAndServices/CustomerIdentifier
+IAc|reference|string|||Process record|-|-
+OAc|reference|object|||Process record|-|-
+IUc|renderPass|string|||Process record|-|-
+OUc|renderPass|object|||Process record|-|-
+ISo|f2|string|||Process record|-|-
+OSo|f2|object|||Process record|-|-
+INo|organizationIdentifier|string|||Process record|-|https://www.omg.org/spec/Commons/Organizations/OrganizationIdentifier
+ONo|organizationIdentifier|object|||Process record|https://www.omg.org/spec/Commons/Organizations/OrganizationIdentifier|https://www.omg.org/spec/Commons/Organizations/OrganizationIdentifier
+IDo|organizationIdentifier|string|Identifier assigned to the organization in the supplier directory.||Process record|-|https://www.omg.org/spec/Commons/Organizations/OrganizationIdentifier
+ODo|organizationIdentifier|object|Identifier assigned to the organization in the supplier directory.||Process record|https://www.omg.org/spec/Commons/Organizations/OrganizationIdentifier|https://www.omg.org/spec/Commons/Organizations/OrganizationIdentifier
+ICo|organizationIdentifier|string|Identifier assigned to the organization in the supplier directory.|Organization identifier|Register trading partners|-|https://www.omg.org/spec/Commons/Organizations/OrganizationIdentifier
+OCo|organizationIdentifier|object|Identifier assigned to the organization in the supplier directory.|Organization identifier|Register trading partners|https://www.omg.org/spec/Commons/Organizations/OrganizationIdentifier|https://www.omg.org/spec/Commons/Organizations/OrganizationIdentifier
+IYo|companyId|string|||Process record|-|https://www.omg.org/spec/Commons/Organizations/OrganizationIdentifier
+OYo|companyId|object|||Process record|https://www.omg.org/spec/Commons/Organizations/OrganizationIdentifier|https://www.omg.org/spec/Commons/Organizations/OrganizationIdentifier
+IAo|code|string|||Process record|-|-
+OAo|code|object|||Process record|-|-
+IUo|cursorStyle|string|||Process record|-|-
+OUo|cursorStyle|object|||Process record|-|-
+ISm|f3|object|||Process record|-|-
+OSm|f3|object|||Process record|-|-
+INm|monetaryAmount|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/hasMonetaryAmount|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/MonetaryAmount
+ONm|monetaryAmount|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/MonetaryAmount|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/MonetaryAmount
+IDm|monetaryAmount|object|Amount of money due on the invoice with its currency of payment.||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/hasMonetaryAmount|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/MonetaryAmount
+ODm|monetaryAmount|object|Amount of money due on the invoice with its currency of payment.||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/MonetaryAmount|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/MonetaryAmount
+ICm|monetaryAmount|object|Amount of money due on the invoice with its currency of payment.|Monetary amount|Record invoice totals|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/hasMonetaryAmount|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/MonetaryAmount
+OCm|monetaryAmount|object|Amount of money due on the invoice with its currency of payment.|Monetary amount|Record invoice totals|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/MonetaryAmount|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/MonetaryAmount
+IYm|cashValue|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/hasMonetaryAmount|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/MonetaryAmount
+OYm|cashValue|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/MonetaryAmount|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/MonetaryAmount
+IAm|balance|object|||Process record|-|-
+OAm|balance|object|||Process record|-|-
+IUm|shaderProfile|object|||Process record|-|-
+OUm|shaderProfile|object|||Process record|-|-
+ISv|f4|object|||Process record|-|-
+OSv|f4|object|||Process record|-|-
+INv|currency|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/hasCurrency|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/Currency
+ONv|currency|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/Currency|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/Currency
+IDv|currency|object|Currency in which the monetary amount is payable to the seller.||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/hasCurrency|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/Currency
+ODv|currency|object|Currency in which the monetary amount is payable to the seller.||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/Currency|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/Currency
+ICv|currency|object|Currency in which the monetary amount is payable to the seller.|Currency|Settle a payment|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/hasCurrency|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/Currency
+OCv|currency|object|Currency in which the monetary amount is payable to the seller.|Currency|Settle a payment|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/Currency|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/Currency
+IYv|denomination|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/hasCurrency|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/Currency
+OYv|denomination|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/Currency|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/Currency
+IAv|medium|object|||Process record|-|-
+OAv|medium|object|||Process record|-|-
+IUv|palettePreset|object|||Process record|-|-
+OUv|palettePreset|object|||Process record|-|-
+ISq|f5|object|||Process record|-|-
+OSq|f5|object|||Process record|-|-
+INq|quantityValue|object|||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/hasQuantityValue|https://www.omg.org/spec/Commons/QuantitiesAndUnits/ScalarQuantityValue
+ONq|quantityValue|object|||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/ScalarQuantityValue|https://www.omg.org/spec/Commons/QuantitiesAndUnits/ScalarQuantityValue
+IDq|quantityValue|object|Quantity of material consumed, expressed as a number and its unit of measure.||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/hasQuantityValue|https://www.omg.org/spec/Commons/QuantitiesAndUnits/ScalarQuantityValue
+ODq|quantityValue|object|Quantity of material consumed, expressed as a number and its unit of measure.||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/ScalarQuantityValue|https://www.omg.org/spec/Commons/QuantitiesAndUnits/ScalarQuantityValue
+ICq|quantityValue|object|Quantity of material consumed, expressed as a number and its unit of measure.|Quantity value|Record material consumption|https://www.omg.org/spec/Commons/QuantitiesAndUnits/hasQuantityValue|https://www.omg.org/spec/Commons/QuantitiesAndUnits/ScalarQuantityValue
+OCq|quantityValue|object|Quantity of material consumed, expressed as a number and its unit of measure.|Quantity value|Record material consumption|https://www.omg.org/spec/Commons/QuantitiesAndUnits/ScalarQuantityValue|https://www.omg.org/spec/Commons/QuantitiesAndUnits/ScalarQuantityValue
+IYq|measuredAmount|object|||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/hasQuantityValue|https://www.omg.org/spec/Commons/QuantitiesAndUnits/ScalarQuantityValue
+OYq|measuredAmount|object|||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/ScalarQuantityValue|https://www.omg.org/spec/Commons/QuantitiesAndUnits/ScalarQuantityValue
+IAq|size|object|||Process record|-|-
+OAq|size|object|||Process record|-|-
+IUq|viewportStyle|object|||Process record|-|-
+OUq|viewportStyle|object|||Process record|-|-
+ISu|f6|object|||Process record|-|-
+OSu|f6|object|||Process record|-|-
+INu|measurementUnit|object|||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/hasMeasurementUnit|https://www.omg.org/spec/Commons/QuantitiesAndUnits/MeasurementUnit
+ONu|measurementUnit|object|||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/MeasurementUnit|https://www.omg.org/spec/Commons/QuantitiesAndUnits/MeasurementUnit
+IDu|measurementUnit|object|Unit used to express the measured quantity, such as a litre or a kilogram.||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/hasMeasurementUnit|https://www.omg.org/spec/Commons/QuantitiesAndUnits/MeasurementUnit
+ODu|measurementUnit|object|Unit used to express the measured quantity, such as a litre or a kilogram.||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/MeasurementUnit|https://www.omg.org/spec/Commons/QuantitiesAndUnits/MeasurementUnit
+ICu|measurementUnit|object|Unit used to express the measured quantity, such as a litre or a kilogram.|Measurement unit|Record a meter reading|https://www.omg.org/spec/Commons/QuantitiesAndUnits/hasMeasurementUnit|https://www.omg.org/spec/Commons/QuantitiesAndUnits/MeasurementUnit
+OCu|measurementUnit|object|Unit used to express the measured quantity, such as a litre or a kilogram.|Measurement unit|Record a meter reading|https://www.omg.org/spec/Commons/QuantitiesAndUnits/MeasurementUnit|https://www.omg.org/spec/Commons/QuantitiesAndUnits/MeasurementUnit
+IYu|unitOfMeasure|object|||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/hasMeasurementUnit|https://www.omg.org/spec/Commons/QuantitiesAndUnits/MeasurementUnit
+OYu|unitOfMeasure|object|||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/MeasurementUnit|https://www.omg.org/spec/Commons/QuantitiesAndUnits/MeasurementUnit
+IAu|unit|object|||Process record|-|-
+OAu|unit|object|||Process record|-|-
+IUu|glyphOutline|object|||Process record|-|-
+OUu|glyphOutline|object|||Process record|-|-
+ISp|f7|object|||Process record|-|-
+OSp|f7|object|||Process record|-|-
+INp|mailingAddress|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Parties/Parties/hasMailingAddress|https://spec.edmcouncil.org/fibo/ontology/FND/Places/Addresses/PhysicalAddress
+ONp|mailingAddress|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Places/Addresses/PhysicalAddress|https://spec.edmcouncil.org/fibo/ontology/FND/Places/Addresses/PhysicalAddress
+IDp|mailingAddress|object|Physical address where the party receives letters by post.||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Parties/Parties/hasMailingAddress|https://spec.edmcouncil.org/fibo/ontology/FND/Places/Addresses/PhysicalAddress
+ODp|mailingAddress|object|Physical address where the party receives letters by post.||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Places/Addresses/PhysicalAddress|https://spec.edmcouncil.org/fibo/ontology/FND/Places/Addresses/PhysicalAddress
+ICp|mailingAddress|object|Physical address where the party receives letters by post.|Mailing address|Update party correspondence|https://spec.edmcouncil.org/fibo/ontology/FND/Parties/Parties/hasMailingAddress|https://spec.edmcouncil.org/fibo/ontology/FND/Places/Addresses/PhysicalAddress
+OCp|mailingAddress|object|Physical address where the party receives letters by post.|Mailing address|Update party correspondence|https://spec.edmcouncil.org/fibo/ontology/FND/Places/Addresses/PhysicalAddress|https://spec.edmcouncil.org/fibo/ontology/FND/Places/Addresses/PhysicalAddress
+IYp|postalAddress|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Parties/Parties/hasMailingAddress|https://spec.edmcouncil.org/fibo/ontology/FND/Places/Addresses/PhysicalAddress
+OYp|postalAddress|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Places/Addresses/PhysicalAddress|https://spec.edmcouncil.org/fibo/ontology/FND/Places/Addresses/PhysicalAddress
+IAp|destination|object|||Process record|-|-
+OAp|destination|object|||Process record|-|-
+IUp|textureSampler|object|||Process record|-|-
+OUp|textureSampler|object|||Process record|-|-
+ISn|f8|object|||Process record|-|-
+OSn|f8|object|||Process record|-|-
+INn|country|object|||Process record|https://www.omg.org/spec/Commons/Locations/hasCountry|https://www.omg.org/spec/Commons/Locations/Country
+ONn|country|object|||Process record|https://www.omg.org/spec/Commons/Locations/Country|https://www.omg.org/spec/Commons/Locations/Country
+IDn|country|object|Country where the warehouse is located for customs purposes.||Process record|https://www.omg.org/spec/Commons/Locations/hasCountry|https://www.omg.org/spec/Commons/Locations/Country
+ODn|country|object|Country where the warehouse is located for customs purposes.||Process record|https://www.omg.org/spec/Commons/Locations/Country|https://www.omg.org/spec/Commons/Locations/Country
+ICn|country|object|Country where the warehouse is located for customs purposes.|Country|Register a warehouse|https://www.omg.org/spec/Commons/Locations/hasCountry|https://www.omg.org/spec/Commons/Locations/Country
+OCn|country|object|Country where the warehouse is located for customs purposes.|Country|Register a warehouse|https://www.omg.org/spec/Commons/Locations/Country|https://www.omg.org/spec/Commons/Locations/Country
+IYn|nation|object|||Process record|https://www.omg.org/spec/Commons/Locations/hasCountry|https://www.omg.org/spec/Commons/Locations/Country
+OYn|nation|object|||Process record|https://www.omg.org/spec/Commons/Locations/Country|https://www.omg.org/spec/Commons/Locations/Country
+IAn|territory|object|||Process record|-|-
+OAn|territory|object|||Process record|-|-
+IUn|fontVariant|object|||Process record|-|-
+OUn|fontVariant|object|||Process record|-|-
+ISd|f9|date|||Process record|-|-
+OSd|f9|object|||Process record|-|-
+INd|dateValue|date|||Process record|https://www.omg.org/spec/Commons/DatesAndTimes/hasDateValue|https://www.omg.org/spec/Commons/DatesAndTimes/Date
+ONd|dateValue|object|||Process record|https://www.omg.org/spec/Commons/DatesAndTimes/Date|https://www.omg.org/spec/Commons/DatesAndTimes/Date
+IDd|dateValue|date|Calendar date of delivery in ISO 8601 format without a time or time zone.||Process record|https://www.omg.org/spec/Commons/DatesAndTimes/hasDateValue|https://www.omg.org/spec/Commons/DatesAndTimes/Date
+ODd|dateValue|object|Calendar date of delivery in ISO 8601 format without a time or time zone.||Process record|https://www.omg.org/spec/Commons/DatesAndTimes/Date|https://www.omg.org/spec/Commons/DatesAndTimes/Date
+ICd|dateValue|date|Calendar date of delivery in ISO 8601 format without a time or time zone.|Date|Schedule a delivery|https://www.omg.org/spec/Commons/DatesAndTimes/hasDateValue|https://www.omg.org/spec/Commons/DatesAndTimes/Date
+OCd|dateValue|object|Calendar date of delivery in ISO 8601 format without a time or time zone.|Date|Schedule a delivery|https://www.omg.org/spec/Commons/DatesAndTimes/Date|https://www.omg.org/spec/Commons/DatesAndTimes/Date
+IYd|calendarDay|date|||Process record|https://www.omg.org/spec/Commons/DatesAndTimes/hasDateValue|https://www.omg.org/spec/Commons/DatesAndTimes/Date
+OYd|calendarDay|object|||Process record|https://www.omg.org/spec/Commons/DatesAndTimes/Date|https://www.omg.org/spec/Commons/DatesAndTimes/Date
+IAd|stamp|date|||Process record|-|-
+OAd|stamp|object|||Process record|-|-
+IUd|kerningMode|date|||Process record|-|-
+OUd|kerningMode|object|||Process record|-|-
+ISt|f10|object|||Process record|-|-
+OSt|f10|object|||Process record|-|-
+INt|duration|object|||Process record|https://www.omg.org/spec/Commons/DatesAndTimes/hasDuration|https://www.omg.org/spec/Commons/DatesAndTimes/Duration
+ONt|duration|object|||Process record|https://www.omg.org/spec/Commons/DatesAndTimes/Duration|https://www.omg.org/spec/Commons/DatesAndTimes/Duration
+IDt|duration|object|Length of time the production run continues from start to finish.||Process record|https://www.omg.org/spec/Commons/DatesAndTimes/hasDuration|https://www.omg.org/spec/Commons/DatesAndTimes/Duration
+ODt|duration|object|Length of time the production run continues from start to finish.||Process record|https://www.omg.org/spec/Commons/DatesAndTimes/Duration|https://www.omg.org/spec/Commons/DatesAndTimes/Duration
+ICt|duration|object|Length of time the production run continues from start to finish.|Duration|Plan a production run|https://www.omg.org/spec/Commons/DatesAndTimes/hasDuration|https://www.omg.org/spec/Commons/DatesAndTimes/Duration
+OCt|duration|object|Length of time the production run continues from start to finish.|Duration|Plan a production run|https://www.omg.org/spec/Commons/DatesAndTimes/Duration|https://www.omg.org/spec/Commons/DatesAndTimes/Duration
+IYt|elapsedTime|object|||Process record|https://www.omg.org/spec/Commons/DatesAndTimes/hasDuration|https://www.omg.org/spec/Commons/DatesAndTimes/Duration
+OYt|elapsedTime|object|||Process record|https://www.omg.org/spec/Commons/DatesAndTimes/Duration|https://www.omg.org/spec/Commons/DatesAndTimes/Duration
+IAt|period|object|||Process record|-|-
+OAt|period|object|||Process record|-|-
+IUt|animationCurve|object|||Process record|-|-
+OUt|animationCurve|object|||Process record|-|-
+ISr|f11|number|||Process record|-|-
+OSr|f11|object|||Process record|-|-
+INr|percentage|number|||Process record|-|https://www.omg.org/spec/Commons/QuantitiesAndUnits/Percentage
+ONr|percentage|object|||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/Percentage|https://www.omg.org/spec/Commons/QuantitiesAndUnits/Percentage
+IDr|percentage|number|Share of inspected units rejected, expressed as a percentage from zero to one hundred.||Process record|-|https://www.omg.org/spec/Commons/QuantitiesAndUnits/Percentage
+ODr|percentage|object|Share of inspected units rejected, expressed as a percentage from zero to one hundred.||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/Percentage|https://www.omg.org/spec/Commons/QuantitiesAndUnits/Percentage
+ICr|percentage|number|Share of inspected units rejected, expressed as a percentage from zero to one hundred.|Percentage|Report quality results|-|https://www.omg.org/spec/Commons/QuantitiesAndUnits/Percentage
+OCr|percentage|object|Share of inspected units rejected, expressed as a percentage from zero to one hundred.|Percentage|Report quality results|https://www.omg.org/spec/Commons/QuantitiesAndUnits/Percentage|https://www.omg.org/spec/Commons/QuantitiesAndUnits/Percentage
+IYr|percent|number|||Process record|-|https://www.omg.org/spec/Commons/QuantitiesAndUnits/Percentage
+OYr|percent|object|||Process record|https://www.omg.org/spec/Commons/QuantitiesAndUnits/Percentage|https://www.omg.org/spec/Commons/QuantitiesAndUnits/Percentage
+IAr|rate|number|||Process record|-|-
+OAr|rate|object|||Process record|-|-
+IUr|pixelDensity|number|||Process record|-|-
+OUr|pixelDensity|object|||Process record|-|-
+ISi|f12|object|||Process record|-|-
+OSi|f12|object|||Process record|-|-
+INi|interestRate|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasInterestRate|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/InterestRate
+ONi|interestRate|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/InterestRate|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/InterestRate
+IDi|interestRate|object|Annual interest rate charged on the outstanding principal of the loan.||Process record|https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasInterestRate|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/InterestRate
+ODi|interestRate|object|Annual interest rate charged on the outstanding principal of the loan.||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/InterestRate|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/InterestRate
+ICi|interestRate|object|Annual interest rate charged on the outstanding principal of the loan.|Interest rate|Price a business loan|https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasInterestRate|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/InterestRate
+OCi|interestRate|object|Annual interest rate charged on the outstanding principal of the loan.|Interest rate|Price a business loan|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/InterestRate|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/InterestRate
+IYi|borrowingRate|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/hasInterestRate|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/InterestRate
+OYi|borrowingRate|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/InterestRate|https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/InterestRate
+IAi|yield|object|||Process record|-|-
+OAi|yield|object|||Process record|-|-
+IUi|antialiasingProfile|object|||Process record|-|-
+OUi|antialiasingProfile|object|||Process record|-|-
+ISa|f13|object|||Process record|-|-
+OSa|f13|object|||Process record|-|-
+INa|physicalAsset|object|||Process record|-|https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/PhysicalAsset
+ONa|physicalAsset|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/PhysicalAsset|https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/PhysicalAsset
+IDa|physicalAsset|object|Tangible asset owned by the policyholder and insured against physical damage.||Process record|-|https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/PhysicalAsset
+ODa|physicalAsset|object|Tangible asset owned by the policyholder and insured against physical damage.||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/PhysicalAsset|https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/PhysicalAsset
+ICa|physicalAsset|object|Tangible asset owned by the policyholder and insured against physical damage.|Physical asset|Insure business property|-|https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/PhysicalAsset
+OCa|physicalAsset|object|Tangible asset owned by the policyholder and insured against physical damage.|Physical asset|Insure business property|https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/PhysicalAsset|https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/PhysicalAsset
+IYa|tangibleProperty|object|||Process record|-|https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/PhysicalAsset
+OYa|tangibleProperty|object|||Process record|https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/PhysicalAsset|https://spec.edmcouncil.org/fibo/ontology/FND/OwnershipAndControl/Ownership/PhysicalAsset
+IAa|resource|object|||Process record|-|-
+OAa|resource|object|||Process record|-|-
+IUa|vertexLayout|object|||Process record|-|-
+OUa|vertexLayout|object|||Process record|-|-
+ISe|f14|string|||Process record|-|-
+OSe|f14|object|||Process record|-|-
+INe|equipmentIdentifier|string|||Process record|-|-
+ONe|equipmentIdentifier|object|||Process record|-|-
+IDe|equipmentIdentifier|string|Identifier assigned to the individual piece of equipment in the plant register.||Process record|-|-
+ODe|equipmentIdentifier|object|Identifier assigned to the individual piece of equipment in the plant register.||Process record|-|-
+ICe|equipmentIdentifier|string|Identifier assigned to the individual piece of equipment in the plant register.|Equipment identifier|Schedule machine maintenance|-|-
+OCe|equipmentIdentifier|object|Identifier assigned to the individual piece of equipment in the plant register.|Equipment identifier|Schedule machine maintenance|-|-
+IYe|machineTag|string|||Process record|-|-
+OYe|machineTag|object|||Process record|-|-
+IAe|serial|string|||Process record|-|-
+OAe|serial|object|||Process record|-|-
+IUe|ligatureMode|string|||Process record|-|-
+OUe|ligatureMode|object|||Process record|-|-

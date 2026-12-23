@@ -2,7 +2,7 @@
 
 ## Semantic presentation principle (D36)
 
-Studio presents functional meaning and authoritative human-readable labels and descriptions first. Exact identifiers, semantic evidence, revision pins and provenance remain available in expandable technical details. Provider-supplied descriptions are identified as provider claims and never presented as ontology definitions; an abbreviation derived from an identifier is only a fallback reference. Descriptive text is untrusted plain text. This permanent rule applies to every Studio workspace. D37, D38 and D39 were approved for D36.B. Provider Detail now reads optional [authorized descriptive fields](../docs/provider-detail-descriptive-contract.md) after page selection; the five sections retain their exact references on demand. R1.3.D visual acceptance is pending. See the [D36 assessment](../docs/analysis/d36-semantic-metadata-assessment.md).
+Studio presents functional meaning and authoritative human-readable labels and descriptions first. Exact identifiers, semantic evidence, revision pins and provenance remain available in expandable technical details. Provider-supplied descriptions are identified as provider claims and never presented as ontology definitions; an abbreviation derived from an identifier is only a fallback reference. Descriptive text is untrusted plain text. This permanent rule applies to every Studio workspace. D37, D38 and D39 were approved for D36.B. Provider Detail now reads optional [authorized descriptive fields](../docs/provider-detail-descriptive-contract.md) after page selection; the five sections retain their exact references on demand. R1.3.D visual acceptance is pending.
 
 Studio is an Apache-2.0 Flutter application under `frontend/`. R1.1.E Login is accepted within its demonstrated scope. R1.2 adds a shared authenticated Application Shell. Product destination contents require separate approval.
 
@@ -37,7 +37,7 @@ Web uses same-origin HTTPS REST. Desktop prompts for one HTTPS server origin and
 
 Web deployment is optional. Build as above and set `KARABAKOM_STUDIO_ASSETS` to the absolute `build/web` directory on that server instance before starting its existing HTTPS REST listener. When unset, `/studio/` is disabled and no Flutter assets are needed; an enabled but incomplete build fails startup. The static handler serves only known contained files under `/studio/`, with no generic SPA fallback. The Jetty MCP listener stays separate. Desktop can connect to a headless server. Configure `administration.web-origin` to the exact Studio HTTPS origin for Web Local Administrator cookie admission. Register the exact `/studio/auth.html` redirect with the issuer and permit that Web origin at the issuer. The demonstration uses the pinned Keycloak 26.4.7 profile.
 
-See [R1.1.E qualification](../docs/analysis/r1-1-e-login-qualification.md) for tested Login scope and platform limits. The macOS sandbox includes client and loopback server entitlements but still needs a macOS build. No installer is included. Each later screen requires separate approval.
+ The macOS sandbox includes client and loopback server entitlements but still needs a macOS build. No installer is included. Each later screen requires separate approval.
 
 ## R1.2 Application Shell
 
@@ -49,7 +49,7 @@ R1.2 originally left Registry unavailable. R1.3.C adds the Providers projection 
 
 The Local Administrator Identity Provider destination reads the authoritative server projection, edits the seven approved OIDC candidate fields, tests individual server checks, stages public-only JWKS during writable bootstrap, and submits the server revision with a candidate for offline activation. Save does not change the running authentication policy. The UI shows pending activation, read-only and conflict states and gives the documented operator activation command. It does not retrieve remote keys or expand the issuer discovery allowlist. Existing installation key rotation follows the controlled operator procedure.
 
-The workspace reuses the Login administrator session and bounded HTTP client. Web uses its secure same-origin cookie and CSRF header; Desktop uses the in-memory bearer session. Logout, expiry and server switching discard the workspace. The YAML revision binds the authoritative YAML, but it does not prevent concurrent edits of an existing pending candidate. See the [focused qualification](../docs/analysis/r1-10-a-2-identity-provider-studio-qualification.md) for tested scope and remaining live integration work.
+The workspace reuses the Login administrator session and bounded HTTP client. Web uses its secure same-origin cookie and CSRF header; Desktop uses the in-memory bearer session. Logout, expiry and server switching discard the workspace. The YAML revision binds the authoritative YAML, but it does not prevent concurrent edits of an existing pending candidate.
 
 Future screens must obtain installed ontology composition from an authorized backend projection. With one active sector, omit redundant domain controls; with several, show meaningful domain context; with none, support the native catalog. Provider classifications are distinct from installed ontology modules and must not be forced into one sector. The read-only header reuses the authorized Registry composition and displays available sector names without a switcher.
 
@@ -57,9 +57,9 @@ Future screens must obtain installed ontology composition from an authorized bac
 
 The initialized Local Administrator sees Administration → Users & Roles when `/api/v1/admin/status` includes administrative navigation. Restricted bootstrap keeps the destination unavailable. The shell represents the reserved ALL role and server-reported application permissions; Registry is available when backend navigation includes it. Ordinary pending and disabled accounts receive dedicated access messages. Pending and active accounts can use Check access to refresh `/api/v1/auth/session` without another sign-in.
 
-The workspace pages `/api/v1/admin/users` with server search and state filtering. Selecting an account loads its details; managed roles and exact resource jurisdictions remain drafts until Save sends a versioned PATCH. Migrated direct permissions are displayed separately and can only be revoked after confirmation. The reserved Local Administrator and fixed role catalog are read only. A 409 preserves the visible draft and requires loading the current account before another edit. No new packages or backend endpoints were added. See [R1.10.B.2 qualification](../docs/analysis/r1-10-b-2-users-roles-studio-qualification.md) for visual evidence, checks and live integration limits.
+The workspace pages `/api/v1/admin/users` with server search and state filtering. Selecting an account loads its details; managed roles and exact resource jurisdictions remain drafts until Save sends a versioned PATCH. Migrated direct permissions are displayed separately and can only be revoked after confirmation. The reserved Local Administrator and fixed role catalog are read only. A 409 preserves the visible draft and requires loading the current account before another edit. No new packages or backend endpoints were added.
 
-The R1.10.B.3 [integrated qualification record](../docs/analysis/r1-10-b-3-users-roles-integrated-qualification.md) identifies the updated Web image and Windows bundle, observed first-login and role-level access changes, maintainer visual acceptance and the remaining technical gates. The running demonstration is available at `https://localhost:8443/studio/`; the Windows executable is `build/windows/x64/runner/Release/karabakom_studio.exe` and requires its adjacent `data/` and DLL files.
+R1.10.B.3 received maintainer visual acceptance for the Web and Windows login changes. The running demonstration is available at `https://localhost:8443/studio/`; the Windows executable is `build/windows/x64/runner/Release/karabakom_studio.exe` and requires its adjacent `data/` and DLL files.
 
 ## R1.3.C Registry and Providers
 
@@ -67,7 +67,7 @@ Registry is the initial destination when backend authorization grants access. Th
 
 Providers sends literal search criteria and opaque cursors through the authenticated REST client. Backend composition controls whether the Domain filter and column appear. Search is debounced, cursor history is bounded to 32 page anchors, and the footer shows the current page. The visible page's opaque lease anchor drives a passive status refresh every 30 seconds. Navigation and page replacement invalidate pending results. Logout cancels Registry requests, and a denied response clears the protected page. An invalid or conflicting lease anchor clears the page and requires explicit Refresh.
 
-The table measures its parent width and uses horizontal scrolling below its readable minimum width. Filter controls wrap with 16 logical pixel spacing. The Web artifact is `build/web/` and the Windows bundle is under `build/windows/x64/runner/Release/`. See the [R1.3.C qualification record](../docs/analysis/r1-3-c-registry-providers-studio-qualification.md) for the disposable HTTPS installation, access instructions and qualification results.
+The table measures its parent width and uses horizontal scrolling below its readable minimum width. Filter controls wrap with 16 logical pixel spacing. The Web artifact is `build/web/` and the Windows bundle is under `build/windows/x64/runner/Release/`.
 
 ## Table and filter layout convention
 

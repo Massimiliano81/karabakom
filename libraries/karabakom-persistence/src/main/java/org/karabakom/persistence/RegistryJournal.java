@@ -61,6 +61,13 @@ public interface RegistryJournal {
     Qualification recordQualification(UUID registration, String packetDigest, UUID base, String policy,
             String state, String evidence, Runnable authorize);
 
+    /** Compare the current private revision under the writer before replacing a pending
+     * assistance claim. Unsupported stores must reject the transition. */
+    default Qualification advanceQualification(UUID expected, UUID registration, String packetDigest,
+            UUID base, String policy, String state, String evidence, Runnable authorize) {
+        throw new IllegalStateException("UNSUPPORTED_QUALIFICATION_TRANSITION");
+    }
+
     /** Validate a proposed compiler effect against the selected current membership without publishing it. */
     void validateCompiled(UUID registration, UUID expectedHead, Model assertions,
             Map<String,Model> definitions, Runnable authorize);

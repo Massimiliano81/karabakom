@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.engine.matching;
+import java.util.*;
+import java.nio.file.*;
+import static org.karabakom.engine.matching.DeterministicMatching.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Post-decision audit of the intended concept. The matcher never sees the reference key. */
+public class Diagnostic {
+    public static void run(InstalledConceptIndex index,String mode,Map<String,MatchingInput> cases) throws Exception {
+        var aliases=new HashMap<String,String>();
+        for(String line:Files.readAllLines(Path.of("../../prefixes.txt"))){
+            var parts=line.split(" ");
+            aliases.put(parts[0],parts[1]);
+        }
+        for(String line:Files.readAllLines(Path.of("../../supplement.txt"))){
+            var r=line.split("\\|",-1);
+            if(r[0].startsWith("I"))audit(index,"old",r[0],cases.get(r[0]),r[6]);
+        }
+        for(String line:Files.readAllLines(Path.of("../../business.psv")).subList(1,18)){
+            var r=line.split("\\|",-1);
+            for(boolean in:List.of(true,false)){
+                for(char level:(mode.equals("stock")?"ABCDE":"F").toCharArray()){
+                    var input=org.karabakom.integration.Panel.field(r,level,in);
+                    var gold=r[in?6:7].split("/");
+                    audit(index,""+level,(in?"I":"O")+r[0],input,gold.length==1?"-":aliases.get(gold[0])+gold[1]);
+                }
+            }
+        }
+    }
+    private static void audit(InstalledConceptIndex index,String level,String id,MatchingInput input,String gold){
+        var trace=new Trace();
+        var dec=match(index,input,System.nanoTime()+30000000000L,trace);
+        assertEquals(dec,match(index,input,System.nanoTime()+30000000000L,null));
+        assertFalse(trace.evaluationLimited());
+        var first=dec.proposals().isEmpty()?null:dec.proposals().getFirst();
+        var terms=index.annotated(SemanticDigest.digest(gold));
+        assertTrue(terms.size()<=1,gold);
+        String gate=gold.equals("-")?"abstain":"absent",evidence="-",graph="-";
+        if(!terms.isEmpty()){
+            var term=terms.getFirst();
+            graph=term.edition();
+            var ref=new Reference(gold,graph);
+            if(!trace.retrieved().contains(ref))gate="miss";
+            else if(!compatible(input,term.types()))gate="kind";
+            else{
+                var prop=MatchingEvidence.evaluate(index,input.technical(),term,false);
+                if(prop==null)gate="noLexical";
+                else{
+                    var families=EnumSet.noneOf(Family.class);
+                    int max=0;
+                    var codes=new ArrayList<String>();
+                    for(var ev:prop.evidence()){
+                        codes.add(ev.code()+"="+ev.contribution());
+                        if(ev.contribution()>=18 && ev.family()!=Family.POLICY)families.add(ev.family());
+                        max=Math.max(max,ev.contribution());
+                    }
+                    evidence=String.join(",",codes);
+                    if(!trace.reviewable().contains(ref))gate="contradiction";
+                    else if(prop.evidence().stream().anyMatch(x->x.status()==Status.UNSUPPORTED_EVIDENCE||x.status()==Status.NEGATIVE_EVIDENCE))gate="veto";
+                    else if(max<48)gate=families.size()<2?"both":"anchor";
+                    else if(families.size()<2)gate="family";
+                    else {
+                        assertTrue(trace.strongEligible().contains(ref));
+                        gate=dec.outcome()==Outcome.STRONG_EVIDENCE&&first.concept().equals(gold)?"strong":"competition";
+                    }
+                }
+            }
+        }
+        System.out.println("AUDIT "+String.join("|",level,id,gold,graph,gate,evidence,dec.outcome().name(),dec.reason(),
+            first==null?"-":first.concept(),first==null?"-":first.edition(),""+dec.rejected().size(),
+            ""+trace.retrieved().size(),""+trace.reviewable().size(),""+trace.strongEligible().size(),
+            ""+dec.proposals().stream().anyMatch(x->x.concept().equals(gold))));
+    }
+}

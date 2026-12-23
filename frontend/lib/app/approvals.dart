@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'studio_theme.dart';
 import 'package:intl/intl.dart';
@@ -21,7 +22,80 @@ class Approvals extends StatefulWidget {
 class _ApprovalsState extends State<Approvals> {
   final search = TextEditingController();
   final cursors = <String>[];
-  String? origin, head, notice;
+  String? origin, head, notice, matchSource, inspection;
+  int inspected = 0, assistedSeen = 0;
+  late int generation;
+  Timer? expiry;
+  _Row? evidence;
+  List<Object?>? baseline;
+
+  void _forget() {
+    expiry?.cancel();
+    inspection = null;
+    inspected = assistedSeen = 0;
+    evidence = null;
+    baseline = null;
+  }
+
+  bool _eligible(_Row row) => _aggregate(row) == null
+      ? false
+      : row['assistedCount'] is int && row['assistedCount'] > 0
+      ? row['canConfirmAssisted'] == true
+      : row['canApprove'] == true;
+
+  bool _complete(_Row row) =>
+      _eligible(row) &&
+      (row['effect'] != 'REPLACE' ||
+          (row['predecessorRegistration'] is String &&
+              row['predecessorPublication'] is String)) &&
+      inspected > 0 &&
+      inspected == row['assistedCount'] + row['deterministicCount'] &&
+      assistedSeen == row['assistedCount'] &&
+      (assistedSeen == 0 || inspection != null);
+
+  void _inspect(_Row row) {
+    if (!_eligible(row)) {
+      _forget();
+      return;
+    }
+    if (section != 'proposal' || offset != inspected) return;
+    final items = (row['items'] as List).cast<_Row>();
+    final ai = row['assistedCount'] as int;
+    final total = ai + (row['deterministicCount'] as int);
+    final next = offset + items.length;
+    final receipt = row['inspection'];
+    if (items.isEmpty ||
+        next > total ||
+        row['more'] != (next < total) ||
+        (next < total && items.length != size) ||
+        (ai > 0 && (receipt is! String || receipt.isEmpty))) {
+      throw const FormatException();
+    }
+    for (final item in items) {
+      final current = item['current'];
+      final contract = current['contract'];
+      if (contract['canonical'] is! String ||
+          contract['edition'] is! String ||
+          !const ['ENGLISH_3', 'AI'].contains(current['matchingSource']) ||
+          (current['matchingSource'] == 'AI') !=
+              (contract['assistance'] != null)) {
+        throw const FormatException();
+      }
+      if (current['matchingSource'] == 'AI') assistedSeen++;
+    }
+    inspected = next;
+    if (ai > 0) {
+      inspection = receipt as String;
+      expiry?.cancel();
+      expiry = Timer(const Duration(minutes: 15), () {
+        _forget();
+        final dialog = decisionDialog;
+        if (dialog != null && dialog.mounted) Navigator.pop(dialog, false);
+        _load(reset: true, message: s.reviewExpired);
+      });
+    }
+  }
+
   DateTimeRange? dates;
   String query = '', section = 'proposal';
   int offset = 0;
@@ -35,6 +109,7 @@ class _ApprovalsState extends State<Approvals> {
   @override
   void initState() {
     super.initState();
+    generation = widget.authentication.sessionGeneration;
     widget.authentication.addListener(_session);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _load();
@@ -42,7 +117,12 @@ class _ApprovalsState extends State<Approvals> {
   }
 
   void _session() {
-    if (!widget.authentication.canReadRegistry) {
+    if (!widget.authentication.canReadRegistry ||
+        generation != widget.authentication.sessionGeneration) {
+      generation = widget.authentication.sessionGeneration;
+      _forget();
+      head = null;
+      cursors.clear();
       final dialog = decisionDialog;
       if (dialog != null && dialog.mounted) Navigator.of(dialog).pop(false);
       _cancel();
@@ -63,6 +143,7 @@ class _ApprovalsState extends State<Approvals> {
   void dispose() {
     widget.authentication.removeListener(_session);
     _cancel();
+    _forget();
     search.dispose();
     super.dispose();
   }
@@ -72,7 +153,12 @@ class _ApprovalsState extends State<Approvals> {
     'associationDigest': item['associationDigest'] as String,
   };
 
-  Future<void> _load({String? message, bool reset = false}) async {
+  Future<void> _load({
+    String? message,
+    bool reset = false,
+    bool fetchEvidence = false,
+  }) async {
+    final prior = data;
     _cancel();
     final token = active = Completer<void>();
     if (reset) {
@@ -87,6 +173,7 @@ class _ApprovalsState extends State<Approvals> {
       data = null;
     });
     final item = selected;
+    if (item == null) _forget();
     final range = dates;
     try {
       final response = await widget.authentication.approvalRequest('pending', {
@@ -94,6 +181,7 @@ class _ApprovalsState extends State<Approvals> {
         if (head != null) 'head': head,
         if (item == null) ...{
           'query': query,
+          if (matchSource != null) 'matchSource': matchSource,
           if (origin != null) 'origin': origin,
           if (cursors.isNotEmpty) 'after': cursors.last,
           if (range != null) ...{
@@ -107,8 +195,13 @@ class _ApprovalsState extends State<Approvals> {
         } else ...{
           'registration': item['registration'],
           ..._pins(item),
-          'section': section,
+          'section': fetchEvidence ? 'evidence' : section,
           'offset': '$offset',
+          if (section == 'proposal' &&
+              offset > 0 &&
+              offset == inspected &&
+              inspection != null)
+            'inspection': inspection,
         },
       }, cancellation: token);
       if (!mounted || active != token) return;
@@ -121,6 +214,11 @@ class _ApprovalsState extends State<Approvals> {
           504 => s.registryTimeout,
           _ => s.approvalFailed,
         };
+        if (message != null &&
+            response.statusCode != 401 &&
+            response.statusCode != 403) {
+          notice = '$message\n$notice';
+        }
         selected = null;
         head = null;
         cursors.clear();
@@ -130,6 +228,7 @@ class _ApprovalsState extends State<Approvals> {
       if (result['head'] is! String ||
           head != null && result['head'] != head ||
           item != null &&
+              !fetchEvidence &&
               section == 'validation' &&
               result['checks'] is! _Row) {
         throw const FormatException();
@@ -139,16 +238,44 @@ class _ApprovalsState extends State<Approvals> {
               _pins(item).entries.any((pin) => result[pin.key] != pin.value))) {
         throw const FormatException();
       }
+      if (item != null) {
+        for (final key in ['assistedCount', 'deterministicCount', 'effect']) {
+          if (result[key] != item[key]) throw const FormatException();
+        }
+        final comparison = [
+          for (final key in [
+            'predecessorRegistration',
+            'predecessorPublication',
+            'comparison',
+            'previousQualification',
+          ])
+            result[key],
+        ];
+        baseline ??= comparison;
+        if (!listEquals(baseline, comparison)) throw const FormatException();
+        if (!fetchEvidence) _inspect(result);
+        result.remove('inspection');
+        if (fetchEvidence) {
+          evidence = result;
+          data = {...prior!, ...result};
+          return;
+        }
+      }
       head = result['head'] as String?;
       data = result;
     } catch (_) {
       if (mounted && active == token) {
         selected = null;
-        notice = s.approvalFailed;
+        head = null;
+        cursors.clear();
+        notice = message == null
+            ? s.approvalFailed
+            : '$message\n${s.approvalFailed}';
       }
     } finally {
       if (mounted && active == token) {
         setState(() {
+          if (selected == null) _forget();
           busy = false;
           active = null;
         });
@@ -176,25 +303,19 @@ class _ApprovalsState extends State<Approvals> {
     ].join(' · ');
   }
 
-  String _operation(_Row item) {
-    final contract = item['contract'];
-    return item['operation'] != null
-        ? _name(item['operation'])
-        : contract['category'] == 'CAPABILITY'
-        ? item['label'] ?? contract['description'] ?? s.approvalMeaning
-        : _name((contract['selector'] as List).last);
-  }
-
-  String _itemTitle(_Row item) {
-    final contract = item['contract'];
-    if (contract['category'] == 'CAPABILITY') return _operation(item);
-    final field = _name((contract['selector'] as List).last);
-    return '${contract["direction"] == "OUTPUT" ? s.contractOutput : s.contractInput} · $field';
-  }
-
   String _date(_Row row) => DateFormat.yMMMd(
     s.localeName,
-  ).add_jm().format(DateTime.parse(row['received']).toLocal());
+  ).add_jms().format(DateTime.parse(row['received']).toLocal());
+
+  ButtonStyle _decisionStyle({required bool reject}) {
+    final colors = Theme.of(context).colorScheme;
+    return FilledButton.styleFrom(
+      visualDensity: VisualDensity.standard,
+      tapTargetSize: MaterialTapTargetSize.padded,
+      backgroundColor: reject ? colors.error : null,
+      foregroundColor: reject ? colors.onError : null,
+    );
+  }
 
   Future<void> _decide(bool reject) async {
     final proposal = data!;
@@ -206,7 +327,7 @@ class _ApprovalsState extends State<Approvals> {
         decisionDialog = dialog;
         return StatefulBuilder(
           builder: (context, update) => AlertDialog(
-            title: Text(action),
+            title: Text(reject ? s.reviewReject : s.reviewConfirm),
             scrollable: true,
             content: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,13 +336,23 @@ class _ApprovalsState extends State<Approvals> {
                   _title(proposal),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                Text(_date(proposal)),
+                Text('${s.reviewDate} · ${_date(proposal)}'),
                 const SizedBox(height: 12),
-                Text(s.approvalScope),
-                Text(reject ? s.approvalWarning : _effect(proposal)),
-                if (proposal['predecessorPublication'] != null)
-                  SelectableText(proposal['predecessorPublication']),
-                if (reject)
+                Text(reject ? s.rejectScope : s.approvalScope),
+                if ((proposal['assistedCount'] ?? 0) > 0)
+                  Text(
+                    reject
+                        ? s.rejectAi(proposal["assistedCount"])
+                        : s.reviewNotice(proposal["assistedCount"]),
+                  ),
+                if (!reject) Text(_effect(proposal)),
+                if (!reject && proposal['predecessorRevision'] != null)
+                  Text(
+                    '${s.approvalBaseline} · ${proposal["predecessorRevision"]}',
+                  ),
+                if (reject) ...[
+                  Text(s.rejectVisible),
+                  const SizedBox(height: 12),
                   TextField(
                     autofocus: true,
                     maxLength: 512,
@@ -230,15 +361,25 @@ class _ApprovalsState extends State<Approvals> {
                       reason = value.trim();
                     }),
                   ),
+                ],
               ],
             ),
             actions: [
               TextButton(
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.standard,
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                ),
                 onPressed: () => Navigator.pop(dialog, false),
                 child: Text(s.idpCancel),
               ),
               FilledButton(
-                onPressed: reject && reason.isEmpty
+                style: _decisionStyle(reject: reject),
+                onPressed:
+                    reject &&
+                        (reason.isEmpty ||
+                            reason.length > 512 ||
+                            reason.contains(RegExp(r'[\r\n]')))
                     ? null
                     : () => Navigator.pop(dialog, true),
                 child: Text(action),
@@ -249,10 +390,17 @@ class _ApprovalsState extends State<Approvals> {
       },
     );
     decisionDialog = null;
-    if (!mounted || accepted != true || proposal != data || busy) return;
+    if (!mounted ||
+        accepted != true ||
+        proposal != data ||
+        busy ||
+        (!reject && !_complete(proposal))) {
+      return;
+    }
     setState(() {
       busy = true;
     });
+    expiry?.cancel();
     String message = s.approvalUnknown;
     try {
       final response = await widget.authentication.approvalRequest(
@@ -260,6 +408,7 @@ class _ApprovalsState extends State<Approvals> {
         {
           ..._pins(proposal),
           if (reject) 'reason': reason,
+          if (!reject && inspection != null) 'inspection': inspection,
           if (!reject && proposal['effect'] == 'REPLACE') ...{
             'predecessorRegistration': proposal['predecessorRegistration'],
             'predecessorPublication': proposal['predecessorPublication'],
@@ -271,9 +420,10 @@ class _ApprovalsState extends State<Approvals> {
         final decision = jsonDecode(response.body) as _Row;
         if (decision['registration'] == proposal['registration'] &&
             decision['state'] == (reject ? 'REJECTED' : 'PUBLISHED')) {
-          message = reject ? s.approvalRejected : s.approvalPublished;
+          message =
+              '${_title(proposal)} · ${reject ? s.approvalRejected : s.approvalPublished}';
         }
-      } else if (response.statusCode == 403) {
+      } else if (response.statusCode == 403 || response.statusCode == 401) {
         message = s.registryUnauthorized;
       } else if (response.statusCode == 409) {
         message = s.approvalChanged;
@@ -326,11 +476,27 @@ class _ApprovalsState extends State<Approvals> {
               _load(reset: true);
             },
           ),
+          DropdownButton<String>(
+            value: matchSource ?? '',
+            items: [
+              for (final (key, label) in [
+                ('', s.reviewAll),
+                ('AUTOMATIC', s.reviewAutomatic),
+                ('ASSISTED', s.reviewAssisted),
+                ('MIXED', s.reviewMixed),
+              ])
+                DropdownMenuItem(value: key, child: Text(label)),
+            ],
+            onChanged: (v) {
+              matchSource = v == '' ? null : v;
+              _load(reset: true);
+            },
+          ),
           OutlinedButton.icon(
             icon: const Icon(Icons.date_range),
             label: Text(
               dates == null
-                  ? '${s.approvalFrom} – ${s.approvalUntil}'
+                  ? s.triageDate
                   : '${DateFormat.yMd().format(dates!.start)} – ${DateFormat.yMd().format(dates!.end)}',
             ),
             onPressed: () async {
@@ -367,8 +533,12 @@ class _ApprovalsState extends State<Approvals> {
       for (final row in rows)
         Card.outlined(
           child: ListTile(
-            title: Text(_title(row)),
-            subtitle: Text('${_date(row)} · ${_effect(row)}'),
+            title: _columns([
+              Text(_title(row), style: Theme.of(context).textTheme.titleSmall),
+              _source(_aggregate(row)),
+              Text(_date(row)),
+              Text(_effect(row)),
+            ], minimum: 760),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               selected = row;
@@ -414,30 +584,316 @@ class _ApprovalsState extends State<Approvals> {
       .replaceAllMapped(RegExp('([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}')
       .replaceAll('_', ' ');
 
-  Widget _meaning(_Row item) {
-    final row = item['contract'] as _Row;
-    final position = row['position'];
-    return Column(
+  String? _aggregate(_Row row) {
+    final ai = row['assistedCount'], auto = row['deterministicCount'];
+    if (ai is! int ||
+        auto is! int ||
+        ai < 0 ||
+        auto < 0 ||
+        ai + auto == 0 ||
+        (row.containsKey('assisted') && row['assisted'] != (ai > 0))) {
+      return null;
+    }
+    return ai == 0
+        ? 'ENGLISH_3'
+        : auto == 0
+        ? 'AI'
+        : 'MIXED';
+  }
+
+  Widget _source(String? value) => Text(
+    switch (value) {
+      'ENGLISH_3' => s.reviewAutomatic,
+      'AI' => s.reviewAssisted,
+      'MIXED' => s.reviewMixed,
+      _ => s.reviewUnavailable,
+    },
+    style: TextStyle(
+      color: switch (value) {
+        'ENGLISH_3' => const Color(0xff12665f),
+        'AI' || 'MIXED' => const Color(0xff634286),
+        _ => null,
+      },
+    ),
+  );
+
+  Widget _columns(
+    List<Widget> children, {
+    double minimum = 600,
+    List<String>? labels,
+  }) => LayoutBuilder(
+    builder: (context, box) => box.maxWidth < minimum
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, child) in children.indexed) ...[
+                if (labels != null)
+                  Text(
+                    labels[i],
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                child,
+                const SizedBox(height: 4),
+              ],
+            ],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final child in children)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: child,
+                  ),
+                ),
+            ],
+          ),
+  );
+
+  String _declaration(_Row item) {
+    final c = item['contract'];
+    if (c['category'] == 'CAPABILITY') {
+      return c['attributes']?['name'] ??
+          c['attributes']?['operationId'] ??
+          c['description'] ??
+          s.reviewCapability;
+    }
+    final selector = c['selector'] as List;
+    final field = selector.last;
+    return field == r'$' || field == '' ? s.reviewResult : field;
+  }
+
+  String _kind(_Row c) {
+    final p = c['position'];
+    if (p == null) return s.reviewCapability;
+    final type = p['dataType'];
+    return [
+      c['direction'] == 'OUTPUT' ? s.contractOutput : s.contractInput,
+      if (type != null)
+        type.toString().toLowerCase() == 'number'
+            ? s.reviewNumber
+            : _name(type),
+      if (p['required'] != null)
+        p['required'] == true ? s.approvalRequired : s.approvalOptional,
+    ].join(' · ');
+  }
+
+  String? _description(_Row c) =>
+      c['position'] == null ? c['description'] : c['providerDescription'];
+
+  Widget _block(String title, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(_operation(item), style: Theme.of(context).textTheme.titleSmall),
-        if (row['description'] != null) Text(row['description']),
-        if (position != null)
-          Text(
-            '${row["direction"] == "OUTPUT" ? s.contractOutput : s.contractInput} · ${position["dataType"]} · ${position["required"] == true ? s.approvalRequired : s.approvalOptional}',
+        Text(title, style: Theme.of(context).textTheme.titleSmall),
+        Text(value),
+      ],
+    ),
+  );
+
+  // Compare only for display. Keep the original suggestion in technical details.
+  bool _restates(String explanation, Iterable<String?> values) {
+    String words(String text) => text
+        .toLowerCase()
+        .replaceAll(RegExp(r'[.,!?;:\s]+'), ' ')
+        .trim()
+        .replaceAllMapped(RegExp(r'\b([a-z]{4,})s\b'), (word) => word[1]!);
+    final normalized = words(explanation);
+    return normalized.isEmpty ||
+        values.whereType<String>().any((value) => words(value) == normalized);
+  }
+
+  Widget _meaning(_Row item) {
+    final c = item['contract'] as _Row;
+    final ai = c['assistance'];
+    final confidence = ai?["confidence"];
+    final explanation = ai?['explanation'] as String?;
+    final alternatives = (ai?['alternatives'] as List? ?? [])
+        .cast<_Row>()
+        .where(
+          (alt) =>
+              alt['iri'] != c['canonical'] || alt['edition'] != c['edition'],
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _columns([
+          _block(s.reviewDescription, _description(c) ?? s.reviewUnavailable),
+          _block(s.reviewDefinition, item['definition'] ?? s.reviewUnavailable),
+          if (confidence is num)
+            _block(s.reviewModelConfidence,
+                NumberFormat.decimalPercentPattern(locale: s.localeName, decimalDigits: 2).format(confidence)),
+        ]),
+        if (explanation != null &&
+            !_restates(explanation, [
+              _description(c),
+              item['definition'],
+              item['label'],
+              _declaration(item),
+            ]))
+          _block(s.reviewWhy, '${s.reviewSuggestion} · ${ai["explanation"]}')
+        else
+          _block(
+            s.reviewWhy,
+            item['matchingSource'] == 'ENGLISH_3'
+                ? s.reviewAutomaticWhy
+                : s.reviewNoEvidence,
           ),
-        Text(
-          '${s.approvalMeaning} · ${item["label"] ?? _name(row["canonical"])}',
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
-        if (item['definition'] != null) Text(item['definition']),
+        if (alternatives.isNotEmpty)
+          _block(
+            s.reviewOther,
+            alternatives
+                .map((a) => [a['label'], a['definition']].nonNulls.join(' · '))
+                .join('\n'),
+          ),
         ExpansionTile(
           title: Text(s.detailShowTechnicalDetails),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SelectableText(const JsonEncoder.withIndent('  ').convert(row)),
+            for (final (label, value) in [
+              (s.reviewSuggestion, explanation),
+              (s.reviewEdition, c['edition']),
+              (s.reviewIdentity, c['canonical']),
+              (s.reviewSource, item['matchingSource']),
+              (s.reviewRequested, ai?['provider']?['model']),
+              (s.reviewModel, ai?['returnedModel']),
+              (s.reviewPass, ai?['pass']),
+            ])
+              if (value != null) SelectableText('$label · $value'),
           ],
         ),
       ],
+    );
+  }
+
+  Widget _comparison(_Row? item) => item == null
+      ? Text(s.reviewNone)
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(item['label'] ?? s.reviewUnavailable),
+            _source(item['matchingSource']),
+            if (_description(item['contract']) != null)
+              Text(_description(item['contract'])!),
+          ],
+        );
+
+  String _contextLabel(_Row item) {
+    final contract = item['contract'];
+    final path = contract['selector'] as List?;
+    final parent =
+        item['operation'] ??
+        (path != null && path.length > 2 && path.first == 'operations'
+            ? path[1]
+            : null);
+    return [
+      if (parent != null && parent != _declaration(item)) parent,
+      _kind(contract),
+    ].join(' · ');
+  }
+
+  Widget _changes(_Row row) {
+    final before = row['previous'], after = row['current'];
+    final a = before?['contract'], b = after?['contract'];
+    final differences = <String>[
+      if (a == null)
+        s.approvalAdded
+      else if (b == null)
+        s.approvalRemoved
+      else ...[
+        if (a['canonical'] != b['canonical']) s.approvalMapping,
+        if (a['edition'] != b['edition']) s.reviewEditionChanged,
+        if (_description(a) != _description(b)) s.reviewDescriptionChanged,
+        if (before['matchingSource'] != null &&
+            after['matchingSource'] != null &&
+            before['matchingSource'] != after['matchingSource'])
+          s.reviewSourceChanged,
+      ],
+    ];
+    if (differences.isEmpty && row['change'] == 'MODIFIED') {
+      differences.add(s.approvalModified);
+    }
+    final (label, color) = a == null
+        ? (s.approvalAdded, Colors.teal.shade800)
+        : b == null
+        ? (s.approvalRemoved, Colors.red.shade800)
+        : differences.isEmpty
+        ? (s.approvalUnchanged, Colors.blueGrey.shade800)
+        : (s.reviewChanged, Colors.brown.shade800);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _declaration(after ?? before),
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        if ((b ?? a)['position'] != null) Text(_contextLabel(after ?? before)),
+        Text(label, style: TextStyle(color: color)),
+        if (a != null && b != null && differences.isNotEmpty)
+          Text(
+            [
+              ...differences,
+              if (a['canonical'] == b['canonical'] &&
+                  a['edition'] == b['edition'])
+                s.reviewSame,
+            ].join(' · '),
+          ),
+      ],
+    );
+  }
+
+  List<String> _labels(_Row proposal) => section == 'changes'
+      ? [
+          s.reviewDeclaration,
+          proposal['comparison'] != null &&
+                  proposal['comparison'] == proposal['predecessorRegistration']
+              ? s.reviewPublished
+              : s.approvalBefore,
+          s.approvalMeaning,
+        ]
+      : [s.reviewDeclaration, s.approvalMeaning, s.reviewSource];
+
+  Widget _association(_Row row, List<String> labels) {
+    final current = row['current'], previous = row['previous'];
+    return Card.outlined(
+      margin: const EdgeInsets.symmetric(vertical: 1),
+      child: ExpansionTile(
+        key: ValueKey((section, offset, row)),
+        backgroundColor: const Color(0xfff2f8f8),
+        title: _columns(
+          section == 'changes'
+              ? [_changes(row), _comparison(previous), _comparison(current)]
+              : [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _declaration(current),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      Text(
+                        _contextLabel(current),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  Text(current['label'] ?? s.reviewUnavailable),
+                  _source(current['matchingSource']),
+                ],
+          labels: labels,
+        ),
+        childrenPadding: const EdgeInsets.symmetric(horizontal: 16),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (previous != null) ...[Text(labels[1]), _meaning(previous)],
+          if (current != null) ...[
+            if (previous != null) Text(labels[2]),
+            _meaning(current),
+          ],
+        ],
+      ),
     );
   }
 
@@ -445,12 +901,38 @@ class _ApprovalsState extends State<Approvals> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(_title(proposal), style: Theme.of(context).textTheme.titleLarge),
-      Text(_date(proposal)),
+      Text('${s.reviewDate} · ${_date(proposal)}'),
       const SizedBox(height: 12),
       Text(s.approvalEffect, style: Theme.of(context).textTheme.titleMedium),
       Text(_effect(proposal)),
       if (proposal['predecessorRevision'] != null)
         Text('${s.approvalBaseline} · ${proposal["predecessorRevision"]}'),
+      Container(
+        width: double.infinity,
+        color: const Color(0xfff2f8f8),
+        padding: const EdgeInsets.all(10),
+        child: Wrap(
+          spacing: 18,
+          runSpacing: 4,
+          children: [
+            if (_aggregate(proposal) != null) ...[
+              Text(
+                [
+                  s.reviewTotal(
+                    proposal['assistedCount'] + proposal['deterministicCount'],
+                  ),
+                  if (proposal['deterministicCount'] > 0)
+                    s.reviewAutoCount(proposal['deterministicCount']),
+                  if (proposal['assistedCount'] > 0)
+                    s.reviewAiCount(proposal['assistedCount']),
+                ].join(' · '),
+              ),
+            ] else
+              Text('${s.reviewSource} · ${s.reviewUnavailable}'),
+            Text(s.reviewStatus),
+          ],
+        ),
+      ),
       if (proposal['reason'] != null)
         Text(
           [
@@ -468,12 +950,14 @@ class _ApprovalsState extends State<Approvals> {
             ('proposal', s.approvalProposal),
             if (proposal['comparison'] != null) ('changes', s.approvalChanges),
             ('validation', s.triageResults),
-            ('evidence', s.detailShowTechnicalDetails),
           ])
             ChoiceChip(
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              visualDensity: VisualDensity.standard,
               label: Text(label),
               selected: section == key,
               onSelected: (_) {
+                if (section == key) return;
                 section = key;
                 offset = 0;
                 _load();
@@ -481,34 +965,27 @@ class _ApprovalsState extends State<Approvals> {
             ),
         ],
       ),
-      if (section == 'validation') ValidationResults(proposal['checks']),
-      if (section == 'evidence')
-        SelectableText(const JsonEncoder.withIndent('  ').convert(proposal)),
-      for (final row in rows)
-        Card.outlined(
-          child: ExpansionTile(
-            title: Text(_itemTitle(row['current'] ?? row['previous'])),
-            subtitle: Text(switch (row['change']) {
-              'ADDED' => s.approvalAdded,
-              'REMOVED' => s.approvalRemoved,
-              'MODIFIED' => s.approvalModified,
-              'ASSOCIATION' => s.approvalMapping,
-              'UNCHANGED' => s.approvalUnchanged,
-              _ =>
-                row['current']['label'] ??
-                    _name(row['current']['contract']['canonical']),
-            }),
-            childrenPadding: const EdgeInsets.all(StudioLayout.section),
-            expandedCrossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (row['previous'] != null) ...[
-                Text(s.approvalBefore),
-                _meaning(row['previous']),
-              ],
-              if (row['current'] != null) _meaning(row['current']),
-            ],
-          ),
+      if (section == 'validation') ...[
+        Text(s.reviewScope),
+        ValidationResults(proposal['checks']),
+      ],
+      if (rows.isNotEmpty)
+        LayoutBuilder(
+          builder: (context, box) => box.maxWidth < 700
+              ? const SizedBox.shrink()
+              : Container(
+                  color: const Color(0xffedf4f4),
+                  padding: const EdgeInsets.fromLTRB(16, 7, 56, 7),
+                  child: _columns([
+                    for (final label in _labels(proposal))
+                      Text(
+                        label,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                  ]),
+                ),
         ),
+      for (final row in rows) _association(row, _labels(proposal)),
       if (offset > 0 || data?['more'] == true)
         _pages(
           offset ~/ size,
@@ -522,20 +999,48 @@ class _ApprovalsState extends State<Approvals> {
           },
         ),
       const SizedBox(height: StudioLayout.section),
-      if (proposal['canApprove'] == true || proposal['canReject'] == true) ...[
+      ExpansionTile(
+        initiallyExpanded: evidence != null,
+        title: Text(s.reviewEvidence),
+        onExpansionChanged: (open) {
+          if (open && evidence == null && !busy) _load(fetchEvidence: true);
+        },
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (label, value) in [
+            (s.reviewRevision, proposal['qualificationRevision']),
+            (s.reviewDigest, proposal['associationDigest']),
+            (s.reviewPolicy, evidence?['matchingPolicy']),
+          ])
+            if (value != null) SelectableText('$label · $value'),
+        ],
+      ),
+      if ((proposal['assistedCount'] ?? 0) > 0 && !_eligible(proposal))
+        Text(s.reviewLocked),
+      if (_eligible(proposal) || proposal['canReject'] == true) ...[
+        if (_eligible(proposal) && !_complete(proposal)) Text(s.reviewInspect),
         Text(s.approvalScope),
         const SizedBox(height: 8),
         Wrap(
           spacing: 12,
           runSpacing: 8,
           children: [
-            if (proposal['canApprove'] == true)
+            if (_eligible(proposal))
               FilledButton(
-                onPressed: busy ? null : () => _decide(false),
+                style: _decisionStyle(reject: false),
+                onPressed: busy || !_complete(proposal)
+                    ? null
+                    : () => _decide(false),
                 child: Text(s.approvalConfirm),
               ),
             if (proposal['canReject'] == true)
               OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.standard,
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                  side: BorderSide(color: Theme.of(context).colorScheme.error),
+                ),
                 onPressed: busy ? null : () => _decide(true),
                 child: Text(s.approvalReject),
               ),
@@ -549,27 +1054,30 @@ class _ApprovalsState extends State<Approvals> {
   @override
   Widget build(BuildContext context) {
     final rows = (data?['items'] as List? ?? []).cast<_Row>();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (notice != null) Semantics(liveRegion: true, child: Text(notice!)),
-        if (busy) const LinearProgressIndicator(),
-        if (selected == null)
-          _queue(rows)
-        else ...[
-          TextButton.icon(
-            icon: const Icon(Icons.arrow_back),
-            label: Text(s.approvalBack),
-            onPressed: busy && active == null
-                ? null
-                : () {
-                    selected = null;
-                    _load();
-                  },
-          ),
-          if (data != null) _review(data!, rows),
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (notice != null) Semantics(liveRegion: true, child: Text(notice!)),
+          if (busy) const LinearProgressIndicator(),
+          if (selected == null)
+            _queue(rows)
+          else ...[
+            TextButton.icon(
+              icon: const Icon(Icons.arrow_back),
+              label: Text(s.approvalBack),
+              onPressed: busy && active == null
+                  ? null
+                  : () {
+                      selected = null;
+                      _load();
+                    },
+            ),
+            if (data != null) _review(data!, rows),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

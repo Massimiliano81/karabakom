@@ -34,7 +34,7 @@ available on narrow layouts.
 
 ## Login
 
-Studio Web and Desktop share the [approved login layout](analysis/evidence/r1-5/login/goldens/login-sso-desktop.png).
+Studio Web and Desktop share the approved login layout.
 Use a 53% petrol-blue gradient panel and a 47% white authentication panel.
 Pair the unmodified [original mark](../frontend/assets/branding/karabakom-k.png)
 with the white Karabakom wordmark. Set “Semantic Discovery” above “for agentic AI”
@@ -53,9 +53,9 @@ before connection and Change server afterwards. Web uses its own origin.
 At narrow widths, low heights or enlarged text, switch to a compact brand strip
 and a vertically scrollable form. Preserve text scaling, keyboard focus, touch
 targets, password visibility controls and live error announcements. Compare
-[expanded](analysis/evidence/r1-5/login/goldens/login-administrator-desktop.png),
-[Desktop](analysis/evidence/r1-5/login/goldens/login-sso-desktop.png) and
-[narrow](analysis/evidence/r1-5/login/goldens/login-administrator-narrow.png) states when revising this layout.
+expanded,
+Desktop and
+narrow states when revising this layout.
 
 ## Permanent consistency across screens
 
@@ -149,3 +149,24 @@ Within Registry, Triage follows Providers and Approvals. Search and filter the p
 Semantic Quality remains reserved for future catalog quality work in R1.8.
 
 Ambiguity, contradictory evidence and unmatched targets call for clearer authoritative provider metadata. Missing schemas and incomplete contracts require provider correction. The data steward checks canonical availability and governs concept or synonym requests. An unmatched term alone cannot establish catalog absence. Ontology administrators handle confirmed dependency issues through the separately planned D34 workflow. No new role is implied. Catalog editing belongs to R1.6. A corrected submission creates fresh evidence and can enter Approvals. Historical failures remain attached to their own registrations.
+
+## Administration · AI Providers
+
+Reuse the Studio header, administrator navigation and Enterprise Compact
+theme. Keep one saved-configuration selector, a New action and a persistent
+active label above the scrolling form. Selecting or saving never switches
+the installation. Group hosted and self-hosted choices and Custom in a
+single preset dropdown. Reflow General and Connection fields to one column
+on narrow screens. Use inline write-only entry and a separate paged audit
+view. Constrain confirmations and allow scrolling on small windows.
+
+The [administrative contract](administrative-ai-providers-api.md) governs
+available fields. Protocol, token cap, timeouts, concurrency, trust,
+authentication mechanism and egress grants are profile or operator settings.
+Show their constraints without implying they can be overridden in Studio.
+
+## Reviewer decisions and published meanings
+
+**Expose meaning by default. Reveal formalism on demand.** Show Provider declaration, Proposed meaning and Match source in aligned columns, stacking with labels on narrow screens. Use Automatic match in teal and AI-assisted match in violet. Mixed describes the registration. Keep the text visible without color. Use Output · Number for numeric returns. Expand a row to compare the description and definition, then read the explicitly attributed AI suggestion and other meanings. A technical disclosure may show the canonical reference, edition, model and pass.
+
+Show changes in declaration, meaning, edition and source separately. Keep the prior decision on its own revision. Group private Triage work by progress, business meaning and service. On narrow screens, open the selected issue in place and preserve each group’s expansion state when returning to All registrations. Use Insufficient information and Request outcome unknown for the corresponding outcomes. In Providers keep Confirmed meaning within Capabilities → Semantic View. Show confirmation separately only with historical proof. See the [review workflow](provider-security.md#reviewing-an-assisted-registration).

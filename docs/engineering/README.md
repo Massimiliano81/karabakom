@@ -11,12 +11,7 @@ Agentic Engineering Governance (AEG) governs how contributors change and verify 
 | Reusable Agent Skills | Five [portable procedures](../../.agents/skills/) apply the standards during implementation planning, code maintenance, testing, semantic validation and implementation review. |
 | Deterministic Quality Gates and evidence | Existing builds, tests and qualification harnesses produce observations. Automated AEG gates are planned. Evidence records identify what a particular run established. |
 
-In these standards, “must” and imperative instructions state requirements. “Should” indicates a recommendation. Examples and sections labeled as implementation guidance describe the current checkout. Applicable [ADRs](../adr/) govern specific architectural decisions; ADRs marked historical or superseded do not authorize new implementation. The former roadmap remains suspended; the [replacement roadmap](../../ROADMAP.md) is proposed and awaits approval. Component specifications define supported contracts. Operational guides explain procedures. The checked-out build configuration and harnesses determine actual command behavior.
-
-Documents under [analysis](../analysis/) record historical assessments and qualification outcomes for their stated checkouts. They are evidence, not current specifications or authorization for the suspended former roadmap or proposed replacement phases.
-The [historical analysis inventory](../analysis/archive/inventory.json) classifies
-every Markdown document and gives the archive member and SHA-256 for reports
-removed from the active tree.
+In these standards, “must” and imperative instructions state requirements. “Should” indicates a recommendation. Examples and sections labeled as implementation guidance describe the current checkout. Applicable [ADRs](../adr/) govern specific architectural decisions; ADRs marked historical or superseded do not authorize new implementation. The former roadmap remains suspended; the [replacement roadmap](../../ROADMAP.md) is accepted for R1–R3. Component specifications define supported contracts. Operational guides explain procedures. The checked-out build configuration and harnesses determine actual command behavior.
 
 ## Current documentation route
 
@@ -27,9 +22,7 @@ specific contracts for the [Registration API](../registration-api.md),
 [Runtime Registry](../runtime-registry.md), and
 [Semantic Registry](../semantic-registry.md) only for the affected boundary.
 Use the [semantic metamodel](../semantic-metamodel.md) and its linked term and
-validation specifications for ontology meaning. The accepted [AR.8 record](../analysis/ar-8-integrated-architecture-qualification.md)
-holds the current qualification state; older analysis reports are evidence for
-the checkout they name.
+validation specifications for ontology meaning. See the [roadmap](../../ROADMAP.md) for acceptance status.
 
 ## Applying and maintaining the standards
 
@@ -47,4 +40,4 @@ Never weaken security controls, semantic or persistence integrity, mandatory acc
 
 ## Governance validation
 
-The [evaluation scenarios](governance-validation.md) exercise the routing and evidence rules. The [AEG.6 validation record](../analysis/agentic-governance-validation.md) identifies the baseline, observed agent decisions and limits of the evaluation.
+The [evaluation scenarios](governance-validation.md) exercise the routing and evidence rules.

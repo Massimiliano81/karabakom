@@ -43,4 +43,41 @@
         <module>libraries/karabakom-provider-sdk</module>
     </modules>
 
+    <profiles>
+        <!-- All JAR modules live two levels below this aggregator. -->
+        <profile>
+            <id>project-notices</id>
+            <activation><file><exists>../../THIRD-PARTY-NOTICES</exists></file></activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-resources-plugin</artifactId>
+                        <version>3.3.1</version>
+                        <executions>
+                            <execution>
+                                <id>offline-notices</id>
+                                <phase>process-resources</phase>
+                                <goals><goal>copy-resources</goal></goals>
+                                <configuration>
+                                    <outputDirectory>${project.build.outputDirectory}/META-INF</outputDirectory>
+                                    <resources>
+                                        <resource>
+                                            <directory>${project.basedir}/../..</directory>
+                                            <includes>
+                                                <include>LICENSE</include>
+                                                <include>NOTICE</include>
+                                                <include>THIRD-PARTY-NOTICES</include>
+                                                <include>licenses/*.txt</include>
+                                            </includes>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

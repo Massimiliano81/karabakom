@@ -1,0 +1,19 @@
+services:
+  studio:
+    image: karabakom:d341g1-local
+    environment:
+      JAVA_TOOL_OPTIONS: -Dkarabakom.ai.grants=/run/ai-policy/grants
+    volumes:
+      - type: bind
+        source: ${G1_POLICY:?Set G1_POLICY}
+        target: /run/ai-policy
+        read_only: true
+        bind:
+          create_host_path: false
+volumes:
+  installation:
+    name: karabakom-g1_installation
+    external: true
+  runtime_data:
+    name: karabakom-g1_runtime_data
+    external: true

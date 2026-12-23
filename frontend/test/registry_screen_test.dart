@@ -11,12 +11,123 @@ import 'package:karabakom_studio/app/studio_app.dart';
 import 'package:karabakom_studio/auth/auth_service.dart';
 
 void main() {
+  testWidgets('Triage filters the full group and avoids inferred causes', (tester) async {
+    final workspace = await _Workspace.open(tester);
+    workspace.searches.single.reply(_page('First'));
+    await tester.pumpAndSettle();
+    final requests = <Map<String, dynamic>>[];
+    workspace.approval = (request) {
+      final fields = jsonDecode(request.body) as Map<String, dynamic>;
+      requests.add(fields);
+      return http.Response(jsonEncode({
+        'head': 'h',
+        'more': fields['group'] == null,
+        'items': [
+          for (final status in fields['group'] == null
+              ? ['QUEUED']
+              : ['INFRASTRUCTURE_FAILURE', 'AWAITING_REPLAY', 'AUTHORIZATION_REQUIRED'])
+            {
+              'registration': status,
+              'qualificationRevision': 'q',
+              'provider': 'Provider $status',
+              'origin': 'A2A',
+              'category': 'QUALIFICATION_FAILED',
+              'received': '2026-12-19T15:00:00Z',
+              'assistanceStatus': status,
+            },
+        ],
+      }), 200);
+    };
+    await tester.tap(find.text('Triage'));
+    await tester.pumpAndSettle();
+    expect(find.text('Qualification pending'), findsOneWidget);
+    expect(find.text('In progress (1)'), findsNothing);
+    await tester.tap(find.text('Registration group'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Requires attention · Service'));
+    await tester.pumpAndSettle();
+    expect(requests.last['group'], 'SERVICE');
+    expect(requests.last.containsKey('after'), isFalse);
+    for(final label in ['Assistance unavailable', 'Qualification interrupted', 'Authorization required']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.textContaining('timeout'), findsNothing);
+    expect(find.text('Qualification pending'), findsNothing);
+    await workspace.close();
+  });
+
+  testWidgets('Triage separates active work and service issues', (
+    tester,
+  ) async {
+    final workspace = await _Workspace.open(tester);
+    workspace.searches.single.reply(_page('First'));
+    await tester.pumpAndSettle();
+    final rows = [
+      for (final status in ['DISPATCHED', 'DELIVERY_UNKNOWN'])
+        {
+          'registration': status,
+          'qualificationRevision': 'q',
+          'provider': 'Provider $status',
+          'origin': 'OPENAPI',
+          'category': 'QUALIFICATION_FAILED',
+          'received': '2026-12-19T15:00:00Z',
+          'assistanceStatus': status,
+        },
+    ];
+    workspace.approval = (request) {
+      final id = jsonDecode(request.body)['registration'];
+      return http.Response(
+        jsonEncode({
+          'head': 'h',
+          'more': false,
+          if (id != null) ...rows.firstWhere((r) => r['registration'] == id),
+          'items': id == null ? rows : [],
+        }),
+        200,
+      );
+    };
+    await tester.tap(find.text('Triage'));
+    await tester.pumpAndSettle();
+    expect(find.text('Automatic qualification failed'), findsNothing);
+    expect(find.text('Assistance in progress'), findsOneWidget);
+    expect(find.text('Request outcome unknown'), findsOneWidget);
+    await tester.ensureVisible(find.text('In progress (1)'));
+    await tester.tap(find.text('In progress (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Assistance in progress'), findsNothing);
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Provider DELIVERY_UNKNOWN'));
+    await tester.tap(find.text('Provider DELIVERY_UNKNOWN'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('whether the service received'), findsOneWidget);
+    expect(find.text('In progress (1)'), findsNothing);
+    await tester.ensureVisible(find.text('All registrations'));
+    await tester.tap(find.text('All registrations'));
+    await tester.pumpAndSettle();
+    expect(find.text('In progress (1)'), findsOneWidget);
+    expect(find.text('Assistance in progress'), findsNothing);
+    await workspace.close();
+  });
+
   for (final (origin, code, advice) in [
-    ('NATIVE', 'INCOMPLETE_TECHNICAL_CONTRACT', 'correct the authoritative contract'),
+    ('OPENAPI', 'LOW_CONFIDENCE', 'Clarify the capability'),
+    ('A2A', 'CONFIDENCE_UNAVAILABLE', 'Clarify the capability'),
+    (
+      'NATIVE',
+      'INCOMPLETE_TECHNICAL_CONTRACT',
+      'correct the authoritative contract',
+    ),
     ('MCP', 'MISSING_OUTPUT_SCHEMA', 'Only inputSchema is mandatory'),
-    ('A2A', 'MISSING_STRUCTURED_CONTRACT', 'Structured skill contracts are optional'),
+    (
+      'A2A',
+      'MISSING_STRUCTURED_CONTRACT',
+      'Structured skill contracts are optional',
+    ),
   ]) {
-    testWidgets('$origin Triage directs technical corrections upstream', (tester) async {
+    testWidgets('$origin Triage directs technical corrections upstream', (
+      tester,
+    ) async {
       final workspace = await _Workspace.open(tester);
       workspace.searches.single.reply(_page('First'));
       await tester.pumpAndSettle();
@@ -31,23 +142,28 @@ void main() {
       };
       workspace.approval = (request) {
         final fields = jsonDecode(request.body) as Map<String, dynamic>;
-        return http.Response(jsonEncode({
-          'head': 'h',
-          'more': false,
-          if (fields.containsKey('registration')) ...{
-            ...row,
-            'items': [
-              {
-                'category': '',
-                'path': ['production'],
-                'code': code,
-                'contract': 'production',
-                'meanings': [],
-              },
-            ],
-          } else
-            'items': [row],
-        }), 200);
+        return http.Response(
+          jsonEncode({
+            'head': 'h',
+            'more': false,
+            if (fields.containsKey('registration')) ...{
+              ...row,
+              'items': [
+                {
+                  'category': '',
+                  'path': ['production'],
+                  if (code == 'LOW_CONFIDENCE')
+                    'assistance': {'confidence': 0.87, 'threshold': 0.95},
+                  'code': code,
+                  'contract': 'production',
+                  'meanings': [],
+                },
+              ],
+            } else
+              'items': [row],
+          }),
+          200,
+        );
       };
       await tester.tap(find.text('Triage'));
       await tester.pumpAndSettle();
@@ -55,7 +171,12 @@ void main() {
       await tester.tap(find.text('Precision Works'));
       await tester.pumpAndSettle();
       expect(find.textContaining(advice), findsOneWidget);
-      expect(find.textContaining('provider developer'), findsOneWidget);
+      if (code == 'LOW_CONFIDENCE') {
+        expect(find.textContaining('87.00%'), findsOneWidget);
+        expect(find.textContaining('0.95'), findsOneWidget);
+      }
+      expect(find.textContaining(code.contains('CONFIDENCE')
+          ? 'Provider owner' : 'provider developer'), findsOneWidget);
       await workspace.close();
     });
   }
@@ -126,6 +247,316 @@ void main() {
       await workspace.close();
     },
   );
+
+  for (final scenario in [
+    'reject',
+    'inspect',
+    'stale',
+    'automatic',
+    'reader',
+    'compare',
+    'expired',
+    'incomplete',
+    'concurrent',
+    'large',
+    'locked',
+    'revoked',
+    'baseline',
+    'evidence',
+  ]) {
+    testWidgets('Approvals evidence $scenario', (tester) async {
+      final workspace = await _Workspace.open(tester);
+      workspace.searches.single.reply(_page('First'));
+      await tester.pumpAndSettle();
+      const id = '10000000-0000-4000-8000-000000000001';
+      final large = scenario == 'large';
+      final lastOffset = large ? 128 : 8;
+      final paged = large || scenario == 'inspect' || scenario == 'stale';
+      final automatic = scenario == 'automatic';
+      final row = {
+        'registration': id,
+        'qualificationRevision': id,
+        'associationDigest': 'a' * 64,
+        'provider': large ? 'Extended name ' * 14 : 'Reject report',
+        'origin': 'OPENAPI',
+        'revision': '3.0',
+        'effect': 'FIRST',
+        'received': '2026-12-19T15:00:00Z',
+        'deterministicCount': paged
+            ? lastOffset
+            : automatic
+            ? 1
+            : 0,
+        'assistedCount': automatic ? 0 : 1,
+      };
+      Map<String, dynamic> field(
+        bool ai, {
+        String canonical = 'accepted',
+        String name = 'scrapQty',
+      }) => {
+        'matchingSource': ai ? 'AI' : 'ENGLISH_3',
+        'label': 'Accepted quantity',
+        'definition': 'Units that passed inspection.' * (large ? 30 : 1),
+        'contract': {
+          'canonical': canonical,
+          'edition': 'v1',
+          'category': 'PROPERTY',
+          'direction': 'OUTPUT',
+          'selector': ['op', automatic ? r'$' : name],
+          'position': {'dataType': 'number'},
+          'providerDescription': scenario == 'locked' ? 'Schedule work.' : 'Units discarded after final inspection.',
+          if (ai)
+            'assistance': {
+              'confidence': 0.98,
+              'explanation': scenario == 'locked' ? 'Schedules work.' : 'A quantity after inspection.',
+              'returnedModel': 'simulator',
+              'alternatives': [
+                {
+                  'iri': canonical,
+                  'edition': 'v1',
+                  'label': 'Selected duplicate',
+                },
+                {
+                  'iri': 'discarded',
+                  'edition': 'v1',
+                  'label': 'Discarded quantity',
+                },
+              ],
+              'prompt': 'never display',
+            },
+        },
+      };
+      final writes = <Map<String, dynamic>>[];
+      final requests = <Map<String, dynamic>>[];
+      workspace.approval = (request) {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        if (!request.url.path.endsWith('/pending')) {
+          writes.add(body);
+          if (scenario == 'revoked') return http.Response('', 403);
+          if (scenario == 'concurrent') return http.Response('', 409);
+          return http.Response(
+            jsonEncode({
+              'registration': id,
+              'state': scenario == 'reject' ? 'REJECTED' : 'PUBLISHED',
+            }),
+            200,
+          );
+        }
+        requests.add(body);
+        final offset = int.parse(body['offset'] ?? '0');
+        final second = offset == lastOffset;
+        final compare = body['section'] == 'changes';
+        return http.Response(
+          jsonEncode({
+            'head': second && scenario == 'stale' ? 'replaced' : id,
+            'more': paged && !second && body.containsKey('registration'),
+            if (!body.containsKey('registration'))
+              'items': [row]
+            else ...{
+              ...row,
+              'canApprove': automatic,
+              'canConfirmAssisted': !automatic && !['reader', 'locked'].contains(scenario),
+              'canReject': !automatic && scenario != 'reader',
+              if (!automatic &&
+                  scenario != 'incomplete' &&
+                  scenario != 'locked')
+                'inspection': 'receipt$offset',
+              if (scenario == 'compare' || scenario == 'baseline')
+                'comparison': compare && scenario == 'baseline' ? 'changed' : id,
+              if (body['section'] == 'evidence') 'matchingPolicy': 'test policy',
+              'items': [
+                if (compare) ...[
+                  {
+                    'current': field(true),
+                    'previous': field(false),
+                    'change': 'UNCHANGED',
+                  },
+                  {
+                    'current': field(true),
+                    'previous': field(true, canonical: 'old'),
+                    'change': 'ASSOCIATION',
+                  },
+                  {'current': {...field(true), 'operation': 'Reject report'}, 'change': 'ADDED'},
+                  {'previous': {...field(false), 'operation': 'Production log'}, 'change': 'REMOVED'},
+                ] else if (paged && !second)
+                  for (var i = 0; i < 8; i++)
+                    {'current': field(false, name: 'output${offset + i}')}
+                else
+                  {'current': field(!automatic)},
+              ],
+            },
+          }),
+          200,
+        );
+      };
+      Future<void> tap(String label) async {
+        final target = find.text(label).last;
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Approvals');
+      if (paged) {
+        await tap('All match sources');
+        await tap('Mixed');
+        expect(requests.last['matchSource'], 'MIXED');
+      }
+      await tap('${row["provider"]} · OpenAPI · 3.0');
+      if (paged) {
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Confirm proposal'),
+              )
+              .onPressed,
+          isNull,
+        );
+        for (var offset = 0; offset < lastOffset; offset += 8) {
+          await tap('Next page');
+          expect(requests.last['inspection'], 'receipt$offset');
+        }
+        expect(
+          requests.where((r) => r['section'] == 'proposal'),
+          hasLength(lastOffset ~/ 8 + 1),
+        );
+      }
+      if (automatic) {
+        expect(find.text('Reject proposal'), findsNothing);
+        expect(find.text('1 association · 1 automatic'), findsOneWidget);
+        expect(find.text('Result'), findsOneWidget);
+        expect(find.textContaining('Output · Number'), findsOneWidget);
+      }
+      if (large) {
+        await tap('scrapQty');
+        expect(find.text('Units that passed inspection.' * 30), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(FocusManager.instance.primaryFocus, isNotNull);
+      }
+      if (scenario == 'expired') {
+        await tester.pump(const Duration(minutes: 16));
+        await tester.pumpAndSettle();
+      }
+      if (scenario == 'locked') {
+        expect(find.text('Reject proposal'), findsOneWidget);
+        await tap('scrapQty');
+        expect(find.text('No additional explanation available.'), findsOneWidget);
+        expect(find.textContaining('Schedules work.'), findsNothing);
+        await tap('Show technical details');
+        expect(find.textContaining('Schedules work.'), findsOneWidget);
+        expect(find.text('98.00%'), findsOneWidget);
+      }
+      if (scenario == 'reader') {
+        expect(find.text('Read-only access'), findsOneWidget);
+        expect(find.text('Reject proposal'), findsNothing);
+        expect(find.text('Confirm proposal'), findsNothing);
+        expect(writes, isEmpty);
+      } else if (['stale', 'incomplete', 'expired', 'locked'].contains(scenario)) {
+        expect(find.text('Confirm proposal'), findsNothing);
+        expect(writes, isEmpty);
+      } else if (scenario == 'baseline') {
+        await tap('Compare changes');
+        expect(find.text('Confirm proposal'), findsNothing);
+        expect(writes, isEmpty);
+      } else if (scenario == 'evidence') {
+        await tap('Review details');
+        expect(requests.last['section'], 'evidence');
+        expect(requests.last.containsKey('inspection'), isFalse);
+        expect(find.textContaining('test policy'), findsOneWidget);
+        expect(find.textContaining('receipt0'), findsNothing);
+        await tap('Confirm proposal');
+        await tap('Confirm proposal');
+        expect(writes.single['inspection'], 'receipt0');
+      } else if (scenario == 'compare') {
+        await tap('Compare changes');
+        for (final word in [
+          'Production log · Output · Number',
+          'Reject report · Output · Number',
+          'Match source changed · Same meaning',
+          'Business meaning changed',
+          'Added',
+          'Removed',
+        ]) {
+          expect(find.text(word), findsOneWidget);
+        }
+      } else if (scenario == 'reject') {
+        final semantics = tester.ensureSemantics();
+        expect(find.bySemanticsLabel(RegExp('scrapQty')), findsWidgets);
+        semantics.dispose();
+        await tap('scrapQty');
+        for (final word in [
+          'Units discarded after final inspection.',
+          'Units that passed inspection.',
+          'Accepted quantity',
+          'AI-generated suggestion',
+          'Discarded quantity',
+          'Output · Number',
+        ]) {
+          expect(find.textContaining(word), findsOneWidget);
+        }
+        expect(find.textContaining('Selected duplicate'), findsNothing);
+        await tap('Show technical details');
+        expect(find.textContaining('never display'), findsNothing);
+        for (final size in const [
+          Size(1920, 1080),
+          Size(1440, 900),
+          Size(1024, 768),
+          Size(820, 1080),
+          Size(390, 844),
+        ]) {
+          tester.view.physicalSize = size;
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+        tester.view.physicalSize = const Size(1440, 900);
+        await tester.pumpAndSettle();
+        expect(tester.getSize(find.widgetWithText(OutlinedButton, 'Reject proposal')).height,
+            greaterThanOrEqualTo(kMinInteractiveDimension));
+        await tap('Reject proposal');
+        expect(find.text('The provider can read your reason.'), findsOneWidget);
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Reject proposal'),
+              )
+              .onPressed,
+          isNull,
+        );
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextField),
+          ),
+          '  Discarded units  ',
+        );
+        await tester.pumpAndSettle();
+        await tap('Reject proposal');
+        expect(writes.single['reason'], 'Discarded units');
+        expect(writes.single.containsKey('inspection'), isFalse);
+      } else {
+        await tap('Confirm proposal');
+        await tap('Confirm proposal');
+        expect(
+          writes.single['inspection'],
+          automatic
+              ? null
+              : paged
+              ? 'receipt$lastOffset'
+              : 'receipt0',
+        );
+        if (scenario == 'concurrent') {
+          expect(find.textContaining('no longer available'), findsOneWidget);
+        } else if (scenario == 'revoked') {
+          expect(find.text('Accepted quantity'), findsNothing);
+        } else {
+          expect(find.textContaining('Registration published.'), findsOneWidget);
+        }
+      }
+      await workspace.close();
+    });
+  }
 
   testWidgets(
     'Approvals keeps exact pins and drops restricted content on denial',
@@ -948,7 +1379,7 @@ void main() {
     expect(find.text('Unknown'), findsOneWidget);
     await expectLater(
       find.byType(MaterialApp),
-      matchesGoldenFile('../../docs/analysis/evidence/r1-5/enterprise-compact/registry-wide.png'),
+      matchesGoldenFile('../../docs/analysis/evidence/d34k/sidebar/registry-wide.png'),
     );
     tester.view.physicalSize = const Size(650, 900);
     await tester.pump(const Duration(milliseconds: 300));
@@ -1207,6 +1638,8 @@ void main() {
     expect(mapping.path, endsWith('/semantic-mapping-light/search'));
     Map<String, Object?> mapped(String target, String key) => {
       'targetIri': target,
+      'matchSource': target == 'first-field' ? 'AUTOMATIC' : 'ASSISTED',
+      'humanConfirmed': true,
       'edition': 'urn:test:edition',
       'category': 'PARAMETER',
       'offeringRevisionIri': 'urn:test:offering:r1',
@@ -1236,6 +1669,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Input'), findsNWidgets(2));
+    expect(find.text('Automatic match'), findsOneWidget);
+    expect(find.text('AI-assisted match'), findsOneWidget);
     expect(find.text('Shared label · 1'), findsOneWidget);
     expect(find.text('Shared label · 2'), findsOneWidget);
     await tester.tap(find.text('second-field'));
@@ -1255,6 +1690,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Authorized definition'), findsOneWidget);
+    expect(
+      find.textContaining('confirmed the complete registration'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('first-field'));
     await tester.pump();
     expect(find.text('Authorized definition'), findsNothing);
@@ -1863,6 +2302,8 @@ class _Workspace {
         searches.add(call);
         return call.response.future;
       case '/api/v1/registry/registrations/triage':
+      case '/api/v1/registry/registrations/10000000-0000-4000-8000-000000000001/confirm':
+      case '/api/v1/registry/registrations/10000000-0000-4000-8000-000000000001/reject':
       case '/api/v1/registry/registrations/pending':
         return approval?.call(request) ??
             http.Response('{"items":[],"more":false}', 200);

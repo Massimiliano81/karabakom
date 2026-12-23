@@ -156,8 +156,7 @@ The implementation uses no additional dependencies, global singleton, duplicate
 persistent Dataset, materialized permanent union, query cache or ontology reload.
 Generic union views incur query-time duplicate suppression and allocation;
 selected graph queries can reduce that work. Small-result limits do not make an
-expensive query cheap. Informal real-source measurements and examples are recorded
-in [the Step 6 report](../sparql-query-engine.md).
+expensive query cheap. See the [SPARQL execution contract](../sparql-query-engine.md).
 
 Tests cover standard forms/features, term identity, scope escape attempts,
 read isolation, native cancellation, deterministic deadlines, partial-model cleanup,

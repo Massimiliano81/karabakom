@@ -1,0 +1,301 @@
+dataset	reg	role	name	type	description	domain	expected	scenario	split	unit
+Native	r000	CAPABILITY	reportAcceptedQuantity	operation	Report accepted quantity	plant	k004	exact	main	units
+Native	r000	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	units
+Native	r000	OUTPUT	Accepted quantity	number	Units passing inspection	plant	k005	exact	main	units
+REST	r001	CAPABILITY	reportAcceptedQuantity	operation	Report accepted quantity	plant	k004	prose	main	units
+REST	r001	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	units
+REST	r001	OUTPUT	goodPcs	number	Pieces approved for use	plant	k005	prose	main	units
+MCP	r002	CAPABILITY	reportHumidity	operation		plant	-	missing concept	main	percent
+MCP	r002	PARAMETER	workOrder	string	Production order reference	plant	k002	missing concept	main	percent
+MCP	r002	OUTPUT	Humidity	number	Humidity in percent	plant	-	missing concept	main	percent
+A2A	r003	CAPABILITY	reportAcceptedQuantity	operation		plant	k004	missing description	main	units
+A2A	r003	PARAMETER	line_id	string		plant	k003	missing description	main	units
+A2A	r003	OUTPUT	Accepted quantity	number		plant	k005	missing description	main	units
+REST	r010	CAPABILITY	reportRejectedQuantity	operation	Report rejected quantity	plant	k006	exact	main	units
+REST	r010	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	units
+REST	r010	OUTPUT	Rejected quantity	number	Units failing inspection including discarded units	plant	k007	exact	main	units
+MCP	r011	CAPABILITY	reportRejectedQuantity	operation	Report rejected quantity	plant	k006	prose	main	units
+MCP	r011	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	units
+MCP	r011	OUTPUT	scrapQty	number	Units discarded after final inspection.	plant	k007	prose	main	units
+A2A	r012	CAPABILITY	reportRejectedQuantity	operation	Report rejected quantity	plant	k006	snake	main	units
+A2A	r012	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	units
+A2A	r012	OUTPUT	rejected_quantity	number	Units discarded after final inspection.	plant	k007	snake	main	units
+Native	r013	CAPABILITY	reportRejectedQuantity	operation		plant	k006	conflict	main	units
+Native	r013	PARAMETER	line_id	string		plant	k003	conflict	main	units
+Native	r013	OUTPUT	acceptedQuantity	number	Rejected units only	plant	-	conflict	main	units
+MCP	r020	CAPABILITY	reportScrapQuantity	operation	Report scrap quantity	plant	k008	exact	main	units
+MCP	r020	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	units
+MCP	r020	OUTPUT	Scrap quantity	number	Process losses permanently scrapped before inspection	plant	k009	exact	main	units
+A2A	r021	CAPABILITY	reportShiftStatus	operation		plant	-	ambiguous	main	unknown
+A2A	r021	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	ambiguous	main	unknown
+A2A	r021	OUTPUT	value	number	Value	plant	-	ambiguous	main	unknown
+Native	r022	CAPABILITY	reportScrapQuantity	operation	Report scrap quantity	plant	k008	snake	main	units
+Native	r022	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	units
+Native	r022	OUTPUT	scrap_quantity	number	Parts destroyed before inspection	plant	k009	snake	main	units
+REST	r023	CAPABILITY	reportScrapQuantity	operation		plant	k008	missing description	main	units
+REST	r023	PARAMETER	line_id	string		plant	k003	missing description	main	units
+REST	r023	OUTPUT	Scrap quantity	number		plant	k009	missing description	main	units
+A2A	r030	CAPABILITY	reportPlannedProduction	operation	Report planned production	plant	k010	incorrect description	main	units
+A2A	r030	PARAMETER	batchIdentifier	string	Production order identifier	plant	-	incorrect description	main	units
+A2A	r030	OUTPUT	Planned production	number	Scheduled output before shift start	plant	k011	incorrect description	main	units
+Native	r031	CAPABILITY	reportPlannedProduction	operation	Report planned production	plant	k010	prose	main	units
+Native	r031	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	units
+Native	r031	OUTPUT	targetQty	number	Pieces scheduled for the shift	plant	k011	prose	main	units
+REST	r032	CAPABILITY	reportPlannedProduction	operation	Report planned production	plant	k010	snake	main	units
+REST	r032	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	units
+REST	r032	OUTPUT	planned_production	number	Pieces scheduled for the shift	plant	k011	snake	main	units
+MCP	r033	CAPABILITY	reportPlannedProduction	operation		plant	k010	missing description	main	units
+MCP	r033	PARAMETER	line_id	string		plant	k003	missing description	main	units
+MCP	r033	OUTPUT	Planned production	number		plant	k011	missing description	main	units
+Native	r040	CAPABILITY	reportActualProduction	operation	Report actual production	plant	k012	exact	main	units
+Native	r040	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	units
+Native	r040	OUTPUT	Actual production	number	Total units made including rejects	plant	k013	exact	main	units
+REST	r041	CAPABILITY	reportActualProduction	operation	Report actual production	plant	k012	prose	main	units
+REST	r041	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	units
+REST	r041	OUTPUT	grossOutput	number	All pieces produced including defects	plant	k013	prose	main	units
+MCP	r042	CAPABILITY	reportActualProduction	operation	Report actual production	plant	k012	snake	main	units
+MCP	r042	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	units
+MCP	r042	OUTPUT	actual_production	number	All pieces produced including defects	plant	k013	snake	main	units
+A2A	r043	CAPABILITY	reportActualProduction	operation		plant	k012	missing description	main	units
+A2A	r043	PARAMETER	line_id	string		plant	k003	missing description	main	units
+A2A	r043	OUTPUT	Actual production	number		plant	k013	missing description	main	units
+REST	r050	CAPABILITY	reportOperatingTime	operation	Report operating time	plant	k014	exact	main	minutes
+REST	r050	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	minutes
+REST	r050	OUTPUT	Operating time	number	Minutes equipment was running	plant	k015	exact	main	minutes
+MCP	r051	CAPABILITY	reportOperatingTime	operation	Report operating time	plant	k014	prose	main	minutes
+MCP	r051	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	minutes
+MCP	r051	OUTPUT	runMins	number	Minutes spent running	plant	k015	prose	main	minutes
+A2A	r052	CAPABILITY	reportPressure	operation		plant	-	missing concept	main	Pa
+A2A	r052	PARAMETER	workOrder	string	Production order reference	plant	k002	missing concept	main	Pa
+A2A	r052	OUTPUT	Pressure	number	Pressure in Pa	plant	-	missing concept	main	Pa
+Native	r053	CAPABILITY	reportOperatingTime	operation		plant	k014	missing description	main	minutes
+Native	r053	PARAMETER	line_id	string		plant	k003	missing description	main	minutes
+Native	r053	OUTPUT	Operating time	number		plant	k015	missing description	main	minutes
+MCP	r060	CAPABILITY	reportSetupTime	operation	Report setup time	plant	k016	exact	main	minutes
+MCP	r060	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	minutes
+MCP	r060	OUTPUT	Setup time	number	Minutes spent preparing equipment	plant	k017	exact	main	minutes
+A2A	r061	CAPABILITY	reportSetupTime	operation	Report setup time	plant	k016	prose	main	minutes
+A2A	r061	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	minutes
+A2A	r061	OUTPUT	prepMins	number	Minutes preparing the station	plant	k017	prose	main	minutes
+Native	r062	CAPABILITY	reportSetupTime	operation	Report setup time	plant	k016	snake	main	minutes
+Native	r062	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	minutes
+Native	r062	OUTPUT	setup_time	number	Minutes preparing the station	plant	k017	snake	main	minutes
+REST	r063	CAPABILITY	reportSetupTime	operation		plant	k016	conflict	main	units
+REST	r063	PARAMETER	line_id	string		plant	k003	conflict	main	units
+REST	r063	OUTPUT	acceptedQuantity	number	Rejected units only	plant	-	conflict	main	units
+A2A	r070	CAPABILITY	reportMachineDowntime	operation	Report machine downtime	plant	k018	exact	main	minutes
+A2A	r070	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	minutes
+A2A	r070	OUTPUT	Machine downtime	number	Minutes of unplanned equipment stoppage	plant	k019	exact	main	minutes
+Native	r071	CAPABILITY	reportCellStatus	operation		plant	-	ambiguous	main	unknown
+Native	r071	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	ambiguous	main	unknown
+Native	r071	OUTPUT	value	number	Value	plant	-	ambiguous	main	unknown
+REST	r072	CAPABILITY	reportMachineDowntime	operation	Report machine downtime	plant	k018	snake	main	minutes
+REST	r072	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	minutes
+REST	r072	OUTPUT	machine_downtime	number	Unplanned idle minutes	plant	k019	snake	main	minutes
+MCP	r073	CAPABILITY	reportMachineDowntime	operation		plant	k018	missing description	main	minutes
+MCP	r073	PARAMETER	line_id	string		plant	k003	missing description	main	minutes
+MCP	r073	OUTPUT	Machine downtime	number		plant	k019	missing description	main	minutes
+Native	r080	CAPABILITY	reportInventoryReceipts	operation	Report inventory receipts	plant	k020	incorrect description	main	units
+Native	r080	PARAMETER	batchIdentifier	string	Production order identifier	plant	-	incorrect description	main	units
+Native	r080	OUTPUT	Inventory receipts	number	Units entering stock	plant	k021	incorrect description	main	units
+REST	r081	CAPABILITY	reportInventoryReceipts	operation	Report inventory receipts	plant	k020	prose	main	units
+REST	r081	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	units
+REST	r081	OUTPUT	stockIn	number	Pieces added to inventory	plant	k021	prose	main	units
+MCP	r082	CAPABILITY	reportInventoryReceipts	operation	Report inventory receipts	plant	k020	snake	main	units
+MCP	r082	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	units
+MCP	r082	OUTPUT	inventory_receipts	number	Pieces added to inventory	plant	k021	snake	main	units
+A2A	r083	CAPABILITY	reportInventoryReceipts	operation		plant	k020	missing description	main	units
+A2A	r083	PARAMETER	line_id	string		plant	k003	missing description	main	units
+A2A	r083	OUTPUT	Inventory receipts	number		plant	k021	missing description	main	units
+REST	r090	CAPABILITY	reportInventoryIssues	operation	Report inventory issues	plant	k022	exact	main	units
+REST	r090	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	units
+REST	r090	OUTPUT	Inventory issues	number	Units withdrawn from stock	plant	k023	exact	main	units
+MCP	r091	CAPABILITY	reportInventoryIssues	operation	Report inventory issues	plant	k022	prose	main	units
+MCP	r091	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	units
+MCP	r091	OUTPUT	stockOut	number	Pieces removed from inventory	plant	k023	prose	main	units
+A2A	r092	CAPABILITY	reportInventoryIssues	operation	Report inventory issues	plant	k022	snake	main	units
+A2A	r092	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	units
+A2A	r092	OUTPUT	inventory_issues	number	Pieces removed from inventory	plant	k023	snake	main	units
+Native	r093	CAPABILITY	reportInventoryIssues	operation		plant	k022	missing description	main	units
+Native	r093	PARAMETER	line_id	string		plant	k003	missing description	main	units
+Native	r093	OUTPUT	Inventory issues	number		plant	k023	missing description	main	units
+MCP	r100	CAPABILITY	reportBatchCount	operation	Report batch count	plant	k024	exact	main	batches
+MCP	r100	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	batches
+MCP	r100	OUTPUT	Batch count	number	Distinct batches processed	plant	k025	exact	main	batches
+A2A	r101	CAPABILITY	reportBatchCount	operation	Report batch count	plant	k024	prose	main	batches
+A2A	r101	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	batches
+A2A	r101	OUTPUT	lotsDone	number	Number of lots processed	plant	k025	prose	main	batches
+Native	r102	CAPABILITY	reportSpeed	operation		plant	-	missing concept	main	rpm
+Native	r102	PARAMETER	workOrder	string	Production order reference	plant	k002	missing concept	main	rpm
+Native	r102	OUTPUT	Speed	number	Speed in rpm	plant	-	missing concept	main	rpm
+REST	r103	CAPABILITY	reportBatchCount	operation		plant	k024	missing description	main	batches
+REST	r103	PARAMETER	line_id	string		plant	k003	missing description	main	batches
+REST	r103	OUTPUT	Batch count	number		plant	k025	missing description	main	batches
+A2A	r110	CAPABILITY	reportInspectionCount	operation	Report inspection count	plant	k026	exact	main	checks
+A2A	r110	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	checks
+A2A	r110	OUTPUT	Inspection count	number	Quality inspections performed	plant	k027	exact	main	checks
+Native	r111	CAPABILITY	reportInspectionCount	operation	Report inspection count	plant	k026	prose	main	checks
+Native	r111	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	checks
+Native	r111	OUTPUT	qcChecks	number	Quality checks performed	plant	k027	prose	main	checks
+REST	r112	CAPABILITY	reportInspectionCount	operation	Report inspection count	plant	k026	snake	main	checks
+REST	r112	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	checks
+REST	r112	OUTPUT	inspection_count	number	Quality checks performed	plant	k027	snake	main	checks
+MCP	r113	CAPABILITY	reportInspectionCount	operation		plant	k026	conflict	main	units
+MCP	r113	PARAMETER	line_id	string		plant	k003	conflict	main	units
+MCP	r113	OUTPUT	acceptedQuantity	number	Rejected units only	plant	-	conflict	main	units
+Native	r120	CAPABILITY	reportMaintenanceInterval	operation	Report maintenance interval	plant	k028	exact	main	days
+Native	r120	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	days
+Native	r120	OUTPUT	Maintenance interval	number	Days between scheduled maintenance visits	plant	k029	exact	main	days
+REST	r121	CAPABILITY	reportLotStatus	operation		plant	-	ambiguous	main	unknown
+REST	r121	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	ambiguous	main	unknown
+REST	r121	OUTPUT	value	number	Value	plant	-	ambiguous	main	unknown
+MCP	r122	CAPABILITY	reportMaintenanceInterval	operation	Report maintenance interval	plant	k028	snake	main	days
+MCP	r122	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	days
+MCP	r122	OUTPUT	maintenance_interval	number	Days between planned service visits	plant	k029	snake	main	days
+A2A	r123	CAPABILITY	reportMaintenanceInterval	operation		plant	k028	missing description	main	days
+A2A	r123	PARAMETER	line_id	string		plant	k003	missing description	main	days
+A2A	r123	OUTPUT	Maintenance interval	number		plant	k029	missing description	main	days
+REST	r130	CAPABILITY	reportProductionOrderCount	operation	Report production order count	plant	k030	incorrect description	main	orders
+REST	r130	PARAMETER	batchIdentifier	string	Production order identifier	plant	-	incorrect description	main	orders
+REST	r130	OUTPUT	Production order count	number	Distinct production orders released	plant	k031	incorrect description	main	orders
+MCP	r131	CAPABILITY	reportProductionOrderCount	operation	Report production order count	plant	k030	prose	main	orders
+MCP	r131	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	orders
+MCP	r131	OUTPUT	releasedJobs	number	Number of work orders released	plant	k031	prose	main	orders
+A2A	r132	CAPABILITY	reportProductionOrderCount	operation	Report production order count	plant	k030	snake	main	orders
+A2A	r132	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	orders
+A2A	r132	OUTPUT	production_order_count	number	Number of work orders released	plant	k031	snake	main	orders
+Native	r133	CAPABILITY	reportProductionOrderCount	operation		plant	k030	missing description	main	orders
+Native	r133	PARAMETER	line_id	string		plant	k003	missing description	main	orders
+Native	r133	OUTPUT	Production order count	number		plant	k031	missing description	main	orders
+MCP	r140	CAPABILITY	reportReworkQuantity	operation	Report rework quantity	plant	k032	exact	main	units
+MCP	r140	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	units
+MCP	r140	OUTPUT	Rework quantity	number	Defective units returned for repair	plant	k033	exact	main	units
+A2A	r141	CAPABILITY	reportReworkQuantity	operation	Report rework quantity	plant	k032	prose	main	units
+A2A	r141	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	units
+A2A	r141	OUTPUT	repairPcs	number	Parts routed back for repair	plant	k033	prose	main	units
+Native	r142	CAPABILITY	reportReworkQuantity	operation	Report rework quantity	plant	k032	snake	main	units
+Native	r142	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	units
+Native	r142	OUTPUT	rework_quantity	number	Parts routed back for repair	plant	k033	snake	main	units
+REST	r143	CAPABILITY	reportReworkQuantity	operation		plant	k032	missing description	main	units
+REST	r143	PARAMETER	line_id	string		plant	k003	missing description	main	units
+REST	r143	OUTPUT	Rework quantity	number		plant	k033	missing description	main	units
+A2A	r150	CAPABILITY	reportChangeoverCount	operation	Report changeover count	plant	k034	exact	main	events
+A2A	r150	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	events
+A2A	r150	OUTPUT	Changeover count	number	Number of product switches	plant	k035	exact	main	events
+Native	r151	CAPABILITY	reportChangeoverCount	operation	Report changeover count	plant	k034	prose	main	events
+Native	r151	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	events
+Native	r151	OUTPUT	swaps	number	Product changes counted	plant	k035	prose	main	events
+REST	r152	CAPABILITY	reportTemperature	operation		plant	-	missing concept	main	Celsius
+REST	r152	PARAMETER	workOrder	string	Production order reference	plant	k002	missing concept	main	Celsius
+REST	r152	OUTPUT	Temperature	number	Temperature in Celsius	plant	-	missing concept	main	Celsius
+MCP	r153	CAPABILITY	reportChangeoverCount	operation		plant	k034	missing description	main	events
+MCP	r153	PARAMETER	line_id	string		plant	k003	missing description	main	events
+MCP	r153	OUTPUT	Changeover count	number		plant	k035	missing description	main	events
+Native	r160	CAPABILITY	reportInspectionTime	operation	Report inspection time	plant	k036	exact	main	minutes
+Native	r160	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	minutes
+Native	r160	OUTPUT	Inspection time	number	Minutes spent inspecting quality	plant	k037	exact	main	minutes
+REST	r161	CAPABILITY	reportInspectionTime	operation	Report inspection time	plant	k036	prose	main	minutes
+REST	r161	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	minutes
+REST	r161	OUTPUT	qcMins	number	Minutes spent checking quality	plant	k037	prose	main	minutes
+MCP	r162	CAPABILITY	reportInspectionTime	operation	Report inspection time	plant	k036	snake	main	minutes
+MCP	r162	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	minutes
+MCP	r162	OUTPUT	inspection_time	number	Minutes spent checking quality	plant	k037	snake	main	minutes
+A2A	r163	CAPABILITY	reportInspectionTime	operation		plant	k036	conflict	main	units
+A2A	r163	PARAMETER	line_id	string		plant	k003	conflict	main	units
+A2A	r163	OUTPUT	acceptedQuantity	number	Rejected units only	plant	-	conflict	main	units
+REST	r170	CAPABILITY	reportMaterialConsumption	operation	Report material consumption	plant	k038	exact	main	kg
+REST	r170	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	kg
+REST	r170	OUTPUT	Material consumption	number	Kilograms of input material consumed	plant	k039	exact	main	kg
+MCP	r171	CAPABILITY	reportPlantStatus	operation		plant	-	ambiguous	main	unknown
+MCP	r171	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	ambiguous	main	unknown
+MCP	r171	OUTPUT	value	number	Value	plant	-	ambiguous	main	unknown
+A2A	r172	CAPABILITY	reportMaterialConsumption	operation	Report material consumption	plant	k038	snake	main	kg
+A2A	r172	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	kg
+A2A	r172	OUTPUT	material_consumption	number	Mass used in kilograms	plant	k039	snake	main	kg
+Native	r173	CAPABILITY	reportMaterialConsumption	operation		plant	k038	missing description	main	kg
+Native	r173	PARAMETER	line_id	string		plant	k003	missing description	main	kg
+Native	r173	OUTPUT	Material consumption	number		plant	k039	missing description	main	kg
+MCP	r180	CAPABILITY	reportEnergyConsumption	operation	Report energy consumption	plant	k040	incorrect description	main	kWh
+MCP	r180	PARAMETER	batchIdentifier	string	Production order identifier	plant	-	incorrect description	main	kWh
+MCP	r180	OUTPUT	Energy consumption	number	Electrical energy consumed in kilowatt hours	plant	k041	incorrect description	main	kWh
+A2A	r181	CAPABILITY	reportEnergyConsumption	operation	Report energy consumption	plant	k040	prose	main	kWh
+A2A	r181	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	kWh
+A2A	r181	OUTPUT	powerUsed	number	Kilowatt hours consumed	plant	k041	prose	main	kWh
+Native	r182	CAPABILITY	reportEnergyConsumption	operation	Report energy consumption	plant	k040	snake	main	kWh
+Native	r182	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	kWh
+Native	r182	OUTPUT	energy_consumption	number	Kilowatt hours consumed	plant	k041	snake	main	kWh
+REST	r183	CAPABILITY	reportEnergyConsumption	operation		plant	k040	missing description	main	kWh
+REST	r183	PARAMETER	line_id	string		plant	k003	missing description	main	kWh
+REST	r183	OUTPUT	Energy consumption	number		plant	k041	missing description	main	kWh
+A2A	r190	CAPABILITY	reportPendingQuantity	operation	Report pending quantity	plant	k042	exact	main	units
+A2A	r190	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	main	units
+A2A	r190	OUTPUT	Pending quantity	number	Units awaiting inspection	plant	k043	exact	main	units
+Native	r191	CAPABILITY	reportPendingQuantity	operation	Report pending quantity	plant	k042	prose	main	units
+Native	r191	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	main	units
+Native	r191	OUTPUT	awaitQC	number	Pieces waiting for quality checks	plant	k043	prose	main	units
+REST	r192	CAPABILITY	reportPendingQuantity	operation	Report pending quantity	plant	k042	snake	main	units
+REST	r192	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	main	units
+REST	r192	OUTPUT	pending_quantity	number	Pieces waiting for quality checks	plant	k043	snake	main	units
+MCP	r193	CAPABILITY	reportPendingQuantity	operation		plant	k042	missing description	main	units
+MCP	r193	PARAMETER	line_id	string		plant	k003	missing description	main	units
+MCP	r193	OUTPUT	Pending quantity	number		plant	k043	missing description	main	units
+Native	r200	CAPABILITY	reportRepairTime	operation	Report repair time	plant	k044	exact	holdout	minutes
+Native	r200	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	holdout	minutes
+Native	r200	OUTPUT	Repair time	number	Minutes spent restoring failed equipment	plant	k045	exact	holdout	minutes
+REST	r201	CAPABILITY	reportRepairTime	operation	Report repair time	plant	k044	prose	holdout	minutes
+REST	r201	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	holdout	minutes
+REST	r201	OUTPUT	fixMins	number	Minutes spent fixing breakdowns	plant	k045	prose	holdout	minutes
+MCP	r202	CAPABILITY	reportVoltage	operation		plant	-	missing concept	holdout	volts
+MCP	r202	PARAMETER	workOrder	string	Production order reference	plant	k002	missing concept	holdout	volts
+MCP	r202	OUTPUT	Voltage	number	Voltage in volts	plant	-	missing concept	holdout	volts
+A2A	r203	CAPABILITY	reportRepairTime	operation		plant	k044	missing description	holdout	minutes
+A2A	r203	PARAMETER	line_id	string		plant	k003	missing description	holdout	minutes
+A2A	r203	OUTPUT	Repair time	number		plant	k045	missing description	holdout	minutes
+REST	r210	CAPABILITY	reportDispatchQuantity	operation	Report dispatch quantity	plant	k046	exact	holdout	units
+REST	r210	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	holdout	units
+REST	r210	OUTPUT	Dispatch quantity	number	Units shipped to customers	plant	k047	exact	holdout	units
+MCP	r211	CAPABILITY	reportDispatchQuantity	operation	Report dispatch quantity	plant	k046	prose	holdout	units
+MCP	r211	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	holdout	units
+MCP	r211	OUTPUT	sentPcs	number	Pieces shipped to buyers	plant	k047	prose	holdout	units
+A2A	r212	CAPABILITY	reportDispatchQuantity	operation	Report dispatch quantity	plant	k046	snake	holdout	units
+A2A	r212	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	holdout	units
+A2A	r212	OUTPUT	dispatch_quantity	number	Pieces shipped to buyers	plant	k047	snake	holdout	units
+Native	r213	CAPABILITY	reportDispatchQuantity	operation		plant	k046	conflict	holdout	units
+Native	r213	PARAMETER	line_id	string		plant	k003	conflict	holdout	units
+Native	r213	OUTPUT	acceptedQuantity	number	Rejected units only	plant	-	conflict	holdout	units
+MCP	r220	CAPABILITY	reportToolReplacementCount	operation	Report tool replacement count	plant	k048	exact	holdout	events
+MCP	r220	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	holdout	events
+MCP	r220	OUTPUT	Tool replacement count	number	Number of tools replaced	plant	k049	exact	holdout	events
+A2A	r221	CAPABILITY	reportJobStatus	operation		plant	-	ambiguous	holdout	unknown
+A2A	r221	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	ambiguous	holdout	unknown
+A2A	r221	OUTPUT	value	number	Value	plant	-	ambiguous	holdout	unknown
+Native	r222	CAPABILITY	reportToolReplacementCount	operation	Report tool replacement count	plant	k048	snake	holdout	events
+Native	r222	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	holdout	events
+Native	r222	OUTPUT	tool_replacement_count	number	Tools changed due to wear	plant	k049	snake	holdout	events
+REST	r223	CAPABILITY	reportToolReplacementCount	operation		plant	k048	missing description	holdout	events
+REST	r223	PARAMETER	line_id	string		plant	k003	missing description	holdout	events
+REST	r223	OUTPUT	Tool replacement count	number		plant	k049	missing description	holdout	events
+A2A	r230	CAPABILITY	reportInventoryBalance	operation	Report inventory balance	plant	k050	incorrect description	holdout	units
+A2A	r230	PARAMETER	batchIdentifier	string	Production order identifier	plant	-	incorrect description	holdout	units
+A2A	r230	OUTPUT	Inventory balance	number	Units currently in stock	plant	k051	incorrect description	holdout	units
+Native	r231	CAPABILITY	reportInventoryBalance	operation	Report inventory balance	plant	k050	prose	holdout	units
+Native	r231	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	holdout	units
+Native	r231	OUTPUT	onHand	number	Units available in inventory	plant	k051	prose	holdout	units
+REST	r232	CAPABILITY	reportInventoryBalance	operation	Report inventory balance	plant	k050	snake	holdout	units
+REST	r232	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	holdout	units
+REST	r232	OUTPUT	inventory_balance	number	Units available in inventory	plant	k051	snake	holdout	units
+MCP	r233	CAPABILITY	reportInventoryBalance	operation		plant	k050	missing description	holdout	units
+MCP	r233	PARAMETER	line_id	string		plant	k003	missing description	holdout	units
+MCP	r233	OUTPUT	Inventory balance	number		plant	k051	missing description	holdout	units
+Native	r240	CAPABILITY	reportOvertime	operation	Report overtime	plant	k052	exact	holdout	minutes
+Native	r240	PARAMETER	Equipment identifier	string	Machine serial identifier	plant	k000	exact	holdout	minutes
+Native	r240	OUTPUT	Overtime	number	Minutes worked beyond scheduled hours	plant	k053	exact	holdout	minutes
+REST	r241	CAPABILITY	reportOvertime	operation	Report overtime	plant	k052	prose	holdout	minutes
+REST	r241	PARAMETER	lotRef	string	Identifier of the production batch	plant	k001	prose	holdout	minutes
+REST	r241	OUTPUT	extraMins	number	Minutes worked past shift end	plant	k053	prose	holdout	minutes
+MCP	r242	CAPABILITY	reportOvertime	operation	Report overtime	plant	k052	snake	holdout	minutes
+MCP	r242	PARAMETER	workOrder	string	Production order reference	plant	k002	snake	holdout	minutes
+MCP	r242	OUTPUT	overtime	number	Minutes worked past shift end	plant	k053	snake	holdout	minutes
+A2A	r243	CAPABILITY	reportOvertime	operation		plant	k052	missing description	holdout	minutes
+A2A	r243	PARAMETER	line_id	string		plant	k003	missing description	holdout	minutes
+A2A	r243	OUTPUT	Overtime	number		plant	k053	missing description	holdout	minutes

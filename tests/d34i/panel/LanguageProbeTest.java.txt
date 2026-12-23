@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.registry;
+import java.util.*;
+import org.apache.jena.rdf.model.*;
+import org.apache.jena.vocabulary.*;
+import org.karabakom.engine.matching.*;
+import org.karabakom.engine.graph.OntologyGraphView;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Simulates an already verified disposition on exactly one document revision.
+ * No upload, user authentication or manifest parser is simulated here. */
+class LanguageProbeTest {
+    @Test void provenance(){
+        var graph=ModelFactory.createDefaultModel();
+        var before=ModelFactory.createDefaultModel();
+        String key="urn:customer:one:rev1";
+        var term=graph.createResource("https://example.org/ExampleTerm").addProperty(RDF.type,OWL.Class);
+        var label=graph.createProperty(InstalledConceptIndex.SKOS+"altLabel");
+        var definition=graph.createProperty(InstalledConceptIndex.SKOS+"definition");
+        for(String tag:List.of("en","EN-gb","en-US","en-AU","en-Latn-CA","de","fr-FR","und","zxx","it","x-en","en-x")){
+            term.addProperty(label,graph.createLiteral("alias "+tag,tag));
+            term.addProperty(definition,graph.createLiteral("detail "+tag,tag));
+        }
+        term.addProperty(label,"untagged alias").addProperty(definition,"untagged prose")
+            .addProperty(RDFS.label,"Example Term").addProperty(RDFS.comment,"x".repeat(513))
+            .addProperty(label,graph.createTypedLiteral(5)).addProperty(RDFS.comment,"a\nb");
+        before.add(graph);
+        try{
+            InstalledConceptIndex.mode="declared";
+            for(String reason:List.of("NONE","SOURCE","PACKAGE","ADMIN","REVOKED")){
+                InstalledConceptIndex.scopeReasons.clear();
+                boolean confirmed=!Set.of("NONE","REVOKED").contains(reason);
+                if(confirmed)InstalledConceptIndex.scopeReasons.put(key,reason);
+                for(String edition:List.of(key,"urn:customer:one:rev2","urn:customer:two:rev1","urn:import:rev1")){
+                    boolean applies=confirmed && edition.equals(key);
+                    var snap=UUID.randomUUID();
+                    var index=new InstalledConceptIndex(visitor->{
+                        OntologyGraphView.visit(edition,graph,(e,g)->visitor.accept(e,g,snap,c->c));
+                        return new VocabularyAccess.Identity("test",snap);
+                    },System.nanoTime()+30000000000L);
+                    var words=index.lookup("example term").getFirst().words();
+                    assertEquals(applies?14:11,words.size(),words.toString());
+                    for(var word:words){
+                        if(word.role().equals("IDENTIFIER"))continue;
+                        if(word.originalLanguage().isEmpty()){
+                            assertTrue(applies);
+                            assertEquals(reason,word.admission());
+                            assertTrue(Set.of("Example Term","untagged alias","untagged prose").contains(word.value()));
+                        }else{
+                            assertEquals("ENGLISH_TAG",word.admission());
+                            assertTrue(Set.of("en","en-gb","en-us","en-au","en-latn-ca").contains(word.language()));
+                        }
+                        assertTrue(graph.contains(term,graph.createProperty(word.predicate()),(RDFNode)(word.originalLanguage().isEmpty()?
+                          graph.createLiteral(word.value()):graph.createLiteral(word.value(),word.originalLanguage()))));
+                    }
+                    assertEquals(applies?1:0,index.lookup(InstalledConceptIndex.phrase("untagged alias")).size());
+                    assertTrue(graph.isIsomorphicWith(before));
+                }
+            }
+        }finally{
+            InstalledConceptIndex.mode="stock";InstalledConceptIndex.scopeReasons.clear();
+            graph.close();before.close();
+        }
+    }
+}

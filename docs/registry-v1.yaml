@@ -435,6 +435,8 @@ paths:
                 head: {type: string, format: uuid}
                 registration: {type: string, format: uuid}
                 qualificationRevision: {type: string, format: uuid}
+                matchSource: {enum: [AUTOMATIC, ASSISTED, MIXED], description: List only. Applied before pagination.}
+                inspection: {type: string}
                 associationDigest: {type: string, pattern: '^[0-9a-f]{64}$'}
                 section: {enum: [overview, proposal, changes, evidence]}
                 offset: {type: string, pattern: '^[0-9]{1,7}$'}
@@ -453,6 +455,48 @@ paths:
                   effect: {enum: [FIRST, COEXIST, REPLACE]}
                   canApprove: {type: boolean}
                   canReject: {type: boolean}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/registry/registrations/triage:
+    post:
+      operationId: triageRegistrationReview
+      description: Scoped page or pinned issue and validation evidence. Group filters apply before pagination.
+      security: [{humanBearer: []}, {adminSession: []}, {adminCookie: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              dependentRequired:
+                registration: [qualificationRevision]
+              properties:
+                pageSize: {type: integer, minimum: 1, maximum: 64, default: 16}
+                query: {type: string, maxLength: 128}
+                origin: {$ref: '#/components/schemas/ProviderOrigin'}
+                from: {type: string, format: date-time}
+                until: {type: string, format: date-time}
+                after: {type: string, format: uuid}
+                head: {type: string, format: uuid}
+                registration: {type: string, format: uuid}
+                qualificationRevision: {type: string, format: uuid}
+                group: {enum: [PROGRESS, BUSINESS, SERVICE]}
+                category: {type: string}
+                severity: {const: BLOCKING}
+                section: {enum: [issues, validation]}
+                offset: {type: string, pattern: '^[0-9]{1,7}$'}
+      responses:
+        '200':
+          description: Authorized page or selected section. Summary group is PROGRESS, BUSINESS or SERVICE.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [head]
+                properties:
+                  head: {type: string, format: uuid}
+                  more: {type: boolean}
+                  items: {type: array, maxItems: 64, items: {type: object}}
         default: {$ref: '#/components/responses/Error'}
   /api/v1/registry/registrations/{id}/confirm:
     post:
@@ -796,6 +840,8 @@ components:
         edition: {type: string}
         category: {type: string}
         targetSelector: {type: array, items: {type: string}}
+        matchSource: {enum: [AUTOMATIC, ASSISTED]}
+        humanConfirmed: {const: true, description: Confirmation applies to the whole registration revision.}
         conceptLabel: {$ref: '#/components/schemas/ProviderDisplayText'}
         definition: {$ref: '#/components/schemas/ProviderDisplayText'}
         conceptDescription: {$ref: '#/components/schemas/ProviderDisplayText'}

@@ -163,6 +163,8 @@ class DetailRow {
     this.references, {
     this.secondary = const [],
     this.metadata = const {},
+    this.matchSource,
+    this.humanConfirmed = false,
     this.meaningIsDefinition = false,
     this.selectionKey,
     this.assetOnly,
@@ -172,6 +174,8 @@ class DetailRow {
   final List<(DetailField, String)> references;
   final List<String?> secondary;
   final Map<String, Map<String, String>> metadata;
+  final String? matchSource;
+  final bool humanConfirmed;
   final bool meaningIsDefinition;
   final String? selectionKey;
   final bool? assetOnly;
@@ -181,6 +185,8 @@ class DetailRow {
     {...detail.references, ...references}.toList(),
     secondary: detail.secondary,
     metadata: detail.metadata,
+    matchSource: detail.matchSource,
+    humanConfirmed: detail.humanConfirmed,
     meaningIsDefinition: detail.meaningIsDefinition,
     selectionKey: selectionKey,
     assetOnly: assetOnly,
@@ -457,6 +463,11 @@ class DetailRow {
       references,
       secondary: secondary,
       metadata: metadata,
+      matchSource: section == ProviderSection.mapping
+          ? optional('matchSource')
+          : null,
+      humanConfirmed:
+          section == ProviderSection.mapping && json['humanConfirmed'] == true,
       meaningIsDefinition: meaningIsDefinition,
       selectionKey: optional('selectionKey') ?? selectionKey,
     );

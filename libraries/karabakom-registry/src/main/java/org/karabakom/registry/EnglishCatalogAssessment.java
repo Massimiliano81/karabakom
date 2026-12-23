@@ -43,31 +43,34 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
      * Incomplete technical evidence is rejected before any semantic proposal is made. */
     public TechnicalAssessment assessTechnical(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
             ResourceServer security, NormalizedTechnicalContract contract, UUID correlation) {
-        return assessTechnical(store, actor, security, contract, correlation, false,
-                System.nanoTime() + Duration.ofSeconds(30).toNanos());
+        return indexed(store, actor, security, contract, correlation, false,
+                System.nanoTime() + Duration.ofSeconds(30).toNanos()).assessment();
     }
 
     /** Bound every index and match operation by the enclosing discovery request. */
     public TechnicalAssessment assessTechnical(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
             ResourceServer security, NormalizedTechnicalContract contract, UUID correlation, long deadline) {
-        return assessTechnical(store, actor, security, contract, correlation, false, deadline);
+        return indexed(store, actor, security, contract, correlation, false, deadline).assessment();
     }
 
     /** Assess against the full active enterprise vocabulary. Missing stewardship scope
      * aborts rather than silently filtering a restricted competing candidate. */
     public TechnicalAssessment assessTechnicalUniqueness(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
             ResourceServer security, NormalizedTechnicalContract contract, UUID correlation) {
-        return assessTechnical(store, actor, security, contract, correlation, true,
-                System.nanoTime() + Duration.ofSeconds(30).toNanos());
+        return indexed(store, actor, security, contract, correlation, true,
+                System.nanoTime() + Duration.ofSeconds(30).toNanos()).assessment();
     }
 
     /** Bound the complete-scope assessment by the enclosing discovery request. */
     public TechnicalAssessment assessTechnicalUniqueness(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
             ResourceServer security, NormalizedTechnicalContract contract, UUID correlation, long deadline) {
-        return assessTechnical(store, actor, security, contract, correlation, true, deadline);
+        return indexed(store, actor, security, contract, correlation, true, deadline).assessment();
     }
 
-    private TechnicalAssessment assessTechnical(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
+    /** Local to one authorized evaluation. Never retained in qualification evidence. */
+    record IndexedAssessment(TechnicalAssessment assessment, InstalledConceptIndex index) {}
+
+    IndexedAssessment indexed(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
             ResourceServer security, NormalizedTechnicalContract contract, UUID correlation, boolean completeScope,
             long deadline) {
         if (contract.completeness() != NormalizedTechnicalContract.Completeness.COMPLETE)
@@ -87,7 +90,18 @@ public final class EnglishCatalogAssessment implements CatalogSemanticAssessment
         if (!store.current().id().equals(index.vocabularySnapshot))
             throw new IllegalStateException("STALE_SNAPSHOT");
         for (String grant : grants) security.govern(actor, Operation.READ, Set.of(grant), correlation);
-        return new TechnicalAssessment(contract, index.vocabularySnapshot, decisions);
+        return new IndexedAssessment(new TechnicalAssessment(contract, index.vocabularySnapshot, decisions), index);
+    }
+
+    InstalledConceptIndex assistanceIndex(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,
+            ResourceServer security, UUID snapshot, UUID correlation, long deadline, boolean complete) {
+        security.govern(actor, Operation.READ, Set.of("urn:karabakom:catalog:standard-read"), correlation);
+        var grants = new HashSet<String>();
+        var index = authorizedIndex(store, actor, security, correlation, deadline, grants, complete);
+        for (String grant : grants) security.govern(actor, Operation.READ, Set.of(grant), correlation);
+        if (!snapshot.equals(index.vocabularySnapshot) || !snapshot.equals(store.current().id()))
+            throw new IllegalStateException("STALE_SNAPSHOT");
+        return index;
     }
 
     private InstalledConceptIndex authorizedIndex(EnterpriseKnowledgeStore store, ResourceServer.Principal actor,

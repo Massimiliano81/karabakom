@@ -88,7 +88,7 @@ final class MatchingEvidence {
                 evidence.stream().mapToInt(Evidence::contribution).sum(),evidence,term.vocabularySnapshot());
     }
 
-    private static Evidence description(TechnicalEvidence t,Term term) {
+    static Evidence description(TechnicalEvidence t,Term term) {
         if (t.description().isBlank() && t.summary().isBlank()) return new Evidence("MISSING_DESCRIPTION","description","",0,Family.DESCRIPTION,
                 Status.MISSING_EVIDENCE,"technical description");
         Evidence best=null;
@@ -198,7 +198,7 @@ final class MatchingEvidence {
         return false;
     }
 
-    private static void structural(TechnicalEvidence t,Term term,List<Evidence> evidence) {
+    static void structural(TechnicalEvidence t,Term term,List<Evidence> evidence) {
         boolean literal=term.types().contains("DATATYPE_PROPERTY") || term.types().contains("DATATYPE");
         boolean scalar=Set.of("integer","number","string","boolean").contains(t.type());
         if (t.type().equals("object") && literal || scalar && term.types().contains("OBJECT_PROPERTY")) {

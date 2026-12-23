@@ -220,7 +220,9 @@ void main() {
       Future<void> capture(String name) => expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile(
-          '../../docs/analysis/evidence/r1-5/enterprise-compact/$name.png',
+          name.endsWith('-narrow')
+              ? '../../docs/analysis/evidence/r1-5/enterprise-compact/$name.png'
+              : '../../docs/analysis/evidence/d34k/sidebar/$name.png',
         ),
       );
       double width(Finder finder) => tester.getSize(finder).width;

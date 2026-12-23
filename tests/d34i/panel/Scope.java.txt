@@ -1,0 +1,16 @@
+    // Test scope only. One sequential profile and one admission rule at a time.
+    public static String mode="stock";
+    public static final Map<String,String> scopeReasons=new TreeMap<>();
+    public final Map<String,Integer> audit=new TreeMap<>();
+    private static String policy(String edition,String lang,String role,String prior) {
+        if(mode.equals("stock"))return prior;
+        if(!lang.isEmpty()){
+            try {
+                var locale=new Locale.Builder().setLanguageTag(lang).build();
+                return locale.getLanguage().equals("en") ? prior : null;
+            } catch(IllformedLocaleException e){return null;}
+        }
+        boolean prose=role.equals("DEFINITION")||role.equals("DESCRIPTION");
+        if(mode.equals("tags") || mode.equals("words")&&prose || mode.equals("prose")&&!prose)return null;
+        return scopeReasons.get(edition);
+    }

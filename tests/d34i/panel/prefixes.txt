@@ -1,0 +1,7 @@
+acct https://spec.edmcouncil.org/fibo/ontology/FBC/ProductsAndServices/ClientsAndAccounts/
+loan https://spec.edmcouncil.org/fibo/ontology/LOAN/LoansGeneral/Loans/
+debt https://spec.edmcouncil.org/fibo/ontology/FBC/DebtAndEquities/Debt/
+cur https://spec.edmcouncil.org/fibo/ontology/FND/Accounting/CurrencyAmount/
+sec https://spec.edmcouncil.org/fibo/ontology/SEC/Debt/DebtInstruments/
+qty https://www.omg.org/spec/Commons/QuantitiesAndUnits/
+dt https://www.omg.org/spec/Commons/DatesAndTimes/

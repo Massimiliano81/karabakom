@@ -12,4 +12,4 @@ The project owner approved embedded Eclipse Jetty 12.1 for MCP in the existing J
 
 The default installation opens only the REST listener. An explicitly enabled Jetty listener denies all application requests during the foundation stage. Startup failure aborts the combined service. Registration owns shutdown and releases the MCP connector before shared routes and the store.
 
-Step 23.3 owns machine authentication, audience policy and admission. Step 23.5 owns exploration visibility and historical access. Step 23.6 owns full qualification. Each requires separate approval and evidence. See the [foundation assessment](../analysis/mcp-server-foundation-acceptance.md).
+Step 23.3 owns machine authentication, audience policy and admission. Step 23.5 owns exploration visibility and historical access. Step 23.6 owns full qualification. Each requires separate approval and evidence.

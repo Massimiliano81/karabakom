@@ -412,6 +412,648 @@ abstract class AppLocalizations {
   /// **'System Health'**
   String get systemHealth;
 
+  /// No description provided for @aiAddConfiguration.
+  ///
+  /// In en, this message translates to:
+  /// **'+ New configuration'**
+  String get aiAddConfiguration;
+
+  /// No description provided for @aiAWSBedrockConfigurationOnlyNative.
+  ///
+  /// In en, this message translates to:
+  /// **'AWS Bedrock · Configuration only. Native authentication, diagnostics and activation are unavailable.'**
+  String get aiAWSBedrockConfigurationOnlyNative;
+
+  /// No description provided for @aiAccessDeniedCheckTheSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Access denied. Check the session and credential intent.'**
+  String get aiAccessDeniedCheckTheSession;
+
+  /// No description provided for @aiActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get aiActivate;
+
+  /// No description provided for @aiActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get aiActive;
+
+  /// No description provided for @aiAdvancedSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced settings'**
+  String get aiAdvancedSettings;
+
+  /// No description provided for @aiAllConfigurations.
+  ///
+  /// In en, this message translates to:
+  /// **'All configurations'**
+  String get aiAllConfigurations;
+
+  /// No description provided for @aiAuditHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit history'**
+  String get aiAuditHistory;
+
+  /// No description provided for @aiAuthentication.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication'**
+  String get aiAuthentication;
+
+  /// No description provided for @aiAuthenticationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication failed'**
+  String get aiAuthenticationFailed;
+
+  /// No description provided for @aiAvailableModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Available models'**
+  String get aiAvailableModels;
+
+  /// No description provided for @aiBackToConfiguration.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to configuration'**
+  String get aiBackToConfiguration;
+
+  /// No description provided for @aiAllowHttp.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow insecure HTTP'**
+  String get aiAllowHttp;
+
+  /// No description provided for @aiHttpWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP (unencrypted). This connection does not verify the provider’s identity. Someone with network access may intercept or change information sent to this provider and its responses.'**
+  String get aiHttpWarning;
+
+  /// No description provided for @aiNoneDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'No credentials will be sent. Activation requires a separate semantic grant and successful test inference.'**
+  String get aiNoneDiagnostics;
+
+  /// No description provided for @aiBadEndpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid Base URL. Use a lowercase host without credentials, query, fragment or trailing slash.'**
+  String get aiBadEndpoint;
+
+  /// No description provided for @aiPublicHttps.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTPS required for public providers.'**
+  String get aiPublicHttps;
+
+  /// No description provided for @aiHttpRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Private HTTP authorization required. Confirm Allow insecure HTTP.'**
+  String get aiHttpRequired;
+
+  /// No description provided for @aiDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination not authorized. Check the host, port and network range with the operator.'**
+  String get aiDenied;
+
+  /// No description provided for @aiMissingPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Private network policy missing. Ask the operator to configure a grant.'**
+  String get aiMissingPolicy;
+
+  /// No description provided for @aiHttpCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Credentials prohibited over HTTP. Select None.'**
+  String get aiHttpCredentials;
+
+  /// No description provided for @aiBadModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a model identifier of 1–128 characters starting with a letter or digit. Only ASCII letters, digits and _ . : / - are allowed. Avoid repeated dots.'**
+  String get aiBadModel;
+
+  /// No description provided for @aiBadName.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid configuration name. Start with a letter or digit. Use up to 80 ASCII letters, digits, internal spaces, dots, underscores or hyphens.'**
+  String get aiBadName;
+
+  /// No description provided for @aiBadAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported authentication mode. Check the adapter, deployment and grant.'**
+  String get aiBadAuth;
+
+  /// No description provided for @aiBadDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Use up to 240 characters without control characters.'**
+  String get aiBadDescription;
+
+  /// No description provided for @aiCompatible.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI Compatible'**
+  String get aiCompatible;
+
+  /// No description provided for @aiReviewPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the installation grant, then confirm and save the destination again.'**
+  String get aiReviewPolicy;
+
+  /// No description provided for @aiBaseURL.
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL'**
+  String get aiBaseURL;
+
+  /// No description provided for @aiBearerOrAPIKeyOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Bearer or API key (operator grant)'**
+  String get aiBearerOrAPIKeyOperator;
+
+  /// No description provided for @aiCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get aiCancel;
+
+  /// No description provided for @aiClientIdentityPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Client identity password'**
+  String get aiClientIdentityPassword;
+
+  /// No description provided for @aiConfigurationChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration changed'**
+  String get aiConfigurationChanged;
+
+  /// No description provided for @aiReconfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration changed. Reload and reconfirm.'**
+  String get aiReconfirm;
+
+  /// No description provided for @aiConfigurationName.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration name'**
+  String get aiConfigurationName;
+
+  /// No description provided for @aiConfigureCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure credentials'**
+  String get aiConfigureCredentials;
+
+  /// No description provided for @aiConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get aiConfirm;
+
+  /// No description provided for @aiConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm action'**
+  String get aiConfirmAction;
+
+  /// No description provided for @aiConfirmReplacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm replacement'**
+  String get aiConfirmReplacement;
+
+  /// No description provided for @aiConflictCheckNameInstallationKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Conflict. Check name, installation keys and exact network grant.'**
+  String get aiConflictCheckNameInstallationKeys;
+
+  /// No description provided for @aiConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get aiConnection;
+
+  /// No description provided for @aiCredentialConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Credential configured'**
+  String get aiCredentialConfigured;
+
+  /// No description provided for @aiCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get aiCustom;
+
+  /// No description provided for @aiDeactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate'**
+  String get aiDeactivate;
+
+  /// No description provided for @aiDeactivateToEditOrRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate to edit or rotate credentials, or duplicate to prepare a replacement.'**
+  String get aiDeactivateToEditOrRotate;
+
+  /// No description provided for @aiDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get aiDelete;
+
+  /// No description provided for @aiDeployment.
+  ///
+  /// In en, this message translates to:
+  /// **'Deployment'**
+  String get aiDeployment;
+
+  /// No description provided for @aiDeploymentName.
+  ///
+  /// In en, this message translates to:
+  /// **'Deployment name'**
+  String get aiDeploymentName;
+
+  /// No description provided for @aiDescriptionOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get aiDescriptionOptional;
+
+  /// No description provided for @aiDiagnosticCapacityReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostic capacity reached'**
+  String get aiDiagnosticCapacityReached;
+
+  /// No description provided for @aiDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get aiDiagnostics;
+
+  /// No description provided for @aiDiscardChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes'**
+  String get aiDiscardChanges;
+
+  /// No description provided for @aiDiscardPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard unsaved changes?'**
+  String get aiDiscardPrompt;
+
+  /// No description provided for @aiDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get aiDuplicate;
+
+  /// No description provided for @aiDuplicateWithoutCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate without credentials'**
+  String get aiDuplicateWithoutCredentials;
+
+  /// No description provided for @aiGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get aiGeneral;
+
+  /// No description provided for @aiHosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosted'**
+  String get aiHosted;
+
+  /// No description provided for @aiInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get aiInactive;
+
+  /// No description provided for @aiInferenceVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Inference verified'**
+  String get aiInferenceVerified;
+
+  /// No description provided for @aiInstallation.
+  ///
+  /// In en, this message translates to:
+  /// **'Installation'**
+  String get aiInstallation;
+
+  /// No description provided for @aiInvalidResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid Studio API response'**
+  String get aiInvalidResponse;
+
+  /// No description provided for @aiProviderProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected provider response. Check the HTTP format, content type and selected protocol.'**
+  String get aiProviderProtocol;
+
+  /// No description provided for @aiInvalidCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid model catalog. Check the JSON data array and model IDs.'**
+  String get aiInvalidCatalog;
+
+  /// No description provided for @aiInvalidSettingsCheckTheName.
+  ///
+  /// In en, this message translates to:
+  /// **'Request rejected. Check adapter requirements and reload the current configuration.'**
+  String get aiInvalidSettingsCheckTheName;
+
+  /// No description provided for @aiLastDiagnosticThisSessionNot.
+  ///
+  /// In en, this message translates to:
+  /// **'Last diagnostic this session · Not tested'**
+  String get aiLastDiagnosticThisSessionNot;
+
+  /// No description provided for @aiModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get aiModel;
+
+  /// No description provided for @aiModelDiscoveryUnsupportedConnectionChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Model discovery unsupported. Connection checks TLS only.'**
+  String get aiModelDiscoveryUnsupportedConnectionChecks;
+
+  /// No description provided for @aiModelIdentifier.
+  ///
+  /// In en, this message translates to:
+  /// **'Model identifier'**
+  String get aiModelIdentifier;
+
+  /// No description provided for @aiNetworkOrProviderUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Network or provider unavailable'**
+  String get aiNetworkOrProviderUnavailable;
+
+  /// No description provided for @aiNetworkPolicyBlockedReviewThe.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy changed. Review the grant, save the configuration again and retest.'**
+  String get aiNetworkPolicyBlockedReviewThe;
+
+  /// No description provided for @aiNetworkPolicyRejectedTheDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy blocked this test. Check the destination grant and explicit inference authorization.'**
+  String get aiNetworkPolicyRejectedTheDestination;
+
+  /// No description provided for @aiNewConfiguration.
+  ///
+  /// In en, this message translates to:
+  /// **'New configuration'**
+  String get aiNewConfiguration;
+
+  /// No description provided for @aiNewConfigurationName.
+  ///
+  /// In en, this message translates to:
+  /// **'New configuration name'**
+  String get aiNewConfigurationName;
+
+  /// No description provided for @aiNewSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'New secret'**
+  String get aiNewSecret;
+
+  /// No description provided for @aiNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get aiNext;
+
+  /// No description provided for @aiNoCredential.
+  ///
+  /// In en, this message translates to:
+  /// **'No credential'**
+  String get aiNoCredential;
+
+  /// No description provided for @aiNoMatchingEventsInThis.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching events in this window.'**
+  String get aiNoMatchingEventsInThis;
+
+  /// No description provided for @aiNoSavedConfigurations.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved configurations.'**
+  String get aiNoSavedConfigurations;
+
+  /// No description provided for @aiNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get aiNone;
+
+  /// No description provided for @aiNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified'**
+  String get aiNotVerified;
+
+  /// No description provided for @aiPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous destination'**
+  String get aiPrevious;
+
+  /// No description provided for @aiProviderRejectedRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider rejected request'**
+  String get aiProviderRejectedRequest;
+
+  /// No description provided for @aiProviderType.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider type'**
+  String get aiProviderType;
+
+  /// No description provided for @aiRateLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate limit'**
+  String get aiRateLimit;
+
+  /// No description provided for @aiReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get aiReload;
+
+  /// No description provided for @aiReplaceCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace credentials'**
+  String get aiReplaceCredentials;
+
+  /// No description provided for @aiRevokeCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke credentials'**
+  String get aiRevokeCredentials;
+
+  /// No description provided for @aiSaveConfiguration.
+  ///
+  /// In en, this message translates to:
+  /// **'Save configuration'**
+  String get aiSaveConfiguration;
+
+  /// No description provided for @aiSaveEditsAndRemoveThe.
+  ///
+  /// In en, this message translates to:
+  /// **'Save edits and remove the saved credentials?'**
+  String get aiSaveEditsAndRemoveThe;
+
+  /// No description provided for @aiSaveConfigureCredentialsAndPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Save, configure credentials and pass diagnostic inference before activation.'**
+  String get aiSaveConfigureCredentialsAndPass;
+
+  /// No description provided for @aiSavedConfiguration.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved configuration'**
+  String get aiSavedConfiguration;
+
+  /// No description provided for @aiSavingEditsClearsCredentialsAuthorize.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving edits clears credentials. Authorize the exact destination and model before enrollment.'**
+  String get aiSavingEditsClearsCredentialsAuthorize;
+
+  /// No description provided for @aiSecurityAndGovernance.
+  ///
+  /// In en, this message translates to:
+  /// **'Security and governance'**
+  String get aiSecurityAndGovernance;
+
+  /// No description provided for @aiSelectedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected only'**
+  String get aiSelectedOnly;
+
+  /// No description provided for @aiSelfHosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-hosted'**
+  String get aiSelfHosted;
+
+  /// No description provided for @aiServiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Service unavailable'**
+  String get aiServiceUnavailable;
+
+  /// No description provided for @aiSubmitCredential.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit credential'**
+  String get aiSubmitCredential;
+
+  /// No description provided for @aiSubmitOnlyANewCredential.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit only a new credential for this saved destination. Stored values cannot be read.'**
+  String get aiSubmitOnlyANewCredential;
+
+  /// No description provided for @aiSuccessful.
+  ///
+  /// In en, this message translates to:
+  /// **'Successful'**
+  String get aiSuccessful;
+
+  /// No description provided for @aiSyntheticDiagnosticsOnlySemanticTransmission.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics use synthetic data. Registration assistance requires separate approval in Usage. Ask the operator to authorize the exact endpoint, model, zone and network scope. Check TLS settings for HTTPS. Inference requires explicit permission. Public services may charge for requests. Never place secrets in settings.'**
+  String get aiSyntheticDiagnosticsOnlySemanticTransmission;
+
+  /// No description provided for @aiTLSFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'TLS failure'**
+  String get aiTLSFailure;
+
+  /// No description provided for @aiTLSReachableOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'TLS reachable only'**
+  String get aiTLSReachableOnly;
+
+  /// No description provided for @aiTestConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get aiTestConnection;
+
+  /// No description provided for @aiTestInference.
+  ///
+  /// In en, this message translates to:
+  /// **'Test inference'**
+  String get aiTestInference;
+
+  /// No description provided for @aiTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Timed out. Check provider availability and latency before retrying.'**
+  String get aiTimeout;
+
+  /// No description provided for @aiUnexpectedResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected response'**
+  String get aiUnexpectedResponse;
+
+  /// No description provided for @aiUnsupportedOperation.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported operation'**
+  String get aiUnsupportedOperation;
+
+  /// No description provided for @aiProviders.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Providers'**
+  String get aiProviders;
+
   /// No description provided for @administration.
   ///
   /// In en, this message translates to:
@@ -1591,7 +2233,7 @@ abstract class AppLocalizations {
   /// No description provided for @detailCanonicalDefinition.
   ///
   /// In en, this message translates to:
-  /// **'Canonical meaning'**
+  /// **'Business meaning'**
   String get detailCanonicalDefinition;
 
   /// No description provided for @detailMeaning.
@@ -1777,7 +2419,7 @@ abstract class AppLocalizations {
   /// No description provided for @approvalReason.
   ///
   /// In en, this message translates to:
-  /// **'Reason shared with the provider'**
+  /// **'Reason (required)'**
   String get approvalReason;
 
   /// No description provided for @approvalScope.
@@ -1786,16 +2428,10 @@ abstract class AppLocalizations {
   /// **'Your decision covers every capability and property in this exact revision.'**
   String get approvalScope;
 
-  /// No description provided for @approvalWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'This revision will remain private. Any existing publication will be preserved.'**
-  String get approvalWarning;
-
   /// No description provided for @approvalRejected.
   ///
   /// In en, this message translates to:
-  /// **'Rejection recorded. The provider can read your reason.'**
+  /// **'Revision rejected. The provider can read your reason.'**
   String get approvalRejected;
 
   /// No description provided for @approvalPublished.
@@ -1975,7 +2611,7 @@ abstract class AppLocalizations {
   /// No description provided for @approvalMapping.
   ///
   /// In en, this message translates to:
-  /// **'Meaning changed'**
+  /// **'Business meaning changed'**
   String get approvalMapping;
 
   /// No description provided for @approvalUnchanged.
@@ -1990,17 +2626,41 @@ abstract class AppLocalizations {
   /// **'Proposed meaning'**
   String get approvalMeaning;
 
-  /// No description provided for @approvalFrom.
+  /// No description provided for @reviewAutoCount.
   ///
   /// In en, this message translates to:
-  /// **'Submitted from'**
-  String get approvalFrom;
+  /// **'{count} automatic'**
+  String reviewAutoCount(int count);
 
-  /// No description provided for @approvalUntil.
+  /// No description provided for @reviewAiCount.
   ///
   /// In en, this message translates to:
-  /// **'Submitted through'**
-  String get approvalUntil;
+  /// **'{count} AI-assisted'**
+  String reviewAiCount(int count);
+
+  /// No description provided for @rejectVisible.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider can read your reason.'**
+  String get rejectVisible;
+
+  /// No description provided for @reviewNoEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'No additional explanation available.'**
+  String get reviewNoEvidence;
+
+  /// No description provided for @rejectScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject this entire revision? Existing publications stay unchanged.'**
+  String get rejectScope;
+
+  /// No description provided for @rejectAi.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Includes 1 AI-assisted association.} other{Includes {count} AI-assisted associations.}}'**
+  String rejectAi(int count);
 
   /// No description provided for @approvalRequired.
   ///
@@ -2929,13 +3589,13 @@ abstract class AppLocalizations {
   /// No description provided for @triageTitle.
   ///
   /// In en, this message translates to:
-  /// **'Registrations requiring attention'**
+  /// **'Private registrations'**
   String get triageTitle;
 
   /// No description provided for @triageIntro.
   ///
   /// In en, this message translates to:
-  /// **'These registrations remain private until qualification succeeds.'**
+  /// **'Check progress or select a registration that needs attention.'**
   String get triageIntro;
 
   /// No description provided for @triageSearch.
@@ -2995,7 +3655,7 @@ abstract class AppLocalizations {
   /// No description provided for @triageCategory.
   ///
   /// In en, this message translates to:
-  /// **'Diagnostic category'**
+  /// **'Issue type'**
   String get triageCategory;
 
   /// No description provided for @triageSeverity.
@@ -3015,6 +3675,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Registration dates'**
   String get triageDate;
+
+  /// No description provided for @triageBack.
+  ///
+  /// In en, this message translates to:
+  /// **'All registrations'**
+  String get triageBack;
 
   /// No description provided for @triageAll.
   ///
@@ -3249,6 +3915,684 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Automatic qualification'**
   String get validationQualification;
+
+  /// No description provided for @triageGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration group'**
+  String get triageGroup;
+
+  /// No description provided for @triageProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get triageProgress;
+
+  /// No description provided for @triageBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires attention · Business meaning'**
+  String get triageBusiness;
+
+  /// No description provided for @triageService.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires attention · Service'**
+  String get triageService;
+
+  /// No description provided for @triagePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Qualification pending'**
+  String get triagePending;
+
+  /// No description provided for @triageRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistance in progress'**
+  String get triageRunning;
+
+  /// No description provided for @triageWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh to check progress.'**
+  String get triageWait;
+
+  /// No description provided for @triageInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'Qualification interrupted'**
+  String get triageInterrupted;
+
+  /// No description provided for @triageUncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'Request outcome unknown'**
+  String get triageUncertain;
+
+  /// No description provided for @triageAuthorization.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorization required'**
+  String get triageAuthorization;
+
+  /// No description provided for @triageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistance unavailable'**
+  String get triageUnavailable;
+
+  /// No description provided for @triageServiceAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Check service availability, configuration and authorization before resuming qualification.'**
+  String get triageServiceAdvice;
+
+  /// No description provided for @triageUncertainAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Check whether the service received this request before considering another attempt.'**
+  String get triageUncertainAdvice;
+
+  /// No description provided for @reviewThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'AI review threshold (0–1)'**
+  String get reviewThreshold;
+
+  /// No description provided for @reviewModelConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'AI confidence (model estimate, not verified accuracy)'**
+  String get reviewModelConfidence;
+
+  /// No description provided for @reviewLowConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Review required · AI confidence below threshold'**
+  String get reviewLowConfidence;
+
+  /// No description provided for @reviewMissingConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Review required · AI confidence missing or invalid'**
+  String get reviewMissingConfidence;
+
+  /// No description provided for @triageInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient information'**
+  String get triageInsufficient;
+
+  /// No description provided for @triageStructure.
+  ///
+  /// In en, this message translates to:
+  /// **'Structure requires review'**
+  String get triageStructure;
+
+  /// No description provided for @triageCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare the name and description with the business definitions. Ask the provider owner to clarify which meaning is intended and correct the declaration at its source.'**
+  String get triageCompare;
+
+  /// No description provided for @publishedMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed meaning'**
+  String get publishedMeaning;
+
+  /// No description provided for @publishedConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'A reviewer confirmed the complete registration revision.'**
+  String get publishedConfirmed;
+
+  /// No description provided for @reviewSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Match source'**
+  String get reviewSource;
+
+  /// No description provided for @reviewAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic match'**
+  String get reviewAutomatic;
+
+  /// No description provided for @reviewAssisted.
+  ///
+  /// In en, this message translates to:
+  /// **'AI-assisted match'**
+  String get reviewAssisted;
+
+  /// No description provided for @reviewMixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed'**
+  String get reviewMixed;
+
+  /// No description provided for @reviewDeclaration.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider declaration'**
+  String get reviewDeclaration;
+
+  /// No description provided for @reviewUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get reviewUnavailable;
+
+  /// No description provided for @reviewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All match sources'**
+  String get reviewAll;
+
+  /// No description provided for @reviewTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 association} other{{count} associations}}'**
+  String reviewTotal(int count);
+
+  /// No description provided for @reviewStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Technical checks passed · Awaiting review'**
+  String get reviewStatus;
+
+  /// No description provided for @reviewNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 AI-assisted association} other{{count} AI-assisted associations}} in this revision. Check the suggested meanings against the provider’s declaration.'**
+  String reviewNotice(int count);
+
+  /// No description provided for @reviewDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider description'**
+  String get reviewDescription;
+
+  /// No description provided for @reviewDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'Business definition'**
+  String get reviewDefinition;
+
+  /// No description provided for @reviewWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why this meaning?'**
+  String get reviewWhy;
+
+  /// No description provided for @reviewSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'AI-generated suggestion'**
+  String get reviewSuggestion;
+
+  /// No description provided for @reviewOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other possible meanings'**
+  String get reviewOther;
+
+  /// No description provided for @reviewEdition.
+  ///
+  /// In en, this message translates to:
+  /// **'Ontology edition'**
+  String get reviewEdition;
+
+  /// No description provided for @reviewIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Canonical identity'**
+  String get reviewIdentity;
+
+  /// No description provided for @reviewModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned model'**
+  String get reviewModel;
+
+  /// No description provided for @reviewPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Classification pass'**
+  String get reviewPass;
+
+  /// No description provided for @reviewCapability.
+  ///
+  /// In en, this message translates to:
+  /// **'Capability'**
+  String get reviewCapability;
+
+  /// No description provided for @reviewPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get reviewPublished;
+
+  /// No description provided for @reviewSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same meaning'**
+  String get reviewSame;
+
+  /// No description provided for @reviewSourceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Match source changed'**
+  String get reviewSourceChanged;
+
+  /// No description provided for @reviewDescriptionChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Description changed'**
+  String get reviewDescriptionChanged;
+
+  /// No description provided for @reviewEditionChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Edition changed'**
+  String get reviewEditionChanged;
+
+  /// No description provided for @reviewChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get reviewChanged;
+
+  /// No description provided for @reviewInspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Read every page of the complete proposal before confirming.'**
+  String get reviewInspect;
+
+  /// No description provided for @reviewLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'AI-assisted confirmation is unavailable.'**
+  String get reviewLocked;
+
+  /// No description provided for @reviewEvidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Review details'**
+  String get reviewEvidence;
+
+  /// No description provided for @reviewPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching policy'**
+  String get reviewPolicy;
+
+  /// No description provided for @reviewRevision.
+  ///
+  /// In en, this message translates to:
+  /// **'Qualification revision'**
+  String get reviewRevision;
+
+  /// No description provided for @reviewDigest.
+  ///
+  /// In en, this message translates to:
+  /// **'Association digest'**
+  String get reviewDigest;
+
+  /// No description provided for @reviewConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm entire proposal?'**
+  String get reviewConfirm;
+
+  /// No description provided for @reviewReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject proposal?'**
+  String get reviewReject;
+
+  /// No description provided for @reviewExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspection expired or incomplete. Reopen the registration to review it again.'**
+  String get reviewExpired;
+
+  /// No description provided for @reviewNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get reviewNumber;
+
+  /// No description provided for @reviewRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested model'**
+  String get reviewRequested;
+
+  /// No description provided for @reviewScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Validation applies to the complete registration.'**
+  String get reviewScope;
+
+  /// No description provided for @reviewAutomaticWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic text match. No individual explanation available.'**
+  String get reviewAutomaticWhy;
+
+  /// No description provided for @reviewNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get reviewNone;
+
+  /// No description provided for @reviewDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration date'**
+  String get reviewDate;
+
+  /// No description provided for @reviewResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get reviewResult;
+
+  /// No description provided for @aiAdministration.
+  ///
+  /// In en, this message translates to:
+  /// **'Artificial Intelligence'**
+  String get aiAdministration;
+
+  /// No description provided for @aiProvidersTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Providers'**
+  String get aiProvidersTab;
+
+  /// No description provided for @aiUsageTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage'**
+  String get aiUsageTab;
+
+  /// No description provided for @aiActivationNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Activation selects a provider. Approve registration data sharing separately in Usage.'**
+  String get aiActivationNote;
+
+  /// No description provided for @aiAssistance.
+  ///
+  /// In en, this message translates to:
+  /// **'AI assistance'**
+  String get aiAssistance;
+
+  /// No description provided for @aiMatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Assist with registration'**
+  String get aiMatching;
+
+  /// No description provided for @aiMatchingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Karabakom matches automatically first. With approval, AI can help with unresolved business meanings.'**
+  String get aiMatchingHelp;
+
+  /// No description provided for @aiSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Data sharing'**
+  String get aiSharing;
+
+  /// No description provided for @aiPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow sharing with this provider'**
+  String get aiPermission;
+
+  /// No description provided for @aiProjection.
+  ///
+  /// In en, this message translates to:
+  /// **'Semantic metadata v2 includes operation names, summaries and descriptions, field names, titles, descriptions, types, formats, parent names, roles, scalar output flags and eligible shortlisted definitions from standard ontologies and the Enterprise Catalog. Candidates may include names, labels, synonyms, business definitions, capability and property descriptions and semantic types. Credentials, examples, schemas, runtime values, internal IDs, full catalogs, graphs and complete payloads are excluded.'**
+  String get aiProjection;
+
+  /// No description provided for @aiFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow automatic sharing with this provider and model for future eligible registrations from all installed sources, including eligible Enterprise Catalog definitions. Switching or deactivating the provider clears permission.'**
+  String get aiFuture;
+
+  /// No description provided for @aiExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Text checks can miss confidential information. Revoking permission cannot recall data already sent.'**
+  String get aiExcluded;
+
+  /// No description provided for @aiResponsibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm that eligible registration text may leave this installation and that the recipient account, retention, training, residency and subprocessors are acceptable. Revoke permission if these change.'**
+  String get aiResponsibility;
+
+  /// No description provided for @aiWhatShared.
+  ///
+  /// In en, this message translates to:
+  /// **'What data is shared?'**
+  String get aiWhatShared;
+
+  /// No description provided for @aiTransportLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport connections · 10 maximum across the server'**
+  String get aiTransportLimit;
+
+  /// No description provided for @aiConfirmSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow future sharing?'**
+  String get aiConfirmSharing;
+
+  /// No description provided for @aiAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree'**
+  String get aiAgree;
+
+  /// No description provided for @triageRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing blocked. Check names, descriptions and catalog eligibility or resolve locally.'**
+  String get triageRestricted;
+
+  /// No description provided for @aiLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing limits'**
+  String get aiLimits;
+
+  /// No description provided for @aiConcurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Concurrent AI requests'**
+  String get aiConcurrency;
+
+  /// No description provided for @aiQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending jobs'**
+  String get aiQueue;
+
+  /// No description provided for @aiAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced settings'**
+  String get aiAdvanced;
+
+  /// No description provided for @aiDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole job including wait (seconds)'**
+  String get aiDeadline;
+
+  /// No description provided for @aiShortlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Candidates per target'**
+  String get aiShortlist;
+
+  /// No description provided for @aiTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Output tokens per call'**
+  String get aiTokens;
+
+  /// No description provided for @aiRetries.
+  ///
+  /// In en, this message translates to:
+  /// **'Local capacity retries'**
+  String get aiRetries;
+
+  /// No description provided for @aiDisabledStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get aiDisabledStatus;
+
+  /// No description provided for @aiMissingProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'No active provider'**
+  String get aiMissingProvider;
+
+  /// No description provided for @aiApprovalNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Data sharing approval required'**
+  String get aiApprovalNeeded;
+
+  /// No description provided for @aiIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration incomplete'**
+  String get aiIncomplete;
+
+  /// No description provided for @aiReadyStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get aiReadyStatus;
+
+  /// No description provided for @aiUnavailableStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Production assistance locked'**
+  String get aiUnavailableStatus;
+
+  /// No description provided for @aiLockedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved settings cannot start AI requests while production is locked.'**
+  String get aiLockedStatus;
+
+  /// No description provided for @aiSelectProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate a configuration in Providers.'**
+  String get aiSelectProvider;
+
+  /// No description provided for @aiBlockedProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the active configuration and its network permissions in Providers.'**
+  String get aiBlockedProvider;
+
+  /// No description provided for @aiNeedConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the destination and approve sharing separately.'**
+  String get aiNeedConsent;
+
+  /// No description provided for @aiSavedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved status'**
+  String get aiSavedStatus;
+
+  /// No description provided for @aiSavedUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage settings saved.'**
+  String get aiSavedUsage;
+
+  /// No description provided for @aiStaleUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration changed. Your draft was not applied. Reload to review the latest provider and settings before deciding again.'**
+  String get aiStaleUsage;
+
+  /// No description provided for @aiUnknownUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Save outcome uncertain. Reload and verify the saved settings before trying again.'**
+  String get aiUnknownUsage;
+
+  /// No description provided for @aiRetryUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load settings. Reload to try again.'**
+  String get aiRetryUsage;
+
+  /// No description provided for @aiInvalidUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings rejected. Check the limits and sharing permission.'**
+  String get aiInvalidUsage;
+
+  /// No description provided for @aiSaveUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get aiSaveUsage;
+
+  /// No description provided for @aiDraftUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get aiDraftUsage;
+
+  /// No description provided for @aiRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the allowed range'**
+  String get aiRangeError;
+
+  /// No description provided for @aiCurrentDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Active destination'**
+  String get aiCurrentDestination;
+
+  /// No description provided for @aiChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed since last load'**
+  String get aiChanges;
+
+  /// No description provided for @aiLastKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'Last known status'**
+  String get aiLastKnown;
+
+  /// No description provided for @aiUpdatedUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest settings loaded. Review before making changes.'**
+  String get aiUpdatedUsage;
 }
 
 class _AppLocalizationsDelegate

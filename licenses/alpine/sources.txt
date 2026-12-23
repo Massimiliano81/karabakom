@@ -1,0 +1,33 @@
+Eclipse Temurin 27.0.1.1_4 JRE on Alpine 3.24
+See /opt/java/openjdk/NOTICE and /opt/java/openjdk/legal for JRE notices.
+packages.tsv records the installed package name, revision and license field.
+Preserve these and upstream notices. No source offer is made here.
+Verify corresponding source delivery before public redistribution.
+Portions of this software are copyright © 2025 The FreeType Project
+(https://freetype.org). All rights reserved.
+
+Public license text sources (whitespace normalized). p11-credits collects
+copyright lines from C sources and headers. Supplemental credits do not
+establish exhaustive coverage or permission for other editions.
+
+GPL-2.0.txt  https://raw.githubusercontent.com/spdx/license-list-data/main/text/GPL-2.0-only.txt
+GPL-3.0.txt  https://raw.githubusercontent.com/spdx/license-list-data/main/text/GPL-3.0-only.txt
+LGPL-2.1.txt  https://raw.githubusercontent.com/spdx/license-list-data/main/text/LGPL-2.1-only.txt
+LGPL-3.0.txt  https://raw.githubusercontent.com/spdx/license-list-data/main/text/LGPL-3.0-only.txt
+MPL-2.0.txt  https://raw.githubusercontent.com/spdx/license-list-data/main/text/MPL-2.0.txt
+brotli.txt  https://raw.githubusercontent.com/google/brotli/v1.2.1/LICENSE
+bzip2.txt  https://raw.githubusercontent.com/libarchive/bzip2/bzip2-1.0.8/LICENSE
+dejavu.txt  https://raw.githubusercontent.com/dejavu-fonts/dejavu-fonts/version_2_37/LICENSE
+expat.txt  https://raw.githubusercontent.com/libexpat/libexpat/R_2_10_0/expat/COPYING
+fontconfig.txt  https://gitlab.freedesktop.org/fontconfig/fontconfig/-/raw/2.17.1/COPYING
+freetype.txt  https://raw.githubusercontent.com/freetype/freetype/VER-2-14-3/docs/FTL.TXT
+libffi.txt  https://raw.githubusercontent.com/libffi/libffi/v3.5.2/LICENSE
+libfontenc.txt  https://gitlab.freedesktop.org/xorg/lib/libfontenc/-/raw/libfontenc-1.1.10/COPYING
+libpng.txt  https://raw.githubusercontent.com/pnggroup/libpng/v1.6.59/LICENSE
+mkfontscale.txt  https://gitlab.freedesktop.org/xorg/app/mkfontscale/-/raw/mkfontscale-1.2.4/COPYING
+musl.txt  https://raw.githubusercontent.com/ifduyue/musl/v1.2.6/COPYRIGHT
+p11-credits.txt  https://codeload.github.com/p11-glue/p11-kit/tar.gz/refs/tags/0.26.2
+p11-kit.txt  https://raw.githubusercontent.com/p11-glue/p11-kit/0.26.2/COPYING
+skalibs.txt  https://raw.githubusercontent.com/skarnet/skalibs/v2.15.0.0/COPYING
+utmps.txt  https://raw.githubusercontent.com/skarnet/utmps/v0.1.3.3/COPYING
+zlib.txt  https://raw.githubusercontent.com/madler/zlib/v1.3.2/LICENSE

@@ -1,4 +1,4 @@
-param([switch]$WithStudio)
+param([switch]$WithStudio, [string]$ImageTag = 'karabakom:local')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $payload = Join-Path $PSScriptRoot 'payload'
@@ -29,6 +29,10 @@ try {
             Copy-Item -Destination (Join-Path $payload 'lib')
     }
     if ($WithStudio) { Copy-Item frontend/build/web (Join-Path $payload 'studio') -Recurse }
-    & (Get-Command docker.exe -ErrorAction Stop).Source build -f infrastructure/docker/Dockerfile -t karabakom:local .
+    $noticeArgs = @('--write', (Join-Path $payload 'notices'), '--payload', $payload)
+    if ($WithStudio) { $noticeArgs += '--studio' }
+    & (Get-Command python.exe -ErrorAction Stop).Source tests/packaging/licenses.py @noticeArgs
+    if ($LASTEXITCODE -ne 0) { throw 'Offline license packaging failed.' }
+    & (Get-Command docker.exe -ErrorAction Stop).Source build -f infrastructure/docker/Dockerfile -t $ImageTag .
     if ($LASTEXITCODE -ne 0) { throw 'Image build failed.' }
 } finally { Pop-Location }

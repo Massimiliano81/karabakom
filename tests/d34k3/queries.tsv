@@ -1,0 +1,343 @@
+qid	inputs	outputs
+e0	Mc	Mg
+b0		Mg
+w0	Ma,Mb,Mc,Md,Me,Mf	Mg
+e1	Mc	Mh
+b1		Mh
+w1	Ma,Mb,Mc,Md,Me,Mf	Mh
+e2	Me	Mi
+b2		Mi
+w2	Ma,Mb,Mc,Md,Me,Mf	Mi
+e3	Md	Mj
+b3		Mj
+w3	Ma,Mb,Mc,Md,Me,Mf	Mj
+e4	Ma	Mk
+b4		Mk
+w4	Ma,Mb,Mc,Md,Me,Mf	Mk
+e5	Me	Ml
+b5		Ml
+w5	Ma,Mb,Mc,Md,Me,Mf	Ml
+e6	Mb	Mm
+b6		Mm
+w6	Ma,Mb,Mc,Md,Me,Mf	Mm
+e7	Mb	Mn
+b7		Mn
+w7	Ma,Mb,Mc,Md,Me,Mf	Mn
+e8	Ma	Mo
+b8		Mo
+w8	Ma,Mb,Mc,Md,Me,Mf	Mo
+e9	Mf	Mp
+b9		Mp
+w9	Ma,Mb,Mc,Md,Me,Mf	Mp
+e10	Mb	Mq
+b10		Mq
+w10	Ma,Mb,Mc,Md,Me,Mf	Mq
+e11	Mc	Mr
+b11		Mr
+w11	Ma,Mb,Mc,Md,Me,Mf	Mr
+e12	Md	Ms
+b12		Ms
+w12	Ma,Mb,Mc,Md,Me,Mf	Ms
+e13	Mc	Ma
+b13		Ma
+w13	Ma,Mb,Mc,Md,Me,Mf	Ma
+e14	Ma	Mt
+b14		Mt
+w14	Ma,Mb,Mc,Md,Me,Mf	Mt
+e15	Mc	Mu
+b15		Mu
+w15	Ma,Mb,Mc,Md,Me,Mf	Mu
+e16	Me	Mg
+b16		Mg
+w16	Ma,Mb,Mc,Md,Me,Mf	Mg
+e17	Md	Mw
+b17		Mw
+w17	Ma,Mb,Mc,Md,Me,Mf	Mw
+e18	Mf	Mv
+b18		Mv
+w18	Ma,Mb,Mc,Md,Me,Mf	Mv
+e19	Mf	Mk
+b19		Mk
+w19	Ma,Mb,Mc,Md,Me,Mf	Mk
+e20	Ma	Ml
+b20		Ml
+w20	Ma,Mb,Mc,Md,Me,Mf	Ml
+e21	Me	Mm
+b21		Mm
+w21	Ma,Mb,Mc,Md,Me,Mf	Mm
+e22	Ma	Mh
+b22		Mh
+w22	Ma,Mb,Mc,Md,Me,Mf	Mh
+e23	Mf	Mi
+b23		Mi
+w23	Ma,Mb,Mc,Md,Me,Mf	Mi
+e24	Mc	Mj
+b24		Mj
+w24	Ma,Mb,Mc,Md,Me,Mf	Mj
+e25	Ma	Mn
+b25		Mn
+w25	Ma,Mb,Mc,Md,Me,Mf	Mn
+e26	Mb	Mo
+b26		Mo
+w26	Ma,Mb,Mc,Md,Me,Mf	Mo
+e27	Me	Mp
+b27		Mp
+w27	Ma,Mb,Mc,Md,Me,Mf	Mp
+e28	Ma	Mq
+b28		Mq
+w28	Ma,Mb,Mc,Md,Me,Mf	Mq
+e29	Md	Mv
+b29		Mv
+w29	Ma,Mb,Mc,Md,Me,Mf	Mv
+e30	Ma	Mr
+b30		Mr
+w30	Ma,Mb,Mc,Md,Me,Mf	Mr
+e31	Mf	Ms
+b31		Ms
+w31	Ma,Mb,Mc,Md,Me,Mf	Ms
+e32	Ma	Mc
+b32		Mc
+w32	Ma,Mb,Mc,Md,Me,Mf	Mc
+e33	Mb	Mt
+b33		Mt
+w33	Ma,Mb,Mc,Md,Me,Mf	Mt
+e34	Me	Mu
+b34		Mu
+w34	Ma,Mb,Mc,Md,Me,Mf	Mu
+e35	Mf	Mw
+b35		Mw
+w35	Ma,Mb,Mc,Md,Me,Mf	Mw
+e36	Bb	Bg
+b36		Bg
+w36	Ba,Bb,Bc,Bd,Be,Bf	Bg
+e37	Be	Bh
+b37		Bh
+w37	Ba,Bb,Bc,Bd,Be,Bf	Bh
+e38	Bb	Bi
+b38		Bi
+w38	Ba,Bb,Bc,Bd,Be,Bf	Bi
+e39	Ba	Bj
+b39		Bj
+w39	Ba,Bb,Bc,Bd,Be,Bf	Bj
+e40	Bf	Bk
+b40		Bk
+w40	Ba,Bb,Bc,Bd,Be,Bf	Bk
+e41	Ba	Bl
+b41		Bl
+w41	Ba,Bb,Bc,Bd,Be,Bf	Bl
+e42	Bc	Bm
+b42		Bm
+w42	Ba,Bb,Bc,Bd,Be,Bf	Bm
+e43	Ba	Bn
+b43		Bn
+w43	Ba,Bb,Bc,Bd,Be,Bf	Bn
+e44	Bc	Bo
+b44		Bo
+w44	Ba,Bb,Bc,Bd,Be,Bf	Bo
+e45	Be	Bp
+b45		Bp
+w45	Ba,Bb,Bc,Bd,Be,Bf	Bp
+e46	Bb	Bq
+b46		Bq
+w46	Ba,Bb,Bc,Bd,Be,Bf	Bq
+e47	Be	Br
+b47		Br
+w47	Ba,Bb,Bc,Bd,Be,Bf	Br
+e48	Bd	Bs
+b48		Bs
+w48	Ba,Bb,Bc,Bd,Be,Bf	Bs
+e49	Bd	Bt
+b49		Bt
+w49	Ba,Bb,Bc,Bd,Be,Bf	Bt
+e50	Be	Bu
+b50		Bu
+w50	Ba,Bb,Bc,Bd,Be,Bf	Bu
+e51	Bf	Bv
+b51		Bv
+w51	Ba,Bb,Bc,Bd,Be,Bf	Bv
+e52	Bb	Ba
+b52		Ba
+w52	Ba,Bb,Bc,Bd,Be,Bf	Ba
+e53	Bd	Bb
+b53		Bb
+w53	Ba,Bb,Bc,Bd,Be,Bf	Bb
+e54	Bd	Bw
+b54		Bw
+w54	Ba,Bb,Bc,Bd,Be,Bf	Bw
+e55	Ba	Bg
+b55		Bg
+w55	Ba,Bb,Bc,Bd,Be,Bf	Bg
+e56	Bb	Bh
+b56		Bh
+w56	Ba,Bb,Bc,Bd,Be,Bf	Bh
+e57	Be	Bj
+b57		Bj
+w57	Ba,Bb,Bc,Bd,Be,Bf	Bj
+e58	Ba	Bi
+b58		Bi
+w58	Ba,Bb,Bc,Bd,Be,Bf	Bi
+e59	Bc	Bk
+b59		Bk
+w59	Ba,Bb,Bc,Bd,Be,Bf	Bk
+e60	Be	Bl
+b60		Bl
+w60	Ba,Bb,Bc,Bd,Be,Bf	Bl
+e61	Ba	Bm
+b61		Bm
+w61	Ba,Bb,Bc,Bd,Be,Bf	Bm
+e62	Bc	Bn
+b62		Bn
+w62	Ba,Bb,Bc,Bd,Be,Bf	Bn
+e63	Bf	Bo
+b63		Bo
+w63	Ba,Bb,Bc,Bd,Be,Bf	Bo
+e64	Bc	Bp
+b64		Bp
+w64	Ba,Bb,Bc,Bd,Be,Bf	Bp
+e65	Ba	Bq
+b65		Bq
+w65	Ba,Bb,Bc,Bd,Be,Bf	Bq
+e66	Bb	Br
+b66		Br
+w66	Ba,Bb,Bc,Bd,Be,Bf	Br
+e67	Bf	Bu
+b67		Bu
+w67	Ba,Bb,Bc,Bd,Be,Bf	Bu
+e68	Ba	Bv
+b68		Bv
+w68	Ba,Bb,Bc,Bd,Be,Bf	Bv
+e69	Bc	Ba
+b69		Ba
+w69	Ba,Bb,Bc,Bd,Be,Bf	Ba
+e70	Bc	Bb
+b70		Bb
+w70	Ba,Bb,Bc,Bd,Be,Bf	Bb
+e71	Bd	Bs
+b71		Bs
+w71	Ba,Bb,Bc,Bd,Be,Bf	Bs
+e72	Ia	Ig
+b72		Ig
+w72	Ia,Ib,Ic,Id,Ie,If	Ig
+e73	Ie	Ih
+b73		Ih
+w73	Ia,Ib,Ic,Id,Ie,If	Ih
+e74	Id	Ii
+b74		Ii
+w74	Ia,Ib,Ic,Id,Ie,If	Ii
+e75	Ia	Ij
+b75		Ij
+w75	Ia,Ib,Ic,Id,Ie,If	Ij
+e76	Ib	Ik
+b76		Ik
+w76	Ia,Ib,Ic,Id,Ie,If	Ik
+e77	Ib	Il
+b77		Il
+w77	Ia,Ib,Ic,Id,Ie,If	Il
+e78	Ic	Im
+b78		Im
+w78	Ia,Ib,Ic,Id,Ie,If	Im
+e79	Ia	In
+b79		In
+w79	Ia,Ib,Ic,Id,Ie,If	In
+e80	Ia	Io
+b80		Io
+w80	Ia,Ib,Ic,Id,Ie,If	Io
+e81	If	Ip
+b81		Ip
+w81	Ia,Ib,Ic,Id,Ie,If	Ip
+e82	Ie	Iq
+b82		Iq
+w82	Ia,Ib,Ic,Id,Ie,If	Iq
+e83	Ic	Ir
+b83		Ir
+w83	Ia,Ib,Ic,Id,Ie,If	Ir
+e84	Id	Is
+b84		Is
+w84	Ia,Ib,Ic,Id,Ie,If	Is
+e85	Ie	It
+b85		It
+w85	Ia,Ib,Ic,Id,Ie,If	It
+e86	Id	Iu
+b86		Iu
+w86	Ia,Ib,Ic,Id,Ie,If	Iu
+e87	Ie	Iv
+b87		Iv
+w87	Ia,Ib,Ic,Id,Ie,If	Iv
+e88	Ia	Iw
+b88		Iw
+w88	Ia,Ib,Ic,Id,Ie,If	Iw
+e89	If	Ix
+b89		Ix
+w89	Ia,Ib,Ic,Id,Ie,If	Ix
+e90	Ib	Iy
+b90		Iy
+w90	Ia,Ib,Ic,Id,Ie,If	Iy
+e91	Id	Ig
+b91		Ig
+w91	Ia,Ib,Ic,Id,Ie,If	Ig
+e92	Ia	Ih
+b92		Ih
+w92	Ia,Ib,Ic,Id,Ie,If	Ih
+e93	Ie	Ii
+b93		Ii
+w93	Ia,Ib,Ic,Id,Ie,If	Ii
+e94	Id	Ij
+b94		Ij
+w94	Ia,Ib,Ic,Id,Ie,If	Ij
+e95	Ia	Ik
+b95		Ik
+w95	Ia,Ib,Ic,Id,Ie,If	Ik
+e96	Ic	Il
+b96		Il
+w96	Ia,Ib,Ic,Id,Ie,If	Il
+e97	If	Im
+b97		Im
+w97	Ia,Ib,Ic,Id,Ie,If	Im
+e98	Ie	In
+b98		In
+w98	Ia,Ib,Ic,Id,Ie,If	In
+e99	If	Io
+b99		Io
+w99	Ia,Ib,Ic,Id,Ie,If	Io
+e100	Ia	Ip
+b100		Ip
+w100	Ia,Ib,Ic,Id,Ie,If	Ip
+e101	Ic	Iq
+b101		Iq
+w101	Ia,Ib,Ic,Id,Ie,If	Iq
+e102	Ib	Ir
+b102		Ir
+w102	Ia,Ib,Ic,Id,Ie,If	Ir
+e103	Ie	Is
+b103		Is
+w103	Ia,Ib,Ic,Id,Ie,If	Is
+e104	Id	It
+b104		It
+w104	Ia,Ib,Ic,Id,Ie,If	It
+e105	Ie	Iu
+b105		Iu
+w105	Ia,Ib,Ic,Id,Ie,If	Iu
+e106	Id	Iv
+b106		Iv
+w106	Ia,Ib,Ic,Id,Ie,If	Iv
+e107	If	Iw
+b107		Iw
+w107	Ia,Ib,Ic,Id,Ie,If	Iw
+n0	Mb	Mh
+n1	Mc	Mo
+n2	Ma	Mg
+n3	Ma	Mp
+n4	Mb	Ml
+n5	Ma	Mi
+n6	Bc	Bg
+n7	Bb	Bm
+n8	Ba	Bs
+n9	Ba	Bt
+n10	Ba	Bh
+n11	Ba	Bo
+n12	Ia	Il
+n13	Ic	Ik
+n14	Ia	Iy
+n15	Ib	Io
+n16	Ib	Ip
+n17	Ia	Iq

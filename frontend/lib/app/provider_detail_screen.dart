@@ -113,6 +113,8 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
     };
     final version = item['declaredVersion'];
     final revision = item['registrationRevision'];
+    final hashRevision = revision != null &&
+        RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(revision.toString());
     final duplicate =
         publications
             .where((other) => other['declaredVersion'] == version)
@@ -120,10 +122,11 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
         1;
     return [
       version == null ? s.detailVersionUnavailable : '$kind $version',
-      if (item['origin'] != 'NATIVE' && revision != null && revision != version)
+      if (item['origin'] != 'NATIVE' && revision != null && !hashRevision && revision != version)
         '${s.detailRegistrationRevision} $revision',
+      if (version == null && !duplicate && publicationCursors.length == 1 && nextPublication == null)
+        _time(s, DateTime.parse(item["at"])),
       if (duplicate ||
-          version == null ||
           publicationCursors.length > 1 ||
           nextPublication != null)
         '${s.detailPublished} ${_time(s, DateTime.parse(item["at"]))} · ${item["publicationId"].toString().substring(0, 8)}',
@@ -155,6 +158,11 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
                   0) >
               1) {
         return '$label · ${_compactReference(pin)}';
+      }
+      if (providerSection == ProviderSection.capabilities &&
+          publications.length == 1 && nextPublication == null &&
+          publicationCursors.length == 1) {
+        return '';
       }
       return label;
     }
@@ -1055,7 +1063,10 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
                 _rowVersion(s, row),
                 style: Theme.of(context).textTheme.labelLarge,
               ),
-            if (row.cells[3] != null) SelectableText(row.cells[3]!),
+            if (row.cells[3] != null) ...[
+              Text(s.reviewDescription, style: Theme.of(context).textTheme.labelLarge),
+              SelectableText(row.cells[3]!),
+            ],
             if (row.cells[0] != row.cells[2] ||
                 (row.cells[1] != null && row.cells[1] != row.cells[3])) ...[
               const SizedBox(height: 8),
@@ -1066,7 +1077,7 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
               SelectableText(
                 _businessName(row.cells[0], s.detailCanonicalNameUnavailable),
               ),
-              if (row.cells[1] != null) SelectableText(row.cells[1]!),
+              if (row.cells[1] != null && row.cells[1] != row.cells[3]) SelectableText(row.cells[1]!),
             ],
             DefaultTabController(
               length: 2,
@@ -1280,19 +1291,39 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
       };
     }
 
-    Widget line(List<String> cells, {bool header = false}) => Padding(
+    Widget line(
+      List<String> cells, {
+      bool header = false,
+      String? kind,
+      Color? sourceColor,
+    }) => Padding(
       padding: const EdgeInsets.symmetric(vertical: StudioLayout.gap),
       child: Row(
         children: [
           for (final (i, value) in cells.indexed)
             Expanded(
-              flex: i == 0 ? 2 : 3,
+              flex: i == 2 ? 2 : 3,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text(
-                  value,
-                  style: header ? Theme.of(context).textTheme.labelLarge : null,
-                ),
+                child: i == 0 && kind != null
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            kind,
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                          if (value.isNotEmpty) Text(value),
+                        ],
+                      )
+                    : Text(
+                        value,
+                        style: header
+                            ? Theme.of(context).textTheme.labelLarge
+                            : i == 2
+                            ? TextStyle(color: sourceColor)
+                            : null,
+                      ),
               ),
             ),
         ],
@@ -1304,9 +1335,9 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
         ColoredBox(
           color: Theme.of(context).colorScheme.surfaceContainer,
           child: line([
-            s.direction,
-            s.providerProperty,
-            s.detailTarget,
+            s.reviewDeclaration,
+            s.publishedMeaning,
+            s.reviewSource,
           ], header: true),
         ),
         for (final (index, row) in rows.indexed) ...[
@@ -1322,28 +1353,46 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
                   setState(() => conceptIndex = index);
                   if (usingLightweight) _selectDetailRow(row);
                 },
-                child: line([
-                  direction(row),
-                  row.cells[3] == 'CAPABILITY'
-                      ? '—'
-                      : row.cells[0] ?? s.contractUnknown,
-                  rows
-                          .where(
-                            (other) =>
-                                concept(other) == concept(row) &&
-                                (
-                                      other.referenceFor(DetailField.target),
-                                      other.referenceFor(DetailField.edition),
-                                    ) !=
-                                    (
-                                      row.referenceFor(DetailField.target),
-                                      row.referenceFor(DetailField.edition),
-                                    ),
+                child: line(
+                  [
+                    row.cells[3] == 'CAPABILITY'
+                        ? _businessName(
+                            selectedCapability?.cells[2],
+                            s.reviewUnavailable,
                           )
-                          .isEmpty
-                      ? concept(row)
-                      : '${concept(row)} · ${index + 1}',
-                ]),
+                        : row.cells[3] == 'OUTPUT' &&
+                              (row.cells[0] == r'$' || row.cells[0] == '')
+                        ? s.reviewResult
+                        : row.cells[0] ?? s.contractUnknown,
+                    rows
+                            .where(
+                              (other) =>
+                                  concept(other) == concept(row) &&
+                                  (
+                                        other.referenceFor(DetailField.target),
+                                        other.referenceFor(DetailField.edition),
+                                      ) !=
+                                      (
+                                        row.referenceFor(DetailField.target),
+                                        row.referenceFor(DetailField.edition),
+                                      ),
+                            )
+                            .isEmpty
+                        ? concept(row)
+                        : '${concept(row)} · ${index + 1}',
+                    switch (row.matchSource) {
+                      'AUTOMATIC' => s.reviewAutomatic,
+                      'ASSISTED' => s.reviewAssisted,
+                      _ => s.reviewUnavailable,
+                    },
+                  ],
+                  kind: direction(row),
+                  sourceColor: switch (row.matchSource) {
+                    'AUTOMATIC' => const Color(0xff12665f),
+                    'ASSISTED' => const Color(0xff634286),
+                    _ => null,
+                  },
+                ),
               ),
             ),
           ),
@@ -1368,6 +1417,7 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
               _referencesButton(s, selected),
             ],
           ),
+          if (selected.humanConfirmed) Text(s.publishedConfirmed),
           if (referencesFor == selected)
             _References(
               references: selected.references,
@@ -1383,9 +1433,6 @@ class _ProviderDetailScreenState extends State<ProviderDetailScreen> {
           const SizedBox(height: 8),
           Text(s.semanticSource, style: Theme.of(context).textTheme.labelLarge),
           _cellValue(s, DetailField.businessSource, selected.cells[4]),
-          if (selected.cells[4] == null &&
-              selected.referenceFor(DetailField.ontology) != null)
-            SelectableText(selected.referenceFor(DetailField.ontology)!),
         ],
       ],
     );

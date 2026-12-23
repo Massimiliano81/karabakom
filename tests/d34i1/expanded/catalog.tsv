@@ -1,0 +1,199 @@
+id	role	label	type	description	domain
+x6992	OUTPUT	audit monthly spending cap result	object	Result of audit monthly spending cap on cost center	enterprise
+x4377	PARAMETER	handling charge	number	shopping cart handling charge	ecommerce
+x6171	CAPABILITY	change export power limit	operation	change export power limit for one inverter	energy
+x4932	PARAMETER	spindle speed	number	Current spindle speed for milling machine	manufacturing
+x9555	OUTPUT	validate monthly spending cap result	object	Result of validate monthly spending cap on cost center	enterprise
+x6160	CAPABILITY	validate shelf price	operation	validate shelf price for one store item	retail
+x5774	OUTPUT	read collision deductible result	object	Result of read collision deductible on motor policy	insurance
+x6393	PARAMETER	motor policy owner identifier	string	Registered owner identifier for motor policy	insurance
+x2523	PARAMETER	parcel alias	string	Registered alias for parcel	logistics
+x7493	PARAMETER	wholesale cost	number	store item wholesale cost	retail
+x1894	PARAMETER	debit card identifier	string	Unique key of debit card	banking
+x9516	PARAMETER	milling machine owner identifier	string	Registered owner identifier for milling machine	manufacturing
+x4511	PARAMETER	minimum flow rate	number	infusion pump minimum flow rate	healthcare
+x8461	CAPABILITY	change collision deductible	operation	change collision deductible for one motor policy	insurance
+x2400	PARAMETER	insured amount	number	parcel insured amount	logistics
+x3011	PARAMETER	shopping cart owner identifier	string	Registered owner identifier for shopping cart	ecommerce
+x9095	CAPABILITY	change delivery fee	operation	change delivery fee for one shopping cart	ecommerce
+x2875	PARAMETER	collision deductible	number	Current collision deductible for motor policy	insurance
+x9815	CAPABILITY	read delivery fee	operation	read delivery fee for one shopping cart	ecommerce
+x2621	CAPABILITY	reset export power limit	operation	reset export power limit for one inverter	energy
+x3234	PARAMETER	dose volume	number	infusion pump dose volume	healthcare
+x1149	OUTPUT	audit collision deductible result	object	Result of audit collision deductible on motor policy	insurance
+x6037	PARAMETER	milling machine branch code	string	Registered branch code for milling machine	manufacturing
+x1607	PARAMETER	yearly allowance	number	cost center yearly allowance	enterprise
+x7918	OUTPUT	reset flow rate result	object	Result of reset flow rate on infusion pump	healthcare
+x3715	CAPABILITY	audit daily cash withdrawal limit	operation	audit daily cash withdrawal limit for one debit card	banking
+x8883	CAPABILITY	validate spindle speed	operation	validate spindle speed for one milling machine	manufacturing
+x3717	CAPABILITY	change spindle speed	operation	change spindle speed for one milling machine	manufacturing
+x3210	CAPABILITY	change daily cash withdrawal limit	operation	change daily cash withdrawal limit for one debit card	banking
+x6203	OUTPUT	reset monthly spending cap result	object	Result of reset monthly spending cap on cost center	enterprise
+x3140	PARAMETER	shopping cart identifier	string	Unique key of shopping cart	ecommerce
+x1102	PARAMETER	shopping cart branch code	string	Registered branch code for shopping cart	ecommerce
+x6832	PARAMETER	motor policy branch code	string	Registered branch code for motor policy	insurance
+x6371	PARAMETER	gross total	number	shopping cart gross total	ecommerce
+x2052	CAPABILITY	validate collision deductible	operation	validate collision deductible for one motor policy	insurance
+x4456	PARAMETER	delivery fee	number	Current delivery fee for shopping cart	ecommerce
+x1890	CAPABILITY	validate export power limit	operation	validate export power limit for one inverter	energy
+x9539	PARAMETER	parcel serial number	string	Registered serial number for parcel	logistics
+x6956	OUTPUT	read flow rate result	object	Result of read flow rate on infusion pump	healthcare
+x6780	PARAMETER	inverter owner identifier	string	Registered owner identifier for inverter	energy
+x5728	PARAMETER	infusion pump owner identifier	string	Registered owner identifier for infusion pump	healthcare
+x2130	PARAMETER	store item serial number	string	Registered serial number for store item	retail
+x3666	OUTPUT	validate declared value result	object	Result of validate declared value on parcel	logistics
+x8728	PARAMETER	infusion pump serial number	string	Registered serial number for infusion pump	healthcare
+x2648	PARAMETER	parcel identifier	string	Unique key of parcel	logistics
+x8171	PARAMETER	motor policy serial number	string	Registered serial number for motor policy	insurance
+x5540	CAPABILITY	reset shelf price	operation	reset shelf price for one store item	retail
+x1272	OUTPUT	validate collision deductible result	object	Result of validate collision deductible on motor policy	insurance
+x7857	PARAMETER	inverter alias	string	Registered alias for inverter	energy
+x8060	CAPABILITY	change shelf price	operation	change shelf price for one store item	retail
+x8520	CAPABILITY	reset declared value	operation	reset declared value for one parcel	logistics
+x3778	CAPABILITY	audit monthly spending cap	operation	audit monthly spending cap for one cost center	enterprise
+x1226	OUTPUT	validate shelf price result	object	Result of validate shelf price on store item	retail
+x8902	PARAMETER	requested declared value	number	New declared value for parcel	logistics
+x7476	PARAMETER	requested daily cash withdrawal limit	number	New daily cash withdrawal limit for debit card	banking
+x9854	OUTPUT	audit flow rate result	object	Result of audit flow rate on infusion pump	healthcare
+x5270	PARAMETER	milling machine alias	string	Registered alias for milling machine	manufacturing
+x9251	OUTPUT	reset export power limit result	object	Result of reset export power limit on inverter	energy
+x4916	OUTPUT	change delivery fee result	object	Result of change delivery fee on shopping cart	ecommerce
+x8475	PARAMETER	infusion pump identifier	string	Unique key of infusion pump	healthcare
+x7327	PARAMETER	estimated monthly spending cap	number	cost center estimated monthly spending cap	enterprise
+x7212	PARAMETER	estimated collision deductible	number	motor policy estimated collision deductible	insurance
+x9648	OUTPUT	validate flow rate result	object	Result of validate flow rate on infusion pump	healthcare
+x9576	OUTPUT	audit daily cash withdrawal limit result	object	Result of audit daily cash withdrawal limit on debit card	banking
+x7165	OUTPUT	change daily cash withdrawal limit result	object	Result of change daily cash withdrawal limit on debit card	banking
+x9149	OUTPUT	change declared value result	object	Result of change declared value on parcel	logistics
+x3182	CAPABILITY	change flow rate	operation	change flow rate for one infusion pump	healthcare
+x3858	PARAMETER	store item owner identifier	string	Registered owner identifier for store item	retail
+x4597	PARAMETER	cost center owner identifier	string	Registered owner identifier for cost center	enterprise
+x6374	OUTPUT	change monthly spending cap result	object	Result of change monthly spending cap on cost center	enterprise
+x1352	PARAMETER	monthly spending cap	number	Current monthly spending cap for cost center	enterprise
+x6734	OUTPUT	reset delivery fee result	object	Result of reset delivery fee on shopping cart	ecommerce
+x4504	PARAMETER	debit card serial number	string	Registered serial number for debit card	banking
+x1859	PARAMETER	previous export power limit	number	inverter previous export power limit	energy
+x7853	PARAMETER	flow rate	number	Current flow rate for infusion pump	healthcare
+x5276	PARAMETER	maximum speed	number	milling machine maximum speed	manufacturing
+x8641	OUTPUT	reset spindle speed result	object	Result of reset spindle speed on milling machine	manufacturing
+x1218	CAPABILITY	read monthly spending cap	operation	read monthly spending cap for one cost center	enterprise
+x1090	OUTPUT	reset daily cash withdrawal limit result	object	Result of reset daily cash withdrawal limit on debit card	banking
+x1223	OUTPUT	reset collision deductible result	object	Result of reset collision deductible on motor policy	insurance
+x8404	PARAMETER	minimum spindle speed	number	milling machine minimum spindle speed	manufacturing
+x8550	OUTPUT	change spindle speed result	object	Result of change spindle speed on milling machine	manufacturing
+x3935	CAPABILITY	read export power limit	operation	read export power limit for one inverter	energy
+x3426	PARAMETER	requested flow rate	number	New flow rate for infusion pump	healthcare
+x5863	PARAMETER	previous flow rate	number	infusion pump previous flow rate	healthcare
+x6418	PARAMETER	minimum shelf price	number	store item minimum shelf price	retail
+x7612	CAPABILITY	validate monthly spending cap	operation	validate monthly spending cap for one cost center	enterprise
+x1737	OUTPUT	validate delivery fee result	object	Result of validate delivery fee on shopping cart	ecommerce
+x2763	CAPABILITY	validate delivery fee	operation	validate delivery fee for one shopping cart	ecommerce
+x7530	PARAMETER	requested monthly spending cap	number	New monthly spending cap for cost center	enterprise
+x7574	CAPABILITY	validate flow rate	operation	validate flow rate for one infusion pump	healthcare
+x6933	CAPABILITY	read spindle speed	operation	read spindle speed for one milling machine	manufacturing
+x2532	PARAMETER	purchase limit	number	debit card purchase limit	banking
+x7553	PARAMETER	infusion pump branch code	string	Registered branch code for infusion pump	healthcare
+x6564	PARAMETER	milling machine serial number	string	Registered serial number for milling machine	manufacturing
+x2600	PARAMETER	requested collision deductible	number	New collision deductible for motor policy	insurance
+x4196	PARAMETER	parcel branch code	string	Registered branch code for parcel	logistics
+x6547	PARAMETER	daily cash withdrawal limit	number	Current daily cash withdrawal limit for debit card	banking
+x2498	PARAMETER	remaining volume	number	infusion pump remaining volume	healthcare
+x9767	CAPABILITY	audit flow rate	operation	audit flow rate for one infusion pump	healthcare
+x7968	PARAMETER	import limit	number	inverter import limit	energy
+x2363	PARAMETER	feed rate	number	milling machine feed rate	manufacturing
+x5638	OUTPUT	read delivery fee result	object	Result of read delivery fee on shopping cart	ecommerce
+x5771	PARAMETER	debit card branch code	string	Registered branch code for debit card	banking
+x8828	PARAMETER	motor policy alias	string	Registered alias for motor policy	insurance
+x2994	OUTPUT	read declared value result	object	Result of read declared value on parcel	logistics
+x8759	PARAMETER	requested spindle speed	number	New spindle speed for milling machine	manufacturing
+x5488	CAPABILITY	read collision deductible	operation	read collision deductible for one motor policy	insurance
+x7202	CAPABILITY	read shelf price	operation	read shelf price for one store item	retail
+x5449	OUTPUT	change flow rate result	object	Result of change flow rate on infusion pump	healthcare
+x2970	PARAMETER	sale price	number	store item sale price	retail
+x1612	PARAMETER	motor policy identifier	string	Unique key of motor policy	insurance
+x2277	PARAMETER	debit card owner identifier	string	Registered owner identifier for debit card	banking
+x1746	PARAMETER	annual premium	number	motor policy annual premium	insurance
+x3865	PARAMETER	estimated declared value	number	parcel estimated declared value	logistics
+x7059	PARAMETER	export power limit	number	Current export power limit for inverter	energy
+x1384	PARAMETER	freight charge	number	parcel freight charge	logistics
+x5782	PARAMETER	requested shelf price	number	New shelf price for store item	retail
+x5692	CAPABILITY	validate declared value	operation	validate declared value for one parcel	logistics
+x2499	PARAMETER	previous shelf price	number	store item previous shelf price	retail
+x7370	CAPABILITY	audit delivery fee	operation	audit delivery fee for one shopping cart	ecommerce
+x7662	PARAMETER	inverter branch code	string	Registered branch code for inverter	energy
+x2281	CAPABILITY	reset delivery fee	operation	reset delivery fee for one shopping cart	ecommerce
+x1002	OUTPUT	change shelf price result	object	Result of change shelf price on store item	retail
+x5526	OUTPUT	audit shelf price result	object	Result of audit shelf price on store item	retail
+x8647	OUTPUT	read shelf price result	object	Result of read shelf price on store item	retail
+x9583	PARAMETER	shopping cart serial number	string	Registered serial number for shopping cart	ecommerce
+x3617	OUTPUT	change export power limit result	object	Result of change export power limit on inverter	energy
+x2353	PARAMETER	actual power	number	inverter actual power	energy
+x3601	PARAMETER	minimum export power limit	number	inverter minimum export power limit	energy
+x3203	PARAMETER	estimated spindle speed	number	milling machine estimated spindle speed	manufacturing
+x6422	PARAMETER	store item branch code	string	Registered branch code for store item	retail
+x6263	OUTPUT	read export power limit result	object	Result of read export power limit on inverter	energy
+x3975	PARAMETER	previous delivery fee	number	shopping cart previous delivery fee	ecommerce
+x7228	OUTPUT	read daily cash withdrawal limit result	object	Result of read daily cash withdrawal limit on debit card	banking
+x2062	PARAMETER	milling machine identifier	string	Unique key of milling machine	manufacturing
+x7362	CAPABILITY	audit spindle speed	operation	audit spindle speed for one milling machine	manufacturing
+x3572	PARAMETER	estimated shelf price	number	store item estimated shelf price	retail
+x8794	CAPABILITY	audit shelf price	operation	audit shelf price for one store item	retail
+x7690	OUTPUT	validate export power limit result	object	Result of validate export power limit on inverter	energy
+x4303	PARAMETER	requested delivery fee	number	New delivery fee for shopping cart	ecommerce
+x2426	OUTPUT	audit spindle speed result	object	Result of audit spindle speed on milling machine	manufacturing
+x1084	CAPABILITY	reset collision deductible	operation	reset collision deductible for one motor policy	insurance
+x8579	OUTPUT	reset declared value result	object	Result of reset declared value on parcel	logistics
+x1971	CAPABILITY	audit collision deductible	operation	audit collision deductible for one motor policy	insurance
+x2650	PARAMETER	minimum collision deductible	number	motor policy minimum collision deductible	insurance
+x3296	CAPABILITY	reset daily cash withdrawal limit	operation	reset daily cash withdrawal limit for one debit card	banking
+x8739	PARAMETER	previous daily cash withdrawal limit	number	debit card previous daily cash withdrawal limit	banking
+x4552	PARAMETER	minimum daily cash withdrawal limit	number	debit card minimum daily cash withdrawal limit	banking
+x4686	PARAMETER	monthly spend	number	cost center monthly spend	enterprise
+x3366	PARAMETER	shelf price	number	Current shelf price for store item	retail
+x8221	PARAMETER	previous spindle speed	number	milling machine previous spindle speed	manufacturing
+x7057	OUTPUT	reset shelf price result	object	Result of reset shelf price on store item	retail
+x1426	CAPABILITY	change declared value	operation	change declared value for one parcel	logistics
+x8969	CAPABILITY	reset flow rate	operation	reset flow rate for one infusion pump	healthcare
+x7766	PARAMETER	minimum monthly spending cap	number	cost center minimum monthly spending cap	enterprise
+x5500	PARAMETER	previous collision deductible	number	motor policy previous collision deductible	insurance
+x5582	OUTPUT	read monthly spending cap result	object	Result of read monthly spending cap on cost center	enterprise
+x5132	PARAMETER	debit card alias	string	Registered alias for debit card	banking
+x6785	PARAMETER	cost center alias	string	Registered alias for cost center	enterprise
+x9015	CAPABILITY	audit declared value	operation	audit declared value for one parcel	logistics
+x4899	PARAMETER	cost center branch code	string	Registered branch code for cost center	enterprise
+x5809	CAPABILITY	reset spindle speed	operation	reset spindle speed for one milling machine	manufacturing
+x7756	PARAMETER	infusion pump alias	string	Registered alias for infusion pump	healthcare
+x3383	PARAMETER	liability ceiling	number	motor policy liability ceiling	insurance
+x8976	PARAMETER	inverter identifier	string	Unique key of inverter	energy
+x2032	OUTPUT	change collision deductible result	object	Result of change collision deductible on motor policy	insurance
+x6864	OUTPUT	audit export power limit result	object	Result of audit export power limit on inverter	energy
+x4862	PARAMETER	store item identifier	string	Unique key of store item	retail
+x8906	OUTPUT	audit delivery fee result	object	Result of audit delivery fee on shopping cart	ecommerce
+x6541	OUTPUT	audit declared value result	object	Result of audit declared value on parcel	logistics
+x9617	PARAMETER	cost center identifier	string	Unique key of cost center	enterprise
+x2087	PARAMETER	previous monthly spending cap	number	cost center previous monthly spending cap	enterprise
+x2912	PARAMETER	store item alias	string	Registered alias for store item	retail
+x8198	CAPABILITY	change monthly spending cap	operation	change monthly spending cap for one cost center	enterprise
+x4999	PARAMETER	minimum declared value	number	parcel minimum declared value	logistics
+x4180	PARAMETER	declared value	number	Current declared value for parcel	logistics
+x9816	PARAMETER	estimated flow rate	number	infusion pump estimated flow rate	healthcare
+x6059	PARAMETER	parcel owner identifier	string	Registered owner identifier for parcel	logistics
+x9319	OUTPUT	validate daily cash withdrawal limit result	object	Result of validate daily cash withdrawal limit on debit card	banking
+x5111	PARAMETER	minimum delivery fee	number	shopping cart minimum delivery fee	ecommerce
+x2204	OUTPUT	validate spindle speed result	object	Result of validate spindle speed on milling machine	manufacturing
+x3284	PARAMETER	requested export power limit	number	New export power limit for inverter	energy
+x6244	PARAMETER	cash balance	number	debit card cash balance	banking
+x2482	PARAMETER	previous declared value	number	parcel previous declared value	logistics
+x7065	CAPABILITY	read flow rate	operation	read flow rate for one infusion pump	healthcare
+x1489	OUTPUT	read spindle speed result	object	Result of read spindle speed on milling machine	manufacturing
+x7450	PARAMETER	estimated delivery fee	number	shopping cart estimated delivery fee	ecommerce
+x2624	CAPABILITY	read daily cash withdrawal limit	operation	read daily cash withdrawal limit for one debit card	banking
+x5439	CAPABILITY	reset monthly spending cap	operation	reset monthly spending cap for one cost center	enterprise
+x3536	PARAMETER	estimated daily cash withdrawal limit	number	debit card estimated daily cash withdrawal limit	banking
+x8600	PARAMETER	cost center serial number	string	Registered serial number for cost center	enterprise
+x9467	CAPABILITY	audit export power limit	operation	audit export power limit for one inverter	energy
+x3838	CAPABILITY	validate daily cash withdrawal limit	operation	validate daily cash withdrawal limit for one debit card	banking
+x7021	PARAMETER	shopping cart alias	string	Registered alias for shopping cart	ecommerce
+x6592	PARAMETER	inverter serial number	string	Registered serial number for inverter	energy
+x3151	PARAMETER	estimated export power limit	number	inverter estimated export power limit	energy
+x1977	CAPABILITY	read declared value	operation	read declared value for one parcel	logistics

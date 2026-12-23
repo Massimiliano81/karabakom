@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: Apache-2.0
+    static String schema(String[] term) {
+        return new com.google.gson.Gson().toJson(Map.of("type","object","additionalProperties",false,
+                "properties",Map.of(term[3],Map.of("type",term[4],"title",term[1],"description",term[2]
+                    )),"required",List.of(term[3])));
+    }
+
+    static void main(String[] args) throws Exception {
+        var test = new RegistryTest();
+        test.directory = Files.createDirectory(Path.of(args[0],"store"));
+        test.assess(Path.of(args[0]),Path.of(args[1]),args[2]);
+    }
+
+    void assess(Path root,Path here,String domain) throws Exception {
+        // Only complete, independently approved triples have a canonical packet.
+        var rows = Files.readAllLines(root.resolve("rows")).stream().map(s -> s.split("\t")).toList();
+        var terms = new java.util.TreeMap<String,String[]>();
+        for (String line : Files.readAllLines(root.resolve("terms"))) {
+            var a = line.split("\t");
+            terms.put(a[0],a);
+        }
+        String prefix = "urn:fixture:native:", namespace = "urn:fixture:work:";
+        String grants = terms.values().stream().map(t -> "'"+namespace+t[3]+"'")
+                .collect(java.util.stream.Collectors.joining(","));
+        // SETUP
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            composition = store.current().metadata().composition();
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
+            var steward = security.authenticate(issue(key,"steward","registry:read registry:declaration"),UUID.randomUUID());
+            var catalog = new EnterpriseSemanticCatalog(store, security);
+            for (var t : terms.values()) {
+                if(rows.stream().noneMatch(r -> List.of(r).contains(t[0]))) continue;
+                var definition = new EnterpriseSemanticCatalog.Definition(namespace,t[3],
+                        t[0].length()==3 ? EnterpriseSemanticCatalog.Kind.CAPABILITY : EnterpriseSemanticCatalog.Kind.DATATYPE_PROPERTY,
+                        t[1],t[2],null,null);
+                var base = store.current().id();
+                var novelty = new EnterpriseSemanticCatalog.NoveltyEvidence(base,definition,
+                        t[2],"Represent benchmark "+t[1]+".","Offline assessment in "+domain+".",t[2],
+                        Set.of(),Set.of(),Set.of());
+                catalog.resolve(steward,base,definition,new EnterpriseSemanticCatalog.Adjudication(
+                        EnterpriseSemanticCatalog.MeaningDecision.ESTABLISHED_NEW_MEANING,
+                        null,null,Set.of(),"Distinct benchmark definition for "+t[1]+".",novelty),null, UUID.randomUUID());
+            }
+        }
+        try (var service = RegistrationService.open(directory);
+             var log = new java.io.PrintWriter(root.resolve("results").toFile())) {
+            var ref = new java.util.concurrent.atomic.AtomicReference<Tdb2KnowledgeStore>();
+            var registry = (SemanticRegistry)service.attach((RegistrationService.ManagementFactory)(security,store,owners) -> {
+                ref.set((Tdb2KnowledgeStore)store);
+                return new SemanticRegistry(security,store,owners);
+            });
+            var reopened = ref.get();
+            var security = configuredVerifier(directory.resolve("karabakom.yaml"));
+            var reviewer = security.authenticate(issueHuman(key,"reviewer","independent-reviewer",
+                    "registry:read registry:approve"),UUID.randomUUID());
+            var provider = service.authenticate(issue(key,"native","registration:submit registration:read"),UUID.randomUUID());
+            for (String arm : List.of("English3","B2")) {
+                UUID prior=null;
+                if (arm.equals("B2")) for (var r : rows) {
+                    var cap=terms.get(r[1]); var in=terms.get(r[2]); var out=terms.get(r[3]);
+                    String local=prefix+r[0]+":";
+                    // BUILDER
+                    var id=service.submit(provider,"1",composition,r[0],builder.prepare(composition,r[0]).payload(),
+                            UUID.randomUUID()).receipt().registrationId();
+                    if(prior!=null) service.declare(provider,id,"COEXIST",prior,reopened.latest(prior).orElseThrow().id(),null,UUID.randomUUID());
+                    prior=id;
+                    var state=registry.qualifyNative(provider,id,UUID.randomUUID());
+                    var q=((RegistryJournal)reopened).qualification(id).orElseThrow();
+                    var evidence=com.google.gson.JsonParser.parseString(q.evidence()).getAsJsonObject();
+                    System.out.println(r[0]+" "+state);
+                    assertEquals("PENDING_CONFIRMATION",state,q.evidence());
+                    var targets=evidence.getAsJsonObject("identity").getAsJsonArray("targets");
+                    for (var term : List.of(cap,in,out)) assertTrue(targets.asList().stream().anyMatch(
+                            t -> t.getAsJsonObject().get("canonical").getAsString().equals(namespace+term[3])),targets.toString());
+                    SemanticRegistry.fromStorage(security,reopened,installation.registrationAssignments()).confirmNative(reviewer,id,q.id(),evidence.get("digest").getAsString(),UUID.randomUUID());
+                }
+                var search=security.authenticate(issue(key,"search","discovery:read describe:read"),UUID.randomUUID());
+                try (var runtime=new org.karabakom.runtime.RuntimeRegistry(reopened,security,installation.registrationAssignments(),
+                        new org.karabakom.setup.RuntimePolicy(true,90,30,16,16,8,8,64,4096,10,60))) {
+                    var discovery=new org.karabakom.discovery.DiscoveryService(reopened,security,runtime,
+                            installation.registrationAssignments(),installation.discoveryPolicy().orElseThrow(),registry);
+                    java.util.function.Function<String,List<org.karabakom.discovery.ContractCompatibility.Field>> fields=
+                            s -> java.util.Arrays.stream(s.split(",")).filter(x -> !x.isEmpty()).map(x ->
+                                new org.karabakom.discovery.ContractCompatibility.Field(namespace+(terms.containsKey(x)?
+                                    terms.get(x)[3]:x),null,null,null,null,null)).toList();
+                    java.util.function.Function<List<org.karabakom.discovery.DiscoveryService.Candidate>,String> ids=
+                            list -> list.stream().map(c -> c.offering().split(":")[2]).collect(java.util.stream.Collectors.joining(","));
+                    for (int pass=0;pass<2;pass++) for (String line : Files.readAllLines(here.resolve("../queries.tsv"))) {
+                        var a=line.split("\t");
+                        // Keep all providers of an output together, including same-output distractors.
+                        if (!a[2].startsWith(domain.substring(0,1)) || (a[2].charAt(1)-97)%(domain.startsWith("B")?4:domain.startsWith("I")?3:2) != domain.charAt(1)-48) continue;
+                        var req=new org.karabakom.discovery.DiscoveryService.Request(composition,null,32,
+                                fields.apply(a[1]),fields.apply(a[2]),Set.of(),true,null);
+                        long start=System.nanoTime();
+                        var found=discovery.search(search,req,UUID.randomUUID());
+                        long duration=System.nanoTime()-start;
+                        var established=found.conditional().stream().filter(c ->
+                                c.semanticOutcome().name().equals("ESTABLISHED")
+                                && c.contractAssessment().outcome().name().equals("ESTABLISHED")).toList();
+                        for (var c : java.util.stream.Stream.concat(established.stream(),found.compatible().stream()).toList()) {
+                            String stem=prefix+c.offering().split(":")[2]+":";
+                            assertEquals("native",c.provider());
+                            assertEquals(stem+"contract1",c.contract());
+                            assertNotNull(c.technical());
+                            assertEquals("NO_ACTIVE_INSTANCE",c.availability());
+                            assertEquals(Boolean.getBoolean("partial")?"INSUFFICIENT_EVIDENCE":"ESTABLISHED",c.bindingOutcome().name());
+                            if(pass==0) {
+                                var detail=discovery.describe(search,org.karabakom.discovery.DiscoveryService.Kind.CONTRACT,
+                                        c.contract(),UUID.randomUUID());
+                                assertEquals(Set.of(stem+"i",stem+"j"),Set.copyOf(detail.parameters()));
+                            }
+                        }
+                        log.println(String.join("\t",arm,a[0],""+pass,""+(duration/1e6),
+                                ids.apply(found.compatible()),ids.apply(found.conditional()),ids.apply(found.rejected()),
+                                ids.apply(established),""+found.truncated()));
+                    }
+                    log.flush();
+                }
+            }
+        }
+    }

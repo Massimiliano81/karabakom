@@ -1,6 +1,6 @@
 # ADR 0033: Persistent human authorization foundation
 
-**Status:** Implemented for R1.10.B.1; backend qualification is consolidated in the [R1.10.B.1.C record](../analysis/r1-10-b-1-c-final-authorization-backend-qualification.md).
+**Status:** Implemented for R1.10.B.1.
 
 ## Context
 
@@ -43,8 +43,7 @@ configured and persistent assignments. Pending and published decisions retain
 their original binding and attribution. Eligibility is evaluated against current
 policy after restart. Discovery uses exact installation resource roots and
 published compiler references with the existing visibility and business usage
-checks. The [B.2 qualification record](../analysis/r1-10-b-1-b-2-local-administrator-all-qualification.md)
-records the HTTPS operations, restart evidence and limits.
+checks.
 
 ## Consequences
 

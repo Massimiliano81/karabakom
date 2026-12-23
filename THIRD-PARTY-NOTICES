@@ -1,0 +1,96 @@
+Karabakom third-party notices
+
+Keep this file, NOTICE, LICENSE, licenses/ and applicable upstream files
+together. The offline notice directory mirrors these paths. In project JARs
+shared notices are under META-INF and external/ is at the corresponding
+ontology JAR root. In source, external/ paths resolve under the
+respective ontology/karabakom-ontology-*/src/main/resources/ directory.
+Only entries actually supplied or used in derivatives apply. These credits
+do not imply certification, endorsement or a license to marks or standards.
+
+Banking and shared vocabulary
+
+Financial Industry Business Ontology, master/2026Q3, EDM Association dba
+EDM Council, OMG and individual contributors. https://github.com/edmcouncil/fibo
+See licenses/FIBO.txt for MIT permission and collected copyrights. Preserve
+each document's own notices as well, including on detached copies.
+
+OMG Commons 1.3, MVF 1.1 and LCC 1.2. MIT terms and owner statements in
+external/omg/LICENSES.txt. Additional credits from Classifiers.ttl
+Copyright (c) 2024 Adaptive, Inc.
+Copyright (c) 2024 Federated Knowledge LLC
+No separate rights are asserted in underlying ISO publications.
+
+BIAN Ontology Project, copyright 2026 its contributors. Independent work,
+neither issued nor certified by BIAN. Keep external/bian/NOTICE, LICENSE,
+licenses/bian-public-LICENSE, admission and provenance together. Apache 2.0
+applies to the independent vocabulary and the identified public BOM inputs.
+Rule 0.5.0 transformed 18 inputs from bian-official/public b58bf4c2 into
+available-1 graphs. The historical local-candidate notice remains intact.
+distribution-admission.json records the 29 November 2026 subset decision
+only. No other BIAN materials are covered. Karabakom's directional alignment
+and citation are original mappings. Retain the endpoint manifest.
+
+Insurance and Manufacturing
+
+Insurance Register Ontology 0.1.0, Fabio Rovai, iro-core.ttl, unmodified.
+https://github.com/fabio-rovai/insurance-register-ontology/blob/164854d4ef1a0e3db3a0b652a490f599386c74a8/ontology/iro-core.ttl
+CC BY 4.0 applies to the ontology. Pipeline MIT terms do not replace it.
+Register datasets are outside this grant.
+
+Basic Formal Ontology 2020, https://github.com/bfo-ontology/bfo-2020
+CC BY 4.0. Original RDF/XML from the IOF cache, reserialized to Turtle.
+Contributors include Alan Ruttenberg, Albert Goldfain, Barry Smith, Bill
+Duncan, Bjoern Peters, Chris Mungall, David Osumi-Sutherland, Fabian Neuhaus,
+James A. Overton, Janna Hastings, Jie Zheng, Jonathan Bona, Larry Hunter,
+Leonard Jacuzzo, Ludger Jansen, Mark Ressler, Mathias Brochhausen, Mauricio
+Almeida, Melanie Courtot, Pierre Grenon, Randall Dipert, Robert Rovetto,
+Ron Rudnicki, Stefan Schulz, Thomas Bittner, Werner Ceusters and Yongqun
+"Oliver" He. See licenses/CC-BY-4.0.txt for both CC grants and disclaimers.
+https://creativecommons.org/licenses/by/4.0/
+
+Industrial Ontologies Foundry 202502, AnnotationVocabulary, Core and
+SupplyChain. Original XML and Turtle serializations. MIT, external/iof/LICENSE.
+https://github.com/iofoundry/ontology/tree/237af4fc7c66e3801faa4c65876b4327b62a5029
+Copyright (c) 2022, 2023, 2024, 2025 Open Applications Group
+Copyright (c) 2023 Open Applications Group
+
+ETSI SAREF Core 4.1.1, SAREF4BLDG and SAREF4INMA 2.1.1.
+https://saref.etsi.org/ See all three external/saref/LICENSE-* files
+for ETSI BSD conditions, copyright and disclaimers.
+
+SOSA and SSN, 19 October 2017, https://www.w3.org/TR/2017/REC-vocab-ssn-20171019/
+Copyright 2017 W3C/OGC. Copyright © 2017 Open Geospatial Consortium, Inc.
+All Rights Reserved. https://www.ogc.org/about-ogc/policies/copyright-notice-and-disclaimers/
+Unmodified ontology documents. Keep external/ssn/NOTICE.txt.
+
+Jena SHACL vocabulary and shapes for SHACL, copies dated 2019-07-16.
+https://www.w3.org/ns/shacl# and https://www.w3.org/TR/shacl/#shacl-shacl
+Copyright © 2017 W3C® (MIT, ERCIM, Keio, Beihang).
+See licenses/W3C-OGC.txt for W3C Software and Document terms applicable to
+both sets and the OGC Software terms for SOSA/SSN.
+
+Derived material
+
+Karabakom contributors selected, extracted, indexed and in some cases
+normalized, split, combined or abbreviated labels, identifiers, synonyms and
+definitions for matching, mappings, evidence and examples. Original rights
+and disclaimers above continue to apply to copied portions. Preserve source
+IRIs, editions, hashes, applicable notices and a description of changes.
+This notice alone does not clear a detached export or customer content.
+
+Software
+
+Preserve dependency JARs with their own license and notice entries.
+Apache Jena (including assembler and ontology policy), Commons and Thrift
+are products of the Apache Software Foundation. See LICENSE for Apache 2.0
+including Jetty under its Apache option. See the runtime inventory for
+individual components. Preserve embedded Jackson parser and SLF4J credits.
+For components missing standalone texts see licenses/dexx.txt (collection,
+Andrew O'Malley), mcp.txt (Model Context Protocol Java SDK), protobuf.txt
+(Google Protocol Buffers) and reactive-streams.txt (Reactive Streams SIG).
+Jakarta JSON and Servlet are supplied unchanged under EPL 2.0. Their source
+is available from Maven Central at
+https://repo.maven.apache.org/maven2/org/glassfish/jakarta.json/2.0.1/jakarta.json-2.0.1-sources.jar
+https://repo.maven.apache.org/maven2/jakarta/servlet/jakarta.servlet-api/6.1.0/jakarta.servlet-api-6.1.0-sources.jar
+Retain Studio assets/NOTICES and platform license files when supplied.

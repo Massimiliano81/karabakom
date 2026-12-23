@@ -1,0 +1,63 @@
+Copyright (C) 2000, 2001, 2003  Internet Software Consortium.
+Copyright (C) 2004, 2005, 2007, 2011  Internet Systems Consortium, Inc. ("ISC")
+Copyright (C) 2007, 2012 Stefan Walter
+Copyright (C) 2008 Stefan Walter
+Copyright (C) 2011 Collabora Ltd.
+Copyright (C) 2012 Red Hat Inc.
+Copyright (C) 2012 Stefan Walter
+Copyright (C) 2012, Redhat Inc.
+Copyright (C) 2012-2013 Red Hat Inc.
+Copyright (C) 2012-2023 Red Hat Inc.
+Copyright (C) 2013 Red Hat Inc.
+Copyright (C) 2013 Stefan Walter
+Copyright (C) 2013, Redhat Inc.
+Copyright (C) 2013,2016 Red Hat Inc.
+Copyright (C) 2014 Red Hat Inc.
+Copyright (C) 2014,2016 Red Hat Inc.
+Copyright (C) 2016 Red Hat Inc.
+Copyright (C) 2017 Nikos Mavrogiannopoulos
+Copyright (C) 2017-2023 Red Hat, Inc.
+Copyright (C) 2021-2023 Red Hat Inc.
+Copyright (C) 2023 Red Hat Inc.
+Copyright (c) 1996, 1998 by Internet Software Consortium.
+Copyright (c) 2000-2002, 2007, 2010
+Copyright (c) 2004 Stefan Walter
+Copyright (c) 2005 Stefan Walter
+Copyright (c) 2007, Stefan Walter
+Copyright (c) 2011 Collabora Ltd
+Copyright (c) 2011 Collabora Ltd.
+Copyright (c) 2011, Collabora Ltd.
+Copyright (c) 2012 Red Hat Inc
+Copyright (c) 2012 Red Hat Inc.
+Copyright (c) 2012 Red Hat, Inc
+Copyright (c) 2012 Stef Walter
+Copyright (c) 2012 Stefan Walter
+Copyright (c) 2012-2023, Red Hat Inc.
+Copyright (c) 2013 Nikos Mavrogiannopoulos
+Copyright (c) 2013 Red Hat Inc.
+Copyright (c) 2013 Red Hat, Inc
+Copyright (c) 2013, Red Hat Inc.
+Copyright (c) 2013,2016 Red Hat, Inc
+Copyright (c) 2013-2023, Red Hat Inc.
+Copyright (c) 2014 Red Hat Inc.
+Copyright (c) 2016, Red Hat Inc.
+Copyright (c) 2018 Red Hat Inc
+Copyright (c) 2018 Red Hat, Inc.
+Copyright (c) 2018, Red Hat Inc.
+Copyright (c) 2019 Red Hat, Inc.
+Copyright (c) 2019, Red Hat Inc.
+Copyright (c) 2020 Red Hat Inc.
+Copyright (c) 2020 Red Hat, Inc.
+Copyright (c) 2021-2023 Red Hat, Inc.
+Copyright (c) 2021-2023, Red Hat, Inc.
+Copyright (c) 2022, Red Hat Inc.
+Copyright (c) 2023 Red Hat Inc
+Copyright (c) 2023 Red Hat Inc.
+Copyright (c) 2023, Red Hat Inc.
+Copyright (c) 2023, Red Hat, Inc.
+Copyright 2006 Andreas Jellinghaus
+Copyright 2006, 2007 g10 Code GmbH
+Copyright 2016 Google Inc.
+Copyright 2017, 2021-2025 Red Hat, Inc.
+Copyright © 2020 Amazon.com, Inc. or its affiliates.
+Portions Copyright (c) 1995 by International Business Machines, Inc.

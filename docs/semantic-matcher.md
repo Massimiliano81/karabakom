@@ -92,42 +92,14 @@ Names below use the exact module IRIs in the integration fixture. FIBO uses `htt
 
 The guarded packaged test exercises matching before comparing all nine asserted graph triple sets with their original contents. Individual classification stays in the existing reasoning API. Its scoped checks continue to cover the 17 Service Domains and the 18 unresolved technical-to-architectural mappings.
 
-## Step 9 files
+## Registration integrity
 
-| Area | Created | Extended |
-|---|---|---|
-| Engine explorer package | SemanticMatcher.java, SemanticMatchRequest.java, SemanticMatchResult.java | ConceptExplorer.java, ReasoningAwareExplorer.java |
-| Engine tests | SemanticMatcherTest.java | ReasoningIntegrationTest.java, ReasoningSessionTest.java |
-| Documentation | semantic-matcher.md, design/semantic-matcher-design.md, adr/0006-scoped-semantic-matching.md | |
-
-The design includes the class and sequence diagrams, isolation rules and proposed handoff to SHACL. Matcher design (design consolidated into the active component specification) · [ADR 0006](adr/0006-scoped-semantic-matching.md)
-
-## Measurements and verification
-
-The JDK 27 clean reactor measured 17 probes on the same built ONTOLOGY_UNION graph and prepared OWL Micro session on Windows, with 24 visible CPUs. First is the first observation for that probe. Warm is the median of five further observations. Only identity was the first matcher invocation in the session. Other probes could benefit from earlier provider work and JVM warm-up. Session opening took 2782 ms, including 284 ms for the snapshot and 2498 ms for preparation. Whole-JVM heap samples after the probe batches ranged from 542 to 634 MB. They include other tests, the published graph, its retained comparison sets and provider allocations. They do not measure retained matcher memory.
-
-| Probe | First ms | Warm ms | Asserted queries | Returned rows | Ground calls | Completion |
-|---|---:|---:|---:|---:|---:|---|
-| identity | 2.704 | 1.260 | 1 | 1 | 0 | COMPLETE |
-| direct | 2.588 | 2.067 | 2 | 3 | 0 | COMPLETE |
-| directDemand | 2.434 | 2.106 | 2 | 3 | 0 | COMPLETE |
-| directAlways | 35.550 | 1.864 | 2 | 3 | 2 | COMPLETE |
-| path | 4.286 | 3.423 | 4 | 5 | 0 | COMPLETE |
-| pathDemand | 2.908 | 2.918 | 4 | 5 | 0 | COMPLETE |
-| ground | 1.836 | 1.656 | 2 | 3 | 1 | COMPLETE |
-| loan | 2.396 | 2.639 | 2 | 3 | 3 | COMPLETE |
-| instrument | 3.223 | 2.622 | 2 | 3 | 3 | COMPLETE |
-| authorization | 2.908 | 2.326 | 2 | 3 | 0 | COMPLETE |
-| evaluates | 2.885 | 2.270 | 2 | 3 | 2 | COMPLETE |
-| designation | 2.047 | 1.665 | 2 | 3 | 0 | COMPLETE |
-| http | 1.873 | 1.762 | 2 | 3 | 2 | COMPLETE |
-| technical | 1.816 | 1.735 | 2 | 3 | 3 | COMPLETE |
-| domain | 1.852 | 1.708 | 2 | 3 | 2 | COMPLETE |
-| describes | 1.752 | 1.604 | 2 | 3 | 2 | COMPLETE |
-| cross | 1.932 | 2.371 | 2 | 3 | 3 | COMPLETE |
-
-Direct, directDemand and directAlways compare Person to Party. Path and pathDemand compare Person to Agent with depth eight. Ground compares the same pair with depth zero. Collecting the actual path used two additional queries. On-demand avoided both provider calls made by always mode on the direct comparison. A full unknown comparison made three ground calls for forward, reverse and equivalence. The matcher keeps no cross-request cache. This run measures single-process observations and supplies no production capacity or latency guarantee.
-
-The repository-root JDK 27 command `mvn -pl libraries/karabakom-engine -am clean test` completed successfully in 1 min 24 s. Surefire XML totals were 388 tests, including 368 existing and 20 additional cases, with zero failures, errors or skips. The guarded checks recorded zero observed network attempts and zero unresolved imports. The BIAN distribution verifier passed for the 27 approved resources. All nine asserted graph triple sets compared equal before and after the guarded workload. The graph retained 195 ontology documents, six ontology families, three supplementary resources, nine named graphs, 390 catalog mappings and 164101 stored quads. Distinct union counts were 155134 for ontology, 155680 for semantic and 163998 for all graphs.
-
-Synthetic failure coverage includes a provider exception, a session deadline and aggregate work exhaustion after a positive forward observation. The unsupported-reverse case uses a detached synthetic provider outcome in the same result reducer. Production OWL Micro qualifies both orientations of the named predicates admitted by the matcher.
+[ADR 0036](adr/0036-assisted-registration.md#d341k2a-deterministic-contradiction-detection)
+applies before accepting either kind of proposal. Compare the normalized
+whole name and description against eligible preferred labels in the same
+authorized index. Distinct unique readings without established equivalence
+leave the target ambiguous and ineligible for assistance. Incomplete postings,
+shared aliases, missing descriptions and incidental mentions cannot establish
+this conflict. Preserve other independent rejection and ambiguity reasons.
+An explicitly negated selection fails assisted validation even outside the
+displayed alternatives. This adds no minimum lexical score for assistance.

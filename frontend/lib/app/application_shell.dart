@@ -4,6 +4,8 @@ import 'studio_theme.dart';
 import 'package:karabakom_studio/l10n/app_localizations.dart';
 
 import '../auth/auth_service.dart';
+import '../ai/api.dart';
+import '../ai/workspace.dart';
 import 'identity_provider_screen.dart';
 import 'users_roles_screen.dart';
 import 'registry_screen.dart';
@@ -29,6 +31,14 @@ class _ApplicationShellState extends State<ApplicationShell> {
   bool expanded = true;
   final Set<String> collapsedGroups = {};
   String selected = 'registry';
+  final _ai = GlobalKey<AiWorkspaceState>();
+
+  Future<void> _select(String value) async {
+    if (value == selected) return;
+    final workspace = _ai.currentState;
+    if (workspace != null && !await workspace.canLeave()) return;
+    if (mounted) setState(() => selected = value);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,9 +66,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
         : s.noAvailableDestinations;
     final identity = admin
         ? s.localAdministrator
-        : widget.authenticationService.displayName ??
-              widget.authenticationService.subject ??
-              s.authenticatedUser;
+        : widget.authenticationService.displayName ?? s.authenticatedUser;
     final domains = canRegistry
         ? sectors.map((code) => domainLabel(s, code)).join(' · ')
         : '';
@@ -110,8 +118,8 @@ class _ApplicationShellState extends State<ApplicationShell> {
               onTap: onSelected == null
                   ? null
                   : () {
-                      onSelected();
                       if (narrow) Navigator.of(context).pop();
+                      onSelected();
                     },
             ),
           ),
@@ -127,9 +135,11 @@ class _ApplicationShellState extends State<ApplicationShell> {
               child: Tooltip(
                 message: label,
                 child: ListTile(
-                  contentPadding: compact ? EdgeInsets.zero : null,
-                  minLeadingWidth: compact ? 24 : null,
-                  horizontalTitleGap: compact ? 0 : null,
+                  contentPadding: compact
+                      ? EdgeInsets.zero
+                      : const EdgeInsets.symmetric(horizontal: StudioLayout.gap),
+                  minLeadingWidth: 24,
+                  horizontalTitleGap: compact ? 0 : StudioLayout.gap,
                   selected: false,
                   selectedTileColor: const Color(0xFFD9F0F2),
                   shape: RoundedRectangleBorder(
@@ -174,7 +184,7 @@ class _ApplicationShellState extends State<ApplicationShell> {
                 s.registry,
                 Icons.inventory_2_outlined,
                 selected: selected == 'registry',
-                onSelected: () => setState(() => selected = 'registry'),
+                onSelected: () => _select('registry'),
               ),
             group(s.tools, Icons.build_outlined, [
               item(s.semanticEditor, Icons.edit_outlined),
@@ -192,14 +202,21 @@ class _ApplicationShellState extends State<ApplicationShell> {
                   s.identityProvider,
                   Icons.vpn_key_outlined,
                   selected: selected == 'identity',
-                  onSelected: () => setState(() => selected = 'identity'),
+                  onSelected: () => _select('identity'),
                 ),
                 if (usersAvailable)
                   item(
                     s.usersAndRoles,
                     Icons.group_outlined,
                     selected: usersSelected,
-                    onSelected: () => setState(() => selected = 'users'),
+                    onSelected: () => _select('users'),
+                  ),
+                if (widget.authenticationService.canManageAiProviders)
+                  item(
+                    s.aiAdministration,
+                    Icons.hub_outlined,
+                    selected: selected == 'ai',
+                    onSelected: () => _select('ai'),
                   ),
                 item(s.policies, Icons.policy_outlined),
                 item(s.auditTrail, Icons.history_outlined),
@@ -292,8 +309,12 @@ class _ApplicationShellState extends State<ApplicationShell> {
             PopupMenuButton<String>(
               style: menuStyle,
               tooltip: s.userMenu,
-              onSelected: (value) {
-                if (value == 'logout') widget.onLogout();
+              onSelected: (value) async {
+                if (value == 'logout' &&
+                    (await _ai.currentState?.canLeave() ?? true) &&
+                    mounted) {
+                  await widget.onLogout();
+                }
               },
               itemBuilder: (_) => [
                 PopupMenuItem(
@@ -360,6 +381,15 @@ class _ApplicationShellState extends State<ApplicationShell> {
                     ? RegistryScreen(
                         onSectors: (values) => setState(() => sectors = values),
                         authenticationService: widget.authenticationService,
+                      )
+                    : selected == 'ai' &&
+                          widget.authenticationService.canManageAiProviders
+                    ? Material(
+                        color: Colors.white,
+                        child: AiWorkspace(
+                          key: _ai,
+                          api: AdministratorAiApi(widget.authenticationService),
+                        ),
                       )
                     : admin
                     ? SingleChildScrollView(

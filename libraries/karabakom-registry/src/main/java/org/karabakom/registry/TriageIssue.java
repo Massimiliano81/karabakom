@@ -6,7 +6,10 @@ import org.karabakom.engine.matching.DeterministicMatching;
 
 /** Immutable subset of a failed assessment. No raw exceptions, ranking or source bytes cross Studio. */
 record TriageIssue(String code, String contract, List<String> path, String category, List<Meaning> meanings,
-        String operation) {
+        String operation, SemanticClassification.Evidence assistance, String description) {
+    TriageIssue(String code, String contract, List<String> path, String category, List<Meaning> meanings, String operation) {
+        this(code,contract,path,category,meanings,operation,null,null);
+    }
     TriageIssue(String code, String contract, List<String> path, String category, List<Meaning> meanings) {
         this(code, contract, path, category, meanings, "");
     }
@@ -15,7 +18,8 @@ record TriageIssue(String code, String contract, List<String> path, String categ
     static TriageIssue semantic(String binding, DeterministicMatching.Decision decision,
             org.karabakom.integration.NormalizedTechnicalContract contract) {
         var proposals = decision.proposals();
-        boolean contradiction = proposals.isEmpty() && decision.rejected().stream().flatMap(p -> p.evidence().stream())
+        boolean contradiction = DeterministicMatching.COMPETING_LABELS.equals(decision.reason())
+                || proposals.isEmpty() && decision.rejected().stream().flatMap(p -> p.evidence().stream())
                 .anyMatch(e -> e.status() == DeterministicMatching.Status.CONTRADICTORY_EVIDENCE);
         String code = contradiction ? "CONTRADICTORY" : switch (decision.outcome()) {
             case STRONG_EVIDENCE -> "UNRESOLVED_SEMANTIC_TARGET";

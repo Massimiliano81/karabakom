@@ -39,8 +39,7 @@ state the observation that would distinguish success from failure.
 
 ## Interpret and return results
 
-Use relevant [acceptance evidence](../../../docs/analysis/semantic-metamodel-final-acceptance.md)
-to locate fixtures and expected outcomes. Coordinate execution through the
+Use the component specifications to locate fixtures and expected outcomes. Coordinate execution through the
 existing test plan. Inspect results from scheduled suites before requesting
 any additional run. Identify the uncovered claim if a separate check is needed.
 

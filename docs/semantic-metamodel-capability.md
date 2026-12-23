@@ -122,7 +122,7 @@ Both catalog aliases map to ontologies/metamodel/karabakom-capability.ttl. The o
 
 For structural validation, include the native closure and the submitted assertions in the data graph. Explicitly select the Core, Asset and Capability shape paths together. The Capability profile reuses the Core absolute-IRI shape. Subclass targeting brings all native persistent identities under Core. Asset checks that a role has one declaring asset revision. Core checks revision identity, version identifier and qualified references. Capability checks each offering's incoming history as well as subjects using commitment predicates. This catches an entirely empty offering revision. The profile checks contract-pin objects and property subjects even when their expected types are missing. A premise typed only by an OWL inference outside this graph supplies no asserted evidence.
 
-Slot targets include declared parameters and subjects using slot-specific properties. A qualifier must point to a different slot in the same contract revision. The cardinality check admits absent maximum or rejects a present maximum strictly below the minimum, using existing SHACL components. The [acceptance report](analysis/semantic-metamodel-capability-acceptance.md) records focus populations and exact negative findings.
+Slot targets include declared parameters and subjects using slot-specific properties. A qualifier must point to a different slot in the same contract revision. The cardinality check admits absent maximum or rejects a present maximum strictly below the minimum, using existing SHACL components.
 
 ## Boundaries
 

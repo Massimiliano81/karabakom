@@ -49,6 +49,11 @@ public final class InstalledConceptIndex {
             this(concept,edition,types,words,parents,domains,ranges,properties,equivalents,null);
         }
     }
+    /** Visit exact unambiguous identities inside this already scoped, detached index. */
+    public java.util.stream.Stream<Term> uniqueTerms() {
+        return digests.values().stream().filter(bucket -> bucket.size() == 1).map(List::getFirst);
+    }
+
     public final String composition;
     public final UUID vocabularySnapshot;
     final long constructionNanos;

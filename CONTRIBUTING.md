@@ -4,7 +4,7 @@ Karabakom is an independent, domain-agnostic semantic platform. Contributions in
 
 ## Before you start
 
-For Java development, use Git, Eclipse Adoptium Temurin JDK 27 and Apache Maven. Work from the repository root. The getting-started guide gives the focused engine build, and the root POM identifies the reactor modules and compiler release. [Getting started](README.md#getting-started) · [Root POM](pom.xml)
+For Java development, use Git, Eclipse Adoptium Temurin JDK 27 and Apache Maven. Work from the repository root. The getting-started guide gives the focused engine build, and the root POM identifies the reactor modules and compiler release. [Getting started](README.md#container-deployment-preview) · [Root POM](pom.xml)
 
 Search existing issues before opening one. For a bug, describe the expected and observed behavior, checkout revision, relevant environment and smallest reproducible example. For a feature, describe the use case, affected consumers and what would demonstrate success. Discuss substantial changes in an issue before implementation, especially changes to architecture, semantic meaning or supported contracts. Link the relevant decision or specification so reviewers can assess the proposal. [Project issues](https://github.com/Massimiliano81/karabakom/issues)
 

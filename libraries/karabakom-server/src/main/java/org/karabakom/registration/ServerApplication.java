@@ -163,7 +163,10 @@ public final class ServerApplication {
                     throw failure;
                 }
             } else if (runtimeFactory != null) routes = service.attach(runtimeFactory);
-            if (management instanceof SemanticRegistry registry) registry.reconcileNative(16);
+            if (management instanceof SemanticRegistry registry) {
+                if (admin != null) admin.attach(registry);
+                registry.reconcileNative(16);
+            }
             if (admin != null) {
                 var permissions = new java.util.HashSet<>(org.karabakom.security.ApplicationRole.ALL.permissions());
                 if (!(routes instanceof RegistrationService.DiscoveryRoutes))
@@ -221,14 +224,14 @@ public final class ServerApplication {
                 try { active.stop(0); }
                 catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("REST close failed", failure); }
                 RegistrationHttp.drain(activeWorkers);
+                try { if (admin != null) admin.close(); }
+                catch (IOException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Administrative lock close failed", failure); }
                 if (companionStopped) {
                     try { if (activeRoutes != null) activeRoutes.close(); }
                     catch (RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Route close failed", failure); }
                     try { closeStore(store); }
                     catch (IOException | RuntimeException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Store close failed", failure); }
                 }
-                try { if (admin != null) admin.close(); }
-                catch (IOException failure) { LoggerFactory.getLogger(ServerApplication.class).error("Administrative lock close failed", failure); }
                 } finally { sequenceEnded.set(true); }
             }, "karabakom-shutdown"));
         } catch (IOException | RuntimeException | Error failure) {
@@ -239,14 +242,14 @@ public final class ServerApplication {
             catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             try { if (workers != null) RegistrationHttp.drain(workers); }
             catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+            try { if (admin != null) admin.close(); }
+            catch (IOException cleanup) { failure.addSuppressed(cleanup); }
             if (companionStopped) {
                 try { if (routes != null) routes.close(); }
                 catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
                 try { closeStore(store); }
                 catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             }
-            try { if (admin != null) admin.close(); }
-            catch (IOException cleanup) { failure.addSuppressed(cleanup); }
             throw failure;
         }
     }

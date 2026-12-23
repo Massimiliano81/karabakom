@@ -1,0 +1,15 @@
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/AnnotationVocabulary.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Classifiers.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/CodesAndCodeSets.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Collections.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/ContextualDesignators.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/DatesAndTimes.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Designators.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Documents.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Identifiers.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Locations.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/Organizations.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/PartiesAndSituations.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/QuantitiesAndUnits.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/RolesAndCompositions.ttl
+ontology/karabakom-ontology-omg/src/main/resources/external/omg/Commons/1.3/TextDatatype.ttl

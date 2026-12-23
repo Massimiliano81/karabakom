@@ -111,7 +111,6 @@ The [governed registry](semantic-registry.md) describes the HTTPS management lau
 
 Review records, scoped retry responses and publication outcomes reside in the private registration inbox graph. Published review assertions occupy immutable governance graphs in semantic snapshot membership. Cold export includes both. Preserve the active administrator configuration with the archive because effective review decisions depend on its issuer, ownership assignments and reviewer grants. After a verified reload into a fresh store, inspect the original receipt and exact revision under the restored policy and compare the history, digest, semantic head and effective outcome. The packaged review qualification repeats this inspection in independent processes.
 
-
 The governed mapping qualification separately exports the closed approved and revoked states, restores each into a fresh store, and repeats the same Discovery request in a new JVM. The approved restore must return the original review identifier, digest, publication and semantic snapshot. Restored revocation must preserve history and remove the match. The synthetic consumer has explicit catalog permission so that missing runtime leases after restart do not prevent verification of semantic eligibility.
 
 Mapping review records keep the original receipt and payload digest across cold export and verified reload. The extended profile adds a versioned semantic binding digest to the private issuance record. Reading an older record uses its original payload binding without backfilling the journal. Immutable snapshot membership, publication identities and revocation targets survive restore. Runtime leases start empty.
@@ -162,4 +161,56 @@ For rollback, restore the pre-D26 cold backup with its matching binaries,
 configuration and lock. An older writer cannot maintain D26 references. Running
 old binaries against an upgraded writable store requires restoring a matching
 backup before relying on Providers readiness.
-[Qualification](analysis/r1-3-b-registry-providers-backend-qualification.md)
+
+## D34.1.J.A recovery
+
+The existing private AI record stores the [usage policy](administrative-ai-providers-api.md#ai-usage-policy-for-d341j2)
+with provider state. Older records without usage load disabled. No new graph,
+migration command or provider setup is required. The single TDB2 writer
+orders changes with audit. A qualification commit checks the live usage
+revision, activation generation and grant in that writer. A worker holds
+no writer transaction while awaiting the remote answer.
+
+The registration journal is authoritative. Reopen with assistance off if
+authority is uncertain. Inspect private Triage and the administrative audit.
+An inactive QUEUED revision displays AWAITING_REPLAY. An authenticated
+exact intake replay can resume undispatched work under current checks.
+DISPATCHED without a worker displays DELIVERY_UNKNOWN. The provider may
+already have processed it. Reconciliation of abandoned reservations records
+UNKNOWN on the next provider operation. Never edit the journal or resubmit
+unknown work automatically. Investigate infrastructure failures before
+authorizing a new assessment. A committed proposal remains private until
+an independent decision. Confirmation and publication history remain in the
+existing journal.
+
+## D34.1.J.B delivery and recovery
+
+1. Inspect the private registration revision, its current dependency head
+   and AI audit together. Preserve history. Disable Usage first if custody,
+   authorization or the active destination is in doubt.
+2. QUEUED is durable before worker submission. Queue refusal, shutdown or
+   expiry before execution can leave this revision without a worker.
+   AWAITING_REPLAY indicates that an authenticated exact replay can attempt
+   admission again. AUTHORIZATION_REQUIRED indicates a missing or mismatched
+   worker pin. Check the active grant and reusable sharing scope. A new consent
+   revision cannot silently assume the old claim. Reassess under a new
+   authorized revision if the old inputs cannot be restored.
+   METADATA_RESTRICTED retains private evidence before dispatch. Review source
+   text and catalog eligibility or resolve locally. No single-request override exists.
+3. DISPATCHED precedes external I/O. Timeout, interruption, truncated output,
+   loss of a response or a process halt can leave delivery uncertain.
+   A detached DISPATCHED revision and an explicit DELIVERY_UNKNOWN both
+   require reconciliation. A local denial after the durable transition can
+   also lead to this conservative result. Compare the reservation identifier,
+   time and destination against authorized provider-side evidence if available.
+   Never assume that the provider did no work or incurred no cost. Reopening
+   the store cannot prove exactly-once delivery.
+4. Do not retry an uncertain request automatically. An administrator should
+   investigate the cause and authorize any genuinely new assessment separately.
+   Ordinary intake replay cannot reset the uncertainty marker. Only local
+   contention before reservation has a bounded retry option. A pre-dispatch
+   INFRASTRUCTURE_FAILURE calls for investigation, not a resend loop.
+5. After recovery verify the current qualification, exact confirmation and
+   publication identity independently. Never promote old private evidence by
+   editing TDB2. Use normal review after a material change. Revocation can
+   stop further transmission and settlement but cannot recall bytes sent.

@@ -1,10 +1,53 @@
 # Registration deployment and recovery
 
+## Optional AI Providers
+
+Follow [installation, upgrade, key escrow and recovery](ai-custody.md)
+before starting an AI-enabled Server. Keep core-only installations keyless
+if desired. Configure [independent destination grants](ai-transport.md)
+and use the [Local Administrator API](administrative-ai-providers-api.md).
+Existing populated stores must skip StoreInitialization. Protect the external
+checkpoint separately from installation backups and from key escrow.
+
+### Upgrading an existing Studio demonstration
+
+For D34.1.G Manufacturing only, the maintainer authorized a keyless
+deployment with no provider configurations. Defer step 3 until the
+[offline escrow procedure](ai-custody.md#manufacturing--deferred-first-enrollment-before-d341h)
+can be completed. This exception does not enable credentials or relax
+custody requirements.
+
+1. Record the running image IDs, Compose project, overrides, mounts, TLS
+   paths, port bindings and runtime network namespace. Retain the previous
+   images. Keep the protected Compose inputs private.
+2. Stop the renewable client, Studio Server and identity service gracefully.
+   Verify all writers have stopped. Copy the installation, runtime data,
+   identity data and both TLS volumes preserving permissions. Preserve the
+   realm and deployment files. Compare each cold copy with its source.
+   Restore into separate volumes and verify the installation and logical
+   dataset with the previous and candidate libraries before enrollment.
+3. For first enrollment, follow [custody preparation](ai-custody.md#preparation-and-upgrade)
+   on the stopped, populated installation. Run the packaged Setup
+   `prepare-ai` and then `AiCustody initialize` with verified escrow.
+   Mount keys read-only and checkpoints writable for Server. Preserve all
+   existing JVM options. Leave destination grants absent until approved.
+4. Start the identity service and upgraded Studio. Recreate any client
+   sharing the old Server network namespace with its existing image and
+   data against the replacement Server. Verify TLS, issuer, sign-in,
+   administrator access, denied SSO access, empty AI state, business
+   records, approval queues, triage and lease renewal before admitting writes.
+5. On failure fence the replacement and stop writers. For a pre-enrollment
+   rollback restore the verified unenrolled set into fresh volumes with
+   the previous images and saved deployment files. Keep failed enrollment
+   material isolated for reconciliation. Repeat preservation checks.
+   For an already enrolled snapshot follow
+   [custody recovery](ai-custody.md#rotation-snapshots-and-failure).
+
 ## Single-node Compose foundation (R1.1.E / early R2)
 
 The root `docker-compose.yml` runs one Java 27 Server with TDB2 and an optional Keycloak 26.4.7 `demo` profile. This is a deployment foundation under qualification, not an official production distribution. It has no mandatory database, proxy or frontend service. Its `KARABAKOM_IMAGE` reference may later name a published image. `infrastructure/docker/build.ps1` clean-packages the Maven reactor and copies the Server runtime dependencies and supported ontology distribution JARs into a Java 27 JRE image. Pass `-WithStudio` to build Flutter Web at `/studio/`; otherwise the image is backend only. Flutter is absent from the runtime image. The image starts the existing combined `McpApplication`; its MCP listener activates only when enabled in YAML. Normal startup never creates an absent TDB2 store.
 
-Set `JAVA_HOME` to Java 27 and put Maven, Docker and, for Studio, Flutter 3.44.8 on `PATH`. Build from the repository root with `./infrastructure/docker/build.ps1 -WithStudio`. The script generates an ignored `infrastructure/docker/payload/` and builds `karabakom:local`. Set `KARABAKOM_STUDIO_ASSETS=/opt/karabakom/studio` for the Studio-enabled image, or leave it unset for headless operation. Enabled Studio fails startup if assets are missing. The locally built backend-only image measured 375,162,214 bytes and the Studio-enabled image 432,217,802 bytes after the corrections; final release size remains unqualified.
+Set `JAVA_HOME` to Java 27 and put Maven, Python 3.10+, Docker and, for Studio, Flutter 3.44.8 on `PATH`. Build from the repository root with `./infrastructure/docker/build.ps1 -WithStudio`. The script generates an ignored `infrastructure/docker/payload/` and builds `karabakom:local`. Set `KARABAKOM_STUDIO_ASSETS=/opt/karabakom/studio` for the Studio-enabled image, or leave it unset for headless operation. Enabled Studio fails startup if assets are missing. Before D34.1.A the locally built backend-only image measured 375,162,214 bytes and the Studio-enabled image 432,217,802 bytes after the corrections; final release size remains unqualified.
 
 Create an operator-owned installation directory and separate TLS directory. Set `KARABAKOM_INSTALLATION_DIR` and `KARABAKOM_TLS_DIR` to their absolute host paths before `docker compose` commands. The installation directory holds `karabakom.yaml`, composition lock, TDB2 data, administrative verifier and projected public JWKS; back up this entire boundary together while the server is stopped. The TLS directory holds `server.p12` and UTF-8 `password` with the server keystore password. Give container UID/GID 10001 read access to TLS material and read/write access to installation state. Windows host bind mounts can appear group/world writable to Linux and are rejected by Local Administrator setup. For an isolated Docker Desktop demonstration, set `KARABAKOM_INSTALLATION_TYPE=volume`, `KARABAKOM_INSTALLATION_DIR=karabakom-demo-installation`, `KARABAKOM_TLS_TYPE=volume` and `KARABAKOM_TLS_DIR=karabakom-demo-tls`. Give both named-volume roots UID/GID 10001 and mode 0700 with a one-shot operator container, then copy YAML and PKCS12 material into them and set file mode 0600. The Docker Desktop rehearsal found a Windows TLS bind mount appeared mode 0777 and did not retain it. Never use these disposable volumes for an enterprise installation. Keep private keys and password files out of source control and logs. REST binds inside the container on 8443; `KARABAKOM_REST_BIND` and `KARABAKOM_REST_PORT` control the host mapping. `KARABAKOM_MEMORY_LIMIT` and `KARABAKOM_CPU_LIMIT` limit the container. Configure the exact host name in the TLS certificate and client trust, and the Web origin and OIDC issuer in authoritative installation YAML.
 
@@ -125,7 +168,7 @@ Flutter Login screen. There is no graphical editor or dynamic reload.
 
 ## Optional Studio deployment
 
-The [R1.1.B assessment](analysis/r1-1-b-authentication-assessment.md) establishes REST-only HTTPS/JSON Studio connectivity: same-origin Flutter Web assets at `/studio/` on the existing JDK REST listener, `/api/v1/` for APIs, and the existing separate Jetty listener for MCP. R1.1.E implements optional static serving through `KARABAKOM_STUDIO_ASSETS`; there is no `karabakom.studio.enabled` YAML setting. When the environment variable is unset or blank, no Studio static route is registered and backend-only artifacts need no Flutter. An enabled instance fails startup if required assets are unavailable. Desktop Studio can connect when Studio Web is disabled. Future Raft roles and membership remain independent of Studio enablement; no clustering behavior is implemented or implied here.
+The R1.1.B assessment establishes REST-only HTTPS/JSON Studio connectivity: same-origin Flutter Web assets at `/studio/` on the existing JDK REST listener, `/api/v1/` for APIs, and the existing separate Jetty listener for MCP. R1.1.E implements optional static serving through `KARABAKOM_STUDIO_ASSETS`; there is no `karabakom.studio.enabled` YAML setting. When the environment variable is unset or blank, no Studio static route is registered and backend-only artifacts need no Flutter. An enabled instance fails startup if required assets are unavailable. Desktop Studio can connect when Studio Web is disabled. Future Raft roles and membership remain independent of Studio enablement; no clustering behavior is implemented or implied here.
 
 R1.1.C implements the independent Local Administrator and restricted bootstrap described above. Headless operators continue to configure the external issuer, audience, public JWKS and grants directly in YAML and activate them by controlled restart. An unconfigured security policy enables no semantic services. Keycloak remains optional. R1.1.E implements interactive OIDC Login; IdP administration through Studio and dynamic configuration reload are not implemented.
 
@@ -248,3 +291,38 @@ The GET revision is opaque and includes the current pending configuration and st
 For a private HTTPS issuer using a local development certificate, place only the verified issuer certificate in a protected PKCS12 trust store mounted read-only into the Java container. Set `javax.net.ssl.trustStore` and `javax.net.ssl.trustStorePassword` explicitly for that container, with the trust store readable only by its service account. This changes neither discovery's exact host allowlist nor TLS hostname and issuer checks. Review the certificate SAN, validity and fingerprint before adding it. The R1.10.A.3 demonstration uses a disposable, ignored Compose override and a mode-0600 trust store in the existing TLS volume; it does not change enterprise defaults. For repeatable development after the current one-day certificates expire, propose a dedicated local development CA kept in protected operator storage, a 30-day server and Keycloak leaf with exact DNS/IP SANs, and certificate-specific trust in the Windows Current User store and Java trust store. Issue a new leaf when the address changes. Importing any replacement trust anchor requires explicit maintainer authorization.
 
 To activate, stop the Server, back up the entire installation, and run the offline Java entry point `org.karabakom.registration.IdentityProviderActivation DIR` with the Server runtime classpath. For the Compose installation, use `docker compose run --rm --no-deps --entrypoint java karabakom -cp '/opt/karabakom/lib/*' org.karabakom.registration.IdentityProviderActivation /var/lib/karabakom`. It validates the local keys, checks the pending YAML base revision, atomically replaces authoritative YAML and applies the Setup composition lock. A failed apply restores the previous YAML; if restoration itself fails, a protected previous YAML copy is retained and the command reports its path. No server restart is performed by the command. On a new installation, run the existing explicit `StoreInitialization` command after activation and before normal Server startup. Do not initialize a store during restricted bootstrap. Start the normal Server only after successful activation and, when needed, StoreInitialization. If the pending file could not be removed after successful activation, GET reports `cleanupRequired: true`; stop the server and remove only the stale pending file after verifying its body equals active YAML. The administrative credential verifier remains unchanged. Headless operators may still edit authoritative YAML and run Setup plan/apply manually with the server stopped.
+
+## Offline licenses and redistribution
+
+Karabakom software, Native and original mapping contributions use the
+[Apache License 2.0](../LICENSE). The [notice guide](../THIRD-PARTY-NOTICES)
+identifies separately licensed vocabularies and software. Preserve each
+original JAR with its notices. All ten normal ontology JARs ship in either
+image, including sectors absent from the composition lock.
+
+After Maven packaging, run `python tests/packaging/licenses.py --write notices`
+from the repository root with a new output directory. Keep that directory
+beside the JARs in the offline kit. Use `--studio` with a completed Web build
+and retain its assets/NOTICES. The check uses local inputs and Python's
+standard library. The curated assessment CSV and AR.8 runtime evidence must
+be present in the build checkout. Recheck any changed digest against the
+publisher and review terms before updating the inventory or notice hashes.
+
+Docker staging runs this automatically. Use `-ImageTag` for isolated builds.
+Read `/opt/karabakom/notices/` locally or use `docker cp` from a stopped
+container. Keep the JRE legal tree and Alpine materials with the image.
+To verify a copy of the complete application directory against the same
+build, run `python tests/packaging/licenses.py --payload PATH`, adding
+`--studio` for Web. The generated semantic.json identifies physical entries
+and runtime.json identifies third-party Java dependencies. Standalone project
+JARs contain META-INF/LICENSE, NOTICE, THIRD-PARTY-NOTICES and shared texts.
+Keep external/ files in their original ontology JARs.
+
+For permitted extracts, accompany copies with the offline notices, relevant
+upstream files, original source, edition, digest, preserved attribution and
+dated change record. Include the BIAN admission and graph provenance when
+applicable. Do not distribute unidentified exports, detached qualification
+evidence or reconstructed indexes pending rights review. A customer must
+establish and document rights for its supplied ontologies, transformations,
+visibility, backups and exports. Customer supply grants no vendor rights to
+redistribute them.

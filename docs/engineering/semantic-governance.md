@@ -24,7 +24,7 @@ For the supported scope, establish each applicable claim separately and identify
 | Does the model express the intended meaning? | Exercise [Competency Questions](../semantic-metamodel-competency-questions.md) and representative semantic acceptance scenarios against independent expected outcomes. |
 | Can the application admit or act on the result? | Verify the applicable registration, publication, authorization and discovery contract at its own boundary. [Registration API](../registration-api.md) |
 
-A profile check establishes language membership. Consistency concerns satisfiability. SHACL conformance describes the selected data and shapes. None alone establishes semantic correctness or application acceptance. Prior examples include the [metamodel acceptance](../analysis/semantic-metamodel-final-acceptance.md) and [validation profile audit](../analysis/semantic-metamodel-validation-profile-audit.md).
+A profile check establishes language membership. Consistency concerns satisfiability. SHACL conformance describes the selected data and shapes. None alone establishes semantic correctness or application acceptance. Prior examples include the metamodel acceptance and validation profile audit.
 
 ## Graphs and reasoning
 

@@ -1,0 +1,55 @@
+id	role	label	type	description	domain
+k000	PARAMETER	Equipment identifier	string	Machine serial identifier	plant
+k001	PARAMETER	Batch identifier	string	Identifier of the production batch	plant
+k002	PARAMETER	Production order identifier	string	Production order reference	plant
+k003	PARAMETER	Line identifier	string	Identifier of the production line	plant
+k004	CAPABILITY	Report accepted quantity	operation	Report units passing inspection	plant
+k005	PARAMETER	Accepted quantity	number	Units passing inspection	plant
+k006	CAPABILITY	Report rejected quantity	operation	Report units failing inspection including discarded units	plant
+k007	PARAMETER	Rejected quantity	number	Units failing inspection including discarded units	plant
+k008	CAPABILITY	Report scrap quantity	operation	Report process losses permanently scrapped before inspection	plant
+k009	PARAMETER	Scrap quantity	number	Process losses permanently scrapped before inspection	plant
+k010	CAPABILITY	Report planned production	operation	Report scheduled output before shift start	plant
+k011	PARAMETER	Planned production	number	Scheduled output before shift start	plant
+k012	CAPABILITY	Report actual production	operation	Report total units made including rejects	plant
+k013	PARAMETER	Actual production	number	Total units made including rejects	plant
+k014	CAPABILITY	Report operating time	operation	Report minutes equipment was running	plant
+k015	PARAMETER	Operating time	number	Minutes equipment was running	plant
+k016	CAPABILITY	Report setup time	operation	Report minutes spent preparing equipment	plant
+k017	PARAMETER	Setup time	number	Minutes spent preparing equipment	plant
+k018	CAPABILITY	Report machine downtime	operation	Report minutes of unplanned equipment stoppage	plant
+k019	PARAMETER	Machine downtime	number	Minutes of unplanned equipment stoppage	plant
+k020	CAPABILITY	Report inventory receipts	operation	Report units entering stock	plant
+k021	PARAMETER	Inventory receipts	number	Units entering stock	plant
+k022	CAPABILITY	Report inventory issues	operation	Report units withdrawn from stock	plant
+k023	PARAMETER	Inventory issues	number	Units withdrawn from stock	plant
+k024	CAPABILITY	Report batch count	operation	Report distinct batches processed	plant
+k025	PARAMETER	Batch count	number	Distinct batches processed	plant
+k026	CAPABILITY	Report inspection count	operation	Report quality inspections performed	plant
+k027	PARAMETER	Inspection count	number	Quality inspections performed	plant
+k028	CAPABILITY	Report maintenance interval	operation	Report days between scheduled maintenance visits	plant
+k029	PARAMETER	Maintenance interval	number	Days between scheduled maintenance visits	plant
+k030	CAPABILITY	Report production order count	operation	Report distinct production orders released	plant
+k031	PARAMETER	Production order count	number	Distinct production orders released	plant
+k032	CAPABILITY	Report rework quantity	operation	Report defective units returned for repair	plant
+k033	PARAMETER	Rework quantity	number	Defective units returned for repair	plant
+k034	CAPABILITY	Report changeover count	operation	Report number of product switches	plant
+k035	PARAMETER	Changeover count	number	Number of product switches	plant
+k036	CAPABILITY	Report inspection time	operation	Report minutes spent inspecting quality	plant
+k037	PARAMETER	Inspection time	number	Minutes spent inspecting quality	plant
+k038	CAPABILITY	Report material consumption	operation	Report kilograms of input material consumed	plant
+k039	PARAMETER	Material consumption	number	Kilograms of input material consumed	plant
+k040	CAPABILITY	Report energy consumption	operation	Report electrical energy consumed in kilowatt hours	plant
+k041	PARAMETER	Energy consumption	number	Electrical energy consumed in kilowatt hours	plant
+k042	CAPABILITY	Report pending quantity	operation	Report units awaiting inspection	plant
+k043	PARAMETER	Pending quantity	number	Units awaiting inspection	plant
+k044	CAPABILITY	Report repair time	operation	Report minutes spent restoring failed equipment	plant
+k045	PARAMETER	Repair time	number	Minutes spent restoring failed equipment	plant
+k046	CAPABILITY	Report dispatch quantity	operation	Report units shipped to customers	plant
+k047	PARAMETER	Dispatch quantity	number	Units shipped to customers	plant
+k048	CAPABILITY	Report tool replacement count	operation	Report number of tools replaced	plant
+k049	PARAMETER	Tool replacement count	number	Number of tools replaced	plant
+k050	CAPABILITY	Report inventory balance	operation	Report units currently in stock	plant
+k051	PARAMETER	Inventory balance	number	Units currently in stock	plant
+k052	CAPABILITY	Report overtime	operation	Report minutes worked beyond scheduled hours	plant
+k053	PARAMETER	Overtime	number	Minutes worked beyond scheduled hours	plant

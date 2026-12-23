@@ -1,5 +1,7 @@
 # File-based installation
 
+Keep the [offline notices](platform-deployment.md#offline-licenses-and-redistribution) with the application media, including inactive JARs. They are separate from the installation directory and composition lock.
+
 An installation has an administrator-owned directory containing `karabakom.yaml` and, after acceptance, `karabakom.lock.json`. Supply this directory to every operation. The library discovers distributions on the application classpath. The configuration directory can live outside the source tree and application directory.
 
 The optional sibling section `karabakom.persistence` configures the embedded store. Setup reads it without opening a database. Only an explicit storage create or open operation accesses the directory. [Persistence configuration and bootstrap](enterprise-persistence.md)
@@ -121,4 +123,4 @@ Enable the optional discovery service after accepting the ontology lock. Consume
 
 Use the native artifact `karabakom-ontology-0.2.0-SNAPSHOT.jar` in place of its 0.1.0-SNAPSHOT counterpart and select `native: {vocabulary-version: "0.2.0-SNAPSHOT"}` in a new installation. Banking also needs `karabakom-ontology-banking-alignments-0.2.0-SNAPSHOT.jar`. Keep the alignment edition pin at 0.1.0-SNAPSHOT. Run Setup apply and verify. Keep the original artifacts, YAML and lock together for the original installation. [ADR 0020](adr/0020-observation-aggregation-duration.md)
 
-For milestone qualification, use the same Temurin 27 installation for the offline reactor and the packaged consumers. Run `mvn -o -B clean verify` followed by `python tests/packaging/verify.py` from the repository root. Keep the reactor artifacts fixed until the packaged processes and archive recovery have exited. [Acceptance procedure and results](analysis/semantic-discovery-final-acceptance.md)
+For milestone qualification, use the same Temurin 27 installation for the offline reactor and the packaged consumers. Run `mvn -o -B clean verify` followed by `python tests/packaging/verify.py` from the repository root. Keep the reactor artifacts fixed until the packaged processes and archive recovery have exited. Acceptance procedure and results

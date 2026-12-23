@@ -1,6 +1,6 @@
 # Semantic metamodel architecture
 
-Owner-approved architecture. The [Core model](semantic-metamodel-core.md) implements the common foundation. The [Asset model](semantic-metamodel-asset.md) specializes Core for digital resources. The [Capability model](semantic-metamodel-capability.md) describes outcomes, offering commitments and contract revisions. The [Data model](semantic-metamodel-data.md) describes dataset and schema histories and revision-owned observation elements. The [Interface model](semantic-metamodel-interface.md) pins technical descriptions to offering and contract revisions. The [Mapping model](semantic-metamodel-mapping.md) records directional claims and revision-specific reviews. The [Governance model](semantic-metamodel-governance.md) qualifies subjects with policy editions, duties, authority, evidence, validation observations and freshness requirements. The runnable baseline is the [foundational engine](analysis/semantic-engine-acceptance.md). The [decision record](adr/0010-capability-centric-metamodel.md), [reuse register](semantic-metamodel-ontology-reuse.md) and [competency questions](semantic-metamodel-competency-questions.md) form part of this design.
+Owner-approved architecture. The [Core model](semantic-metamodel-core.md) implements the common foundation. The [Asset model](semantic-metamodel-asset.md) specializes Core for digital resources. The [Capability model](semantic-metamodel-capability.md) describes outcomes, offering commitments and contract revisions. The [Data model](semantic-metamodel-data.md) describes dataset and schema histories and revision-owned observation elements. The [Interface model](semantic-metamodel-interface.md) pins technical descriptions to offering and contract revisions. The [Mapping model](semantic-metamodel-mapping.md) records directional claims and revision-specific reviews. The [Governance model](semantic-metamodel-governance.md) qualifies subjects with policy editions, duties, authority, evidence, validation observations and freshness requirements. The runnable baseline is the foundational engine. The [decision record](adr/0010-capability-centric-metamodel.md), [reuse register](semantic-metamodel-ontology-reuse.md) and [competency questions](semantic-metamodel-competency-questions.md) form part of this design.
 
 ## Repository constraints
 
@@ -8,7 +8,7 @@ The root Maven reactor builds the resource JAR in `ontology/karabakom-ontology` 
 
 The aggregate root loads seven native modules, the FIBO production entry point and the independent BIAN entry point. OMG documents enter transitively. The XML catalog resolves ontology IRIs and version aliases to local resources. OntologyLoader follows sorted imports with cycle and document limits. Selecting a native module loads its native import closure.
 
-The aggregate has 202 documents, 404 catalog mappings and 13 ontology families. The 16 named graphs include separate BIAN assertion, evidence and diagnostic graphs. Document provenance is indexed separately from graph membership. See the [final acceptance record](analysis/semantic-metamodel-final-acceptance.md) for the tested configuration.
+The aggregate has 202 documents, 404 catalog mappings and 13 ontology families. The 16 named graphs include separate BIAN assertion, evidence and diagnostic graphs. Document provenance is indexed separately from graph membership.
 
 ADRs 0002–0003 preserve local read-only SPARQL and scoped concept exploration. ADRs 0005–0006 qualify opt-in OWL Micro reasoning and directional pairwise matching. ADRs 0007–0009 establish explicit SHACL profiles, detached explanations and a facade owning one transactional snapshot. An engine instance has no live registry update path.
 
@@ -161,7 +161,7 @@ sequenceDiagram
   P-->>C: Authorized result or access decision
 ```
 
-The bank's existing authentication and authorization systems decide invocation at the provider. Discovery supplies descriptions only. The caller owns invocation, retries and composition, including combining a customer's loans, principal, risk class and collateral. The semantic registry publishes durable descriptions. The runtime registry tracks ephemeral instances. The consumer can invoke a published REST binding directly. [Discovery lifecycle and qualification](analysis/semantic-discovery-final-acceptance.md)
+The bank's existing authentication and authorization systems decide invocation at the provider. Discovery supplies descriptions only. The caller owns invocation, retries and composition, including combining a customer's loans, principal, risk class and collateral. The semantic registry publishes durable descriptions. The runtime registry tracks ephemeral instances. The consumer can invoke a published REST binding directly.
 
 ## Release-managed alignments
 

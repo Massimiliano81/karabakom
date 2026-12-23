@@ -97,38 +97,6 @@ Entailment admission checks the parent close flag under the session monitor. A p
 
 The copy checks elapsed time per visited triple and checks the cap before adding each distinct triple. After detachment the engine checks the preparation clock before and after Jena binding/preparation. A blocked lock acquisition or provider call may exceed its budget. Ground operation timing starts after session monitor acquisition and includes validation and lookup. A late completed lookup returns TIMEOUT with no origin. Timeout discards the answer and leaves the session available; a provider failure invalidates it. There is no automatic retry, background cancellation, worker pool or hard memory guarantee. The caller bounds concurrent sessions and request queues. Deployment directly against untrusted remote workloads remains unqualified.
 
-## Real-resource verification
-
-The guarded production test opens actual packaged scopes. Person → Party is asserted. Person → Commons Agent, SpotContract → Agreement, Loan → CreditAgreement, FinancialInstrument → Agreement, Commons Authorization → FIBO Authorization and Italy → GeographicRegion are inferred. The real GLEIF individual acquires the Commons playsRole relationship to its FIBO service-provider individual. BIAN HTTPOperation → TechnicalElement is inferred from vocabulary alone.
-
-SEMANTIC_UNION established all 17 Service Domain → ArchitecturalElement types and all 17 additional describesElement relationships. ONTOLOGY_UNION returned NOT_ESTABLISHED for every corresponding ground claim. All 18 unresolved diagnostic operation subjects were checked against the 185 named subject/object resources occurring in the BIAN assertion graph. Zero of those 3,330 representsServiceOperation claims was established. This finite check supplies no universal negation. All nine asserted graph triple sets compared equal before and after the reasoning workloads. The test observed zero proxy-mediated network attempts.
-
-Synthetic tests cover exact graph selection, lexical literal identity, connected blank nodes, duplicate removal, malformed and unsupported forms, preparation limits, late results, provider failure, parent closure during an admitted operation, idempotent close and caller ownership. Four threads also issued 80 requests through one shared session. A separate real-data workload opened two independently scoped sessions concurrently and executed eight positive requests in each. These bounded tests qualify the specified admission and serialization behavior. Production throughput, tail latency, peak memory and cancellation still require workload-specific qualification.
-
-## Production integration measurements
-
-The final reactor run used Windows 11 amd64, Temurin 27.0.1.0.2, 24 visible processors and a 17,037,262,848-byte maximum JVM heap. The test ran in the existing Surefire JVM after earlier engine tests. One timed graph bootstrap took 2.307 s and coordinator construction took 0.883 ms. JVM startup is outside these measurements. The 8.1 fresh-process medians measure a different workload.
-
-Four sessions opened sequentially against the same immutable graph. Each row measures the first Person → Agent request on that prepared session, followed by the median of nine repeats. Preparation can leave work for the first lookup. Open includes both copy and preparation. Disposal excludes the subsequent GC request.
-
-| Scope / pass | Distinct triples | Open ms | Copy ms | Prepare ms | First lookup ms | Warm median µs | Dispose µs |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Ontology 1 | 155134 | 2976.8 | 337.6 | 2638.5 | 54.36 | 23.1 | 64.8 |
-| Semantic 1 | 155680 | 2405.5 | 205.0 | 2200.4 | 40.17 | 12.2 | 56.4 |
-| Ontology 2 | 155134 | 2453.6 | 177.9 | 2275.7 | 29.52 | 14.9 | 23.0 |
-| Semantic 2 | 155680 | 2309.1 | 181.6 | 2127.5 | 27.20 | 4.5 | 28.9 |
-
-| Scope / pass | JVM heap before open, bytes | After ground probes, bytes | After close and GC request, bytes |
-|---|---:|---:|---:|
-| Ontology 1 | 1378092168 | 1730413704 | 156239176 |
-| Semantic 1 | 156239176 | 508560712 | 156240328 |
-| Ontology 2 | 156240328 | 491784648 | 156240400 |
-| Semantic 2 | 156240400 | 491784720 | 156240824 |
-
-The test retained the source KnowledgeGraph and comparison triple sets throughout. Earlier tests and ordinary garbage collection contribute to these whole-JVM readings. Post-disposal samples clustered around 149 MiB. Four samples establish neither a leak bound nor a production capacity estimate. A final bounded concurrent run opened one session per scope. Process RSS, saturation throughput and tail latency were outside this qualification.
-
-The JDK 27 reactor completed in 1 min 18 s. All 340 existing tests and 12 new tests passed with zero failures, errors or skips. The source and packaged BIAN directories passed the existing independent distribution verifier. All ontology resources, graph counts and production dependencies were preserved.
-
 ## Bounded exploration
 
 Use `getSuperClasses`, `getSubClasses`, `getEquivalentClasses` and `getTypes` on the open session. Each accepts a named Node and EnumerationOptions. The capability matrix separately qualifies these four forms, observed direct hierarchy and observed direct types. Named type discovery supports an exhaustive scoped class inventory and an explicitly selected local-premise inventory. Review the measured difference before choosing coverage for a large graph. [Contracts, examples and benchmarks](reasoning-exploration.md)

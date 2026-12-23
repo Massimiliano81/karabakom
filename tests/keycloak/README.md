@@ -134,9 +134,7 @@ must arrive at the loopback listener. Retrieve each code promptly from
 it at Keycloak's HTTPS token endpoint using `grant_type=authorization_code`,
 the same client ID, exact redirect and original `code_verifier`. Use verified
 TLS (`curl --cacert <cert.pem>` is sufficient). Avoid printing or persisting
-tokens. The 2026-12-14 run temporarily persisted plaintext token
-responses for its verifier process; automatic cleanup was blocked, and the
-exact residual paths are recorded in the qualification record.
+tokens.
 Feed both access tokens, the Web ID token, fresh machine tokens, the user's
 actual Keycloak subject, issuer and a public-only JWKS projection to
 `KeycloakCompatibilityTest` using the `R11D_*` environment variables shown

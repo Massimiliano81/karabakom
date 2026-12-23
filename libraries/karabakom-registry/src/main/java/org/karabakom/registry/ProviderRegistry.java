@@ -767,7 +767,14 @@ public final class ProviderRegistry {
     /** Visible published association evidence, independent of private review records. */
     public record Mapping(String offeringRevisionIri, String evidenceId, String targetIri,
             String edition, String category, List<String> targetSelector,DisplayText conceptLabel,
-            DisplayText definition,DisplayText conceptDescription,String ontologyIri) {
+            DisplayText definition,DisplayText conceptDescription,String ontologyIri,
+            String matchSource,Boolean humanConfirmed) {
+        public Mapping(String offeringRevisionIri,String evidenceId,String targetIri,String edition,
+                String category,List<String> targetSelector,DisplayText conceptLabel,DisplayText definition,
+                DisplayText conceptDescription,String ontologyIri) {
+            this(offeringRevisionIri,evidenceId,targetIri,edition,category,targetSelector,conceptLabel,definition,
+                    conceptDescription,ontologyIri,null,null);
+        }
         public Mapping(String offeringRevisionIri,String evidenceId,String targetIri,String edition,
                 String category,List<String> targetSelector) {
             this(offeringRevisionIri,evidenceId,targetIri,edition,category,targetSelector,
@@ -2068,7 +2075,7 @@ public final class ProviderRegistry {
                     description,null);
         }
 
-        /** Enrich one selected Native contract revision, preserving its exact identity. */
+        /** Enrich a selected contract only from its authorized revision or pinned source evidence. */
         public Contract contract(Contract item) {
             var offerings = read.contractOffering.getOrDefault(item.contractRevisionIri(),Set.of());
             if (offerings.isEmpty()) return item;
@@ -2076,7 +2083,11 @@ public final class ProviderRegistry {
                 SourceOperation selected = null;
                 for (String offeringRevision : offerings) {
                     read.budget.examine();
-                    var candidate = sourceOperation(offeringRevision);
+                    var intake = read.currentIntakes.get(offeringRevision);
+                    if (read.summaryOnly && intake != null && intake.technical() != null)
+                        intake = read.fullIntake(intake.envelope().id());
+                    var candidate = sourceOperation(offeringRevision,intake,
+                            read.offeringBindings.getOrDefault(offeringRevision,List.of()));
                     if (candidate == null) return item;
                     if (selected != null && (!selected.intake().envelope().id().equals(candidate.intake().envelope().id())
                             || !selected.document().equals(candidate.document()))) return item;
@@ -2168,14 +2179,14 @@ public final class ProviderRegistry {
             if (!store.providerGraphActive(snapshot,item.edition(),read.budget)) return item;
             var label = withOntology(select(snapshot,item.targetIri(),item.edition(),item.edition(),Role.LABEL),item);
             if (labelOnly) return new Mapping(item.offeringRevisionIri(),item.evidenceId(),item.targetIri(),
-                    item.edition(),item.category(),item.targetSelector(),label,null,null,item.ontologyIri());
+                    item.edition(),item.category(),item.targetSelector(),label,null,null,item.ontologyIri(),item.matchSource(),item.humanConfirmed());
             var description = select(snapshot,item.targetIri(),item.edition(),item.edition(),Role.DESCRIPTION);
             if (description == null) description = select(snapshot,item.targetIri(),item.edition(),item.edition(),Role.COMMENT);
             return new Mapping(item.offeringRevisionIri(),item.evidenceId(),item.targetIri(),item.edition(),
                     item.category(),item.targetSelector(),
                     label,
                     withOntology(select(snapshot,item.targetIri(),item.edition(),item.edition(),Role.DEFINITION),item),
-                    withOntology(description,item),item.ontologyIri());
+                    withOntology(description,item),item.ontologyIri(),item.matchSource(),item.humanConfirmed());
         }
 
         private DisplayText withOntology(DisplayText value,Mapping item) {
@@ -2240,6 +2251,16 @@ public final class ProviderRegistry {
         final ProviderReadBudget budget;
         final Set<Grant> allowed = new LinkedHashSet<>();
         final Set<Grant> denied = new HashSet<>();
+        // Read-local, keyed by immutable confirmation and complete selector identity.
+        final Map<UUID,Map<Target,String>> matchSources = new HashMap<>();
+
+        private void rememberSource(UUID confirmation, Target target, JsonObject row) {
+            if (confirmation == null) return;
+            var proof = row.get("assistance");
+            matchSources.computeIfAbsent(confirmation,ignored -> new HashMap<>())
+                    .put(target,proof == null || proof.isJsonNull() ? "AUTOMATIC" : "ASSISTED");
+        }
+
         final Map<UUID,Intake> receipts = new HashMap<>();
         ResourceServer.RegistryReadAuthority authority;
         final Map<FactKey,Map<String,Set<String>>> facts = new HashMap<>();
@@ -2689,8 +2710,10 @@ public final class ProviderRegistry {
                                 budget.examine();
                                 selector.add(part.getAsString());
                             }
-                        targets.add(new Target(target.get("category").getAsString(),List.copyOf(selector),
-                                target.get("canonical").getAsString(),target.get("edition").getAsString()));
+                        var selectedTarget = new Target(target.get("category").getAsString(),List.copyOf(selector),
+                                target.get("canonical").getAsString(),target.get("edition").getAsString());
+                        targets.add(selectedTarget);
+                        if (!summaryOnly && !searchProjection) rememberSource(confirmedBy,selectedTarget,target);
                     }
                     if (sectionSelection != null && sectionSelection.kind().equals("MAPPING")) {
                         var requested=new LinkedHashSet<Target>();
@@ -2717,9 +2740,10 @@ public final class ProviderRegistry {
                                 budget.examine();
                                 selector.add(part.getAsString());
                             }
-                            missing.remove(new Target(row.get("category").getAsString(),
+                            var selectedTarget = new Target(row.get("category").getAsString(),
                                     List.copyOf(selector),row.get("canonical").getAsString(),
-                                    row.get("edition").getAsString()));
+                                    row.get("edition").getAsString());
+                            if (missing.remove(selectedTarget)) rememberSource(confirmedBy,selectedTarget,row);
                         }
                         if (!missing.isEmpty())
                             throw new IllegalStateException("JOURNAL_EFFECT_INCONSISTENT");
@@ -2992,7 +3016,9 @@ public final class ProviderRegistry {
                 var link = candidates.iterator().next();
                 if (link.vocabulary() != null && !link.vocabulary().equals(target.edition())) continue;
                 if (!search) mappings.add(new Mapping(revision,link.reference(),target.canonical(),target.edition(),
-                        target.category(),target.selector(),null,null,null,link.ontology()));
+                        target.category(),target.selector(),null,null,null,link.ontology(),
+                        matchSources.getOrDefault(intake.confirmedBy(),Map.of()).get(target),
+                        intake.confirmedBy() == null ? null : Boolean.TRUE));
                 if (matchingComposition && link.ontology() != null) {
                     Sector owner = null;
                     boolean ambiguous = false;

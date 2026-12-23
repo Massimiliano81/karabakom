@@ -1,0 +1,190 @@
+[
+  {
+    "provider": "Touring gallery",
+    "fields": [
+      {
+        "name": "tally",
+        "description": "How many framed works remain unsold at this venue?",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "reg": "opdev0",
+        "registration": "dev0",
+        "expected": "s46160",
+        "pool": [
+          "s19207",
+          "s46160"
+        ]
+      },
+      {
+        "name": "site",
+        "description": "Hall reference",
+        "type": "string",
+        "role": "PARAMETER",
+        "reg": "opdev0",
+        "registration": "dev0",
+        "expected": "s96672",
+        "pool": [
+          "s21284",
+          "s96672"
+        ]
+      },
+      {
+        "name": "result",
+        "description": "",
+        "type": "number",
+        "role": "OUTPUT",
+        "reg": "opdev0",
+        "registration": "dev0",
+        "expected": "s70789",
+        "pool": [
+          "s28478",
+          "s70789"
+        ]
+      }
+    ],
+    "catalog": {
+      "s19207": {
+        "id": "s19207",
+        "label": "sales total",
+        "description": "Count pictures sold at gallery",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "domain": "exhibition"
+      },
+      "s21284": {
+        "id": "s21284",
+        "label": "work id",
+        "description": "Reference to exhibited work",
+        "type": "string",
+        "role": "PARAMETER",
+        "domain": "exhibition"
+      },
+      "s28478": {
+        "id": "s28478",
+        "label": "sales volume",
+        "description": "Number of pictures purchased",
+        "type": "number",
+        "role": "PARAMETER",
+        "domain": "exhibition"
+      },
+      "s46160": {
+        "id": "s46160",
+        "label": "inventory check",
+        "description": "Count available pictures at gallery",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "domain": "exhibition"
+      },
+      "s70789": {
+        "id": "s70789",
+        "label": "available quantity",
+        "description": "Number of pictures for sale",
+        "type": "number",
+        "role": "PARAMETER",
+        "domain": "exhibition"
+      },
+      "s96672": {
+        "id": "s96672",
+        "label": "venue id",
+        "description": "Exhibition location code",
+        "type": "string",
+        "role": "PARAMETER",
+        "domain": "exhibition"
+      }
+    }
+  },
+  {
+    "provider": "Water cooperative",
+    "fields": [
+      {
+        "name": "reading",
+        "description": "Fetch recorded meter value",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "reg": "opdev1",
+        "registration": "dev1",
+        "expected": "s69932",
+        "pool": [
+          "s69932",
+          "s23522"
+        ]
+      },
+      {
+        "name": "meter",
+        "description": "",
+        "type": "string",
+        "role": "PARAMETER",
+        "reg": "opdev1",
+        "registration": "dev1",
+        "expected": "s65668",
+        "pool": [
+          "s22636",
+          "s65668"
+        ]
+      },
+      {
+        "name": "result",
+        "description": "Volume consumed, cubic metres",
+        "type": "number",
+        "role": "OUTPUT",
+        "reg": "opdev1",
+        "registration": "dev1",
+        "expected": "-",
+        "pool": [
+          "s38454",
+          "s49706"
+        ]
+      }
+    ],
+    "catalog": {
+      "s22636": {
+        "id": "s22636",
+        "label": "customer id",
+        "description": "Identifies subscriber",
+        "type": "string",
+        "role": "PARAMETER",
+        "domain": "utilities"
+      },
+      "s23522": {
+        "id": "s23522",
+        "label": "meter reset",
+        "description": "Clear recorded usage",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "domain": "utilities"
+      },
+      "s38454": {
+        "id": "s38454",
+        "label": "monthly fee",
+        "description": "Flat service charge",
+        "type": "number",
+        "role": "PARAMETER",
+        "domain": "utilities"
+      },
+      "s49706": {
+        "id": "s49706",
+        "label": "price",
+        "description": "Money due per cubic metre",
+        "type": "number",
+        "role": "PARAMETER",
+        "domain": "utilities"
+      },
+      "s65668": {
+        "id": "s65668",
+        "label": "device id",
+        "description": "Identifies meter",
+        "type": "string",
+        "role": "PARAMETER",
+        "domain": "utilities"
+      },
+      "s69932": {
+        "id": "s69932",
+        "label": "meter lookup",
+        "description": "Obtain recorded usage",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "domain": "utilities"
+      }
+    }
+  }
+]

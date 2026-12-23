@@ -1,0 +1,361 @@
+id	role	label	type	description	domain
+k42922	OUTPUT	expiry date	date	expiry date for issue voucher	retail
+k21963	OUTPUT	lot id	string	lot id for dispense medicine	healthcare
+k80680	OUTPUT	maturity	date	maturity for inspect loan	banking
+k41026	PARAMETER	seal code	string	seal code for receive cargo	logistics
+k11089	CAPABILITY	assign vehicle	operation	logistics service to assign vehicle	logistics
+k66105	PARAMETER	department id	string	department id for provision account	enterprise
+k48273	PARAMETER	store id	string	store id for close register	retail
+k77076	OUTPUT	status	string	status for release work order	manufacturing
+k20598	PARAMETER	joint id	string	joint id for inspect weld	manufacturing
+k68318	OUTPUT	priority	string	priority for schedule maintenance	manufacturing
+k81644	OUTPUT	report id	string	report id for inspect weld	manufacturing
+k21490	PARAMETER	period start	date	period start for bill usage	energy
+k41855	OUTPUT	diagnosis	string	diagnosis for admit patient	healthcare
+k34142	CAPABILITY	bill usage	operation	energy service to bill usage	energy
+k38500	PARAMETER	cost center	string	cost center for approve expense	enterprise
+k41568	PARAMETER	account id	string	account id for reconcile statement	banking
+k20998	OUTPUT	room id	string	room id for schedule training	enterprise
+k96919	CAPABILITY	schedule training	operation	enterprise service to schedule training	enterprise
+k21574	OUTPUT	currency	string	currency for bill usage	energy
+k92838	PARAMETER	product id	string	product id for count stock	retail
+k40939	OUTPUT	parts code	string	parts code for schedule maintenance	manufacturing
+k64145	PARAMETER	reason code	string	reason code for process return	retail
+k68592	PARAMETER	amount	number	amount for post transfer	banking
+k39008	OUTPUT	moderation status	string	moderation status for record review	commerce
+k69257	PARAMETER	employee id	string	employee id for provision account	enterprise
+k33653	OUTPUT	expiry date	date	expiry date for price deposit	banking
+k66648	OUTPUT	discount	number	discount for authorize cart	commerce
+k71539	PARAMETER	destination	string	destination for dispatch parcel	logistics
+k65339	PARAMETER	period end	date	period end for bill usage	energy
+k81496	OUTPUT	total	number	total for authorize cart	commerce
+k32139	PARAMETER	inspector id	string	inspector id for inspect risk	insurance
+k40955	OUTPUT	width	number	width for inspect weld	manufacturing
+k13700	CAPABILITY	release work order	operation	manufacturing service to release work order	manufacturing
+k51445	PARAMETER	author id	string	author id for record review	commerce
+k76345	CAPABILITY	report assay	operation	healthcare service to report assay	healthcare
+k62110	OUTPUT	manager id	string	manager id for provision account	enterprise
+k20306	OUTPUT	defect code	string	defect code for inspect weld	manufacturing
+k29487	OUTPUT	aisle id	string	aisle id for count stock	retail
+k71534	OUTPUT	unit price	number	unit price for bill usage	energy
+k92823	PARAMETER	debit account	string	debit account for post transfer	banking
+k25780	CAPABILITY	approve expense	operation	enterprise service to approve expense	enterprise
+k90991	OUTPUT	supervisor id	string	supervisor id for measure yield	manufacturing
+k78366	PARAMETER	destination	string	destination for estimate transit	logistics
+k75479	PARAMETER	route id	string	route id for assign vehicle	logistics
+k10005	OUTPUT	unit	string	unit for read meter	energy
+k39852	OUTPUT	region	string	region for issue voucher	retail
+k29367	OUTPUT	count stock result	object	result for count stock	retail
+k80415	OUTPUT	status	string	status for inspect loan	banking
+k43046	PARAMETER	model id	string	model id for forecast generation	energy
+k36479	OUTPUT	pharmacist id	string	pharmacist id for dispense medicine	healthcare
+k86074	OUTPUT	book visit result	object	result for book visit	healthcare
+k19112	PARAMETER	supplier id	string	supplier id for record invoice	enterprise
+k31553	PARAMETER	item id	string	item id for process return	retail
+k54022	PARAMETER	plant id	string	plant id for forecast generation	energy
+k24167	OUTPUT	settle claim result	object	result for settle claim	insurance
+k76530	OUTPUT	credit total	number	credit total for reconcile statement	banking
+k41615	OUTPUT	distance	number	distance for estimate transit	logistics
+k99103	CAPABILITY	post transfer	operation	banking service to post transfer	banking
+k85670	OUTPUT	tax	number	tax for authorize cart	commerce
+k36024	OUTPUT	availability	number	availability for forecast generation	energy
+k29558	OUTPUT	capacity	number	capacity for forecast generation	energy
+k43032	OUTPUT	currency	string	currency for record invoice	enterprise
+k33794	OUTPUT	address	string	address for publish listing	commerce
+k89160	OUTPUT	shortage	number	shortage for close register	retail
+k17032	OUTPUT	review id	string	review id for record review	commerce
+k55969	PARAMETER	start date	date	start date for reconcile statement	banking
+k27254	PARAMETER	assay id	string	assay id for report assay	healthcare
+k63611	PARAMETER	credit account	string	credit account for post transfer	banking
+k18188	PARAMETER	gross amount	number	gross amount for record invoice	enterprise
+k94780	PARAMETER	feeder id	string	feeder id for restore supply	energy
+k21614	OUTPUT	admit patient result	object	result for admit patient	healthcare
+k92696	PARAMETER	order id	string	order id for track order	commerce
+k18519	OUTPUT	status	string	status for post transfer	banking
+k94941	OUTPUT	opening balance	number	opening balance for reconcile statement	banking
+k46588	OUTPUT	expiry date	date	expiry date for renew policy	insurance
+k74783	OUTPUT	price deposit result	object	result for price deposit	banking
+k78216	OUTPUT	downtime hours	number	downtime hours for schedule maintenance	manufacturing
+k73509	OUTPUT	title	string	title for record review	commerce
+k18190	OUTPUT	carrier	string	carrier for dispatch parcel	logistics
+k95380	CAPABILITY	read meter	operation	energy service to read meter	energy
+k12377	PARAMETER	product id	string	product id for publish listing	commerce
+k74050	OUTPUT	grade	string	grade for inspect weld	manufacturing
+k32310	OUTPUT	report id	string	report id for inspect risk	insurance
+k58965	PARAMETER	course id	string	course id for schedule training	enterprise
+k47393	OUTPUT	status	string	status for record invoice	enterprise
+k56870	PARAMETER	postal code	string	postal code for track order	commerce
+k22468	PARAMETER	origin	string	origin for dispatch parcel	logistics
+k44241	PARAMETER	admission date	date	admission date for admit patient	healthcare
+k97582	OUTPUT	certificate id	string	certificate id for schedule training	enterprise
+k28506	OUTPUT	limit	number	limit for quote motor cover	insurance
+k86287	PARAMETER	price	number	price for publish listing	commerce
+k37490	OUTPUT	tracking id	string	tracking id for track order	commerce
+k10265	OUTPUT	expiry date	date	expiry date for quote motor cover	insurance
+k90053	OUTPUT	unit	string	unit for forecast generation	energy
+k49416	PARAMETER	product code	string	product code for price deposit	banking
+k38874	PARAMETER	parcel id	string	parcel id for dispatch parcel	logistics
+k22823	CAPABILITY	measure yield	operation	manufacturing service to measure yield	manufacturing
+k74435	OUTPUT	unit	string	unit for dispense medicine	healthcare
+k23134	OUTPUT	action	string	action for inspect risk	insurance
+k41574	CAPABILITY	receive cargo	operation	logistics service to receive cargo	logistics
+k41662	OUTPUT	issue voucher result	object	result for issue voucher	retail
+k86175	PARAMETER	equipment id	string	equipment id for schedule maintenance	manufacturing
+k73748	OUTPUT	payment date	date	payment date for settle claim	insurance
+k81536	OUTPUT	received count	number	received count for receive cargo	logistics
+k56212	PARAMETER	count date	date	count date for count stock	retail
+k39702	OUTPUT	mass	number	mass for dispatch parcel	logistics
+k15843	OUTPUT	net interest	number	net interest for price deposit	banking
+k57227	OUTPUT	depot id	string	depot id for assign vehicle	logistics
+k32519	OUTPUT	record review result	object	result for record review	commerce
+k78723	OUTPUT	decision	string	decision for approve expense	enterprise
+k70239	CAPABILITY	estimate transit	operation	logistics service to estimate transit	logistics
+k87587	OUTPUT	operator id	string	operator id for release work order	manufacturing
+k63127	PARAMETER	seller id	string	seller id for publish listing	commerce
+k43371	CAPABILITY	reconcile statement	operation	banking service to reconcile statement	banking
+k67804	OUTPUT	status	string	status for provision account	enterprise
+k94530	CAPABILITY	forecast generation	operation	energy service to forecast generation	energy
+k77768	OUTPUT	bill usage result	object	result for bill usage	energy
+k65538	OUTPUT	flag	string	flag for report assay	healthcare
+k84553	OUTPUT	decision	string	decision for settle claim	insurance
+k85616	OUTPUT	receiver id	string	receiver id for receive cargo	logistics
+k49798	OUTPUT	unit	string	unit for report assay	healthcare
+k57290	CAPABILITY	restore supply	operation	energy service to restore supply	energy
+k80872	PARAMETER	patient id	string	patient id for book visit	healthcare
+k69031	OUTPUT	provision account result	object	result for provision account	enterprise
+k54970	OUTPUT	status	string	status for track order	commerce
+k53449	PARAMETER	meter id	string	meter id for read meter	energy
+k45494	OUTPUT	warehouse id	string	warehouse id for track order	commerce
+k44933	OUTPUT	expected cash	number	expected cash for close register	retail
+k82832	OUTPUT	interest rate	number	interest rate for inspect loan	banking
+k38690	OUTPUT	annual yield	number	annual yield for price deposit	banking
+k47208	OUTPUT	room id	string	room id for book visit	healthcare
+k41395	OUTPUT	renewal id	string	renewal id for renew policy	insurance
+k29060	OUTPUT	assign vehicle result	object	result for assign vehicle	logistics
+k40410	PARAMETER	postal code	string	postal code for quote motor cover	insurance
+k13009	OUTPUT	category	string	category for publish listing	commerce
+k18080	PARAMETER	technician id	string	technician id for schedule maintenance	manufacturing
+k65912	PARAMETER	buyer id	string	buyer id for authorize cart	commerce
+k23774	PARAMETER	loan id	string	loan id for inspect loan	banking
+k78357	PARAMETER	line id	string	line id for measure yield	manufacturing
+k25177	OUTPUT	carrier	string	carrier for track order	commerce
+k92818	CAPABILITY	publish listing	operation	commerce service to publish listing	commerce
+k73221	OUTPUT	payload	number	payload for assign vehicle	logistics
+k87957	OUTPUT	approve expense result	object	result for approve expense	enterprise
+k41837	OUTPUT	status	string	status for issue voucher	retail
+k40556	PARAMETER	vehicle id	string	vehicle id for quote motor cover	insurance
+k97813	OUTPUT	export energy	number	export energy for read meter	energy
+k15287	OUTPUT	receipt count text	string	receipt count text for close register	retail
+k58010	OUTPUT	duration minutes	number	duration minutes for restore supply	energy
+k66264	PARAMETER	coupon code	string	coupon code for authorize cart	commerce
+k24836	OUTPUT	inspect loan result	object	result for inspect loan	banking
+k10560	CAPABILITY	track order	operation	commerce service to track order	commerce
+k73849	OUTPUT	actual cash	number	actual cash for close register	retail
+k49051	PARAMETER	cashier id	string	cashier id for close register	retail
+k45898	OUTPUT	transfer id	string	transfer id for post transfer	banking
+k37741	PARAMETER	face value	number	face value for issue voucher	retail
+k82441	OUTPUT	return date	date	return date for process return	retail
+k28800	OUTPUT	estimate transit result	object	result for estimate transit	logistics
+k49261	OUTPUT	deductible	number	deductible for settle claim	insurance
+k39151	OUTPUT	receipt date	date	receipt date for receive cargo	logistics
+k94918	OUTPUT	post transfer result	object	result for post transfer	banking
+k79918	OUTPUT	status	string	status for receive cargo	logistics
+k68231	OUTPUT	freight cost	number	freight cost for dispatch parcel	logistics
+k27763	OUTPUT	refund amount	number	refund amount for process return	retail
+k70329	OUTPUT	reserved	number	reserved for count stock	retail
+k56109	CAPABILITY	count stock	operation	retail service to count stock	retail
+k21450	OUTPUT	status	string	status for admit patient	healthcare
+k42631	PARAMETER	coverage tier	string	coverage tier for renew policy	insurance
+k88576	PARAMETER	invoice id	string	invoice id for record invoice	enterprise
+k37950	OUTPUT	account id	string	account id for provision account	enterprise
+k24979	PARAMETER	crew id	string	crew id for restore supply	energy
+k79046	PARAMETER	inspection date	date	inspection date for inspect risk	insurance
+k53430	OUTPUT	read meter result	object	result for read meter	energy
+k87658	OUTPUT	release work order result	object	result for release work order	manufacturing
+k97038	OUTPUT	tax due	number	tax due for price deposit	banking
+k51760	OUTPUT	due date	date	due date for release work order	manufacturing
+k11583	PARAMETER	term months	number	term months for price deposit	banking
+k57540	OUTPUT	consumption	number	consumption for bill usage	energy
+k81884	OUTPUT	instructions	string	instructions for dispense medicine	healthcare
+k93018	OUTPUT	process return result	object	result for process return	retail
+k61704	OUTPUT	decision date	date	decision date for approve expense	enterprise
+k52468	CAPABILITY	settle claim	operation	insurance service to settle claim	insurance
+k82970	OUTPUT	subtotal	number	subtotal for authorize cart	commerce
+k81180	OUTPUT	flood score	number	flood score for inspect risk	insurance
+k49458	OUTPUT	authorize cart result	object	result for authorize cart	commerce
+k80938	CAPABILITY	close register	operation	retail service to close register	retail
+k20580	OUTPUT	payout	number	payout for settle claim	insurance
+k20854	PARAMETER	claim id	string	claim id for settle claim	insurance
+k62439	PARAMETER	drug code	string	drug code for dispense medicine	healthcare
+k85124	OUTPUT	tax	number	tax for record invoice	enterprise
+k94782	OUTPUT	currency	string	currency for issue voucher	retail
+k57870	PARAMETER	clinician id	string	clinician id for book visit	healthcare
+k79106	OUTPUT	arrival date	date	arrival date for dispatch parcel	logistics
+k83828	OUTPUT	restoration date	date	restoration date for restore supply	energy
+k88806	PARAMETER	dock id	string	dock id for receive cargo	logistics
+k11245	OUTPUT	report assay result	object	result for report assay	healthcare
+k37420	PARAMETER	origin	string	origin for estimate transit	logistics
+k96047	OUTPUT	language	string	language for record review	commerce
+k51820	OUTPUT	status	string	status for schedule training	enterprise
+k24448	PARAMETER	planned quantity	number	planned quantity for release work order	manufacturing
+k45378	PARAMETER	ward id	string	ward id for admit patient	healthcare
+k27939	OUTPUT	output energy	number	output energy for forecast generation	energy
+k46824	PARAMETER	campaign id	string	campaign id for issue voucher	retail
+k36312	OUTPUT	cause	string	cause for restore supply	energy
+k26879	OUTPUT	currency	string	currency for estimate transit	logistics
+k13236	PARAMETER	product id	string	product id for record review	commerce
+k14777	OUTPUT	instructor id	string	instructor id for schedule training	enterprise
+k53880	PARAMETER	customer id	string	customer id for issue voucher	retail
+k19522	OUTPUT	status	string	status for restore supply	energy
+k41895	OUTPUT	route id	string	route id for estimate transit	logistics
+k17679	PARAMETER	deposit amount	number	deposit amount for price deposit	banking
+k50468	PARAMETER	service class	string	service class for estimate transit	logistics
+k99199	PARAMETER	currency	string	currency for inspect loan	banking
+k48731	OUTPUT	quote motor cover result	object	result for quote motor cover	insurance
+k78001	OUTPUT	listing id	string	listing id for publish listing	commerce
+k44297	OUTPUT	reject count	number	reject count for measure yield	manufacturing
+k81980	PARAMETER	learner id	string	learner id for schedule training	enterprise
+k97259	OUTPUT	risk class	string	risk class for inspect risk	insurance
+k47270	PARAMETER	driver age	number	driver age for quote motor cover	insurance
+k47245	OUTPUT	annual premium	number	annual premium for quote motor cover	insurance
+k64856	CAPABILITY	record invoice	operation	enterprise service to record invoice	enterprise
+k76030	PARAMETER	policy id	string	policy id for settle claim	insurance
+k11431	OUTPUT	status	string	status for publish listing	commerce
+k86736	OUTPUT	departure date	date	departure date for assign vehicle	logistics
+k93569	PARAMETER	cart id	string	cart id for authorize cart	commerce
+k29784	OUTPUT	batch id	string	batch id for release work order	manufacturing
+k48030	PARAMETER	end date	date	end date for reconcile statement	banking
+k32969	PARAMETER	contract id	string	contract id for renew policy	insurance
+k15077	CAPABILITY	price deposit	operation	banking service to price deposit	banking
+k85043	CAPABILITY	inspect weld	operation	manufacturing service to inspect weld	manufacturing
+k74842	PARAMETER	dose	number	dose for dispense medicine	healthcare
+k40181	CAPABILITY	admit patient	operation	healthcare service to admit patient	healthcare
+k79545	OUTPUT	upper bound	number	upper bound for report assay	healthcare
+k64669	PARAMETER	receipt id	string	receipt id for process return	retail
+k21224	OUTPUT	clerk id	string	clerk id for process return	retail
+k94229	OUTPUT	scrap mass	number	scrap mass for measure yield	manufacturing
+k37981	PARAMETER	incident id	string	incident id for restore supply	energy
+k73213	CAPABILITY	quote motor cover	operation	insurance service to quote motor cover	insurance
+k32769	PARAMETER	shipment id	string	shipment id for receive cargo	logistics
+k38971	OUTPUT	appointment id	string	appointment id for book visit	healthcare
+k21251	PARAMETER	prescription id	string	prescription id for dispense medicine	healthcare
+k99422	PARAMETER	store id	string	store id for count stock	retail
+k85824	PARAMETER	valuation date	date	valuation date for inspect loan	banking
+k41357	OUTPUT	receive cargo result	object	result for receive cargo	logistics
+k89651	OUTPUT	status	string	status for schedule maintenance	manufacturing
+k74459	OUTPUT	quality flag	string	quality flag for read meter	energy
+k93033	OUTPUT	status	string	status for assign vehicle	logistics
+k98750	CAPABILITY	authorize cart	operation	commerce service to authorize cart	commerce
+k26932	OUTPUT	due date	date	due date for record invoice	enterprise
+k64381	OUTPUT	charge	number	charge for post transfer	banking
+k75219	OUTPUT	confidence	string	confidence for forecast generation	energy
+k87650	PARAMETER	tariff code	string	tariff code for read meter	energy
+k24400	OUTPUT	activation date	date	activation date for provision account	enterprise
+k86945	OUTPUT	close register result	object	result for close register	retail
+k58163	OUTPUT	status	string	status for process return	retail
+k67944	OUTPUT	variance	number	variance for count stock	retail
+k76761	OUTPUT	reconcile statement result	object	result for reconcile statement	banking
+k11255	PARAMETER	sample date	date	sample date for inspect weld	manufacturing
+k79491	OUTPUT	counterparty	string	counterparty for inspect loan	banking
+k58606	OUTPUT	total	number	total for bill usage	energy
+k19018	PARAMETER	loss amount	number	loss amount for settle claim	insurance
+k13109	PARAMETER	customer id	string	customer id for track order	commerce
+k13537	OUTPUT	damage count	number	damage count for receive cargo	logistics
+k12350	OUTPUT	principal	number	principal for inspect loan	banking
+k53210	OUTPUT	status	string	status for dispatch parcel	logistics
+k10547	OUTPUT	status	string	status for count stock	retail
+k56860	CAPABILITY	renew policy	operation	insurance service to renew policy	insurance
+k54307	PARAMETER	till id	string	till id for close register	retail
+k16911	PARAMETER	line id	string	line id for release work order	manufacturing
+k85175	OUTPUT	specialty	string	specialty for book visit	healthcare
+k32439	OUTPUT	voucher id	string	voucher id for issue voucher	retail
+k35253	OUTPUT	consumers restored	number	consumers restored for restore supply	energy
+k89453	OUTPUT	fire score	number	fire score for inspect risk	insurance
+k34678	PARAMETER	patient id	string	patient id for admit patient	healthcare
+k69049	OUTPUT	statement id	string	statement id for reconcile statement	banking
+k29450	CAPABILITY	book visit	operation	healthcare service to book visit	healthcare
+k76857	OUTPUT	delivery date	date	delivery date for track order	commerce
+k61699	PARAMETER	reading date	date	reading date for read meter	energy
+k35896	OUTPUT	duration minutes	number	duration minutes for book visit	healthcare
+k96402	OUTPUT	duration hours	number	duration hours for schedule training	enterprise
+k38870	OUTPUT	renew policy result	object	result for renew policy	insurance
+k21967	OUTPUT	tax	number	tax for renew policy	insurance
+k53138	OUTPUT	currency	string	currency for approve expense	enterprise
+k48410	OUTPUT	good count	number	good count for measure yield	manufacturing
+k75449	CAPABILITY	record review	operation	commerce service to record review	commerce
+k87706	PARAMETER	session date	date	session date for schedule training	enterprise
+k22769	OUTPUT	schedule maintenance result	object	result for schedule maintenance	manufacturing
+k80277	OUTPUT	measured value	number	measured value for report assay	healthcare
+k55911	OUTPUT	restore supply result	object	result for restore supply	energy
+k99000	PARAMETER	employee id	string	employee id for approve expense	enterprise
+k80247	OUTPUT	method	string	method for process return	retail
+k18705	CAPABILITY	provision account	operation	enterprise service to provision account	enterprise
+k46515	OUTPUT	bed id	string	bed id for admit patient	healthcare
+k90662	PARAMETER	driver id	string	driver id for assign vehicle	logistics
+k35927	OUTPUT	status	string	status for book visit	healthcare
+k18855	OUTPUT	transit days	number	transit days for estimate transit	logistics
+k42450	PARAMETER	visit date	date	visit date for book visit	healthcare
+k48018	OUTPUT	record invoice result	object	result for record invoice	enterprise
+k15707	PARAMETER	order id	string	order id for release work order	manufacturing
+k56002	OUTPUT	schedule training result	object	result for schedule training	enterprise
+k24960	OUTPUT	task id	string	task id for schedule maintenance	manufacturing
+k15075	OUTPUT	lower bound	number	lower bound for report assay	healthcare
+k96487	PARAMETER	service date	date	service date for schedule maintenance	manufacturing
+k56131	OUTPUT	closing balance	number	closing balance for reconcile statement	banking
+k89328	OUTPUT	status	string	status for renew policy	insurance
+k28171	OUTPUT	inspect weld result	object	result for inspect weld	manufacturing
+k40728	OUTPUT	attending id	string	attending id for admit patient	healthcare
+k77478	OUTPUT	approver id	string	approver id for approve expense	enterprise
+k41947	PARAMETER	shift code	string	shift code for measure yield	manufacturing
+k10428	OUTPUT	yield ratio	number	yield ratio for measure yield	manufacturing
+k22781	OUTPUT	inspect risk result	object	result for inspect risk	insurance
+k75029	PARAMETER	vehicle id	string	vehicle id for assign vehicle	logistics
+k48721	OUTPUT	dispense date	date	dispense date for dispense medicine	healthcare
+k15801	PARAMETER	account id	string	account id for bill usage	energy
+k51960	OUTPUT	approved amount	number	approved amount for approve expense	enterprise
+k96420	OUTPUT	import energy	number	import energy for read meter	energy
+k22276	PARAMETER	site id	string	site id for inspect risk	insurance
+k86493	OUTPUT	track order result	object	result for track order	commerce
+k11926	OUTPUT	measure yield result	object	result for measure yield	manufacturing
+k34588	OUTPUT	region	string	region for provision account	enterprise
+k28677	CAPABILITY	process return	operation	retail service to process return	retail
+k34816	CAPABILITY	dispatch parcel	operation	logistics service to dispatch parcel	logistics
+k51264	OUTPUT	business date	date	business date for close register	retail
+k98778	OUTPUT	currency	string	currency for authorize cart	commerce
+k13568	OUTPUT	peak demand	number	peak demand for read meter	energy
+k24931	OUTPUT	dispense medicine result	object	result for dispense medicine	healthcare
+k92104	PARAMETER	forecast date	date	forecast date for forecast generation	energy
+k48772	OUTPUT	dispatch parcel result	object	result for dispatch parcel	logistics
+k11124	OUTPUT	stay id	string	stay id for admit patient	healthcare
+k41570	CAPABILITY	dispense medicine	operation	healthcare service to dispense medicine	healthcare
+k90209	PARAMETER	patient id	string	patient id for report assay	healthcare
+k54324	OUTPUT	ledger id	string	ledger id for record invoice	enterprise
+k36136	OUTPUT	adjuster id	string	adjuster id for settle claim	insurance
+k31577	OUTPUT	deductible	number	deductible for quote motor cover	insurance
+k58308	PARAMETER	batch id	string	batch id for measure yield	manufacturing
+k31163	OUTPUT	currency	string	currency for price deposit	banking
+k49587	OUTPUT	submission date	date	submission date for record review	commerce
+k28120	PARAMETER	operator id	string	operator id for inspect weld	manufacturing
+k55015	OUTPUT	settlement date	date	settlement date for post transfer	banking
+k62335	CAPABILITY	schedule maintenance	operation	manufacturing service to schedule maintenance	manufacturing
+k55927	OUTPUT	quote id	string	quote id for quote motor cover	insurance
+k30689	OUTPUT	standing charge	number	standing charge for bill usage	energy
+k33997	PARAMETER	sample id	string	sample id for report assay	healthcare
+k21850	OUTPUT	stock on hand	number	stock on hand for count stock	retail
+k66994	CAPABILITY	inspect loan	operation	banking service to inspect loan	banking
+k64208	OUTPUT	publish date	date	publish date for publish listing	commerce
+k87802	OUTPUT	currency	string	currency for post transfer	banking
+k39876	CAPABILITY	inspect risk	operation	insurance service to inspect risk	insurance
+k43918	OUTPUT	strength	number	strength for inspect weld	manufacturing
+k14464	PARAMETER	effective date	date	effective date for renew policy	insurance
+k54427	PARAMETER	access role	string	access role for provision account	enterprise
+k27401	PARAMETER	rating	number	rating for record review	commerce
+k65990	OUTPUT	setup minutes	number	setup minutes for release work order	manufacturing
+k62924	OUTPUT	publish listing result	object	result for publish listing	commerce
+k63657	OUTPUT	premium	number	premium for renew policy	insurance
+k92740	PARAMETER	report id	string	report id for approve expense	enterprise
+k23965	CAPABILITY	issue voucher	operation	retail service to issue voucher	retail
+k93514	OUTPUT	toll	number	toll for estimate transit	logistics
+k72908	OUTPUT	distance	number	distance for assign vehicle	logistics
+k29924	OUTPUT	forecast generation result	object	result for forecast generation	energy
+k31993	OUTPUT	debit total	number	debit total for reconcile statement	banking

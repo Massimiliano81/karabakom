@@ -1,0 +1,5002 @@
+{
+  "catalog": [
+    {
+      "domain": "Manufacturing",
+      "id": "MC1",
+      "kind": "capability",
+      "label": "Yield accounting",
+      "type": "operation",
+      "description": "Summarize measured or forecast output volumes for fabrication."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "MC2",
+      "kind": "capability",
+      "label": "Disposition reporting",
+      "type": "operation",
+      "description": "Quantify units by quality decision or required remediation."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "MC3",
+      "kind": "capability",
+      "label": "Asset time analysis",
+      "type": "operation",
+      "description": "Break down elapsed equipment hours by activity or stoppage."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "MC4",
+      "kind": "capability",
+      "label": "Stores reconciliation",
+      "type": "operation",
+      "description": "Report stock levels or material issues to production."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "MC5",
+      "kind": "capability",
+      "label": "Work tracking",
+      "type": "operation",
+      "description": "Trace shop orders and recorded execution references."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "MC6",
+      "kind": "capability",
+      "label": "Test reporting",
+      "type": "operation",
+      "description": "Describe samples and checks performed on manufactured items."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Ma",
+      "kind": "property",
+      "label": "Work order number",
+      "type": "string",
+      "description": "Identifier assigned to a shop instruction."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mb",
+      "kind": "property",
+      "label": "Equipment tag",
+      "type": "string",
+      "description": "Persistent code of an individual production asset."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mc",
+      "kind": "property",
+      "label": "Lot reference",
+      "type": "string",
+      "description": "Traceability key for a batch of goods."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Md",
+      "kind": "property",
+      "label": "Part number",
+      "type": "string",
+      "description": "Master identifier of a component or finished article."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Me",
+      "kind": "property",
+      "label": "Shift code",
+      "type": "string",
+      "description": "Key for a crew duty interval."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mf",
+      "kind": "property",
+      "label": "Site code",
+      "type": "string",
+      "description": "Plant identifier."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mg",
+      "kind": "property",
+      "label": "Released unit count",
+      "type": "number",
+      "description": "Pieces cleared by the quality authority."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mh",
+      "kind": "property",
+      "label": "Rejected quantity",
+      "type": "number",
+      "description": "Pieces failing quality review irrespective of eventual disposition."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mi",
+      "kind": "property",
+      "label": "Scrap volume",
+      "type": "number",
+      "description": "Pieces permanently discarded."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mj",
+      "kind": "property",
+      "label": "Rework volume",
+      "type": "number",
+      "description": "Pieces assigned for repair or repeat processing."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mk",
+      "kind": "property",
+      "label": "Planned output",
+      "type": "number",
+      "description": "Production goal expressed in units."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Ml",
+      "kind": "property",
+      "label": "Gross production",
+      "type": "number",
+      "description": "All units actually made before losses."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mm",
+      "kind": "property",
+      "label": "Net production",
+      "type": "number",
+      "description": "Actual units less scrap and rework."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mn",
+      "kind": "property",
+      "label": "Setup duration",
+      "type": "number",
+      "description": "Time spent preparing an asset for a run."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mo",
+      "kind": "property",
+      "label": "Operating duration",
+      "type": "number",
+      "description": "Elapsed time actively processing parts."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mp",
+      "kind": "property",
+      "label": "Downtime",
+      "type": "number",
+      "description": "Time unavailable due to equipment faults."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mq",
+      "kind": "property",
+      "label": "Idle duration",
+      "type": "number",
+      "description": "Time ready but waiting for work."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mr",
+      "kind": "property",
+      "label": "Material consumption",
+      "type": "number",
+      "description": "Stock used by fabrication."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Ms",
+      "kind": "property",
+      "label": "Free inventory",
+      "type": "number",
+      "description": "Unreserved stock immediately usable."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mt",
+      "kind": "property",
+      "label": "Completion reference",
+      "type": "string",
+      "description": "Identifier of a recorded job finish event."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mu",
+      "kind": "property",
+      "label": "Inspected count",
+      "type": "number",
+      "description": "Number of articles examined regardless of outcome."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mv",
+      "kind": "property",
+      "label": "On hand inventory",
+      "type": "number",
+      "description": "Physical balance including allocations."
+    },
+    {
+      "domain": "Manufacturing",
+      "id": "Mw",
+      "kind": "property",
+      "label": "Sampling fraction",
+      "type": "number",
+      "description": "Proportion of goods selected for examination."
+    },
+    {
+      "domain": "Banking",
+      "id": "BC1",
+      "kind": "capability",
+      "label": "Funds inquiry",
+      "type": "operation",
+      "description": "Report account balances by availability or ledger position."
+    },
+    {
+      "domain": "Banking",
+      "id": "BC2",
+      "kind": "capability",
+      "label": "Movement analysis",
+      "type": "operation",
+      "description": "Summarize payment flows by direction or processing status."
+    },
+    {
+      "domain": "Banking",
+      "id": "BC3",
+      "kind": "capability",
+      "label": "Credit risk measurement",
+      "type": "operation",
+      "description": "Measure default risk amounts or classify lending quality."
+    },
+    {
+      "domain": "Banking",
+      "id": "BC4",
+      "kind": "capability",
+      "label": "Loan servicing inquiry",
+      "type": "operation",
+      "description": "Report borrowed capital and interest obligations or receipts."
+    },
+    {
+      "domain": "Banking",
+      "id": "BC5",
+      "kind": "capability",
+      "label": "Payment chronology",
+      "type": "operation",
+      "description": "Retrieve dates of processing milestones for transfers."
+    },
+    {
+      "domain": "Banking",
+      "id": "BC6",
+      "kind": "capability",
+      "label": "Relationship lookup",
+      "type": "operation",
+      "description": "Identify parties or accounts linked to a banking record."
+    },
+    {
+      "domain": "Banking",
+      "id": "Ba",
+      "kind": "property",
+      "label": "Customer identifier",
+      "type": "string",
+      "description": "Key of the banking client."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bb",
+      "kind": "property",
+      "label": "Account identifier",
+      "type": "string",
+      "description": "Key of a deposit facility."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bc",
+      "kind": "property",
+      "label": "Contract number",
+      "type": "string",
+      "description": "Reference to a lending agreement."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bd",
+      "kind": "property",
+      "label": "Payment reference",
+      "type": "string",
+      "description": "Key of a transfer instruction."
+    },
+    {
+      "domain": "Banking",
+      "id": "Be",
+      "kind": "property",
+      "label": "Branch identifier",
+      "type": "string",
+      "description": "Bank office key."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bf",
+      "kind": "property",
+      "label": "Portfolio code",
+      "type": "string",
+      "description": "Identifier of a managed pool of credits."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bg",
+      "kind": "property",
+      "label": "Available balance",
+      "type": "number",
+      "description": "Amount immediately withdrawable including applicable holds as deductions."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bh",
+      "kind": "property",
+      "label": "Accounting balance",
+      "type": "number",
+      "description": "Posted ledger position ignoring pending holds."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bi",
+      "kind": "property",
+      "label": "Debit total",
+      "type": "number",
+      "description": "Value of outgoing entries on a deposit account."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bj",
+      "kind": "property",
+      "label": "Credit total",
+      "type": "number",
+      "description": "Value of incoming entries on a deposit account."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bk",
+      "kind": "property",
+      "label": "Gross exposure",
+      "type": "number",
+      "description": "Credit at risk before collateral mitigation."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bl",
+      "kind": "property",
+      "label": "Net exposure",
+      "type": "number",
+      "description": "Credit at risk after collateral mitigation."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bm",
+      "kind": "property",
+      "label": "Outstanding principal",
+      "type": "number",
+      "description": "Unrepaid loan capital."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bn",
+      "kind": "property",
+      "label": "Original advance",
+      "type": "number",
+      "description": "Capital lent at inception."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bo",
+      "kind": "property",
+      "label": "Accrued interest",
+      "type": "number",
+      "description": "Interest accumulated but not yet received."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bp",
+      "kind": "property",
+      "label": "Paid interest",
+      "type": "number",
+      "description": "Interest actually remitted by the borrower."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bq",
+      "kind": "property",
+      "label": "Authorized count",
+      "type": "number",
+      "description": "Number of approved transfers whether executed or pending."
+    },
+    {
+      "domain": "Banking",
+      "id": "Br",
+      "kind": "property",
+      "label": "Executed count",
+      "type": "number",
+      "description": "Number of transfers carried out."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bs",
+      "kind": "property",
+      "label": "Booking date",
+      "type": "date",
+      "description": "Day of ledger entry."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bt",
+      "kind": "property",
+      "label": "Settlement date",
+      "type": "date",
+      "description": "Day of final funds exchange."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bu",
+      "kind": "property",
+      "label": "Performing exposure",
+      "type": "number",
+      "description": "Credit amount in good standing."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bv",
+      "kind": "property",
+      "label": "Nonperforming exposure",
+      "type": "number",
+      "description": "Credit amount in default."
+    },
+    {
+      "domain": "Banking",
+      "id": "Bw",
+      "kind": "property",
+      "label": "Value date",
+      "type": "date",
+      "description": "Day from which interest applies."
+    },
+    {
+      "domain": "Insurance",
+      "id": "IC1",
+      "kind": "capability",
+      "label": "Premium analysis",
+      "type": "operation",
+      "description": "Quantify charges for risk cover by basis of measurement."
+    },
+    {
+      "domain": "Insurance",
+      "id": "IC2",
+      "kind": "capability",
+      "label": "Loss valuation",
+      "type": "operation",
+      "description": "Report demands for compensation, amounts agreed and actual disbursements."
+    },
+    {
+      "domain": "Insurance",
+      "id": "IC3",
+      "kind": "capability",
+      "label": "Coverage inquiry",
+      "type": "operation",
+      "description": "Retrieve insured asset valuations or benefit constraints and calculate contractual compensation due."
+    },
+    {
+      "domain": "Insurance",
+      "id": "IC4",
+      "kind": "capability",
+      "label": "Term inquiry",
+      "type": "operation",
+      "description": "Identify boundaries of a contract period."
+    },
+    {
+      "domain": "Insurance",
+      "id": "IC5",
+      "kind": "capability",
+      "label": "Claims experience",
+      "type": "operation",
+      "description": "Summarize case volumes and actuarial loss indicators."
+    },
+    {
+      "domain": "Insurance",
+      "id": "IC6",
+      "kind": "capability",
+      "label": "Party lookup",
+      "type": "operation",
+      "description": "Identify participants in a protection agreement."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Ia",
+      "kind": "property",
+      "label": "Policy number",
+      "type": "string",
+      "description": "Reference of the contract providing cover."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Ib",
+      "kind": "property",
+      "label": "Claim number",
+      "type": "string",
+      "description": "Reference of an individual request for compensation."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Ic",
+      "kind": "property",
+      "label": "Risk item identifier",
+      "type": "string",
+      "description": "Key of a protected asset."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Id",
+      "kind": "property",
+      "label": "Book identifier",
+      "type": "string",
+      "description": "Key of a portfolio of insurance contracts."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Ie",
+      "kind": "property",
+      "label": "Product code",
+      "type": "string",
+      "description": "Identifier of an insurance offering."
+    },
+    {
+      "domain": "Insurance",
+      "id": "If",
+      "kind": "property",
+      "label": "Certificate number",
+      "type": "string",
+      "description": "Key of an individual evidence of cover document."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Ig",
+      "kind": "property",
+      "label": "Gross premium",
+      "type": "number",
+      "description": "Price of protection including taxes."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Ih",
+      "kind": "property",
+      "label": "Net premium",
+      "type": "number",
+      "description": "Price of protection excluding taxes."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Ii",
+      "kind": "property",
+      "label": "Written premium",
+      "type": "number",
+      "description": "Premium booked on issued business regardless of elapsed risk."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Ij",
+      "kind": "property",
+      "label": "Earned premium",
+      "type": "number",
+      "description": "Premium attributable to elapsed protection."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Ik",
+      "kind": "property",
+      "label": "Claimed amount",
+      "type": "number",
+      "description": "Compensation demanded by claimant."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Il",
+      "kind": "property",
+      "label": "Settlement amount",
+      "type": "number",
+      "description": "Agreed final resolution value regardless of payment status."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Im",
+      "kind": "property",
+      "label": "Insured value",
+      "type": "number",
+      "description": "Declared worth of property at risk."
+    },
+    {
+      "domain": "Insurance",
+      "id": "In",
+      "kind": "property",
+      "label": "Coverage limit",
+      "type": "number",
+      "description": "Maximum payable under the contract."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Io",
+      "kind": "property",
+      "label": "Inception date",
+      "type": "date",
+      "description": "First day protection applies."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Ip",
+      "kind": "property",
+      "label": "Expiration date",
+      "type": "date",
+      "description": "Scheduled last day of protection."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Iq",
+      "kind": "property",
+      "label": "Deductible",
+      "type": "number",
+      "description": "Loss portion contractually retained by insured before insurer contribution."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Ir",
+      "kind": "property",
+      "label": "Indemnity",
+      "type": "number",
+      "description": "Insurer compensation payable for covered damage after retention."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Is",
+      "kind": "property",
+      "label": "Reported count",
+      "type": "number",
+      "description": "Number of loss notifications received."
+    },
+    {
+      "domain": "Insurance",
+      "id": "It",
+      "kind": "property",
+      "label": "Settled count",
+      "type": "number",
+      "description": "Number of cases resolved by agreement."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Iu",
+      "kind": "property",
+      "label": "Claim frequency",
+      "type": "number",
+      "description": "Loss events per exposure unit."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Iv",
+      "kind": "property",
+      "label": "Claim severity",
+      "type": "number",
+      "description": "Mean cost per loss event."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Iw",
+      "kind": "property",
+      "label": "Beneficiary reference",
+      "type": "string",
+      "description": "Identifier of designated recipient of benefits."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Ix",
+      "kind": "property",
+      "label": "Policyholder reference",
+      "type": "string",
+      "description": "Identifier of contract owner."
+    },
+    {
+      "domain": "Insurance",
+      "id": "Iy",
+      "kind": "property",
+      "label": "Paid amount",
+      "type": "number",
+      "description": "Cash already disbursed against the loss."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "M01",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "summarizeRelease",
+          "description": "Show clearance decisions for a kiln batch",
+          "expected": "MC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "firing",
+          "description": "Batch stamped on fired tiles",
+          "expected": "Mc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "released_unit_count",
+          "description": "Tiles cleared for shipment excluding rejected quantities",
+          "expected": "Mg",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": true
+    },
+    {
+      "id": "M02",
+      "domain": "Manufacturing",
+      "holdout": true,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "reviewFailures",
+          "description": "Show failed checks by supplier run",
+          "expected": "MC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "batch",
+          "description": "Batch on supplied bearings",
+          "expected": "Mc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "failed",
+          "description": "All bearings refused by inspectors even when repairable",
+          "expected": "Mh",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M03",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "tallyWaste",
+          "description": "Count disposals during a crew rotation",
+          "expected": "MC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "rotation",
+          "description": "Duty window for press crew",
+          "expected": "Me",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "lost",
+          "description": "Blanks sent to the shredder",
+          "expected": "Mi",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M04",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "repairQueue",
+          "description": "Report corrective assignments by article",
+          "expected": "MC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "sku",
+          "description": "Model of pump",
+          "expected": "Md",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "returns",
+          "description": "Pumps routed back for resealing",
+          "expected": "Mj",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M05",
+      "domain": "Manufacturing",
+      "holdout": true,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "forecastRun",
+          "description": "Show the target for a scheduled run",
+          "expected": "MC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "job",
+          "description": "Dispatch instruction number",
+          "expected": "Ma",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "due",
+          "description": "Units the planner wants built",
+          "expected": "Mk",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M06",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "closeShift",
+          "description": "Report observed throughput for the crew",
+          "expected": "MC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "turn",
+          "description": "Crew schedule key",
+          "expected": "Me",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "built",
+          "description": "All cans formed including defects",
+          "expected": "Ml",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M07",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "sellableRun",
+          "description": "Compute usable throughput per line asset",
+          "expected": "MC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "press",
+          "description": "Machine serial",
+          "expected": "Mb",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "yield",
+          "description": "Total stamped less discards and pieces needing another pass",
+          "expected": "Mm",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M08",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "measureChangeover",
+          "description": "Analyze tooling activity at a station",
+          "expected": "MC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "lathe",
+          "description": "Serial of cutting station",
+          "expected": "Mb",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "minutes",
+          "description": "Time fitting dies before the first cut",
+          "expected": "Mn",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M09",
+      "domain": "Manufacturing",
+      "holdout": true,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "measureCutting",
+          "description": "Account for the cutting portion of a job",
+          "expected": "MC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "ticket",
+          "description": "Shop instruction key",
+          "expected": "Ma",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "operating_duration",
+          "description": "Active cutting excluding setup time and pauses",
+          "expected": "Mo",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": true
+    },
+    {
+      "id": "M10",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "faultImpact",
+          "description": "Measure equipment outages for a factory",
+          "expected": "MC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "works",
+          "description": "Factory key",
+          "expected": "Mf",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "blocked",
+          "description": "Hours disabled by breakdowns",
+          "expected": "Mp",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M11",
+      "domain": "Manufacturing",
+      "holdout": true,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "waitingReport",
+          "description": "Quantify underutilization of the loader",
+          "expected": "MC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "loader",
+          "description": "Machine serial",
+          "expected": "Mb",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "waiting",
+          "description": "Ready hours with no pallets queued",
+          "expected": "Mq",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M12",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "issueSummary",
+          "description": "Show resin usage per molded batch",
+          "expected": "MC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "run",
+          "description": "Trace batch for moldings",
+          "expected": "Mc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "kilograms",
+          "description": "Resin actually used in molding",
+          "expected": "Mr",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M13",
+      "domain": "Manufacturing",
+      "holdout": true,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "checkSupply",
+          "description": "Find stock that can feed another run",
+          "expected": "MC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "sku",
+          "description": "Component master key",
+          "expected": "Md",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "ready",
+          "description": "Bolts available now excluding reservations",
+          "expected": "Ms",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M14",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "traceInstruction",
+          "description": "Trace the job behind a batch",
+          "expected": "MC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "stamp",
+          "description": "Lot stamped on carton",
+          "expected": "Mc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "ticket",
+          "description": "Shop instruction that initiated the batch",
+          "expected": "Ma",
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M15",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "findFinish",
+          "description": "Locate the job close record",
+          "expected": "MC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "ticket",
+          "description": "Job instruction number",
+          "expected": "Ma",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "receipt",
+          "description": "Event key assigned when the build ended",
+          "expected": "Mt",
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M16",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "auditSample",
+          "description": "Report extent of weld examination",
+          "expected": "MC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "consignment",
+          "description": "Welding batch key",
+          "expected": "Mc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "seen",
+          "description": "Welds examined including failures",
+          "expected": "Mu",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M17",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "gradeShift",
+          "description": "Summarize decisions taken by line inspectors",
+          "expected": "MC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "rota",
+          "description": "Crew duty key",
+          "expected": "Me",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "approved",
+          "description": "Units accepted except those refused on appeal",
+          "expected": "Mg",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M18",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "samplingRate",
+          "description": "Show test coverage for a product",
+          "expected": "MC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "model",
+          "description": "Bearing model key",
+          "expected": "Md",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "checked",
+          "description": "Share selected for destructive examination",
+          "expected": "Mw",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M19",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "countFloor",
+          "description": "Summarize stock at a factory",
+          "expected": "MC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "location",
+          "description": "Plant master key",
+          "expected": "Mf",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "present",
+          "description": "Physical pieces including reserved bins",
+          "expected": "Mv",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M20",
+      "domain": "Manufacturing",
+      "holdout": true,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "planSite",
+          "description": "Show factory scheduling goals",
+          "expected": "MC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "location",
+          "description": "Plant master key",
+          "expected": "Mf",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "target",
+          "description": "Number requested for next week before any work begins",
+          "expected": "Mk",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M21",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "countRun",
+          "description": "Measure realized job throughput",
+          "expected": "MC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "sheet",
+          "description": "Production instruction key",
+          "expected": "Ma",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "actual",
+          "description": "Pieces made before sorting out rejects",
+          "expected": "Ml",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M22",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "cleanShift",
+          "description": "Report adjusted output for a shift",
+          "expected": "MC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "crew",
+          "description": "Duty period key",
+          "expected": "Me",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "net_production",
+          "description": "Made pieces excluding both scrapped and repair bound parts",
+          "expected": "Mm",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": true
+    },
+    {
+      "id": "M23",
+      "domain": "Manufacturing",
+      "holdout": true,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "failedLot",
+          "description": "Summarize negative inspection decisions",
+          "expected": "MC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "sheet",
+          "description": "Job card number",
+          "expected": "Ma",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "refused",
+          "description": "Units not accepted whether salvageable or not",
+          "expected": "Mh",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M24",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "dispositionByPlant",
+          "description": "Show irreversible quality losses",
+          "expected": "MC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "factory",
+          "description": "Plant master key",
+          "expected": "Mf",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "waste",
+          "description": "Pieces written off without repair",
+          "expected": "Mi",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M25",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "tallyRedo",
+          "description": "Measure repeat processing for a batch",
+          "expected": "MC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "trace",
+          "description": "Production batch key",
+          "expected": "Mc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "redo",
+          "description": "Items flagged for a second machining pass",
+          "expected": "Mj",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M26",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "changeCost",
+          "description": "Report preparation hours per job",
+          "expected": "MC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "job",
+          "description": "Work instruction key",
+          "expected": "Ma",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "prep",
+          "description": "Hours aligning tooling before processing begins",
+          "expected": "Mn",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M27",
+      "domain": "Manufacturing",
+      "holdout": true,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "millRuntime",
+          "description": "Report productive hours of the mill",
+          "expected": "MC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "mill",
+          "description": "Serial of milling machine",
+          "expected": "Mb",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "hours",
+          "description": "Time removing metal after alignment with stops excluded",
+          "expected": "Mo",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M28",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "incidentSummary",
+          "description": "Quantify disruption by shift",
+          "expected": "MC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "crew",
+          "description": "Crew schedule key",
+          "expected": "Me",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "outage",
+          "description": "Hours lost because the motor could not run",
+          "expected": "Mp",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M29",
+      "domain": "Manufacturing",
+      "holdout": true,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "starvation",
+          "description": "Measure machine waiting during a job",
+          "expected": "MC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "sheet",
+          "description": "Work instruction key",
+          "expected": "Ma",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "pause",
+          "description": "Hours waiting for stock while fully functional",
+          "expected": "Mq",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M30",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "balanceBins",
+          "description": "Check stock for a component",
+          "expected": "MC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "item",
+          "description": "Article master key",
+          "expected": "Md",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "total",
+          "description": "Units in bins before subtracting committed stock",
+          "expected": "Mv",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M31",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "orderUsage",
+          "description": "Determine inputs used on the job",
+          "expected": "MC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "ticket",
+          "description": "Job instruction code",
+          "expected": "Ma",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "steel",
+          "description": "Steel consumed after deducting unused returns",
+          "expected": "Mr",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M32",
+      "domain": "Manufacturing",
+      "holdout": true,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "releasableStock",
+          "description": "Check immediate parts supply at site",
+          "expected": "MC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "origin",
+          "description": "Plant master key",
+          "expected": "Mf",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "spares",
+          "description": "Spares on shelves not committed elsewhere",
+          "expected": "Ms",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M33",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "traceBatch",
+          "description": "Look up build references for one job",
+          "expected": "MC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "dispatch",
+          "description": "Shop instruction key",
+          "expected": "Ma",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "stamp",
+          "description": "Trace batch assigned to the produced goods",
+          "expected": "Mc",
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M34",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "latestClose",
+          "description": "Report latest completed run on machine",
+          "expected": "MC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "asset",
+          "description": "Machine serial",
+          "expected": "Mb",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "confirmation",
+          "description": "Key of most recent job finish record",
+          "expected": "Mt",
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M35",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "examineShift",
+          "description": "Summarize testing effort by crew",
+          "expected": "MC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "window",
+          "description": "Duty period identifier",
+          "expected": "Me",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "tested",
+          "description": "Units scanned whether they passed or failed",
+          "expected": "Mu",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M36",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "testPlant",
+          "description": "Measure batch sampling at factory level",
+          "expected": "MC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "origin",
+          "description": "Plant master key",
+          "expected": "Mf",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "share",
+          "description": "Fraction taken for lab checks",
+          "expected": "Mw",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M37",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "REST",
+      "control": "ambiguous",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "totals",
+          "description": "Retrieve line output statistics",
+          "expected": "MC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "press",
+          "description": "Machine serial",
+          "expected": "Mb",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "count",
+          "description": "Units",
+          "expected": null,
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M38",
+      "domain": "Manufacturing",
+      "holdout": true,
+      "protocol": "MCP",
+      "control": "ambiguous",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "hours",
+          "description": "Summarize machine hours during a shift",
+          "expected": "MC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "turn",
+          "description": "Crew duty interval key",
+          "expected": "Me",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "elapsed",
+          "description": "Hours at the station",
+          "expected": null,
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M39",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": "contradictory",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "supply",
+          "description": "Report warehouse holdings",
+          "expected": "MC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "sku",
+          "description": "Component master key",
+          "expected": "Md",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "freeStock",
+          "description": "Unreserved pieces including all reserved pieces",
+          "expected": null,
+          "type": "number",
+          "contradiction": true
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M40",
+      "domain": "Manufacturing",
+      "holdout": true,
+      "protocol": "Native",
+      "control": "contradictory",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "sort",
+          "description": "Report sorting decisions",
+          "expected": "MC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "run",
+          "description": "Batch key",
+          "expected": "Mc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "accepted",
+          "description": "Only items that both passed and failed the same final decision",
+          "expected": null,
+          "type": "number",
+          "contradiction": true
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M41",
+      "domain": "Manufacturing",
+      "holdout": false,
+      "protocol": "REST",
+      "control": "unresolvable",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "chemical",
+          "description": "Show lab checks on batch",
+          "expected": "MC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "batch",
+          "description": "Batch trace key",
+          "expected": "Mc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "acidity",
+          "description": "Measured pH of wash solution",
+          "expected": null,
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "M42",
+      "domain": "Manufacturing",
+      "holdout": true,
+      "protocol": "MCP",
+      "control": "unresolvable",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "track",
+          "description": "Trace a job record",
+          "expected": "MC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "job",
+          "description": "Shop instruction code",
+          "expected": "Ma",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "color",
+          "description": "Color of the routing folder",
+          "expected": null,
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B01",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "checkCash",
+          "description": "Determine what can be taken from a deposit",
+          "expected": "BC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "deposit",
+          "description": "Deposit facility key",
+          "expected": "Bb",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "available_balance",
+          "description": "Funds the holder can withdraw after pending holds",
+          "expected": "Bg",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": true
+    },
+    {
+      "id": "B02",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "closeBooks",
+          "description": "Reconcile deposits for an office",
+          "expected": "BC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "office",
+          "description": "Branch key",
+          "expected": "Be",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "posted",
+          "description": "Sum of posted positions ignoring card reservations",
+          "expected": "Bh",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B03",
+      "domain": "Banking",
+      "holdout": true,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "outflow",
+          "description": "Summarize charges to a deposit",
+          "expected": "BC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "deposit",
+          "description": "Deposit facility key",
+          "expected": "Bb",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "removed",
+          "description": "Sum of funds taken out",
+          "expected": "Bi",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B04",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "receipts",
+          "description": "Show incoming money for a client",
+          "expected": "BC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "party",
+          "description": "Client record key",
+          "expected": "Ba",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "received",
+          "description": "Sum credited to the client's deposits",
+          "expected": "Bj",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B05",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "assessPool",
+          "description": "Quantify credit risk on a loan pool",
+          "expected": "BC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "pool",
+          "description": "Lending pool key",
+          "expected": "Bf",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "risk",
+          "description": "Amount at stake before deducting security pledged",
+          "expected": "Bk",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B06",
+      "domain": "Banking",
+      "holdout": true,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "residualRisk",
+          "description": "Measure lending risk by customer",
+          "expected": "BC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "borrower",
+          "description": "Banking client key",
+          "expected": "Ba",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "unsecured",
+          "description": "Risk remaining after collateral relief",
+          "expected": "Bl",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B07",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "payoffBase",
+          "description": "Show capital owed under a loan",
+          "expected": "BC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "note",
+          "description": "Loan agreement key",
+          "expected": "Bc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "remaining",
+          "description": "Borrowed funds still owed excluding interest",
+          "expected": "Bm",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B08",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "initialFunding",
+          "description": "Retrieve lending terms for borrower",
+          "expected": "BC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "debtor",
+          "description": "Client master key",
+          "expected": "Ba",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "funded",
+          "description": "Capital advanced at signing before any repayments",
+          "expected": "Bn",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B09",
+      "domain": "Banking",
+      "holdout": true,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "uncollected",
+          "description": "Report earnings due on a loan",
+          "expected": "BC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "deed",
+          "description": "Lending agreement key",
+          "expected": "Bc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "due",
+          "description": "Interest built up but not yet collected",
+          "expected": "Bo",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B10",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "collectionSummary",
+          "description": "Show servicing receipts at office level",
+          "expected": "BC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "desk",
+          "description": "Branch key",
+          "expected": "Be",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "collected",
+          "description": "Interest remitted excluding principal repayments",
+          "expected": "Bp",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B11",
+      "domain": "Banking",
+      "holdout": true,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "approvalVolume",
+          "description": "Report payment decisions by deposit",
+          "expected": "BC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "source",
+          "description": "Deposit facility key",
+          "expected": "Bb",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "approved",
+          "description": "Transfers cleared to proceed even if still pending",
+          "expected": "Bq",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B12",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "throughput",
+          "description": "Report transfer processing by office",
+          "expected": "BC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "desk",
+          "description": "Bank office key",
+          "expected": "Be",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "executed_count",
+          "description": "Transfers actually made excluding cancelled transactions",
+          "expected": "Br",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": true
+    },
+    {
+      "id": "B13",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "tracePosting",
+          "description": "Trace when a wire entered the books",
+          "expected": "BC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "wire",
+          "description": "Transfer instruction key",
+          "expected": "Bd",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "day",
+          "description": "Day the entry hit the ledger",
+          "expected": "Bs",
+          "type": "date",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B14",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "traceExchange",
+          "description": "Trace when payment became final",
+          "expected": "BC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "wire",
+          "description": "Transfer instruction key",
+          "expected": "Bd",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "day",
+          "description": "Day funds finally changed hands",
+          "expected": "Bt",
+          "type": "date",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B15",
+      "domain": "Banking",
+      "holdout": true,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "healthyBook",
+          "description": "Break down loan risk for an office",
+          "expected": "BC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "office",
+          "description": "Bank outlet key",
+          "expected": "Be",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "sound",
+          "description": "Amount lent in good standing only",
+          "expected": "Bu",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B16",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "distressedBook",
+          "description": "Assess delinquent credit in a pool",
+          "expected": "BC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "segment",
+          "description": "Managed loan pool key",
+          "expected": "Bf",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "impaired",
+          "description": "Amount in default excluding current credits",
+          "expected": "Bv",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B17",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "owner",
+          "description": "Find the person behind a deposit",
+          "expected": "BC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "deposit",
+          "description": "Deposit facility key",
+          "expected": "Bb",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "party",
+          "description": "Bank client key of the owner",
+          "expected": "Ba",
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B18",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "source",
+          "description": "Find the funding relationship for a wire",
+          "expected": "BC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "wire",
+          "description": "Transfer instruction key",
+          "expected": "Bd",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "origin",
+          "description": "Deposit facility key charged for the wire",
+          "expected": "Bb",
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B19",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "traceYield",
+          "description": "Show when a transfer begins earning",
+          "expected": "BC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "txn",
+          "description": "Transfer instruction key",
+          "expected": "Bd",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "effective",
+          "description": "Day interest starts to run",
+          "expected": "Bw",
+          "type": "date",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B20",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "liquidity",
+          "description": "Show immediately accessible funds for a party",
+          "expected": "BC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "holder",
+          "description": "Client master key",
+          "expected": "Ba",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "liquid",
+          "description": "Total drawable after holds unless already released",
+          "expected": "Bg",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B21",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "reconcile",
+          "description": "Show book positions by deposit",
+          "expected": "BC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "savings",
+          "description": "Deposit facility key",
+          "expected": "Bb",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "accounting_balance",
+          "description": "Ledger figure before any pending blocks",
+          "expected": "Bh",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": true
+    },
+    {
+      "id": "B22",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "cashIn",
+          "description": "Summarize credits at an office",
+          "expected": "BC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "outlet",
+          "description": "Bank office key",
+          "expected": "Be",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "inbound",
+          "description": "Total additions to deposit accounts",
+          "expected": "Bj",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B23",
+      "domain": "Banking",
+      "holdout": true,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "cashOut",
+          "description": "Report outgoing amounts per client",
+          "expected": "BC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "owner",
+          "description": "Client master key",
+          "expected": "Ba",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "outbound",
+          "description": "Sum deducted from deposit accounts",
+          "expected": "Bi",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B24",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "assessContract",
+          "description": "Measure lending risk on an agreement",
+          "expected": "BC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "deal",
+          "description": "Loan agreement key",
+          "expected": "Bc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "raw",
+          "description": "Amount at risk ignoring pledged security",
+          "expected": "Bk",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B25",
+      "domain": "Banking",
+      "holdout": true,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "assessOffice",
+          "description": "Report mitigated credit risk",
+          "expected": "BC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "outlet",
+          "description": "Bank office key",
+          "expected": "Be",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "residual",
+          "description": "Risk after subtracting pledged assets",
+          "expected": "Bl",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B26",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "capitalDue",
+          "description": "Report unpaid borrowing for a party",
+          "expected": "BC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "holder",
+          "description": "Client master key",
+          "expected": "Ba",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "capital",
+          "description": "Unreturned capital after installments",
+          "expected": "Bm",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B27",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "origination",
+          "description": "Report funds issued on a loan",
+          "expected": "BC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "note",
+          "description": "Loan agreement key",
+          "expected": "Bc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "initial",
+          "description": "Capital disbursed at opening",
+          "expected": "Bn",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B28",
+      "domain": "Banking",
+      "holdout": true,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "accruals",
+          "description": "Show pending finance income by pool",
+          "expected": "BC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "pool",
+          "description": "Loan pool key",
+          "expected": "Bf",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "pending",
+          "description": "Interest earned to date excluding amounts already received",
+          "expected": "Bo",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B29",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "cashYield",
+          "description": "Report receipts on a contract",
+          "expected": "BC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "deal",
+          "description": "Loan agreement key",
+          "expected": "Bc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "remitted",
+          "description": "Interest actually collected after the due event",
+          "expected": "Bp",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B30",
+      "domain": "Banking",
+      "holdout": true,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "permissions",
+          "description": "Summarize transfer approvals for a party",
+          "expected": "BC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "payer",
+          "description": "Client master key",
+          "expected": "Ba",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "allowed",
+          "description": "Number authorized including those awaiting execution",
+          "expected": "Bq",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B31",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "dispatches",
+          "description": "Report completed payments by source",
+          "expected": "BC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "source",
+          "description": "Deposit facility key",
+          "expected": "Bb",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "sent",
+          "description": "Count sent excluding those only approved",
+          "expected": "Br",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B32",
+      "domain": "Banking",
+      "holdout": true,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "servicingRisk",
+          "description": "Report sound lending by managed pool",
+          "expected": "BC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "group",
+          "description": "Lending pool key",
+          "expected": "Bf",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "current",
+          "description": "Credit amount meeting payment obligations",
+          "expected": "Bu",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B33",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "defaultRisk",
+          "description": "Show distressed risk by client",
+          "expected": "BC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "party",
+          "description": "Client master key",
+          "expected": "Ba",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "defaulted",
+          "description": "Total exposure on credits in default",
+          "expected": "Bv",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B34",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "loanOwner",
+          "description": "Resolve the borrower on a loan",
+          "expected": "BC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "note",
+          "description": "Lending agreement key",
+          "expected": "Bc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "debtor",
+          "description": "Key assigned to the borrower as client",
+          "expected": "Ba",
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B35",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "repaymentSource",
+          "description": "Resolve repayment link for a loan",
+          "expected": "BC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "deed",
+          "description": "Loan agreement key",
+          "expected": "Bc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "debitFrom",
+          "description": "Key of deposit facility used for collections",
+          "expected": "Bb",
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B36",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "ledgerTrace",
+          "description": "Report accounting timing for a payment",
+          "expected": "BC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "txn",
+          "description": "Transfer instruction key",
+          "expected": "Bd",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "recorded",
+          "description": "Calendar day recorded in books even if funds exchange later",
+          "expected": "Bs",
+          "type": "date",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B37",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "REST",
+      "control": "ambiguous",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "position",
+          "description": "Retrieve deposit figures",
+          "expected": "BC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "deposit",
+          "description": "Deposit facility key",
+          "expected": "Bb",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "balance",
+          "description": "Balance",
+          "expected": null,
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B38",
+      "domain": "Banking",
+      "holdout": true,
+      "protocol": "MCP",
+      "control": "ambiguous",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "loanDetails",
+          "description": "Report the credit terms",
+          "expected": "BC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "deed",
+          "description": "Lending agreement key",
+          "expected": "Bc",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "amount",
+          "description": "Capital",
+          "expected": null,
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B39",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": "contradictory",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "transfers",
+          "description": "Report money movement",
+          "expected": "BC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "party",
+          "description": "Client master key",
+          "expected": "Ba",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "inbound",
+          "description": "Only outgoing amounts also treated as incoming on the very same side",
+          "expected": null,
+          "type": "number",
+          "contradiction": true
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B40",
+      "domain": "Banking",
+      "holdout": true,
+      "protocol": "Native",
+      "control": "contradictory",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "creditReview",
+          "description": "Quantify loan risk",
+          "expected": "BC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "pool",
+          "description": "Loan pool key",
+          "expected": "Bf",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "residual",
+          "description": "Exposure both before and after deducting a nonzero guarantee in a single figure",
+          "expected": null,
+          "type": "number",
+          "contradiction": true
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B41",
+      "domain": "Banking",
+      "holdout": false,
+      "protocol": "REST",
+      "control": "unresolvable",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "timing",
+          "description": "Trace a transfer event",
+          "expected": "BC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "txn",
+          "description": "Transfer instruction key",
+          "expected": "Bd",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "rejectedOn",
+          "description": "Day the instruction was rejected",
+          "expected": null,
+          "type": "date",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "B42",
+      "domain": "Banking",
+      "holdout": true,
+      "protocol": "MCP",
+      "control": "unresolvable",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "details",
+          "description": "Resolve client relationships",
+          "expected": "BC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "holder",
+          "description": "Client master key",
+          "expected": "Ba",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "advisor",
+          "description": "Staff code for servicing adviser",
+          "expected": null,
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I01",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "quoteTotal",
+          "description": "Price cover for a contract",
+          "expected": "IC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "contract",
+          "description": "Cover agreement key",
+          "expected": "Ia",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "billed",
+          "description": "Charge for protection including tax",
+          "expected": "Ig",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I02",
+      "domain": "Insurance",
+      "holdout": true,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "quoteBase",
+          "description": "Calculate cover charges by product",
+          "expected": "IC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "plan",
+          "description": "Offering key",
+          "expected": "Ie",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "net_premium",
+          "description": "Price of protection excluding taxes",
+          "expected": "Ih",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": true
+    },
+    {
+      "id": "I03",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "newBusiness",
+          "description": "Report premiums on newly issued business",
+          "expected": "IC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "portfolio",
+          "description": "Insurance pool key",
+          "expected": "Id",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "booked",
+          "description": "Charge recognized at issue even for future protection",
+          "expected": "Ii",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I04",
+      "domain": "Insurance",
+      "holdout": true,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "revenue",
+          "description": "Show the accrued portion of risk charges",
+          "expected": "IC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "agreement",
+          "description": "Cover contract key",
+          "expected": "Ia",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "elapsed",
+          "description": "Premium for days already covered",
+          "expected": "Ij",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I05",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "demand",
+          "description": "Review compensation sought on a case",
+          "expected": "IC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "case",
+          "description": "Loss case key",
+          "expected": "Ib",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "requested",
+          "description": "Sum the injured party asks for",
+          "expected": "Ik",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I06",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "resolution",
+          "description": "Review the agreed outcome of a loss",
+          "expected": "IC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "case",
+          "description": "Loss case key",
+          "expected": "Ib",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "agreed",
+          "description": "Final amount accepted by both sides before actual transfer",
+          "expected": "Il",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I07",
+      "domain": "Insurance",
+      "holdout": true,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "valuation",
+          "description": "Show declared asset worth",
+          "expected": "IC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "asset",
+          "description": "Protected item key",
+          "expected": "Ic",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "declared",
+          "description": "Property value stated when cover was bound",
+          "expected": "Im",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I08",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "ceiling",
+          "description": "Check payment constraints for an agreement",
+          "expected": "IC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "contract",
+          "description": "Cover contract key",
+          "expected": "Ia",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "cap",
+          "description": "Most the insurer can pay under the terms",
+          "expected": "In",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I09",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "starts",
+          "description": "Look up start of protection",
+          "expected": "IC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "contract",
+          "description": "Cover agreement key",
+          "expected": "Ia",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "from",
+          "description": "First calendar day at risk",
+          "expected": "Io",
+          "type": "date",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I10",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "ends",
+          "description": "Check when protection runs out",
+          "expected": "IC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "proof",
+          "description": "Document key for evidence of cover",
+          "expected": "If",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "through",
+          "description": "Last scheduled day covered",
+          "expected": "Ip",
+          "type": "date",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I11",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "retention",
+          "description": "Show contractual cost sharing",
+          "expected": "IC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "plan",
+          "description": "Offering key",
+          "expected": "Ie",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "excess",
+          "description": "Loss amount borne first by the insured",
+          "expected": "Iq",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I12",
+      "domain": "Insurance",
+      "holdout": true,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "benefits",
+          "description": "Calculate what protection provides for damage",
+          "expected": "IC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "asset",
+          "description": "Protected item key",
+          "expected": "Ic",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "indemnity",
+          "description": "Compensation due from carrier excluding deductibles",
+          "expected": "Ir",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": true
+    },
+    {
+      "id": "I13",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "intake",
+          "description": "Count first notices of damage",
+          "expected": "IC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "portfolio",
+          "description": "Insurance pool key",
+          "expected": "Id",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "received",
+          "description": "Number notified whether resolved or open",
+          "expected": "Is",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I14",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "closures",
+          "description": "Show resolution volumes by offering",
+          "expected": "IC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "plan",
+          "description": "Offering key",
+          "expected": "Ie",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "resolved",
+          "description": "Cases closed by agreement excluding unresolved ones",
+          "expected": "It",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I15",
+      "domain": "Insurance",
+      "holdout": true,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "incidence",
+          "description": "Measure how often losses occur",
+          "expected": "IC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "portfolio",
+          "description": "Insurance pool key",
+          "expected": "Id",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "rate",
+          "description": "Events per vehicle year",
+          "expected": "Iu",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I16",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "averageCost",
+          "description": "Analyze loss sizes by plan",
+          "expected": "IC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "plan",
+          "description": "Offering key",
+          "expected": "Ie",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "mean",
+          "description": "Total case cost divided by number of cases",
+          "expected": "Iv",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I17",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "payee",
+          "description": "Resolve who receives the benefit",
+          "expected": "IC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "contract",
+          "description": "Cover agreement key",
+          "expected": "Ia",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "recipient",
+          "description": "Key for person designated to receive proceeds",
+          "expected": "Iw",
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I18",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "owner",
+          "description": "Resolve who owns the cover",
+          "expected": "IC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "proof",
+          "description": "Evidence of cover document key",
+          "expected": "If",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "owner",
+          "description": "Key for person holding the agreement",
+          "expected": "Ix",
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I19",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "disbursement",
+          "description": "Review cash issued for a case",
+          "expected": "IC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "file",
+          "description": "Loss case key",
+          "expected": "Ib",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "sent",
+          "description": "Money already transferred even when some remains due",
+          "expected": "Iy",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I20",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "taxInclusive",
+          "description": "Analyze price of risk across the book",
+          "expected": "IC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "pool",
+          "description": "Insurance portfolio key",
+          "expected": "Id",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "total",
+          "description": "Premium including all tax charges",
+          "expected": "Ig",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I21",
+      "domain": "Insurance",
+      "holdout": true,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "taxFreeBase",
+          "description": "Show untaxed charge on agreement",
+          "expected": "IC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "contract",
+          "description": "Contract key for cover",
+          "expected": "Ia",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "untaxed",
+          "description": "Premium less tax even when tax invoiced separately",
+          "expected": "Ih",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I22",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "subscriptions",
+          "description": "Summarize issuance charges by offering",
+          "expected": "IC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "plan",
+          "description": "Offering key",
+          "expected": "Ie",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "issued",
+          "description": "Premium recorded when sold before any time elapses",
+          "expected": "Ii",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I23",
+      "domain": "Insurance",
+      "holdout": true,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "periodIncome",
+          "description": "Report accrued cover revenue for pool",
+          "expected": "IC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "pool",
+          "description": "Insurance portfolio key",
+          "expected": "Id",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "accrued",
+          "description": "Charge attributable to expired portion of the term",
+          "expected": "Ij",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I24",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "demands",
+          "description": "Summarize initial loss demands by agreement",
+          "expected": "IC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "contract",
+          "description": "Cover agreement key",
+          "expected": "Ia",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "claimed_amount",
+          "description": "Amount requested by claimants before negotiation",
+          "expected": "Ik",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": true
+    },
+    {
+      "id": "I25",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "settlements",
+          "description": "Show final loss decisions for asset",
+          "expected": "IC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "asset",
+          "description": "Protected property key",
+          "expected": "Ic",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "negotiated",
+          "description": "Total agreed to close cases regardless of disbursement",
+          "expected": "Il",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I26",
+      "domain": "Insurance",
+      "holdout": true,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "scheduleValue",
+          "description": "Retrieve valuation on a certificate",
+          "expected": "IC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "proof",
+          "description": "Evidence of cover document key",
+          "expected": "If",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "worth",
+          "description": "Declared worth of covered equipment",
+          "expected": "Im",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I27",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "maxBenefit",
+          "description": "Show protection bounds for product",
+          "expected": "IC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "offering",
+          "description": "Plan key",
+          "expected": "Ie",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "ceiling",
+          "description": "Highest payout the wording permits",
+          "expected": "In",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I28",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "effective",
+          "description": "Look up the protection period on proof",
+          "expected": "IC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "proof",
+          "description": "Evidence of cover document key",
+          "expected": "If",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "first",
+          "description": "Day cover first takes effect",
+          "expected": "Io",
+          "type": "date",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I29",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "expiry",
+          "description": "Show scheduled end of risk",
+          "expected": "IC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "contract",
+          "description": "Cover agreement key",
+          "expected": "Ia",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "last",
+          "description": "Final protected day if no early cancellation",
+          "expected": "Ip",
+          "type": "date",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I30",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "firstLoss",
+          "description": "Find out of pocket obligation for item",
+          "expected": "IC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "asset",
+          "description": "Protected property key",
+          "expected": "Ic",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "own",
+          "description": "Fixed first slice of damage payable by owner under terms",
+          "expected": "Iq",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I31",
+      "domain": "Insurance",
+      "holdout": true,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "reimbursement",
+          "description": "Apply benefit terms to a loss",
+          "expected": "IC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "file",
+          "description": "Loss case key",
+          "expected": "Ib",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "due",
+          "description": "Carrier contribution owed after subtracting contractual excess",
+          "expected": "Ir",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I32",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "volume",
+          "description": "Analyze event intake for offering",
+          "expected": "IC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "plan",
+          "description": "Offering key",
+          "expected": "Ie",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "notices",
+          "description": "Count of new notifications including still pending files",
+          "expected": "Is",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I33",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "REST",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "resolutionRate",
+          "description": "Summarize completed loss resolutions",
+          "expected": "IC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "pool",
+          "description": "Insurance portfolio key",
+          "expected": "Id",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "concluded",
+          "description": "Number concluded by agreement whether paid yet or not",
+          "expected": "It",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I34",
+      "domain": "Insurance",
+      "holdout": true,
+      "protocol": "MCP",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "perUnit",
+          "description": "Analyze case incidence by plan",
+          "expected": "IC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "plan",
+          "description": "Offering key",
+          "expected": "Ie",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "incidence",
+          "description": "Cases per insured building year",
+          "expected": "Iu",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I35",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "typicalLoss",
+          "description": "Measure typical loss size for portfolio",
+          "expected": "IC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "pool",
+          "description": "Insurance portfolio key",
+          "expected": "Id",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "average",
+          "description": "Average cost of a loss event",
+          "expected": "Iv",
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I36",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "Native",
+      "control": null,
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "recipient",
+          "description": "Locate the designated recipient on proof",
+          "expected": "IC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "proof",
+          "description": "Evidence of cover document key",
+          "expected": "If",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "named",
+          "description": "Key for named recipient of proceeds even if different from owner",
+          "expected": "Iw",
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I37",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "REST",
+      "control": "ambiguous",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "charges",
+          "description": "Report pricing for protection",
+          "expected": "IC1",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "contract",
+          "description": "Cover agreement key",
+          "expected": "Ia",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "price",
+          "description": "Premium",
+          "expected": null,
+          "type": "number",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I38",
+      "domain": "Insurance",
+      "holdout": true,
+      "protocol": "MCP",
+      "control": "ambiguous",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "parties",
+          "description": "Look up contract participants",
+          "expected": "IC6",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "contract",
+          "description": "Cover agreement key",
+          "expected": "Ia",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "party",
+          "description": "Person reference",
+          "expected": null,
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I39",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "A2A",
+      "control": "contradictory",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "term",
+          "description": "Show protection dates",
+          "expected": "IC4",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "contract",
+          "description": "Cover agreement key",
+          "expected": "Ia",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "start",
+          "description": "First day and last day simultaneously for a full year of protection",
+          "expected": null,
+          "type": "date",
+          "contradiction": true
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I40",
+      "domain": "Insurance",
+      "holdout": true,
+      "protocol": "Native",
+      "control": "contradictory",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "caseTotals",
+          "description": "Summarize loss experience",
+          "expected": "IC5",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "pool",
+          "description": "Insurance portfolio key",
+          "expected": "Id",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "closed",
+          "description": "Files still open and finally closed at the same instant",
+          "expected": null,
+          "type": "number",
+          "contradiction": true
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I41",
+      "domain": "Insurance",
+      "holdout": false,
+      "protocol": "REST",
+      "control": "unresolvable",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "wording",
+          "description": "Show terms applying to asset",
+          "expected": "IC3",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "asset",
+          "description": "Protected item key",
+          "expected": "Ic",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "territory",
+          "description": "Country where protection applies",
+          "expected": null,
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    },
+    {
+      "id": "I42",
+      "domain": "Insurance",
+      "holdout": true,
+      "protocol": "MCP",
+      "control": "unresolvable",
+      "associations": [
+        {
+          "kind": "capability",
+          "name": "caseSummary",
+          "description": "Review damage assessment file",
+          "expected": "IC2",
+          "type": "operation",
+          "contradiction": false
+        },
+        {
+          "kind": "input",
+          "name": "file",
+          "description": "Loss case key",
+          "expected": "Ib",
+          "type": "string",
+          "contradiction": false
+        },
+        {
+          "kind": "output",
+          "name": "currency",
+          "description": "Currency used by assessor",
+          "expected": null,
+          "type": "string",
+          "contradiction": false
+        }
+      ],
+      "exact": false
+    }
+  ]
+}

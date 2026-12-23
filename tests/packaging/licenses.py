@@ -1,0 +1,231 @@
+"""Verify packaged resources offline and assemble the distribution's notice directory."""
+import argparse
+import csv
+import hashlib
+import json
+from pathlib import Path
+import re
+from zipfile import ZipFile
+
+from reactor_artifacts import library_artifacts, ontology_modules
+
+ROOT = Path(__file__).resolve().parents[2]
+LICENSES = ROOT / "licenses"
+SERVER = ROOT / "libraries/karabakom-server/target/lib"
+RDF = {".rdf", ".ttl", ".nt", ".nq", ".owl", ".trig", ".jsonld", ".n3"}
+RESOURCE = "/src/main/resources/"
+
+
+def require(condition, detail):
+    if not condition:
+        raise ValueError(f"Licensing review required: {detail}")
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def notices():
+    shared, kit = {}, {}
+    for line in (ROOT / "licenses/SHA256SUMS").read_text().splitlines():
+        expected, path = line.split("  ")
+        data = (ROOT / path).read_bytes()
+        require(digest(data) == expected, path)
+        if RESOURCE not in path and not path.startswith("licenses/alpine/"):
+            shared["META-INF/" + path] = data
+        kit[path.split(RESOURCE)[-1]] = data
+    require({"LICENSE", "NOTICE", "THIRD-PARTY-NOTICES"} <= kit.keys(), "project notices")
+    require(len(shared) == 10 and len(kit) == 45, "notice manifest coverage")
+    return shared, kit
+
+
+def inventory():
+    with (LICENSES / "ontology-inventory.csv").open(encoding="utf-8-sig", newline="") as stream:
+        rows = [r for r in csv.DictReader(stream) if not r["Artifact or download"].startswith("http")]
+    by_path = {}
+    for row in rows:
+        path = row["Artifact or download"]
+        require(path not in by_path, path)
+        by_path[path] = row
+        if "!" in path:
+            jar, entry = path.split("!")
+            row["entry"] = Path(jar).name + "!" + entry
+            with ZipFile(SERVER / Path(jar).name) as archive:
+                data = archive.read(entry)
+        else:
+            data = (ROOT / path).read_bytes()
+        require(digest(data) == row["SHA256"] and len(data) == int(row["Bytes"]), path)
+        if row["License"] in ("Unknown", "") or row["Distribution classification"] == "LEGAL REVIEW REQUIRED":
+            print("HOLD detached redistribution:", path)
+            require(row["Ontology"] == "Matching evidence", path)
+    require(len(rows) == 286, "local inventory coverage")
+    return by_path
+
+
+def resources(module):
+    base = module / "src/main/resources"
+    return {p.relative_to(base).as_posix(): p for p in base.rglob("*") if p.is_file()}
+
+
+def verify_jars(shared, kit, rows):
+    modules = ontology_modules(ROOT)
+    projects = library_artifacts(ROOT)
+    jars = {p.name: p for p in projects if p.name.startswith("karabakom-server-")}
+    covered = set()
+    for jar in projects:
+        with ZipFile(jar) as archive:
+            require(not any(Path(n).suffix.lower() in RDF for n in archive.namelist()), jar.name)
+            if jar.name.startswith("karabakom-integration-"):
+                name = "semantic-mapping-v1.schema.json"
+                row = rows["libraries/karabakom-integration" + RESOURCE + name]
+                require(digest(archive.read(name)) == row["SHA256"], name)
+                row["entry"] = jar.name + "!" + name
+    for module in modules + [ROOT / "ontology/edition-0.2", ROOT / "ontology/banking-edition-0.2"]:
+        jar, = (module / "target").glob("*.jar")
+        projects.append(jar)
+        files = resources(module)
+        if module in modules:
+            jars[jar.name] = jar
+        else:
+            parent = "karabakom-ontology" + ("-banking-alignments" if module.name.startswith("banking") else "")
+            base = resources(ROOT / "ontology" / parent)
+            if parent == "karabakom-ontology":
+                for key in ("ontologies/metamodel/karabakom-data.ttl", "ontologies/karabakom-native.ttl"):
+                    base["history/0.1.0-SNAPSHOT/" + key] = base[key]
+            files = base | files
+        with ZipFile(jar) as archive:
+            entries = {n for n in archive.namelist() if not n.endswith("/") and not n.startswith("META-INF/maven/")}
+            expected = files.keys() | shared.keys() | {"META-INF/MANIFEST.MF"}
+            require(entries == expected, (jar.name, entries ^ expected))
+            for name, source in files.items():
+                data = archive.read(name)
+                require(data == source.read_bytes(), name)
+                if source.suffix.lower() in RDF:
+                    path = source.relative_to(ROOT).as_posix()
+                    require(path in rows, path)
+                    covered.add(path)
+                    if module in modules:
+                        rows[path]["entry"] = jar.name + "!" + name
+                    if name.startswith(("external/fibo/", "external/omg/")):
+                        credits = kit["licenses/FIBO.txt"] if "/fibo/" in name else (
+                            kit["external/omg/LICENSES.txt"] + kit["THIRD-PARTY-NOTICES"])
+                        for owner in re.findall(rb'Copyright \(c\)[^"\r\n]+', data):
+                            require(owner.strip() in credits.splitlines(), owner)
+    require(covered == {p for p in rows if p.startswith("ontology/")}, "ontology inventory")
+    for jar in projects:
+        with ZipFile(jar) as archive:
+            require(len(archive.namelist()) == len(set(archive.namelist())), jar.name)
+            for name, data in shared.items():
+                require(archive.read(name) == data, (jar.name, name))
+    print(f"{len(projects)} project JARs, {len(covered)} ontology sources")
+    return jars
+
+
+def dependencies(jars, kit, rows):
+    runtime = json.loads((LICENSES / "runtime.json").read_bytes())
+    third = {r["jar"]: r for r in runtime}
+    verified = {p.name: p for p in library_artifacts(ROOT)}
+    verified.update(jars)
+    for path in SERVER.glob("*.jar"):
+        if path.name.startswith("karabakom-"):
+            require(path.name in verified and path.read_bytes() == verified[path.name].read_bytes(), path.name)
+        jars[path.name] = path
+    actual = {name for name in jars if not name.startswith("karabakom-")}
+    require(actual == third.keys(), actual ^ third.keys())
+    for name in sorted(actual):
+        require(digest(jars[name].read_bytes()) == third[name]["sha256"], name)
+        with ZipFile(jars[name]) as archive:
+            for entry in archive.namelist():
+                if Path(entry).suffix.lower() in RDF:
+                    require(f"infrastructure/docker/payload/lib/{name}!{entry}" in rows, entry)
+                if re.search(r"(?i)(license|notice|copyright)", entry) and not entry.endswith(("/", ".class")):
+                    kit[f"dependencies/{name}/{entry}"] = archive.read(entry)
+    kit["runtime.json"] = json.dumps(third, indent=2, sort_keys=True).encode()
+    print(f"{len(actual)} pinned runtime dependencies")
+
+
+def semantic_manifest(rows, kit):
+    """Project the assessment onto the installed media, retaining its original path keys."""
+    catalog = {}
+    for path in (ROOT / "ontology").glob("*/src/main/resources/catalog/*-sources.json"):
+        for source in json.loads(path.read_bytes())["sources"]:
+            for item in source.get("artifacts", []):
+                if "sha256" in item and "location" in item:
+                    catalog[item["location"]] = item
+    manifest = {}
+    for path, row in rows.items():
+        if "entry" not in row:
+            continue
+        entry = row["entry"].split("!")[1]
+        family = entry.split("/")[1] if entry.startswith("external/") else ""
+        files = ["LICENSE", "NOTICE", "THIRD-PARTY-NOTICES"]
+        files.extend(k for k in kit if k.startswith(f"external/{family}/"))
+        if family == "fibo":
+            files.append("licenses/FIBO.txt")
+        if row["License"] == "CC-BY-4.0":
+            files.append("licenses/CC-BY-4.0.txt")
+        if family == "ssn" or entry.startswith("std/"):
+            files.append("licenses/W3C-OGC.txt")
+        require(all(f in kit for f in files), path)
+        item = catalog.get(entry, {})
+        if item:
+            require(item["sha256"] == row["SHA256"], path)
+        original = item.get("originalSha256", row["SHA256"] if family else None)
+        change = "as packaged from source"
+        if "originalLocation" in item:
+            change = "RDF/XML to Turtle"
+            require(rows[path.split(RESOURCE)[0] + RESOURCE + item["originalLocation"]]["SHA256"] == original, path)
+        elif row["Ontology"] == "BIAN derived graphs":
+            change, original = "BOM extraction, see external/bian/data/evidence.ttl", None
+        elif family in ("bian", "fibo"):
+            original = None
+        fields = ("Ontology", "Publisher", "Edition", "Official URL", "License", "Attribution",
+                  "Upstream source URL if catalogued locally", "SHA256", "entry")
+        manifest[path] = {**{k: row[k] for k in fields}, "notices": files, "change": change,
+                          "originalSha256": original, "distribution": "bundled, bytes verified",
+                          "moduleDependencies": {"fibo": ["omg"], "iof": ["bfo"]}.get(family, []),
+                          "catalogDependencies": item.get("dependencies", [])}
+        if "banking-alignments" in path:
+            manifest[path]["moduleDependencies"] = ["fibo", "omg", "bian"]
+    require(len(manifest) == 241, "physical semantic coverage")
+    return json.dumps(manifest, indent=2, sort_keys=True).encode()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--write", type=Path, help="create a new offline notice directory")
+    parser.add_argument("--payload", type=Path, help="check staged or extracted /opt/karabakom")
+    parser.add_argument("--studio", action="store_true")
+    args = parser.parse_args()
+    shared, kit = notices()
+    rows = inventory()
+    jars = verify_jars(shared, kit, rows)
+    dependencies(jars, kit, rows)
+    kit["semantic.json"] = semantic_manifest(rows, kit)
+    if args.studio:
+        kit["Studio-NOTICES"] = (ROOT / "frontend/build/web/assets/NOTICES").read_bytes()
+        require(b"Flutter" in kit["Studio-NOTICES"], "Flutter credits")
+    if args.write:
+        args.write.mkdir(parents=True)
+        for key, data in kit.items():
+            dest = args.write / key
+            require(dest.resolve().is_relative_to(args.write.resolve()), key)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+    if args.payload:
+        payload = args.payload
+        require((payload / "studio").exists() == args.studio, "Studio inclusion")
+        if args.studio:
+            require((payload / "studio/assets/NOTICES").read_bytes() == kit["Studio-NOTICES"], "Studio notices")
+        actual = {p.relative_to(payload).as_posix() for p in payload.rglob("*.jar") if p.is_file()}
+        expected = {"lib/" + name for name in jars}
+        require(actual == expected, actual ^ expected)
+        for name, source in jars.items():
+            require((payload / "lib" / name).read_bytes() == source.read_bytes(), name)
+        for key, data in kit.items():
+            require((payload / "notices" / key).read_bytes() == data, key)
+        print(f"Verified {len(jars)} JARs and {len(kit)} notice files in {payload}")
+
+
+if __name__ == "__main__":
+    main()

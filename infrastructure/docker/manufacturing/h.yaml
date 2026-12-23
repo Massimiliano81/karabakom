@@ -1,0 +1,3 @@
+services:
+  studio:
+    image: karabakom:d341h-local

@@ -13,12 +13,13 @@ public final class Setup {
     public static void main(String[] args) {
         try {
             if (args.length != 3 || !args[1].equals("--config-dir"))
-                throw new IllegalArgumentException("Usage: Setup list|plan|validate|apply|show|verify|initialize-admin|take-admin-secret|recover-admin --config-dir DIR");
+                throw new IllegalArgumentException("Usage: Setup list|plan|validate|apply|prepare-ai|show|verify|initialize-admin|take-admin-secret|recover-admin --config-dir DIR");
             var service = new Installation(Path.of(args[2]));
             System.out.println(switch (args[0]) {
                 case "list" -> service.list();
                 case "plan", "validate" -> service.plan();
                 case "apply" -> service.apply();
+                case "prepare-ai" -> { service.verify(); yield AiMaterial.prepare(Path.of(args[2])); }
                 case "show" -> service.show();
                 case "verify" -> service.verify();
                 case "initialize-admin" -> { LocalAdministrator.initialize(Path.of(args[2])); audit("ADMIN_INITIALIZED"); yield "Administrative credential created"; }

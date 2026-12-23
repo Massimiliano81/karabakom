@@ -30,7 +30,7 @@ flowchart LR
 
 The native metamodel of the independent BIAN distribution already covers landscape, service design, business information, interfaces, scenarios, provenance and common architectural elements. Its architectural operations and technical interface descriptions overlap parts of Capability and Interface. Reuse the edition's context and any supported operation links. DEFINE_NATIVE for provider realization, portable contract commitments and compatible binding revisions. A BIAN domain need not correspond to one application, a BusinessCapability need not be callable, and a REST operation cannot supply a missing architectural link merely through its name.
 
-The local edition is neither a comprehensive BIAN landscape nor an official certified OWL release. The acceptance report records 17 service domains and 18 unresolved technical-to-architectural operation mappings. Assertions, evidence and diagnostics are separate from the vocabulary. Joining vendor graphs alone asserts no FIBO–BIAN correspondence. The FIBO term namespace omits the release path present in the document location. Likewise Commons Classifiers in the 1.3 directory declares a 20240801 version IRI. Resolve identifiers from declarations and the local catalogs.
+The local edition is neither a comprehensive BIAN landscape nor an official certified OWL release. The model covers 17 service domains and 18 unresolved technical-to-architectural operation mappings. Assertions, evidence and diagnostics are separate from the vocabulary. Joining vendor graphs alone asserts no FIBO–BIAN correspondence. The FIBO term namespace omits the release path present in the document location. Likewise Commons Classifiers in the 1.3 directory declares a 20240801 version IRI. Resolve identifiers from declarations and the local catalogs.
 
 ## Additional standards for later evaluation
 
@@ -53,4 +53,4 @@ EXTEND remains an option only where a proposed subtype satisfies the existing cl
 
 ## Step 13.9 release-managed alignments
 
-The [candidate register](analysis/alignment-candidates.json) records the local declaration evidence and disposition for eleven candidates. The [banking edition](semantic-metamodel-alignments.md) implements qualified references to FIBO hasLoanBalance, independent ServiceDomain and Commons IdentificationScheme. Only the first two participate in directional RELATED claims. Classification, multilingual vocabulary and language metadata remain outside the edition.
+ The [banking edition](semantic-metamodel-alignments.md) implements qualified references to FIBO hasLoanBalance, independent ServiceDomain and Commons IdentificationScheme. Only the first two participate in directional RELATED claims. Classification, multilingual vocabulary and language metadata remain outside the edition.

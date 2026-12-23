@@ -10,6 +10,8 @@ public final class DeterministicMatching {
     private DeterministicMatching() {}
     /** Deterministic English ranking and eligibility policy recorded on every new generation. */
     public static final String POLICY="english-3";
+    /** A declaration names two distinct installed meanings. Neither is safe to select. */
+    public static final String COMPETING_LABELS="COMPETING_SEMANTIC_LABELS";
     static final Set<String> GENERIC=Set.of("status","type","code","value","name","amount","identifier","reference","id");
     private static final Comparator<Proposal> ORDER=Comparator.comparingInt(Proposal::score).reversed()
             .thenComparing(Proposal::concept).thenComparing(Proposal::edition);
@@ -100,6 +102,24 @@ public final class DeterministicMatching {
         return decide(index,selector,end,retrievalNanos,null);
     }
 
+    /** Check asserted type and format contradictions without lexical corroboration. */
+    public static boolean structurallyCompatible(MatchingInput input, Term term) {
+        if (input.category() == MatchingInput.Category.CAPABILITY && !term.types().contains("CAPABILITY"))
+            return false;
+        if (input.technical().type().equals("array") && term.types().contains("DATATYPE_PROPERTY")) return false;
+        if (!compatible(input,term.types())) return false;
+        var evidence = new ArrayList<Evidence>();
+        MatchingEvidence.structural(input.technical(),term,evidence);
+        return evidence.stream().noneMatch(item -> item.status() == Status.CONTRADICTORY_EVIDENCE);
+    }
+
+    /** Recheck a proposed meaning even when it fell outside the displayed rejection list. */
+    public static boolean explicitlyNegated(MatchingInput input,Term term) {
+        var observation=MatchingEvidence.description(input.technical(),term);
+        return observation!=null && observation.status()==Status.CONTRADICTORY_EVIDENCE;
+    }
+
+    /** Check selector role independently of lexical scoring. */
     static boolean compatible(MatchingInput entry,List<String> types) {
         boolean scalarField=entry.scalarOutputProperty();
         if (entry.category()!=MatchingInput.Category.PROPERTY
@@ -161,7 +181,40 @@ public final class DeterministicMatching {
         boolean conflictingReference=target.hasReferences() && (explicit.size()!=1 || target.references().size()!=1);
         if (target.hasReferences() && ranked.stream().noneMatch(p->p.proposal().evidence().stream()
                 .anyMatch(e->e.family()==Family.SOURCE_REFERENCE))) conflictingReference=true;
-        return classify(selector,ranked,rejected,conflictingReference,incomplete,end,trace);
+        var decision=classify(selector,ranked,rejected,conflictingReference,incomplete,end,trace);
+        if (!competingLabels(index,selector)) return decision;
+        return new Decision(selector,Outcome.AMBIGUOUS,COMPETING_LABELS,decision.proposals(),decision.rejected());
+    }
+
+    // Only whole admitted labels establish a competing reading. An alias can disprove
+    // uniqueness but a generated identifier, prose fragment or initials cannot prove it.
+    private static Term uniqueLabel(InstalledConceptIndex index,MatchingInput input,String phrase) {
+        if (index.incomplete(phrase)) return null;
+        Term found=null;
+        for (var term:index.lookup(phrase)) {
+            boolean label=false,alias=false;
+            for (var word:term.words()) {
+                if (!phrase.equals(word.phrase())) continue;
+                label|=word.role().equals("LABEL");
+                alias|=switch (word.role()) {
+                    case "ALTERNATIVE","SYNONYM","ACRONYM","ABBREVIATION" -> true;
+                    default -> false;
+                };
+            }
+            if (!label && !alias || !structurallyCompatible(input,term)) continue;
+            if (!label || found!=null || index.annotated(SemanticDigest.digest(term.concept())).size()!=1) return null;
+            found=term;
+        }
+        return found;
+    }
+
+    private static boolean competingLabels(InstalledConceptIndex index,MatchingInput input) {
+        var t=input.technical();
+        if (t.name().isBlank() || t.description().isBlank() || t.name().equals(t.description())) return false;
+        var described=uniqueLabel(index,input,t.description());
+        if (described==null) return false;
+        var named=uniqueLabel(index,input,t.name());
+        return named!=null && !equivalent(named,described);
     }
 
     // A broad token posting is not a semantic anchor. Recover complete source phrases
@@ -234,10 +287,14 @@ public final class DeterministicMatching {
     }
 
     private static boolean equivalent(Evaluated a,Evaluated b) {
-        if (a.term().concept().equals(b.term().concept())) return true;
-        if (Collections.disjoint(a.term().types(),b.term().types())) return false;
-        return a.term().equivalents().contains(b.term().concept())
-                || b.term().equivalents().contains(a.term().concept());
+        return equivalent(a.term(),b.term());
+    }
+
+    private static boolean equivalent(Term a,Term b) {
+        if (a.concept().equals(b.concept())) return true;
+        if (Collections.disjoint(a.types(),b.types())) return false;
+        return a.equivalents().contains(b.concept())
+                || b.equivalents().contains(a.concept());
     }
 
     // Only positive source facts may resolve a live rivalry. An asserted type/range

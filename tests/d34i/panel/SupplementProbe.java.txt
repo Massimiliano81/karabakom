@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: Apache-2.0
+package org.karabakom.registry;
+
+import org.karabakom.engine.matching.InstalledConceptIndex;
+import com.nimbusds.jose.*;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.*;
+import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
+import com.nimbusds.jwt.*;
+import java.nio.file.*;
+import java.time.Instant;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.karabakom.persistence.Tdb2KnowledgeStore;
+import org.karabakom.persistence.ImportStorage;
+import org.karabakom.registry.EnterpriseSemanticCatalog;
+import org.karabakom.registry.CatalogSemanticAssessment;
+import org.karabakom.security.ResourceServer;
+import org.karabakom.setup.Installation;
+import org.karabakom.integration.ContractSource;
+import org.karabakom.integration.IntegrationAdapter;
+import org.karabakom.integration.NormalizedTechnicalContract;
+import org.karabakom.integration.TechnicalMetadata;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Exercises the actual catalog admission boundary with the installed English-3 provider. */
+class SupplementProbe {
+    @Test void probe() throws Exception {
+     String mf="iof: {}, saref: {}, ssn: {}";
+     var profiles=List.of("A","B","C","M","F","MF");
+     var modes=List.of("stock","tags","words","prose","declared");
+     boolean reverse=Boolean.getBoolean("reverse");
+     for(String row:Files.readAllLines(Path.of("../../declarations.tsv"))){
+         var r=row.split("\\t");
+         assertEquals("en",r[1]);assertEquals("PACKAGE",r[2]);
+         assertNull(InstalledConceptIndex.scopeReasons.put(r[0],r[2]));
+     }
+     for (String selection : reverse?profiles.reversed():profiles) {
+        var root=Files.createTempDirectory(this.root,"profile");
+        long start=System.nanoTime();
+        var key = new RSAKeyGenerator(2048).keyID("test").algorithm(JWSAlgorithm.RS256)
+                .keyUse(KeyUse.SIGNATURE).generate();
+        Files.writeString(root.resolve("keys.json"), new JWKSet(key.toPublicJWK()).toString());
+        Files.writeString(root.resolve("karabakom.yaml"), """
+                karabakom:
+                  setup: {version: 1, ontologies: {%s}}
+                  persistence: {version: 1, type: tdb2, directory: db}
+                  security:
+                    version: 1
+                    authentication: {type: oauth2-jwt, issuer-uri: https://issuer.example, audience: test, principal-claim: client_id, jwks-file: keys.json}
+                    authorization:
+                      operators:
+                        steward: {permissions: ['registry:read'], resources: ['urn:karabakom:catalog:standard-read']}
+                      providers: {}
+                """.formatted(switch(selection){case "M"->mf;case "F"->"fibo: {}";case "MF"->mf+", fibo: {}";default->"";}));
+        var installation = new Installation(root);
+        installation.apply();
+        var security = ResourceServer.open(root.resolve("karabakom.yaml"));
+        var correlation = UUID.randomUUID();
+        var steward = security.authenticate(token(key,"steward"),correlation);
+        try (var store = Tdb2KnowledgeStore.create(installation)) {
+            for(String mode:reverse?modes.reversed():modes){
+            InstalledConceptIndex.mode=mode;
+            System.out.printf("MODE %s %s%n",selection,mode);
+            var assessment = new EnglishCatalogAssessment();
+            for (var origin : List.of(NormalizedTechnicalContract.Origin.NATIVE)) {
+                var adapter = new IntegrationAdapter.Identity(origin.name().toLowerCase(), "1");
+                var source = new ContractSource(UUID.randomUUID(), "test",
+                        new IntegrationAdapter.Format(origin.name().toLowerCase(), "application/json", "1"), adapter);
+                var empty = new NormalizedTechnicalContract.DirectionEvidence(
+                        NormalizedTechnicalContract.Completeness.EMPTY, List.of());
+                var fixture=Files.readAllLines(Path.of("../../supplement.txt"));
+                var cases=new LinkedHashMap<String,org.karabakom.engine.matching.MatchingInput>();
+                var expected=new LinkedHashMap<String,org.karabakom.engine.matching.DeterministicMatching.Decision>();
+                for(String dir:List.of("I","O")){
+                    boolean in=dir.equals("I");
+                    var document=new com.google.gson.JsonObject();
+                    var operations=new com.google.gson.JsonObject();document.add("operations",operations);
+                    var ops=new ArrayList<NormalizedTechnicalContract.Operation>();
+                    for(String line:fixture){
+                        if(!line.startsWith(dir))continue;
+                        var r=line.split("\\|",-1);
+                        String f=r[1],type=r[2].equals("date")?"string":r[2],format=r[2].equals("date")?"date":"";
+                        String op="op"+ops.size(),schemaKey=in?"inputSchema":"outputSchema";
+                        var node=new com.google.gson.JsonObject();operations.add(op,node);node.addProperty("name",r[5]);
+                        var schema=new com.google.gson.JsonObject();node.add(schemaKey,schema);schema.addProperty("type","object");
+                        var props=new com.google.gson.JsonObject();schema.add("properties",props);
+                        var field=new com.google.gson.JsonObject();props.add(f,field);field.addProperty("type",type);
+                        if(!format.isEmpty())field.addProperty("format",format);
+                        if(!r[3].isEmpty())field.addProperty("description",r[3]);
+                        if(!r[4].isEmpty())field.addProperty("title",r[4]);
+                        var pos=new NormalizedTechnicalContract.Position(in?NormalizedTechnicalContract.Direction.INPUT:NormalizedTechnicalContract.Direction.OUTPUT,f,true,"1..1",type,format,List.of("operations",op,schemaKey,"properties",f),"/"+f,"","json-schema",Map.of());
+                        var ev=new NormalizedTechnicalContract.DirectionEvidence(NormalizedTechnicalContract.Completeness.COMPLETE,List.of(pos));
+                        ops.add(new NormalizedTechnicalContract.Operation(op,r[5],"urn:binding:"+op,Map.of("case",r[0]),in?ev:empty,in?empty:ev));
+                    }
+                    var complete = new NormalizedTechnicalContract(origin, source, "a".repeat(64), "revision-1",
+                        new TechnicalMetadata("", "", List.of(), document.toString()), ops, List.of(),
+                        NormalizedTechnicalContract.Completeness.COMPLETE);
+                    var result=assessment.assessTechnical(store,steward,security,complete,correlation);
+                    assertEquals(196,result.decisions().size());
+                    for(int i=0;i<ops.size();i++){
+                        var dec=result.decisions().get(i*2+1);
+                        var key1=ops.get(i).attributes().get("case");
+                        cases.put(key1,dec.selector());expected.put(key1,dec);
+                    }
+                }
+                assertEquals(196,cases.size());
+                long second;
+                var base=new org.karabakom.persistence.MatchingVocabularyAccess((ImportStorage)store,ignored ->true);
+                var models=new LinkedHashMap<String,org.apache.jena.rdf.model.Model>();
+                if(selection.equals("B")||selection.equals("C")) {
+                    var files=Files.readAllLines(Path.of("../../","d34"+selection+".txt"));assertEquals(selection.equals("B")?15:21,files.size());
+                    for(String f:files){
+                        f=f.replace("\ufeff","");
+                        var model=org.apache.jena.riot.RDFDataMgr.loadModel(Path.of("../../"+f).toUri().toString());
+                        String id=f.split("/")[1];
+                        models.computeIfAbsent(id,k->org.apache.jena.rdf.model.ModelFactory.createDefaultModel()).add(model);
+                        model.close();
+                    }
+                }
+                System.out.printf("D34T %s %d %d%n",selection,models.size(),models.values().stream().mapToLong(m->m.size()).sum());
+                second=System.nanoTime();
+                var index=new org.karabakom.engine.matching.InstalledConceptIndex(visitor->{
+                    var id=base.visit(visitor);models.forEach((f,m)->org.karabakom.engine.graph.OntologyGraphView.visit("urn:probe:"+f,m,(edition,graph)->visitor.accept(edition,graph,id.snapshot(),c->c)));
+                    return new org.karabakom.engine.matching.VocabularyAccess.Identity("detached",id.snapshot());
+                },System.nanoTime()+30000000000L);models.values().forEach(m->m.close());
+                long third=System.nanoTime();
+                System.out.printf("BUILD %d%n",third-second);
+                index.audit.forEach((k,v)->System.out.println("LEX "+k+" "+v));
+                System.out.printf("INDEX %s %d%n",selection,index.count);
+                var scored=new ArrayList<org.karabakom.engine.matching.DeterministicMatching.Decision>();
+                for(var entry:cases.entrySet()){
+                    var trace=new org.karabakom.engine.matching.DeterministicMatching.Trace();
+                    var dec=org.karabakom.engine.matching.DeterministicMatching.match(index,entry.getValue(),System.nanoTime()+30000000000L,trace);
+                    scored.add(dec);
+                    if(models.isEmpty())assertEquals(expected.get(entry.getKey()),dec);
+                    var out=new com.google.gson.JsonObject();
+                    out.addProperty("profile",selection);out.addProperty("id",entry.getKey());out.addProperty("out",dec.outcome().name());
+                    out.addProperty("reason",dec.reason());out.addProperty("limited",trace.evaluationLimited());
+                    var g=new com.google.gson.Gson();
+                    out.add("refs",g.toJsonTree(trace.retrieved().stream().map(t->t.concept()).toList()));
+                    out.add("support",g.toJsonTree(dec.proposals().stream().map(t->t.evidence().stream().map(e->e.code()+"="+e.contribution()).toList()).toList()));out.add("props",g.toJsonTree(dec.proposals().stream().map(t->t.concept()).toList()));
+                    out.add("details",g.toJsonTree(dec.proposals().stream().map(p->List.of(p.edition(),p.score(),p.evidence().stream().map(e->List.of(e.code(),e.location(),e.contribution(),e.status(),String.valueOf(e.origin()))).toList())).toList()));
+                    out.add("rejected",g.toJsonTree(dec.rejected().stream().map(p->p.concept()).toList()));
+                    System.out.println("SCORE "+out);
+                }
+                for(int i=0;i<21;i++){
+                    var actual=new ArrayList<org.karabakom.engine.matching.DeterministicMatching.Decision>();
+                    long t=System.nanoTime();
+                    for(var input:cases.values())actual.add(org.karabakom.engine.matching.DeterministicMatching.match(index,input,System.nanoTime()+30000000000L,null));
+                    long elapsed=System.nanoTime()-t;
+                    assertEquals(scored,actual);
+                    if(i>=6)System.out.printf("TIME %s %d%n",selection,elapsed);
+                }
+            }
+        }
+      }
+    }
+    }
+    @org.junit.jupiter.api.AfterEach void reset(){
+        InstalledConceptIndex.mode="stock";InstalledConceptIndex.scopeReasons.clear();
+    }
+    @TempDir Path root;
+    private static String token(RSAKey key, String client) throws Exception {
+        var now = Instant.now();
+        var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).type(new JOSEObjectType("at+jwt"))
+                .keyID(key.getKeyID()).build(), new JWTClaimsSet.Builder().issuer("https://issuer.example")
+                .audience("test").subject(client).claim("client_id", client).claim("gty", "client_credentials")
+                .claim("scope", "registry:read registry:declaration")
+                .issueTime(Date.from(now)).expirationTime(Date.from(now.plusSeconds(600))).build());
+        jwt.sign(new RSASSASigner(key));
+        return jwt.serialize();
+    }
+
+}

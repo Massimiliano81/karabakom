@@ -77,54 +77,6 @@ sequenceDiagram
 
 The same selection and admission rules govern ground and enumeration requests. No parent transaction runs during enumeration. Parent close prevents later admission, and session close serializes with admitted work. Scope does not expand through imports or referenced classes. Each session owns its class inventory and drops it on disposal. Neither models nor iterators escape.
 
-## Packaged graph qualification and measurements
-
-Final JDK 27 clean reactor run on Windows 11, 24 visible CPUs. The guarded integration test built the default graph once, retained its asserted comparison sets, and reused one prepared model per session. First and warm figures below are elapsed milliseconds. First means first call for that probe in the session. Only PersonSuper was the first enumeration after preparation. Each warm figure is the median of five repeats after the ground cross-check. The direct comparison-limit probe ran once per scope.
-
-| Probe | Returned | Examined | Comparisons | Status | Ontology first / warm ms | Semantic first / warm ms |
-|---|---:|---:|---:|---|---:|---:|
-| PersonSuper | 2 | 44 | 0 | COMPLETE | 27.602 / 0.180 | 31.974 / 0.053 |
-| PersonSub | 11 | 13 | 0 | COMPLETE | 0.302 / 0.137 | 0.145 / 0.019 |
-| PersonDirect | 1 | 44 | 5 | COMPLETE | 0.391 / 0.151 | 0.137 / 0.043 |
-| Loan | 8 | 119 | 0 | COMPLETE | 0.827 / 0.362 | 0.198 / 0.097 |
-| FinancialInstrument | 128 | 590 | 0 | RESULT_LIMIT | 4.485 / 1.509 | 1.658 / 0.989 |
-| FinancialInstrumentFull | 581 | 590 | 0 | COMPLETE | 1.946 / 3.320 | 1.217 / 1.510 |
-| InstrumentDirect | 0 | 590 | 16384 | COMPARISON_LIMIT | 43.879 / unmeasured | 17.093 / unmeasured |
-| Authorization | 1 | 41 | 2 | COMPLETE | 1.153 / 0.100 | 0.751 / 0.040 |
-| Italy | 8 | 339 | 0 | COMPLETE | 20.308 / 1.007 | 20.633 / 1.014 |
-| ServiceDomain | 1 | 31 | 0 | COMPLETE | 0.106 / 0.050 | 0.108 / 0.052 |
-| ArchitecturalElement | 25 | 27 | 0 | COMPLETE | 0.222 / 0.084 | 0.090 / 0.045 |
-| HTTPOperation | 2 | 32 | 0 | COMPLETE | 0.217 / 0.066 | 0.067 / 0.049 |
-
-Person's two superclasses include Commons Party (asserted) and Agent (inferred). Loan includes CreditAgreement. FinancialInstrumentFull raises the output allowance to 1,024. All 581 entries were checked as subclasses of FinancialInstrument through ground entailment. The bounded prefix uses the default 128. Person's five directness probes finished, while 16,384 were insufficient for direct FinancialInstrument subclasses. The latter result has no entries.
-
-The Commons BusinessAuthorizations Authorization query returned the FIBO Executives Authorization. Italy returned eight local-premise types including GeographicRegion. The integration test checked the oriented ground origin of every returned entry in each measured successful or truncated page. An exploratory unconstrained type-pattern iterator for Italy spent over two minutes in one provider call. Exhaustive named-class ground probing was also stopped during investigation. Neither experiment yielded a completed exhaustive Italy count.
-
-ServiceDomain has one observed superclass, ArchitecturalElement. The reverse ArchitecturalElement query returned 25 subclasses. HTTPOperation has two observed superclasses including TechnicalElement. All 17 BIAN Service Domain individuals returned an asserted ServiceDomain and inferred ArchitecturalElement in local-premise coverage in SEMANTIC_UNION. ONTOLOGY_UNION reported UNKNOWN_RESOURCE for each. EVIDENCE and DIAGNOSTICS remain ineligible. The test checked the 18 unresolved mappings and performed 3,330 negative representsServiceOperation probes.
-
-The 4,096 default candidate allowance covers the 590 examined FinancialInstrument rows and the 339 local Italy rows with headroom. The lower 128-output default keeps broad branches manageable. The separate comparison cap permits small direct hierarchies and exposes the quadratic cost on the large branch. The maxima are policy ceilings for explicit trusted requests. The measurements establish neither safe latency bounds nor deployment capacity.
-
-| Pass / scope | Copy ms | Prepare ms | Open ms | First ground ms | Ground warm median ms | Dispose ms | Heap before / open after probes / after close and GC request (MiB) |
-|---|---:|---:|---:|---:|---:|---:|---|
-| 1 / ONTOLOGY_UNION | 263.680 | 2619.024 | 2882.726 | 0.025 | 0.009 | 0.043 | 513.5 / 865.5 / 149.3 |
-| 1 / SEMANTIC_UNION | 222.162 | 2508.018 | 2730.207 | 0.019 | 0.006 | 0.045 | 149.3 / 493.3 / 149.3 |
-| 2 / ONTOLOGY_UNION | 211.541 | 2691.853 | 2903.441 | 30.174 | 0.005 | 0.035 | 149.3 / 477.3 / 149.3 |
-| 2 / SEMANTIC_UNION | 215.542 | 2559.842 | 2775.418 | 29.633 | 0.006 | 0.031 | 149.3 / 469.3 / 149.3 |
-
-The first ground timing on pass one followed enumeration. Pass two measured ground lookup on freshly prepared sessions. Ground warm medians use nine repetitions. Two simultaneous independent sessions each completed eight mixed ground and enumeration iterations. Four concurrent callers also exercised one serialized synthetic session. Whole-JVM heap samples include the retained graph, comparison sets and other tests. Neither peak session memory nor tail latency was measured.
-
-## Final verification and files
-
-The root command `mvn -pl libraries/karabakom-engine -am clean test` succeeded in 1 min 31 s under Temurin 27.0.1.0.2. Surefire reported 361 tests (352 existing and nine new), zero failures, errors or skips. The distribution verifier ran in the ontology module. Guarded integration checks recorded zero unresolved imports and zero observed network attempts. The baseline comprised 195 documents in six families, three supplementary resources, nine named graphs, 390 catalog mappings and 164,101 quads. The distinct ontology, semantic and all-graph unions measured 155,134, 155,680 and 163,998 triples respectively. Full per-graph asserted triple sets compared equal before and after inference.
-
-| Step 8.3 files | Created | Modified |
-|---|---|---|
-| Production reasoning package | EnumerationOptions.java, EnumerationResult.java, NamedExploration.java | ReasoningEngine.java, ReasoningSession.java, ReasoningCapabilities.java |
-| Tests | NamedExplorationTest.java | ReasoningTestGraph.java, ReasoningSessionTest.java, ReasoningIntegrationTest.java |
-| Documentation | docs/reasoning-exploration.md | docs/reasoning-engine.md, docs/design/reasoning-engine-design.md, docs/adr/0005-scoped-discovery-reasoning.md |
-
-The working tree already contained the Step 8.2 implementation and graph changes before this increment. No production POM, ontology data, distribution edition or checksum index changed in Step 8.3.
-
 ## Step 8.4 reasoning integration
 
 ReasoningAwareExplorer consumes one bounded inventory and preserves its exact origin, status, coverage, context and ordering while attaching scoped evidence. [Integration contract and acceptance](reasoning-integration.md)

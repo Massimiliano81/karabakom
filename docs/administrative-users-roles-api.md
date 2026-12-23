@@ -39,8 +39,6 @@ included. `assignedPermissions` describes local assignment only;
 a live signed ordinary token with the operation scope and mandatory governance.
 The reserved administrator view is read only. B.2 binds the Local
 Administrator's Registry and Discovery authority to the existing session.
-See the [B.2 qualification record](analysis/r1-10-b-1-b-2-local-administrator-all-qualification.md)
-for the operation matrix and evidence.
 
 `GET /api/v1/admin/status` reports the authenticated administrator's reserved
 `ALL` role, current bootstrap flag, initialized application permissions and

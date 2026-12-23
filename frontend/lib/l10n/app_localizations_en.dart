@@ -177,6 +177,357 @@ class AppLocalizationsEn extends AppLocalizations {
   String get systemHealth => 'System Health';
 
   @override
+  String get aiAddConfiguration => '+ New configuration';
+
+  @override
+  String get aiAWSBedrockConfigurationOnlyNative =>
+      'AWS Bedrock · Configuration only. Native authentication, diagnostics and activation are unavailable.';
+
+  @override
+  String get aiAccessDeniedCheckTheSession =>
+      'Access denied. Check the session and credential intent.';
+
+  @override
+  String get aiActivate => 'Activate';
+
+  @override
+  String get aiActive => 'Active';
+
+  @override
+  String get aiAdvancedSettings => 'Advanced settings';
+
+  @override
+  String get aiAllConfigurations => 'All configurations';
+
+  @override
+  String get aiAuditHistory => 'Audit history';
+
+  @override
+  String get aiAuthentication => 'Authentication';
+
+  @override
+  String get aiAuthenticationFailed => 'Authentication failed';
+
+  @override
+  String get aiAvailableModels => 'Available models';
+
+  @override
+  String get aiBackToConfiguration => 'Back to configuration';
+
+  @override
+  String get aiAllowHttp => 'Allow insecure HTTP';
+
+  @override
+  String get aiHttpWarning =>
+      'HTTP (unencrypted). This connection does not verify the provider’s identity. Someone with network access may intercept or change information sent to this provider and its responses.';
+
+  @override
+  String get aiNoneDiagnostics =>
+      'No credentials will be sent. Activation requires a separate semantic grant and successful test inference.';
+
+  @override
+  String get aiBadEndpoint =>
+      'Invalid Base URL. Use a lowercase host without credentials, query, fragment or trailing slash.';
+
+  @override
+  String get aiPublicHttps => 'HTTPS required for public providers.';
+
+  @override
+  String get aiHttpRequired =>
+      'Private HTTP authorization required. Confirm Allow insecure HTTP.';
+
+  @override
+  String get aiDenied =>
+      'Destination not authorized. Check the host, port and network range with the operator.';
+
+  @override
+  String get aiMissingPolicy =>
+      'Private network policy missing. Ask the operator to configure a grant.';
+
+  @override
+  String get aiHttpCredentials =>
+      'Credentials prohibited over HTTP. Select None.';
+
+  @override
+  String get aiBadModel =>
+      'Enter a model identifier of 1–128 characters starting with a letter or digit. Only ASCII letters, digits and _ . : / - are allowed. Avoid repeated dots.';
+
+  @override
+  String get aiBadName =>
+      'Invalid configuration name. Start with a letter or digit. Use up to 80 ASCII letters, digits, internal spaces, dots, underscores or hyphens.';
+
+  @override
+  String get aiBadAuth =>
+      'Unsupported authentication mode. Check the adapter, deployment and grant.';
+
+  @override
+  String get aiBadDescription =>
+      'Use up to 240 characters without control characters.';
+
+  @override
+  String get aiCompatible => 'OpenAI Compatible';
+
+  @override
+  String get aiReviewPolicy =>
+      'Review the installation grant, then confirm and save the destination again.';
+
+  @override
+  String get aiBaseURL => 'Base URL';
+
+  @override
+  String get aiBearerOrAPIKeyOperator => 'Bearer or API key (operator grant)';
+
+  @override
+  String get aiCancel => 'Cancel';
+
+  @override
+  String get aiClientIdentityPassword => 'Client identity password';
+
+  @override
+  String get aiConfigurationChanged => 'Configuration changed';
+
+  @override
+  String get aiReconfirm => 'Configuration changed. Reload and reconfirm.';
+
+  @override
+  String get aiConfigurationName => 'Configuration name';
+
+  @override
+  String get aiConfigureCredentials => 'Configure credentials';
+
+  @override
+  String get aiConfirm => 'Confirm';
+
+  @override
+  String get aiConfirmAction => 'Confirm action';
+
+  @override
+  String get aiConfirmReplacement => 'Confirm replacement';
+
+  @override
+  String get aiConflictCheckNameInstallationKeys =>
+      'Conflict. Check name, installation keys and exact network grant.';
+
+  @override
+  String get aiConnection => 'Connection';
+
+  @override
+  String get aiCredentialConfigured => 'Credential configured';
+
+  @override
+  String get aiCustom => 'Custom';
+
+  @override
+  String get aiDeactivate => 'Deactivate';
+
+  @override
+  String get aiDeactivateToEditOrRotate =>
+      'Deactivate to edit or rotate credentials, or duplicate to prepare a replacement.';
+
+  @override
+  String get aiDelete => 'Delete';
+
+  @override
+  String get aiDeployment => 'Deployment';
+
+  @override
+  String get aiDeploymentName => 'Deployment name';
+
+  @override
+  String get aiDescriptionOptional => 'Description (optional)';
+
+  @override
+  String get aiDiagnosticCapacityReached => 'Diagnostic capacity reached';
+
+  @override
+  String get aiDiagnostics => 'Diagnostics';
+
+  @override
+  String get aiDiscardChanges => 'Discard changes';
+
+  @override
+  String get aiDiscardPrompt => 'Discard unsaved changes?';
+
+  @override
+  String get aiDuplicate => 'Duplicate';
+
+  @override
+  String get aiDuplicateWithoutCredentials => 'Duplicate without credentials';
+
+  @override
+  String get aiGeneral => 'General';
+
+  @override
+  String get aiHosted => 'Hosted';
+
+  @override
+  String get aiInactive => 'Inactive';
+
+  @override
+  String get aiInferenceVerified => 'Inference verified';
+
+  @override
+  String get aiInstallation => 'Installation';
+
+  @override
+  String get aiInvalidResponse => 'Invalid Studio API response';
+
+  @override
+  String get aiProviderProtocol =>
+      'Unexpected provider response. Check the HTTP format, content type and selected protocol.';
+
+  @override
+  String get aiInvalidCatalog =>
+      'Invalid model catalog. Check the JSON data array and model IDs.';
+
+  @override
+  String get aiInvalidSettingsCheckTheName =>
+      'Request rejected. Check adapter requirements and reload the current configuration.';
+
+  @override
+  String get aiLastDiagnosticThisSessionNot =>
+      'Last diagnostic this session · Not tested';
+
+  @override
+  String get aiModel => 'Model';
+
+  @override
+  String get aiModelDiscoveryUnsupportedConnectionChecks =>
+      'Model discovery unsupported. Connection checks TLS only.';
+
+  @override
+  String get aiModelIdentifier => 'Model identifier';
+
+  @override
+  String get aiNetworkOrProviderUnavailable =>
+      'Network or provider unavailable';
+
+  @override
+  String get aiNetworkPolicyBlockedReviewThe =>
+      'Policy changed. Review the grant, save the configuration again and retest.';
+
+  @override
+  String get aiNetworkPolicyRejectedTheDestination =>
+      'Policy blocked this test. Check the destination grant and explicit inference authorization.';
+
+  @override
+  String get aiNewConfiguration => 'New configuration';
+
+  @override
+  String get aiNewConfigurationName => 'New configuration name';
+
+  @override
+  String get aiNewSecret => 'New secret';
+
+  @override
+  String get aiNext => 'Next';
+
+  @override
+  String get aiNoCredential => 'No credential';
+
+  @override
+  String get aiNoMatchingEventsInThis => 'No matching events in this window.';
+
+  @override
+  String get aiNoSavedConfigurations => 'No saved configurations.';
+
+  @override
+  String get aiNone => 'None';
+
+  @override
+  String get aiNotVerified => 'Not verified';
+
+  @override
+  String get aiPrevious => 'Previous destination';
+
+  @override
+  String get aiProviderRejectedRequest => 'Provider rejected request';
+
+  @override
+  String get aiProviderType => 'Provider type';
+
+  @override
+  String get aiRateLimit => 'Rate limit';
+
+  @override
+  String get aiReload => 'Reload';
+
+  @override
+  String get aiReplaceCredentials => 'Replace credentials';
+
+  @override
+  String get aiRevokeCredentials => 'Revoke credentials';
+
+  @override
+  String get aiSaveConfiguration => 'Save configuration';
+
+  @override
+  String get aiSaveEditsAndRemoveThe =>
+      'Save edits and remove the saved credentials?';
+
+  @override
+  String get aiSaveConfigureCredentialsAndPass =>
+      'Save, configure credentials and pass diagnostic inference before activation.';
+
+  @override
+  String get aiSavedConfiguration => 'Saved configuration';
+
+  @override
+  String get aiSavingEditsClearsCredentialsAuthorize =>
+      'Saving edits clears credentials. Authorize the exact destination and model before enrollment.';
+
+  @override
+  String get aiSecurityAndGovernance => 'Security and governance';
+
+  @override
+  String get aiSelectedOnly => 'Selected only';
+
+  @override
+  String get aiSelfHosted => 'Self-hosted';
+
+  @override
+  String get aiServiceUnavailable => 'Service unavailable';
+
+  @override
+  String get aiSubmitCredential => 'Submit credential';
+
+  @override
+  String get aiSubmitOnlyANewCredential =>
+      'Submit only a new credential for this saved destination. Stored values cannot be read.';
+
+  @override
+  String get aiSuccessful => 'Successful';
+
+  @override
+  String get aiSyntheticDiagnosticsOnlySemanticTransmission =>
+      'Diagnostics use synthetic data. Registration assistance requires separate approval in Usage. Ask the operator to authorize the exact endpoint, model, zone and network scope. Check TLS settings for HTTPS. Inference requires explicit permission. Public services may charge for requests. Never place secrets in settings.';
+
+  @override
+  String get aiTLSFailure => 'TLS failure';
+
+  @override
+  String get aiTLSReachableOnly => 'TLS reachable only';
+
+  @override
+  String get aiTestConnection => 'Test connection';
+
+  @override
+  String get aiTestInference => 'Test inference';
+
+  @override
+  String get aiTimeout =>
+      'Timed out. Check provider availability and latency before retrying.';
+
+  @override
+  String get aiUnexpectedResponse => 'Unexpected response';
+
+  @override
+  String get aiUnsupportedOperation => 'Unsupported operation';
+
+  @override
+  String get aiProviders => 'AI Providers';
+
+  @override
   String get administration => 'Administration';
 
   @override
@@ -822,7 +1173,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailCapability => 'Capability';
 
   @override
-  String get detailCanonicalDefinition => 'Canonical meaning';
+  String get detailCanonicalDefinition => 'Business meaning';
 
   @override
   String get detailMeaning => 'Meaning';
@@ -922,19 +1273,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get approvalReject => 'Reject proposal';
 
   @override
-  String get approvalReason => 'Reason shared with the provider';
+  String get approvalReason => 'Reason (required)';
 
   @override
   String get approvalScope =>
       'Your decision covers every capability and property in this exact revision.';
 
   @override
-  String get approvalWarning =>
-      'This revision will remain private. Any existing publication will be preserved.';
-
-  @override
   String get approvalRejected =>
-      'Rejection recorded. The provider can read your reason.';
+      'Revision rejected. The provider can read your reason.';
 
   @override
   String get approvalPublished => 'Registration published.';
@@ -1028,7 +1375,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get approvalModified => 'Contract changed';
 
   @override
-  String get approvalMapping => 'Meaning changed';
+  String get approvalMapping => 'Business meaning changed';
 
   @override
   String get approvalUnchanged => 'Unchanged';
@@ -1037,10 +1384,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get approvalMeaning => 'Proposed meaning';
 
   @override
-  String get approvalFrom => 'Submitted from';
+  String reviewAutoCount(int count) {
+    return '$count automatic';
+  }
 
   @override
-  String get approvalUntil => 'Submitted through';
+  String reviewAiCount(int count) {
+    return '$count AI-assisted';
+  }
+
+  @override
+  String get rejectVisible => 'The provider can read your reason.';
+
+  @override
+  String get reviewNoEvidence => 'No additional explanation available.';
+
+  @override
+  String get rejectScope =>
+      'Reject this entire revision? Existing publications stay unchanged.';
+
+  @override
+  String rejectAi(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Includes $count AI-assisted associations.',
+      one: 'Includes 1 AI-assisted association.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get approvalRequired => 'Required';
@@ -1547,11 +1919,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get triageTitle => 'Registrations requiring attention';
+  String get triageTitle => 'Private registrations';
 
   @override
   String get triageIntro =>
-      'These registrations remain private until qualification succeeds.';
+      'Check progress or select a registration that needs attention.';
 
   @override
   String get triageSearch => 'Search registrations';
@@ -1581,7 +1953,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get triageSteward => 'Data steward';
 
   @override
-  String get triageCategory => 'Diagnostic category';
+  String get triageCategory => 'Issue type';
 
   @override
   String get triageSeverity => 'Severity';
@@ -1591,6 +1963,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get triageDate => 'Registration dates';
+
+  @override
+  String get triageBack => 'All registrations';
 
   @override
   String get triageAll => 'All';
@@ -1716,4 +2091,384 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get validationQualification => 'Automatic qualification';
+
+  @override
+  String get triageGroup => 'Registration group';
+
+  @override
+  String get triageProgress => 'In progress';
+
+  @override
+  String get triageBusiness => 'Requires attention · Business meaning';
+
+  @override
+  String get triageService => 'Requires attention · Service';
+
+  @override
+  String get triagePending => 'Qualification pending';
+
+  @override
+  String get triageRunning => 'Assistance in progress';
+
+  @override
+  String get triageWait => 'Refresh to check progress.';
+
+  @override
+  String get triageInterrupted => 'Qualification interrupted';
+
+  @override
+  String get triageUncertain => 'Request outcome unknown';
+
+  @override
+  String get triageAuthorization => 'Authorization required';
+
+  @override
+  String get triageUnavailable => 'Assistance unavailable';
+
+  @override
+  String get triageServiceAdvice =>
+      'Check service availability, configuration and authorization before resuming qualification.';
+
+  @override
+  String get triageUncertainAdvice =>
+      'Check whether the service received this request before considering another attempt.';
+
+  @override
+  String get reviewThreshold => 'AI review threshold (0–1)';
+
+  @override
+  String get reviewModelConfidence =>
+      'AI confidence (model estimate, not verified accuracy)';
+
+  @override
+  String get reviewLowConfidence =>
+      'Review required · AI confidence below threshold';
+
+  @override
+  String get reviewMissingConfidence =>
+      'Review required · AI confidence missing or invalid';
+
+  @override
+  String get triageInsufficient => 'Insufficient information';
+
+  @override
+  String get triageStructure => 'Structure requires review';
+
+  @override
+  String get triageCompare =>
+      'Compare the name and description with the business definitions. Ask the provider owner to clarify which meaning is intended and correct the declaration at its source.';
+
+  @override
+  String get publishedMeaning => 'Confirmed meaning';
+
+  @override
+  String get publishedConfirmed =>
+      'A reviewer confirmed the complete registration revision.';
+
+  @override
+  String get reviewSource => 'Match source';
+
+  @override
+  String get reviewAutomatic => 'Automatic match';
+
+  @override
+  String get reviewAssisted => 'AI-assisted match';
+
+  @override
+  String get reviewMixed => 'Mixed';
+
+  @override
+  String get reviewDeclaration => 'Provider declaration';
+
+  @override
+  String get reviewUnavailable => 'Unavailable';
+
+  @override
+  String get reviewAll => 'All match sources';
+
+  @override
+  String reviewTotal(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count associations',
+      one: '1 association',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewStatus => 'Technical checks passed · Awaiting review';
+
+  @override
+  String reviewNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count AI-assisted associations',
+      one: '1 AI-assisted association',
+    );
+    return '$_temp0 in this revision. Check the suggested meanings against the provider’s declaration.';
+  }
+
+  @override
+  String get reviewDescription => 'Provider description';
+
+  @override
+  String get reviewDefinition => 'Business definition';
+
+  @override
+  String get reviewWhy => 'Why this meaning?';
+
+  @override
+  String get reviewSuggestion => 'AI-generated suggestion';
+
+  @override
+  String get reviewOther => 'Other possible meanings';
+
+  @override
+  String get reviewEdition => 'Ontology edition';
+
+  @override
+  String get reviewIdentity => 'Canonical identity';
+
+  @override
+  String get reviewModel => 'Returned model';
+
+  @override
+  String get reviewPass => 'Classification pass';
+
+  @override
+  String get reviewCapability => 'Capability';
+
+  @override
+  String get reviewPublished => 'Published';
+
+  @override
+  String get reviewSame => 'Same meaning';
+
+  @override
+  String get reviewSourceChanged => 'Match source changed';
+
+  @override
+  String get reviewDescriptionChanged => 'Description changed';
+
+  @override
+  String get reviewEditionChanged => 'Edition changed';
+
+  @override
+  String get reviewChanged => 'Changed';
+
+  @override
+  String get reviewInspect =>
+      'Read every page of the complete proposal before confirming.';
+
+  @override
+  String get reviewLocked => 'AI-assisted confirmation is unavailable.';
+
+  @override
+  String get reviewEvidence => 'Review details';
+
+  @override
+  String get reviewPolicy => 'Matching policy';
+
+  @override
+  String get reviewRevision => 'Qualification revision';
+
+  @override
+  String get reviewDigest => 'Association digest';
+
+  @override
+  String get reviewConfirm => 'Confirm entire proposal?';
+
+  @override
+  String get reviewReject => 'Reject proposal?';
+
+  @override
+  String get reviewExpired =>
+      'Inspection expired or incomplete. Reopen the registration to review it again.';
+
+  @override
+  String get reviewNumber => 'Number';
+
+  @override
+  String get reviewRequested => 'Requested model';
+
+  @override
+  String get reviewScope => 'Validation applies to the complete registration.';
+
+  @override
+  String get reviewAutomaticWhy =>
+      'Automatic text match. No individual explanation available.';
+
+  @override
+  String get reviewNone => 'None';
+
+  @override
+  String get reviewDate => 'Registration date';
+
+  @override
+  String get reviewResult => 'Result';
+
+  @override
+  String get aiAdministration => 'Artificial Intelligence';
+
+  @override
+  String get aiProvidersTab => 'Providers';
+
+  @override
+  String get aiUsageTab => 'Usage';
+
+  @override
+  String get aiActivationNote =>
+      'Activation selects a provider. Approve registration data sharing separately in Usage.';
+
+  @override
+  String get aiAssistance => 'AI assistance';
+
+  @override
+  String get aiMatching => 'Assist with registration';
+
+  @override
+  String get aiMatchingHelp =>
+      'Karabakom matches automatically first. With approval, AI can help with unresolved business meanings.';
+
+  @override
+  String get aiSharing => 'Data sharing';
+
+  @override
+  String get aiPermission => 'Allow sharing with this provider';
+
+  @override
+  String get aiProjection =>
+      'Semantic metadata v2 includes operation names, summaries and descriptions, field names, titles, descriptions, types, formats, parent names, roles, scalar output flags and eligible shortlisted definitions from standard ontologies and the Enterprise Catalog. Candidates may include names, labels, synonyms, business definitions, capability and property descriptions and semantic types. Credentials, examples, schemas, runtime values, internal IDs, full catalogs, graphs and complete payloads are excluded.';
+
+  @override
+  String get aiFuture =>
+      'Allow automatic sharing with this provider and model for future eligible registrations from all installed sources, including eligible Enterprise Catalog definitions. Switching or deactivating the provider clears permission.';
+
+  @override
+  String get aiExcluded =>
+      'Text checks can miss confidential information. Revoking permission cannot recall data already sent.';
+
+  @override
+  String get aiResponsibility =>
+      'Confirm that eligible registration text may leave this installation and that the recipient account, retention, training, residency and subprocessors are acceptable. Revoke permission if these change.';
+
+  @override
+  String get aiWhatShared => 'What data is shared?';
+
+  @override
+  String get aiTransportLimit =>
+      'Transport connections · 10 maximum across the server';
+
+  @override
+  String get aiConfirmSharing => 'Allow future sharing?';
+
+  @override
+  String get aiAgree => 'I agree';
+
+  @override
+  String get triageRestricted =>
+      'Sharing blocked. Check names, descriptions and catalog eligibility or resolve locally.';
+
+  @override
+  String get aiLimits => 'Processing limits';
+
+  @override
+  String get aiConcurrency => 'Concurrent AI requests';
+
+  @override
+  String get aiQueue => 'Pending jobs';
+
+  @override
+  String get aiAdvanced => 'Advanced settings';
+
+  @override
+  String get aiDeadline => 'Whole job including wait (seconds)';
+
+  @override
+  String get aiShortlist => 'Candidates per target';
+
+  @override
+  String get aiTokens => 'Output tokens per call';
+
+  @override
+  String get aiRetries => 'Local capacity retries';
+
+  @override
+  String get aiDisabledStatus => 'Disabled';
+
+  @override
+  String get aiMissingProvider => 'No active provider';
+
+  @override
+  String get aiApprovalNeeded => 'Data sharing approval required';
+
+  @override
+  String get aiIncomplete => 'Configuration incomplete';
+
+  @override
+  String get aiReadyStatus => 'Ready';
+
+  @override
+  String get aiUnavailableStatus => 'Production assistance locked';
+
+  @override
+  String get aiLockedStatus =>
+      'Saved settings cannot start AI requests while production is locked.';
+
+  @override
+  String get aiSelectProvider => 'Activate a configuration in Providers.';
+
+  @override
+  String get aiBlockedProvider =>
+      'Check the active configuration and its network permissions in Providers.';
+
+  @override
+  String get aiNeedConsent =>
+      'Review the destination and approve sharing separately.';
+
+  @override
+  String get aiSavedStatus => 'Saved status';
+
+  @override
+  String get aiSavedUsage => 'Usage settings saved.';
+
+  @override
+  String get aiStaleUsage =>
+      'Configuration changed. Your draft was not applied. Reload to review the latest provider and settings before deciding again.';
+
+  @override
+  String get aiUnknownUsage =>
+      'Save outcome uncertain. Reload and verify the saved settings before trying again.';
+
+  @override
+  String get aiRetryUsage => 'Could not load settings. Reload to try again.';
+
+  @override
+  String get aiInvalidUsage =>
+      'Settings rejected. Check the limits and sharing permission.';
+
+  @override
+  String get aiSaveUsage => 'Save';
+
+  @override
+  String get aiDraftUsage => 'Unsaved changes';
+
+  @override
+  String get aiRangeError => 'Outside the allowed range';
+
+  @override
+  String get aiCurrentDestination => 'Active destination';
+
+  @override
+  String get aiChanges => 'Changed since last load';
+
+  @override
+  String get aiLastKnown => 'Last known status';
+
+  @override
+  String get aiUpdatedUsage =>
+      'Latest settings loaded. Review before making changes.';
 }

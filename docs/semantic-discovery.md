@@ -152,7 +152,6 @@ Each consumer grant has at most 256 exact resources. Published technical registr
 
 See the [version-one API](discovery-v1.yaml), [runtime lookup semantics](runtime-registry.md), and [competency inventory](semantic-metamodel-competency-questions.md).
 
-
 ### Input occurrences, protocol preference and lease outages
 
 Each entry in `inputs` supplies one available occurrence. Independent scalar input slots consume distinct entries up to their declared minimum. A deterministic bipartite matching can reassign an occurrence to satisfy a more specific slot. Extra available entries can remain unused. Group correlation requires separate evidence. An input may supply `offeredClass` for a slot with an explicit Core CLASS citation. The ontology matcher compares the available class to the required class within the request-wide budget of two distinct oriented class pairs.
@@ -184,7 +183,7 @@ For example, the synthetic payment-volume consumer uses this required output fie
 
 For an executable request with provider registration, publication and explanations see [packaged qualification](../tests/packaging/discovery/qualify.py).
 
-The consumer selects an offering using published contract evidence, obtains its operation and selectors from the authorized response, and presents separate provider credentials at invocation. A historical schema pin establishes the shape of the promised data. Month-end distribution coverage and actual observation freshness require independent business evidence. [Multi-domain acceptance](analysis/semantic-discovery-final-acceptance.md)
+The consumer selects an offering using published contract evidence, obtains its operation and selectors from the authorized response, and presents separate provider credentials at invocation. A historical schema pin establishes the shape of the promised data. Month-end distribution coverage and actual observation freshness require independent business evidence.
 
 ## Combined HTTPS runtime
 
@@ -225,7 +224,7 @@ curl --user catalog-reader https://identity.example.org/token \
   --data-urlencode resource=https://discovery.example.org:8444/mcp
 ```
 
-Send the resulting access token in the HTTPS Authorization Bearer header on each protocol POST. See [ADR 0023](adr/0023-mcp-resource-server.md) and the [qualified profile, limits and HTTP outcomes](analysis/mcp-authentication-authorization-acceptance.md).
+Send the resulting access token in the HTTPS Authorization Bearer header on each protocol POST. See [ADR 0023](adr/0023-mcp-resource-server.md) and the qualified profile, limits and HTTP outcomes.
 
 ## Search through MCP
 
@@ -233,7 +232,7 @@ After authenticated `server/discover`, call `tools/list` for the installed schem
 
 Both schemas come from the versioned discovery contract. Provide the installation's `composition` and a capability or a nonempty output requirement. Use semantic identifiers and pinned references from the installation. `preferredProtocol` orders authorized candidates within each outcome, independently of the transport used to search. Read `result.structuredContent` for the complete authorized projection. Its companion text block contains the same JSON. An empty set of candidates is a successful search. Provider descriptions and endpoint literals are data supplied by the catalog. Search performs no provider invocation. [Discovery contract](discovery-v1.yaml)
 
-Use UTF-8 JSON. MCP limits the entire request envelope and the shared service separately limits the encoded arguments. Both adapters share the discovery admission counter, concurrency slots and deadline. At protocol admission, handle HTTP 401, 403, 413, 429 and 503 before inspecting the tool result. On a valid protocol response, check the JSON-RPC error and `result.isError` before using structured content. For example, `RATE_LIMITED` from the shared discovery budget warrants a later retry. The private, zero-lifetime catalog and no-store HTTP responses support independent authorization on every call. [Parity evidence and error mapping](analysis/mcp-semantic-discovery-acceptance.md)
+Use UTF-8 JSON. MCP limits the entire request envelope and the shared service separately limits the encoded arguments. Both adapters share the discovery admission counter, concurrency slots and deadline. At protocol admission, handle HTTP 401, 403, 413, 429 and 503 before inspecting the tool result. On a valid protocol response, check the JSON-RPC error and `result.isError` before using structured content. For example, `RATE_LIMITED` from the shared discovery budget warrants a later retry. The private, zero-lifetime catalog and no-store HTTP responses support independent authorization on every call.
 
 ### Concept lookup and current resource descriptions
 
@@ -270,10 +269,9 @@ After a Java 27 reactor build, run `python -X utf8 -B tests/packaging/verify-mcp
 
 Configure a minimal default scope set for every pre-registered machine at the external issuer, bound to the exact MCP resource. The client follows the initial challenge to resource metadata, discovers the issuer and submits the resource indicator. When both scope hints are absent it omits the token request's scope field. The issuer returns the provisioned default set and rejects requests outside the client's registration. Use the security packaging profile to exercise this handshake for each permission combination.
 
-For protocol qualification against the packaged listener, allow for the admission window of 30 requests per minute per authorized consumer and 240 arrivals per minute globally. Run latency-sensitive scenarios on a fresh isolated installation. The frozen suite also exercises diagnostic tools and capabilities outside the three-tool catalog. The [Step 23.6.3 conformance record](analysis/mcp-protocol-conformance-remediation.md) gives the runner settings, production checks and outstanding acceptance decision.
+For protocol qualification against the packaged listener, allow for the admission window of 30 requests per minute per authorized consumer and 240 arrivals per minute globally. Run latency-sensitive scenarios on a fresh isolated installation. The frozen suite also exercises diagnostic tools and capabilities outside the three-tool catalog.
 
 For LABEL, supply at least one character outside Java's `Character.isWhitespace` set and at most 1,024 UTF-16 code units. JSON Schema counts Unicode code points. A supplementary character counts twice toward the application limit. Language filters use the syntax accepted by Temurin 27 `Locale.Builder.setLanguageTag`, including private-use and recognized grandfathered forms, and match the original tag case-insensitively. The service does not check IANA registration. For other modes the value, and for all modes an optional module, must parse as absolute identifiers under Java URI syntax. The schema checks their scheme prefix. A well-formed absent module returns an empty page.
-
 
 ### Ontology reasoning readiness
 

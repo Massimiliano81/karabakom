@@ -321,9 +321,9 @@ public final class RegistrationHttp {
                         boolean triage = path.endsWith("/triage");
                         var fields = ProviderHttp.body(exchange, triage
                                 ? Set.of("pageSize","query","origin","after","head","registration","qualificationRevision",
-                                        "section","offset","from","until","category","severity")
+                                        "section","offset","from","until","category","severity","group")
                                 : Set.of("pageSize","query","origin","after","head",
-                                "registration","qualificationRevision","associationDigest","section","offset","from","until"), providerBudget);
+                                "registration","qualificationRevision","associationDigest","section","offset","from","until","inspection","matchSource"), providerBudget);
                         if (triage) {
                             fields = new java.util.HashMap<>(fields);
                             fields.put("queue","triage");
@@ -402,6 +402,7 @@ public final class RegistrationHttp {
                         var body = exchange.getRequestBody().readNBytes(4097);
                         if (body.length > 4096) throw new IllegalArgumentException("BODY_TOO_LARGE");
                         var fields = reviewFields(body);
+                        String inspection = fields.remove("inspection");
                         if (!(fields.keySet().equals(Set.of("qualificationRevision","associationDigest"))
                                 || fields.keySet().equals(Set.of("qualificationRevision","associationDigest",
                                         "predecessorRegistration","predecessorPublication")))
@@ -420,7 +421,11 @@ public final class RegistrationHttp {
                         } catch (IllegalArgumentException malformed) {
                             throw new IllegalArgumentException("MALFORMED_REQUEST");
                         }
-                        var result = fields.containsKey("predecessorRegistration")
+                        var result = inspection != null
+                                ? management.confirmAssisted(principal,id,qualificationRevision,
+                                        fields.get("associationDigest"),predecessorRegistration,
+                                        predecessorPublication,uuid(inspection),correlation)
+                                : fields.containsKey("predecessorRegistration")
                                 ? management.confirmReplacing(principal, id,
                                         qualificationRevision,fields.get("associationDigest"),
                                         predecessorRegistration,predecessorPublication, correlation)
@@ -476,7 +481,7 @@ public final class RegistrationHttp {
                         } catch (RuntimeException invalid) { throw new IllegalArgumentException("MALFORMED_REQUEST"); }
                         String state;
                         if (path.equals(COLLECTION + "/mcp/supplement"))
-                            state = service.supplementMcp(principal, registration, skill, attempt, bytes, correlation);
+                            state = service.supplementMcp(principal, registration, skill, attempt, bytes, correlation, management);
                         else {
                             service.supplementA2a(principal, registration, skill, attempt, bytes, correlation);
                             state = management.qualifyTechnical(principal, registration, correlation);
@@ -573,6 +578,8 @@ public final class RegistrationHttp {
                         var bytes = exchange.getRequestBody().readNBytes(SubmissionPolicy.MAX_BYTES+1);
                         var result = service.submit(principal, header(exchange,"Registration-Version"),
                                 header(exchange,"Ontology-Composition"), header(exchange,"Idempotency-Key"), bytes, correlation);
+                        if (management != null && !result.created())
+                            management.resumeNative(principal,result.receipt().registrationId(),correlation);
                         String state = management == null || !result.created() ? result.receipt().status()
                                 : management.qualifyNative(principal, result.receipt().registrationId(), correlation);
                         if (state.equals("PENDING_CONFIRMATION") || state.equals("EXCEPTION_TRIAGE"))
@@ -629,7 +636,7 @@ public final class RegistrationHttp {
                             code = "PROVIDER_READ_UNAVAILABLE";
                         yield 503;
                     }
-                    case "PUBLICATION_INTENT_REQUIRED","STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT","SOURCE_CONFLICT","ATTEMPT_USED","ASSOCIATION_CONFIRMATION_REQUIRED","QUALIFICATION_STALE","ASSOCIATION_CHANGED","CONFIRMATION_STALE","STEWARDSHIP_REQUIRED","STALE_PREDECESSOR_PUBLICATION","SUPERSESSION_SOURCE_MISMATCH","CONFIRMATION_CONFLICT" -> 409;
+                    case "PUBLICATION_INTENT_REQUIRED","STALE_IMPORT_CONTEXT","STALE_REVISION","WITHDRAWAL_SET_MISMATCH","REQUIRED_CURRENT_DEPENDENCY","TERMINAL_REGISTRATION","PLAN_MISMATCH","PLAN_REQUIRED","COMPOSITION_MISMATCH","STALE_SNAPSHOT","IDEMPOTENCY_CONFLICT","IMMUTABLE_REVISION_CONFLICT","SOURCE_CONFLICT","ATTEMPT_USED","ASSOCIATION_CONFIRMATION_REQUIRED","ASSISTED_REVIEW_REQUIRED","QUALIFICATION_STALE","ASSOCIATION_CHANGED","CONFIRMATION_STALE","STEWARDSHIP_REQUIRED","STALE_PREDECESSOR_PUBLICATION","SUPERSESSION_SOURCE_MISMATCH","CONFIRMATION_CONFLICT" -> 409;
                     case "RATE_LIMITED" -> 429;
                     case "PROVIDER_READ_TIMEOUT" -> 504;
                     case "RUNTIME_CAPACITY" -> 507;

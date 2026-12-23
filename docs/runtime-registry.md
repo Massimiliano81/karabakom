@@ -56,7 +56,6 @@ lease supplies `EXPIRED` while the entry is retained. Reclamation, removal and r
 leave `UNKNOWN` when no other instance supplies evidence. The Providers HTTPS
 refresh binds observation to the original page's exact authorized pins and
 publication effects. Runtime observations do not touch administrator idle time.
-[Providers qualification](analysis/r1-3-b-registry-providers-backend-qualification.md)
 
 The same explicit registration accepts eligible published OpenAPI, MCP and A2A binding revisions when the authenticated provider controls their assigned resources. Acquisition and publication do not create instances or leases. A published imported binding remains visible to authorized catalog discovery without a lease. An expired lease no longer satisfies operational discovery, but does not withdraw the binding or prove that its endpoint is unreachable. Discovery reports `NO_ACTIVE_INSTANCE` for both never-established and expired lease evidence; the runtime API can report `EXPIRED_LEASE` before an expired entry is reclaimed.
 

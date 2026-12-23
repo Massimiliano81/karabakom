@@ -9,10 +9,6 @@ Start with the [project README](README.md) for product scope. Java libraries liv
 For current ownership, start with [the engineering index](docs/engineering/README.md#current-documentation-route):
 the consolidated platform architecture is [ADR 0032](docs/adr/0032-consolidated-semantic-platform-architecture.md),
 and the active lifecycle contract is [Semantic Discovery](docs/semantic-discovery.md).
-Reports under `docs/analysis/` record qualification for their stated checkout;
-they do not supersede current specifications. Historical reports in the
-[checksum inventory](docs/analysis/archive/inventory.json) are retained in its
-verified archive.
 
 ## Authority and operational boundaries
 

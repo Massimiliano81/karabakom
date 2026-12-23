@@ -33,10 +33,12 @@ class _TriageState extends State<Triage> {
   bool more = false;
   bool validation = false;
   Completer<void>? active;
+  late int generation;
 
   @override
   void initState() {
     super.initState();
+    generation = widget.authentication.sessionGeneration;
     widget.authentication.addListener(session);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) load();
@@ -59,7 +61,11 @@ class _TriageState extends State<Triage> {
   }
 
   void session() {
-    if (!widget.authentication.canReadRegistry) {
+    if (!widget.authentication.canReadRegistry ||
+        generation != widget.authentication.sessionGeneration) {
+      generation = widget.authentication.sessionGeneration;
+      search.clear();
+      query = '';
       cancel();
       setState(() {
         clear();
@@ -163,6 +169,8 @@ class _TriageState extends State<Triage> {
   }
 
   Map<String, String> get codes => {
+    'LOW_CONFIDENCE': s.reviewLowConfidence,
+    'CONFIDENCE_UNAVAILABLE': s.reviewMissingConfidence,
     'AMBIGUOUS': s.triageAmbiguous,
     'CONTRADICTORY': s.triageConflict,
     'UNMATCHED': s.triageUnmatched,
@@ -202,6 +210,8 @@ class _TriageState extends State<Triage> {
             PopupMenuItem(value: choice.key, child: Text(choice.value)),
         ],
         child: Chip(
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          visualDensity: VisualDensity.standard,
           label: Text(options[filters[key]] ?? label),
           avatar: const Icon(Icons.expand_more, size: 17),
         ),
@@ -241,6 +251,118 @@ class _TriageState extends State<Triage> {
     );
   }
 
+  final collapsed = <String>{};
+  Map<String, String> get groups => {
+    'PROGRESS': s.triageProgress,
+    'BUSINESS': s.triageBusiness,
+    'SERVICE': s.triageService,
+  };
+  String? status(_Row row) => switch (row['assistanceStatus']) {
+    'QUEUED' => s.triagePending,
+    'DISPATCHED' => s.triageRunning,
+    'AWAITING_REPLAY' => s.triageInterrupted,
+    'AUTHORIZATION_REQUIRED' => s.triageAuthorization,
+    'DELIVERY_UNKNOWN' => s.triageUncertain,
+    'METADATA_RESTRICTED' => s.triageRestricted,
+    'INFRASTRUCTURE_FAILURE' => s.triageUnavailable,
+    _ => null,
+  };
+  String group(_Row row) => switch (row['assistanceStatus']) {
+    'QUEUED' || 'DISPATCHED' => 'PROGRESS',
+    _ => status(row) != null ? 'SERVICE' : 'BUSINESS',
+  };
+  Widget groupTile(String key) {
+    final members = rows.where((r) => group(r) == key);
+    final progress = key == 'PROGRESS';
+    return ExpansionTile(
+      key: ValueKey(key),
+      dense: true,
+      initiallyExpanded: !collapsed.contains(key),
+      onExpansionChanged: (open) {
+        if (open) {
+          collapsed.remove(key);
+        } else {
+          collapsed.add(key);
+        }
+      },
+      tilePadding: const EdgeInsets.symmetric(horizontal: 10),
+      title: Text(
+        more || cursors.isNotEmpty
+            ? groups[key]!
+            : '${groups[key]} (${members.length})',
+      ),
+      children: [
+        for (final row in members)
+          Material(
+            color: row == selected ? const Color(0xffe6f5f3) : Colors.white,
+            child: InkWell(
+              onTap: () {
+                if (row == selected) return;
+                offset = 0;
+                validation = false;
+                load(item: row);
+              },
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    left: BorderSide(
+                      width: 4,
+                      color: row == selected ? Colors.teal : Colors.transparent,
+                    ),
+                    bottom: const BorderSide(color: Color(0xffeeeeee)),
+                  ),
+                ),
+                padding: const EdgeInsets.all(StudioLayout.section),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      progress ? Icons.schedule : Icons.warning_amber_rounded,
+                      color: progress
+                          ? Colors.teal.shade800
+                          : Colors.orange.shade800,
+                      semanticLabel: progress
+                          ? s.triageProgress
+                          : s.triageBlocking,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            row['provider'],
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          Text(source(row)),
+                          Text(
+                            DateFormat.yMMMd().format(
+                              DateTime.parse(row['received']).toLocal(),
+                            ),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          Text(
+                            [
+                              status(row) ??
+                                  codes[row['category']] ??
+                                  s.triageFailed,
+                              if (status(row) == null && row['count'] != null)
+                                '(${row['count']})',
+                            ].join(' '),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget list() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -264,66 +386,23 @@ class _TriageState extends State<Triage> {
           padding: const EdgeInsets.all(StudioLayout.section),
           child: Text(s.triageEmpty),
         ),
-      for (final row in rows)
-        Material(
-          color: row == selected ? const Color(0xffe6f5f3) : Colors.white,
-          child: InkWell(
-            onTap: () {
-              if (row == selected) return;
-              offset = 0;
-              validation = false;
-              load(item: row);
-            },
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  left: BorderSide(
-                    width: 4,
-                    color: row == selected ? Colors.teal : Colors.transparent,
-                  ),
-                  bottom: const BorderSide(color: Color(0xffeeeeee)),
-                ),
-              ),
-              padding: const EdgeInsets.all(StudioLayout.section),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.warning_amber_rounded,
-                    color: Colors.orange.shade800,
-                    semanticLabel: s.triageBlocking,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          row['provider'],
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        Text(source(row)),
-                        Text(
-                          [
-                            codes[row['category']] ?? s.triageFailed,
-                            if (row['count'] != null) '(${row['count']})',
-                          ].join(' '),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+      for (final key in groups.keys)
+        if (rows.any((r) => group(r) == key))
+          Material(color: Colors.white, child: groupTile(key)),
       if (rows.isNotEmpty) Center(child: pages(false)),
     ],
   );
 
   Widget issue(_Row issue) {
-    final code = issue['code'];
+    final confidence = issue['assistance']?['confidence'];
+    final threshold = issue['assistance']?['threshold'];
+    final code = switch (issue['assistance']?['outcome']) {
+      'NO_MATCH' => 'UNMATCHED',
+      'AMBIGUOUS' => 'AMBIGUOUS',
+      'CONFLICT' => 'CONTRADICTORY',
+      'INSUFFICIENT_EVIDENCE' => 'INSUFFICIENT_EVIDENCE',
+      _ => issue['code'],
+    };
     final path = (issue['path'] as List).cast<String>();
     final operation = issue['operation'] as String?;
     final direction = switch (issue['category']) {
@@ -345,12 +424,17 @@ class _TriageState extends State<Triage> {
       'UNRESOLVED_SEMANTIC_TARGET',
     ].contains(code);
     final steward = [
+      'AMBIGUOUS',
+      'CONTRADICTORY',
       'CANONICAL_CAPABILITY_UNAVAILABLE',
       'STEWARDSHIP_REQUIRED',
     ].contains(code);
     final advice = switch (code) {
       'MISSING_OUTPUT_SCHEMA' => s.triageMcp,
-      'AMBIGUOUS' || 'CONTRADICTORY' => s.triageClarify,
+      'AMBIGUOUS' || 'CONTRADICTORY' => s.triageCompare,
+      'LOW_CONFIDENCE' ||
+      'CONFIDENCE_UNAVAILABLE' ||
+      'INSUFFICIENT_EVIDENCE' => s.triageClarify,
       'UNMATCHED' ||
       'UNRESOLVED_SEMANTIC_TARGET' => '${s.triageClarify} ${s.triageCatalog}',
       'CANONICAL_CAPABILITY_UNAVAILABLE' => s.triageCatalog,
@@ -369,12 +453,22 @@ class _TriageState extends State<Triage> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                codes[code] ?? s.triageFailed,
+                switch (code) {
+                  'INSUFFICIENT_EVIDENCE' => s.triageInsufficient,
+                  _ => codes[code] ?? s.triageFailed,
+                },
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
           ],
         ),
+        if (confidence is num)
+          Text('${s.reviewModelConfidence} · ≈${NumberFormat.decimalPercentPattern(locale: s.localeName, decimalDigits: 2).format(confidence)}'),
+        if (threshold is num)
+          Text('${s.reviewThreshold} · $threshold'),
+        if (issue['description'] case final String description
+            when description.isNotEmpty)
+          SelectableText(description),
         if (targets.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6, bottom: 8),
@@ -394,6 +488,7 @@ class _TriageState extends State<Triage> {
               ],
             ),
           ),
+        if (code == 'INCOMPLETE_TECHNICAL_CONTRACT') Text(s.triageStructure),
         if (semantic && code != 'UNRESOLVED_SEMANTIC_TARGET')
           Text(s.triageExplain),
         if (meanings.isNotEmpty)
@@ -489,7 +584,7 @@ class _TriageState extends State<Triage> {
           tabs: [
             Tab(
               height: StudioLayout.tabHeight(context),
-              text: row['count'] == null
+              text: status(row) != null || row['count'] == null
                   ? s.triageIssues
                   : '${s.triageIssues} (${row['count']})',
             ),
@@ -500,7 +595,22 @@ class _TriageState extends State<Triage> {
       if (detail != null)
         if (validation)
           ValidationResults(detail!['checks'])
-        else ...[
+        else if (status(row) != null) ...[
+          Text(status(row)!, style: Theme.of(context).textTheme.titleMedium),
+          if (group(row) == 'PROGRESS')
+            Text(s.triageWait)
+          else ...[
+            Text(
+              '${s.triageResolve} · ${s.loginAdministrator}',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            Text(
+              row['assistanceStatus'] == 'DELIVERY_UNKNOWN'
+                  ? s.triageUncertainAdvice
+                  : s.triageServiceAdvice,
+            ),
+          ],
+        ] else ...[
           for (final data in detail!['items']) issue(data),
           if (offset > 0 || detail!['more'] == true) pages(true),
         ],
@@ -512,51 +622,53 @@ class _TriageState extends State<Triage> {
     children: [
       Text(s.triageTitle, style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 4),
-      Text(s.triageIntro),
+      if (selected == null) Text(s.triageIntro),
       const SizedBox(height: 12),
-      Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          filter('origin', s.columnOrigin, origins),
-          filter('category', s.triageCategory, codes),
-          filter('severity', s.triageSeverity, {'BLOCKING': s.triageBlocking}),
-          TextButton.icon(
-            icon: const Icon(Icons.date_range),
-            label: Text(
-              dates == null
-                  ? s.triageDate
-                  : '${DateFormat.yMd().format(dates!.start)} – ${DateFormat.yMd().format(dates!.end)}',
-            ),
-            onPressed: () async {
-              final range = await showDateRangePicker(
-                context: context,
-                firstDate: DateTime(1970),
-                lastDate: DateTime.now(),
-                initialDateRange: dates,
-              );
-              if (mounted && range != null) {
-                dates = range;
-                load(reset: true);
-              }
-            },
-          ),
-          if (dates != null)
-            IconButton(
-              tooltip: s.clearSearch,
-              onPressed: () {
-                dates = null;
-                load(reset: true);
+      if (selected == null || MediaQuery.sizeOf(context).width >= 820)
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            filter('group', s.triageGroup, groups),
+            filter('origin', s.columnOrigin, origins),
+            filter('category', s.triageCategory, codes),
+            filter('severity', s.triageSeverity, {'BLOCKING': s.triageBlocking}),
+            TextButton.icon(
+              icon: const Icon(Icons.date_range),
+              label: Text(
+                dates == null
+                    ? s.triageDate
+                    : '${DateFormat.yMd().format(dates!.start)} – ${DateFormat.yMd().format(dates!.end)}',
+              ),
+              onPressed: () async {
+                final range = await showDateRangePicker(
+                  context: context,
+                  firstDate: DateTime(1970),
+                  lastDate: DateTime.now(),
+                  initialDateRange: dates,
+                );
+                if (mounted && range != null) {
+                  dates = range;
+                  load(reset: true);
+                }
               },
-              icon: const Icon(Icons.clear),
             ),
-          IconButton(
-            tooltip: s.refresh,
-            onPressed: () => load(reset: true),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
+            if (dates != null)
+              IconButton(
+                tooltip: s.clearSearch,
+                onPressed: () {
+                  dates = null;
+                  load(reset: true);
+                },
+                icon: const Icon(Icons.clear),
+              ),
+            IconButton(
+              tooltip: s.refresh,
+              onPressed: () => load(reset: true),
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+        ),
       const SizedBox(height: 10),
       if (active != null) const LinearProgressIndicator(),
       if (error != null) Text(error!),
@@ -572,9 +684,35 @@ class _TriageState extends State<Triage> {
               child: selected == null ? Text(s.triageSelect) : panel(selected!),
             );
             if (constraints.maxWidth < 780) {
+              if (selected == null) return list();
               return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [list(), const Divider(), right],
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(Icons.arrow_back),
+                        label: Text(s.triageBack),
+                        onPressed: () {
+                          cancel();
+                          setState(() {
+                            selected = detail = null;
+                            validation = false;
+                            offset = 0;
+                          });
+                        },
+                      ),
+                      if (MediaQuery.sizeOf(context).width < 820)
+                        IconButton(
+                          tooltip: s.refresh,
+                          onPressed: () => load(reset: true),
+                          icon: const Icon(Icons.refresh),
+                        ),
+                    ],
+                  ),
+                  right,
+                ],
               );
             }
             return Row(

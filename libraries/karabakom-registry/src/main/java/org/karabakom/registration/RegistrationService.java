@@ -261,6 +261,9 @@ public final class RegistrationService implements AutoCloseable {
 
     /** Dispatch a bounded management request after transport authentication. */
     public interface Management {
+        /** Check for recoverable work without changing a replayed receipt. */
+        default void resumeNative(ResourceServer.Principal provider, UUID registration, UUID correlation) {}
+
         /** Resume private Native qualification after authenticated intake or exact replay. */
         default String qualifyNative(ResourceServer.Principal provider, UUID registration, UUID correlation) {
             return "ADMITTED";
@@ -282,6 +285,13 @@ public final class RegistrationService implements AutoCloseable {
         /** Confirm one complete Native association under an independent human identity. */
         default Object confirmNative(ResourceServer.Principal reviewer, UUID registration,
                 UUID qualification, String associationDigest, UUID correlation) {
+            throw new java.util.NoSuchElementException();
+        }
+        /** Confirm after a complete, pinned assisted proposal traversal by this reviewer.
+         * Implementations lacking provenance support must refuse the command. */
+        default Object confirmAssisted(ResourceServer.Principal reviewer, UUID registration,
+                UUID qualification, String associationDigest, UUID predecessorRegistration,
+                UUID predecessorPublication, UUID inspection, UUID correlation) {
             throw new java.util.NoSuchElementException();
         }
         /** Confirm an explicit predecessor together with the successor association. */
@@ -561,9 +571,14 @@ public final class RegistrationService implements AutoCloseable {
     /** Private application boundary for an owner-supplied missing MCP output schema. */
     public String supplementMcp(ResourceServer.Principal principal, UUID registration,
             String toolIdentity, UUID supplementAttempt, byte[] input, UUID correlation) {
+        return supplementMcp(principal, registration, toolIdentity, supplementAttempt, input, correlation,
+                attach((ManagementFactory)org.karabakom.registry.SemanticRegistry::new));
+    }
+
+    String supplementMcp(ResourceServer.Principal principal, UUID registration, String toolIdentity,
+            UUID supplementAttempt, byte[] input, UUID correlation, Management management) {
         supplementTechnical(principal, registration, "MCP", toolIdentity, supplementAttempt, input, correlation);
-        return attach((ManagementFactory)org.karabakom.registry.SemanticRegistry::new)
-                .qualifyTechnical(principal, registration, correlation);
+        return management.qualifyTechnical(principal, registration, correlation);
     }
 
     private UUID supplementTechnical(ResourceServer.Principal principal, UUID registration, String origin,

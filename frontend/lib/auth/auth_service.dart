@@ -100,7 +100,13 @@ class AuthenticationService extends ChangeNotifier {
           claims['sub'] != session['subject']) { return null; }
       for (final field in ['name', 'preferred_username']) {
         final value = claims[field];
-        if (value is String && value.trim().isNotEmpty) return value.trim();
+        if (value is! String) continue;
+        final label = value.trim();
+        if (label.isNotEmpty &&
+            !RegExp(r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$',
+                caseSensitive: false).hasMatch(label)) {
+          return label;
+        }
       }
     } on FormatException {
       // An unavailable profile leaves the authenticated subject intact.
@@ -121,6 +127,12 @@ class AuthenticationService extends ChangeNotifier {
   Uri? _pendingCallback;
   Timer? _sessionCheck;
   int _sessionGeneration = 0;
+  int get sessionGeneration => _sessionGeneration;
+
+  bool get canManageAiProviders =>
+      administrator &&
+      !administratorBootstrap &&
+      administratorNavigation.contains('administration');
   final _registryRequests = <Completer<void>>{};
   bool sessionExpired = false;
   bool busy = false;
@@ -147,11 +159,14 @@ class AuthenticationService extends ChangeNotifier {
     return uri.replace(path: '', query: '', fragment: '');
   }
 
-  Future<http.Response> _send(http.Request request) async {
+  Future<http.Response> _send(
+    http.Request request, {
+    int waitSeconds = 10,
+  }) async {
     request.followRedirects = false;
     final response = await _client
         .send(request)
-        .timeout(const Duration(seconds: 10));
+        .timeout(Duration(seconds: waitSeconds));
     const limit = 256 * 1024;
     final body = BytesBuilder(copy: false);
     final result = Completer<http.Response>();
@@ -595,6 +610,37 @@ class AuthenticationService extends ChangeNotifier {
             path.startsWith('/api/v1/admin/users/'))) {
       throw const AuthenticationException(AuthFailure.forbidden);
     }
+    return _sendAdministrator(method, path, body);
+  }
+
+  Future<http.Response> aiProvidersRequest(
+    String method,
+    String suffix,
+    Map<String, dynamic>? body,
+    int? revision,
+  ) {
+    if (!canManageAiProviders ||
+        _server == null ||
+        !RegExp(r'^(?:/[a-z0-9-]+)*(?:\?[^#]*)?$').hasMatch(suffix) ||
+        (method != 'GET' && revision == null)) {
+      throw const AuthenticationException(AuthFailure.forbidden);
+    }
+    return _sendAdministrator(
+      method,
+      '/api/v1/admin/ai-providers$suffix',
+      body,
+      revision: revision,
+      ai: true,
+    );
+  }
+
+  Future<http.Response> _sendAdministrator(
+    String method,
+    String path,
+    Map<String, dynamic>? body, {
+    int? revision,
+    bool ai = false,
+  }) async {
     final generation = _sessionGeneration;
     final request = http.Request(method, _server!.resolve(path));
     if (_adminSession != null) {
@@ -603,10 +649,13 @@ class AuthenticationService extends ChangeNotifier {
     if (method != 'GET') {
       request.headers['Content-Type'] = 'application/json';
       if (_csrf != null) request.headers['X-CSRF-Token'] = _csrf!;
-      request.body = jsonEncode(body);
+      if (revision != null) request.headers['If-Match'] = '"$revision"';
+      if (!ai || method != 'DELETE') request.body = jsonEncode(body);
     }
-    final response = await _send(request);
-    if (generation != _sessionGeneration || !administrator) {
+    final response = await _send(request, waitSeconds: ai ? 75 : 10);
+    if (generation != _sessionGeneration ||
+        !administrator ||
+        (ai && !canManageAiProviders)) {
       throw const AuthenticationException(AuthFailure.cancelled);
     }
     if (response.statusCode == 401) {
@@ -778,7 +827,7 @@ class AuthenticationService extends ChangeNotifier {
       throw const AuthenticationException(AuthFailure.server);
     }
     final status = jsonDecode(response.body) as Map<String, dynamic>;
-    administratorBootstrap = status['bootstrap'] == true;
+    administratorBootstrap = status['bootstrap'] != false;
     administratorPermissions = (status['permissions'] as List<dynamic>? ?? [])
         .whereType<String>()
         .toSet();

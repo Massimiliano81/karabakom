@@ -69,9 +69,3 @@ The first six graphs have the ONTOLOGY role. The nine graphs store 164101 quads.
 | DATASET | Empty | All nine named graphs |
 
 An excluded graph pattern has no matches. Unknown graph identifiers supplied as scope arguments are errors. The callback API's `readUnion` also uses only ontology graphs. A future reasoning consumer can explicitly select descriptors with ONTOLOGY and ASSERTIONS roles. Role selection describes query visibility and provides no user authentication or banking access policy.
-
-## Verification
-
-The manifest comparison checks graph isomorphism against independently parsed files. Scoped queries establish that all 546 assertions have matching subject, predicate and object witnesses among 767 evidence resources. The assertions graph contains 17 Service Domains. Diagnostics contain 18 unverified operation mappings and the assertions graph contains zero `representsServiceOperation` links. All three SHACL profiles (architecture, pilot and release-acceptance) conform against the explicit four-graph BIAN union in isolation. Shapes are test inputs only.
-
-The isolated JAR bootstrap loads all resources without parent classpath fallback. Guarded builds count local RDF reads and network attempts. Maven verifies the source and copied BIAN edition against the independent checksum pin. Ontology traversal retains its existing requested-IRI deduplication. Supplementary identity checks operate on configured graph IRIs before traversal. There is no permanent union copy or additional dataset.

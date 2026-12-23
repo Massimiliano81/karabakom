@@ -1,0 +1,284 @@
+[
+  {
+    "provider": "Orchard trials",
+    "fields": [
+      {
+        "name": "budBreak",
+        "description": "Find the day the earliest leaves emerged",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "reg": "opval0",
+        "registration": "val0",
+        "expected": "s81244",
+        "pool": [
+          "s83754",
+          "s81244"
+        ]
+      },
+      {
+        "name": "tree",
+        "description": "Tree tag",
+        "type": "string",
+        "role": "PARAMETER",
+        "reg": "opval0",
+        "registration": "val0",
+        "expected": "s22425",
+        "pool": [
+          "s22425",
+          "s90718"
+        ]
+      },
+      {
+        "name": "return",
+        "description": "",
+        "type": "date",
+        "role": "OUTPUT",
+        "reg": "opval0",
+        "registration": "val0",
+        "expected": "s62022",
+        "pool": [
+          "s62022",
+          "s78639"
+        ]
+      }
+    ],
+    "catalog": {
+      "s22425": {
+        "id": "s22425",
+        "label": "specimen id",
+        "description": "Tree identifier",
+        "type": "string",
+        "role": "PARAMETER",
+        "domain": "gardening"
+      },
+      "s62022": {
+        "id": "s62022",
+        "label": "leaf emergence",
+        "description": "First appearance of foliage",
+        "type": "date",
+        "role": "PARAMETER",
+        "domain": "gardening"
+      },
+      "s78639": {
+        "id": "s78639",
+        "label": "bloom date",
+        "description": "First open flowers",
+        "type": "date",
+        "role": "PARAMETER",
+        "domain": "gardening"
+      },
+      "s81244": {
+        "id": "s81244",
+        "label": "first leaf date lookup",
+        "description": "Report first leaf growth",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "domain": "gardening"
+      },
+      "s83754": {
+        "id": "s83754",
+        "label": "first flower lookup",
+        "description": "Report earliest flowering",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "domain": "gardening"
+      },
+      "s90718": {
+        "id": "s90718",
+        "label": "plot id",
+        "description": "Land parcel identifier",
+        "type": "string",
+        "role": "PARAMETER",
+        "domain": "gardening"
+      }
+    }
+  },
+  {
+    "provider": "Regional playhouse",
+    "fields": [
+      {
+        "name": "run",
+        "description": "How long does this show last including intermission?",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "reg": "opval1",
+        "registration": "val1",
+        "expected": "s56987",
+        "pool": [
+          "s56987",
+          "s28307"
+        ]
+      },
+      {
+        "name": "production",
+        "description": "Play code",
+        "type": "string",
+        "role": "PARAMETER",
+        "reg": "opval1",
+        "registration": "val1",
+        "expected": "s68164",
+        "pool": [
+          "s68164",
+          "s86358"
+        ]
+      },
+      {
+        "name": "minutes",
+        "description": "",
+        "type": "number",
+        "role": "OUTPUT",
+        "reg": "opval1",
+        "registration": "val1",
+        "expected": "s74719",
+        "pool": [
+          "s74719",
+          "s52394"
+        ]
+      }
+    ],
+    "catalog": {
+      "s28307": {
+        "id": "s28307",
+        "label": "series length",
+        "description": "Days a production stays on the bill",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "domain": "theatre"
+      },
+      "s52394": {
+        "id": "s52394",
+        "label": "interval",
+        "description": "Intermission length in minutes",
+        "type": "number",
+        "role": "PARAMETER",
+        "domain": "theatre"
+      },
+      "s56987": {
+        "id": "s56987",
+        "label": "performance length",
+        "description": "Total elapsed time for one performance",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "domain": "theatre"
+      },
+      "s68164": {
+        "id": "s68164",
+        "label": "play identifier",
+        "description": "Code for staged work",
+        "type": "string",
+        "role": "PARAMETER",
+        "domain": "theatre"
+      },
+      "s74719": {
+        "id": "s74719",
+        "label": "running time",
+        "description": "Whole performance duration in minutes",
+        "type": "number",
+        "role": "PARAMETER",
+        "domain": "theatre"
+      },
+      "s86358": {
+        "id": "s86358",
+        "label": "actor identifier",
+        "description": "Performer code",
+        "type": "string",
+        "role": "PARAMETER",
+        "domain": "theatre"
+      }
+    }
+  },
+  {
+    "provider": "Package tracking",
+    "fields": [
+      {
+        "name": "locate",
+        "description": "Return current shipment location",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "reg": "opval2",
+        "registration": "val2",
+        "expected": "s71882",
+        "pool": [
+          "s70278",
+          "s71882"
+        ]
+      },
+      {
+        "name": "key",
+        "description": "",
+        "type": "string",
+        "role": "PARAMETER",
+        "reg": "opval2",
+        "registration": "val2",
+        "expected": "-",
+        "pool": [
+          "s61468",
+          "s58553"
+        ]
+      },
+      {
+        "name": "result",
+        "description": "Current sorting hub identifier",
+        "type": "string",
+        "role": "OUTPUT",
+        "reg": "opval2",
+        "registration": "val2",
+        "expected": "s85064",
+        "pool": [
+          "s85064",
+          "s88030"
+        ]
+      }
+    ],
+    "catalog": {
+      "s58553": {
+        "id": "s58553",
+        "label": "parcel number",
+        "description": "Parcel identifier",
+        "type": "string",
+        "role": "PARAMETER",
+        "domain": "delivery"
+      },
+      "s61468": {
+        "id": "s61468",
+        "label": "order number",
+        "description": "Order identifier",
+        "type": "string",
+        "role": "PARAMETER",
+        "domain": "delivery"
+      },
+      "s70278": {
+        "id": "s70278",
+        "label": "reroute",
+        "description": "Change parcel destination",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "domain": "delivery"
+      },
+      "s71882": {
+        "id": "s71882",
+        "label": "track shipment",
+        "description": "Report parcel position",
+        "type": "operation",
+        "role": "CAPABILITY",
+        "domain": "delivery"
+      },
+      "s85064": {
+        "id": "s85064",
+        "label": "hub code",
+        "description": "Identifier of routing facility",
+        "type": "string",
+        "role": "PARAMETER",
+        "domain": "delivery"
+      },
+      "s88030": {
+        "id": "s88030",
+        "label": "recipient code",
+        "description": "Identifier of addressee",
+        "type": "string",
+        "role": "PARAMETER",
+        "domain": "delivery"
+      }
+    }
+  }
+]

@@ -1,0 +1,27 @@
+id	role	label	type	description	domain
+s0	CAPABILITY	Read record	operation	Read a measured value for a record	data
+s1	PARAMETER	Record identifier	string	Unique record key	data
+s2	PARAMETER	Accepted volume	number	Passed inspection	inspection
+s3	PARAMETER	Rejected volume	number	Failed inspection	inspection
+s4	PARAMETER	Gross amount	number	Pay before deductions	payroll
+s5	PARAMETER	Net amount	number	Pay after deductions	payroll
+s6	PARAMETER	Credit entry	number	Posting to credit side	ledger
+s7	PARAMETER	Debit entry	number	Posting to debit side	ledger
+s8	PARAMETER	Planned production	number	Scheduled units	factory
+s9	PARAMETER	Actual production	number	Realized units	factory
+s10	PARAMETER	Start date	date	First day of lease	lease
+s11	PARAMETER	End date	date	Last day of lease	lease
+s12	PARAMETER	Available balance	number	Funds usable now	bank
+s13	PARAMETER	Accounting balance	number	Booked ledger funds	bank
+s14	PARAMETER	Active time	number	Hours in use	fleet
+s15	PARAMETER	Idle time	number	Hours waiting	fleet
+s16	PARAMETER	Minimum temperature	number	Lowest reading	climate
+s17	PARAMETER	Maximum temperature	number	Highest reading	climate
+s18	PARAMETER	Input bytes	number	Received traffic	network
+s19	PARAMETER	Output bytes	number	Sent traffic	network
+s20	PARAMETER	Successful operations	number	Requests completed successfully	service
+s21	PARAMETER	Failed operations	number	Requests returning errors	service
+s22	PARAMETER	Included quantity	number	Covered items	insurance
+s23	PARAMETER	Excluded quantity	number	Uncovered items	insurance
+s24	PARAMETER	Before event count	number	Records preceding event	audit
+s25	PARAMETER	After event count	number	Records following event	audit

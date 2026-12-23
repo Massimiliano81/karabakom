@@ -526,7 +526,7 @@ def role_environment():
 
 
 def run(work, gold_set=False, native_review=False, sector=None, duration=False, new_edition=False, authority=False, parity=None,
-        administrator=False):
+        administrator=False, ai_only=False, ai_lab=None):
     work_fixture=not any((gold_set,native_review,duration,new_edition,authority,sector,parity))
     sector_authority=authority and sector!="banking"
     fixture_sector=sector or "inventory"
@@ -760,6 +760,8 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     if native_review:
         clients["reviewer"] += " registry:publish"
     if administrator:
+        if ai_only:
+            clients["unassigned-sso"] = "openid"
         clients["publisher"]="registry:publish registry:authority:publish"
         assignments.update(dict.fromkeys(("urn:demo:first:"+name for name in
             ("authority","office","mandate","charter","authorityPolicy","authorityPolicy1","map3")), "first"))
@@ -778,6 +780,9 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         clients.update(independent=" ".join(review_permissions), outside=" ".join(review_permissions))
         if administrator:
             clients["first"] += " "+" ".join(review_permissions)
+    reviewer_permissions = clients["reviewer"].split()
+    if not administrator:
+        clients["reviewer"] += " openid"
     tokens = {}
     def issue_credentials(directory=None):
         values = subprocess.check_output([JAVA,*([f"-Dqualification.mcpResource={parity.resource}"] if parity else []),
@@ -833,7 +838,14 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         reviewer_resources |= {duration_grant,"urn:karabakom:catalog:standard-read"}
     if native_review:
         reviewer_resources |= {review_grant,"urn:karabakom:catalog:standard-read"}
-    config += "      operators:\n        reviewer: "+json.dumps({"permissions":clients["reviewer"].split(),"resources":sorted(reviewer_resources)})+"\n"
+    reviewer_grant = json.dumps({"permissions":reviewer_permissions,"resources":sorted(reviewer_resources)})
+    if administrator:
+        config += "      operators:\n        reviewer: " + reviewer_grant + "\n"
+    else:
+        # ProofCredentials issues an authorization-code token for independent-reviewer.
+        # Keep its public client separate from machine principals.
+        config = config.replace("jwks-file: keys.json}", "jwks-file: keys.json, web-public-client-id: reviewer, required-scopes: [openid]}")
+        config += "      human-operators:\n        independent-reviewer: " + reviewer_grant + "\n      operators:\n"
     if administrator:
         config += "        publisher: "+json.dumps({"permissions":clients["publisher"].split(),
             "resources":sorted(reviewer_resources | {SEM+"inspection",SEM+"source",SEM+"portfolio"})})+"\n"
@@ -990,6 +1002,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
     origin = f"https://127.0.0.1:{port}"
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.load_verify_locations(cafile=str(discovery_ca))
+    server_options = ai_lab.prepare(JAVA, cp, installation) if ai_lab else []
     def start_server(directory, classpath=None):
         if native_review and sector=="banking":
             # The full selector campaign exceeds the verifier's 15-minute JWT
@@ -998,7 +1011,7 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
         launcher = (parity.launcher(duration) if parity else
                     ["-cp", classpath or cp, HERE/"AdministratorQualification.java","serve"] if administrator else
                     ["-cp", classpath or cp, HERE/"MappingRaceServer.java"])
-        child=subprocess.Popen([JAVA,"-Xmx3g",*launcher,directory,str(port),"https"],
+        child=subprocess.Popen([JAVA,"-Xmx3g",*server_options,*launcher,directory,str(port),"https"],
                 stdin=subprocess.PIPE,env={**role_environment(),"KARABAKOM_TLS_KEYSTORE":str(keystore),
                                           "KARABAKOM_TLS_PASSWORD_FILE":str(password)})
         for attempt in range(600):
@@ -1255,6 +1268,16 @@ def run(work, gold_set=False, native_review=False, sector=None, duration=False, 
             connection.close()
     try:
         if administrator:
+            if ai_only:
+                from ai_authorization import qualify_ai
+                actors = ("reviewer", "steward", "unassigned-sso", "first", "consumer")
+                subprocess.run([JAVA, "-cp", cp, HERE/"AdministratorQualification.java",
+                                "authenticate", installation, *actors],
+                               input="".join(tokens[actor]+"\n" for actor in actors), text=True, check=True)
+                qualify_ai(port, context, tokens, administrator_secret)
+                if ai_lab:
+                    ai_lab.exercise(port, context, administrator_secret)
+                return
             def restart(config_text):
                 nonlocal server
                 stop_server(server)
@@ -2080,6 +2103,7 @@ if __name__=="__main__":
         ("banking-gold", "karabakom-banking-gold-", dict(gold_set=True)),
         ("native-review", "karabakom-native-review-", dict(native_review=True)),
         ("administrator-all", "karabakom-administrator-all-", dict(native_review=True, administrator=True)),
+        ("ai-authorization", "karabakom-ai-", dict(native_review=True, administrator=True, ai_only=True)),
     ])
     scenarios.extend(("mapping-"+sector, "karabakom-mapping-"+sector+"-",
                       dict(native_review=True, sector=sector))

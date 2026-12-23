@@ -1,0 +1,73 @@
+dataset	reg	role	name	type	description	domain	expected
+Native	x0	CAPABILITY	readRecord	operation	Read a measured value for a record	inspection	s0
+Native	x0	PARAMETER	Record identifier	string	Unique record key	inspection	s1
+Native	x0	OUTPUT	Accepted volume	number	Passed inspection excluding rejected items	inspection	s2
+Native	x1	CAPABILITY	readRecord	operation	Read a measured value for a record	inspection	s0
+Native	x1	PARAMETER	Record identifier	string	Unique record key	inspection	s1
+Native	x1	OUTPUT	Accepted volume	number	Rejected items only	inspection	-
+Native	x2	CAPABILITY	readRecord	operation	Read a measured value for a record	payroll	s0
+Native	x2	PARAMETER	Record identifier	string	Unique record key	payroll	s1
+Native	x2	OUTPUT	Gross amount	number	Before deductions, not net pay	payroll	s4
+Native	x3	CAPABILITY	readRecord	operation	Read a measured value for a record	payroll	s0
+Native	x3	PARAMETER	Record identifier	string	Unique record key	payroll	s1
+Native	x3	OUTPUT	Gross amount	number	Pay after deductions	payroll	-
+Native	x4	CAPABILITY	readRecord	operation	Read a measured value for a record	ledger	s0
+Native	x4	PARAMETER	Record identifier	string	Unique record key	ledger	s1
+Native	x4	OUTPUT	Credit entry	number	Credit side only	ledger	s6
+Native	x5	CAPABILITY	readRecord	operation	Read a measured value for a record	ledger	s0
+Native	x5	PARAMETER	Record identifier	string	Unique record key	ledger	s1
+Native	x5	OUTPUT	Credit entry	number	Debit entry	ledger	-
+Native	x6	CAPABILITY	readRecord	operation	Read a measured value for a record	factory	s0
+Native	x6	PARAMETER	Record identifier	string	Unique record key	factory	s1
+Native	x6	OUTPUT	Planned production	number	Planned units regardless of actual production	factory	s8
+Native	x7	CAPABILITY	readRecord	operation	Read a measured value for a record	factory	s0
+Native	x7	PARAMETER	Record identifier	string	Unique record key	factory	s1
+Native	x7	OUTPUT	Planned production	number	Realized units	factory	-
+Native	x8	CAPABILITY	readRecord	operation	Read a measured value for a record	lease	s0
+Native	x8	PARAMETER	Record identifier	string	Unique record key	lease	s1
+Native	x8	OUTPUT	Start date	date	First day of lease	lease	s10
+Native	x9	CAPABILITY	readRecord	operation	Read a measured value for a record	lease	s0
+Native	x9	PARAMETER	Record identifier	string	Unique record key	lease	s1
+Native	x9	OUTPUT	Start date	date	End date	lease	-
+Native	x10	CAPABILITY	readRecord	operation	Read a measured value for a record	bank	s0
+Native	x10	PARAMETER	Record identifier	string	Unique record key	bank	s1
+Native	x10	OUTPUT	Available balance	number	Usable funds after holds	bank	s12
+Native	x11	CAPABILITY	readRecord	operation	Read a measured value for a record	bank	s0
+Native	x11	PARAMETER	Record identifier	string	Unique record key	bank	s1
+Native	x11	OUTPUT	Available balance	number	Accounting balance	bank	-
+Native	x12	CAPABILITY	readRecord	operation	Read a measured value for a record	fleet	s0
+Native	x12	PARAMETER	Record identifier	string	Unique record key	fleet	s1
+Native	x12	OUTPUT	Active time	number	Hours in use, excluding idle time	fleet	s14
+Native	x13	CAPABILITY	readRecord	operation	Read a measured value for a record	fleet	s0
+Native	x13	PARAMETER	Record identifier	string	Unique record key	fleet	s1
+Native	x13	OUTPUT	Active time	number	Idle hours only	fleet	-
+Native	x14	CAPABILITY	readRecord	operation	Read a measured value for a record	climate	s0
+Native	x14	PARAMETER	Record identifier	string	Unique record key	climate	s1
+Native	x14	OUTPUT	Minimum temperature	number	Lowest reading	climate	s16
+Native	x15	CAPABILITY	readRecord	operation	Read a measured value for a record	climate	s0
+Native	x15	PARAMETER	Record identifier	string	Unique record key	climate	s1
+Native	x15	OUTPUT	Minimum temperature	number	Highest reading	climate	-
+Native	x16	CAPABILITY	readRecord	operation	Read a measured value for a record	network	s0
+Native	x16	PARAMETER	Record identifier	string	Unique record key	network	s1
+Native	x16	OUTPUT	Input bytes	number	Inbound traffic excluding output bytes	network	s18
+Native	x17	CAPABILITY	readRecord	operation	Read a measured value for a record	network	s0
+Native	x17	PARAMETER	Record identifier	string	Unique record key	network	s1
+Native	x17	OUTPUT	Input bytes	number	Output bytes	network	-
+Native	x18	CAPABILITY	readRecord	operation	Read a measured value for a record	service	s0
+Native	x18	PARAMETER	Record identifier	string	Unique record key	service	s1
+Native	x18	OUTPUT	Successful operations	number	Requests that did not fail	service	s20
+Native	x19	CAPABILITY	readRecord	operation	Read a measured value for a record	service	s0
+Native	x19	PARAMETER	Record identifier	string	Unique record key	service	s1
+Native	x19	OUTPUT	Successful operations	number	Failed operations	service	-
+Native	x20	CAPABILITY	readRecord	operation	Read a measured value for a record	insurance	s0
+Native	x20	PARAMETER	Record identifier	string	Unique record key	insurance	s1
+Native	x20	OUTPUT	Included quantity	number	Covered items excluding excluded items	insurance	s22
+Native	x21	CAPABILITY	readRecord	operation	Read a measured value for a record	insurance	s0
+Native	x21	PARAMETER	Record identifier	string	Unique record key	insurance	s1
+Native	x21	OUTPUT	Included quantity	number	Excluded quantity	insurance	-
+Native	x22	CAPABILITY	readRecord	operation	Read a measured value for a record	audit	s0
+Native	x22	PARAMETER	Record identifier	string	Unique record key	audit	s1
+Native	x22	OUTPUT	Before event count	number	Records preceding event	audit	s24
+Native	x23	CAPABILITY	readRecord	operation	Read a measured value for a record	audit	s0
+Native	x23	PARAMETER	Record identifier	string	Unique record key	audit	s1
+Native	x23	OUTPUT	Before event count	number	Records following event	audit	-

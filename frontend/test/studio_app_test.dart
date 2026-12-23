@@ -112,6 +112,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Identity Provider'), findsWidgets);
     expect(find.text('Users & Roles'), findsNothing);
+    expect(find.text('Artificial Intelligence'), findsNothing);
     expect(find.text('Registry'), findsNothing);
     expect(find.text('OIDC Configuration'), findsOneWidget);
     await tester.tap(find.byTooltip('User menu'));
@@ -150,9 +151,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('No available destinations'), findsOneWidget);
+    expect(find.text('Artificial Intelligence'), findsNothing);
     expect(find.byIcon(Icons.domain_outlined), findsNothing);
-    expect(find.text(label), findsOneWidget);
-    expect(find.text('VV'), findsOneWidget);
+    expect(find.text(label), findsNothing);
+    expect(find.text('Authenticated user'), findsOneWidget);
+    expect(find.text('AU'), findsOneWidget);
     tester.view.physicalSize = const Size(320, 640);
     await tester.pumpAndSettle();
     expect(find.text(label), findsNothing);
@@ -163,10 +166,94 @@ void main() {
     }
     await tester.tap(find.byTooltip('User menu'));
     await tester.pumpAndSettle();
-    expect(find.text(label), findsOneWidget);
+    expect(find.text(label), findsNothing);
+    expect(find.text('Authenticated user'), findsOneWidget);
     expect(find.text('Sign out'), findsOneWidget);
     expect(find.text('Registry'), findsNothing);
     expect(find.text('Identity Provider'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    service.dispose();
+  });
+
+  testWidgets('AI Providers opens only after bootstrap and disappears on expiry', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    var reads = 0;
+    final service = AuthenticationService(
+      client: MockClient((request) async {
+        switch (request.url.path) {
+          case '/api/v1/auth/configuration':
+            return http.Response(
+              '{"bootstrap":true}',
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          case '/api/v1/admin/login':
+            return http.Response('{"session":"synthetic"}', 200);
+          case '/api/v1/admin/status':
+            return http.Response(
+              '{"bootstrap":false,"navigationPermissions":["administration"]}',
+              200,
+            );
+          case '/api/v1/admin/identity-provider':
+            return http.Response(
+              '{"revision":"r","bootstrap":false,"readOnly":true,"conflict":false,"status":"notConfigured"}',
+              200,
+            );
+          case '/api/v1/admin/ai-providers':
+            reads++;
+            return http.Response(
+              '{"revision":1,"generation":0,"items":[],"total":0}',
+              200,
+              headers: {'etag': '"1"'},
+            );
+          case '/api/v1/admin/ai-providers/presets':
+            reads++;
+            return http.Response(
+              '{"revision":1,"items":[{"id":"openai","label":"OpenAI","base":"https://api.openai.com/v1","implemented":true,"discovery":true,"auth":"bearer","protocol":"chat","cap":"max_completion_tokens"}]}',
+              200,
+              headers: {'etag': '"1"'},
+            );
+          case '/api/v1/admin/check':
+            return http.Response('', 401);
+          default:
+            if (request.url.path.startsWith('/api/v1/admin/ai-providers')) {
+              reads++;
+            }
+            return http.Response('{"code":"unavailable"}', 503);
+        }
+      }),
+    );
+    await service.connect(Uri.parse('https://studio.example'));
+    await service.signInAsAdministrator('synthetic');
+    await tester.pumpWidget(StudioApp(authenticationService: service));
+    await tester.pumpAndSettle();
+    expect(reads, 0);
+    await tester.ensureVisible(find.text('Artificial Intelligence'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Artificial Intelligence'));
+    await tester.pumpAndSettle();
+    expect(reads, 2);
+    for (final size in const [
+      Size(1920, 1080),
+      Size(1440, 900),
+      Size(1024, 768),
+      Size(820, 1080),
+      Size(390, 844),
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pumpAndSettle();
+      expect(find.text('No saved configurations.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+    await service.checkAdministrator();
+    await tester.pumpAndSettle();
+    expect(find.text('Artificial Intelligence'), findsNothing);
+    expect(find.text('Your session expired. Sign in again.'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     service.dispose();
   });

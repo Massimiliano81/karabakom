@@ -25,6 +25,7 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
     private final AdminPolicy policy;
     private final IdentityProviderAdministration identityProvider;
     private final AdministrativeUsersHttp users;
+    private final AiProvidersHttp ai;
     private volatile Set<String> applicationPermissions = Set.of();
     private final LongSupplier ticks;
     private volatile byte[] generation;
@@ -38,6 +39,7 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         final long created;
         long touched;
         final String csrf = random();
+        final AiProvidersHttp.Intent intent = new AiProvidersHttp.Intent();
         Session(long created) { this.created = created; this.touched = created; }
     }
 
@@ -75,11 +77,21 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         this.generation = credential.generation();
         RANDOM.nextBytes(sessionKey);
         this.guard = credential.claimRuntime();
+        try {
+            ai = store == null || policy.bootstrap() ? null
+                    : new AiProvidersHttp(new AiProviders(store, directory), ticks);
+        } catch (Exception failure) {
+            guard.close();
+            throw new IOException("Cannot initialize provider administration", failure);
+        }
     }
+
+    void attach(org.karabakom.registry.SemanticRegistry registry) { if (ai != null) ai.attach(registry); }
 
     @Override public void close() throws IOException {
         synchronized (this) { sessions.clear(); Arrays.fill(sessionKey, (byte) 0); }
-        guard.close();
+        try { if (ai != null) ai.close(); }
+        finally { guard.close(); }
     }
 
     /** Publish only routes initialized in this process to authenticated shell clients. */
@@ -91,6 +103,10 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         try {
             if (!(exchange instanceof com.sun.net.httpserver.HttpsExchange)) { reply(exchange, 403, "TLS required"); return; }
             String route = exchange.getRequestURI().getPath();
+            if (AiProvidersHttp.matches(route)) {
+                providers(exchange);
+                return;
+            }
             if (!route.startsWith("/api/v1/admin/") || exchange.getRequestURI().getRawQuery() != null
                     && !route.equals("/api/v1/admin/users")) {
                 reply(exchange, 404, "Not found"); return;
@@ -152,6 +168,36 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
             audit("IDP_CONFIGURATION_REJECTED"); reply(exchange, 503, "Configuration operation unavailable");
         }
         finally { exchange.close(); }
+    }
+
+    private void providers(HttpExchange exchange) throws IOException {
+        var headers = exchange.getRequestHeaders();
+        String token = sessionToken(exchange);
+        var current = session(exchange, token, false);
+        if (current == null || !validApplicationSession(token)) {
+            audit("AI_SESSION_REJECTED");
+            if (ai != null) ai.denied();
+            AiProvidersHttp.error(exchange, 401, "unauthorized");
+            return;
+        }
+        if (ai == null || policy.bootstrap() || policy.webOrigin().isEmpty()
+                || !policy.webOrigin().get().equals("https://" + headers.getFirst("Host"))
+                || headers.get("Host").size() != 1
+                || headers.containsKey("Origin") && (headers.get("Origin").size() != 1 || !allowedOrigin(exchange))
+                || headers.containsKey("X-CSRF-Token") && headers.get("X-CSRF-Token").size() != 1) {
+            audit("AI_CONTEXT_REJECTED");
+            if (ai != null) ai.denied();
+            AiProvidersHttp.error(exchange, 403, "forbidden");
+            return;
+        }
+        if (session(exchange, token, true) != current) {
+            ai.denied();
+            AiProvidersHttp.error(exchange, 401, "unauthorized");
+            return;
+        }
+        ai.handle(exchange, current.intent, () -> {
+            if (!validApplicationSession(token)) throw new SecurityException();
+        });
     }
 
     private static com.google.gson.JsonObject jsonBody(HttpExchange exchange) throws IOException {
@@ -313,7 +359,7 @@ final class AdministrativeHttp implements HttpHandler, AutoCloseable {
         } catch (java.security.GeneralSecurityException impossible) { throw new AssertionError(impossible); }
     }
 
-    private static void reply(HttpExchange exchange, int code, String body) throws IOException {
+    static void reply(HttpExchange exchange, int code, String body) throws IOException {
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Cache-Control", "no-store");
         if (code == 204) exchange.sendResponseHeaders(code, -1);

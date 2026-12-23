@@ -37,13 +37,18 @@ public final class PackagedFourOriginCheck {
     private static final Map<String,String> PROVIDERS = Map.of("NATIVE","native","OPENAPI","api",
             "MCP","mcp","A2A","a2a");
 
+    private static boolean usesHumanReviewer() {
+        String batch = System.getenv("AR72_BATCH");
+        return batch == null || Set.of("R13B","F","CP8AREMEDIATION").contains(batch);
+    }
+
     private static String human(RSAKey key) throws Exception {
         return human(key, "reviewer");
     }
 
     private static String human(RSAKey key, String client) throws Exception {
         var now = Instant.now();
-        boolean providers = Set.of("R13B","F","CP8AREMEDIATION").contains(System.getenv("AR72_BATCH"));
+        boolean providers = usesHumanReviewer();
         String subject = client.equals("limited") ? "independent-limited"
                 : client.equals("d40-mcp") ? "d40-mcp-reader"
                 : client.equals("d40-foreign") ? "d40-foreign-reader" : "independent-reviewer";
@@ -160,8 +165,7 @@ public final class PackagedFourOriginCheck {
         for (String client : List.of("application-assessor","application-publisher","reviewer","search"))
             yaml = addResources(yaml,client,SOURCES.values());
         String reviewerLine = yaml.lines().filter(line -> line.startsWith("        reviewer: {")).findFirst().orElseThrow();
-        if ("R13B".equals(System.getenv("AR72_BATCH"))
-                || "CP8AREMEDIATION".equals(System.getenv("AR72_BATCH"))) {
+        if (usesHumanReviewer() && !"F".equals(System.getenv("AR72_BATCH"))) {
             String reviewer = reviewerLine.replace("reviewer:","independent-reviewer:");
             int left = reviewer.indexOf('[',reviewer.indexOf("resources:"));
             int right = reviewer.indexOf(']',left);
@@ -284,7 +288,7 @@ public final class PackagedFourOriginCheck {
                     .anyMatch(target -> !OUTPUT.equals(target.get("canonical").getAsString())))
                 throw new AssertionError(origin+" canonical associations "+targets);
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
-            if (Set.of("R13B","F","CP8AREMEDIATION").contains(System.getenv("AR72_BATCH")))
+            if (usesHumanReviewer())
                 org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
@@ -396,6 +400,7 @@ public final class PackagedFourOriginCheck {
                 }
             }
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            if (usesHumanReviewer()) org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
             var search = security.authenticate(RegistrationCheck.token(key,"search","search",
@@ -696,6 +701,7 @@ public final class PackagedFourOriginCheck {
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
+            if (usesHumanReviewer()) org.karabakom.registration.HumanAuthorizationBinding.bind(security,store);
             var registry = SemanticRegistry.fromStorage(security,store,installation.registrationAssignments());
             var consumer = security.authenticate(RegistrationCheck.token(key,"search","search",
                     "discovery:read describe:read"),UUID.randomUUID());
@@ -1979,6 +1985,7 @@ public final class PackagedFourOriginCheck {
         var installation = new Installation(dir);
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            while (!store.backfillJournalEffects(256)) { /* bounded startup verification */ }
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
             var resources = security.installationPolicy().humanOperators()
                     .get("independent-reviewer").resources();
@@ -2014,6 +2021,7 @@ public final class PackagedFourOriginCheck {
         var installation = new Installation(dir);
         var key = JWKSet.parse(Files.readString(dir.resolve("reviewer-key.json"))).getKeys().getFirst().toRSAKey();
         try (var store = Tdb2KnowledgeStore.openOwned(installation)) {
+            while (!store.backfillJournalEffects(256)) { /* bounded startup verification */ }
             var security = ResourceServer.open(dir.resolve("karabakom.yaml"));
             var resources = security.installationPolicy().humanOperators()
                     .get("independent-reviewer").resources();

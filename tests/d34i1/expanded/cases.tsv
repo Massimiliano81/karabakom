@@ -1,0 +1,84 @@
+dataset	reg	role	name	type	description	domain	expected	registration
+Native	r0_read	CAPABILITY	fetchSetting	operation	Fetch ATM ceiling each day for plastic	banking	x2624	r0
+Native	r0_read	PARAMETER	ref	string	Unique identifier of plastic	banking	x1894	r0
+Native	r0_read	OUTPUT	response	object	Fetch ATM ceiling each day response	banking	x7228	r0
+Native	r0_read	OUTPUT	response.current	number	Current ATM ceiling each day	banking	x6547	r0
+Native	r0_change	CAPABILITY	setSetting	operation	Set ATM ceiling each day for plastic	banking	x3210	r0
+Native	r0_change	PARAMETER	ref	string	Unique identifier of plastic	banking	x1894	r0
+Native	r0_change	PARAMETER	newAmount	number	Requested new ATM ceiling each day	banking	x7476	r0
+Native	r0_change	OUTPUT	response	object	Set ATM ceiling each day response	banking	x7165	r0
+Native	r0_change	OUTPUT	response.current	number	Current ATM ceiling each day	banking	x6547	r0
+OpenAPI	r1_read	CAPABILITY	fetchSetting	operation	Fetch out of pocket cost after crash for cover contract	insurance	x5488	r1
+OpenAPI	r1_read	PARAMETER	ref	string	Unique identifier of cover contract	insurance	x1612	r1
+OpenAPI	r1_read	OUTPUT	response	object	Fetch out of pocket cost after crash response	insurance	x5774	r1
+OpenAPI	r1_read	OUTPUT	response.current	number	Current out of pocket cost after crash	insurance	x2875	r1
+OpenAPI	r1_change	CAPABILITY	setSetting	operation	Set out of pocket cost after crash for cover contract	insurance	x8461	r1
+OpenAPI	r1_change	PARAMETER	ref	string	Unique identifier of cover contract	insurance	x1612	r1
+OpenAPI	r1_change	PARAMETER	newAmount	number	Requested new out of pocket cost after crash	insurance	x2600	r1
+OpenAPI	r1_change	OUTPUT	response	object	Set out of pocket cost after crash response	insurance	x2032	r1
+OpenAPI	r1_change	OUTPUT	response.current	number	Current out of pocket cost after crash	insurance	x2875	r1
+MCP	r2_read	CAPABILITY	fetchSetting	operation	Fetch rotations per minute for mill	manufacturing	x6933	r2
+MCP	r2_read	PARAMETER	ref	string	Unique identifier of mill	manufacturing	x2062	r2
+MCP	r2_read	OUTPUT	response	object	Fetch rotations per minute response	manufacturing	x1489	r2
+MCP	r2_read	OUTPUT	response.current	number	Current rotations per minute	manufacturing	x4932	r2
+MCP	r2_change	CAPABILITY	setSetting	operation	Set rotations per minute for mill	manufacturing	x3717	r2
+MCP	r2_change	PARAMETER	ref	string	Unique identifier of mill	manufacturing	x2062	r2
+MCP	r2_change	PARAMETER	newAmount	number	Requested new rotations per minute	manufacturing	x8759	r2
+MCP	r2_change	OUTPUT	response	object	Set rotations per minute response	manufacturing	x8550	r2
+MCP	r2_change	OUTPUT	response.current	number	Current rotations per minute	manufacturing	x4932	r2
+MCP	r2_change	OUTPUT	response.code	string	Local diagnostic trace code	manufacturing	-	r2
+A2A	r3_read	CAPABILITY	fetchSetting	operation	Fetch regular in store ticket amount for SKU	retail	x7202	r3
+A2A	r3_read	PARAMETER	ref	string	Unique identifier of SKU	retail	x4862	r3
+A2A	r3_read	OUTPUT	response	object	Fetch regular in store ticket amount response	retail	x8647	r3
+A2A	r3_read	OUTPUT	response.current	number	Current regular in store ticket amount	retail	x3366	r3
+A2A	r3_change	CAPABILITY	setSetting	operation	Set regular in store ticket amount for SKU	retail	x8060	r3
+A2A	r3_change	PARAMETER	ref	string	Unique identifier of SKU	retail	x4862	r3
+A2A	r3_change	PARAMETER	newAmount	number	Requested new regular in store ticket amount	retail	x5782	r3
+A2A	r3_change	OUTPUT	response	object	Set regular in store ticket amount response	retail	x1002	r3
+A2A	r3_change	OUTPUT	response.current	number	Current regular in store ticket amount	retail	x3366	r3
+OpenAPI	r4_read	CAPABILITY	fetchSetting	operation	Fetch charge to ship goods for basket	ecommerce	x9815	r4
+OpenAPI	r4_read	PARAMETER	ref	string	Unique identifier of basket	ecommerce	x3140	r4
+OpenAPI	r4_read	OUTPUT	response	object	Fetch charge to ship goods response	ecommerce	x5638	r4
+OpenAPI	r4_read	OUTPUT	response.current	number	Current charge to ship goods	ecommerce	x4456	r4
+OpenAPI	r4_change	CAPABILITY	setSetting	operation	Set charge to ship goods for basket	ecommerce	x9095	r4
+OpenAPI	r4_change	PARAMETER	ref	string	Unique identifier of basket	ecommerce	x3140	r4
+OpenAPI	r4_change	PARAMETER	newAmount	number	Requested new charge to ship goods	ecommerce	x4303	r4
+OpenAPI	r4_change	OUTPUT	response	object	Set charge to ship goods response	ecommerce	x4916	r4
+OpenAPI	r4_change	OUTPUT	response.current	number	Current charge to ship goods	ecommerce	x4456	r4
+Native	r5_read	CAPABILITY	fetchSetting	operation	Fetch millilitres per hour for drip device	healthcare	x7065	r5
+Native	r5_read	PARAMETER	ref	string	Unique identifier of drip device	healthcare	x8475	r5
+Native	r5_read	OUTPUT	response	object	Fetch millilitres per hour response	healthcare	x6956	r5
+Native	r5_read	OUTPUT	response.current	number	Current millilitres per hour	healthcare	x7853	r5
+Native	r5_change	CAPABILITY	setSetting	operation	Set millilitres per hour for drip device	healthcare	x3182	r5
+Native	r5_change	PARAMETER	ref	string	Unique identifier of drip device	healthcare	x8475	r5
+Native	r5_change	PARAMETER	newAmount	number	Requested new millilitres per hour	healthcare	x3426	r5
+Native	r5_change	OUTPUT	response	object	Set millilitres per hour response	healthcare	x5449	r5
+Native	r5_change	OUTPUT	response.current	number	Current millilitres per hour	healthcare	x7853	r5
+A2A	r6_read	CAPABILITY	fetchSetting	operation	Fetch amount declared to customs for consignment	logistics	x1977	r6
+A2A	r6_read	PARAMETER	ref	string	Unique identifier of consignment	logistics	x2648	r6
+A2A	r6_read	OUTPUT	response	object	Fetch amount declared to customs response	logistics	x2994	r6
+A2A	r6_read	OUTPUT	response.current	number	Current amount declared to customs	logistics	x4180	r6
+A2A	r6_change	CAPABILITY	setSetting	operation	Set amount declared to customs for consignment	logistics	x1426	r6
+A2A	r6_change	PARAMETER	ref	string	Unique identifier of consignment	logistics	x2648	r6
+A2A	r6_change	PARAMETER	newAmount	number	Requested new amount declared to customs	logistics	x8902	r6
+A2A	r6_change	OUTPUT	response	object	Set amount declared to customs response	logistics	x9149	r6
+A2A	r6_change	OUTPUT	response.current	number	Current amount declared to customs	logistics	x4180	r6
+A2A	r6_change	OUTPUT	response.code	string	Local diagnostic trace code	logistics	-	r6
+MCP	r7_read	CAPABILITY	fetchSetting	operation	Fetch maximum kW sent to grid for converter	energy	x3935	r7
+MCP	r7_read	PARAMETER	ref	string	Unique identifier of converter	energy	x8976	r7
+MCP	r7_read	OUTPUT	response	object	Fetch maximum kW sent to grid response	energy	x6263	r7
+MCP	r7_read	OUTPUT	response.current	number	Current maximum kW sent to grid	energy	x7059	r7
+MCP	r7_change	CAPABILITY	setSetting	operation	Set maximum kW sent to grid for converter	energy	x6171	r7
+MCP	r7_change	PARAMETER	ref	string	Unique identifier of converter	energy	x8976	r7
+MCP	r7_change	PARAMETER	newAmount	number	Requested new maximum kW sent to grid	energy	x3284	r7
+MCP	r7_change	OUTPUT	response	object	Set maximum kW sent to grid response	energy	x3617	r7
+MCP	r7_change	OUTPUT	response.current	number	Current maximum kW sent to grid	energy	x7059	r7
+OpenAPI	r8_read	CAPABILITY	fetchSetting	operation	Fetch allowed expense each month for budget unit	enterprise	x1218	r8
+OpenAPI	r8_read	PARAMETER	ref	string	Unique identifier of budget unit	enterprise	x9617	r8
+OpenAPI	r8_read	OUTPUT	response	object	Fetch allowed expense each month response	enterprise	x5582	r8
+OpenAPI	r8_read	OUTPUT	response.current	number	Current allowed expense each month	enterprise	x1352	r8
+OpenAPI	r8_change	CAPABILITY	setSetting	operation	Set allowed expense each month for budget unit	enterprise	x8198	r8
+OpenAPI	r8_change	PARAMETER	ref	string	Unique identifier of budget unit	enterprise	x9617	r8
+OpenAPI	r8_change	PARAMETER	newAmount	number	Requested new allowed expense each month	enterprise	x7530	r8
+OpenAPI	r8_change	OUTPUT	response	object	Set allowed expense each month response	enterprise	x6374	r8
+OpenAPI	r8_change	OUTPUT	response.current	number	Current allowed expense each month	enterprise	x1352	r8

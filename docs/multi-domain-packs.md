@@ -67,9 +67,6 @@ Policy and undertaking providers cite the matching FIBO and IRO classes. The cov
 
 Run `mvn -o -B clean verify` on Temurin 27, then `python tests/packaging/verify.py` with that JDK's JAVA_HOME. The harness launches separate JVMs for apply and restart, reverses JAR order, compares document provenance and named graph isomorphism, and checks JAR payloads against source bytes. The two industry recipes share the native root. The industrial OWL closure has no imports into OMG, FIBO or IRO. Existing OMG releases remain those selected by FIBO. The engine and setup have no production dependencies on the new modules. The harness exercises an incompatible BFO version catalog and a missing BFO artifact.
 
-[Packaged acceptance results](multi-domain-verification.md)
-
-
 The persistence harness also creates independent manufacturing and limited-insurance stores, then commits both sets of provider descriptions under a combined composition. The tests supplement the compact inspection fixtures with the interface and schema fields required by complete-native validation. [Enterprise persistence](enterprise-persistence.md)
 
 The registry verification consumer admits and publishes the synthetic native, loan, policy, claim, equipment and observation descriptions under the same workflow. The combined installation assigns the insurance and manufacturing packets to separate provider clients. Each run compares the union of published registry graphs with the admitted RDF and replays its outcomes after cold reload. [Registry workflow](semantic-registry.md)
@@ -80,4 +77,4 @@ Insurance and manufacturing providers may register replicas in the same installa
 
 ## Semantic Discovery qualification
 
-Insurance and manufacturing share the same contract evaluator and search operation. The combined installation exercises an insurance-only consumer grant against a request for manufacturing metadata. Sector selection supplies vocabulary. Discovery rights come from the explicit consumer grant. [Discovery qualification](analysis/semantic-discovery-completion-verification.md)
+Insurance and manufacturing share the same contract evaluator and search operation. The combined installation exercises an insurance-only consumer grant against a request for manufacturing metadata. Sector selection supplies vocabulary. Discovery rights come from the explicit consumer grant.

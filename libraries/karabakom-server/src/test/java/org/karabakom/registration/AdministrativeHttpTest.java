@@ -28,7 +28,26 @@ import org.karabakom.security.ResourceServer;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the administrative HTTP admission boundary without semantic routes. */
-class AdministrativeHttpTest {
+public final class AdministrativeHttpTest {
+    private java.util.function.Consumer<java.util.Map<String,Runnable>> load;
+
+    /** Supply isolated authenticated handler probes for the standalone catalog load harness.
+     * Each call owns new installation and custody directories under the supplied test root. */
+    public static void withAdministrativeLoad(Path root, java.util.function.Consumer<java.util.Map<String,Runnable>> sample)
+            throws Exception {
+        var test = new AdministrativeHttpTest();
+        test.directory = Files.createTempDirectory(root,"administrator");
+        test.load = sample;
+        test.providerAdministrationRequiresLivePostBootstrapSessionBeforeParsing(Files.createTempDirectory(root,"custody"));
+    }
+
+    private static Runnable probe(AdministrativeHttp handler, String path, String token, int status) {
+        return () -> {
+            try { assertEquals(status, call(handler,"GET","/api/v1/admin/"+path,null,token).code); }
+            catch (Exception failure) { throw new IllegalStateException(failure); }
+        };
+    }
+
     @TempDir Path directory;
 
     @Test void interactiveAccountRestAssignmentAndRevocationStayEffectiveAfterRestart() throws Exception {
@@ -115,6 +134,173 @@ class AdministrativeHttpTest {
             }
             finally { dataset.end(); }
         }
+    }
+
+    @Test void aiIntentIsSingleUseScopedAndExpires() {
+        var intent = new AiProvidersHttp.Intent();
+        var value = intent.issue(0, "target", 2, "grant");
+        assertEquals("grant", intent.consume(1, "target", 2, value));
+        assertThrows(SecurityException.class, () -> intent.consume(1, "target", 2, value));
+        var rotated = intent.issue(1, "target", 2, "grant");
+        assertThrows(SecurityException.class, () -> intent.consume(2, "target", 3, rotated));
+        var moved = intent.issue(2, "target", 2, "grant");
+        assertThrows(SecurityException.class, () -> intent.consume(3, "other", 2, moved));
+        var expired = intent.issue(0, "target", 2, "grant");
+        assertThrows(SecurityException.class, () -> intent.consume(
+                java.util.concurrent.TimeUnit.MINUTES.toNanos(10), "target", 2, expired));
+    }
+
+    @Test void providerAdministrationRequiresLivePostBootstrapSessionBeforeParsing(@TempDir Path custody) throws Exception {
+        protectDirectory();
+        Files.writeString(directory.resolve("karabakom.yaml"), """
+                karabakom:
+                  setup: {version: 1}
+                  persistence: {version: 1, type: tdb2, directory: db}
+                  administration: {version: 1, bootstrap: true, verifier-file: admin-verifier.json, web-origin: 'https://admin.example'}
+                """);
+        var installation = new Installation(directory);
+        installation.apply();
+        LocalAdministrator.initialize(directory);
+        String secret = LocalAdministrator.takeSecret(directory).strip();
+        var bootstrap = new AdminPolicy(true, "admin-verifier.json", Optional.of("https://admin.example"));
+        String base = "/api/v1/admin/ai-providers";
+        try (var handler = new AdministrativeHttp(new LocalAdministrator(directory, bootstrap), bootstrap)) {
+            String token = JsonParser.parseString(call(handler, "POST", "/api/v1/admin/login", secret, null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            assertEquals(403, ai(handler, "GET", base, null, token, null).code);
+        }
+        var policy = new AdminPolicy(false, "admin-verifier.json", bootstrap.webOrigin());
+        try (var fixture = new AiFixture(custody);
+             var store = (Tdb2KnowledgeStore) Tdb2KnowledgeStore.create(installation);
+             var handler = new AdministrativeHttp(new LocalAdministrator(directory, policy), policy, directory, store)) {
+            fixture.initialize(store);
+            var key = new RSAKeyGenerator(2048).keyID("ai-test").generate();
+            for (String token : new String[]{null, humanToken(key), "x".repeat(43)}) {
+                for (String path : new String[]{"", "/usage", "/bad?secret=denied", "/presets", "/audit", "/bad/inference"}) {
+                    var denied = ai(handler, "GET", base + path, null, token, null);
+                    assertEquals(401, denied.code);
+                    assertFalse(denied.body().contains("secret"));
+                }
+            }
+            for (String role : Set.of("REVIEWER", "STEWARD", "USER", "ALL", "PROVIDER", "CONSUMER")) {
+                var jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), new JWTClaimsSet.Builder()
+                        .issuer("https://issuer.example").subject("principal").claim("roles", java.util.List.of(role))
+                        .claim("client_id", role).build());
+                jwt.sign(new RSASSASigner(key));
+                assertEquals(401, ai(handler, "GET", base + "/presets", null, jwt.serialize(), null).code);
+                assertEquals(401, ai(handler, "POST", base, "invalid", jwt.serialize(), null).code);
+                assertAiIsolation(handler, base, jwt.serialize());
+            }
+            assertAiIsolation(handler, base, null);
+            var login = new Fake("POST", "/api/v1/admin/login", secret);
+            login.request.set("Host", "admin.example");
+            login.request.set("Origin", "https://admin.example");
+            login.request.set("Content-Type", "text/plain");
+            handler.handle(login);
+            assertEquals(204, login.code);
+            var browser = new Fake("POST", base, null);
+            browser.request.set("Host", "admin.example");
+            browser.request.set("Origin", "https://admin.example");
+            browser.request.set("Cookie", login.response.getFirst("Set-Cookie").split(";")[0]);
+            handler.handle(browser);
+            assertEquals(401, browser.code);
+            browser.request.set("X-CSRF-Token", login.response.getFirst("X-CSRF-Token"));
+            handler.handle(browser);
+            assertEquals(428, browser.code);
+            String token = JsonParser.parseString(call(handler, "POST", "/api/v1/admin/login", secret, null).body())
+                    .getAsJsonObject().get("session").getAsString();
+            assertEquals(403, call(handler, "GET", base, null, token).code);
+            if (load != null) load.accept(java.util.Map.of(
+                    "admin",probe(handler,"status",token,200),
+                    "check",probe(handler,"check",token,204)));
+            var list = ai(handler, "GET", base + "?limit=1", null, token, null);
+            assertEquals(200, list.code);
+            assertEquals("no-store", list.response.getFirst("Cache-Control"));
+            String etag = list.response.getFirst("ETag");
+            var usage = ai(handler, "GET", base + "/usage", null, token, null);
+            assertEquals(200, usage.code);
+            assertEquals(etag, usage.response.getFirst("ETag"));
+            var snapshot = JsonParser.parseString(usage.body()).getAsJsonObject();
+            assertFalse(snapshot.get("effective").getAsBoolean());
+            assertFalse(snapshot.getAsJsonObject("usage").get("authorized").getAsBoolean());
+            assertEquals(12, JsonParser.parseString(ai(handler, "GET", base + "/presets", null, token, null).body())
+                    .getAsJsonObject().getAsJsonArray("items").size());
+            String body = """
+                    {"name":"My provider","preset":"custom","endpoint":"https://test.example/v1","model":"small","zone":"private"}
+                    """;
+            assertEquals(428, ai(handler, "POST", base, body, token, null).code);
+            assertEquals(400, ai(handler, "POST", base, "{\"x\":1,\"x\":1}", token, etag).code);
+            var created = ai(handler, "POST", base, body, token, etag);
+            assertEquals(201, created.code);
+            assertEquals(1, JsonParser.parseString(ai(handler, "GET", base + "?search=my%20p", null, token, null).body())
+                    .getAsJsonObject().get("total").getAsInt());
+            assertEquals(412, ai(handler, "POST", base, body, token, etag).code);
+            String path = base + "/" + JsonParser.parseString(created.body()).getAsJsonObject()
+                    .getAsJsonObject("item").get("id").getAsString();
+            var malformed = ai(handler, "PUT", path + "/credential",
+                    "{\"intent\":\"bad\",\"secret\":\"synthetic-test-secret\"}", token, created.response.getFirst("ETag"));
+            assertEquals(403, malformed.code);
+            assertFalse(malformed.body().contains("synthetic-test-secret"));
+            String prior = System.getProperty("karabakom.ai.grants");
+            try {
+                Path grants = Files.writeString(custody.resolve("grants"),
+                        "custom https://test.example/v1 small private 10.1.2.3 " + "a".repeat(64)
+                                + " small bearer max_tokens");
+                System.setProperty("karabakom.ai.grants", grants.toString());
+                String current = created.response.getFirst("ETag");
+                for (String secretValue : new String[]{"synthetic-alpha", "synthetic-beta"}) {
+                    var challenge = ai(handler, "POST", path + "/credential-intent", "{}", token, current);
+                    assertEquals(200, challenge.code);
+                    assertFalse(challenge.body().contains("grant"));
+                    String intent = JsonParser.parseString(challenge.body()).getAsJsonObject().get("intent").getAsString();
+                    String request = "{\"intent\":\"" + intent + "\",\"secret\":\"" + secretValue + "\"}";
+                    var result = ai(handler, "PUT", path + "/credential", request, token, current);
+                    assertEquals(204, result.code);
+                    assertEquals("", result.body());
+                    assertEquals(403, ai(handler, "PUT", path + "/credential", request, token, current).code);
+                    current = result.response.getFirst("ETag");
+                    var detail = ai(handler, "GET", path, null, token, null);
+                    assertTrue(detail.body().contains("\"credentialPresent\":true"));
+                    assertFalse(detail.body().contains(secretValue));
+                    var audit = ai(handler, "GET", base + "/audit?limit=100", null, token, null);
+                    assertEquals(200, audit.code);
+                    assertTrue(audit.body().contains("\"operation\":\"credential\""));
+                    assertFalse(audit.body().contains(secretValue));
+                }
+                assertEquals(204, ai(handler, "DELETE", path + "/credential", null, token, current).code);
+                assertTrue(ai(handler, "GET", path, null, token, null).body().contains("\"credentialPresent\":false"));
+            } finally {
+                if (prior == null) System.clearProperty("karabakom.ai.grants");
+                else System.setProperty("karabakom.ai.grants", prior);
+            }
+            assertFalse(ai(handler, "GET", base + "/audit", null, token, null).body().contains("synthetic-test-secret"));
+            assertEquals(204, call(handler, "POST", "/api/v1/admin/logout", null, token).code);
+            assertEquals(401, ai(handler, "GET", path, null, token, null).code);
+        }
+    }
+
+    private static void assertAiIsolation(AdministrativeHttp handler, String base, String token) throws Exception {
+        String target = "/" + UUID.randomUUID();
+        for (String route : new String[]{"GET ", "POST ", "GET /usage", "PUT /usage", "GET /presets", "GET /capabilities",
+                "GET /presets/custom/fields", "GET /audit", "PUT /activation", "GET #", "PATCH #",
+                "DELETE #", "POST #/duplicate", "PUT #/credential", "DELETE #/credential",
+                "POST #/credential-intent", "POST #/connection", "POST #/models", "POST #/inference"}) {
+            String[] parts = route.split(" ", -1);
+            var denied = ai(handler, parts[0], base + parts[1].replace("#", target), "invalid", token, null);
+            assertEquals(401, denied.code);
+            assertFalse(denied.body().contains("credential"));
+        }
+    }
+
+    private static Fake ai(AdministrativeHttp handler, String method, String path, String body,
+                           String token, String etag) throws Exception {
+        var request = new Fake(method, path, body);
+        request.request.set("Host", "admin.example");
+        request.request.set("Content-Type", "application/json");
+        if (token != null) request.request.set("Authorization", "Bearer " + token);
+        if (etag != null) request.request.set("If-Match", etag);
+        handler.handle(request);
+        return request;
     }
 
     private static String humanToken(RSAKey key) throws Exception {

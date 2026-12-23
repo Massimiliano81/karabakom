@@ -18,9 +18,8 @@ Keep one record of checks across planning, implementation and final review.
 2. Map each applicable area to a check, inputs, expected outcome and evidence
    location. Consult the [Maven reactor](../../../pom.xml) and affected module
    configuration for Java checks. For packaged installations or recovery,
-   consult the [packaging driver](../../../tests/packaging/verify.py),
-   [upgrade harness](../../../tests/packaging/verify-upgrade.py) and relevant
-   [qualification record](../../../docs/analysis/semantic-discovery-final-acceptance.md).
+   consult the [packaging driver](../../../tests/packaging/verify.py) and
+   [upgrade harness](../../../tests/packaging/verify-upgrade.py).
 3. For semantic impact, use [semantic validation](../semantic-validation/SKILL.md)
    to select and interpret the semantic checks. Identify which ones already
    run inside a module, reactor or packaged suite.
