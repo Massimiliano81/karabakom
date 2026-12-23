@@ -2091,7 +2091,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             com.google.gson.JsonArray issues, String diagnostic, JsonObject checks) {}
 
     private ExceptionReview exceptionReview(ResourceServer.Principal caller, UUID id, UUID correlation,
-            ProviderReadBudget budget) {
+            ProviderReadBudget budget, boolean detail) {
         var q = journal.qualification(id).filter(v -> Set.of("EXCEPTION_TRIAGE","OFFERING_RESULTS")
                 .contains(v.state())).orElseThrow();
         var admitted = inbox.envelope(id).orElseThrow();
@@ -2140,7 +2140,19 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             summary.put("triageCount",evidence.get("triage").getAsInt());
             summary.put("acceptanceCount",evidence.get("acceptance").getAsInt());
         }
-        if (caller.human() && summary.containsKey("triageCount")) {
+        if (detail && !summary.containsKey("triageCount")) {
+            try {
+                budget.examine();
+                var first = journal.offeringPage(id,null,0);
+                if (first.total() == 1 && "TRIAGE".equals(first.items().getFirst().outcome())) {
+                    summary.put("triageCount",1);
+                    summary.put("acceptanceCount",0);
+                }
+            } catch (NoSuchElementException missing) {
+                // Older receipts and failures before extraction have no offering view.
+            }
+        }
+        if (detail && caller.human() && summary.containsKey("triageCount")) {
             try {
                 Runnable manage = () -> requireReviewer(caller.issuer(),caller.client(),caller.subject(),admitted,
                         scope,List.of(),correlation,caller);
@@ -2193,7 +2205,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
             UUID correlation, ProviderReadBudget budget, List<Runnable> releaseChecks, int size) {
         ExceptionReview review;
         try {
-            review = exceptionReview(caller,UUID.fromString(request.get("registration")),correlation,budget);
+            review = exceptionReview(caller,UUID.fromString(request.get("registration")),correlation,budget,true);
         } catch (SecurityException | NoSuchElementException denied) {
             if ("AUDIT_UNAVAILABLE".equals(denied.getMessage())) throw denied;
             throw new SecurityException("RESOURCE_DENIED");
@@ -2297,7 +2309,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                     }
                     try {
                         if (triage) {
-                            var failure = exceptionReview(caller,id,correlation,budget);
+                            var failure = exceptionReview(caller,id,correlation,budget,false);
                             if (group != null && !group.equals(failure.summary().get("group"))
                                     || !"BLOCKING".equals(request.getOrDefault("severity","BLOCKING"))
                                     || request.containsKey("category") && !failure.codes().contains(request.get("category"))) return false;
@@ -2547,6 +2559,7 @@ public final class SemanticRegistry implements RegistrationService.Management, E
                         : !now.canonical().equals(then.canonical()) || !now.edition().equals(then.edition())
                         ? "ASSOCIATION" : !Objects.equals(now.position(),then.position())
                         || !Objects.equals(now.providerDescription(),then.providerDescription())
+                        || !Objects.equals(now.overrideVersion(),then.overrideVersion())
                         || (now.assistance() == null) != (then.assistance() == null)
                         || now.category().equals("CAPABILITY") && (!Objects.equals(now.description(),then.description())
                         || !now.invocation().equals(then.invocation()) || !now.attributes().equals(then.attributes())

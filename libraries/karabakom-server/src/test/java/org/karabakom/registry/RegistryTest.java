@@ -416,7 +416,11 @@ public class RegistryTest {
                                 .filter(v -> receipt.equals(v.get("registration"))).findFirst().orElseThrow();
                         assertEquals(3,row.get("triageCount"));
                         assertEquals(97,row.get("acceptanceCount"));
-                        assertEquals(true,row.get("canManageOfferings"));
+                        assertFalse(row.containsKey("canManageOfferings"));
+                        var detail = (Map<?,?>)registry.approvals(reviewer,Map.of("queue","triage",
+                                "registration",receipt.toString(),"qualificationRevision",row.get("qualificationRevision").toString()),
+                                UUID.randomUUID(),new ProviderReadBudget());
+                        assertEquals(true,detail.get("canManageOfferings"));
                         var selected = page;
                         int position = 0;
                         while (selected.items().stream().noneMatch(m -> "TRIAGE".equals(m.outcome()))) {
@@ -563,7 +567,9 @@ public class RegistryTest {
                 } while (page != null);
                 if (automatic) {
                     var ref = new java.util.concurrent.atomic.AtomicReference<RegistryJournal>();
+                    var histories = new java.util.concurrent.atomic.AtomicReference<ProviderRegistry>();
                     service.attach((RegistrationService.ManagementFactory)(security,store,owners) -> {
+                        histories.set(new ProviderRegistry((Tdb2KnowledgeStore)store,registry,security,owners,null));
                         ref.set((RegistryJournal)store);
                         return registry;
                     });
@@ -603,6 +609,12 @@ public class RegistryTest {
                             active.put(item.offeringId(),id);
                         }
                         assertEquals(2,approved);
+                        var reader = service.authenticate(issueHuman(key,"reviewer","independent-reviewer",
+                                "registry:read"),correlation);
+                        var publication = journal.latest(active.values().iterator().next()).orElseThrow();
+                        var detail = histories.get().lightHistoryDetail(reader,"api",publication.id(),
+                                null,UUID.randomUUID(),new ProviderReadBudget());
+                        assertEquals("AUTOMATIC",detail.item().approvalMode());
                         var off = registry.configureApprovals(policy.revision(),false,correlation,() -> {});
                         assertEquals(0,registry.processApprovals(8));
                         registry.configureApprovals(off.revision(),true,correlation,() -> {});
