@@ -16,6 +16,10 @@ final class OfferingQualification {
     private record Target(String category, List<String> path, String concept, String edition) {}
     private record Proof(String revision, String assessment, String outcome, String reason, List<Target> targets) {}
     private final Map<String,List<Target>> targets = new HashMap<>();
+    private final Map<String,org.karabakom.persistence.RegistryJournal.Correction> manual = new HashMap<>();
+    void manual(org.karabakom.persistence.RegistryJournal.Correction change) {
+        manual.put(change.selector(),change);
+    }
     private final Map<String,String> failures = new HashMap<>();
 
     // Only adapter diagnostics with a proven local selector can be isolated.
@@ -53,6 +57,13 @@ final class OfferingQualification {
             var selector = decision.selector();
             if (!selector.equals(other.selector())) throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
             String op = selector.path().get(1);
+            var change = manual.get(OfferingFingerprint.hash(selector.category(),selector.path()));
+            if (change != null) {
+                if (!SemanticRegistry.accepts(change,other)) failures.put(op,"OVERRIDE_CONFLICT");
+                else targets.computeIfAbsent(op, ignored -> new ArrayList<>()).add(
+                        new Target(selector.category().name(),selector.path(),change.concept(),change.edition()));
+                continue;
+            }
             if (!strong(decision)) {
                 failures.putIfAbsent(op, "UNRESOLVED_SEMANTIC_TARGET");
                 continue;
@@ -108,7 +119,7 @@ final class OfferingQualification {
             links.add(new OfferingLink(link.offeringId(), link.selector(), link.revisionId(), link.bindings(),
                     link.assessmentId(), link.reused(), proof.outcome(), proof.reason()));
         }
-        return new OfferingBatch(batch.providerId(), links, batch.matches(), evidence);
+        return new OfferingBatch(batch.providerId(),links,batch.matches(),evidence,Map.of(),batch.selectors(),batch.corrections());
     }
 
     static String summary(OfferingBatch batch) {

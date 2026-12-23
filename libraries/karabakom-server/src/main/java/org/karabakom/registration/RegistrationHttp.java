@@ -393,6 +393,29 @@ public final class RegistrationHttp {
                         var result = management.execute(principal, Operation.READ, null, header(exchange,"After-Registration"), correlation);
                         reply(exchange, 200, result, correlation, "REGISTRY_LIST", null);
                     } finally { admission.release(); }
+                } else if (managementExposed && path.equals("/api/v1/registry/synonyms")) {
+                    method(exchange,method,"POST");
+                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        var fields = ProviderHttp.body(exchange,Set.of("head","concept","add","remove","preview"),
+                                new org.karabakom.persistence.ProviderReadBudget());
+                        reply(exchange,200,management.synonyms(principal,fields,correlation),correlation,"SYNONYMS",null);
+                    } finally { admission.release(); }
+                } else if (managementExposed && path.matches("/api/v1/registry/registrations/" + RECEIPT_ID + "/triage")) {
+                    method(exchange,method,"POST");
+                    if (!admission.tryAcquire()) throw new IllegalArgumentException("RATE_LIMITED");
+                    try {
+                        var id = UUID.fromString(path.split("/")[5]);
+                        var fields = ProviderHttp.body(exchange,Set.of("action","generation","offset","offering",
+                                "revision","assessment","reason","version","selector","concept","edition"),new org.karabakom.persistence.ProviderReadBudget());
+                        reply(exchange,200,management.triage(principal,id,fields,correlation),correlation,"TRIAGE",id);
+                    } finally { admission.release(); }
+                } else if (path.matches(COLLECTION + "/" + RECEIPT_ID + "/remediation/" + RECEIPT_ID + "/[0-9]{1,4}/[0-9a-f]{64}")) {
+                    method(exchange,method,"GET");
+                    var parts = path.substring(COLLECTION.length()+1).split("/");
+                    UUID id = UUID.fromString(parts[0]);
+                    reply(exchange,200,service.remediation(principal,id,UUID.fromString(parts[2]),
+                            Integer.parseInt(parts[3]),parts[4],correlation),correlation,"RECEIPT_READ",id);
                 } else if (managementExposed && path.matches("/api/v1/registry/registrations/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/confirm")) {
                     method(exchange, method, "POST");
                     if (!"application/json".equalsIgnoreCase(header(exchange,"Content-Type"))
@@ -623,7 +646,7 @@ public final class RegistrationHttp {
                     case "RESOURCE_NOT_AVAILABLE" -> 404;
                     case "UNSUPPORTED_MEDIA_TYPE" -> 415;
                     case "DISCOVERY_LIMIT","BODY_TOO_LARGE","EXCESSIVE_COMPLEXITY","DOCUMENT_LIMIT","HEADER_LIMIT","PROVIDER_READ_LIMIT" -> 413;
-                    case "REFRESH_REQUIRED","PROVIDER_REVISION_CHANGED","PROVIDER_RUNTIME_CHANGED" -> 409;
+                    case "OVERRIDE_CONFLICT","REFRESH_REQUIRED","PROVIDER_REVISION_CHANGED","PROVIDER_RUNTIME_CHANGED" -> 409;
                     case "INVALID_FILTER" -> 422;
                     case "PERSISTENCE_DEADLINE_CANCELLED","PERSISTENCE_DEADLINE_OUTCOME_UNKNOWN" -> {
                         if (exchange.getRequestURI().getRawPath().matches("/api/v1/registry/registrations/(pending|triage)")

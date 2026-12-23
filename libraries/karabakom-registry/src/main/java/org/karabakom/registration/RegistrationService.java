@@ -277,6 +277,12 @@ public final class RegistrationService implements AutoCloseable {
                 ProviderReadBudget budget) {
             throw new java.util.NoSuchElementException();
         }
+        default Object synonyms(ResourceServer.Principal caller, Map<String,String> request, UUID correlation) {
+            throw new java.util.NoSuchElementException();
+        }
+        default Object triage(ResourceServer.Principal caller, UUID receipt, Map<String,String> request, UUID correlation) {
+            throw new java.util.NoSuchElementException();
+        }
         /** Independently reject one complete, pinned proposal. */
         default Object rejectQualification(ResourceServer.Principal caller, UUID registration, UUID revision,
                 String digest, String reason, UUID correlation) {
@@ -346,6 +352,15 @@ public final class RegistrationService implements AutoCloseable {
 
     /** Read historical offering identities for the exact submitting principal. The view
      * is paged without loading assessment evidence and never conveys publication rights. */
+    public RegistryJournal.Remediation remediation(ResourceServer.Principal principal, UUID id, UUID generation,
+            int offset, String offering, UUID correlation) {
+        var page = offerings(principal,id,offset == 0 ? null : generation,offset,correlation);
+        if (!generation.equals(page.generation())) throw new IllegalStateException("REFRESH_REQUIRED");
+        var item = page.items().stream().filter(m -> m.offeringId().equals(offering)).findFirst().orElseThrow();
+        return journal.changeRequest(new RegistryJournal.TriagePin(id,generation,offset,offering,
+                item.revisionId(),item.assessmentId())).orElseThrow();
+    }
+
     public RegistryJournal.OfferingPage offerings(ResourceServer.Principal principal, UUID id,
             UUID generation, int offset, UUID correlation) {
         String owner = provider(principal, Operation.READ_RECEIPT, correlation);

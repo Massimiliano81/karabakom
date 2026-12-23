@@ -26,6 +26,9 @@ final class OfferingAssessment {
     private final String scope;
     private final Map<String,OfferingFingerprint.Member> byOperation = new HashMap<>();
     private final SortedMap<String,OfferingFingerprint.Member> members = new TreeMap<>();
+    private final Map<String,List<MatchingInput>> selectors = new HashMap<>();
+    private final Map<String,RegistryJournal.Correction> corrections;
+    private final Map<String,String> ids = new HashMap<>();
     private final Map<String,String> results = new HashMap<>();
     private final Map<String,String> newEvidence = new HashMap<>();
     private final Set<String> reused = new HashSet<>();
@@ -45,10 +48,17 @@ final class OfferingAssessment {
             String id = OfferingFingerprint.offering(receipt, member.selector());
             if (members.putIfAbsent(id, member) != null)
                 throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
+            for (String op : member.operations()) ids.put(op,id);
             for (String op : member.operations())
                 if (byOperation.putIfAbsent(op, member) != null)
                     throw new IllegalStateException("INCOMPLETE_TARGET_COVERAGE");
         }
+        corrections = journal.corrections(members.keySet());
+    }
+
+    RegistryJournal.Correction correction(String op,String selector) {
+        var change = corrections.get(RegistryJournal.correctionKey(ids.get(op),selector));
+        return change == null || change.retired() ? null : change;
     }
 
     List<Decision> match(InstalledConceptIndex index, List<MatchingInput> inputs, Set<String> grants,
@@ -56,6 +66,7 @@ final class OfferingAssessment {
         var groups = new LinkedHashMap<String,List<MatchingInput>>();
         for (var input : inputs)
             groups.computeIfAbsent(input.path().get(1), ignored -> new ArrayList<>()).add(input);
+        selectors.putAll(groups);
         var keys = new LinkedHashMap<String,String>();
         var dependencies = hash(scope, index.composition, new TreeSet<>(grants));
         groups.forEach((op, targets) -> {
@@ -123,13 +134,22 @@ final class OfferingAssessment {
     OfferingBatch batch() {
         if (members.isEmpty()) return null;
         var links = new ArrayList<OfferingLink>();
+        var inputs = new TreeMap<String,String>();
         members.forEach((id, member) -> {
+            String text = JSON.toJson(member.operations().stream().flatMap(op ->
+                    selectors.getOrDefault(op,List.of()).stream()).toList());
+            if (text.length() <= 131072) inputs.put(id,text);
             boolean complete = results.keySet().containsAll(member.operations());
             String assessment = complete ? hash("assessment-v1", member.revision(),
                     member.operations().stream().map(results::get).toList()) : null;
+            if (assessment != null && !corrections.isEmpty()) {
+                var versions = corrections.values().stream().filter(c -> id.equals(c.pin().offering()))
+                        .map(RegistryJournal.Correction::id).sorted().toList();
+                if (!versions.isEmpty()) assessment = hash("correction-v1",assessment,versions);
+            }
             links.add(new OfferingLink(id, member.selector(), member.revision(), member.operations().size(),
                     assessment, complete && reused.containsAll(member.operations())));
         });
-        return new OfferingBatch(provider, links, newEvidence);
+        return new OfferingBatch(provider,links,newEvidence,Map.of(),Map.of(),inputs,corrections);
     }
 }
