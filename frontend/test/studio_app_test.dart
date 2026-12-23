@@ -25,7 +25,8 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-    expect(app.supportedLocales, const [Locale('en')]);
+    expect(app.locale, const Locale('en'));
+    expect(app.supportedLocales, const [Locale('en'), Locale('it')]);
     expect(app.theme!.useMaterial3, isTrue);
     expect(app.theme!.brightness, Brightness.light);
   });

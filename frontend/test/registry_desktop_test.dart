@@ -159,6 +159,16 @@ void main() {
         await tester.tap(find.text('English').last);
         await tester.pumpAndSettle();
         expect(find.text('Approvals'), findsOneWidget);
+        await tester.tap(find.byTooltip('Interface language'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Italiano').last);
+        await tester.pumpAndSettle();
+        expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).locale,
+            const Locale('it'));
+        service.clear();
+        await tester.pumpAndSettle();
+        expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).locale,
+            const Locale('en'));
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
         service.dispose();

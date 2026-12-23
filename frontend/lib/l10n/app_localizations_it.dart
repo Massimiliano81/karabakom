@@ -1,0 +1,2584 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Italian (`it`).
+class AppLocalizationsIt extends AppLocalizations {
+  AppLocalizationsIt([String locale = 'it']) : super(locale);
+
+  @override
+  String get appTitle => 'Karabakom Studio';
+
+  @override
+  String get loginDiscovery => 'Semantic Discovery';
+
+  @override
+  String get loginFor => 'for';
+
+  @override
+  String get loginAccent => 'agentic AI';
+
+  @override
+  String get loginAdministrator => 'Amministratore locale';
+
+  @override
+  String get loginRetry => 'Retry';
+
+  @override
+  String get signInHeading => 'Sign in';
+
+  @override
+  String get signInExplanation => 'Choose how to access Karabakom.';
+
+  @override
+  String get ssoButton => 'Sign in with SSO';
+
+  @override
+  String get localAdministrator => 'Amministratore locale';
+
+  @override
+  String get administratorExplanation =>
+      'Enter the local administrator secret for installation configuration and recovery.';
+
+  @override
+  String get bootstrapExplanation =>
+      'This installation requires initial Identity Provider configuration. Sign in as the Local Administrator to continue.';
+
+  @override
+  String get administratorSecret => 'Administrator secret';
+
+  @override
+  String get showSecret => 'Show secret';
+
+  @override
+  String get hideSecret => 'Hide secret';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get serverHeading => 'Connect to a Karabakom server';
+
+  @override
+  String get serverExplanation =>
+      'Enter the HTTPS address of your Karabakom server.';
+
+  @override
+  String get serverAddress => 'Server HTTPS address';
+
+  @override
+  String get connect => 'Connect';
+
+  @override
+  String get changeServer => 'Change server';
+
+  @override
+  String get signingIn => 'Signing in…';
+
+  @override
+  String get checkingServer => 'Checking server…';
+
+  @override
+  String get authenticationCancelled =>
+      'Authentication was cancelled. Try again.';
+
+  @override
+  String get browserReturnMessage =>
+      'Sign-in received. You may return to Karabakom Studio.';
+
+  @override
+  String get invalidSecret => 'The administrator secret is invalid.';
+
+  @override
+  String get sessionExpired => 'Your session expired. Sign in again.';
+
+  @override
+  String get providerUnavailable =>
+      'The Identity Provider is unavailable. Try again later.';
+
+  @override
+  String get providerNotConfigured =>
+      'SSO is not configured for this installation.';
+
+  @override
+  String get serverUnavailable => 'The server is unavailable or incompatible.';
+
+  @override
+  String get tlsFailure =>
+      'The server certificate could not be trusted, or the secure connection failed.';
+
+  @override
+  String get insufficientAuthorization =>
+      'You do not have sufficient authorization.';
+
+  @override
+  String get invalidServer => 'Enter a valid HTTPS server address.';
+
+  @override
+  String get logout => 'Esci';
+
+  @override
+  String get productName => 'Karabakom';
+
+  @override
+  String get authenticatedUser => 'Utente autenticato';
+
+  @override
+  String get userMenu => 'Menu utente';
+
+  @override
+  String get interfaceLanguage => 'Lingua dell’interfaccia';
+
+  @override
+  String get englishLanguage => 'English';
+
+  @override
+  String get detailProviderId => 'ID provider';
+
+  @override
+  String get collapseNavigation => 'Comprimi navigazione';
+
+  @override
+  String get expandNavigation => 'Espandi navigazione';
+
+  @override
+  String get destinationPending => 'Questa sezione non è ancora disponibile.';
+
+  @override
+  String get noAvailableDestinations => 'Nessuna sezione disponibile';
+
+  @override
+  String get registry => 'Registro';
+
+  @override
+  String get tools => 'Strumenti';
+
+  @override
+  String get semanticExplorer => 'Esplora semantica';
+
+  @override
+  String get semanticEditor => 'Editor semantico';
+
+  @override
+  String get semanticQuality => 'Qualità semantica';
+
+  @override
+  String get playground => 'Area di prova';
+
+  @override
+  String get discoveryLab => 'Laboratorio di ricerca';
+
+  @override
+  String get sparqlConsole => 'Console SPARQL';
+
+  @override
+  String get systemHealth => 'Stato del sistema';
+
+  @override
+  String get aiAddConfiguration => '+ New configuration';
+
+  @override
+  String get aiAWSBedrockConfigurationOnlyNative =>
+      'AWS Bedrock · Configuration only. Native authentication, diagnostics and activation are unavailable.';
+
+  @override
+  String get aiAccessDeniedCheckTheSession =>
+      'Access denied. Check the session and credential intent.';
+
+  @override
+  String get aiActivate => 'Activate';
+
+  @override
+  String get aiActive => 'Active';
+
+  @override
+  String get aiAdvancedSettings => 'Advanced settings';
+
+  @override
+  String get aiAllConfigurations => 'All configurations';
+
+  @override
+  String get aiAuditHistory => 'Audit history';
+
+  @override
+  String get aiAuthentication => 'Authentication';
+
+  @override
+  String get aiAuthenticationFailed => 'Authentication failed';
+
+  @override
+  String get aiAvailableModels => 'Available models';
+
+  @override
+  String get aiBackToConfiguration => 'Back to configuration';
+
+  @override
+  String get aiAllowHttp => 'Allow insecure HTTP';
+
+  @override
+  String get aiHttpWarning =>
+      'HTTP (unencrypted). This connection does not verify the provider’s identity. Someone with network access may intercept or change information sent to this provider and its responses.';
+
+  @override
+  String get aiNoneDiagnostics =>
+      'No credentials will be sent. Activation requires a separate semantic grant and successful test inference.';
+
+  @override
+  String get aiBadEndpoint =>
+      'Invalid Base URL. Use a lowercase host without credentials, query, fragment or trailing slash.';
+
+  @override
+  String get aiPublicHttps => 'HTTPS required for public providers.';
+
+  @override
+  String get aiHttpRequired =>
+      'Private HTTP authorization required. Confirm Allow insecure HTTP.';
+
+  @override
+  String get aiDenied =>
+      'Destination not authorized. Check the host, port and network range with the operator.';
+
+  @override
+  String get aiMissingPolicy =>
+      'Private network policy missing. Ask the operator to configure a grant.';
+
+  @override
+  String get aiHttpCredentials =>
+      'Credentials prohibited over HTTP. Select None.';
+
+  @override
+  String get aiBadModel =>
+      'Enter a model identifier of 1–128 characters starting with a letter or digit. Only ASCII letters, digits and _ . : / - are allowed. Avoid repeated dots.';
+
+  @override
+  String get aiBadName =>
+      'Invalid configuration name. Start with a letter or digit. Use up to 80 ASCII letters, digits, internal spaces, dots, underscores or hyphens.';
+
+  @override
+  String get aiBadAuth =>
+      'Unsupported authentication mode. Check the adapter, deployment and grant.';
+
+  @override
+  String get aiBadDescription =>
+      'Use up to 240 characters without control characters.';
+
+  @override
+  String get aiCompatible => 'OpenAI Compatible';
+
+  @override
+  String get aiReviewPolicy =>
+      'Review the installation grant, then confirm and save the destination again.';
+
+  @override
+  String get aiBaseURL => 'Base URL';
+
+  @override
+  String get aiBearerOrAPIKeyOperator => '*** API key (operator grant)';
+
+  @override
+  String get aiCancel => 'Cancel';
+
+  @override
+  String get aiClientIdentityPassword => 'Client identity password';
+
+  @override
+  String get aiConfigurationChanged => 'Configuration changed';
+
+  @override
+  String get aiReconfirm => 'Configuration changed. Reload and reconfirm.';
+
+  @override
+  String get aiConfigurationName => 'Configuration name';
+
+  @override
+  String get aiConfigureCredentials => 'Configure credentials';
+
+  @override
+  String get aiConfirm => 'Confirm';
+
+  @override
+  String get aiConfirmAction => 'Confirm action';
+
+  @override
+  String get aiConfirmReplacement => 'Confirm replacement';
+
+  @override
+  String get aiConflictCheckNameInstallationKeys =>
+      'Conflict. Check name, installation keys and exact network grant.';
+
+  @override
+  String get aiConnection => 'Connection';
+
+  @override
+  String get aiCredentialConfigured => 'Credential configured';
+
+  @override
+  String get aiCustom => 'Custom';
+
+  @override
+  String get aiDeactivate => 'Deactivate';
+
+  @override
+  String get aiDeactivateToEditOrRotate =>
+      'Deactivate to edit or rotate credentials, or duplicate to prepare a replacement.';
+
+  @override
+  String get aiDelete => 'Delete';
+
+  @override
+  String get aiDeployment => 'Deployment';
+
+  @override
+  String get aiDeploymentName => 'Deployment name';
+
+  @override
+  String get aiDescriptionOptional => 'Description (optional)';
+
+  @override
+  String get aiDiagnosticCapacityReached => 'Diagnostic capacity reached';
+
+  @override
+  String get aiDiagnostics => 'Diagnostics';
+
+  @override
+  String get aiDiscardChanges => 'Discard changes';
+
+  @override
+  String get aiDiscardPrompt => 'Discard unsaved changes?';
+
+  @override
+  String get aiDuplicate => 'Duplicate';
+
+  @override
+  String get aiDuplicateWithoutCredentials => 'Duplicate without credentials';
+
+  @override
+  String get aiGeneral => 'General';
+
+  @override
+  String get aiHosted => 'Hosted';
+
+  @override
+  String get aiInactive => 'Inactive';
+
+  @override
+  String get aiInferenceVerified => 'Inference verified';
+
+  @override
+  String get aiInstallation => 'Installation';
+
+  @override
+  String get aiInvalidResponse => 'Invalid Studio API response';
+
+  @override
+  String get aiProviderProtocol =>
+      'Unexpected provider response. Check the HTTP format, content type and selected protocol.';
+
+  @override
+  String get aiInvalidCatalog =>
+      'Invalid model catalog. Check the JSON data array and model IDs.';
+
+  @override
+  String get aiInvalidSettingsCheckTheName =>
+      'Request rejected. Check adapter requirements and reload the current configuration.';
+
+  @override
+  String get aiLastDiagnosticThisSessionNot =>
+      'Last diagnostic this session · Not tested';
+
+  @override
+  String get aiModel => 'Model';
+
+  @override
+  String get aiModelDiscoveryUnsupportedConnectionChecks =>
+      'Model discovery unsupported. Connection checks TLS only.';
+
+  @override
+  String get aiModelIdentifier => 'Model identifier';
+
+  @override
+  String get aiNetworkOrProviderUnavailable =>
+      'Network or provider unavailable';
+
+  @override
+  String get aiNetworkPolicyBlockedReviewThe =>
+      'Policy changed. Review the grant, save the configuration again and retest.';
+
+  @override
+  String get aiNetworkPolicyRejectedTheDestination =>
+      'Policy blocked this test. Check the destination grant and explicit inference authorization.';
+
+  @override
+  String get aiNewConfiguration => 'New configuration';
+
+  @override
+  String get aiNewConfigurationName => 'New configuration name';
+
+  @override
+  String get aiNewSecret => 'New secret';
+
+  @override
+  String get aiNext => 'Next';
+
+  @override
+  String get aiNoCredential => 'No credential';
+
+  @override
+  String get aiNoMatchingEventsInThis => 'No matching events in this window.';
+
+  @override
+  String get aiNoSavedConfigurations => 'No saved configurations.';
+
+  @override
+  String get aiNone => 'None';
+
+  @override
+  String get aiNotVerified => 'Not verified';
+
+  @override
+  String get aiPrevious => 'Previous destination';
+
+  @override
+  String get aiProviderRejectedRequest => 'Provider rejected request';
+
+  @override
+  String get aiProviderType => 'Provider type';
+
+  @override
+  String get aiRateLimit => 'Rate limit';
+
+  @override
+  String get aiReload => 'Reload';
+
+  @override
+  String get aiReplaceCredentials => 'Replace credentials';
+
+  @override
+  String get aiRevokeCredentials => 'Revoke credentials';
+
+  @override
+  String get aiSaveConfiguration => 'Save configuration';
+
+  @override
+  String get aiSaveEditsAndRemoveThe =>
+      'Save edits and remove the saved credentials?';
+
+  @override
+  String get aiSaveConfigureCredentialsAndPass =>
+      'Save, configure credentials and pass diagnostic inference before activation.';
+
+  @override
+  String get aiSavedConfiguration => 'Saved configuration';
+
+  @override
+  String get aiSavingEditsClearsCredentialsAuthorize =>
+      'Saving edits clears credentials. Authorize the exact destination and model before enrollment.';
+
+  @override
+  String get aiSecurityAndGovernance => 'Security and governance';
+
+  @override
+  String get aiSelectedOnly => 'Selected only';
+
+  @override
+  String get aiSelfHosted => 'Self-hosted';
+
+  @override
+  String get aiServiceUnavailable => 'Service unavailable';
+
+  @override
+  String get aiSubmitCredential => 'Submit credential';
+
+  @override
+  String get aiSubmitOnlyANewCredential =>
+      'Submit only a new credential for this saved destination. Stored values cannot be read.';
+
+  @override
+  String get aiSuccessful => 'Successful';
+
+  @override
+  String get aiSyntheticDiagnosticsOnlySemanticTransmission =>
+      'Diagnostics use synthetic data. Registration assistance requires separate approval in Usage. Ask the operator to authorize the exact endpoint, model, zone and network scope. Check TLS settings for HTTPS. Inference requires explicit permission. Public services may charge for requests. Never place secrets in settings.';
+
+  @override
+  String get aiTLSFailure => 'TLS failure';
+
+  @override
+  String get aiTLSReachableOnly => 'TLS reachable only';
+
+  @override
+  String get aiTestConnection => 'Test connection';
+
+  @override
+  String get aiTestInference => 'Test inference';
+
+  @override
+  String get aiTimeout =>
+      'Timed out. Check provider availability and latency before retrying.';
+
+  @override
+  String get aiUnexpectedResponse => 'Unexpected response';
+
+  @override
+  String get aiUnsupportedOperation => 'Unsupported operation';
+
+  @override
+  String get aiProviders => 'AI Providers';
+
+  @override
+  String get administration => 'Amministrazione';
+
+  @override
+  String get identityProvider => 'Provider di identità';
+
+  @override
+  String get idpDescription =>
+      'Configure the external OIDC identity provider used for user authentication (SSO).';
+
+  @override
+  String get idpConfigTitle => 'OIDC Configuration';
+
+  @override
+  String get idpTestTitle => 'Configuration Test';
+
+  @override
+  String get idpGuidanceTitle => 'Activation and operation';
+
+  @override
+  String get idpTestAction => 'Test Configuration';
+
+  @override
+  String get idpSaveAction => 'Save Configuration';
+
+  @override
+  String get idpRefresh => 'Refresh configuration';
+
+  @override
+  String get idpProviderName => 'Provider name';
+
+  @override
+  String get idpIssuerUrl => 'Issuer URL';
+
+  @override
+  String get idpAudience => 'Audience';
+
+  @override
+  String get idpWebClient => 'Web Client ID';
+
+  @override
+  String get idpDesktopClient => 'Desktop Client ID';
+
+  @override
+  String get idpScopes => 'Required scopes';
+
+  @override
+  String get idpKeysFile => 'Public verification keys (local filename)';
+
+  @override
+  String get idpImportKeys => 'Import public JWKS JSON';
+
+  @override
+  String get idpImportTitle => 'Import public verification keys';
+
+  @override
+  String get idpImportInput => 'Public-only JWKS JSON';
+
+  @override
+  String get idpImportPrivate => 'Private keys are rejected by the server.';
+
+  @override
+  String get idpImportAction => 'Import';
+
+  @override
+  String get idpCancel => 'Annulla';
+
+  @override
+  String get idpRetry => 'Retry';
+
+  @override
+  String get idpTesting => 'Testing…';
+
+  @override
+  String get idpSaving => 'Saving…';
+
+  @override
+  String get idpImporting => 'Importing…';
+
+  @override
+  String get idpNoTest => 'No test result for the current candidate.';
+
+  @override
+  String get idpUnsaved => 'Unsaved form changes';
+
+  @override
+  String get idpExistingRotation =>
+      'Existing installation key rotation follows the controlled operator procedure.';
+
+  @override
+  String get idpIdentityMigration =>
+      'Issuer and audience replacement requires a separate migration and governance requalification.';
+
+  @override
+  String get idpScopesHint => 'Space-separated scopes';
+
+  @override
+  String get idpKeysHint => 'Local filename, never a remote URL';
+
+  @override
+  String get idpIssuerError => 'Enter an HTTPS issuer URL.';
+
+  @override
+  String get idpAudienceError => 'Audience is required.';
+
+  @override
+  String get idpScopesError => 'Enter at least one scope.';
+
+  @override
+  String get idpKeysError => 'Enter a trusted local .json filename.';
+
+  @override
+  String get idpFieldError => 'Invalid field value.';
+
+  @override
+  String get idpConfigured =>
+      'Active runtime configuration is present. Reachability has not been tested here.';
+
+  @override
+  String get idpNotConfigured =>
+      'No active Identity Provider configuration. Complete the bootstrap form.';
+
+  @override
+  String get idpPending =>
+      'Pending activation. The running authentication policy remains unchanged.';
+
+  @override
+  String get idpRestart =>
+      'Persisted configuration differs from the running policy. Restart required.';
+
+  @override
+  String get idpReadOnly =>
+      'Read-only installation. Configuration changes are unavailable.';
+
+  @override
+  String get idpInvalid =>
+      'Configuration is invalid or conflicted. Resolve it with the operator procedure.';
+
+  @override
+  String get idpPendingGuidance =>
+      'A saved candidate is pending activation. The running authentication policy remains unchanged. Test results do not prove sign-in, PKCE, or token acceptance.';
+
+  @override
+  String get idpSavingGuidance =>
+      'Saving stages a candidate for offline activation. Test results do not prove sign-in, PKCE, or token acceptance.';
+
+  @override
+  String get idpOperatorSteps =>
+      '1. Stop Karabakom Server.\n2. Back up the entire installation.\n3. Run offline IdentityProviderActivation against the installation directory.\n4. Run StoreInitialization only when required for a new installation.\n5. Start Karabakom Server.';
+
+  @override
+  String get idpActivationEntry =>
+      'Activation entry point (use the Server runtime classpath):';
+
+  @override
+  String get idpCleanup =>
+      'Cleanup required: verify the stale pending file equals active YAML, then remove only that file while stopped.';
+
+  @override
+  String get idpAllowlist =>
+      'An operator must add the exact issuer host and port to administration.oidc-test-hosts in installation YAML, then activate it offline.';
+
+  @override
+  String get idpLoadError => 'Unable to load configuration.';
+
+  @override
+  String get idpSessionError =>
+      'Administrative session is no longer available.';
+
+  @override
+  String get idpNetworkError =>
+      'The server is unavailable. Check the connection and try again.';
+
+  @override
+  String get idpConflictError =>
+      'Configuration conflict. Refresh and review the current server state.';
+
+  @override
+  String get idpReadOnlyError =>
+      'This installation is read-only or this operation is unavailable.';
+
+  @override
+  String get idpInvalidResponse => 'The server returned an invalid response.';
+
+  @override
+  String get idpRequestFailed => 'Server request failed';
+
+  @override
+  String get idpSourceLabel => 'Form source';
+
+  @override
+  String get idpSourcePending => 'pending candidate';
+
+  @override
+  String get idpSourcePersisted => 'persisted YAML';
+
+  @override
+  String get idpSourceRuntime => 'runtime';
+
+  @override
+  String get idpSourceEmpty => 'empty form';
+
+  @override
+  String get idpRuntimeLabel => 'Runtime';
+
+  @override
+  String get idpPersistedLabel => 'Persisted YAML';
+
+  @override
+  String get idpConfiguredWord => 'configured';
+
+  @override
+  String get idpNotConfiguredWord => 'not configured';
+
+  @override
+  String get idpPendingConflict =>
+      'A pending configuration conflicts with authoritative YAML. Resolve it offline.';
+
+  @override
+  String get idpInstallationReadOnly => 'Installation is read-only.';
+
+  @override
+  String get idpCleanupShort => 'Stale pending file cleanup is required.';
+
+  @override
+  String get idpStagedKeyIds => 'Staged key IDs';
+
+  @override
+  String get idpLocalKeys => 'Local keys';
+
+  @override
+  String get idpKeyIds => 'Key IDs';
+
+  @override
+  String get idpConfigurationCheck => 'Configuration';
+
+  @override
+  String get idpVerificationKeysCheck => 'Verification keys';
+
+  @override
+  String get idpDiscoveryCheck => 'OIDC discovery';
+
+  @override
+  String get idpTokenProfileCheck => 'Token profile';
+
+  @override
+  String get idpClientRegistrationCheck => 'Client registration';
+
+  @override
+  String get idpDisposition => 'Disposition';
+
+  @override
+  String get idpPassed => 'passed';
+
+  @override
+  String get idpFailed => 'failed';
+
+  @override
+  String get idpNotVerified => 'not verified';
+
+  @override
+  String get idpDiscardTitle => 'Discard unsaved changes?';
+
+  @override
+  String get idpDiscardPrompt =>
+      'Refreshing will replace the current form with the latest server configuration.';
+
+  @override
+  String get idpDiscardAction => 'Discard and refresh';
+
+  @override
+  String get usersAndRoles => 'Utenti e ruoli';
+
+  @override
+  String get usersSubtitle => 'Manage user access and application permissions.';
+
+  @override
+  String get usersUserTab => 'Users';
+
+  @override
+  String get usersRolesTab => 'Roles';
+
+  @override
+  String get usersSearch => 'Search users by name, email or subject';
+
+  @override
+  String get usersAllStates => 'All states';
+
+  @override
+  String get usersRefresh => 'Refresh users';
+
+  @override
+  String usersTotal(String count) {
+    return '$count matching users';
+  }
+
+  @override
+  String get usersUnavailable => '—';
+
+  @override
+  String get usersUnavailableService =>
+      'The user service is unavailable. Try again later.';
+
+  @override
+  String get usersRequestFailed =>
+      'Impossibile caricare o aggiornare i dati dell’utente. Riprova.';
+
+  @override
+  String get usersInvalidAssignment =>
+      'Invalid assignment. Check exact resource identifiers and incompatible legacy consumer grants.';
+
+  @override
+  String get usersInvalidResources =>
+      'Use unique exact URNs and a valid review jurisdiction JSON object.';
+
+  @override
+  String get usersDenied => 'Administrator access was denied.';
+
+  @override
+  String get usersMissing => 'This account no longer exists.';
+
+  @override
+  String get usersConflict =>
+      'This account changed. Load and review current details before saving again. Your draft remains visible until then.';
+
+  @override
+  String get usersLoadCurrent => 'Load current account';
+
+  @override
+  String get usersDiscardTitle => 'Discard unsaved changes?';
+
+  @override
+  String get usersDiscardPrompt =>
+      'This action will discard the current role and resource edits.';
+
+  @override
+  String get usersDiscard => 'Discard changes';
+
+  @override
+  String get usersSaved => 'Changes saved.';
+
+  @override
+  String get usersEmpty => 'No users have been registered.';
+
+  @override
+  String get usersNoResults => 'No users match these filters.';
+
+  @override
+  String get usersUser => 'User';
+
+  @override
+  String get usersEmail => 'Email';
+
+  @override
+  String get usersRoles => 'Roles';
+
+  @override
+  String get usersRoleDescription => 'Description';
+
+  @override
+  String get usersCloseDetails => 'Close details';
+
+  @override
+  String get usersStatus => 'Stato';
+
+  @override
+  String get usersLastLogin => 'Last login';
+
+  @override
+  String get usersActions => 'Actions';
+
+  @override
+  String get usersOpenDetails => 'Open user details';
+
+  @override
+  String get usersPrevious => 'Pagina precedente';
+
+  @override
+  String get usersNext => 'Pagina successiva';
+
+  @override
+  String get usersSelect => 'Select a user to view details.';
+
+  @override
+  String get usersActive => 'Attivo';
+
+  @override
+  String get usersPending => 'In attesa';
+
+  @override
+  String get usersDisabled => 'Disabilitato';
+
+  @override
+  String get usersProtected => 'Protected administrator';
+
+  @override
+  String get usersInstallationOwned => 'Installation-owned identity';
+
+  @override
+  String get usersAllExplanation =>
+      'ALL provides complete supported application and administrative authority, subject to mandatory governance requirements. This protected account is read only.';
+
+  @override
+  String get usersAssignRoles => 'Assigned roles';
+
+  @override
+  String get usersRolesHint =>
+      'Select one or more roles, then save changes. Roles alone do not grant access to every resource.';
+
+  @override
+  String get usersRoleAll => 'TUTTI';
+
+  @override
+  String get usersRoleRegistryOperator => 'Registry Operator';
+
+  @override
+  String get usersRoleSemanticSteward => 'Semantic Steward';
+
+  @override
+  String get usersRoleSemanticReviewer => 'Semantic Reviewer';
+
+  @override
+  String get usersRoleSemanticConsumer => 'Semantic Consumer';
+
+  @override
+  String get usersRoleAuditor => 'Auditor';
+
+  @override
+  String get usersRegistryOperatorDescription =>
+      'Operational Registry inspection and management.';
+
+  @override
+  String get usersStewardDescription =>
+      'Management of the enterprise semantic catalog.';
+
+  @override
+  String get usersReviewerDescription =>
+      'Independent semantic review and confirmation.';
+
+  @override
+  String get usersConsumerDescription =>
+      'Discovery and capability inspection within assigned resources.';
+
+  @override
+  String get usersAuditorDescription =>
+      'Audit read is not implemented; this is a reserved future capability.';
+
+  @override
+  String usersAdminStatus(String roles, String permissions) {
+    return '$roles · Permessi applicativi $permissions';
+  }
+
+  @override
+  String get usersResourceAccess => 'Resource access';
+
+  @override
+  String get usersResourceHint =>
+      'Exact managed jurisdictions. Role assignment does not grant all resources.';
+
+  @override
+  String get usersRegistryResources => 'Registry resources';
+
+  @override
+  String get usersDiscoveryResources => 'Discovery resources';
+
+  @override
+  String get usersReviewRevisions => 'Review revisions';
+
+  @override
+  String get usersMappingRevisions => 'Mapping review revisions';
+
+  @override
+  String get usersRevisionHint =>
+      'JSON map of exact revision URNs to reviewer jurisdiction objects';
+
+  @override
+  String get usersUrnHint => 'One exact resource URN per line';
+
+  @override
+  String get usersLegacy => 'Legacy permissions';
+
+  @override
+  String get usersLegacyHint =>
+      'Migrated direct grants and their original jurisdictions; these cannot be added.';
+
+  @override
+  String get usersRevoke => 'Revoke permission';
+
+  @override
+  String get usersRevokePrompt =>
+      'Revoke this migrated direct permission? This cannot be undone here.';
+
+  @override
+  String get usersSave => 'Salva modifiche';
+
+  @override
+  String get usersEnable => 'Enable account';
+
+  @override
+  String get usersDisable => 'Disable account';
+
+  @override
+  String get usersEnablePrompt =>
+      'Enable this account with its existing assignments?';
+
+  @override
+  String get usersDisablePrompt =>
+      'Disable this account? Protected application access will stop immediately.';
+
+  @override
+  String get usersConfirm => 'Confirm';
+
+  @override
+  String get usersTechnicalDetails => 'Identity and change details';
+
+  @override
+  String get usersIssuer => 'Verified issuer';
+
+  @override
+  String get usersSubject => 'Subject';
+
+  @override
+  String get usersRegistered => 'Registered';
+
+  @override
+  String get usersChangedAt => 'Last changed';
+
+  @override
+  String get usersChangedBy => 'Changed by';
+
+  @override
+  String get usersPermissions => 'Supported operations';
+
+  @override
+  String get usersAssignable => 'Assignable';
+
+  @override
+  String get usersReserved => 'Reserved';
+
+  @override
+  String get usersPendingMessage =>
+      'Account registrato. Contatta l’amministratore per ottenere i permessi di accesso.';
+
+  @override
+  String get usersDisabledMessage =>
+      'Account disabilitato. Contatta l’amministratore.';
+
+  @override
+  String get usersRestrictedMessage =>
+      'Il tuo account è attivo ma non dispone di permessi utilizzabili.';
+
+  @override
+  String get usersCheckAccess => 'Verifica accesso';
+
+  @override
+  String get policies => 'Criteri';
+
+  @override
+  String get auditTrail => 'Registro di controllo';
+
+  @override
+  String versionLabel(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get providers => 'Provider';
+
+  @override
+  String get providerNameUnavailable => 'Nome non disponibile';
+
+  @override
+  String get detailCapabilityAssociation => 'Capability association';
+
+  @override
+  String get detailCanonicalNameUnavailable =>
+      'Canonical name not available in this row';
+
+  @override
+  String get detailFieldAssociationDirectionUnavailable =>
+      'Field association (direction unavailable)';
+
+  @override
+  String get detailInputAssociation => 'Input field association';
+
+  @override
+  String get detailAssociationRationaleUnavailable =>
+      'Why this association was chosen: not established by this view.';
+
+  @override
+  String get detailAssociationCompletenessUnavailable =>
+      'Whole-capability completeness: not established by this view.';
+
+  @override
+  String get detailAssociationActionUnavailable =>
+      'Required human action: not established by this view.';
+
+  @override
+  String get runtimeLeaseNotHealth =>
+      'An active asset lease shows registered presence. Only live registrations with eligible offering pins indicate capability availability. Expired registrations are retained for reference. Endpoint health is not measured.';
+
+  @override
+  String get detailOutputAssociation => 'Output field association';
+
+  @override
+  String providerReference(String id) {
+    return 'Riferimento $id';
+  }
+
+  @override
+  String get columnPublication => 'Publication';
+
+  @override
+  String get approvals => 'Approvazioni';
+
+  @override
+  String get triage => 'Triage';
+
+  @override
+  String get backToProviders => 'Back to Providers';
+
+  @override
+  String get publicationCurrent => 'Attuale';
+
+  @override
+  String get publicationWithdrawn => 'Ritirata';
+
+  @override
+  String get detailCapabilities => 'Capacità';
+
+  @override
+  String get detailContracts => 'Contratti';
+
+  @override
+  String get detailSemanticMapping => 'Mappatura semantica';
+
+  @override
+  String get detailInstances => 'Istanze';
+
+  @override
+  String get detailHistory => 'Cronologia';
+
+  @override
+  String get detailCapability => 'Capacità';
+
+  @override
+  String get detailCanonicalDefinition => 'Definizione canonica';
+
+  @override
+  String get detailMeaning => 'Significato';
+
+  @override
+  String get detailDefinition => 'Definizione';
+
+  @override
+  String get detailAgentDescription => 'Agent description';
+
+  @override
+  String get detailHistoricalName => 'Historical resource name';
+
+  @override
+  String get detailMetadataRole => 'Source field or predicate';
+
+  @override
+  String get detailMetadataSource => 'Metadata source';
+
+  @override
+  String get detailMetadataSourceRevision => 'Metadata source revision';
+
+  @override
+  String get detailMetadataLanguage => 'Language';
+
+  @override
+  String get detailMetadataPredicate => 'Annotation predicate';
+
+  @override
+  String get detailMetadataGraph => 'Annotation graph';
+
+  @override
+  String get detailOntologyNotDeclared => 'Ontology identity not declared';
+
+  @override
+  String get detailMetadataOntology => 'Ontology identity';
+
+  @override
+  String get detailMetadataEdition => 'Ontology edition';
+
+  @override
+  String get detailShowTechnicalDetails => 'Mostra dettagli tecnici';
+
+  @override
+  String get detailSelectRow => 'Select a row to inspect its declared meaning.';
+
+  @override
+  String get detailConceptDefinition => 'Concept definition';
+
+  @override
+  String get detailProviderName => 'Provider name';
+
+  @override
+  String detailMappingSentence(String level, String source, String target) {
+    return 'This $level associates $source with $target.';
+  }
+
+  @override
+  String detailCapabilityMappingSentence(String target) {
+    return 'This capability is associated with $target.';
+  }
+
+  @override
+  String get approvalIntro =>
+      'Verifica come le capacità e i dati del provider si collegano al catalogo aziendale.';
+
+  @override
+  String get approvalEmpty => 'Nessuna registrazione in attesa di revisione.';
+
+  @override
+  String get approvalBack => 'Torna alle registrazioni in attesa';
+
+  @override
+  String get approvalFirst =>
+      'Pubblica questa registrazione quando sarà idonea.';
+
+  @override
+  String get approvalCoexist =>
+      'Pubblica accanto alle versioni già disponibili, che resteranno attive.';
+
+  @override
+  String get approvalReplace =>
+      'Sostituisci la pubblicazione selezionata quando la nuova versione sarà idonea. La cronologia sarà conservata.';
+
+  @override
+  String get approvalPrevious => 'Rifiutata in precedenza';
+
+  @override
+  String get approvalProposal => 'Proposta completa';
+
+  @override
+  String get approvalChanges => 'Confronta modifiche';
+
+  @override
+  String get approvalConfirm => 'Conferma proposta';
+
+  @override
+  String get approvalReject => 'Rifiuta proposta';
+
+  @override
+  String get approvalReason => 'Motivazione obbligatoria';
+
+  @override
+  String get approvalScope =>
+      'La decisione riguarda tutte le capacità e le proprietà di questa specifica revisione.';
+
+  @override
+  String get approvalRejected =>
+      'Revisione rifiutata. Il provider può leggere la motivazione.';
+
+  @override
+  String get approvalPublished => 'Registrazione pubblicata.';
+
+  @override
+  String get approvalReadOnly => 'Accesso in sola lettura';
+
+  @override
+  String get approvalChanged =>
+      'La proposta non è più disponibile per la revisione. Aggiorna l’elenco.';
+
+  @override
+  String get approvalFailed =>
+      'Impossibile caricare le registrazioni. Aggiorna per riprovare.';
+
+  @override
+  String get approvalUnknown =>
+      'Esito della decisione incerto. Controlla la cronologia della registrazione prima di riprovare.';
+
+  @override
+  String get approvalBefore => 'Revisione di confronto';
+
+  @override
+  String get approvalBaseline => 'Revisione pubblicata';
+
+  @override
+  String get detailPublicationId => 'ID pubblicazione';
+
+  @override
+  String get detailSuccessorPublication => 'ID pubblicazione successiva';
+
+  @override
+  String get detailRegistrationRevision => 'Revisione registrazione';
+
+  @override
+  String get detailInspectRevisions => 'Seleziona per vedere le revisioni';
+
+  @override
+  String get filterPublication => 'Filtra per pubblicazione';
+
+  @override
+  String get detailAllPublications => 'Tutte le versioni pubblicate';
+
+  @override
+  String get detailConcurrent =>
+      'Pubblicata insieme alle altre versioni attive';
+
+  @override
+  String get detailPublished => 'Pubblicata';
+
+  @override
+  String get detailVersionUnavailable => 'Versione non disponibile';
+
+  @override
+  String get detailApiVersion => 'API version';
+
+  @override
+  String get detailContractVersion => 'Contract version';
+
+  @override
+  String get detailAssetOnly => 'Asset only';
+
+  @override
+  String get detailOfferingRegistered => 'Offering registered';
+
+  @override
+  String get detailLeaseScope => 'Registration scope';
+
+  @override
+  String get detailFilterOffering => 'Only this offering';
+
+  @override
+  String get detailFilterCapability => 'Only this capability';
+
+  @override
+  String get detailNoMatches =>
+      'No matching runtime registrations for this offering.';
+
+  @override
+  String get detailRegistrationLease => 'Provider lease';
+
+  @override
+  String get detailCurrentScope => 'Selected offering';
+
+  @override
+  String get approvalAdded => 'Aggiunta';
+
+  @override
+  String get approvalRemoved => 'Rimossa';
+
+  @override
+  String get approvalModified => 'Contratto modificato';
+
+  @override
+  String get approvalMapping => 'Significato modificato';
+
+  @override
+  String get approvalUnchanged => 'Invariata';
+
+  @override
+  String get approvalMeaning => 'Significato proposto';
+
+  @override
+  String reviewAutoCount(int count) {
+    return '$count automatiche';
+  }
+
+  @override
+  String reviewAiCount(int count) {
+    return '$count assistite da IA';
+  }
+
+  @override
+  String get rejectVisible => 'Il provider può leggere la motivazione.';
+
+  @override
+  String get reviewNoEvidence => 'Nessuna spiegazione aggiuntiva disponibile.';
+
+  @override
+  String get rejectScope =>
+      'Rifiutare l’intera revisione? Le pubblicazioni esistenti restano invariate.';
+
+  @override
+  String rejectAi(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Include $count associazioni assistite da IA.',
+      one: 'Include 1 associazione assistita da IA.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get approvalRequired => 'Obbligatorio';
+
+  @override
+  String get approvalOptional => 'Facoltativo';
+
+  @override
+  String get approvalEffect => 'Effetto della pubblicazione';
+
+  @override
+  String get approvalPending => 'Registrazioni in attesa';
+
+  @override
+  String get registryIntro =>
+      'Esplora i provider pubblicati e il significato delle loro dichiarazioni.';
+
+  @override
+  String get detailCapabilitiesIntro =>
+      'Canonical capability meaning and the provider offering are shown separately.';
+
+  @override
+  String get detailContractsIntro =>
+      'Select an interaction contract to inspect declared inputs and outputs.';
+
+  @override
+  String get detailMappingIntro =>
+      'Associations express only the granularity supported by the selected evidence.';
+
+  @override
+  String get detailHistoryIntro =>
+      'Gli eventi mostrano le modifiche di pubblicazione documentate nella cronologia.';
+
+  @override
+  String get detailHideTechnicalDetails => 'Nascondi dettagli tecnici';
+
+  @override
+  String get detailDescription => 'Descrizione';
+
+  @override
+  String get detailAgent => 'Agent';
+
+  @override
+  String get detailTechnicalName => 'Source operation or tool name';
+
+  @override
+  String get detailProviderDescription => 'Provider description';
+
+  @override
+  String get detailOfferingDescription => 'Provider offering description';
+
+  @override
+  String get detailVersion => 'Versione';
+
+  @override
+  String get detailCapabilityRevision => 'Revisione della capacità';
+
+  @override
+  String get detailOffering => 'Offerta';
+
+  @override
+  String get detailOfferingRevision => 'Revisione dell’offerta';
+
+  @override
+  String get detailAssetRevision => 'Asset revision';
+
+  @override
+  String get searchCapabilities => 'Search capabilities';
+
+  @override
+  String get clearSearch => 'Cancella ricerca';
+
+  @override
+  String get backToCapabilities => 'Back to capabilities';
+
+  @override
+  String get semanticView => 'Semantic View';
+
+  @override
+  String get direction => 'Direction';
+
+  @override
+  String get providerProperty => 'Provider property';
+
+  @override
+  String get semanticSource => 'Semantic source';
+
+  @override
+  String get legacyProviderScope =>
+      'Provider-wide results. This source does not establish offering scope.';
+
+  @override
+  String get contractFormat => 'Format';
+
+  @override
+  String get contractNullable => 'Nullable';
+
+  @override
+  String get contractItems => 'Array items';
+
+  @override
+  String get contractCardinality => 'Cardinality';
+
+  @override
+  String get detailContract => 'Contratto';
+
+  @override
+  String get detailContractRevision => 'Contract revision';
+
+  @override
+  String get detailTechnicalReferencesAndProvenance =>
+      'Riferimenti tecnici e provenienza';
+
+  @override
+  String get contractMembersUnavailable =>
+      'No published contract members are available.';
+
+  @override
+  String get contractOperations => 'Operations';
+
+  @override
+  String get contractTools => 'Tools';
+
+  @override
+  String get contractSkills => 'Skills';
+
+  @override
+  String get contractInput => 'Ingresso';
+
+  @override
+  String get contractOutput => 'Uscita';
+
+  @override
+  String get contractMetadata => 'Metadata';
+
+  @override
+  String get contractMethod => 'Method';
+
+  @override
+  String get contractPath => 'API path';
+
+  @override
+  String get contractOperationId => 'Operation ID';
+
+  @override
+  String get contractToolName => 'Tool name';
+
+  @override
+  String get contractSkillId => 'Skill identifier';
+
+  @override
+  String get contractAgentVersion => 'Agent version';
+
+  @override
+  String get contractProtocolVersion => 'Protocol version';
+
+  @override
+  String get contractInteractionMode => 'Interaction mode';
+
+  @override
+  String get contractTransport => 'Transport';
+
+  @override
+  String get contractInputModes => 'Input modes';
+
+  @override
+  String get contractOutputModes => 'Output modes';
+
+  @override
+  String get contractProtocol => 'Protocol';
+
+  @override
+  String get contractNoFields => 'No fields declared.';
+
+  @override
+  String get contractSchemaUnavailable =>
+      'Structured fields are not declared or available from this source.';
+
+  @override
+  String get contractPartialSchema =>
+      'Only supported declared fields are shown.';
+
+  @override
+  String get contractFieldName => 'Name';
+
+  @override
+  String get contractDataType => 'Data type';
+
+  @override
+  String get contractRequired => 'Required';
+
+  @override
+  String get contractUnknown => 'Unknown';
+
+  @override
+  String get contractYes => 'Yes';
+
+  @override
+  String get contractNo => 'No';
+
+  @override
+  String get contractAllowedValues => 'Allowed values';
+
+  @override
+  String get contractParameter => 'Parameter';
+
+  @override
+  String get contractRequestBody => 'Request body';
+
+  @override
+  String get contractResponseBody => 'Response body';
+
+  @override
+  String get contractDeclaredSchema => 'Declared schema';
+
+  @override
+  String get detailSourceId => 'Source ID';
+
+  @override
+  String get detailSourceRevision => 'Revisione di origine';
+
+  @override
+  String get detailBindingRevision => 'Binding revision';
+
+  @override
+  String get detailTarget => 'Business concept';
+
+  @override
+  String get detailProviderField => 'Provider field or capability';
+
+  @override
+  String get detailBusinessSource => 'Business source';
+
+  @override
+  String get detailEnterpriseCatalog => 'Enterprise Catalog';
+
+  @override
+  String get detailKarabakomNative => 'Karabakom Native';
+
+  @override
+  String get detailSourceUnavailable => 'Source unavailable';
+
+  @override
+  String get detailUnnamedResource => 'Unnamed resource';
+
+  @override
+  String get detailEdition => 'Edizione';
+
+  @override
+  String get detailOntology => 'Ontologia';
+
+  @override
+  String get detailCategory => 'Category';
+
+  @override
+  String get detailEvidence => 'Evidenze';
+
+  @override
+  String get detailSelector => 'Selettore';
+
+  @override
+  String get detailInstance => 'Instance';
+
+  @override
+  String detailInstanceReference(String reference) {
+    return 'Instance · ref $reference';
+  }
+
+  @override
+  String get detailAuthorizedCapabilities => 'Authorized capabilities';
+
+  @override
+  String get detailLastHeartbeat => 'Last heartbeat';
+
+  @override
+  String get detailEventSupersession => 'Sostituzione';
+
+  @override
+  String get detailExpiration => 'Expires at';
+
+  @override
+  String get detailEvent => 'Evento';
+
+  @override
+  String get detailTime => 'Ora';
+
+  @override
+  String get detailEventId => 'ID evento';
+
+  @override
+  String get detailAffectedResource => 'Affected resource';
+
+  @override
+  String get detailAffectedRevision => 'Revisione interessata';
+
+  @override
+  String get detailRegistrationId => 'ID registrazione';
+
+  @override
+  String get detailEventPublication => 'Pubblicazione';
+
+  @override
+  String get detailEventRevision => 'Revisione';
+
+  @override
+  String get detailEventWithdrawal => 'Ritiro';
+
+  @override
+  String get loadingProviderDetail => 'Loading provider details';
+
+  @override
+  String get providerUnavailableInView =>
+      'Provider non disponibile in questa vista.';
+
+  @override
+  String get providerDetailLoadFailed =>
+      'Impossibile caricare il provider. Aggiorna per riprovare.';
+
+  @override
+  String get noProviderSections =>
+      'No provider sections are available in this view.';
+
+  @override
+  String get noProviderCapabilities => 'No visible capabilities in this view.';
+
+  @override
+  String get noProviderContracts => 'No visible contracts in this view.';
+
+  @override
+  String get noProviderMappings =>
+      'No published semantic mapping evidence in this view.';
+
+  @override
+  String get noVisibleInstances => 'No visible instances observed.';
+
+  @override
+  String get runtimeObservationUnavailable =>
+      'Runtime observation unavailable.';
+
+  @override
+  String get noProviderHistory =>
+      'Nessuna pubblicazione visibile in questa vista.';
+
+  @override
+  String get technicalReferenceCopied => 'Technical reference copied.';
+
+  @override
+  String providerLastUpdated(String time) {
+    return 'Ultimo aggiornamento $time';
+  }
+
+  @override
+  String runtimeObservedAt(String time) {
+    return 'Observed $time';
+  }
+
+  @override
+  String runtimeObservationAttempted(String time) {
+    return 'Observation attempted $time';
+  }
+
+  @override
+  String detailUtcTime(String time) {
+    return '$time UTC';
+  }
+
+  @override
+  String detailLocalTime(String time, String zone) {
+    return '$time $zone';
+  }
+
+  @override
+  String detailCorrelationId(String id) {
+    return 'ID correlazione $id';
+  }
+
+  @override
+  String copyTechnicalReference(String field) {
+    return 'Copy $field';
+  }
+
+  @override
+  String get searchProviders => 'Cerca provider';
+
+  @override
+  String get allOrigins => 'Tutte le origini';
+
+  @override
+  String get allDomains => 'All domains';
+
+  @override
+  String get allStatuses => 'All statuses';
+
+  @override
+  String get visibility => 'Visibility';
+
+  @override
+  String get currentProviders => 'Provider attuali';
+
+  @override
+  String get withdrawnProviders => 'Provider ritirati';
+
+  @override
+  String get refresh => 'Aggiorna';
+
+  @override
+  String get columnLease => 'Lease';
+
+  @override
+  String get columnProvider => 'Provider';
+
+  @override
+  String get columnOrigin => 'Origine';
+
+  @override
+  String get columnDomain => 'Domain';
+
+  @override
+  String get columnLastUpdated => 'Last updated';
+
+  @override
+  String get originNative => 'Nativa';
+
+  @override
+  String get originOpenApi => 'OpenAPI';
+
+  @override
+  String get originMcp => 'MCP';
+
+  @override
+  String get originA2a => 'A2A';
+
+  @override
+  String get domainBanking => 'Banking';
+
+  @override
+  String get domainInsurance => 'Insurance';
+
+  @override
+  String get domainManufacturing => 'Manufacturing';
+
+  @override
+  String get domainUnclassified => 'Unclassified';
+
+  @override
+  String get leaseActive => 'Attiva';
+
+  @override
+  String get leaseExpiring => 'In scadenza';
+
+  @override
+  String get leaseExpired => 'Scaduta';
+
+  @override
+  String get leaseUnknown => 'Sconosciuta';
+
+  @override
+  String get registryUnauthorized =>
+      'Registro non disponibile. Controlla i permessi o contatta l’amministratore.';
+
+  @override
+  String get registryResourceLimit =>
+      'Il risultato supera un limite di risorse. Restringi la ricerca o riduci la dimensione della pagina.';
+
+  @override
+  String get registryBusy =>
+      'Il registro è occupato o riceve troppe richieste. Attendi e riprova.';
+
+  @override
+  String get registryTimeout =>
+      'Tempo scaduto. Restringi la ricerca e riprova.';
+
+  @override
+  String get registryUnavailable =>
+      'Unable to load providers. Check the connection and refresh.';
+
+  @override
+  String get leaseRefreshUnavailable =>
+      'Lease status could not be refreshed. Use Refresh to reload the page.';
+
+  @override
+  String get emptyProviders => 'No current providers are published.';
+
+  @override
+  String get noMatchingProviders => 'Nessun provider corrisponde ai filtri.';
+
+  @override
+  String get selectCapabilityForSection =>
+      'Select a capability to view this section.';
+
+  @override
+  String get loadingProviders => 'Loading providers';
+
+  @override
+  String get pageSize => 'Page size';
+
+  @override
+  String pageNumber(int number) {
+    return 'Pagina $number';
+  }
+
+  @override
+  String openProvider(String name) {
+    return 'Apri provider $name';
+  }
+
+  @override
+  String get triageTitle => 'Registrazioni private';
+
+  @override
+  String get triageIntro =>
+      'Controlla lo stato o seleziona una registrazione che richiede attenzione.';
+
+  @override
+  String get triageSearch => 'Cerca registrazioni';
+
+  @override
+  String get triageEmpty => 'Nessuna registrazione corrispondente.';
+
+  @override
+  String get triageSelect =>
+      'Seleziona una registrazione per esaminarne i dati.';
+
+  @override
+  String get triageIssues => 'Problemi';
+
+  @override
+  String get triageResults => 'Risultati di validazione';
+
+  @override
+  String get triagePrivate => 'Privata';
+
+  @override
+  String get triageResolve => 'Come risolvere';
+
+  @override
+  String get triageOwner => 'Responsabile del provider';
+
+  @override
+  String get triageSteward => 'Responsabile dei dati';
+
+  @override
+  String get triageCategory => 'Tipo di problema';
+
+  @override
+  String get triageSeverity => 'Gravità';
+
+  @override
+  String get triageBlocking => 'Bloccante';
+
+  @override
+  String get triageDate => 'Date di registrazione';
+
+  @override
+  String get triageBack => 'Tutte le registrazioni';
+
+  @override
+  String get triageAll => 'Tutti';
+
+  @override
+  String get triageAmbiguous => 'Significato ambiguo';
+
+  @override
+  String get triageConflict => 'Evidenze contraddittorie';
+
+  @override
+  String get triageUnmatched => 'Nessun significato corrispondente';
+
+  @override
+  String get triageSchema => 'Schema di uscita mancante';
+
+  @override
+  String get triageUnsupported => 'Schema di uscita non supportato';
+
+  @override
+  String get triageIncomplete => 'Contratto incompleto';
+
+  @override
+  String get triageCoverageFailed => 'Copertura semantica incompleta';
+
+  @override
+  String get triageShacl => 'Validazione SHACL della proposta di pubblicazione';
+
+  @override
+  String get triageCoverage => 'Copertura degli elementi semantici';
+
+  @override
+  String get triageCanonical => 'Capacità canonica non disponibile';
+
+  @override
+  String get triageIdentity => 'Verifica dell’identità necessaria';
+
+  @override
+  String get triageGraph => 'Validazione della pubblicazione fallita';
+
+  @override
+  String get triageLimit => 'Limite delle evidenze superato';
+
+  @override
+  String get triageFailed => 'Qualificazione automatica fallita';
+
+  @override
+  String get triageMeaning => 'Significato possibile';
+
+  @override
+  String get triageDefinition => 'Definizione';
+
+  @override
+  String get triageExplain =>
+      'L’associazione automatica non ha individuato un significato univoco e coerente.';
+
+  @override
+  String get triageClarify =>
+      'Chiarisci la descrizione e lo schema della capacità o della proprietà, poi invia la registrazione corretta.';
+
+  @override
+  String get triageCatalog =>
+      'Verifica il catalogo con il responsabile dei dati. Se manca un concetto o un sinonimo, chiedine l’inserimento autorizzato prima del reinvio.';
+
+  @override
+  String get triageCorrect =>
+      'Chiedi allo sviluppatore del provider di correggere il contratto di origine, comprese le descrizioni e gli schemi di ingresso e uscita. Invia una nuova revisione per la rivalutazione automatica.';
+
+  @override
+  String get triageSkill =>
+      'Questa valutazione storica richiedeva un contratto strutturato. Chiedi allo sviluppatore di reinviare la scheda A2A. I contratti strutturati delle competenze sono facoltativi.';
+
+  @override
+  String get triageMcp =>
+      'Questa valutazione storica richiedeva outputSchema. Chiedi allo sviluppatore di reinviare il catalogo MCP. Solo inputSchema è obbligatorio.';
+
+  @override
+  String get triageReview =>
+      'Esamina con il provider il contratto e le verifiche registrate. Controlla identità, dipendenze e vincoli prima del reinvio.';
+
+  @override
+  String get triageSnapshot =>
+      'Risultati storici. La copertura indica quali elementi sono stati valutati, anche se privi di corrispondenza. L’associazione richiede un significato univoco per ciascun elemento e una capacità canonica disponibile. L’assenza di un risultato non determina l’esito.';
+
+  @override
+  String get triageAdmission => 'Ammissione della registrazione';
+
+  @override
+  String get triageContract => 'Completezza tecnica di ingressi e uscite';
+
+  @override
+  String get triageSchemaCheck => 'Validazione indipendente dello schema';
+
+  @override
+  String get triageMatch => 'Associazione semantica e disponibilità canonica';
+
+  @override
+  String get triageUnique => 'Identità e responsabilità';
+
+  @override
+  String get triageValidation => 'Compilazione, titolarità e validazione';
+
+  @override
+  String get triageDependencies =>
+      'Verifica della titolarità e delle dipendenze';
+
+  @override
+  String get triagePass => 'Superata';
+
+  @override
+  String get triageFail => 'Fallita';
+
+  @override
+  String get triageUnknown => 'Nessun risultato registrato';
+
+  @override
+  String get triageSkipped => 'Non eseguita';
+
+  @override
+  String get triageNA => 'Non applicabile';
+
+  @override
+  String get triageWarning => 'Avviso';
+
+  @override
+  String get validationQualification => 'Qualificazione automatica';
+
+  @override
+  String get triageGroup => 'Gruppo di registrazioni';
+
+  @override
+  String get triageProgress => 'In corso';
+
+  @override
+  String get triageBusiness => 'Richiede attenzione · Significato';
+
+  @override
+  String get triageService => 'Richiede attenzione · Servizio';
+
+  @override
+  String get triagePending => 'Qualificazione in attesa';
+
+  @override
+  String get triageRunning => 'Assistenza in corso';
+
+  @override
+  String get triageWait => 'Aggiorna per controllare lo stato.';
+
+  @override
+  String get triageInterrupted => 'Qualificazione interrotta';
+
+  @override
+  String get triageUncertain => 'Esito della richiesta sconosciuto';
+
+  @override
+  String get triageAuthorization => 'Autorizzazione necessaria';
+
+  @override
+  String get triageUnavailable => 'Assistenza non disponibile';
+
+  @override
+  String get triageServiceAdvice =>
+      'Verifica disponibilità del servizio, configurazione e autorizzazioni prima di riprendere la qualificazione.';
+
+  @override
+  String get triageUncertainAdvice =>
+      'Controlla se il servizio ha ricevuto la richiesta prima di riprovare.';
+
+  @override
+  String get reviewThreshold => 'Soglia di revisione IA (0–1)';
+
+  @override
+  String get reviewModelConfidence =>
+      'Confidenza IA (stima del modello con accuratezza da verificare)';
+
+  @override
+  String get reviewLowConfidence =>
+      'Revisione necessaria · Confidenza IA sotto soglia';
+
+  @override
+  String get reviewMissingConfidence =>
+      'Revisione necessaria · Confidenza IA assente o non valida';
+
+  @override
+  String get triageInsufficient => 'Informazioni insufficienti';
+
+  @override
+  String get triageStructure => 'Struttura da verificare';
+
+  @override
+  String get triageCompare =>
+      'Confronta nome e descrizione con le definizioni aziendali. Chiedi al responsabile del provider di chiarire il significato e correggere la dichiarazione all’origine.';
+
+  @override
+  String get publishedMeaning => 'Significato confermato';
+
+  @override
+  String get publishedConfirmed =>
+      'Un revisore ha confermato la revisione completa della registrazione.';
+
+  @override
+  String get reviewSource => 'Origine dell’associazione';
+
+  @override
+  String get reviewAutomatic => 'Associazione automatica';
+
+  @override
+  String get reviewAssisted => 'Associazione assistita da IA';
+
+  @override
+  String get reviewMixed => 'Mista';
+
+  @override
+  String get reviewDeclaration => 'Dichiarazione del provider';
+
+  @override
+  String get reviewUnavailable => 'Non disponibile';
+
+  @override
+  String get reviewAll => 'Tutte le origini delle associazioni';
+
+  @override
+  String reviewTotal(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count associazioni',
+      one: '1 associazione',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get reviewStatus =>
+      'Verifiche tecniche superate · In attesa di revisione';
+
+  @override
+  String reviewNotice(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count associazioni assistite da IA',
+      one: '1 associazione assistita da IA',
+    );
+    return '$_temp0 in questa revisione. Verifica i significati proposti rispetto alla dichiarazione del provider.';
+  }
+
+  @override
+  String get reviewDescription => 'Descrizione del provider';
+
+  @override
+  String get reviewDefinition => 'Definizione aziendale';
+
+  @override
+  String get reviewWhy => 'Perché questo significato?';
+
+  @override
+  String get reviewSuggestion => 'Suggerimento generato dall’IA';
+
+  @override
+  String get reviewOther => 'Altri significati possibili';
+
+  @override
+  String get reviewEdition => 'Edizione dell’ontologia';
+
+  @override
+  String get reviewIdentity => 'Identità canonica';
+
+  @override
+  String get reviewModel => 'Modello restituito';
+
+  @override
+  String get reviewPass => 'Passaggio di classificazione';
+
+  @override
+  String get reviewCapability => 'Capacità';
+
+  @override
+  String get reviewPublished => 'Pubblicata';
+
+  @override
+  String get reviewSame => 'Stesso significato';
+
+  @override
+  String get reviewSourceChanged => 'Origine dell’associazione modificata';
+
+  @override
+  String get reviewDescriptionChanged => 'Descrizione modificata';
+
+  @override
+  String get reviewEditionChanged => 'Edizione modificata';
+
+  @override
+  String get reviewChanged => 'Modificata';
+
+  @override
+  String get reviewInspect =>
+      'Leggi tutte le pagine della proposta completa prima di confermare.';
+
+  @override
+  String get reviewLocked => 'Conferma assistita da IA non disponibile.';
+
+  @override
+  String get reviewEvidence => 'Dettagli della revisione';
+
+  @override
+  String get reviewPolicy => 'Criterio di associazione';
+
+  @override
+  String get reviewRevision => 'Revisione della qualificazione';
+
+  @override
+  String get reviewDigest => 'Impronta delle associazioni';
+
+  @override
+  String get reviewConfirm => 'Confermare l’intera proposta?';
+
+  @override
+  String get reviewReject => 'Rifiutare la proposta?';
+
+  @override
+  String get reviewExpired =>
+      'Esame scaduto o incompleto. Riapri la registrazione per ripetere la verifica.';
+
+  @override
+  String get reviewNumber => 'Numero';
+
+  @override
+  String get reviewRequested => 'Modello richiesto';
+
+  @override
+  String get reviewScope => 'La validazione riguarda l’intera registrazione.';
+
+  @override
+  String get reviewAutomaticWhy =>
+      'Corrispondenza testuale automatica. Nessuna spiegazione individuale disponibile.';
+
+  @override
+  String get reviewNone => 'Nessuna';
+
+  @override
+  String get reviewDate => 'Data di registrazione';
+
+  @override
+  String get reviewResult => 'Risultato';
+
+  @override
+  String get aiAdministration => 'Intelligenza artificiale';
+
+  @override
+  String get aiProvidersTab => 'Providers';
+
+  @override
+  String get aiUsageTab => 'Usage';
+
+  @override
+  String get aiActivationNote =>
+      'Activation selects a provider. Approve registration data sharing separately in Usage.';
+
+  @override
+  String get aiAssistance => 'AI assistance';
+
+  @override
+  String get aiMatching => 'Assist with registration';
+
+  @override
+  String get aiMatchingHelp =>
+      'Karabakom matches automatically first. With approval, AI can help with unresolved business meanings.';
+
+  @override
+  String get aiSharing => 'Data sharing';
+
+  @override
+  String get aiPermission => 'Allow sharing with this provider';
+
+  @override
+  String get aiProjection =>
+      'Semantic metadata v2 includes operation names, summaries and descriptions, field names, titles, descriptions, types, formats, parent names, roles, scalar output flags and eligible shortlisted definitions from standard ontologies and the Enterprise Catalog. Candidates may include names, labels, synonyms, business definitions, capability and property descriptions and semantic types. Credentials, examples, schemas, runtime values, internal IDs, full catalogs, graphs and complete payloads are excluded.';
+
+  @override
+  String get aiFuture =>
+      'Allow automatic sharing with this provider and model for future eligible registrations from all installed sources, including eligible Enterprise Catalog definitions. Switching or deactivating the provider clears permission.';
+
+  @override
+  String get aiExcluded =>
+      'Text checks can miss confidential information. Revoking permission cannot recall data already sent.';
+
+  @override
+  String get aiResponsibility =>
+      'Confirm that eligible registration text may leave this installation and that the recipient account, retention, training, residency and subprocessors are acceptable. Revoke permission if these change.';
+
+  @override
+  String get aiWhatShared => 'What data is shared?';
+
+  @override
+  String get aiTransportLimit =>
+      'Transport connections · 10 maximum across the server';
+
+  @override
+  String get aiConfirmSharing => 'Allow future sharing?';
+
+  @override
+  String get aiAgree => 'I agree';
+
+  @override
+  String get triageRestricted =>
+      'Condivisione bloccata. Verifica nomi, descrizioni e idoneità del catalogo oppure risolvi localmente.';
+
+  @override
+  String get aiLimits => 'Processing limits';
+
+  @override
+  String get aiConcurrency => 'Concurrent AI requests';
+
+  @override
+  String get aiQueue => 'Pending jobs';
+
+  @override
+  String get aiAdvanced => 'Advanced settings';
+
+  @override
+  String get aiDeadline => 'Whole job including wait (seconds)';
+
+  @override
+  String get aiShortlist => 'Candidates per target';
+
+  @override
+  String get aiTokens => 'Output tokens per call';
+
+  @override
+  String get aiRetries => 'Local capacity retries';
+
+  @override
+  String get aiDisabledStatus => 'Disabled';
+
+  @override
+  String get aiMissingProvider => 'No active provider';
+
+  @override
+  String get aiApprovalNeeded => 'Data sharing approval required';
+
+  @override
+  String get aiIncomplete => 'Configuration incomplete';
+
+  @override
+  String get aiReadyStatus => 'Ready';
+
+  @override
+  String get aiUnavailableStatus => 'Production assistance locked';
+
+  @override
+  String get aiLockedStatus =>
+      'Saved settings cannot start AI requests while production is locked.';
+
+  @override
+  String get aiSelectProvider => 'Activate a configuration in Providers.';
+
+  @override
+  String get aiBlockedProvider =>
+      'Check the active configuration and its network permissions in Providers.';
+
+  @override
+  String get aiNeedConsent =>
+      'Review the destination and approve sharing separately.';
+
+  @override
+  String get aiSavedStatus => 'Saved status';
+
+  @override
+  String get aiSavedUsage => 'Usage settings saved.';
+
+  @override
+  String get aiStaleUsage =>
+      'Configuration changed. Your draft was not applied. Reload to review the latest provider and settings before deciding again.';
+
+  @override
+  String get aiUnknownUsage =>
+      'Save outcome uncertain. Reload and verify the saved settings before trying again.';
+
+  @override
+  String get aiRetryUsage => 'Could not load settings. Reload to try again.';
+
+  @override
+  String get aiInvalidUsage =>
+      'Settings rejected. Check the limits and sharing permission.';
+
+  @override
+  String get aiSaveUsage => 'Save';
+
+  @override
+  String get aiDraftUsage => 'Unsaved changes';
+
+  @override
+  String get aiRangeError => 'Outside the allowed range';
+
+  @override
+  String get aiCurrentDestination => 'Active destination';
+
+  @override
+  String get aiChanges => 'Changed since last load';
+
+  @override
+  String get aiLastKnown => 'Last known status';
+
+  @override
+  String get aiUpdatedUsage =>
+      'Latest settings loaded. Review before making changes.';
+
+  @override
+  String get offManual => 'Correzione manuale';
+
+  @override
+  String get offIndependent =>
+      'Le correzioni manuali richiedono la conferma di un revisore indipendente.';
+
+  @override
+  String get offChanged =>
+      'La registrazione è cambiata o non è disponibile. Aggiorna e verifica la ricevuta più recente.';
+
+  @override
+  String get offAutomatic => 'Approvazioni automatiche';
+
+  @override
+  String get offPolicyInfo =>
+      'Consenti alle proposte deterministiche idonee di procedere automaticamente. Disattiva per richiedere la revisione umana.';
+
+  @override
+  String get offLocked => 'L’assistenza IA è disabilitata per questa versione.';
+
+  @override
+  String get offPolicyWarning =>
+      'Il salvataggio abiliterà l’approvazione automatica per le nuove proposte idonee.';
+
+  @override
+  String get offMode => 'Metodo di approvazione';
+
+  @override
+  String get offReceipt => 'Valutazione registrata';
+
+  @override
+  String get offReady => 'Pronte per la revisione';
+
+  @override
+  String get offReview => 'Esamina offerte';
+
+  @override
+  String get offFailed =>
+      'Impossibile verificare l’esito. Aggiorna prima di riprovare.';
+
+  @override
+  String get offRetired => 'Correzione ritirata';
+
+  @override
+  String get offReason => 'Motivazione della decisione';
+
+  @override
+  String get offRequest => 'Richiedi reinvio';
+
+  @override
+  String get offReassess => 'Rivaluta';
+
+  @override
+  String get offOverride => 'Salva correzione';
+
+  @override
+  String get offRetire => 'Ritira correzione';
+
+  @override
+  String get offConcept => 'IRI del concetto aziendale';
+
+  @override
+  String get offEdition => 'IRI dell’edizione attiva';
+
+  @override
+  String get offEvidence =>
+      'La valutazione si riferisce alla ricevuta. Verifica la versione attiva nella cronologia delle pubblicazioni.';
+
+  @override
+  String get offReused => 'Valutazione riutilizzata';
+
+  @override
+  String get offConflict =>
+      'Il significato inviato è in conflitto con una correzione manuale.';
+
+  @override
+  String get offSynonyms => 'Sinonimi aziendali';
+
+  @override
+  String get offAdd => 'Sinonimo da aggiungere';
+
+  @override
+  String get offRemove => 'Sinonimo da rimuovere';
+
+  @override
+  String get offImpact =>
+      'Impatto stimato sui selettori conservati. Rivaluta le offerte interessate dopo il salvataggio.';
+
+  @override
+  String get offExamined => 'Esaminati';
+
+  @override
+  String get offUnmatched => 'Prima senza corrispondenza';
+
+  @override
+  String get offResolved => 'Nuove corrispondenze';
+
+  @override
+  String get offPreview => 'Anteprima impatto';
+
+  @override
+  String get offApply => 'Applica modifica verificata';
+}
